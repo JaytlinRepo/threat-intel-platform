@@ -1,10 +1,10 @@
 "use client";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap } from "@/lib/store";
 import type { Verdict } from "@/lib/types";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function VerdictDecomposition({ verdict }: { verdict: Verdict }) {
-  const sources = useStore((s) => s.sourcesById());
+  const sources = useSourcesMap();
   const evidence = useStore((s) => s.evidence);
   const factors = [...verdict.decomposition].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
   const maxAbs = Math.max(...factors.map((f) => Math.abs(f.contribution)), 1);
@@ -30,7 +30,7 @@ export function VerdictDecomposition({ verdict }: { verdict: Verdict }) {
                   {ev?.isTransitive && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1 text-[9px] uppercase tracking-wider text-amber-300">
+                        <span className="rounded border border-amber-200 bg-amber-50 px-1 text-[9px] uppercase tracking-wider text-amber-700">
                           transitive
                         </span>
                       </TooltipTrigger>
@@ -40,7 +40,7 @@ export function VerdictDecomposition({ verdict }: { verdict: Verdict }) {
                     </Tooltip>
                   )}
                 </div>
-                <span className={f.contribution >= 0 ? "mono text-emerald-300" : "mono text-red-300"}>
+                <span className={f.contribution >= 0 ? "mono text-emerald-700" : "mono text-red-700"}>
                   {sign}{Math.abs(f.contribution).toFixed(1)}
                 </span>
               </div>

@@ -1,99 +1,95 @@
 "use client";
 import { useStore } from "@/lib/store";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { KeyRound, Lock, Server, ShieldCheck, UserPlus, Workflow } from "lucide-react";
 
 export default function SettingsPage() {
   const { tenantName, tenantSubscriptionId, tenantRegion, users } = useStore();
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">Tenant configuration, identity, integrations, and service principals.</p>
-      </div>
 
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
       <Tabs defaultValue="tenant">
-        <TabsList>
-          <TabsTrigger value="tenant">Tenant</TabsTrigger>
-          <TabsTrigger value="identity">Identity</TabsTrigger>
-          <TabsTrigger value="integrations">Integrations</TabsTrigger>
-          <TabsTrigger value="service_principals">Service principals</TabsTrigger>
+        <TabsList className="bg-transparent p-0 h-auto gap-2">
+          <SettingsTab value="tenant">Tenant</SettingsTab>
+          <SettingsTab value="identity">Identity</SettingsTab>
+          <SettingsTab value="integrations">Integrations</SettingsTab>
+          <SettingsTab value="service_principals">Service principals</SettingsTab>
         </TabsList>
 
-        <TabsContent value="tenant" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4 text-emerald-400" />Per-tenant isolation</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <Row label="Tenant">{tenantName}</Row>
-              <Row label="Azure subscription"><span className="mono text-xs">{tenantSubscriptionId}</span></Row>
-              <Row label="Region">{tenantRegion}</Row>
-              <Row label="Encryption">Customer-managed key · <span className="mono text-xs">akv-acmefin-prod / cmk-tip-2025-q3</span></Row>
-              <Row label="Data residency">Pinned to {tenantRegion}. No cross-region replication.</Row>
-              <Separator />
-              <p className="text-[11px] text-muted-foreground">
-                No shared data plane. No cross-tenant enrichment cache. No cross-tenant ML training. No CAL-style community signal layer (§2.5).
-              </p>
-            </CardContent>
-          </Card>
+        <TabsContent value="tenant" className="mt-8 space-y-6">
+          <SectionCard eyebrow="Per-tenant isolation" icon={Lock}>
+            <dl className="space-y-3 text-[13px]">
+              <Row label="Tenant" value={tenantName} />
+              <Row label="Subscription" value={<span className="font-mono text-[12px]">{tenantSubscriptionId}</span>} />
+              <Row label="Region" value={tenantRegion} />
+              <Row
+                label="Encryption"
+                value={
+                  <span>
+                    Customer-managed key ·{" "}
+                    <span className="font-mono text-[12px]">akv-acmefin-prod / cmk-tip-2025-q3</span>
+                  </span>
+                }
+              />
+              <Row label="Data residency" value={`Pinned to ${tenantRegion}. No cross-region replication.`} />
+            </dl>
+          </SectionCard>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2"><Server className="h-4 w-4 text-primary" />Compute & storage</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              <Row label="Database">PostgreSQL Flexible Server · zone-redundant · CMK</Row>
-              <Row label="Raw artifact storage">ADLS Gen2 · immutable / WORM</Row>
-              <Row label="Compute">Container Apps · isolated per workload</Row>
-              <Row label="Logging">Customer-owned Log Analytics workspace · Azure Monitor</Row>
-            </CardContent>
-          </Card>
+          <SectionCard eyebrow="Compute & storage" icon={Server}>
+            <dl className="space-y-3 text-[13px]">
+              <Row label="Database" value="PostgreSQL Flexible Server · zone-redundant · CMK" />
+              <Row label="Raw artifacts" value="ADLS Gen2 · immutable / WORM" />
+              <Row label="Compute" value="Container Apps · isolated per workload" />
+              <Row label="Logging" value="Customer-owned Log Analytics workspace · Azure Monitor" />
+            </dl>
+          </SectionCard>
         </TabsContent>
 
-        <TabsContent value="identity" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2"><UserPlus className="h-4 w-4 text-primary" />Users</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="divide-y divide-border/60">
-                {users.map((u) => (
-                  <li key={u.id} className="grid grid-cols-[1fr_140px_120px_140px] items-center gap-3 py-2.5 text-sm">
-                    <div>
-                      <div className="font-medium">{u.fullName}</div>
-                      <div className="text-[11px] text-muted-foreground">{u.email}</div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] uppercase w-fit">{ROLE_LABEL[u.role]}</Badge>
-                    <span className="text-xs text-muted-foreground">{u.team}</span>
-                    {u.qualityScore !== undefined ? (
-                      <div className="text-[11px] text-right">
-                        <div>Quality <span className="mono">{(u.qualityScore * 100).toFixed(0)}%</span></div>
-                        <div className="text-muted-foreground">Override rate <span className="mono">{((u.overrideRate ?? 0) * 100).toFixed(0)}%</span></div>
+        <TabsContent value="identity" className="mt-8 space-y-6">
+          <SectionCard eyebrow={`Users · ${users.length}`} icon={UserPlus}>
+            <ul className="divide-y divide-neutral-100">
+              {users.map((u) => (
+                <li
+                  key={u.id}
+                  className="grid grid-cols-[1.4fr_140px_140px_160px] items-center gap-4 py-3.5 text-[13px]"
+                >
+                  <div>
+                    <div className="font-medium text-neutral-900">{u.fullName}</div>
+                    <div className="mt-0.5 text-[11px] text-neutral-500">{u.email}</div>
+                  </div>
+                  <Badge variant="outline" className="text-[10px] uppercase tracking-widest w-fit">
+                    {ROLE_LABEL[u.role]}
+                  </Badge>
+                  <span className="text-[12px] text-neutral-500">{u.team}</span>
+                  {u.qualityScore !== undefined ? (
+                    <div className="text-right text-[11px] text-neutral-500">
+                      <div>
+                        Quality{" "}
+                        <span className="font-mono text-neutral-900">
+                          {(u.qualityScore * 100).toFixed(0)}%
+                        </span>
                       </div>
-                    ) : (
-                      <div className="text-[11px] text-right text-muted-foreground">—</div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <p className="pt-3 text-[11px] text-muted-foreground">
-                IdP integration: Entra ID + Okta · SCIM provisioning · PIM-style just-in-time elevation supported (§7.5).
-              </p>
-            </CardContent>
-          </Card>
+                      <div>
+                        Override{" "}
+                        <span className="font-mono text-neutral-900">
+                          {((u.overrideRate ?? 0) * 100).toFixed(0)}%
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-right text-[11px] text-neutral-400">—</div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
         </TabsContent>
 
-        <TabsContent value="integrations" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2"><Workflow className="h-4 w-4 text-primary" />Bidirectional integrations</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
+        <TabsContent value="integrations" className="mt-8 space-y-6">
+          <SectionCard eyebrow="Integrations" icon={Workflow}>
+            <ul className="space-y-2">
               {[
                 { name: "Splunk Enterprise Security", kind: "siem", direction: "Push indicators · pull encounter telemetry" },
                 { name: "Microsoft Defender XDR", kind: "edr", direction: "Push indicators · pull block/encounter outcomes" },
@@ -102,64 +98,106 @@ export default function SettingsPage() {
                 { name: "Zscaler Internet Access", kind: "proxy", direction: "Push URL/IP categories · pull encounter logs" },
                 { name: "Cisco Umbrella", kind: "dns_security", direction: "Push domains · pull block telemetry" },
               ].map((i) => (
-                <div key={i.name} className="flex items-center justify-between rounded border bg-card/60 p-3">
-                  <div>
-                    <div className="text-sm font-medium">{i.name}</div>
-                    <div className="text-[11px] text-muted-foreground">{i.direction}</div>
+                <li
+                  key={i.name}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 bg-neutral-50/60 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-medium text-neutral-900">{i.name}</div>
+                    <div className="mt-0.5 text-[11.5px] text-neutral-500">{i.direction}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] uppercase">{i.kind.replace(/_/g, " ")}</Badge>
-                    <Badge variant="outline" className="border-emerald-400/30 text-emerald-300 text-[10px]">Healthy</Badge>
+                    <Badge variant="outline" className="text-[10px] uppercase tracking-widest capitalize">
+                      {i.kind.replace(/_/g, " ")}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] uppercase tracking-widest"
+                    >
+                      Healthy
+                    </Badge>
                   </div>
-                </div>
+                </li>
               ))}
-              <p className="pt-1 text-[11px] text-muted-foreground">
-                Every integration is bidirectional (§2.3) — without encounter telemetry pulled back, closed-loop disposition can't function.
-              </p>
-            </CardContent>
-          </Card>
+            </ul>
+          </SectionCard>
         </TabsContent>
 
-        <TabsContent value="service_principals" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2"><KeyRound className="h-4 w-4 text-primary" />Service principals</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
+        <TabsContent value="service_principals" className="mt-8 space-y-6">
+          <SectionCard eyebrow="Service principals" icon={KeyRound}>
+            <ul className="space-y-2">
               {[
                 { name: "splunk-export", purpose: "Read indicators for Splunk ES enrichment", role: "viewer" },
                 { name: "defender-push", purpose: "Push verified indicators to Defender XDR custom indicators", role: "service" },
                 { name: "audit-shipper", purpose: "Ship audit logs to customer SIEM", role: "audit-reader" },
               ].map((sp) => (
-                <div key={sp.name} className="flex items-center justify-between rounded border bg-card/60 p-3">
-                  <div>
-                    <div className="mono text-sm font-medium">{sp.name}</div>
-                    <div className="text-[11px] text-muted-foreground">{sp.purpose}</div>
+                <li
+                  key={sp.name}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 bg-neutral-50/60 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono text-[13px] font-medium text-neutral-900">{sp.name}</div>
+                    <div className="mt-0.5 text-[11.5px] text-neutral-500">{sp.purpose}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] uppercase">{sp.role}</Badge>
-                    <Badge variant="outline" className="border-emerald-400/30 text-emerald-300 text-[10px]">
-                      <ShieldCheck className="h-3 w-3 mr-1" /> OAuth 2.0 · rotated
+                    <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                      {sp.role}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] inline-flex items-center gap-1"
+                    >
+                      <ShieldCheck className="h-3 w-3" /> OAuth 2.0 · rotated
                     </Badge>
                   </div>
-                </div>
+                </li>
               ))}
-              <p className="pt-1 text-[11px] text-muted-foreground">
-                Service principals are role-scoped (§7.8). Read-only-for-indicators API means programmatic dumping is structurally impossible (§7.4).
-              </p>
-            </CardContent>
-          </Card>
+            </ul>
+          </SectionCard>
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function SettingsTab({ value, children }: { value: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_1fr] items-start gap-3">
-      <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
-      <div>{children}</div>
+    <TabsTrigger
+      value={value}
+      className="rounded-md border border-neutral-200 bg-white px-4 py-2 text-[13px] font-medium text-neutral-600 data-[state=active]:border-neutral-900 data-[state=active]:bg-neutral-900 data-[state=active]:text-white data-[state=active]:shadow-none"
+    >
+      {children}
+    </TabsTrigger>
+  );
+}
+
+function SectionCard({
+  eyebrow,
+  icon: Icon,
+  children,
+}: {
+  eyebrow: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white p-6 md:p-8">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-neutral-100">
+          <Icon className="h-4 w-4 text-neutral-900" />
+        </span>
+        <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">{eyebrow}</div>
+      </div>
+      <div className="mt-5">{children}</div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+      <dt className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">{label}</dt>
+      <dd className="text-neutral-900">{value}</dd>
     </div>
   );
 }

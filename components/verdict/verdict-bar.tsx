@@ -47,7 +47,7 @@ export function VerdictBar({ verdict, compact = false }: { verdict: Verdict; com
           <div className="stat-label">Completeness</div>
           <div className="stat-num">{pct(verdict.completeness)}</div>
           {verdict.flaggedLowConfidence && (
-            <div className="mt-1 inline-flex items-center gap-1 text-[10px] text-amber-400">
+            <div className="mt-1 inline-flex items-center gap-1 text-[10px] text-amber-600">
               <AlertTriangle className="h-3 w-3" />
               flagged low confidence
             </div>
@@ -85,7 +85,7 @@ export function VerdictBar({ verdict, compact = false }: { verdict: Verdict; com
 
 export function MassScannerBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">
+    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-amber-700">
       <ShieldOff className="h-3 w-3" />
       Confirmed mass scanner
     </span>

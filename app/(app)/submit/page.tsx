@@ -2,22 +2,14 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { can } from "@/lib/rbac";
-import {
-  validateSchema,
-  validateContent,
-  detectGaps,
-  canProceed,
-} from "@/lib/validation";
+import { validateSchema, validateContent, detectGaps, canProceed } from "@/lib/validation";
 import type {
   Evidence,
   GapQuestion,
@@ -26,7 +18,7 @@ import type {
   SubmissionDraft,
   ValidationFinding,
 } from "@/lib/types";
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lock, Sparkles, ShieldCheck, Zap } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lock, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Phase = "compose" | "validate" | "gaps" | "submitted";
@@ -54,12 +46,10 @@ export default function SubmitPage() {
 
   const allowed = can(user.role, "indicator.submit");
 
-  // Auto-validate live (Layer 1 always, Layer 2 only after threshold of content).
   const liveFindings: ValidationFinding[] = useMemo(() => {
     return [...validateSchema(draft), ...(draft.contextOfObservation.length > 0 ? validateContent(draft) : [])];
   }, [draft]);
 
-  // Effective findings = liveFindings merged with override state from `findings`.
   const effective = liveFindings.map((lf) => {
     const overridden = findings.find((f) => f.code === lf.code)?.overridden;
     return overridden ? { ...lf, overridden: true } : lf;
@@ -67,19 +57,30 @@ export default function SubmitPage() {
 
   if (!allowed) {
     return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm">
-          Your role <span className="font-semibold">{user.role}</span> cannot submit indicators. Default new users are
-          Viewer; submission requires Analyst or above (§7).
-        </CardContent>
-      </Card>
+      <div className="mx-auto max-w-3xl">
+        <div className="rounded-xl border border-neutral-200 bg-white p-10">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-neutral-100">
+              <Lock className="h-4 w-4 text-neutral-700" />
+            </span>
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+                Permission denied
+              </div>
+              <div className="mt-1 text-[14px] text-neutral-900">
+                <span className="font-mono">indicator.submit</span> · role{" "}
+                <span className="font-mono">{user.role}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 
   function onTryValidate() {
     setFindings(effective);
     if (!canProceed(effective)) return;
-    // Move to gaps phase
     setGaps(detectGaps(draft));
     setPhase("gaps");
   }
@@ -102,7 +103,6 @@ export default function SubmitPage() {
       internalObservationCount: ["siem_alert", "edr_detection"].includes(draft.sourceOfObservation) ? 1 : undefined,
       isMassScanner: false,
     };
-    // Build the analyst-assertion evidence record from the submission.
     const now = new Date().toISOString();
     const human: Evidence = {
       id: `ev_${Math.random().toString(36).slice(2, 8)}`,
@@ -120,7 +120,6 @@ export default function SubmitPage() {
     };
     const evidenceList: Evidence[] = [human];
 
-    // For each answered gap, append a synthetic evidence record.
     for (const g of gaps) {
       if (g.answer && !g.markedUnknown) {
         evidenceList.push({
@@ -169,196 +168,218 @@ export default function SubmitPage() {
   }
 
   function override(code: string) {
-    setFindings((prev) => {
-      const next = liveFindings.map((lf) => (lf.code === code ? { ...lf, overridden: true } : lf));
-      return next;
-    });
+    setFindings(() => liveFindings.map((lf) => (lf.code === code ? { ...lf, overridden: true } : lf)));
   }
 
   if (phase === "submitted" && submittedId) {
     return (
-      <div className="max-w-2xl space-y-4">
-        <Card>
-          <CardContent className="pt-6 space-y-3 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-            <h2 className="text-xl font-semibold">Submitted as provisional</h2>
-            <p className="text-sm text-muted-foreground">
-              Your indicator entered the queue at <span className="mono">{submittedId}</span>. Promotion to published
-              requires peer review by a Senior Analyst or above (§5.2).
-            </p>
-            <div className="flex justify-center gap-2 pt-2">
-              <Button onClick={() => router.push(`/indicators/${submittedId}`)}>View indicator</Button>
-              <Button variant="outline" onClick={() => { setDraft(DEFAULT_DRAFT); setFindings([]); setGaps([]); setPhase("compose"); setSubmittedId(null); }}>
-                Submit another
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="mx-auto max-w-xl">
+        <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
+            <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+          </span>
+          <div className="mt-6 text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+            State · provisional
+          </div>
+          <div className="mt-2 font-mono text-[18px] text-neutral-900">{submittedId}</div>
+          <div className="mt-7 flex justify-center gap-2">
+            <Button
+              className="bg-neutral-900 hover:bg-neutral-800 text-white"
+              onClick={() => router.push(`/indicators/${submittedId}`)}
+            >
+              View indicator <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDraft(DEFAULT_DRAFT);
+                setFindings([]);
+                setGaps([]);
+                setPhase("compose");
+                setSubmittedId(null);
+              }}
+            >
+              Submit another
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Submit indicator</h1>
-          <p className="text-sm text-muted-foreground">
-            Four fields. Auto-enrichment runs in parallel. Gaps that remain become specific follow-up questions, not a wall of fields (§6.3).
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl space-y-8">
+      <PhaseStrip phase={phase} />
 
-        {phase === "compose" || phase === "validate" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                Submission
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+      <section className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10">
+        <div className="space-y-8">
+          {(phase === "compose" || phase === "validate") && (
+            <div className="rounded-xl border border-neutral-200 bg-white p-6 md:p-8">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+                Compose
+              </div>
+
+              <div className="mt-5 space-y-5">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px] font-medium text-neutral-700">Indicator type</Label>
+                    <Select
+                      value={draft.indicatorType}
+                      onValueChange={(v) => setDraft({ ...draft, indicatorType: v as IndicatorType })}
+                    >
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ip">IP address</SelectItem>
+                        <SelectItem value="domain">Domain</SelectItem>
+                        <SelectItem value="url">URL</SelectItem>
+                        <SelectItem value="hash_sha256">SHA-256 hash</SelectItem>
+                        <SelectItem value="hash_md5">MD5 hash</SelectItem>
+                        <SelectItem value="email">Email address</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px] font-medium text-neutral-700">Sensitivity (TLP)</Label>
+                    <Select
+                      value={draft.sensitivity}
+                      onValueChange={(v) => setDraft({ ...draft, sensitivity: v as SubmissionDraft["sensitivity"] })}
+                    >
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="TLP:CLEAR">TLP:CLEAR</SelectItem>
+                        <SelectItem value="TLP:GREEN">TLP:GREEN</SelectItem>
+                        <SelectItem value="TLP:AMBER">TLP:AMBER</SelectItem>
+                        <SelectItem value="TLP:AMBER+STRICT">TLP:AMBER+STRICT</SelectItem>
+                        <SelectItem value="TLP:RED">TLP:RED</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
-                  <Label>Indicator type</Label>
-                  <Select value={draft.indicatorType} onValueChange={(v) => setDraft({ ...draft, indicatorType: v as IndicatorType })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ip">IP address</SelectItem>
-                      <SelectItem value="domain">Domain</SelectItem>
-                      <SelectItem value="url">URL</SelectItem>
-                      <SelectItem value="hash_sha256">SHA-256 hash</SelectItem>
-                      <SelectItem value="hash_md5">MD5 hash</SelectItem>
-                      <SelectItem value="email">Email address</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-[12px] font-medium text-neutral-700">Indicator value</Label>
+                  <Input
+                    placeholder={placeholderForType(draft.indicatorType)}
+                    value={draft.value}
+                    onChange={(e) => setDraft({ ...draft, value: e.target.value })}
+                    className="h-11 font-mono text-[14px]"
+                  />
                 </div>
+
+                <div className="h-px bg-neutral-200" />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px] font-medium text-neutral-700">Source of observation</Label>
+                    <Select
+                      value={draft.sourceOfObservation}
+                      onValueChange={(v) => setDraft({ ...draft, sourceOfObservation: v as SubmissionDraft["sourceOfObservation"] })}
+                    >
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="siem_alert">SIEM alert</SelectItem>
+                        <SelectItem value="edr_detection">EDR detection</SelectItem>
+                        <SelectItem value="threat_intel_feed">Threat intel feed</SelectItem>
+                        <SelectItem value="partner_share">Partner share / ISAC</SelectItem>
+                        <SelectItem value="external_report">External report</SelectItem>
+                        <SelectItem value="manual_research">Manual research</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px] font-medium text-neutral-700">Suspected activity</Label>
+                    <Select
+                      value={draft.activityClass}
+                      onValueChange={(v) => setDraft({ ...draft, activityClass: v as SubmissionDraft["activityClass"] })}
+                    >
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="c2">C2 / beaconing</SelectItem>
+                        <SelectItem value="scanning">Scanning</SelectItem>
+                        <SelectItem value="phishing_infrastructure">Phishing infrastructure</SelectItem>
+                        <SelectItem value="exploit_kit">Exploit kit</SelectItem>
+                        <SelectItem value="credential_harvesting">Credential harvesting</SelectItem>
+                        <SelectItem value="malware_distribution">Malware distribution</SelectItem>
+                        <SelectItem value="lateral_movement">Lateral movement</SelectItem>
+                        <SelectItem value="exfiltration">Exfiltration</SelectItem>
+                        <SelectItem value="ddos">DDoS</SelectItem>
+                        <SelectItem value="unknown">Unknown</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
-                  <Label>Sensitivity (TLP)</Label>
-                  <Select value={draft.sensitivity} onValueChange={(v) => setDraft({ ...draft, sensitivity: v as SubmissionDraft["sensitivity"] })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="TLP:CLEAR">TLP:CLEAR</SelectItem>
-                      <SelectItem value="TLP:GREEN">TLP:GREEN</SelectItem>
-                      <SelectItem value="TLP:AMBER">TLP:AMBER</SelectItem>
-                      <SelectItem value="TLP:AMBER+STRICT">TLP:AMBER+STRICT</SelectItem>
-                      <SelectItem value="TLP:RED">TLP:RED</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-[12px] font-medium text-neutral-700">Context of observation</Label>
+                  <Textarea
+                    rows={4}
+                    placeholder="Briefly: where did you see this, what activity was associated with it, and what made it notable?"
+                    value={draft.contextOfObservation}
+                    onChange={(e) => setDraft({ ...draft, contextOfObservation: e.target.value })}
+                    className="text-[14px]"
+                  />
+                  <div className="text-[11px] text-neutral-500">
+                    Analytical reasoning lives here. Auto-enrichment will fill technical context separately.
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <Label>Indicator value</Label>
-                <Input
-                  placeholder={placeholderForType(draft.indicatorType)}
-                  value={draft.value}
-                  onChange={(e) => setDraft({ ...draft, value: e.target.value })}
-                  className="mono"
-                />
-              </div>
-
-              <Separator />
-
-              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label>Source of observation</Label>
-                  <Select value={draft.sourceOfObservation} onValueChange={(v) => setDraft({ ...draft, sourceOfObservation: v as SubmissionDraft["sourceOfObservation"] })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="siem_alert">SIEM alert</SelectItem>
-                      <SelectItem value="edr_detection">EDR detection</SelectItem>
-                      <SelectItem value="threat_intel_feed">Threat intel feed</SelectItem>
-                      <SelectItem value="partner_share">Partner share / ISAC</SelectItem>
-                      <SelectItem value="external_report">External report</SelectItem>
-                      <SelectItem value="manual_research">Manual research</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label className="flex items-center gap-1.5 text-[12px] font-medium text-neutral-700">
+                    Corroborating evidence
+                    <span className="text-[11px] font-normal text-neutral-400">(optional but recommended)</span>
+                  </Label>
+                  <Textarea
+                    rows={3}
+                    placeholder="Log excerpts, sandbox links, related indicator IDs, screenshots, etc."
+                    value={draft.corroboratingEvidence}
+                    onChange={(e) => setDraft({ ...draft, corroboratingEvidence: e.target.value })}
+                    className="text-[14px]"
+                  />
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Suspected activity</Label>
-                  <Select value={draft.activityClass} onValueChange={(v) => setDraft({ ...draft, activityClass: v as SubmissionDraft["activityClass"] })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="c2">C2 / beaconing</SelectItem>
-                      <SelectItem value="scanning">Scanning</SelectItem>
-                      <SelectItem value="phishing_infrastructure">Phishing infrastructure</SelectItem>
-                      <SelectItem value="exploit_kit">Exploit kit</SelectItem>
-                      <SelectItem value="credential_harvesting">Credential harvesting</SelectItem>
-                      <SelectItem value="malware_distribution">Malware distribution</SelectItem>
-                      <SelectItem value="lateral_movement">Lateral movement</SelectItem>
-                      <SelectItem value="exfiltration">Exfiltration</SelectItem>
-                      <SelectItem value="ddos">DDoS</SelectItem>
-                      <SelectItem value="unknown">Unknown</SelectItem>
-                    </SelectContent>
-                  </Select>
+
+                <div className="flex items-center justify-end border-t border-neutral-200 pt-5">
+                  <Button
+                    onClick={onTryValidate}
+                    className="bg-neutral-900 hover:bg-neutral-800 text-white"
+                  >
+                    Run validation <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               </div>
+            </div>
+          )}
 
-              <div className="space-y-1.5">
-                <Label>Context of observation</Label>
-                <Textarea
-                  rows={4}
-                  placeholder="Briefly: where did you see this, what activity was associated with it, and what made it notable?"
-                  value={draft.contextOfObservation}
-                  onChange={(e) => setDraft({ ...draft, contextOfObservation: e.target.value })}
-                />
-                <div className="text-[10px] text-muted-foreground">
-                  Analytical reasoning lives here. Auto-enrichment will fill technical context separately.
-                </div>
+          {phase === "gaps" && (
+            <div className="rounded-xl border border-neutral-200 bg-white p-6 md:p-8">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+                Completeness gaps · {gaps.length}
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1">
-                  Corroborating evidence
-                  <span className="text-[10px] text-muted-foreground">(optional but recommended)</span>
-                </Label>
-                <Textarea
-                  rows={3}
-                  placeholder="Log excerpts, sandbox links, related indicator IDs, screenshots, etc."
-                  value={draft.corroboratingEvidence}
-                  onChange={(e) => setDraft({ ...draft, corroboratingEvidence: e.target.value })}
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
-                  <Zap className="h-3 w-3" />
-                  Auto-enrichment runs in parallel while you type — passive DNS, WHOIS, ASN, reputation, scan data, internal telemetry check.
-                </div>
-                <Button onClick={onTryValidate}>
-                  Run validation
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {phase === "gaps" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                Completeness gaps — {gaps.length} targeted question{gaps.length === 1 ? "" : "s"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <p className="text-xs text-muted-foreground">
-                Auto-enrichment ran. We couldn't fill these from automated sources. Answer what you know — mark the rest unknown. "Unknown" is recorded as a known unknown, which is itself useful signal (§6.2 Layer 3).
-              </p>
-              <ul className="space-y-4">
+              <ul className="mt-5 space-y-4">
                 {gaps.map((g, idx) => (
-                  <li key={g.id} className="rounded border p-3 bg-card/40">
-                    <div className="text-sm font-medium">{g.question}</div>
+                  <li
+                    key={g.id}
+                    className="rounded-md border border-neutral-200 bg-neutral-50/60 p-4"
+                  >
+                    <div className="text-[14px] font-medium text-neutral-900">{g.question}</div>
                     {g.options ? (
-                      <div className="mt-2 flex flex-wrap gap-1">
+                      <div className="mt-3 flex flex-wrap gap-1.5">
                         {g.options.map((opt) => (
                           <button
                             key={opt}
                             type="button"
-                            onClick={() => setGaps((arr) => arr.map((x, i) => (i === idx ? { ...x, answer: opt, markedUnknown: false } : x)))}
+                            onClick={() =>
+                              setGaps((arr) =>
+                                arr.map((x, i) =>
+                                  i === idx ? { ...x, answer: opt, markedUnknown: false } : x
+                                )
+                              )
+                            }
                             className={cn(
-                              "rounded-md border px-2.5 py-1 text-xs",
-                              g.answer === opt ? "bg-primary text-primary-foreground border-primary" : "hover:bg-accent"
+                              "rounded-md border px-3 py-1.5 text-[12.5px] transition-colors",
+                              g.answer === opt
+                                ? "border-neutral-900 bg-neutral-900 text-white"
+                                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300"
                             )}
                           >
                             {opt}
@@ -368,54 +389,107 @@ export default function SubmitPage() {
                     ) : (
                       <Textarea
                         rows={2}
-                        className="mt-2"
+                        className="mt-3 text-[13px]"
                         placeholder="Type your answer…"
                         value={g.answer ?? ""}
-                        onChange={(e) => setGaps((arr) => arr.map((x, i) => (i === idx ? { ...x, answer: e.target.value, markedUnknown: false } : x)))}
+                        onChange={(e) =>
+                          setGaps((arr) =>
+                            arr.map((x, i) =>
+                              i === idx ? { ...x, answer: e.target.value, markedUnknown: false } : x
+                            )
+                          )
+                        }
                       />
                     )}
                     <button
                       type="button"
                       className={cn(
-                        "mt-2 text-[11px] underline-offset-2 hover:underline",
-                        g.markedUnknown ? "text-amber-300" : "text-muted-foreground"
+                        "mt-3 text-[11px] underline-offset-2 hover:underline",
+                        g.markedUnknown ? "text-amber-700 font-medium" : "text-neutral-500"
                       )}
-                      onClick={() => setGaps((arr) => arr.map((x, i) => (i === idx ? { ...x, markedUnknown: !x.markedUnknown, answer: x.markedUnknown ? x.answer : "" } : x)))}
+                      onClick={() =>
+                        setGaps((arr) =>
+                          arr.map((x, i) =>
+                            i === idx
+                              ? {
+                                  ...x,
+                                  markedUnknown: !x.markedUnknown,
+                                  answer: x.markedUnknown ? x.answer : "",
+                                }
+                              : x
+                          )
+                        )
+                      }
                     >
                       {g.markedUnknown ? "Marked as known unknown — click to clear" : "I don't know"}
                     </button>
                   </li>
                 ))}
               </ul>
-              <div className="flex items-center justify-between pt-2">
-                <button onClick={() => setPhase("compose")} className="text-xs text-muted-foreground hover:text-foreground">← Back to compose</button>
-                <Button onClick={onSubmitFinal}>
-                  Submit as provisional
+
+              <div className="mt-6 flex items-center justify-between border-t border-neutral-200 pt-5">
+                <button
+                  onClick={() => setPhase("compose")}
+                  className="text-[12px] text-neutral-500 hover:text-neutral-900"
+                >
+                  ← Back to compose
+                </button>
+                <Button
+                  onClick={onSubmitFinal}
+                  className="bg-neutral-900 hover:bg-neutral-800 text-white"
+                >
+                  Submit as provisional <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
 
-      <div className="space-y-4">
-        <ValidationPanel findings={effective} onOverride={override} draftWordCount={wordCount(draft.contextOfObservation)} />
+        <aside className="space-y-6">
+          <ValidationPanel
+            findings={effective}
+            onOverride={override}
+            draftWordCount={wordCount(draft.contextOfObservation)}
+          />
+        </aside>
+      </section>
+    </div>
+  );
+}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Lock className="h-4 w-4 text-emerald-400" />
-              What we won't do
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-[11px] text-muted-foreground">
-            <p><strong className="text-foreground">No bare indicators.</strong> Submission requires analytical context regardless of role (§2.1).</p>
-            <p><strong className="text-foreground">No API submit path.</strong> The API is read-only for indicators. Programmatic dumping is structurally impossible (§7.4).</p>
-            <p><strong className="text-foreground">No LLM-written narratives.</strong> The LLM only evaluates whether your narrative answers the structural question — it never fills it in (§6.7).</p>
-            <p><strong className="text-foreground">No silent rewrites.</strong> Analyst input is preserved verbatim.</p>
-          </CardContent>
-        </Card>
-      </div>
+function PhaseStrip({ phase }: { phase: Phase }) {
+  const steps: Array<{ key: Phase; label: string; sublabel: string }> = [
+    { key: "compose", label: "Compose", sublabel: "Four analytical fields" },
+    { key: "gaps", label: "Gaps", sublabel: "Targeted follow-ups" },
+    { key: "submitted", label: "Provisional", sublabel: "Awaiting promotion" },
+  ];
+  const activeIdx = steps.findIndex((s) => s.key === phase);
+
+  return (
+    <div className="grid grid-cols-3 gap-0 border-b border-neutral-200">
+      {steps.map((s, idx) => {
+        const isActive = idx === activeIdx;
+        const isDone = idx < activeIdx;
+        return (
+          <div key={s.key} className="relative pb-4 pt-2">
+            <div
+              className={cn(
+                "text-[20px] md:text-[22px] font-medium tracking-tight",
+                isActive ? "text-neutral-900" : isDone ? "text-neutral-700" : "text-neutral-400"
+              )}
+            >
+              {idx + 1}. {s.label}
+            </div>
+            <div className="mt-1 text-[12px] text-neutral-500">{s.sublabel}</div>
+            <span
+              className={cn(
+                "absolute -bottom-px left-0 right-0 transition-all",
+                isActive ? "h-[2px] bg-neutral-900" : "h-px bg-transparent"
+              )}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -434,32 +508,46 @@ function ValidationPanel({
   const infos = findings.filter((f) => f.severity === "info");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
-          {blockers.length === 0 ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <AlertCircle className="h-4 w-4 text-red-400" />}
-          Validation
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-xs">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <Layer level={1} title="Schema" status={blockers.length === 0 ? "ok" : "fail"} />
-          <Layer level={2} title="Content" status={warnings.length === 0 ? "ok" : warnings.every((w) => w.overridden) ? "overridden" : "warn"} />
-          <Layer level={3} title="Completeness" status="pending" />
-        </div>
+    <div className="rounded-xl border border-neutral-200 bg-white p-6">
+      <div className="flex items-center gap-2">
+        {blockers.length === 0 ? (
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+        ) : (
+          <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+        )}
+        <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">Validation</div>
+      </div>
 
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <Layer
+          level={1}
+          title="Schema"
+          status={blockers.length === 0 ? "ok" : "fail"}
+        />
+        <Layer
+          level={2}
+          title="Content"
+          status={warnings.length === 0 ? "ok" : warnings.every((w) => w.overridden) ? "overridden" : "warn"}
+        />
+        <Layer level={3} title="Completeness" status="pending" />
+      </div>
+
+      <div className="mt-5 space-y-3 text-[12.5px]">
         {findings.length === 0 && (
-          <p className="text-muted-foreground">No findings yet. Start filling in the form.</p>
+          <p className="text-neutral-500">No findings yet. Start filling in the form.</p>
         )}
 
         {blockers.length > 0 && (
           <div>
-            <div className="mb-1 inline-flex items-center gap-1 text-red-300">
-              <AlertCircle className="h-3 w-3" /> Blocking ({blockers.length})
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-red-700">
+              <AlertCircle className="h-3 w-3" /> Blocking · {blockers.length}
             </div>
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {blockers.map((f) => (
-                <li key={f.code} className="rounded border border-red-500/30 bg-red-500/10 p-2 text-red-200">
+                <li
+                  key={f.code}
+                  className="rounded-md border border-red-200 bg-red-50 p-2.5 text-red-800"
+                >
                   <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
                 </li>
@@ -470,20 +558,35 @@ function ValidationPanel({
 
         {warnings.length > 0 && (
           <div>
-            <div className="mb-1 inline-flex items-center gap-1 text-amber-300">
-              <AlertTriangle className="h-3 w-3" /> Warnings ({warnings.length})
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700">
+              <AlertTriangle className="h-3 w-3" /> Warnings · {warnings.length}
             </div>
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {warnings.map((f) => (
-                <li key={f.code} className={cn("rounded border p-2", f.overridden ? "border-emerald-400/20 bg-emerald-400/5 opacity-70" : "border-amber-400/30 bg-amber-400/10 text-amber-200")}>
+                <li
+                  key={f.code}
+                  className={cn(
+                    "rounded-md border p-2.5",
+                    f.overridden
+                      ? "border-emerald-200 bg-emerald-50 opacity-70"
+                      : "border-amber-200 bg-amber-50 text-amber-800"
+                  )}
+                >
                   <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
                   {f.overridable && !f.overridden && (
-                    <button onClick={() => onOverride(f.code)} className="mt-1 text-[10px] underline-offset-2 hover:underline">
-                      Override (logged to audit)
+                    <button
+                      onClick={() => onOverride(f.code)}
+                      className="mt-1.5 text-[11px] font-medium underline-offset-2 hover:underline"
+                    >
+                      Override · logged to audit
                     </button>
                   )}
-                  {f.overridden && <div className="text-[10px] text-emerald-300">Overridden — pattern visible to CTI Lead.</div>}
+                  {f.overridden && (
+                    <div className="mt-1 text-[10.5px] text-emerald-700">
+                      Overridden — pattern visible to CTI Lead.
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -492,12 +595,15 @@ function ValidationPanel({
 
         {infos.length > 0 && (
           <div>
-            <div className="mb-1 inline-flex items-center gap-1 text-muted-foreground">
-              <Info className="h-3 w-3" /> Info ({infos.length})
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-500">
+              <Info className="h-3 w-3" /> Info · {infos.length}
             </div>
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {infos.map((f) => (
-                <li key={f.code} className="rounded border bg-card/60 p-2 text-muted-foreground">
+                <li
+                  key={f.code}
+                  className="rounded-md border border-neutral-200 bg-neutral-50 p-2.5 text-neutral-600"
+                >
                   <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
                 </li>
@@ -505,29 +611,38 @@ function ValidationPanel({
             </ul>
           </div>
         )}
+      </div>
 
-        <div className="text-[10px] text-muted-foreground pt-1">
-          Words in context: <span className="tabular-nums text-foreground">{draftWordCount}</span>
-        </div>
-      </CardContent>
-    </Card>
+      <div className="mt-4 border-t border-neutral-200 pt-3 text-[11px] text-neutral-500">
+        Words in context:{" "}
+        <span className="font-mono tabular-nums text-neutral-900">{draftWordCount}</span>
+      </div>
+    </div>
   );
 }
 
-function Layer({ level, title, status }: { level: number; title: string; status: "ok" | "warn" | "fail" | "overridden" | "pending" }) {
+function Layer({
+  level,
+  title,
+  status,
+}: {
+  level: number;
+  title: string;
+  status: "ok" | "warn" | "fail" | "overridden" | "pending";
+}) {
   const cls = {
-    ok: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-    warn: "border-amber-400/30 bg-amber-400/10 text-amber-200",
-    fail: "border-red-500/30 bg-red-500/10 text-red-200",
-    overridden: "border-emerald-400/20 bg-card text-muted-foreground",
-    pending: "border-border bg-card text-muted-foreground",
+    ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    warn: "border-amber-200 bg-amber-50 text-amber-800",
+    fail: "border-red-200 bg-red-50 text-red-800",
+    overridden: "border-emerald-200 bg-white text-neutral-500",
+    pending: "border-neutral-200 bg-neutral-50 text-neutral-500",
   }[status];
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div className={cn("rounded-md border p-2", cls)}>
+        <div className={cn("rounded-md border p-2.5", cls)}>
           <div className="text-[9px] uppercase tracking-widest opacity-70">L{level}</div>
-          <div className="text-xs font-medium">{title}</div>
+          <div className="text-[12px] font-medium">{title}</div>
           <div className="text-[10px] capitalize opacity-70">{status === "pending" ? "—" : status}</div>
         </div>
       </TooltipTrigger>

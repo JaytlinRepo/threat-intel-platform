@@ -1,21 +1,27 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap, useEvidenceFor } from "@/lib/store";
 import type { Indicator, IntelligenceRequirement, Verdict } from "@/lib/types";
 import { computeVerdict } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { Badge } from "@/components/ui/badge";
 import { VerdictBar, MassScannerBadge } from "@/components/verdict/verdict-bar";
 import { cn, pct, relativeTime } from "@/lib/utils";
-import { Eye, FlaskConical, TerminalSquare } from "lucide-react";
+import { ChevronDown, Eye, FlaskConical, TerminalSquare } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+// §2.7 — default row carries the minimum signal needed to triage:
+//   relevance · value · verdict · activity · age · IR match · internal-obs / scanner badge.
+// Everything else (type, TLP, sensitivity, evidence/source counts, completeness,
+// relevance breakdown, threat groups) is one click away.
 export function TriageRow({ indicator }: { indicator: Indicator }) {
-  const evidence = useStore((s) => s.evidenceFor(indicator.id));
-  const sources = useStore((s) => s.sourcesById());
+  const evidence = useEvidenceFor(indicator.id);
+  const sources = useSourcesMap();
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const [expanded, setExpanded] = useState(false);
 
   const verdict: Verdict = computeVerdict(indicator, evidence, sources);
   const irMatches = computeIRMatches(indicator, irs, groups);
@@ -31,82 +37,162 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
   });
 
   return (
-    <Link
-      href={`/indicators/${indicator.id}`}
-      className="block panel row-hover px-4 py-3"
+    <div
+      className={cn(
+        "group relative rounded-xl border bg-white transition-colors",
+        expanded
+          ? "border-neutral-300"
+          : "border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50/40"
+      )}
     >
-      <div className="flex items-start gap-4">
-        {/* Relevance bar */}
-        <div className="flex w-14 shrink-0 flex-col items-center">
-          <div className="stat-label">Rel</div>
-          <div className="stat-num leading-none">{(relevance.total * 100).toFixed(0)}</div>
-          <div className="mt-1 h-12 w-1 overflow-hidden rounded-full bg-muted/50 relative">
-            <div className="absolute bottom-0 left-0 right-0 bg-primary" style={{ height: `${relevance.total * 100}%` }} />
+      <Link href={`/indicators/${indicator.id}`} className="block px-5 py-4 pr-12">
+        <div className="flex items-start gap-5">
+          {/* Relevance score — the primary sorting signal */}
+          <div className="flex w-16 shrink-0 flex-col items-center">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Rel</div>
+            <div className="mt-1 font-mono text-[26px] leading-none font-semibold tabular-nums text-neutral-900">
+              {(relevance.total * 100).toFixed(0)}
+            </div>
+            <div className="mt-2 h-1 w-12 overflow-hidden rounded-full bg-neutral-100">
+              <div
+                className="h-full rounded-full bg-neutral-900"
+                style={{ width: `${relevance.total * 100}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Main column — value, one-line context, only the critical chips */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ind-value font-semibold text-neutral-900">{indicator.value}</span>
+              {indicator.state !== "published" && (
+                <Badge variant="secondary" className="text-[10px] uppercase tracking-widest">
+                  {indicator.state}
+                </Badge>
+              )}
+              {/* These two signals are load-bearing for §2.7 / §4.6 — never hide */}
+              {indicator.isMassScanner && <MassScannerBadge />}
+              {indicator.internalObservation && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="outline"
+                      className="border-neutral-900 bg-neutral-900 text-white text-[10px] uppercase tracking-widest"
+                    >
+                      Internal obs · {indicator.internalObservationCount ?? "—"}
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Strongest single relevance signal (§2.7). Internal sightings near-veto noise classification (§4.6).
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-neutral-500">
+              <span className="capitalize text-neutral-700">
+                {indicator.activityClass.replace(/_/g, " ")}
+              </span>
+              <span className="text-neutral-300">·</span>
+              <span>{relativeTime(indicator.createdAt)}</span>
+              {irMatches.length > 0 && (
+                <>
+                  <span className="text-neutral-300">·</span>
+                  <span className="inline-flex items-center gap-1 rounded border border-neutral-300 bg-neutral-50 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-neutral-900">
+                    IR · {irMatches.length}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Verdict — score + uncertainty + completeness, compact */}
+          <div className="hidden sm:block w-56 shrink-0">
+            <VerdictBar verdict={verdict} compact />
           </div>
         </div>
+      </Link>
 
-        {/* Main column */}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="ind-value font-semibold">{indicator.value}</span>
-            <Badge variant="outline" className="text-[10px] uppercase">{indicator.type}</Badge>
-            <Badge variant="outline" className={cn("text-[10px]", tlpClass(indicator.sensitivity))}>
-              {indicator.sensitivity}
-            </Badge>
-            {indicator.state !== "published" && (
-              <Badge variant="secondary" className="text-[10px] uppercase">{indicator.state}</Badge>
-            )}
-            {indicator.isMassScanner && <MassScannerBadge />}
-            {indicator.internalObservation && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-[10px]">
-                    Internal observation · {indicator.internalObservationCount ?? "—"}
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Strongest single relevance signal (§2.7). Internal sightings near-veto noise classification (§4.6).
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-            <span className="capitalize">{indicator.activityClass.replace(/_/g, " ")}</span>
-            <span>·</span>
-            <span>{relativeTime(indicator.createdAt)}</span>
-            {indicator.threatGroupIds.length > 0 && (
-              <>
-                <span>·</span>
-                <span>
+      {/* Expand toggle — separate from Link so clicking it doesn't navigate */}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        aria-label={expanded ? "Hide details" : "Show details"}
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-300 hover:text-neutral-900"
+      >
+        <ChevronDown
+          className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {/* Expanded detail — everything that used to live on the primary row */}
+      {expanded && (
+        <div className="border-t border-neutral-200 px-5 py-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-[12px]">
+            {/* Identity */}
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Identity</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                  {indicator.type}
+                </Badge>
+                <Badge variant="outline" className={cn("text-[10px]", tlpClass(indicator.sensitivity))}>
+                  {indicator.sensitivity}
+                </Badge>
+              </div>
+              {indicator.threatGroupIds.length > 0 && (
+                <div className="mt-2 text-neutral-700">
                   {indicator.threatGroupIds.map((g) => groups.find((x) => x.id === g)?.canonicalName).join(", ")}
-                </span>
-              </>
-            )}
-            {irMatches.length > 0 && (
-              <>
-                <span>·</span>
-                <span className="text-primary">
-                  Matches {irMatches.length} active requirement{irMatches.length === 1 ? "" : "s"}
-                </span>
-              </>
-            )}
-          </div>
-          <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1"><FlaskConical className="h-3 w-3" />{evidence.length} evidence</span>
-            <span className="inline-flex items-center gap-1"><TerminalSquare className="h-3 w-3" />sources {new Set(evidence.map((e) => e.sourceId)).size}</span>
-            <span className="inline-flex items-center gap-1"><Eye className="h-3 w-3" />completeness {pct(verdict.completeness)}</span>
-          </div>
-        </div>
+                </div>
+              )}
+              {indicator.tags.length > 0 && (
+                <div className="mt-1 text-neutral-500">{indicator.tags.join(" · ")}</div>
+              )}
+            </div>
 
-        {/* Verdict */}
-        <div className="hidden sm:block w-56 shrink-0">
-          <VerdictBar verdict={verdict} compact />
-          <div className="mt-2 text-[10px] text-muted-foreground tabular-nums">
-            Why ranked here: internal {(relevance.internalObservation * 100).toFixed(0)} · IR {(relevance.irAlignment * 100).toFixed(0)} · act {(relevance.activityCharacter * 100).toFixed(0)} · rec {(relevance.recency * 100).toFixed(0)}
+            {/* Evidence shape */}
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+                Evidence shape
+              </div>
+              <dl className="mt-1.5 space-y-1 text-neutral-600">
+                <div className="flex items-center gap-1.5">
+                  <FlaskConical className="h-3 w-3" />
+                  <dt className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Records</dt>
+                  <dd className="font-mono tabular-nums text-neutral-900">{evidence.length}</dd>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <TerminalSquare className="h-3 w-3" />
+                  <dt className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Sources</dt>
+                  <dd className="font-mono tabular-nums text-neutral-900">
+                    {new Set(evidence.map((e) => e.sourceId)).size}
+                  </dd>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Eye className="h-3 w-3" />
+                  <dt className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Complete</dt>
+                  <dd className="font-mono tabular-nums text-neutral-900">{pct(verdict.completeness)}</dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Relevance breakdown */}
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+                Why ranked here
+              </div>
+              <ul className="mt-1.5 space-y-1 font-mono text-[11px] tabular-nums text-neutral-600">
+                <li>internal_observation <span className="text-neutral-900">{(relevance.internalObservation * 100).toFixed(0)}</span></li>
+                <li>ir_alignment <span className="text-neutral-900">{(relevance.irAlignment * 100).toFixed(0)}</span></li>
+                <li>activity_character <span className="text-neutral-900">{(relevance.activityCharacter * 100).toFixed(0)}</span></li>
+                <li>recency <span className="text-neutral-900">{(relevance.recency * 100).toFixed(0)}</span></li>
+                <li>source_agreement <span className="text-neutral-900">{(relevance.sourceAgreement * 100).toFixed(0)}</span></li>
+              </ul>
+            </div>
           </div>
         </div>
-      </div>
-    </Link>
+      )}
+    </div>
   );
 }
 

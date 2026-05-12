@@ -1,6 +1,7 @@
 // Zustand store — in-memory session state. Holds seeded data plus session mutations
 // (new submissions, role switch, audit appends). Resets on full reload.
 
+import { useMemo } from "react";
 import { create } from "zustand";
 import type {
   AuditEntry,
@@ -145,3 +146,23 @@ export const useStore = create<StoreState>((set, get) => ({
     return map;
   },
 }));
+
+// React hooks that derive values from the store without breaking referential
+// equality. Using `useStore((s) => s.sourcesById())` directly causes an infinite
+// re-render loop because the selector returns a fresh object on every call.
+export function useSourcesMap(): Record<string, Source> {
+  const sources = useStore((s) => s.sources);
+  return useMemo(() => {
+    const map: Record<string, Source> = {};
+    for (const s of sources) map[s.id] = s;
+    return map;
+  }, [sources]);
+}
+
+export function useEvidenceFor(indicatorId: string): Evidence[] {
+  const evidence = useStore((s) => s.evidence);
+  return useMemo(
+    () => evidence.filter((e) => e.subjectId === indicatorId),
+    [evidence, indicatorId]
+  );
+}

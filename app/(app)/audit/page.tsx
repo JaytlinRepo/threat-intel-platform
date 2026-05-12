@@ -1,6 +1,5 @@
 "use client";
 import { useStore } from "@/lib/store";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
 import { Lock } from "lucide-react";
@@ -10,47 +9,57 @@ export default function AuditPage() {
   const users = useStore((s) => s.users);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Audit</h1>
-          <p className="text-sm text-muted-foreground">
-            Every action that affects data state is logged immutably (§7.7). Logs write to your tenant's own Log Analytics workspace.
-          </p>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <section className="flex flex-wrap items-center justify-between gap-4">
+        <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+          Audit log · {audit.length} entries
         </div>
-        <div className="inline-flex items-center gap-1 text-xs text-emerald-400">
-          <Lock className="h-3.5 w-3.5" /> Customer-owned · tamper-evident
+        <div className="inline-flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] text-emerald-700">
+          <Lock className="h-3 w-3" />
+          Customer-owned · tamper-evident
         </div>
-      </div>
+      </section>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="grid grid-cols-[120px_180px_120px_2fr_1fr] gap-3 border-b px-4 py-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-            <div>When</div>
-            <div>Actor</div>
-            <div>Action</div>
-            <div>Resource</div>
-            <div>Justification</div>
-          </div>
-          <ul className="divide-y divide-border/60">
-            {audit.map((a) => {
-              const u = users.find((x) => x.id === a.actorId);
-              return (
-                <li key={a.id} className="grid grid-cols-[120px_180px_120px_2fr_1fr] gap-3 items-start px-4 py-2.5 text-xs">
-                  <span className="text-muted-foreground">{relativeTime(a.at)}</span>
-                  <div className="min-w-0">
-                    <div className="font-medium truncate">{u?.fullName ?? a.actorId}</div>
-                    <Badge variant="outline" className="text-[10px] uppercase">{a.actorKind.replace("_", " ")}</Badge>
+      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+        <div className="grid grid-cols-[140px_220px_160px_2fr_1fr] gap-4 border-b border-neutral-200 bg-neutral-50/60 px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+          <div>When</div>
+          <div>Actor</div>
+          <div>Action</div>
+          <div>Resource</div>
+          <div>Justification</div>
+        </div>
+        <ul className="divide-y divide-neutral-100">
+          {audit.map((a) => {
+            const u = users.find((x) => x.id === a.actorId);
+            return (
+              <li
+                key={a.id}
+                className="grid grid-cols-[140px_220px_160px_2fr_1fr] gap-4 items-start px-5 py-3.5 text-[12.5px]"
+              >
+                <span className="text-neutral-500">{relativeTime(a.at)}</span>
+                <div className="min-w-0">
+                  <div className="font-medium text-neutral-900 truncate">
+                    {u?.fullName ?? a.actorId}
                   </div>
-                  <span className="mono">{a.action}</span>
-                  <span className="mono">{a.resourceKind}/{a.resourceId}</span>
-                  <span className="text-muted-foreground">{a.justification ?? "—"}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </CardContent>
-      </Card>
+                  <Badge variant="outline" className="mt-1 text-[10px] uppercase tracking-widest">
+                    {a.actorKind.replace("_", " ")}
+                  </Badge>
+                </div>
+                <span className="font-mono text-[12px] text-neutral-900">{a.action}</span>
+                <span className="font-mono text-[12px] text-neutral-600 break-all">
+                  {a.resourceKind}/{a.resourceId}
+                </span>
+                <span className="text-neutral-500">{a.justification ?? "—"}</span>
+              </li>
+            );
+          })}
+          {audit.length === 0 && (
+            <li className="px-5 py-16 text-center text-[13px] text-neutral-500">
+              No audit entries.
+            </li>
+          )}
+        </ul>
+      </section>
     </div>
   );
 }

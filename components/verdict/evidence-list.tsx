@@ -1,12 +1,12 @@
 "use client";
-import { useStore } from "@/lib/store";
+import { useSourcesMap } from "@/lib/store";
 import type { Evidence } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
 import { ChevronRight, FileText, Lock } from "lucide-react";
 
 export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
-  const sources = useStore((s) => s.sourcesById());
+  const sources = useSourcesMap();
   const sorted = [...evidence].sort((a, b) => (b.observedAt > a.observedAt ? 1 : -1));
 
   if (sorted.length === 0) {
@@ -28,7 +28,7 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
                   <span className="mono text-xs text-muted-foreground">{e.claimType}</span>
                   <Badge variant="outline" className="text-[10px]">{src?.name ?? e.sourceId}</Badge>
                   {e.isTransitive && (
-                    <Badge variant="outline" className="border-amber-400/30 text-amber-300 text-[10px]">
+                    <Badge variant="outline" className="border-amber-200 text-amber-700 text-[10px]">
                       transitive via {e.bridgingEntityId}
                     </Badge>
                   )}

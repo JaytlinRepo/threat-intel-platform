@@ -1,6 +1,5 @@
 "use client";
 import { useStore } from "@/lib/store";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { relativeTime } from "@/lib/utils";
@@ -12,9 +11,7 @@ export default function DispositionPage() {
   const blocked = dispositions.filter((d) => d.outcome === "blocked").length;
   const bypassed = dispositions.filter((d) => d.outcome === "bypassed").length;
   const noEncounter = dispositions.filter((d) => d.outcome === "no_encounter").length;
-  const pending = dispositions.filter((d) => d.outcome === "pending").length;
-
-  const blockRate = total === 0 ? 0 : (blocked / (blocked + bypassed || 1));
+  const blockRate = blocked + bypassed === 0 ? 0 : blocked / (blocked + bypassed);
 
   const byCause: Record<string, number> = {};
   for (const d of dispositions) {
@@ -22,100 +19,139 @@ export default function DispositionPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Closed-loop disposition</h1>
-        <p className="text-sm text-muted-foreground">
-          The platform's most defensible differentiator (§2.3): every published indicator tracked through to whether it actually blocked an attack.
-        </p>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-8">
+      <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <StatCard label="Tracked" value={total.toString()} />
+        <StatCard label="Blocked" value={blocked.toString()} accent="text-emerald-700" />
+        <StatCard label="Bypassed" value={bypassed.toString()} accent="text-red-700" />
+        <StatCard label="No encounter" value={noEncounter.toString()} accent="text-neutral-500" />
+        <StatCard label="Block rate" value={`${(blockRate * 100).toFixed(0)}%`} emphasized />
+      </section>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Stat label="Tracked" value={total} />
-        <Stat label="Blocked" value={blocked} accent="text-emerald-300" />
-        <Stat label="Bypassed" value={bypassed} accent="text-red-300" />
-        <Stat label="No encounter" value={noEncounter} accent="text-muted-foreground" />
-        <Stat label="Block rate" value={`${(blockRate * 100).toFixed(0)}%`} accent="text-primary" />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-        <Card>
-          <CardHeader><CardTitle className="text-base">All dispositions</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="divide-y divide-border/60">
+      <section className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-10">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            All dispositions · {dispositions.length}
+          </div>
+          <div className="mt-4 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+            <ul className="divide-y divide-neutral-100">
               {dispositions.map((d) => {
                 const i = indicators.find((x) => x.id === d.indicatorId);
                 return (
-                  <li key={d.id} className="py-3 first:pt-0 last:pb-0">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <Link href={`/indicators/${d.indicatorId}`} className="block">
-                          <div className="ind-value text-sm">{i?.value ?? d.indicatorId}</div>
+                  <li key={d.id} className="px-5 py-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/indicators/${d.indicatorId}`}
+                          className="font-mono text-[14px] text-neutral-900 hover:underline"
+                        >
+                          {i?.value ?? d.indicatorId}
                         </Link>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
-                          <Badge variant="outline" className="uppercase text-[10px]">{d.controlKind}</Badge>
-                          <Badge variant={d.outcome === "blocked" ? "secondary" : d.outcome === "bypassed" ? "destructive" : "outline"} className="text-[10px] uppercase">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                          <Badge variant="outline" className="uppercase tracking-widest text-[10px]">
+                            {d.controlKind}
+                          </Badge>
+                          <Badge
+                            variant={
+                              d.outcome === "blocked"
+                                ? "secondary"
+                                : d.outcome === "bypassed"
+                                ? "destructive"
+                                : "outline"
+                            }
+                            className="text-[10px] uppercase tracking-widest"
+                          >
                             {d.outcome.replace(/_/g, " ")}
                           </Badge>
                           {d.bypassCause && (
-                            <Badge variant="outline" className="border-amber-400/30 text-amber-300 text-[10px]">
+                            <Badge
+                              variant="outline"
+                              className="border-amber-200 bg-amber-50 text-amber-700 text-[10px] capitalize"
+                            >
                               {d.bypassCause.replace(/_/g, " ")}
                             </Badge>
                           )}
-                          <span className="text-muted-foreground">{relativeTime(d.deployedAt)}</span>
-                          <span className="text-muted-foreground">·</span>
-                          <span className="text-muted-foreground tabular-nums">enc {d.encounterCount} · blk {d.blockCount}</span>
+                          <span className="text-neutral-500">{relativeTime(d.deployedAt)}</span>
+                          <span className="text-neutral-300">·</span>
+                          <span className="font-mono tabular-nums text-neutral-500">
+                            enc {d.encounterCount} · blk {d.blockCount}
+                          </span>
                         </div>
-                        {d.notes && <p className="mt-1 text-xs text-muted-foreground">{d.notes}</p>}
+                        {d.notes && (
+                          <p className="mt-2 text-[12px] leading-relaxed text-neutral-600">
+                            {d.notes}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </li>
                 );
               })}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Bypass causes</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              {Object.keys(byCause).length === 0 ? (
-                <div className="text-muted-foreground">No bypasses yet.</div>
-              ) : (
-                Object.entries(byCause).sort((a, b) => b[1] - a[1]).map(([cause, count]) => (
-                  <div key={cause} className="flex items-center justify-between rounded border bg-card/60 p-2">
-                    <span className="capitalize">{cause.replace(/_/g, " ")}</span>
-                    <Badge variant="outline" className="text-[10px]">{count}</Badge>
-                  </div>
-                ))
+              {dispositions.length === 0 && (
+                <li className="px-5 py-16 text-center text-[13px] text-neutral-500">
+                  No dispositions yet.
+                </li>
               )}
-              <p className="pt-1 text-[11px] text-muted-foreground">
-                Bypass causes are categorized automatically (§5.5) so remediation is targeted, not generic.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle className="text-base">Feedback into scoring</CardTitle></CardHeader>
-            <CardContent className="space-y-1 text-[11px] text-muted-foreground">
-              <p>Every confirmed block or bypass updates the contributing sources' reliability per-tenant.</p>
-              <p>Score-vs-outcome calibration: a score of 90 should correspond to a real attack ~90% of the time (§4.4).</p>
-            </CardContent>
-          </Card>
+            </ul>
+          </div>
         </div>
-      </div>
+
+        <aside className="space-y-6">
+          <div className="rounded-xl border border-neutral-200 bg-white p-6">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+              Bypass causes · {Object.keys(byCause).length}
+            </div>
+            <div className="mt-4 space-y-2">
+              {Object.keys(byCause).length === 0 ? (
+                <div className="text-[13px] text-neutral-500">No bypasses recorded.</div>
+              ) : (
+                Object.entries(byCause)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([cause, count]) => (
+                    <div
+                      key={cause}
+                      className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50/60 px-3 py-2"
+                    >
+                      <span className="text-[12.5px] capitalize text-neutral-900">
+                        {cause.replace(/_/g, " ")}
+                      </span>
+                      <Badge variant="outline" className="text-[10px] font-mono">
+                        {count}
+                      </Badge>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </aside>
+      </section>
     </div>
   );
 }
 
-function Stat({ label, value, accent = "text-foreground" }: { label: string; value: number | string; accent?: string }) {
+function StatCard({
+  label,
+  value,
+  accent = "text-neutral-900",
+  emphasized = false,
+}: {
+  label: string;
+  value: string;
+  accent?: string;
+  emphasized?: boolean;
+}) {
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="stat-label">{label}</div>
-        <div className={`stat-num ${accent}`}>{value}</div>
-      </CardContent>
-    </Card>
+    <div
+      className={
+        emphasized
+          ? "rounded-xl border border-neutral-300 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+          : "rounded-xl border border-neutral-200 bg-white p-5"
+      }
+    >
+      <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">{label}</div>
+      <div className={`mt-4 font-mono text-[32px] leading-none font-semibold tabular-nums tracking-tight ${accent}`}>
+        {value}
+      </div>
+    </div>
   );
 }
