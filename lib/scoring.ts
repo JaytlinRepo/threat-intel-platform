@@ -248,3 +248,15 @@ export function bucketLabel(b: Bucket): string {
     unknown: "Insufficient",
   }[b];
 }
+
+// Adapter — spread into a design-system ScoreChip. Keeps the primitive ignorant
+// of the Verdict domain object (per components/design-system/ rule).
+export function verdictChipProps(v: Verdict) {
+  return {
+    score: v.score,
+    uncertaintyLow: v.uncertaintyLow,
+    uncertaintyHigh: v.uncertaintyHigh,
+    completeness: v.completeness,
+    severity: bucketFromScore(v.score),
+  };
+}

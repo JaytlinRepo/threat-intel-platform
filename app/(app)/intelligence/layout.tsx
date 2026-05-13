@@ -1,0 +1,52 @@
+// Intelligence — reference and context. Threat groups (default), sources, IRs,
+// graph. Investigative, not administrative.
+
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { href: "/intelligence/threat-groups", label: "Threat groups" },
+  { href: "/intelligence/sources", label: "Sources" },
+  { href: "/intelligence/requirements", label: "Intelligence requirements" },
+  { href: "/intelligence/graph", label: "Graph" },
+];
+
+export default function IntelligenceLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <div className="mx-auto max-w-7xl space-y-8">
+      <header>
+        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Intelligence</div>
+        <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          Reference &amp; context
+        </h1>
+      </header>
+
+      <nav role="tablist" className="flex items-center gap-1 border-b border-white/10 -mb-px">
+        {TABS.map((t) => {
+          const active = pathname === t.href || pathname.startsWith(`${t.href}/`);
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              role="tab"
+              aria-selected={active}
+              className={cn(
+                "border-b-2 px-3 py-2.5 text-[13px] transition-colors -mb-px",
+                active
+                  ? "border-[#D6D8D8] text-[#D6D8D8]"
+                  : "border-transparent text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+              )}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div>{children}</div>
+    </div>
+  );
+}

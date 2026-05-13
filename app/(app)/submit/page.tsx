@@ -58,16 +58,16 @@ export default function SubmitPage() {
   if (!allowed) {
     return (
       <div className="mx-auto max-w-3xl">
-        <div className="rounded-xl border border-neutral-200 bg-white p-10">
+        <div className="rounded-xl border border-white/10 bg-card p-10">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-neutral-100">
-              <Lock className="h-4 w-4 text-neutral-700" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/[0.06]">
+              <Lock className="h-4 w-4 text-[#D6D8D8]/80" />
             </span>
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
                 Permission denied
               </div>
-              <div className="mt-1 text-[14px] text-neutral-900">
+              <div className="mt-1 text-[14px] text-[#D6D8D8]">
                 <span className="font-mono">indicator.submit</span> · role{" "}
                 <span className="font-mono">{user.role}</span>
               </div>
@@ -174,17 +174,17 @@ export default function SubmitPage() {
   if (phase === "submitted" && submittedId) {
     return (
       <div className="mx-auto max-w-xl">
-        <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center">
+        <div className="rounded-xl border border-white/10 bg-card p-10 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
             <CheckCircle2 className="h-6 w-6 text-emerald-600" />
           </span>
-          <div className="mt-6 text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+          <div className="mt-6 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
             State · provisional
           </div>
-          <div className="mt-2 font-mono text-[18px] text-neutral-900">{submittedId}</div>
+          <div className="mt-2 font-mono text-[18px] text-[#D6D8D8]">{submittedId}</div>
           <div className="mt-7 flex justify-center gap-2">
             <Button
-              className="bg-neutral-900 hover:bg-neutral-800 text-white"
+              className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
               onClick={() => router.push(`/indicators/${submittedId}`)}
             >
               View indicator <ArrowRight className="h-3.5 w-3.5" />
@@ -214,15 +214,15 @@ export default function SubmitPage() {
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10">
         <div className="space-y-8">
           {(phase === "compose" || phase === "validate") && (
-            <div className="rounded-xl border border-neutral-200 bg-white p-6 md:p-8">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
                 Compose
               </div>
 
               <div className="mt-5 space-y-5">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-neutral-700">Indicator type</Label>
+                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Indicator type</Label>
                     <Select
                       value={draft.indicatorType}
                       onValueChange={(v) => setDraft({ ...draft, indicatorType: v as IndicatorType })}
@@ -239,7 +239,7 @@ export default function SubmitPage() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-neutral-700">Sensitivity (TLP)</Label>
+                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Sensitivity (TLP)</Label>
                     <Select
                       value={draft.sensitivity}
                       onValueChange={(v) => setDraft({ ...draft, sensitivity: v as SubmissionDraft["sensitivity"] })}
@@ -257,7 +257,7 @@ export default function SubmitPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-neutral-700">Indicator value</Label>
+                  <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Indicator value</Label>
                   <Input
                     placeholder={placeholderForType(draft.indicatorType)}
                     value={draft.value}
@@ -266,11 +266,11 @@ export default function SubmitPage() {
                   />
                 </div>
 
-                <div className="h-px bg-neutral-200" />
+                <div className="h-px bg-white/10" />
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-neutral-700">Source of observation</Label>
+                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Source of observation</Label>
                     <Select
                       value={draft.sourceOfObservation}
                       onValueChange={(v) => setDraft({ ...draft, sourceOfObservation: v as SubmissionDraft["sourceOfObservation"] })}
@@ -287,7 +287,7 @@ export default function SubmitPage() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-neutral-700">Suspected activity</Label>
+                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Suspected activity</Label>
                     <Select
                       value={draft.activityClass}
                       onValueChange={(v) => setDraft({ ...draft, activityClass: v as SubmissionDraft["activityClass"] })}
@@ -310,7 +310,7 @@ export default function SubmitPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-neutral-700">Context of observation</Label>
+                  <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Context of observation</Label>
                   <Textarea
                     rows={4}
                     placeholder="Briefly: where did you see this, what activity was associated with it, and what made it notable?"
@@ -318,15 +318,15 @@ export default function SubmitPage() {
                     onChange={(e) => setDraft({ ...draft, contextOfObservation: e.target.value })}
                     className="text-[14px]"
                   />
-                  <div className="text-[11px] text-neutral-500">
+                  <div className="text-[11px] text-[#D6D8D8]/55">
                     Analytical reasoning lives here. Auto-enrichment will fill technical context separately.
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[12px] font-medium text-neutral-700">
+                  <Label className="flex items-center gap-1.5 text-[12px] font-medium text-[#D6D8D8]/80">
                     Corroborating evidence
-                    <span className="text-[11px] font-normal text-neutral-400">(optional but recommended)</span>
+                    <span className="text-[11px] font-normal text-[#D6D8D8]/40">(optional but recommended)</span>
                   </Label>
                   <Textarea
                     rows={3}
@@ -337,10 +337,10 @@ export default function SubmitPage() {
                   />
                 </div>
 
-                <div className="flex items-center justify-end border-t border-neutral-200 pt-5">
+                <div className="flex items-center justify-end border-t border-white/10 pt-5">
                   <Button
                     onClick={onTryValidate}
-                    className="bg-neutral-900 hover:bg-neutral-800 text-white"
+                    className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
                   >
                     Run validation <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
@@ -350,8 +350,8 @@ export default function SubmitPage() {
           )}
 
           {phase === "gaps" && (
-            <div className="rounded-xl border border-neutral-200 bg-white p-6 md:p-8">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
                 Completeness gaps · {gaps.length}
               </div>
 
@@ -359,9 +359,9 @@ export default function SubmitPage() {
                 {gaps.map((g, idx) => (
                   <li
                     key={g.id}
-                    className="rounded-md border border-neutral-200 bg-neutral-50/60 p-4"
+                    className="rounded-md border border-white/10 bg-white/[0.03] p-4"
                   >
-                    <div className="text-[14px] font-medium text-neutral-900">{g.question}</div>
+                    <div className="text-[14px] font-medium text-[#D6D8D8]">{g.question}</div>
                     {g.options ? (
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {g.options.map((opt) => (
@@ -378,8 +378,8 @@ export default function SubmitPage() {
                             className={cn(
                               "rounded-md border px-3 py-1.5 text-[12.5px] transition-colors",
                               g.answer === opt
-                                ? "border-neutral-900 bg-neutral-900 text-white"
-                                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300"
+                                ? "border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523]"
+                                : "border-white/10 bg-card text-[#D6D8D8]/80 hover:border-white/15"
                             )}
                           >
                             {opt}
@@ -405,7 +405,7 @@ export default function SubmitPage() {
                       type="button"
                       className={cn(
                         "mt-3 text-[11px] underline-offset-2 hover:underline",
-                        g.markedUnknown ? "text-amber-700 font-medium" : "text-neutral-500"
+                        g.markedUnknown ? "text-amber-700 font-medium" : "text-[#D6D8D8]/55"
                       )}
                       onClick={() =>
                         setGaps((arr) =>
@@ -427,16 +427,16 @@ export default function SubmitPage() {
                 ))}
               </ul>
 
-              <div className="mt-6 flex items-center justify-between border-t border-neutral-200 pt-5">
+              <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
                 <button
                   onClick={() => setPhase("compose")}
-                  className="text-[12px] text-neutral-500 hover:text-neutral-900"
+                  className="text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
                 >
                   ← Back to compose
                 </button>
                 <Button
                   onClick={onSubmitFinal}
-                  className="bg-neutral-900 hover:bg-neutral-800 text-white"
+                  className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
                 >
                   Submit as provisional <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -466,7 +466,7 @@ function PhaseStrip({ phase }: { phase: Phase }) {
   const activeIdx = steps.findIndex((s) => s.key === phase);
 
   return (
-    <div className="grid grid-cols-3 gap-0 border-b border-neutral-200">
+    <div className="grid grid-cols-3 gap-0 border-b border-white/10">
       {steps.map((s, idx) => {
         const isActive = idx === activeIdx;
         const isDone = idx < activeIdx;
@@ -475,16 +475,16 @@ function PhaseStrip({ phase }: { phase: Phase }) {
             <div
               className={cn(
                 "text-[20px] md:text-[22px] font-medium tracking-tight",
-                isActive ? "text-neutral-900" : isDone ? "text-neutral-700" : "text-neutral-400"
+                isActive ? "text-[#D6D8D8]" : isDone ? "text-[#D6D8D8]/80" : "text-[#D6D8D8]/40"
               )}
             >
               {idx + 1}. {s.label}
             </div>
-            <div className="mt-1 text-[12px] text-neutral-500">{s.sublabel}</div>
+            <div className="mt-1 text-[12px] text-[#D6D8D8]/55">{s.sublabel}</div>
             <span
               className={cn(
                 "absolute -bottom-px left-0 right-0 transition-all",
-                isActive ? "h-[2px] bg-neutral-900" : "h-px bg-transparent"
+                isActive ? "h-[2px] bg-[#D6D8D8]" : "h-px bg-transparent"
               )}
             />
           </div>
@@ -508,14 +508,14 @@ function ValidationPanel({
   const infos = findings.filter((f) => f.severity === "info");
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-6">
+    <div className="rounded-xl border border-white/10 bg-card p-6">
       <div className="flex items-center gap-2">
         {blockers.length === 0 ? (
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
         ) : (
           <AlertCircle className="h-3.5 w-3.5 text-red-600" />
         )}
-        <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">Validation</div>
+        <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Validation</div>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
@@ -534,7 +534,7 @@ function ValidationPanel({
 
       <div className="mt-5 space-y-3 text-[12.5px]">
         {findings.length === 0 && (
-          <p className="text-neutral-500">No findings yet. Start filling in the form.</p>
+          <p className="text-[#D6D8D8]/55">No findings yet. Start filling in the form.</p>
         )}
 
         {blockers.length > 0 && (
@@ -595,14 +595,14 @@ function ValidationPanel({
 
         {infos.length > 0 && (
           <div>
-            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-500">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#D6D8D8]/55">
               <Info className="h-3 w-3" /> Info · {infos.length}
             </div>
             <ul className="space-y-1.5">
               {infos.map((f) => (
                 <li
                   key={f.code}
-                  className="rounded-md border border-neutral-200 bg-neutral-50 p-2.5 text-neutral-600"
+                  className="rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-[#D6D8D8]/65"
                 >
                   <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
@@ -613,9 +613,9 @@ function ValidationPanel({
         )}
       </div>
 
-      <div className="mt-4 border-t border-neutral-200 pt-3 text-[11px] text-neutral-500">
+      <div className="mt-4 border-t border-white/10 pt-3 text-[11px] text-[#D6D8D8]/55">
         Words in context:{" "}
-        <span className="font-mono tabular-nums text-neutral-900">{draftWordCount}</span>
+        <span className="font-mono tabular-nums text-[#D6D8D8]">{draftWordCount}</span>
       </div>
     </div>
   );
@@ -634,8 +634,8 @@ function Layer({
     ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
     warn: "border-amber-200 bg-amber-50 text-amber-800",
     fail: "border-red-200 bg-red-50 text-red-800",
-    overridden: "border-emerald-200 bg-white text-neutral-500",
-    pending: "border-neutral-200 bg-neutral-50 text-neutral-500",
+    overridden: "border-emerald-200 bg-card text-[#D6D8D8]/55",
+    pending: "border-white/10 bg-white/[0.04] text-[#D6D8D8]/55",
   }[status];
   return (
     <Tooltip>

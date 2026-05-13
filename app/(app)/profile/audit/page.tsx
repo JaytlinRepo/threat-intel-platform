@@ -1,0 +1,58 @@
+"use client";
+import { useStore } from "@/lib/store";
+import { Badge } from "@/components/ui/badge";
+import { relativeTime } from "@/lib/utils";
+import { Lock } from "lucide-react";
+
+export default function ProfileAudit() {
+  const audit = useStore((s) => s.audit);
+  const users = useStore((s) => s.users);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] text-[#D6D8D8]/65 max-w-2xl">
+          Every action that affects data state is logged immutably (§7.7). Logs write to your
+          tenant&apos;s own Log Analytics workspace.
+        </p>
+        <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
+          <Lock className="h-3 w-3" /> Customer-owned · tamper-evident
+        </span>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
+        <div className="grid grid-cols-[120px_180px_140px_1.5fr_1fr] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div>When</div>
+          <div>Actor</div>
+          <div>Action</div>
+          <div>Resource</div>
+          <div>Justification</div>
+        </div>
+        <ul className="divide-y divide-white/[0.06]">
+          {audit.map((a) => {
+            const u = users.find((x) => x.id === a.actorId);
+            return (
+              <li
+                key={a.id}
+                className="grid grid-cols-[120px_180px_140px_1.5fr_1fr] gap-3 items-start px-5 py-2.5 text-[12px]"
+              >
+                <span className="text-[#D6D8D8]/55">{relativeTime(a.at)}</span>
+                <div className="min-w-0">
+                  <div className="font-medium text-[#D6D8D8] truncate">{u?.fullName ?? a.actorId}</div>
+                  <Badge variant="outline" className="text-[9px] uppercase tracking-widest">
+                    {a.actorKind.replace("_", " ")}
+                  </Badge>
+                </div>
+                <span className="font-mono text-[11px] text-[#D6D8D8]">{a.action}</span>
+                <span className="font-mono text-[11px] text-[#D6D8D8]/80 truncate">
+                  {a.resourceKind}/{a.resourceId}
+                </span>
+                <span className="text-[#D6D8D8]/55">{a.justification ?? "—"}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}

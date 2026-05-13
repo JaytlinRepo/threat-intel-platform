@@ -2,6 +2,7 @@
 import { useSourcesMap } from "@/lib/store";
 import type { Evidence } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { SourcePill } from "@/components/design-system";
 import { relativeTime } from "@/lib/utils";
 import { ChevronRight, FileText, Lock } from "lucide-react";
 
@@ -25,16 +26,25 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mono text-xs text-muted-foreground">{e.claimType}</span>
-                  <Badge variant="outline" className="text-[10px]">{src?.name ?? e.sourceId}</Badge>
+                  <span className="font-mono text-[11px] text-[#D6D8D8]/55">{e.claimType}</span>
+                  {src ? (
+                    <SourcePill
+                      name={src.name}
+                      category={src.category}
+                      reliability={src.reliability}
+                      isInternal={src.category === "internal"}
+                    />
+                  ) : (
+                    <Badge variant="outline" className="text-[10px]">{e.sourceId}</Badge>
+                  )}
                   {e.isTransitive && (
-                    <Badge variant="outline" className="border-amber-200 text-amber-700 text-[10px]">
+                    <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 text-[10px]">
                       transitive via {e.bridgingEntityId}
                     </Badge>
                   )}
-                  <span className="text-[10px] text-muted-foreground">{relativeTime(e.observedAt)}</span>
-                  <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
-                    source conf {(e.sourceConfidence * 100).toFixed(0)}%
+                  <span className="text-[11px] text-[#D6D8D8]/55">{relativeTime(e.observedAt)}</span>
+                  <span className="ml-auto font-mono tabular-nums text-[11px] text-[#D6D8D8]/55">
+                    src conf {(e.sourceConfidence * 100).toFixed(0)}%
                   </span>
                 </div>
                 <p className="mt-1 text-sm leading-snug">{e.claimValue}</p>
