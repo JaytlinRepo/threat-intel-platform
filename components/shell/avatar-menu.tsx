@@ -1,4 +1,15 @@
 "use client";
+
+// Avatar dropdown — the launchpad shape, not a duplicate of profile nav.
+//
+// Default state matches a real product: user identity card → Profile & settings
+// → Sign out. The demo affordances (user switching) collapse behind a single
+// toggle so the menu reads calmly on first open. The role switcher is gone —
+// every seeded user has a canonical role, so switching user implicitly
+// switches role, and analysts demoing the platform pick a persona instead of
+// a permission level.
+
+import { useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import {
@@ -9,20 +20,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ROLE_LABEL, ROLE_ORDER, ROLE_SUMMARY } from "@/lib/rbac";
+import { ROLE_LABEL } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDown, LogOut, ScrollText, Settings, UserCog } from "lucide-react";
+import { ChevronDown, LogOut, UserCog, Users } from "lucide-react";
 
-// Avatar dropdown — entry point for profile, settings, audit, and (in demo)
-// role/user switching. Configuration lives here, not in the top nav.
 export function AvatarMenu() {
   const users = useStore((s) => s.users);
   const currentUserId = useStore((s) => s.currentUserId);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
-  const setCurrentRole = useStore((s) => s.setCurrentRole);
   const user = users.find((u) => u.id === currentUserId)!;
 
-  const isAdmin = user.role === "admin";
+  const [demoOpen, setDemoOpen] = useState(false);
 
   return (
     <DropdownMenu>
@@ -38,7 +46,8 @@ export function AvatarMenu() {
           <ChevronDown className="h-3 w-3 text-[#D6D8D8]/40" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
+      <DropdownMenuContent align="end" className="w-64">
+        {/* Identity */}
         <DropdownMenuLabel className="px-3 py-2.5">
           <div className="text-[13px] font-semibold text-[#D6D8D8]">{user.fullName}</div>
           <div className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{user.email}</div>
@@ -59,65 +68,56 @@ export function AvatarMenu() {
           </Link>
         </DropdownMenuItem>
 
-        {isAdmin && (
-          <DropdownMenuItem asChild>
-            <Link href="/profile/audit" className="flex items-center gap-2 text-[13px]">
-              <ScrollText className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-              Audit log
-            </Link>
-          </DropdownMenuItem>
-        )}
-
-        {isAdmin && (
-          <DropdownMenuItem asChild>
-            <Link href="/profile/integrations" className="flex items-center gap-2 text-[13px]">
-              <Settings className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-              Integrations
-            </Link>
-          </DropdownMenuItem>
-        )}
-
         <DropdownMenuSeparator />
 
-        <DropdownMenuLabel className="px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-          Demo · switch role
-        </DropdownMenuLabel>
-        {ROLE_ORDER.map((r) => (
-          <DropdownMenuItem
-            key={r}
-            onClick={() => setCurrentRole(r)}
-            className="flex items-start gap-2 py-1.5 text-[12px]"
-            title={ROLE_SUMMARY[r]}
-          >
-            <span
-              className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
-                user.role === r ? "bg-[#D6D8D8]" : "bg-[#D6D8D8]/30"
-              }`}
-            />
-            <div className="min-w-0">
-              <div className="text-[#D6D8D8]">{ROLE_LABEL[r]}</div>
-              <div className="text-[10px] text-[#D6D8D8]/55 line-clamp-1">{ROLE_SUMMARY[r]}</div>
-            </div>
-          </DropdownMenuItem>
-        ))}
+        {/* Demo controls — collapsed by default. Click to expand the persona
+            list. The role switcher was retired: each seeded user has a
+            canonical role, so picking a persona switches both. */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            setDemoOpen((v) => !v);
+          }}
+          className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-[12px] text-[#D6D8D8]/65 hover:bg-white/[0.04]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Users className="h-3.5 w-3.5 text-[#D6D8D8]/45" />
+            Demo · switch persona
+          </span>
+          <ChevronDown
+            className={"h-3 w-3 text-[#D6D8D8]/45 transition-transform " + (demoOpen ? "rotate-180" : "")}
+          />
+        </button>
 
-        <DropdownMenuSeparator />
-
-        <DropdownMenuLabel className="px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-          Demo · switch user
-        </DropdownMenuLabel>
-        {users.map((u) => (
-          <DropdownMenuItem
-            key={u.id}
-            onClick={() => setCurrentUser(u.id)}
-            className="flex items-center justify-between gap-2 py-1.5 text-[12px]"
-          >
-            <span className="truncate">{u.fullName}</span>
-            <Badge variant="outline" className="text-[9px] uppercase tracking-widest">
-              {ROLE_LABEL[u.role]}
-            </Badge>
-          </DropdownMenuItem>
-        ))}
+        {demoOpen && (
+          <div className="max-h-64 overflow-y-auto px-1 pb-1">
+            {users.map((u) => {
+              const active = u.id === currentUserId;
+              return (
+                <DropdownMenuItem
+                  key={u.id}
+                  onClick={() => setCurrentUser(u.id)}
+                  onSelect={(e) => e.preventDefault()}
+                  className="flex items-center justify-between gap-2 py-1.5 text-[12px]"
+                >
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <span
+                      className={
+                        "h-1.5 w-1.5 shrink-0 rounded-full " +
+                        (active ? "bg-[#D6D8D8]" : "bg-[#D6D8D8]/25")
+                      }
+                    />
+                    <span className="truncate">{u.fullName}</span>
+                  </span>
+                  <Badge variant="outline" className="text-[9px] uppercase tracking-widest">
+                    {ROLE_LABEL[u.role]}
+                  </Badge>
+                </DropdownMenuItem>
+              );
+            })}
+          </div>
+        )}
 
         <DropdownMenuSeparator />
 
