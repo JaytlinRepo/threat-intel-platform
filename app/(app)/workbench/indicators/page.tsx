@@ -56,7 +56,7 @@ export default function WorkbenchIndicatorsTab() {
     <div className={cn("grid gap-6", selectedId ? "grid-cols-1 xl:grid-cols-[1fr_440px]" : "grid-cols-1")}>
       <section className="space-y-5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[13px] text-[#D6D8D8]/55">
+          <div className="text-[15px] text-[#D6D8D8]/70">
             <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
             <span className="font-mono tabular-nums text-[#D6D8D8]">{indicators.length}</span> indicators
           </div>
@@ -70,7 +70,7 @@ export default function WorkbenchIndicatorsTab() {
             />
             <Link
               href="/workbench/submit"
-              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#0F1523] hover:bg-white"
+              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[15px] font-semibold uppercase tracking-[0.12em] text-[#0F1523] hover:bg-white"
             >
               <Plus className="h-3.5 w-3.5" />
               Submit indicator
@@ -80,16 +80,16 @@ export default function WorkbenchIndicatorsTab() {
 
         <div className="flex flex-wrap gap-3">
           <div className="relative min-w-[240px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/40" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/65" />
             <Input
               placeholder="Filter value, activity, tag…"
-              className="h-10 pl-9 text-[13px]"
+              className="h-10 pl-9 text-[15px]"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
           <Select value={state} onValueChange={(v) => setState(v as typeof state)}>
-            <SelectTrigger className="h-10 w-40 text-[13px]">
+            <SelectTrigger className="h-10 w-40 text-[15px]">
               <SelectValue placeholder="State" />
             </SelectTrigger>
             <SelectContent>
@@ -100,7 +100,7 @@ export default function WorkbenchIndicatorsTab() {
             </SelectContent>
           </Select>
           <Select value={type} onValueChange={(v) => setType(v)}>
-            <SelectTrigger className="h-10 w-40 text-[13px]">
+            <SelectTrigger className="h-10 w-40 text-[15px]">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
@@ -132,19 +132,19 @@ export default function WorkbenchIndicatorsTab() {
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[13px] font-medium text-[#D6D8D8] truncate">
+                        <span className="font-mono text-[15px] font-medium text-[#D6D8D8] truncate">
                           {i.value}
                         </span>
-                        <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                        <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                           {i.type}
                         </Badge>
                         {i.state !== "published" && (
-                          <Badge variant="secondary" className="text-[10px] uppercase tracking-widest">
+                          <Badge variant="secondary" className="text-[12px] uppercase tracking-widest">
                             {i.state}
                           </Badge>
                         )}
                       </div>
-                      <div className="mt-1 text-[11px] text-[#D6D8D8]/55">
+                      <div className="mt-1 text-[13px] text-[#D6D8D8]/70">
                         {relativeTime(i.createdAt)} · {ev.length} evidence ·{" "}
                         <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
                       </div>
@@ -157,7 +157,7 @@ export default function WorkbenchIndicatorsTab() {
             {filtered.length === 0 && (
               <li className="px-5 py-16 text-center">
                 <div className="text-[14px] font-medium text-[#D6D8D8]">No indicators match.</div>
-                <p className="mx-auto mt-2 max-w-md text-[12px] text-[#D6D8D8]/55">
+                <p className="mx-auto mt-2 max-w-md text-[14px] text-[#D6D8D8]/70">
                   Adjust the filters or clear the query. Low-relevance items stay in inventory but
                   aren&apos;t shoved at the analyst by default.
                 </p>
@@ -171,12 +171,12 @@ export default function WorkbenchIndicatorsTab() {
         <aside className="xl:sticky xl:top-[88px] xl:h-[calc(100vh-96px)] overflow-hidden">
           <div className="h-full overflow-y-auto rounded-xl border border-white/10 bg-card">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Detail</div>
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Detail</div>
               <button
                 type="button"
                 onClick={() => select(undefined)}
                 aria-label="Close panel"
-                className="rounded-md p-1 text-[#D6D8D8]/40 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

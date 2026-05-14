@@ -91,9 +91,9 @@ export function ExportMenu<Row>({
         onClick={() => !disabled && setOpen((v) => !v)}
         disabled={disabled}
         className={
-          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] transition-colors " +
+          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[14px] transition-colors " +
           (disabled
-            ? "border-white/5 text-[#D6D8D8]/30 cursor-not-allowed"
+            ? "border-white/5 text-[#D6D8D8]/55 cursor-not-allowed"
             : "border-[#D6D8D8]/30 bg-white/[0.03] text-[#D6D8D8] hover:border-[#D6D8D8]/60")
         }
         aria-haspopup="menu"
@@ -103,7 +103,7 @@ export function ExportMenu<Row>({
         <Download className="h-3.5 w-3.5" />
         {label}
         {!disabled && (
-          <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/55">
+          <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
             {rows.length}
           </span>
         )}
@@ -116,10 +116,10 @@ export function ExportMenu<Row>({
           className="absolute right-0 z-20 mt-1.5 w-64 overflow-hidden rounded-xl border border-white/15 bg-[#0c0e12] shadow-xl"
         >
           <div className="border-b border-white/10 px-3 py-2">
-            <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+            <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
               Export {rows.length} row{rows.length === 1 ? "" : "s"}
             </div>
-            <p className="mt-0.5 text-[10px] leading-snug text-[#D6D8D8]/55">
+            <p className="mt-0.5 text-[12px] leading-snug text-[#D6D8D8]/70">
               Audit-logged. Customer-owned data leaves the tenant.
             </p>
           </div>
@@ -129,10 +129,10 @@ export function ExportMenu<Row>({
                 onClick={handleCSV}
                 className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04]"
               >
-                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65" />
+                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
                 <div>
-                  <div className="text-[12px] font-medium text-[#D6D8D8]">CSV</div>
-                  <div className="text-[10px] text-[#D6D8D8]/55">
+                  <div className="text-[14px] font-medium text-[#D6D8D8]">CSV</div>
+                  <div className="text-[12px] text-[#D6D8D8]/70">
                     UTF-8 with BOM · opens cleanly in Excel / Numbers / Sheets
                   </div>
                 </div>
@@ -143,10 +143,10 @@ export function ExportMenu<Row>({
                 onClick={handleExcel}
                 className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04]"
               >
-                <FileSpreadsheet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65" />
+                <FileSpreadsheet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
                 <div>
-                  <div className="text-[12px] font-medium text-[#D6D8D8]">Excel (.xls)</div>
-                  <div className="text-[10px] text-[#D6D8D8]/55">
+                  <div className="text-[14px] font-medium text-[#D6D8D8]">Excel (.xls)</div>
+                  <div className="text-[12px] text-[#D6D8D8]/70">
                     Pre-formatted columns with the headers as a sheet
                   </div>
                 </div>

@@ -43,12 +43,12 @@ export default function ClusterDetailPage() {
       <div className="space-y-4">
         <Link
           href="/intelligence/clusters"
-          className="inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           All clusters
         </Link>
-        <p className="text-[13px] text-[#D6D8D8]/55">Cluster not found or no longer computed.</p>
+        <p className="text-[15px] text-[#D6D8D8]/70">Cluster not found or no longer computed.</p>
       </div>
     );
   }
@@ -65,7 +65,7 @@ export default function ClusterDetailPage() {
     <div className="space-y-6">
       <Link
         href="/intelligence/clusters"
-        className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
       >
         <ArrowLeft className="h-3 w-3" />
         All clusters
@@ -75,17 +75,17 @@ export default function ClusterDetailPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 min-w-0">
           <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4 text-[#D6D8D8]/55" />
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <Icon className="h-4 w-4 text-[#D6D8D8]/70" />
+            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               {cluster.kind}
             </span>
           </div>
           <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{cluster.label}</h2>
-          <p className="text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
+          <p className="text-[14px] text-[#D6D8D8]/70">{cluster.bridge}</p>
           {tg && (
             <Link
               href={`/intelligence/threat-groups/${tg.id}`}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-amber-300 hover:bg-amber-400/15"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[12px] uppercase tracking-widest text-amber-300 hover:bg-amber-400/15"
             >
               <GitBranch className="h-2.5 w-2.5" />
               attributed candidate · {tg.canonicalName}
@@ -95,7 +95,7 @@ export default function ClusterDetailPage() {
         {tg && (
           <Link
             href={`/intelligence/graph?focal=${tg.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[12px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
             title="See this cluster's relationships in the graph view"
           >
             <Network className="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export default function ClusterDetailPage() {
 
       {/* Members */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Indicators · {members.length}
         </div>
         <ul className="mt-3 space-y-2">
@@ -134,12 +134,12 @@ export default function ClusterDetailPage() {
                   className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-[12px] text-[#D6D8D8] break-all">{i.value}</div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#D6D8D8]/55">
+                    <div className="font-mono text-[14px] text-[#D6D8D8] break-all">{i.value}</div>
+                    <div className="mt-0.5 flex items-center gap-2 text-[12px] text-[#D6D8D8]/70">
                       <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
                       {i.internalObservation && (
                         <>
-                          <span className="text-[#D6D8D8]/25">·</span>
+                          <span className="text-[#D6D8D8]/55">·</span>
                           <span className="inline-flex items-center gap-1 text-[#D6D8D8]/80">
                             <Eye className="h-2.5 w-2.5" />
                             internal
@@ -158,17 +158,17 @@ export default function ClusterDetailPage() {
 
       {/* What this cluster is not */}
       <section className="rounded-xl border border-white/5 bg-card/40 p-5">
-        <h3 className="text-[13px] font-medium text-[#D6D8D8]">What this cluster is</h3>
-        <ul className="mt-3 space-y-1.5 text-[12px] text-[#D6D8D8]/75">
+        <h3 className="text-[15px] font-medium text-[#D6D8D8]">What this cluster is</h3>
+        <ul className="mt-3 space-y-1.5 text-[14px] text-[#D6D8D8]/75">
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#D6D8D8]/40">·</span>
+            <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
             <span>
               A computed grouping that updates as evidence accumulates. New members join
               automatically; members can drop as evidence supersedes.
             </span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#D6D8D8]/40">·</span>
+            <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
             <span>
               <span className="font-medium text-[#D6D8D8]">Evidence, not attribution.</span> A
               cluster surfaces a bridging signal — it doesn't claim the members are the same
@@ -184,7 +184,7 @@ export default function ClusterDetailPage() {
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{label}</div>
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
       <div
         className={
           "mt-2 font-mono text-[18px] leading-none tabular-nums " +

@@ -18,7 +18,7 @@ export default function ThreatGroupsTab() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[13px] text-[#D6D8D8]/65 max-w-2xl">
+      <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
         Alias resolution: APT29 = Cozy Bear = Midnight Blizzard collapses natively to one canonical
         group. Click any group to read the full profile — campaigns, indicators, sources,
         related cases.
@@ -42,28 +42,28 @@ export default function ThreatGroupsTab() {
                       </span>
                       <Badge
                         variant={g.active ? "default" : "outline"}
-                        className="text-[9px] uppercase tracking-widest"
+                        className="text-[11px] uppercase tracking-widest"
                       >
                         {g.active ? "Active" : "Dormant"}
                       </Badge>
                     </div>
                     {g.aliases.length > 0 && (
-                      <div className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+                      <div className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
                         also known as {g.aliases.join(", ")}
                       </div>
                     )}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#D6D8D8]/55">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
                       <span className="capitalize">{g.motivation}</span>
-                      <span className="text-[#D6D8D8]/25">·</span>
+                      <span className="text-[#D6D8D8]/55">·</span>
                       <span>{g.origin}</span>
-                      <span className="text-[#D6D8D8]/25">·</span>
+                      <span className="text-[#D6D8D8]/55">·</span>
                       <span>
                         <span className="font-mono tabular-nums text-[#D6D8D8]/80">
                           {groupCampaigns.length}
                         </span>{" "}
                         campaign{groupCampaigns.length === 1 ? "" : "s"}
                       </span>
-                      <span className="text-[#D6D8D8]/25">·</span>
+                      <span className="text-[#D6D8D8]/55">·</span>
                       <span>
                         <span className="font-mono tabular-nums text-[#D6D8D8]/80">
                           {groupIndicators.length}
@@ -72,7 +72,7 @@ export default function ThreatGroupsTab() {
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/40" />
+                  <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65" />
                 </div>
               </Link>
             </li>

@@ -75,7 +75,7 @@ export default function TriagePage() {
       {/* Header strip — counts at a glance */}
       <section>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Triage</h2>
-        <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
           The analyst worklist. Bypass is always first; everything else is ranked by relevance.
         </p>
       </section>
@@ -97,7 +97,7 @@ export default function TriagePage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <q.icon
-                  className={"h-3.5 w-3.5 " + (q.tone === "red" ? "text-red-300" : "text-[#D6D8D8]/55")}
+                  className={"h-3.5 w-3.5 " + (q.tone === "red" ? "text-red-300" : "text-[#D6D8D8]/70")}
                 />
                 <span
                   className={
@@ -108,14 +108,14 @@ export default function TriagePage() {
                       ? "text-amber-300"
                       : q.items.length > 0
                       ? "text-[#D6D8D8]"
-                      : "text-[#D6D8D8]/40")
+                      : "text-[#D6D8D8]/65")
                   }
                 >
                   {q.items.length}
                 </span>
               </div>
-              <div className="mt-2 text-[11px] font-medium text-[#D6D8D8]">{q.label}</div>
-              <div className="mt-0.5 text-[10px] leading-snug text-[#D6D8D8]/55 line-clamp-2">
+              <div className="mt-2 text-[13px] font-medium text-[#D6D8D8]">{q.label}</div>
+              <div className="mt-0.5 text-[12px] leading-snug text-[#D6D8D8]/70 line-clamp-2">
                 {q.tagline}
               </div>
             </button>
@@ -350,9 +350,9 @@ function QueueBody({ queue: q }: { queue: Queue }) {
       <div className="flex items-baseline justify-between">
         <div>
           <h3 className="text-[14px] font-medium text-[#D6D8D8]">{q.label}</h3>
-          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{q.tagline}</p>
+          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{q.tagline}</p>
         </div>
-        <span className="text-[11px] text-[#D6D8D8]/55">
+        <span className="text-[13px] text-[#D6D8D8]/70">
           <span className="font-mono tabular-nums text-[#D6D8D8]">{q.items.length}</span> item
           {q.items.length === 1 ? "" : "s"}
         </span>
@@ -360,7 +360,7 @@ function QueueBody({ queue: q }: { queue: Queue }) {
 
       {q.items.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-white/10 p-8 text-center">
-          <p className="text-[12px] text-[#D6D8D8]/55">{q.emptyMessage}</p>
+          <p className="text-[14px] text-[#D6D8D8]/70">{q.emptyMessage}</p>
         </div>
       ) : (
         <ul className="mt-4 space-y-2">
@@ -391,23 +391,23 @@ function QueueRow({ item }: { item: QueueItem }) {
             <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[13px] text-[#D6D8D8] break-all">
+                <span className="font-mono text-[15px] text-[#D6D8D8] break-all">
                   {item.indicator.value}
                 </span>
-                <span className="rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-red-300">
+                <span className="rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[11px] uppercase tracking-widest text-red-300">
                   Bypass
                 </span>
               </div>
-              <div className="mt-1 text-[12px] text-red-300/90">{item.reason}</div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#D6D8D8]/55">
+              <div className="mt-1 text-[14px] text-red-300/90">{item.reason}</div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#D6D8D8]/70">
                 <span className="font-mono tabular-nums">{item.disposition.encounterCount}</span>
                 <span>encounters</span>
-                <span className="text-[#D6D8D8]/25">·</span>
+                <span className="text-[#D6D8D8]/55">·</span>
                 <span className="font-mono tabular-nums">{item.disposition.blockCount}</span>
                 <span>blocks held</span>
                 {item.disposition.lastEncounterAt && (
                   <>
-                    <span className="text-[#D6D8D8]/25">·</span>
+                    <span className="text-[#D6D8D8]/55">·</span>
                     <span>last {relativeTime(item.disposition.lastEncounterAt)}</span>
                   </>
                 )}
@@ -427,16 +427,16 @@ function QueueRow({ item }: { item: QueueItem }) {
           className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
         >
           <div className="flex flex-wrap items-start gap-3">
-            <Workflow className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/55" />
+            <Workflow className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] text-[#D6D8D8]">{item.case.title}</span>
-                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-[#D6D8D8]/65">
+                <span className="text-[15px] text-[#D6D8D8]">{item.case.title}</span>
+                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
                   {item.case.status.replace(/_/g, " ")}
                 </span>
               </div>
-              <div className="mt-1 text-[11px] text-[#D6D8D8]/55">{item.reason}</div>
-              <div className="mt-1 text-[10px] text-[#D6D8D8]/55">
+              <div className="mt-1 text-[13px] text-[#D6D8D8]/70">{item.reason}</div>
+              <div className="mt-1 text-[12px] text-[#D6D8D8]/70">
                 {item.case.indicatorIds.length} indicator
                 {item.case.indicatorIds.length === 1 ? "" : "s"} attached
               </div>
@@ -466,24 +466,24 @@ function QueueRow({ item }: { item: QueueItem }) {
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] text-[#D6D8D8] break-all">
+              <span className="font-mono text-[15px] text-[#D6D8D8] break-all">
                 {item.indicator.value}
               </span>
-              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-[#D6D8D8]/65">
+              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
                 {item.indicator.type}
               </span>
               {item.indicator.isMassScanner && <MassScannerBadge />}
               {item.indicator.internalObservation && (
-                <span className="rounded-full border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-[#D6D8D8]">
+                <span className="rounded-full border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-2 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]">
                   <Eye className="mr-1 inline h-2.5 w-2.5" />
                   Internal
                 </span>
               )}
             </div>
-            <div className="mt-1 text-[11px] text-[#D6D8D8]/65">{item.reason}</div>
-            <div className="mt-0.5 text-[10px] text-[#D6D8D8]/55">{item.subtitle}</div>
+            <div className="mt-1 text-[13px] text-[#D6D8D8]/70">{item.reason}</div>
+            <div className="mt-0.5 text-[12px] text-[#D6D8D8]/70">{item.subtitle}</div>
           </div>
-          <ChevronDown className="-rotate-90 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/40" />
+          <ChevronDown className="-rotate-90 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65" />
         </div>
       </Link>
     </li>

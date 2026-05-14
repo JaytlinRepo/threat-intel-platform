@@ -10,7 +10,7 @@ export default function RequirementsTab() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[13px] text-[#D6D8D8]/65 max-w-2xl">
+      <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
         First-class objects (§3.1). Drive ingestion priority, enrichment depth, triage ranking, and
         dashboard relevance. Every relevance score on the Home triage queue traces back to these.
       </p>
@@ -24,15 +24,15 @@ export default function RequirementsTab() {
                 <h3 className="text-[15px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h3>
                 <Badge
                   variant={ir.priority === "p0" ? "destructive" : ir.priority === "p1" ? "default" : "outline"}
-                  className="text-[10px] uppercase tracking-widest"
+                  className="text-[12px] uppercase tracking-widest"
                 >
                   {ir.priority}
                 </Badge>
               </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/80">{ir.description}</p>
-              <div className="mt-3 flex items-center justify-between text-[11px] text-[#D6D8D8]/55">
+              <p className="mt-2 text-[15px] leading-relaxed text-[#D6D8D8]/80">{ir.description}</p>
+              <div className="mt-3 flex items-center justify-between text-[13px] text-[#D6D8D8]/70">
                 <span>Owner: {owner?.fullName ?? "—"}</span>
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-[12px]">
                   {ir.active ? "Active" : "Inactive"}
                 </Badge>
               </div>

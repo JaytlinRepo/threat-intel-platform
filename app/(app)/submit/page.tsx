@@ -65,7 +65,7 @@ export default function SubmitPage() {
               <Lock className="h-4 w-4 text-[#D6D8D8]/80" />
             </span>
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Permission denied
               </div>
               <div className="mt-1 text-[14px] text-[#D6D8D8]">
@@ -179,7 +179,7 @@ export default function SubmitPage() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
             <CheckCircle2 className="h-6 w-6 text-emerald-600" />
           </span>
-          <div className="mt-6 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="mt-6 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             State · provisional
           </div>
           <div className="mt-2 font-mono text-[18px] text-[#D6D8D8]">{submittedId}</div>
@@ -216,14 +216,14 @@ export default function SubmitPage() {
         <div className="space-y-8">
           {(phase === "compose" || phase === "validate") && (
             <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Compose
               </div>
 
               <div className="mt-5 space-y-5">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Indicator type</Label>
+                    <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Indicator type</Label>
                     <Select
                       value={draft.indicatorType}
                       onValueChange={(v) => setDraft({ ...draft, indicatorType: v as IndicatorType })}
@@ -240,7 +240,7 @@ export default function SubmitPage() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Sensitivity (TLP)</Label>
+                    <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Sensitivity (TLP)</Label>
                     <Select
                       value={draft.sensitivity}
                       onValueChange={(v) => setDraft({ ...draft, sensitivity: v as SubmissionDraft["sensitivity"] })}
@@ -258,7 +258,7 @@ export default function SubmitPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Indicator value</Label>
+                  <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Indicator value</Label>
                   <Input
                     placeholder={placeholderForType(draft.indicatorType)}
                     value={draft.value}
@@ -271,7 +271,7 @@ export default function SubmitPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Source of observation</Label>
+                    <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Source of observation</Label>
                     <Select
                       value={draft.sourceOfObservation}
                       onValueChange={(v) => setDraft({ ...draft, sourceOfObservation: v as SubmissionDraft["sourceOfObservation"] })}
@@ -288,7 +288,7 @@ export default function SubmitPage() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Suspected activity</Label>
+                    <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Suspected activity</Label>
                     <Select
                       value={draft.activityClass}
                       onValueChange={(v) => setDraft({ ...draft, activityClass: v as SubmissionDraft["activityClass"] })}
@@ -311,7 +311,7 @@ export default function SubmitPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-[#D6D8D8]/80">Context of observation</Label>
+                  <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Context of observation</Label>
                   <Textarea
                     rows={4}
                     placeholder="Briefly: where did you see this, what activity was associated with it, and what made it notable?"
@@ -319,15 +319,15 @@ export default function SubmitPage() {
                     onChange={(e) => setDraft({ ...draft, contextOfObservation: e.target.value })}
                     className="text-[14px]"
                   />
-                  <div className="text-[11px] text-[#D6D8D8]/55">
+                  <div className="text-[13px] text-[#D6D8D8]/70">
                     Analytical reasoning lives here. Auto-enrichment will fill technical context separately.
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[12px] font-medium text-[#D6D8D8]/80">
+                  <Label className="flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8]/80">
                     Corroborating evidence
-                    <span className="text-[11px] font-normal text-[#D6D8D8]/40">(optional but recommended)</span>
+                    <span className="text-[13px] font-normal text-[#D6D8D8]/65">(optional but recommended)</span>
                   </Label>
                   <Textarea
                     rows={3}
@@ -352,7 +352,7 @@ export default function SubmitPage() {
 
           {phase === "gaps" && (
             <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Completeness gaps · {gaps.length}
               </div>
 
@@ -390,7 +390,7 @@ export default function SubmitPage() {
                     ) : (
                       <Textarea
                         rows={2}
-                        className="mt-3 text-[13px]"
+                        className="mt-3 text-[15px]"
                         placeholder="Type your answer…"
                         value={g.answer ?? ""}
                         onChange={(e) =>
@@ -405,8 +405,8 @@ export default function SubmitPage() {
                     <button
                       type="button"
                       className={cn(
-                        "mt-3 text-[11px] underline-offset-2 hover:underline",
-                        g.markedUnknown ? "text-amber-700 font-medium" : "text-[#D6D8D8]/55"
+                        "mt-3 text-[13px] underline-offset-2 hover:underline",
+                        g.markedUnknown ? "text-amber-700 font-medium" : "text-[#D6D8D8]/70"
                       )}
                       onClick={() =>
                         setGaps((arr) =>
@@ -431,7 +431,7 @@ export default function SubmitPage() {
               <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
                 <button
                   onClick={() => setPhase("compose")}
-                  className="text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                  className="text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
                 >
                   ← Back to compose
                 </button>
@@ -477,12 +477,12 @@ function PhaseStrip({ phase }: { phase: Phase }) {
             <div
               className={cn(
                 "text-[20px] md:text-[22px] font-medium tracking-tight",
-                isActive ? "text-[#D6D8D8]" : isDone ? "text-[#D6D8D8]/80" : "text-[#D6D8D8]/40"
+                isActive ? "text-[#D6D8D8]" : isDone ? "text-[#D6D8D8]/80" : "text-[#D6D8D8]/65"
               )}
             >
               {idx + 1}. {s.label}
             </div>
-            <div className="mt-1 text-[12px] text-[#D6D8D8]/55">{s.sublabel}</div>
+            <div className="mt-1 text-[14px] text-[#D6D8D8]/70">{s.sublabel}</div>
             <span
               className={cn(
                 "absolute -bottom-px left-0 right-0 transition-all",
@@ -517,7 +517,7 @@ function ValidationPanel({
         ) : (
           <AlertCircle className="h-3.5 w-3.5 text-red-600" />
         )}
-        <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Validation</div>
+        <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Validation</div>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
@@ -536,12 +536,12 @@ function ValidationPanel({
 
       <div className="mt-5 space-y-3 text-[12.5px]">
         {findings.length === 0 && (
-          <p className="text-[#D6D8D8]/55">No findings yet. Start filling in the form.</p>
+          <p className="text-[#D6D8D8]/70">No findings yet. Start filling in the form.</p>
         )}
 
         {blockers.length > 0 && (
           <div>
-            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-red-700">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-red-700">
               <AlertCircle className="h-3 w-3" /> Blocking · {blockers.length}
             </div>
             <ul className="space-y-1.5">
@@ -550,7 +550,7 @@ function ValidationPanel({
                   key={f.code}
                   className="rounded-md border border-red-200 bg-red-50 p-2.5 text-red-800"
                 >
-                  <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
+                  <div className="text-[12px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
                 </li>
               ))}
@@ -560,7 +560,7 @@ function ValidationPanel({
 
         {warnings.length > 0 && (
           <div>
-            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-amber-700">
               <AlertTriangle className="h-3 w-3" /> Warnings · {warnings.length}
             </div>
             <ul className="space-y-1.5">
@@ -574,12 +574,12 @@ function ValidationPanel({
                       : "border-amber-200 bg-amber-50 text-amber-800"
                   )}
                 >
-                  <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
+                  <div className="text-[12px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
                   {f.overridable && !f.overridden && (
                     <button
                       onClick={() => onOverride(f.code)}
-                      className="mt-1.5 text-[11px] font-medium underline-offset-2 hover:underline"
+                      className="mt-1.5 text-[13px] font-medium underline-offset-2 hover:underline"
                     >
                       Override · logged to audit
                     </button>
@@ -597,16 +597,16 @@ function ValidationPanel({
 
         {infos.length > 0 && (
           <div>
-            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#D6D8D8]/55">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#D6D8D8]/70">
               <Info className="h-3 w-3" /> Info · {infos.length}
             </div>
             <ul className="space-y-1.5">
               {infos.map((f) => (
                 <li
                   key={f.code}
-                  className="rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-[#D6D8D8]/65"
+                  className="rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-[#D6D8D8]/70"
                 >
-                  <div className="text-[10px] uppercase tracking-widest opacity-70">{f.code}</div>
+                  <div className="text-[12px] uppercase tracking-widest opacity-70">{f.code}</div>
                   <div>{f.message}</div>
                 </li>
               ))}
@@ -615,7 +615,7 @@ function ValidationPanel({
         )}
       </div>
 
-      <div className="mt-4 border-t border-white/10 pt-3 text-[11px] text-[#D6D8D8]/55">
+      <div className="mt-4 border-t border-white/10 pt-3 text-[13px] text-[#D6D8D8]/70">
         Words in context:{" "}
         <span className="font-mono tabular-nums text-[#D6D8D8]">{draftWordCount}</span>
       </div>
@@ -636,16 +636,16 @@ function Layer({
     ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
     warn: "border-amber-200 bg-amber-50 text-amber-800",
     fail: "border-red-200 bg-red-50 text-red-800",
-    overridden: "border-emerald-200 bg-card text-[#D6D8D8]/55",
-    pending: "border-white/10 bg-white/[0.04] text-[#D6D8D8]/55",
+    overridden: "border-emerald-200 bg-card text-[#D6D8D8]/70",
+    pending: "border-white/10 bg-white/[0.04] text-[#D6D8D8]/70",
   }[status];
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <div className={cn("rounded-md border p-2.5", cls)}>
-          <div className="text-[9px] uppercase tracking-widest opacity-70">L{level}</div>
-          <div className="text-[12px] font-medium">{title}</div>
-          <div className="text-[10px] capitalize opacity-70">{status === "pending" ? "—" : status}</div>
+          <div className="text-[11px] uppercase tracking-widest opacity-70">L{level}</div>
+          <div className="text-[14px] font-medium">{title}</div>
+          <div className="text-[12px] capitalize opacity-70">{status === "pending" ? "—" : status}</div>
         </div>
       </TooltipTrigger>
       <TooltipContent>

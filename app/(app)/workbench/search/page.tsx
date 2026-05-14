@@ -145,11 +145,11 @@ export default function WorkbenchSearchTab() {
       {/* Layer 2 — facets */}
       <aside className="space-y-4">
         <div className="flex items-center justify-between">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Facets</div>
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Facets</div>
           {!isEmptyQuery(query) && (
             <button
               onClick={clearAll}
-              className="text-[10px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
             >
               Clear all
             </button>
@@ -216,10 +216,10 @@ export default function WorkbenchSearchTab() {
                 key={l}
                 onClick={() => setScoreMin(v)}
                 className={
-                  "rounded-full border px-2 py-0.5 text-[10px] " +
+                  "rounded-full border px-2 py-0.5 text-[12px] " +
                   (query.scoreMin === v
                     ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
-                    : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
+                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
                 }
               >
                 {l}
@@ -240,10 +240,10 @@ export default function WorkbenchSearchTab() {
                 key={l}
                 onClick={() => setObservedWithinDays(v)}
                 className={
-                  "rounded-full border px-2 py-0.5 text-[10px] " +
+                  "rounded-full border px-2 py-0.5 text-[12px] " +
                   (query.observedWithinDays === v
                     ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
-                    : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
+                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
                 }
               >
                 {l}
@@ -257,19 +257,19 @@ export default function WorkbenchSearchTab() {
       <section className="space-y-5 min-w-0">
         {/* Header — what's loaded (Layer 1 input lives in the layout's bar) */}
         <div className="flex flex-wrap items-center gap-2">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-          <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Search
           </span>
           {urlQ ? (
             <>
-              <span className="text-[#D6D8D8]/25">·</span>
-              <span className="text-[12px] text-[#D6D8D8]/80">
+              <span className="text-[#D6D8D8]/55">·</span>
+              <span className="text-[14px] text-[#D6D8D8]/80">
                 Interpreted from <span className="font-mono text-[#D6D8D8]">"{urlQ}"</span>
               </span>
             </>
           ) : (
-            <span className="text-[12px] text-[#D6D8D8]/55">
+            <span className="text-[14px] text-[#D6D8D8]/70">
               Type in the search bar above, or pick facets to build a query
             </span>
           )}
@@ -291,20 +291,20 @@ export default function WorkbenchSearchTab() {
         <div className="rounded-xl border border-white/10 bg-card">
           <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Structured query
               </span>
               {!structuredEditing && (
                 <button
                   onClick={() => setStructuredEditing(true)}
-                  className="text-[#D6D8D8]/40 hover:text-[#D6D8D8]"
+                  className="text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
                   aria-label="Edit query"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
               )}
             </div>
-            <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/55">
+            <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
               {results.length} result{results.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -314,9 +314,9 @@ export default function WorkbenchSearchTab() {
                 value={structuredDraft}
                 onChange={(e) => setStructuredDraft(e.target.value)}
                 rows={2}
-                className="block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-2 font-mono text-[12px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
+                className="block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-2 font-mono text-[14px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
               />
-              <p className="text-[10px] text-[#D6D8D8]/55">
+              <p className="text-[12px] text-[#D6D8D8]/70">
                 Edit directly using <code className="font-mono">field:value</code> pairs. Same
                 syntax the API accepts. Press Apply to re-execute.
               </p>
@@ -326,7 +326,7 @@ export default function WorkbenchSearchTab() {
                     setStructuredDraft(structuredDisplay);
                     setStructuredEditing(false);
                   }}
-                  className="text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                  className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
                 >
                   Cancel
                 </button>
@@ -339,7 +339,7 @@ export default function WorkbenchSearchTab() {
                     setInterpretation(null);
                     setStructuredEditing(false);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1 text-[11px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
                 >
                   <Save className="h-3 w-3" />
                   Apply
@@ -347,11 +347,11 @@ export default function WorkbenchSearchTab() {
               </div>
             </div>
           ) : structuredDisplay ? (
-            <code className="block px-4 py-3 font-mono text-[12px] leading-relaxed text-[#D6D8D8] break-all">
+            <code className="block px-4 py-3 font-mono text-[14px] leading-relaxed text-[#D6D8D8] break-all">
               {structuredDisplay}
             </code>
           ) : (
-            <div className="px-4 py-3 text-[12px] text-[#D6D8D8]/55">
+            <div className="px-4 py-3 text-[14px] text-[#D6D8D8]/70">
               Empty query — type above or pick a facet.
             </div>
           )}
@@ -378,7 +378,7 @@ export default function WorkbenchSearchTab() {
           <EmptySearchHint />
         ) : results.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-            <p className="text-[12px] text-[#D6D8D8]/55">
+            <p className="text-[14px] text-[#D6D8D8]/70">
               No indicators match. Loosen a facet, or try a different phrasing.
             </p>
           </div>
@@ -429,10 +429,10 @@ function Facet({ label, children }: { label: string; children: React.ReactNode }
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
-        <span className="text-[11px] font-medium text-[#D6D8D8]/80">{label}</span>
+        <span className="text-[13px] font-medium text-[#D6D8D8]/80">{label}</span>
         <ChevronDown
           className={
-            "h-3 w-3 text-[#D6D8D8]/55 transition-transform " + (open ? "rotate-180" : "")
+            "h-3 w-3 text-[#D6D8D8]/70 transition-transform " + (open ? "rotate-180" : "")
           }
         />
       </button>
@@ -453,7 +453,7 @@ function FacetCheckbox({
   onChange: () => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-[12px] text-[#D6D8D8]/75 cursor-pointer hover:text-[#D6D8D8]">
+    <label className="flex items-center justify-between gap-2 text-[14px] text-[#D6D8D8]/75 cursor-pointer hover:text-[#D6D8D8]">
       <span className="inline-flex items-center gap-2 capitalize">
         <input
           type="checkbox"
@@ -464,7 +464,7 @@ function FacetCheckbox({
         {label}
       </span>
       {count !== undefined && (
-        <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/40">{count}</span>
+        <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">{count}</span>
       )}
     </label>
   );
@@ -481,7 +481,7 @@ function InterpretationCallout({
 }) {
   if (result.confidence === "low") {
     return (
-      <div className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/[0.04] p-3 text-[12px]">
+      <div className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/[0.04] p-3 text-[14px]">
         <div className="flex items-center gap-1.5 text-amber-300">
           <AlertTriangle className="h-3.5 w-3.5" />
           <span className="font-medium">Couldn't bind that to a query</span>
@@ -492,7 +492,7 @@ function InterpretationCallout({
         </p>
         <button
           onClick={onClear}
-          className="mt-2 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+          className="mt-2 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
         >
           Clear and start over →
         </button>
@@ -502,7 +502,7 @@ function InterpretationCallout({
   return (
     <div
       className={
-        "mt-2 rounded-md border bg-white/[0.02] p-3 text-[11px] " +
+        "mt-2 rounded-md border bg-white/[0.02] p-3 text-[13px] " +
         (result.confidence === "medium"
           ? "border-amber-400/20"
           : "border-white/10")
@@ -510,19 +510,19 @@ function InterpretationCallout({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3 w-3 text-[#D6D8D8]/55" />
-          <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+          <Sparkles className="h-3 w-3 text-[#D6D8D8]/70" />
+          <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
             Interpretation
           </span>
           {result.confidence === "medium" && (
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-amber-300">
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
               Verify
             </span>
           )}
         </div>
         <button
           onClick={onAccept}
-          className="text-[#D6D8D8]/40 hover:text-[#D6D8D8]"
+          className="text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
           aria-label="Dismiss"
         >
           <X className="h-3 w-3" />
@@ -531,9 +531,9 @@ function InterpretationCallout({
       <ul className="mt-2 space-y-1">
         {result.bindings.map((b, idx) => (
           <li key={idx} className="flex items-start gap-2">
-            <span className="text-[#D6D8D8]/55">·</span>
+            <span className="text-[#D6D8D8]/70">·</span>
             <span className="text-[#D6D8D8]/80">
-              <span className="font-mono text-[#D6D8D8]/55">"{b.token}"</span> →{" "}
+              <span className="font-mono text-[#D6D8D8]/70">"{b.token}"</span> →{" "}
               <code className="font-mono text-[#D6D8D8]">{b.boundTo}</code>
             </span>
           </li>
@@ -541,10 +541,10 @@ function InterpretationCallout({
       </ul>
       {result.ambiguities.length > 0 && (
         <div className="mt-2 rounded border border-amber-400/20 bg-amber-400/[0.04] p-2">
-          <div className="text-[10px] uppercase tracking-widest text-amber-300">Ambiguous</div>
+          <div className="text-[12px] uppercase tracking-widest text-amber-300">Ambiguous</div>
           <ul className="mt-1 space-y-1">
             {result.ambiguities.map((a, idx) => (
-              <li key={idx} className="text-[11px] text-[#D6D8D8]/80">
+              <li key={idx} className="text-[13px] text-[#D6D8D8]/80">
                 "{a.token}" could mean: {a.options.join(" · ")}
               </li>
             ))}
@@ -552,7 +552,7 @@ function InterpretationCallout({
         </div>
       )}
       {result.query.unboundTerms.length > 0 && (
-        <p className="mt-2 text-[10px] text-[#D6D8D8]/55">
+        <p className="mt-2 text-[12px] text-[#D6D8D8]/70">
           Unbound terms (ignored): {result.query.unboundTerms.join(", ")}
         </p>
       )}
@@ -577,10 +577,10 @@ function renderActivePills(
   const Pill = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
     <button
       onClick={onRemove}
-      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[10px] font-mono text-[#D6D8D8] hover:border-white/30"
+      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[12px] font-mono text-[#D6D8D8] hover:border-white/30"
     >
       {label}
-      <X className="h-2.5 w-2.5 text-[#D6D8D8]/55" />
+      <X className="h-2.5 w-2.5 text-[#D6D8D8]/70" />
     </button>
   );
   if (q.text) pills.push(<Pill key="text" label={`value:${q.text}`} onRemove={on.clearText} />);
@@ -620,7 +620,7 @@ function ResultsToolbar({
   );
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="text-[11px] text-[#D6D8D8]/65">
+      <div className="text-[13px] text-[#D6D8D8]/70">
         <span className="font-mono tabular-nums text-[#D6D8D8]">{results.length}</span>{" "}
         result{results.length === 1 ? "" : "s"}
       </div>
@@ -649,8 +649,8 @@ function resultStem(urlQ: string): string {
 function EmptySearchHint() {
   return (
     <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-      <Sparkles className="mx-auto h-5 w-5 text-[#D6D8D8]/40" />
-      <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+      <Sparkles className="mx-auto h-5 w-5 text-[#D6D8D8]/65" />
+      <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
         Type a question above or pick from the facet panel. Both surfaces edit the same query.
       </p>
     </div>
@@ -673,24 +673,24 @@ function ResultsTable({ results }: { results: ReturnType<typeof executeQuery> })
                 className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-white/[0.03]"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="font-mono text-[13px] text-[#D6D8D8] break-all">{i.value}</div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[#D6D8D8]/55">
+                  <div className="font-mono text-[15px] text-[#D6D8D8] break-all">{i.value}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-[#D6D8D8]/70">
                     <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
                     {i.internalObservation && (
                       <>
-                        <span className="text-[#D6D8D8]/25">·</span>
+                        <span className="text-[#D6D8D8]/55">·</span>
                         <span className="text-[#D6D8D8]/80">internal</span>
                       </>
                     )}
                     {i.isMassScanner && (
                       <>
-                        <span className="text-[#D6D8D8]/25">·</span>
+                        <span className="text-[#D6D8D8]/55">·</span>
                         <span className="text-amber-300/80">mass scanner</span>
                       </>
                     )}
                   </div>
                 </div>
-                <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                   {i.type}
                 </Badge>
                 <ScoreChip {...verdictChipProps(v)} variant="compact" />

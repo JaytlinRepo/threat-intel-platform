@@ -39,22 +39,22 @@ export function AvatarMenu() {
           type="button"
           className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-white/[0.06] transition-colors"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[10px] font-semibold text-[#0F1523]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0F1523]">
             {initials(user.fullName)}
           </span>
-          <span className="hidden md:inline text-[13px] text-[#D6D8D8]">{user.fullName}</span>
-          <ChevronDown className="h-3 w-3 text-[#D6D8D8]/40" />
+          <span className="hidden md:inline text-[15px] text-[#D6D8D8]">{user.fullName}</span>
+          <ChevronDown className="h-3 w-3 text-[#D6D8D8]/65" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {/* Identity — compact. Full identity card lives on /profile/account. */}
         <DropdownMenuLabel className="px-3 py-2.5">
-          <div className="text-[13px] font-semibold text-[#D6D8D8]">{user.fullName}</div>
+          <div className="text-[15px] font-semibold text-[#D6D8D8]">{user.fullName}</div>
           {user.positionTitle && (
-            <div className="mt-0.5 text-[11px] text-[#D6D8D8]/65">{user.positionTitle}</div>
+            <div className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{user.positionTitle}</div>
           )}
           <div className="mt-1.5 flex items-center gap-2">
-            <Badge variant="outline" className="text-[9px] uppercase tracking-widest">
+            <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
               {ROLE_LABEL[user.role]}
             </Badge>
           </div>
@@ -63,8 +63,8 @@ export function AvatarMenu() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          <Link href="/profile/account" className="flex items-center gap-2 text-[13px]">
-            <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+          <Link href="/profile/account" className="flex items-center gap-2 text-[15px]">
+            <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
             My account
           </Link>
         </DropdownMenuItem>
@@ -80,14 +80,14 @@ export function AvatarMenu() {
             e.preventDefault();
             setDemoOpen((v) => !v);
           }}
-          className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-[12px] text-[#D6D8D8]/65 hover:bg-white/[0.04]"
+          className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-[14px] text-[#D6D8D8]/70 hover:bg-white/[0.04]"
         >
           <span className="inline-flex items-center gap-2">
-            <Users className="h-3.5 w-3.5 text-[#D6D8D8]/45" />
+            <Users className="h-3.5 w-3.5 text-[#D6D8D8]/65" />
             Demo · switch persona
           </span>
           <ChevronDown
-            className={"h-3 w-3 text-[#D6D8D8]/45 transition-transform " + (demoOpen ? "rotate-180" : "")}
+            className={"h-3 w-3 text-[#D6D8D8]/65 transition-transform " + (demoOpen ? "rotate-180" : "")}
           />
         </button>
 
@@ -100,7 +100,7 @@ export function AvatarMenu() {
                   key={u.id}
                   onClick={() => setCurrentUser(u.id)}
                   onSelect={(e) => e.preventDefault()}
-                  className="flex items-center justify-between gap-2 py-1.5 text-[12px]"
+                  className="flex items-center justify-between gap-2 py-1.5 text-[14px]"
                 >
                   <span className="inline-flex items-center gap-2 truncate">
                     <span
@@ -111,7 +111,7 @@ export function AvatarMenu() {
                     />
                     <span className="truncate">{u.fullName}</span>
                   </span>
-                  <Badge variant="outline" className="text-[9px] uppercase tracking-widest">
+                  <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
                     {ROLE_LABEL[u.role]}
                   </Badge>
                 </DropdownMenuItem>
@@ -123,7 +123,7 @@ export function AvatarMenu() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          <Link href="/login" className="flex items-center gap-2 text-[13px] text-[#D6D8D8]/65">
+          <Link href="/login" className="flex items-center gap-2 text-[15px] text-[#D6D8D8]/70">
             <LogOut className="h-3.5 w-3.5" />
             Sign out
           </Link>

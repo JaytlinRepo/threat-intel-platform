@@ -160,7 +160,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         }}
       >
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
-          <Search className="h-4 w-4 text-[#D6D8D8]/40" />
+          <Search className="h-4 w-4 text-[#D6D8D8]/65" />
           <input
             ref={inputRef}
             value={q}
@@ -169,12 +169,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               setHighlight(0);
             }}
             placeholder="Search indicators, cases, threat groups, sources, requirements…"
-            className="flex-1 bg-transparent text-[15px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
+            className="flex-1 bg-transparent text-[15px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/65 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-[#D6D8D8]/40 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -186,7 +186,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             <div className="p-5">
               {recents.length > 0 ? (
                 <>
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+                  <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                     Recent searches
                   </div>
                   <div className="mt-2 space-y-0.5">
@@ -195,10 +195,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         key={r}
                         type="button"
                         onClick={() => setQ(r)}
-                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] text-[#D6D8D8]/80 hover:bg-white/[0.06]"
+                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[15px] text-[#D6D8D8]/80 hover:bg-white/[0.06]"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <Search className="h-3 w-3 text-[#D6D8D8]/40" />
+                          <Search className="h-3 w-3 text-[#D6D8D8]/65" />
                           {r}
                         </span>
                       </button>
@@ -206,23 +206,23 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   </div>
                 </>
               ) : (
-                <div className="text-[13px] text-[#D6D8D8]/55">
+                <div className="text-[15px] text-[#D6D8D8]/70">
                   Type to search across indicators, cases, threat groups, sources, and intelligence
                   requirements. Press{" "}
-                  <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px]">
+                  <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px]">
                     ↵
                   </kbd>{" "}
                   to open the highlighted result.
                 </div>
               )}
-              <div className="mt-5 border-t border-white/[0.06] pt-3 text-[11px] text-[#D6D8D8]/55">
+              <div className="mt-5 border-t border-white/[0.06] pt-3 text-[13px] text-[#D6D8D8]/70">
                 Try a natural-language query — e.g. <em>“APT29 in last 7 days”</em> or{" "}
                 <em>“high-reliability sources with internal hits”</em>. The platform translates them
                 into structured queries.
               </div>
             </div>
           ) : results.length === 0 ? (
-            <div className="p-5 text-center text-[13px] text-[#D6D8D8]/55">
+            <div className="p-5 text-center text-[15px] text-[#D6D8D8]/70">
               No matches. Try a different query, or remove the filter terms.
             </div>
           ) : (
@@ -230,22 +230,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.03] px-5 py-2.5 text-[11px] text-[#D6D8D8]/55">
+        <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.03] px-5 py-2.5 text-[13px] text-[#D6D8D8]/70">
           <div className="flex items-center gap-3">
             <span>
-              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[10px]">
+              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
                 ↑↓
               </kbd>{" "}
               navigate
             </span>
             <span>
-              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[10px]">
+              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
                 ↵
               </kbd>{" "}
               open
             </span>
             <span>
-              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[10px]">
+              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
                 esc
               </kbd>{" "}
               close
@@ -284,7 +284,7 @@ function ResultsList({
         if (list.length === 0) return null;
         return (
           <div key={kind} className="px-3 py-2">
-            <div className="px-2 pb-1.5 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <div className="px-2 pb-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               {KIND_LABEL[kind]}
             </div>
             <div className="space-y-0.5">
@@ -300,12 +300,12 @@ function ResultsList({
                 >
                   <KindIcon kind={r.kind} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] text-[#D6D8D8]">{r.label}</div>
+                    <div className="truncate text-[15px] text-[#D6D8D8]">{r.label}</div>
                     {r.sublabel && (
-                      <div className="truncate text-[11px] text-[#D6D8D8]/55">{r.sublabel}</div>
+                      <div className="truncate text-[13px] text-[#D6D8D8]/70">{r.sublabel}</div>
                     )}
                   </div>
-                  <ArrowRight className="h-3 w-3 text-[#D6D8D8]/25" />
+                  <ArrowRight className="h-3 w-3 text-[#D6D8D8]/55" />
                 </button>
               ))}
             </div>
@@ -335,5 +335,5 @@ function KindIcon({ kind }: { kind: ResultKind }) {
       : kind === "source"
       ? FileSearch
       : Target;
-  return <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/55 shrink-0" aria-hidden />;
+  return <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/70 shrink-0" aria-hidden />;
 }

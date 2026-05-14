@@ -79,14 +79,14 @@ const TIER_TEXT: Record<ReturnType<typeof tier>, string> = {
   internal: "text-[hsl(var(--primary))]",
   high: "text-[#D6D8D8]",
   mid: "text-[#D6D8D8]/80",
-  low: "text-[#D6D8D8]/55",
+  low: "text-[#D6D8D8]/70",
 };
 
 const TIER_ICON: Record<ReturnType<typeof tier>, string> = {
   internal: "text-[hsl(var(--primary))]",
   high: "text-[#D6D8D8]/80",
-  mid: "text-[#D6D8D8]/55",
-  low: "text-[#D6D8D8]/40",
+  mid: "text-[#D6D8D8]/70",
+  low: "text-[#D6D8D8]/65",
 };
 
 export function SourcePill({
@@ -112,7 +112,7 @@ export function SourcePill({
       <span
         title={tooltipText}
         className={cn(
-          "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px]",
+          "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[13px]",
           TIER_BORDER[t],
           TIER_TEXT[t],
           className
@@ -129,7 +129,7 @@ export function SourcePill({
       <span
         title={tooltipText}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px]",
+          "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[13px]",
           TIER_BORDER[t],
           TIER_TEXT[t],
           className
@@ -138,7 +138,7 @@ export function SourcePill({
         <Icon className={cn("h-3 w-3", TIER_ICON[t])} aria-hidden />
         <span className="truncate max-w-[160px]">{truncated}</span>
         <span className="mx-1 h-3 w-px bg-current opacity-20" aria-hidden />
-        <span className="font-mono tabular-nums text-[10px] opacity-80">{pct}%</span>
+        <span className="font-mono tabular-nums text-[12px] opacity-80">{pct}%</span>
       </span>
     );
   }
@@ -156,11 +156,11 @@ export function SourcePill({
       <Icon className={cn("h-4 w-4 shrink-0", TIER_ICON[t])} aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className={cn("truncate text-[13px] font-medium", TIER_TEXT[t])}>{name}</span>
-          <span className="font-mono tabular-nums text-[11px] text-[#D6D8D8]/65">{pct}%</span>
+          <span className={cn("truncate text-[15px] font-medium", TIER_TEXT[t])}>{name}</span>
+          <span className="font-mono tabular-nums text-[13px] text-[#D6D8D8]/70">{pct}%</span>
         </div>
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             {CATEGORY_LABEL[category]}
           </span>
           <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06]">

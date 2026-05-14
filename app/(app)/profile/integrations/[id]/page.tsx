@@ -46,12 +46,12 @@ export default function ConnectorDetailPage() {
       <div className="space-y-4">
         <Link
           href="/profile/integrations"
-          className="inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to connectors
         </Link>
-        <p className="text-[13px] text-[#D6D8D8]/55">Connector not found.</p>
+        <p className="text-[15px] text-[#D6D8D8]/70">Connector not found.</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function ConnectorDetailPage() {
       <div>
         <Link
           href="/profile/integrations"
-          className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
         >
           <ArrowLeft className="h-3 w-3" />
           Connectors
@@ -80,11 +80,11 @@ export default function ConnectorDetailPage() {
             </h2>
             <StatusPill status={i.status} />
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[#D6D8D8]/55">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#D6D8D8]/70">
             <span>{i.vendor}</span>
-            <span className="text-[#D6D8D8]/25">·</span>
+            <span className="text-[#D6D8D8]/55">·</span>
             <span className="font-mono">{i.kind}</span>
-            <span className="text-[#D6D8D8]/25">·</span>
+            <span className="text-[#D6D8D8]/55">·</span>
             <span>
               {i.category === "detection_response"
                 ? "Detection & response"
@@ -96,7 +96,7 @@ export default function ConnectorDetailPage() {
           {isPaused ? (
             <button
               onClick={() => resume(i.id)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/5 px-3 py-1.5 text-[12px] text-emerald-300 hover:bg-emerald-400/10"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/5 px-3 py-1.5 text-[14px] text-emerald-300 hover:bg-emerald-400/10"
             >
               <Play className="h-3 w-3" />
               Resume
@@ -104,7 +104,7 @@ export default function ConnectorDetailPage() {
           ) : (
             <button
               onClick={() => pause(i.id)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[12px] text-[#D6D8D8] hover:bg-white/[0.06]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:bg-white/[0.06]"
             >
               <Pause className="h-3 w-3" />
               Pause
@@ -113,7 +113,7 @@ export default function ConnectorDetailPage() {
           <button
             disabled
             title="Available in production — credential vault required."
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[12px] text-[#D6D8D8]/40"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[14px] text-[#D6D8D8]/65"
           >
             <KeyRound className="h-3 w-3" />
             Rotate credentials
@@ -155,11 +155,11 @@ export default function ConnectorDetailPage() {
 
       {/* Configuration */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
-        <h3 className="text-[13px] font-medium text-[#D6D8D8]">Configuration</h3>
-        <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+        <h3 className="text-[15px] font-medium text-[#D6D8D8]">Configuration</h3>
+        <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
           Credentials live in the tenant's secret store; the platform reads them per call.
         </p>
-        <dl className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[12px]">
+        <dl className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[14px]">
           <Field
             label="Auth"
             value={
@@ -189,7 +189,7 @@ export default function ConnectorDetailPage() {
             <Field
               label="Push severity threshold"
               value={
-                <span className="font-mono uppercase tracking-widest text-[10px] text-[#D6D8D8]">
+                <span className="font-mono uppercase tracking-widest text-[12px] text-[#D6D8D8]">
                   {i.pushSeverityThreshold}+
                 </span>
               }
@@ -199,7 +199,7 @@ export default function ConnectorDetailPage() {
             <Field
               label="TLP ceiling"
               value={
-                <span className="font-mono text-[11px] text-[#D6D8D8]">{i.pushTlpCeiling}</span>
+                <span className="font-mono text-[13px] text-[#D6D8D8]">{i.pushTlpCeiling}</span>
               }
             />
           )}
@@ -207,7 +207,7 @@ export default function ConnectorDetailPage() {
             <Field
               label="Default push action"
               value={
-                <span className="font-mono uppercase tracking-widest text-[10px] text-[#D6D8D8]">
+                <span className="font-mono uppercase tracking-widest text-[12px] text-[#D6D8D8]">
                   {i.pushAction}
                 </span>
               }
@@ -221,15 +221,15 @@ export default function ConnectorDetailPage() {
       {/* Claim type mapping — threat intel feeds */}
       {i.claimTypeMapping && Object.keys(i.claimTypeMapping).length > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Claim type mapping</h3>
-          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Claim type mapping</h3>
+          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
             How this feed's native schema lands in our typed claim vocabulary.
           </p>
           <ul className="mt-4 divide-y divide-white/5 rounded-md border border-white/5">
             {Object.entries(i.claimTypeMapping).map(([native, mapped]) => (
-              <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
-                <span className="font-mono text-[#D6D8D8]/65">{native}</span>
-                <span className="text-[#D6D8D8]/25">→</span>
+              <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+                <span className="font-mono text-[#D6D8D8]/70">{native}</span>
+                <span className="text-[#D6D8D8]/55">→</span>
                 <span className="font-mono text-[#D6D8D8]">{mapped}</span>
               </li>
             ))}
@@ -240,16 +240,16 @@ export default function ConnectorDetailPage() {
       {/* Bypass-cause mapping — D&R */}
       {i.bypassCauseMapping && Object.keys(i.bypassCauseMapping).length > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Bypass-cause mapping</h3>
-          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Bypass-cause mapping</h3>
+          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
             When this connector reports a bypass, its native cause codes map into our
             enumerated taxonomy (§5.5).
           </p>
           <ul className="mt-4 divide-y divide-white/5 rounded-md border border-white/5">
             {Object.entries(i.bypassCauseMapping).map(([native, mapped]) => (
-              <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
-                <span className="font-mono text-[#D6D8D8]/65">{native}</span>
-                <span className="text-[#D6D8D8]/25">→</span>
+              <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+                <span className="font-mono text-[#D6D8D8]/70">{native}</span>
+                <span className="text-[#D6D8D8]/55">→</span>
                 <span className="font-mono text-[#D6D8D8]">{mapped}</span>
               </li>
             ))}
@@ -260,10 +260,10 @@ export default function ConnectorDetailPage() {
       {/* Recent sync events */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Recent sync events</h3>
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Recent sync events</h3>
           <button
             onClick={() => router.refresh()}
-            className="inline-flex items-center gap-1.5 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+            className="inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
           >
             <RefreshCw className="h-3 w-3" />
             Refresh
@@ -271,16 +271,16 @@ export default function ConnectorDetailPage() {
         </div>
         <ul className="mt-3 divide-y divide-white/5">
           {events.length === 0 && (
-            <li className="py-3 text-[12px] text-[#D6D8D8]/55">
+            <li className="py-3 text-[14px] text-[#D6D8D8]/70">
               No sync events yet — connector hasn't run.
             </li>
           )}
           {events.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5 text-[12px]">
-              <span className="w-20 text-[#D6D8D8]/55">{relativeTime(e.at)}</span>
+            <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5 text-[14px]">
+              <span className="w-20 text-[#D6D8D8]/70">{relativeTime(e.at)}</span>
               <span
                 className={
-                  "inline-flex items-center gap-1 font-mono uppercase tracking-widest text-[9px] " +
+                  "inline-flex items-center gap-1 font-mono uppercase tracking-widest text-[11px] " +
                   (e.direction === "push" ? "text-sky-300" : "text-violet-300")
                 }
               >
@@ -289,7 +289,7 @@ export default function ConnectorDetailPage() {
               </span>
               <span
                 className={
-                  "inline-flex items-center gap-1 font-mono uppercase tracking-widest text-[9px] " +
+                  "inline-flex items-center gap-1 font-mono uppercase tracking-widest text-[11px] " +
                   (e.outcome === "success"
                     ? "text-emerald-300"
                     : e.outcome === "partial"
@@ -306,11 +306,11 @@ export default function ConnectorDetailPage() {
                 )}
                 {e.outcome}
               </span>
-              <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+              <span className="font-mono tabular-nums text-[#D6D8D8]/70">
                 {e.durationMs}ms
               </span>
               {e.recordCount !== undefined && (
-                <span className="text-[#D6D8D8]/55">
+                <span className="text-[#D6D8D8]/70">
                   <span className="font-mono tabular-nums text-[#D6D8D8]">
                     {e.recordCount.toLocaleString()}
                   </span>{" "}
@@ -335,8 +335,8 @@ export default function ConnectorDetailPage() {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
-      <dt className="text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/45">{label}</dt>
-      <dd className="text-[12px] text-[#D6D8D8]">{value}</dd>
+      <dt className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</dt>
+      <dd className="text-[14px] text-[#D6D8D8]">{value}</dd>
     </div>
   );
 }
@@ -361,8 +361,8 @@ function HealthTile({
   return (
     <div className="rounded-xl border border-white/10 bg-card p-4">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{label}</span>
-        {Icon && <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/55" />}
+        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</span>
+        {Icon && <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />}
       </div>
       <div className={"mt-2 font-mono text-[18px] leading-none tabular-nums " + valueCls}>
         {value}

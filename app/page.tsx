@@ -62,7 +62,7 @@ function Nav() {
         </Link>
         <a
           href="#demo"
-          className="ml-6 inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[12px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
+          className="ml-6 inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
           Get Demo
@@ -108,7 +108,7 @@ function Hero() {
 
         <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center text-center px-8 py-20 md:py-32 min-h-[720px]">
           {/* Announcement chip — hairline pill, sits above the headline */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.02] px-3 py-1 text-[12px] text-[#D6D8D8]/85 backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.02] px-3 py-1 text-[14px] text-[#D6D8D8]/85 backdrop-blur-sm">
             <span className="relative inline-flex h-2 w-2">
               <span className="absolute inset-0 rounded-full bg-amber-500/80" />
               <span className="absolute inset-0 rounded-full bg-amber-500 animate-ping opacity-60" />
@@ -130,14 +130,14 @@ function Hero() {
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/home"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-6 py-2.5 text-[13px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-6 py-2.5 text-[15px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
             >
               <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
               Open the platform
             </Link>
             <a
               href="#demo"
-              className="inline-flex items-center rounded-full bg-[#D6D8D8] px-6 py-2.5 text-[13px] font-medium text-[#0F1523] hover:bg-white"
+              className="inline-flex items-center rounded-full bg-[#D6D8D8] px-6 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white"
             >
               Get demo
             </a>
@@ -161,7 +161,7 @@ function ComplianceBadge({ label, sub }: { label: string; sub?: string }) {
       <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D6D8D8]/35 text-[#D6D8D8]">
         <ShieldCheck className="h-4 w-4" />
       </div>
-      <div className="text-[10px] leading-tight uppercase tracking-[0.18em] text-[#D6D8D8]/75">
+      <div className="text-[12px] leading-tight uppercase tracking-[0.18em] text-[#D6D8D8]/75">
         <div className="font-semibold">{label}</div>
         {sub && <div className="opacity-80">{sub}</div>}
       </div>
@@ -180,10 +180,10 @@ function CredibilityRow() {
   return (
     <section className="border-b border-white/10">
       <div className="mx-auto max-w-6xl px-6 py-10">
-        <div className="text-center text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="text-center text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Built for security operations at
         </div>
-        <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm text-[#D6D8D8]/55">
+        <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm text-[#D6D8D8]/70">
           {sectors.map((s) => (
             <li key={s} className="tracking-tight">
               {s}
@@ -201,13 +201,13 @@ function ProductPreview() {
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
-            <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               Verdict, decomposed
             </div>
             <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
               Every score is a paragraph you can read.
             </h2>
-            <p className="text-[#D6D8D8]/65 leading-relaxed">
+            <p className="text-[#D6D8D8]/70 leading-relaxed">
               Open any indicator and see exactly which evidence drove the verdict, weighted by
               source confidence and recency. Transitive claims are bridged at a reduced weight to
               prevent false-attribution propagation. Low completeness is labeled, not buried.
@@ -256,20 +256,20 @@ function PreviewCard() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm text-[#D6D8D8]">185.220.101.42</span>
-          <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             IP
           </span>
-          <span className="rounded border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[10px] text-[#D6D8D8]">
+          <span className="rounded border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[12px] text-[#D6D8D8]">
             Internal obs · 12
           </span>
         </div>
-        <span className="text-[10px] text-[#D6D8D8]/40">model v0.1.0</span>
+        <span className="text-[12px] text-[#D6D8D8]/65">model v0.1.0</span>
       </div>
 
       <div className="mt-5">
         <div className="flex items-baseline justify-between">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Verdict</div>
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
             <div className="mt-0.5 flex items-baseline gap-2">
               <span className="font-mono text-3xl font-semibold tracking-tight text-[#D6D8D8]">87</span>
               <span className="text-xs uppercase tracking-[0.18em] text-[hsl(var(--sev-critical))]">
@@ -278,7 +278,7 @@ function PreviewCard() {
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Completeness</div>
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Completeness</div>
             <div className="mt-0.5 font-mono text-sm text-[#D6D8D8]">84%</div>
           </div>
         </div>
@@ -291,11 +291,11 @@ function PreviewCard() {
       </div>
 
       <div className="mt-6 space-y-2.5">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Decomposition</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Decomposition</div>
         {factors.map((f) => (
           <div key={f.label} className="text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[#D6D8D8]/65">{f.label}</span>
+              <span className="font-mono text-[#D6D8D8]/70">{f.label}</span>
               <span className={f.pos ? "font-mono text-emerald-300" : "font-mono text-red-300"}>
                 {f.weight}
               </span>
@@ -310,7 +310,7 @@ function PreviewCard() {
         ))}
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 text-[10px] text-[#D6D8D8]/55">
+      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 text-[12px] text-[#D6D8D8]/70">
         <span className="inline-flex items-center gap-1.5">
           <Database className="h-3 w-3" /> 7 sources
         </span>
@@ -331,41 +331,41 @@ function DeveloperAPI() {
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="rounded-xl border border-white/10 bg-black/40 p-5 font-mono text-xs leading-relaxed overflow-x-auto text-[#D6D8D8]/80">
-            <div className="text-[#D6D8D8]/40">{`// Subscribe to typed events. No polling.`}</div>
+            <div className="text-[#D6D8D8]/65">{`// Subscribe to typed events. No polling.`}</div>
             <div className="mt-2">
               <span className="text-sky-300">await</span> tiplatform
-              <span className="text-[#D6D8D8]/40">.</span>events
-              <span className="text-[#D6D8D8]/40">.</span>on
-              <span className="text-[#D6D8D8]/40">(</span>
+              <span className="text-[#D6D8D8]/65">.</span>events
+              <span className="text-[#D6D8D8]/65">.</span>on
+              <span className="text-[#D6D8D8]/65">(</span>
               <span className="text-emerald-300">{`"verdict.computed"`}</span>
-              <span className="text-[#D6D8D8]/40">,</span>{" "}
+              <span className="text-[#D6D8D8]/65">,</span>{" "}
               <span className="text-sky-300">async</span>{" "}
-              <span className="text-[#D6D8D8]/40">(</span>e<span className="text-[#D6D8D8]/40">) =&gt; {`{`}</span>
+              <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">) =&gt; {`{`}</span>
             </div>
             <div className="pl-4">
               <span className="text-sky-300">if</span>{" "}
-              <span className="text-[#D6D8D8]/40">(</span>e<span className="text-[#D6D8D8]/40">.</span>verdict
-              <span className="text-[#D6D8D8]/40">.</span>score{" "}
-              <span className="text-[#D6D8D8]/40">&gt;=</span> 80
-              <span className="text-[#D6D8D8]/40">) {`{`}</span>
+              <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">.</span>verdict
+              <span className="text-[#D6D8D8]/65">.</span>score{" "}
+              <span className="text-[#D6D8D8]/65">&gt;=</span> 80
+              <span className="text-[#D6D8D8]/65">) {`{`}</span>
             </div>
             <div className="pl-8">
               <span className="text-sky-300">await</span> ngfw
-              <span className="text-[#D6D8D8]/40">.</span>block
-              <span className="text-[#D6D8D8]/40">(</span>e<span className="text-[#D6D8D8]/40">.</span>indicator
-              <span className="text-[#D6D8D8]/40">.</span>value<span className="text-[#D6D8D8]/40">)</span>
+              <span className="text-[#D6D8D8]/65">.</span>block
+              <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">.</span>indicator
+              <span className="text-[#D6D8D8]/65">.</span>value<span className="text-[#D6D8D8]/65">)</span>
             </div>
-            <div className="pl-4 text-[#D6D8D8]/40">{`}`}</div>
-            <div className="text-[#D6D8D8]/40">{`})`}</div>
-            <div className="mt-4 text-[#D6D8D8]/40">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
+            <div className="pl-4 text-[#D6D8D8]/65">{`}`}</div>
+            <div className="text-[#D6D8D8]/65">{`})`}</div>
+            <div className="mt-4 text-[#D6D8D8]/65">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
           </div>
 
           <div className="space-y-5">
-            <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Developer platform</div>
+            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Developer platform</div>
             <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
               Compose your own surfaces on the same primitives.
             </h2>
-            <p className="text-[#D6D8D8]/65 leading-relaxed">
+            <p className="text-[#D6D8D8]/70 leading-relaxed">
               The same typed event stream the platform uses internally is published to you. Wire
               your SOAR, your EDR, your ticketing — or build new analyst tools in days, not quarters.
               Every action is tenant-scoped, justification-tagged, and audit-logged.
@@ -407,7 +407,7 @@ function ClosingCTA() {
         <h2 className="mt-8 text-3xl md:text-5xl font-medium tracking-[-0.025em] leading-[1.05] text-[#D6D8D8]">
           Stop shipping verdicts no one can defend.
         </h2>
-        <p className="mt-5 text-[#D6D8D8]/65 text-base md:text-lg max-w-2xl mx-auto">
+        <p className="mt-5 text-[#D6D8D8]/70 text-base md:text-lg max-w-2xl mx-auto">
           See how an evidence-first model changes what your team does on a Monday morning. A
           30-minute walkthrough on your data, your requirements, your controls.
         </p>
@@ -434,7 +434,7 @@ function ClosingCTA() {
 function Footer() {
   return (
     <footer>
-      <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#D6D8D8]/55">
+      <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#D6D8D8]/70">
         <div className="flex items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-[#D6D8D8]" />
           <span className="font-semibold text-[#D6D8D8]">Threat Intel Platform</span>

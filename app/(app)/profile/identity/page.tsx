@@ -28,7 +28,7 @@ export default function IdentityPage() {
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Identity provider
           </h2>
-          <p className="mt-1 max-w-2xl text-[13px] text-[#D6D8D8]/65">
+          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
             Single source of truth for who can sign in and what they're allowed to do.
             Group membership in the IdP drives role assignment; users can't be elevated
             inside the platform.
@@ -37,7 +37,7 @@ export default function IdentityPage() {
         <button
           disabled
           title="Available in production — IdP re-registration required."
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[12px] text-[#D6D8D8]/40"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[14px] text-[#D6D8D8]/65"
         >
           Reconfigure
         </button>
@@ -48,21 +48,21 @@ export default function IdentityPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Fingerprint className="h-4 w-4 text-[#D6D8D8]/55" />
+              <Fingerprint className="h-4 w-4 text-[#D6D8D8]/70" />
               <h3 className="text-[14px] font-medium text-[#D6D8D8]">{meta.name}</h3>
               <StatusPill status={idp.status} />
             </div>
-            <p className="mt-1 font-mono text-[11px] text-[#D6D8D8]/55">
+            <p className="mt-1 font-mono text-[13px] text-[#D6D8D8]/70">
               {idp.tenantOrDomain}
             </p>
           </div>
-          <div className="text-right text-[11px] text-[#D6D8D8]/55">
+          <div className="text-right text-[13px] text-[#D6D8D8]/70">
             {idp.lastSyncAt && <div>Last sync {relativeTime(idp.lastSyncAt)}</div>}
-            <div className="mt-0.5 font-mono uppercase tracking-widest text-[9px]">{idp.kind}</div>
+            <div className="mt-0.5 font-mono uppercase tracking-widest text-[11px]">{idp.kind}</div>
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[12px]">
+        <dl className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[14px]">
           <Field
             label="SCIM provisioning"
             value={
@@ -88,7 +88,7 @@ export default function IdentityPage() {
                   Enabled
                 </span>
               ) : (
-                <span className="text-[#D6D8D8]/55">Disabled</span>
+                <span className="text-[#D6D8D8]/70">Disabled</span>
               )
             }
           />
@@ -99,13 +99,13 @@ export default function IdentityPage() {
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="flex items-baseline justify-between">
           <div>
-            <h3 className="text-[13px] font-medium text-[#D6D8D8]">Group → role mappings</h3>
-            <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+            <h3 className="text-[15px] font-medium text-[#D6D8D8]">Group → role mappings</h3>
+            <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
               When a user signs in, the IdP's group membership claims are evaluated in
               order — the first match assigns the role.
             </p>
           </div>
-          <span className="text-[11px] text-[#D6D8D8]/55">
+          <span className="text-[13px] text-[#D6D8D8]/70">
             <span className="font-mono tabular-nums text-[#D6D8D8]">
               {idp.groupRoleMappings.length}
             </span>{" "}
@@ -117,17 +117,17 @@ export default function IdentityPage() {
           {idp.groupRoleMappings.map((m, idx) => (
             <li
               key={m.groupName}
-              className="flex items-center justify-between gap-3 px-3 py-2.5 text-[12px]"
+              className="flex items-center justify-between gap-3 px-3 py-2.5 text-[14px]"
             >
               <div className="flex items-center gap-3">
-                <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/40">
+                <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">
                   {String(idx + 1).padStart(2, "0")}
                 </span>
                 <span className="font-mono text-[#D6D8D8]">{m.groupName}</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-[#D6D8D8]/25">→</span>
-                <span className="rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#D6D8D8]">
+                <span className="text-[#D6D8D8]/55">→</span>
+                <span className="rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 font-mono text-[12px] uppercase tracking-widest text-[#D6D8D8]">
                   {m.role}
                 </span>
               </div>
@@ -135,7 +135,7 @@ export default function IdentityPage() {
           ))}
         </ul>
 
-        <p className="mt-4 text-[11px] text-[#D6D8D8]/55">
+        <p className="mt-4 text-[13px] text-[#D6D8D8]/70">
           Group names live in the IdP — add new groups there, then map them here.
           Removing a mapping leaves existing user sessions until they expire (max 8h).
         </p>
@@ -143,8 +143,8 @@ export default function IdentityPage() {
 
       {/* What's enforced */}
       <section className="rounded-xl border border-white/5 bg-card/40 p-5">
-        <h3 className="text-[13px] font-medium text-[#D6D8D8]">What's enforced</h3>
-        <ul className="mt-3 space-y-2 text-[12px] text-[#D6D8D8]/70">
+        <h3 className="text-[15px] font-medium text-[#D6D8D8]">What's enforced</h3>
+        <ul className="mt-3 space-y-2 text-[14px] text-[#D6D8D8]/70">
           <li className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" />
             All sign-in goes through the IdP — no local passwords.
@@ -171,8 +171,8 @@ export default function IdentityPage() {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
-      <dt className="text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/45">{label}</dt>
-      <dd className="text-[12px] text-[#D6D8D8]">{value}</dd>
+      <dt className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</dt>
+      <dd className="text-[14px] text-[#D6D8D8]">{value}</dd>
     </div>
   );
 }

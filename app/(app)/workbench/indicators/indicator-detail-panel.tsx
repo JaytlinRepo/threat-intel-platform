@@ -45,7 +45,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const appendAudit = useStore((s) => s.appendAudit);
 
   if (!indicator) {
-    return <div className="p-6 text-[13px] text-[#D6D8D8]/55">Indicator not found.</div>;
+    return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
   }
 
   const verdict = computeVerdict(indicator, evidence, sources);
@@ -53,7 +53,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   return (
     <div className="p-5 space-y-6">
       <header className="space-y-2">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           {indicator.type.toUpperCase()}
         </div>
         <h2 className="font-mono text-[20px] leading-tight font-semibold text-[#D6D8D8] break-all">
@@ -62,26 +62,26 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge
             variant={indicator.state === "published" ? "secondary" : "outline"}
-            className="text-[10px] uppercase tracking-widest"
+            className="text-[12px] uppercase tracking-widest"
           >
             {indicator.state}
           </Badge>
-          <Badge variant="outline" className={cn("text-[10px]", tlpClass(indicator.sensitivity))}>
+          <Badge variant="outline" className={cn("text-[12px]", tlpClass(indicator.sensitivity))}>
             {indicator.sensitivity}
           </Badge>
           {indicator.isMassScanner && <MassScannerBadge />}
           {indicator.internalObservation && (
             <Badge
               variant="outline"
-              className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[10px] uppercase tracking-widest"
+              className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[12px] uppercase tracking-widest"
             >
               Internal · {indicator.internalObservationCount ?? "—"}
             </Badge>
           )}
         </div>
-        <div className="flex items-center gap-3 text-[12px] text-[#D6D8D8]/55">
+        <div className="flex items-center gap-3 text-[14px] text-[#D6D8D8]/70">
           <span>{relativeTime(indicator.createdAt)}</span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span className="capitalize text-[#D6D8D8]/80">
             {indicator.activityClass.replace(/_/g, " ")}
           </span>
@@ -115,7 +115,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           )}
           <Link
             href={`/workbench/indicators/${indicator.id}`}
-            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#D6D8D8] hover:underline underline-offset-2 ml-auto"
+            className="inline-flex items-center gap-1 text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2 ml-auto"
           >
             Full view <ArrowUpRight className="h-3 w-3" />
           </Link>
@@ -123,17 +123,17 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
       </header>
 
       <div>
-        <div className="mb-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Verdict</div>
+        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
         <ScoreChip {...verdictChipProps(verdict)} variant="full" className="w-full" />
       </div>
 
       {verdict.completeness < 0.5 && (
         <div className="rounded-md border border-amber-300 bg-amber-50/60 p-3">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-amber-800">
+          <div className="flex items-center gap-2 text-[14px] font-semibold text-amber-800">
             <ShieldAlert className="h-3.5 w-3.5" />
             Low completeness · {pct(verdict.completeness)}
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-amber-900">
+          <p className="mt-1 text-[13px] leading-relaxed text-amber-900">
             Some expected evidence types for {indicator.type} indicators are missing. Verdict marked
             low-confidence.
           </p>
@@ -141,14 +141,14 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
       )}
 
       <section>
-        <div className="mb-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Decomposition
         </div>
         <VerdictDecomposition verdict={verdict} />
       </section>
 
       <section>
-        <div className="mb-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Evidence · {evidence.length}
         </div>
         <EvidenceList evidence={evidence} />
@@ -156,14 +156,14 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
 
       {dispositions.length > 0 && (
         <section>
-          <div className="mb-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Disposition · closed-loop
           </div>
           <ul className="space-y-2">
             {dispositions.map((d) => (
               <li key={d.id} className="rounded-md border border-white/10 bg-white/[0.03] p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                  <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                     {d.controlKind}
                   </Badge>
                   <Badge
@@ -174,23 +174,23 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                         ? "destructive"
                         : "outline"
                     }
-                    className="text-[10px] uppercase tracking-widest"
+                    className="text-[12px] uppercase tracking-widest"
                   >
                     {d.outcome.replace(/_/g, " ")}
                   </Badge>
                   {d.bypassCause && (
                     <Badge
                       variant="outline"
-                      className="border-amber-200 bg-amber-50 text-amber-700 text-[10px]"
+                      className="border-amber-200 bg-amber-50 text-amber-700 text-[12px]"
                     >
                       {d.bypassCause.replace(/_/g, " ")}
                     </Badge>
                   )}
-                  <span className="ml-auto font-mono tabular-nums text-[10px] text-[#D6D8D8]/55">
+                  <span className="ml-auto font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
                     {d.encounterCount} enc · {d.blockCount} blk
                   </span>
                 </div>
-                {d.notes && <p className="mt-1.5 text-[11px] text-[#D6D8D8]/65">{d.notes}</p>}
+                {d.notes && <p className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{d.notes}</p>}
               </li>
             ))}
           </ul>
@@ -201,7 +201,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         indicator.campaignIds.length > 0 ||
         cases.length > 0) && (
         <section>
-          <div className="mb-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Associations
           </div>
           <div className="space-y-1.5">
@@ -259,7 +259,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           {indicator.threatGroupIds.length > 0 && (
             <Link
               href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
-              className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+              className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
             >
               <Network className="h-3 w-3" />
               See connections in graph view →

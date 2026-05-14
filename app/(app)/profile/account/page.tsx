@@ -63,7 +63,7 @@ export default function AccountPage() {
     <div className="space-y-6">
       <header>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Profile</h2>
-        <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
           Your identity inside the platform. Edit your name and position title; email and
           access level are managed by your identity provider.
         </p>
@@ -78,13 +78,13 @@ export default function AccountPage() {
           <div className="min-w-0 flex-1">
             <div className="text-[16px] font-medium text-[#D6D8D8]">{user.fullName}</div>
             {user.positionTitle && (
-              <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">{user.positionTitle}</div>
+              <div className="mt-0.5 text-[14px] text-[#D6D8D8]/70">{user.positionTitle}</div>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+              <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                 {ROLE_LABEL[user.role]}
               </Badge>
-              <span className="text-[11px] text-[#D6D8D8]/55">{user.team}</span>
+              <span className="text-[13px] text-[#D6D8D8]/70">{user.team}</span>
             </div>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function AccountPage() {
 
       {/* Editable section */}
       <section className="rounded-xl border border-white/10 bg-card p-5 space-y-5">
-        <h3 className="text-[13px] font-medium text-[#D6D8D8]">Profile</h3>
+        <h3 className="text-[15px] font-medium text-[#D6D8D8]">Profile</h3>
 
         <Field
           icon={UserIcon}
@@ -122,7 +122,7 @@ export default function AccountPage() {
         </Field>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <div className="text-[11px] text-[#D6D8D8]/55">
+          <div className="text-[13px] text-[#D6D8D8]/70">
             {savedAt && !dirty && (
               <span className="inline-flex items-center gap-1 text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" />
@@ -143,10 +143,10 @@ export default function AccountPage() {
       {/* Read-only · IdP-managed */}
       <section className="rounded-xl border border-white/10 bg-card p-5 space-y-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Identity provider</h3>
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Identity provider</h3>
           <Link
             href="/profile/identity"
-            className="text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+            className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
           >
             Manage →
           </Link>
@@ -166,24 +166,24 @@ export default function AccountPage() {
       {/* Submission quality — only when present */}
       {user.qualityScore !== undefined && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Submission quality (§6.6)
           </div>
           <div className="mt-3 grid grid-cols-2 gap-6">
             <div>
-              <div className="text-[11px] text-[#D6D8D8]/55">Quality score</div>
+              <div className="text-[13px] text-[#D6D8D8]/70">Quality score</div>
               <div className="mt-1 font-mono text-[24px] tabular-nums text-[#D6D8D8]">
                 {Math.round(user.qualityScore * 100)}%
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#D6D8D8]/55">Override rate</div>
+              <div className="text-[13px] text-[#D6D8D8]/70">Override rate</div>
               <div className="mt-1 font-mono text-[24px] tabular-nums text-[#D6D8D8]">
                 {Math.round((user.overrideRate ?? 0) * 100)}%
               </div>
             </div>
           </div>
-          <p className="mt-4 text-[11px] text-[#D6D8D8]/55">
+          <p className="mt-4 text-[13px] text-[#D6D8D8]/70">
             Visible to your CTI lead. Not gamified — a management surface, not a leaderboard.
           </p>
         </section>
@@ -208,12 +208,12 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#D6D8D8]/80">
-        <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+      <Label className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8]/80">
+        <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
         {label}
       </Label>
       {children}
-      <p className="text-[11px] text-[#D6D8D8]/55">{hint}</p>
+      <p className="text-[13px] text-[#D6D8D8]/70">{hint}</p>
     </div>
   );
 }
@@ -233,20 +233,20 @@ function ReadOnlyField({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-[12px] font-medium text-[#D6D8D8]/80">{label}</span>
-          <Lock className="h-2.5 w-2.5 text-[#D6D8D8]/40" />
+          <span className="text-[14px] font-medium text-[#D6D8D8]/80">{label}</span>
+          <Lock className="h-2.5 w-2.5 text-[#D6D8D8]/65" />
         </div>
         {chip ? (
-          <Badge variant="outline" className="mt-1 text-[10px] uppercase tracking-widest">
+          <Badge variant="outline" className="mt-1 text-[12px] uppercase tracking-widest">
             {value}
           </Badge>
         ) : (
-          <div className="mt-0.5 font-mono text-[12px] text-[#D6D8D8]">{value}</div>
+          <div className="mt-0.5 font-mono text-[14px] text-[#D6D8D8]">{value}</div>
         )}
-        {subtle && <p className="mt-1 text-[11px] text-[#D6D8D8]/55">{subtle}</p>}
+        {subtle && <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{subtle}</p>}
       </div>
     </div>
   );

@@ -9,14 +9,14 @@ export default function SourcesTab() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[13px] text-[#D6D8D8]/65 max-w-2xl">
+      <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
         Reliability is learned per-tenant from ground truth (§4.4). The independence dimension drives
         the aggregation layer&apos;s discount factor — sources in the same dimension don&apos;t
         compound when they agree.
       </p>
 
       <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-        <div className="grid grid-cols-[2fr_1fr_180px] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="grid grid-cols-[2fr_1fr_180px] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <div>Source</div>
           <div>Reliability</div>
           <div>Independence dimension</div>
@@ -35,7 +35,7 @@ export default function SourcesTab() {
                   isInternal={s.category === "internal"}
                   variant="expanded"
                 />
-                <div className="mt-1.5 text-[11px] text-[#D6D8D8]/55">{s.description}</div>
+                <div className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{s.description}</div>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-white/[0.06]">
@@ -52,11 +52,11 @@ export default function SourcesTab() {
                     style={{ width: `${s.reliability * 100}%` }}
                   />
                 </div>
-                <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]">
+                <span className="font-mono tabular-nums text-[14px] text-[#D6D8D8]">
                   {Math.round(s.reliability * 100)}%
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-[#D6D8D8]/55">
+              <span className="font-mono text-[13px] text-[#D6D8D8]/70">
                 {s.independentDimension}
               </span>
             </li>

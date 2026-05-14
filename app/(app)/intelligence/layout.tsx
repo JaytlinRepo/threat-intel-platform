@@ -22,7 +22,7 @@ export default function IntelligenceLayout({ children }: { children: React.React
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <header>
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Intelligence</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Intelligence</div>
         <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
           Reference &amp; context
         </h1>
@@ -38,10 +38,10 @@ export default function IntelligenceLayout({ children }: { children: React.React
               role="tab"
               aria-selected={active}
               className={cn(
-                "border-b-2 px-3 py-2.5 text-[13px] transition-colors -mb-px",
+                "border-b-2 px-3 py-2.5 text-[15px] transition-colors -mb-px",
                 active
                   ? "border-[#D6D8D8] text-[#D6D8D8]"
-                  : "border-transparent text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                  : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
               )}
             >
               {t.label}

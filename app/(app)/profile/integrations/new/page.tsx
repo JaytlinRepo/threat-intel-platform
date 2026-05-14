@@ -204,7 +204,7 @@ export default function AddConnectorPage() {
     <div className="space-y-6">
       <Link
         href="/profile/integrations"
-        className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
       >
         <ArrowLeft className="h-3 w-3" />
         Connectors
@@ -214,7 +214,7 @@ export default function AddConnectorPage() {
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
           Add connector
         </h2>
-        <p className="mt-1 max-w-2xl text-[13px] text-[#D6D8D8]/65">
+        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
           Pick from the catalog of supported integrations. Credentials are stored in the
           tenant's secret store and never exposed to other tenants.
         </p>
@@ -243,8 +243,8 @@ export default function AddConnectorPage() {
         <aside className="lg:sticky lg:top-6 self-start rounded-xl border border-white/10 bg-card p-5">
           {!selected ? (
             <div className="flex h-64 flex-col items-center justify-center text-center">
-              <Plug className="h-5 w-5 text-[#D6D8D8]/40" />
-              <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+              <Plug className="h-5 w-5 text-[#D6D8D8]/65" />
+              <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
                 Pick a connector to configure it.
               </p>
             </div>
@@ -252,17 +252,17 @@ export default function AddConnectorPage() {
             <div className="flex flex-col items-start gap-3">
               <CheckCircle2 className="h-5 w-5 text-emerald-300" />
               <div>
-                <p className="text-[13px] font-medium text-[#D6D8D8]">
+                <p className="text-[15px] font-medium text-[#D6D8D8]">
                   Credentials submitted for {selected.displayName}
                 </p>
-                <p className="mt-1 text-[12px] text-[#D6D8D8]/55">
+                <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
                   In production the secret vault would verify and the integration would
                   appear in the hub. For this prototype, we'll route you back.
                 </p>
               </div>
               <button
                 onClick={() => router.push("/profile/integrations")}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[12px] text-[#D6D8D8] hover:bg-white/[0.06]"
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:bg-white/[0.06]"
               >
                 Back to connectors
               </button>
@@ -297,7 +297,7 @@ function CatalogSection({
 }) {
   return (
     <section>
-      <h3 className="text-[13px] font-medium text-[#D6D8D8]">{title}</h3>
+      <h3 className="text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
       <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
         {entries.map((e) => {
           const isExisting = existingKinds.has(e.kind);
@@ -311,22 +311,22 @@ function CatalogSection({
                   (isSelected
                     ? "border-[#D6D8D8]/40 bg-white/[0.04]"
                     : isExisting
-                    ? "border-white/5 bg-card/40 text-[#D6D8D8]/55 hover:border-white/15"
+                    ? "border-white/5 bg-card/40 text-[#D6D8D8]/70 hover:border-white/15"
                     : "border-white/10 bg-card hover:border-white/20 hover:bg-white/[0.03]")
                 }
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-medium text-[#D6D8D8]">
+                  <span className="text-[15px] font-medium text-[#D6D8D8]">
                     {e.displayName}
                   </span>
                   {isExisting && (
-                    <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-emerald-300/80">
+                    <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-emerald-300/80">
                       Configured
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{e.vendor}</p>
-                <p className="mt-1.5 text-[11px] leading-snug text-[#D6D8D8]/70">{e.blurb}</p>
+                <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{e.vendor}</p>
+                <p className="mt-1.5 text-[13px] leading-snug text-[#D6D8D8]/70">{e.blurb}</p>
               </button>
             </li>
           );
@@ -355,9 +355,9 @@ function ConfigDrawer({
     >
       <div>
         <h3 className="text-[14px] font-medium text-[#D6D8D8]">{entry.displayName}</h3>
-        <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{entry.vendor}</p>
+        <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{entry.vendor}</p>
         {alreadyConfigured && (
-          <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 px-2 py-1.5 text-[11px] text-amber-300">
+          <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 px-2 py-1.5 text-[13px] text-amber-300">
             A {entry.displayName} connector is already configured. Submitting again will
             create a second instance.
           </p>
@@ -367,19 +367,19 @@ function ConfigDrawer({
       <div className="space-y-3">
         {entry.envVars.map((v) => (
           <div key={v}>
-            <label className="text-[10px] font-mono uppercase tracking-widest text-[#D6D8D8]/55">
+            <label className="text-[12px] font-mono uppercase tracking-widest text-[#D6D8D8]/70">
               {v}
             </label>
             <input
               type={v.toLowerCase().includes("secret") || v.toLowerCase().includes("key") || v.toLowerCase().includes("token") || v.toLowerCase().includes("password") ? "password" : "text"}
               placeholder="•••••••••••••••"
-              className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[12px] font-mono text-[#D6D8D8] placeholder:text-[#D6D8D8]/30 focus:border-white/30 focus:outline-none"
+              className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-[#D6D8D8] placeholder:text-[#D6D8D8]/55 focus:border-white/30 focus:outline-none"
             />
           </div>
         ))}
       </div>
 
-      <div className="rounded-md border border-white/5 bg-black/20 p-3 text-[11px] text-[#D6D8D8]/55">
+      <div className="rounded-md border border-white/5 bg-black/20 p-3 text-[13px] text-[#D6D8D8]/70">
         Secrets are written to the tenant's secret store. The platform reads them per call;
         analyst accounts never see them in cleartext.
       </div>
@@ -387,7 +387,7 @@ function ConfigDrawer({
       <div className="flex items-center justify-end gap-2 pt-2">
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-1.5 text-[12px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60"
         >
           <Plug className="h-3 w-3" />
           Connect

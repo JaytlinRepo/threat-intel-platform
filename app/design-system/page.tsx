@@ -17,7 +17,7 @@ export default function DesignSystemPage() {
       <header className="border-b border-white/10">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-6">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               Design system
             </div>
             <div className="text-[14px] font-semibold tracking-[0.04em] text-[#D6D8D8]">
@@ -26,7 +26,7 @@ export default function DesignSystemPage() {
           </div>
           <a
             href="/"
-            className="text-[13px] text-[#D6D8D8]/55 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+            className="text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
           >
             ← back to platform
           </a>
@@ -50,9 +50,9 @@ function Intro() {
       <h1 className="text-[32px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
         Four primitives. One vocabulary.
       </h1>
-      <p className="mt-4 text-[14px] leading-relaxed text-[#D6D8D8]/65">
+      <p className="mt-4 text-[14px] leading-relaxed text-[#D6D8D8]/70">
         Every screen in the platform composes from these. They live in{" "}
-        <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[12px]">
+        <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[14px]">
           components/design-system/
         </code>
         . Surface-specific compositions belong with their pages or in shared composition
@@ -76,7 +76,7 @@ function Section({
   return (
     <section className="space-y-6">
       <div>
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{title}</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{title}</div>
         <h2 className="mt-2 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
           {subtitle}
         </h2>
@@ -89,7 +89,7 @@ function Section({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[160px_1fr] items-start gap-6 border-t border-white/[0.06] py-5 first:border-t-0">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{label}</div>
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
       <div className="flex flex-wrap items-center gap-6">{children}</div>
     </div>
   );
@@ -119,7 +119,7 @@ function CompletenessGaugeSection() {
         </Row>
         <Row label="Low-confidence">
           <CompletenessGauge value={0.45} size="md" />
-          <span className="text-[12px] text-[#D6D8D8]/55">
+          <span className="text-[14px] text-[#D6D8D8]/70">
             ↑ under 0.5 fills amber, also tints the numeral
           </span>
         </Row>
@@ -146,7 +146,7 @@ function ScoreChipSection() {
           <ScoreChip score={6} uncertaintyLow={2} uncertaintyHigh={14} completeness={0.2} />
         </Row>
         <Row label="Inline">
-          <span className="text-[13px] text-[#D6D8D8]/65">
+          <span className="text-[15px] text-[#D6D8D8]/70">
             See indicator{" "}
             <ScoreChip
               score={87}
@@ -340,7 +340,7 @@ function RelationshipLineSection() {
               kind="attributed_to"
               confidence={0.25}
             />
-            <span className="text-[11px] text-[#D6D8D8]/55">
+            <span className="text-[13px] text-[#D6D8D8]/70">
               ↑ line weight + opacity encode confidence
             </span>
           </div>

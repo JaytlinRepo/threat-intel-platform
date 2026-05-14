@@ -26,7 +26,7 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] text-[#D6D8D8]/55">{e.claimType}</span>
+                  <span className="font-mono text-[13px] text-[#D6D8D8]/70">{e.claimType}</span>
                   {src ? (
                     <SourcePill
                       name={src.name}
@@ -35,20 +35,20 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
                       isInternal={src.category === "internal"}
                     />
                   ) : (
-                    <Badge variant="outline" className="text-[10px]">{e.sourceId}</Badge>
+                    <Badge variant="outline" className="text-[12px]">{e.sourceId}</Badge>
                   )}
                   {e.isTransitive && (
-                    <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 text-[10px]">
+                    <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 text-[12px]">
                       transitive via {e.bridgingEntityId}
                     </Badge>
                   )}
-                  <span className="text-[11px] text-[#D6D8D8]/55">{relativeTime(e.observedAt)}</span>
-                  <span className="ml-auto font-mono tabular-nums text-[11px] text-[#D6D8D8]/55">
+                  <span className="text-[13px] text-[#D6D8D8]/70">{relativeTime(e.observedAt)}</span>
+                  <span className="ml-auto font-mono tabular-nums text-[13px] text-[#D6D8D8]/70">
                     src conf {(e.sourceConfidence * 100).toFixed(0)}%
                   </span>
                 </div>
                 <p className="mt-1 text-sm leading-snug">{e.claimValue}</p>
-                <div className="mt-1.5 flex items-center gap-3 text-[10px] text-muted-foreground">
+                <div className="mt-1.5 flex items-center gap-3 text-[12px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <FileText className="h-3 w-3" />
                     evidence_id <span className="mono">{e.id}</span>

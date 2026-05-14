@@ -106,7 +106,7 @@ export function CompletenessGauge({
         <span
           className={cn(
             "absolute inset-0 flex items-center justify-center font-mono tabular-nums",
-            size === "md" ? "text-[10px]" : "text-[12px]",
+            size === "md" ? "text-[12px]" : "text-[14px]",
             isLow ? "text-amber-300" : "text-[#D6D8D8]"
           )}
         >

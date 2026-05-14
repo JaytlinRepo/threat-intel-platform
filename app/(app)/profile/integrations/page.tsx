@@ -57,14 +57,14 @@ export default function ConnectorsHub() {
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Connectors
           </h2>
-          <p className="mt-1 max-w-2xl text-[13px] text-[#D6D8D8]/65">
+          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
             External systems the platform pushes to or pulls from. Every connector is
             tenant-scoped, audit-logged, and credentialed from the customer's secret store.
           </p>
         </div>
         <Link
           href="/profile/integrations/new"
-          className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-1.5 text-[12px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
+          className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
         >
           <PlusCircle className="h-3.5 w-3.5" />
           Add connector
@@ -110,9 +110,9 @@ function CategorySection({
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-[14px] font-medium text-[#D6D8D8]">{title}</h3>
-          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{subtitle}</p>
+          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{subtitle}</p>
         </div>
-        <span className="text-[11px] text-[#D6D8D8]/55">
+        <span className="text-[13px] text-[#D6D8D8]/70">
           <span className="font-mono tabular-nums text-[#D6D8D8]">{integrations.length}</span>{" "}
           configured
         </span>
@@ -140,14 +140,14 @@ function ConnectorRow({ integration }: { integration: Integration }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-medium text-[#D6D8D8]">{i.displayName}</span>
-            <span className="text-[11px] text-[#D6D8D8]/40">{i.vendor}</span>
+            <span className="text-[13px] text-[#D6D8D8]/65">{i.vendor}</span>
             <StatusPill status={i.status} />
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#D6D8D8]/55">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
             {lastActivityAt && <span>Last activity {relativeTime(lastActivityAt)}</span>}
             {i.errorCount24h > 0 && (
               <>
-                <span className="text-[#D6D8D8]/25">·</span>
+                <span className="text-[#D6D8D8]/55">·</span>
                 <span className="text-amber-300">
                   <span className="font-mono tabular-nums">{i.errorCount24h}</span> error
                   {i.errorCount24h === 1 ? "" : "s"} · 24h
@@ -156,15 +156,15 @@ function ConnectorRow({ integration }: { integration: Integration }) {
             )}
             {i.quotaUsedPct !== undefined && i.quotaUsedPct > 80 && (
               <>
-                <span className="text-[#D6D8D8]/25">·</span>
-                <span className={i.quotaUsedPct > 90 ? "text-amber-300" : "text-[#D6D8D8]/65"}>
+                <span className="text-[#D6D8D8]/55">·</span>
+                <span className={i.quotaUsedPct > 90 ? "text-amber-300" : "text-[#D6D8D8]/70"}>
                   <span className="font-mono tabular-nums">{i.quotaUsedPct}%</span> of daily quota
                 </span>
               </>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-5 text-[11px] text-[#D6D8D8]/65">
+        <div className="flex items-center gap-5 text-[13px] text-[#D6D8D8]/70">
           {i.category === "detection_response" && (
             <>
               <Counter icon={ArrowUp} label="push" value={i.pushCount24h} />
@@ -192,10 +192,10 @@ function Counter({
   return (
     <span className="inline-flex flex-col items-end gap-0.5">
       <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[#D6D8D8]">
-        <Icon className="h-3 w-3 text-[#D6D8D8]/55" />
+        <Icon className="h-3 w-3 text-[#D6D8D8]/70" />
         {value.toLocaleString()}
       </span>
-      <span className="text-[9px] uppercase tracking-widest text-[#D6D8D8]/40">{label} · 24h</span>
+      <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">{label} · 24h</span>
     </span>
   );
 }
@@ -205,9 +205,9 @@ export function StatusPill({ status }: { status: IntegrationStatus }) {
     healthy: { cls: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300", label: "Healthy" },
     degraded: { cls: "border-amber-400/30 bg-amber-400/10 text-amber-300", label: "Degraded" },
     disconnected: { cls: "border-red-400/30 bg-red-400/10 text-red-300", label: "Disconnected" },
-    paused: { cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/65", label: "Paused" },
+    paused: { cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70", label: "Paused" },
     never_configured: {
-      cls: "border-white/10 bg-transparent text-[#D6D8D8]/40",
+      cls: "border-white/10 bg-transparent text-[#D6D8D8]/65",
       label: "Not configured",
     },
   };
@@ -215,7 +215,7 @@ export function StatusPill({ status }: { status: IntegrationStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-widest",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[12px] uppercase tracking-widest",
         m.cls
       )}
     >
@@ -242,14 +242,14 @@ function SummaryTile({
       ? "text-amber-300"
       : tone === "red"
       ? "text-red-300"
-      : "text-[#D6D8D8]/55";
+      : "text-[#D6D8D8]/70";
   return (
     <div className="rounded-xl border border-white/10 bg-card p-4">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{label}</span>
+        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</span>
         <Icon className={cn("h-4 w-4", cls)} />
       </div>
-      <div className={cn("mt-2 font-mono text-[22px] leading-none font-semibold tabular-nums", value > 0 ? cls : "text-[#D6D8D8]/65")}>
+      <div className={cn("mt-2 font-mono text-[22px] leading-none font-semibold tabular-nums", value > 0 ? cls : "text-[#D6D8D8]/70")}>
         {value}
       </div>
     </div>

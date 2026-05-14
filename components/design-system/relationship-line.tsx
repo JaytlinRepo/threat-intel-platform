@@ -134,7 +134,7 @@ export function RelationshipLine({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 align-middle text-[12px] text-[#D6D8D8]/80",
+        "inline-flex items-center gap-2 align-middle text-[14px] text-[#D6D8D8]/80",
         className
       )}
     >
@@ -160,12 +160,12 @@ function EntityCell({
       className={cn(
         "inline-flex items-center gap-1.5",
         align === "right" && "justify-end",
-        inline ? "text-[12px]" : "text-[13px]"
+        inline ? "text-[14px]" : "text-[15px]"
       )}
     >
-      {align === "left" && <Icon className="h-3 w-3 text-[#D6D8D8]/55 shrink-0" aria-hidden />}
+      {align === "left" && <Icon className="h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
       <span className="truncate font-medium text-[#D6D8D8]">{entity.label}</span>
-      {align === "right" && <Icon className="h-3 w-3 text-[#D6D8D8]/55 shrink-0" aria-hidden />}
+      {align === "right" && <Icon className="h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
     </span>
   );
   if (entity.href) {
@@ -201,14 +201,14 @@ function Connector({
         stroke="currentColor"
         strokeWidth={stroke}
         opacity={opacity}
-        className="text-[#D6D8D8]/65"
+        className="text-[#D6D8D8]/70"
       />
       {/* Arrowhead */}
       <polygon
         points={`${width - 8},10 ${width},14 ${width - 8},18`}
         fill="currentColor"
         opacity={opacity}
-        className="text-[#D6D8D8]/65"
+        className="text-[#D6D8D8]/70"
       />
       <text
         x={width / 2}

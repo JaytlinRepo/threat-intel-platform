@@ -82,14 +82,14 @@ export default function WorkbenchCasesTab() {
           <div className="relative flex-1">
             <Input
               placeholder="Filter cases…"
-              className="h-10 text-[13px]"
+              className="h-10 text-[15px]"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
           <button
             onClick={() => setShowNew((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 px-3 py-2 text-[12px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 px-3 py-2 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
           >
             <Plus className="h-3.5 w-3.5" />
             New case
@@ -112,7 +112,7 @@ export default function WorkbenchCasesTab() {
               />
             ))}
             {grouped.active.length === 0 && (
-              <li className="rounded-xl border border-dashed border-white/15 p-6 text-center text-[12px] text-[#D6D8D8]/55">
+              <li className="rounded-xl border border-dashed border-white/15 p-6 text-center text-[14px] text-[#D6D8D8]/70">
                 No active cases.
               </li>
             )}
@@ -171,19 +171,19 @@ function CaseRow({
         )}
       >
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[13px] font-medium text-[#D6D8D8]">{c.title}</h3>
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">{c.title}</h3>
           <StatusBadge status={c.status} />
         </div>
-        <p className="mt-1 text-[12px] text-[#D6D8D8]/65 line-clamp-2">{c.summary}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#D6D8D8]/55">
+        <p className="mt-1 text-[14px] text-[#D6D8D8]/70 line-clamp-2">{c.summary}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#D6D8D8]/70">
           <SeverityChip sev={c.severity} />
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>{owner?.fullName ?? c.assignedTo}</span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>
             {c.indicatorIds.length} ind{c.indicatorIds.length === 1 ? "" : "s"}
           </span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>{relativeTime(c.createdAt)}</span>
         </div>
       </button>
@@ -193,7 +193,7 @@ function CaseRow({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-[9px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{children}</div>
+    <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{children}</div>
   );
 }
 
@@ -213,15 +213,15 @@ function StatusBadge({ status }: { status: CaseStatus }) {
       label: "Resolved · TP",
     },
     resolved_false_positive: {
-      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/65",
+      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70",
       label: "Resolved · FP",
     },
     resolved_benign_true: {
-      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/65",
+      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70",
       label: "Resolved · benign-true",
     },
     resolved_scope_changed: {
-      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/65",
+      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70",
       label: "Resolved · rescoped",
     },
     closed_confirmed: {
@@ -229,20 +229,20 @@ function StatusBadge({ status }: { status: CaseStatus }) {
       label: "Resolved · TP",
     },
     closed_false_positive: {
-      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/65",
+      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70",
       label: "Resolved · FP",
     },
     closed_no_action: {
-      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/65",
+      cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70",
       label: "Resolved · benign",
     },
-    cold: { cls: "border-white/10 bg-transparent text-[#D6D8D8]/40", label: "Cold" },
+    cold: { cls: "border-white/10 bg-transparent text-[#D6D8D8]/65", label: "Cold" },
   };
   const m = map[status];
   return (
     <span
       className={cn(
-        "shrink-0 inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] uppercase tracking-widest",
+        "shrink-0 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-widest",
         m.cls
       )}
     >
@@ -253,7 +253,7 @@ function StatusBadge({ status }: { status: CaseStatus }) {
 
 function SeverityChip({ sev }: { sev: Case["severity"] }) {
   const map: Record<Case["severity"], { cls: string; label: string }> = {
-    routine: { cls: "text-[#D6D8D8]/55", label: "routine" },
+    routine: { cls: "text-[#D6D8D8]/70", label: "routine" },
     elevated: { cls: "text-amber-300", label: "elevated" },
     critical: { cls: "text-red-300", label: "critical" },
   };
@@ -330,11 +330,11 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Case</span>
-            <span className="font-mono text-[10px] text-[#D6D8D8]/40">{c.id}</span>
+            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Case</span>
+            <span className="font-mono text-[12px] text-[#D6D8D8]/65">{c.id}</span>
           </div>
           <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">{c.title}</h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[#D6D8D8]/55">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[14px] text-[#D6D8D8]/70">
             <StatusBadge status={c.status} />
             <SeverityChip sev={c.severity} />
             <span>· {users.find((u) => u.id === c.assignedTo)?.fullName}</span>
@@ -345,7 +345,7 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-md p-1 text-[#D6D8D8]/40 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+          className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -388,14 +388,14 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
       {/* Summary */}
       <div className="rounded-xl border border-white/10 bg-card p-5">
         <SectionLabel>Summary</SectionLabel>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/80">{c.summary}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#D6D8D8]/80">{c.summary}</p>
         {c.resolutionNote && (
           <div className="mt-3 rounded-md border border-emerald-400/20 bg-emerald-400/[0.04] p-3">
-            <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-emerald-300">
+            <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-widest text-emerald-300">
               <CheckCircle2 className="h-3 w-3" />
               Resolution
             </div>
-            <p className="mt-1 text-[12px] text-[#D6D8D8]/80">{c.resolutionNote}</p>
+            <p className="mt-1 text-[14px] text-[#D6D8D8]/80">{c.resolutionNote}</p>
           </div>
         )}
         {c.intelligenceRequirementIds.length > 0 && (
@@ -403,7 +403,7 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
             {c.intelligenceRequirementIds.map((id) => {
               const ir = irs.find((x) => x.id === id);
               return ir ? (
-                <Badge key={id} variant="outline" className="text-[10px]">
+                <Badge key={id} variant="outline" className="text-[12px]">
                   {ir.pir}
                 </Badge>
               ) : null;
@@ -416,32 +416,32 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
       {template && (
         <div className="rounded-xl border border-white/5 bg-card/40 p-5">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+            <Sparkles className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
             <SectionLabel>Template · {template.name}</SectionLabel>
           </div>
-          <p className="mt-1 text-[11px] text-[#D6D8D8]/55">{template.tagline}</p>
+          <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{template.tagline}</p>
           <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <div className="text-[9px] uppercase tracking-widest text-[#D6D8D8]/40">
+              <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
                 Analytical questions
               </div>
-              <ul className="mt-1.5 space-y-1 text-[11px] text-[#D6D8D8]/75">
+              <ul className="mt-1.5 space-y-1 text-[13px] text-[#D6D8D8]/75">
                 {template.analyticalQuestions.map((q) => (
                   <li key={q} className="flex items-start gap-1.5">
-                    <span className="mt-0.5 text-[#D6D8D8]/40">·</span>
+                    <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
                     <span>{q}</span>
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <div className="text-[9px] uppercase tracking-widest text-[#D6D8D8]/40">
+              <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
                 Typical actions
               </div>
-              <ul className="mt-1.5 space-y-1 text-[11px] text-[#D6D8D8]/75">
+              <ul className="mt-1.5 space-y-1 text-[13px] text-[#D6D8D8]/75">
                 {template.typicalActions.map((a) => (
                   <li key={a} className="flex items-start gap-1.5">
-                    <span className="mt-0.5 text-[#D6D8D8]/40">·</span>
+                    <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
                     <span>{a}</span>
                   </li>
                 ))}
@@ -453,7 +453,7 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
               {template.attackTechniques.map((t) => (
                 <span
                   key={t}
-                  className="rounded border border-white/10 bg-white/[0.02] px-1.5 py-0.5 font-mono text-[10px] text-[#D6D8D8]/70"
+                  className="rounded border border-white/10 bg-white/[0.02] px-1.5 py-0.5 font-mono text-[12px] text-[#D6D8D8]/70"
                 >
                   {t}
                 </span>
@@ -477,8 +477,8 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
                   className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
                 >
                   <div className="min-w-0">
-                    <div className="font-mono text-[12px] text-[#D6D8D8] truncate">{i.value}</div>
-                    <div className="text-[10px] text-[#D6D8D8]/55 capitalize">
+                    <div className="font-mono text-[14px] text-[#D6D8D8] truncate">{i.value}</div>
+                    <div className="text-[12px] text-[#D6D8D8]/70 capitalize">
                       {i.activityClass.replace(/_/g, " ")}
                     </div>
                   </div>
@@ -502,13 +502,13 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
                   key={a.id}
                   className="flex items-start gap-3 rounded-md border border-white/10 bg-white/[0.02] p-2.5"
                 >
-                  <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+                  <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12px] text-[#D6D8D8]">{a.description}</div>
+                    <div className="text-[14px] text-[#D6D8D8]">{a.description}</div>
                     {a.outcome && (
-                      <div className="mt-0.5 text-[11px] text-emerald-300/80">{a.outcome}</div>
+                      <div className="mt-0.5 text-[13px] text-emerald-300/80">{a.outcome}</div>
                     )}
-                    <div className="mt-1 text-[10px] text-[#D6D8D8]/55">
+                    <div className="mt-1 text-[12px] text-[#D6D8D8]/70">
                       {actor?.fullName ?? a.actorId} · {relativeTime(a.at)} ·{" "}
                       <span className="font-mono">{a.kind.replace(/_/g, " ")}</span>
                     </div>
@@ -533,20 +533,20 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
                 key={n.id}
                 className="rounded-md border border-white/10 bg-white/[0.02] p-3"
               >
-                <div className="flex items-center justify-between gap-2 text-[10px] text-[#D6D8D8]/55">
+                <div className="flex items-center justify-between gap-2 text-[12px] text-[#D6D8D8]/70">
                   <span className="font-medium text-[#D6D8D8]/80">
                     {author?.fullName ?? n.authorId}
                   </span>
                   <span>{relativeTime(n.at)}</span>
                 </div>
-                <p className="mt-1 text-[12px] text-[#D6D8D8]/85">
+                <p className="mt-1 text-[14px] text-[#D6D8D8]/85">
                   {renderWithMentions(n.body, users)}
                 </p>
               </li>
             );
           })}
           {(c.notes ?? []).length === 0 && (
-            <li className="rounded-md border border-dashed border-white/10 p-3 text-center text-[11px] text-[#D6D8D8]/55">
+            <li className="rounded-md border border-dashed border-white/10 p-3 text-center text-[13px] text-[#D6D8D8]/70">
               No notes yet.
             </li>
           )}
@@ -557,12 +557,12 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
             onChange={(e) => setNoteDraft(e.target.value)}
             placeholder="Add a note · use @username to mention"
             rows={2}
-            className="flex-1 rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[12px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/30 focus:border-white/30 focus:outline-none"
+            className="flex-1 rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/55 focus:border-white/30 focus:outline-none"
           />
           <button
             onClick={addNote}
             disabled={!noteDraft.trim()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-2 text-[12px] text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-2 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-40"
           >
             <Send className="h-3 w-3" />
             Post
@@ -581,10 +581,10 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
                 const Icon = TIMELINE_ICONS[t.kind] ?? Clock;
                 const actor = t.actorId ? users.find((u) => u.id === t.actorId) : undefined;
                 return (
-                  <li key={t.id} className="relative text-[12px]">
-                    <Icon className="absolute -left-[22px] top-0.5 h-3 w-3 text-[#D6D8D8]/55" />
+                  <li key={t.id} className="relative text-[14px]">
+                    <Icon className="absolute -left-[22px] top-0.5 h-3 w-3 text-[#D6D8D8]/70" />
                     <div className="text-[#D6D8D8]/85">{t.summary}</div>
-                    <div className="text-[10px] text-[#D6D8D8]/55">
+                    <div className="text-[12px] text-[#D6D8D8]/70">
                       {actor?.fullName ?? "system"} · {relativeTime(t.at)}
                     </div>
                   </li>
@@ -636,7 +636,7 @@ function ResolutionButton({
     <button
       onClick={onClick}
       className={cn(
-        "inline-flex items-center rounded-full border px-3 py-1 text-[11px]",
+        "inline-flex items-center rounded-full border px-3 py-1 text-[13px]",
         tone === "emerald"
           ? "border-emerald-400/30 bg-emerald-400/5 text-emerald-300 hover:bg-emerald-400/10"
           : "border-white/15 bg-white/[0.03] text-[#D6D8D8] hover:bg-white/[0.06]"
@@ -707,14 +707,14 @@ function NewCaseTemplateGrid({
     <div className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Start from a template</h3>
-          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Start from a template</h3>
+          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
             Templates pre-populate the typical shape. You can always deviate.
           </p>
         </div>
         <button
           onClick={onClose}
-          className="text-[#D6D8D8]/40 hover:text-[#D6D8D8]"
+          className="text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
           aria-label="Close template picker"
         >
           <X className="h-4 w-4" />
@@ -727,8 +727,8 @@ function NewCaseTemplateGrid({
               onClick={() => create(t.kind)}
               className="w-full text-left rounded-lg border border-white/10 bg-white/[0.02] p-3 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
             >
-              <div className="text-[13px] font-medium text-[#D6D8D8]">{t.name}</div>
-              <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55 leading-snug">{t.tagline}</p>
+              <div className="text-[15px] font-medium text-[#D6D8D8]">{t.name}</div>
+              <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70 leading-snug">{t.tagline}</p>
             </button>
           </li>
         ))}

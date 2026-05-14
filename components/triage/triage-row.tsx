@@ -53,7 +53,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
              The accompanying progress bar was visually redundant with the
              number — same data, more pixels. Removed per calm-density rule. */}
           <div className="flex w-16 shrink-0 flex-col items-center">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Rel</div>
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Rel</div>
             <div className="mt-1 font-mono text-[26px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
               {(relevance.total * 100).toFixed(0)}
             </div>
@@ -64,7 +64,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="ind-value font-semibold text-[#D6D8D8]">{indicator.value}</span>
               {indicator.state !== "published" && (
-                <Badge variant="secondary" className="text-[10px] uppercase tracking-widest">
+                <Badge variant="secondary" className="text-[12px] uppercase tracking-widest">
                   {indicator.state}
                 </Badge>
               )}
@@ -79,7 +79,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                        relevance ranking. Brand cyan is otherwise reserved for
                        the particle globe; this is its single in-app appearance. */}
                     <span
-                      className="inline-flex items-center gap-1.5 rounded border border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]"
+                      className="inline-flex items-center gap-1.5 rounded border border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-[#D6D8D8]"
                     >
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-[hsl(var(--brand-cyan))] shadow-[0_0_6px_hsl(var(--brand-cyan)/0.6)]" />
                       Internal obs · {indicator.internalObservationCount ?? "—"}
@@ -91,16 +91,16 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                 </Tooltip>
               )}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#D6D8D8]/55">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#D6D8D8]/70">
               <span className="capitalize text-[#D6D8D8]/80">
                 {indicator.activityClass.replace(/_/g, " ")}
               </span>
-              <span className="text-[#D6D8D8]/25">·</span>
+              <span className="text-[#D6D8D8]/55">·</span>
               <span>{relativeTime(indicator.createdAt)}</span>
               {irMatches.length > 0 && (
                 <>
-                  <span className="text-[#D6D8D8]/25">·</span>
-                  <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]">
+                  <span className="text-[#D6D8D8]/55">·</span>
+                  <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-[#D6D8D8]">
                     IR · {irMatches.length}
                   </span>
                 </>
@@ -121,7 +121,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-label={expanded ? "Hide details" : "Show details"}
-        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-card text-[#D6D8D8]/55 transition-colors hover:border-white/15 hover:text-[#D6D8D8]"
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-card text-[#D6D8D8]/70 transition-colors hover:border-white/15 hover:text-[#D6D8D8]"
       >
         <ChevronDown
           className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -131,15 +131,15 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
       {/* Expanded detail — everything that used to live on the primary row */}
       {expanded && (
         <div className="border-t border-white/10 px-5 py-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-[12px]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-[14px]">
             {/* Identity */}
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Identity</div>
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Identity</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                   {indicator.type}
                 </Badge>
-                <Badge variant="outline" className={cn("text-[10px]", tlpClass(indicator.sensitivity))}>
+                <Badge variant="outline" className={cn("text-[12px]", tlpClass(indicator.sensitivity))}>
                   {indicator.sensitivity}
                 </Badge>
               </div>
@@ -149,31 +149,31 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                 </div>
               )}
               {indicator.tags.length > 0 && (
-                <div className="mt-1 text-[#D6D8D8]/55">{indicator.tags.join(" · ")}</div>
+                <div className="mt-1 text-[#D6D8D8]/70">{indicator.tags.join(" · ")}</div>
               )}
             </div>
 
             {/* Evidence shape */}
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Evidence shape
               </div>
-              <dl className="mt-1.5 space-y-1 text-[#D6D8D8]/65">
+              <dl className="mt-1.5 space-y-1 text-[#D6D8D8]/70">
                 <div className="flex items-center gap-1.5">
                   <FlaskConical className="h-3 w-3" />
-                  <dt className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Records</dt>
+                  <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Records</dt>
                   <dd className="font-mono tabular-nums text-[#D6D8D8]">{evidence.length}</dd>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <TerminalSquare className="h-3 w-3" />
-                  <dt className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Sources</dt>
+                  <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Sources</dt>
                   <dd className="font-mono tabular-nums text-[#D6D8D8]">
                     {new Set(evidence.map((e) => e.sourceId)).size}
                   </dd>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Eye className="h-3 w-3" />
-                  <dt className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Complete</dt>
+                  <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Complete</dt>
                   <dd className="font-mono tabular-nums text-[#D6D8D8]">{pct(verdict.completeness)}</dd>
                 </div>
               </dl>
@@ -181,10 +181,10 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
 
             {/* Relevance breakdown */}
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Why ranked here
               </div>
-              <ul className="mt-1.5 space-y-1 font-mono text-[11px] tabular-nums text-[#D6D8D8]/65">
+              <ul className="mt-1.5 space-y-1 font-mono text-[13px] tabular-nums text-[#D6D8D8]/70">
                 <li>internal_observation <span className="text-[#D6D8D8]">{(relevance.internalObservation * 100).toFixed(0)}</span></li>
                 <li>ir_alignment <span className="text-[#D6D8D8]">{(relevance.irAlignment * 100).toFixed(0)}</span></li>
                 <li>activity_character <span className="text-[#D6D8D8]">{(relevance.activityCharacter * 100).toFixed(0)}</span></li>

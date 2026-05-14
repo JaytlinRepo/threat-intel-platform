@@ -7,7 +7,7 @@ import { ShieldOff } from "lucide-react";
 
 export function MassScannerBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-amber-700">
+    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[12px] uppercase tracking-[0.12em] text-amber-700">
       <ShieldOff className="h-3 w-3" />
       Confirmed mass scanner
     </span>

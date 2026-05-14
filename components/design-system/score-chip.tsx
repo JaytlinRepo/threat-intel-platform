@@ -104,10 +104,10 @@ export function ScoreChip({
           className
         )}
       >
-        <span className="font-mono tabular-nums text-[13px] font-semibold text-[#D6D8D8]">
+        <span className="font-mono tabular-nums text-[15px] font-semibold text-[#D6D8D8]">
           {Math.round(score)}
         </span>
-        <span className={cn("text-[10px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
+        <span className={cn("text-[12px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
           {SEV_LABEL[bucket]}
         </span>
         <CompletenessGauge value={completeness} size="xs" showValue={false} />
@@ -131,7 +131,7 @@ export function ScoreChip({
           <span className="font-mono tabular-nums text-[14px] leading-none font-medium text-[#D6D8D8]/85">
             {Math.round(score)}
           </span>
-          <span className={cn("mt-0.5 text-[9px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
+          <span className={cn("mt-0.5 text-[11px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
             {SEV_LABEL[bucket]}
           </span>
         </div>
@@ -164,18 +164,18 @@ export function ScoreChip({
       )}
     >
       <div className="flex flex-col">
-        <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Verdict</span>
+        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</span>
         <div className="mt-1 flex items-baseline gap-2">
           <span className="font-mono tabular-nums text-[32px] leading-none font-semibold text-[#D6D8D8]">
             {Math.round(score)}
           </span>
           {intervalText && (
-            <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/55">
+            <span className="font-mono tabular-nums text-[14px] text-[#D6D8D8]/70">
               ({intervalText})
             </span>
           )}
         </div>
-        <span className={cn("mt-2 text-[12px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
+        <span className={cn("mt-2 text-[14px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
           {SEV_LABEL[bucket]}
         </span>
         <div className="mt-3">
@@ -188,7 +188,7 @@ export function ScoreChip({
             height={6}
             showTicks
           />
-          <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#D6D8D8]/40">
+          <div className="mt-1 flex justify-between font-mono text-[12px] tabular-nums text-[#D6D8D8]/65">
             <span>0</span>
             <span>25</span>
             <span>50</span>
@@ -199,7 +199,7 @@ export function ScoreChip({
       </div>
 
       <div className="flex flex-col items-center justify-center border-l border-white/10 pl-6">
-        <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Complete</span>
+        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Complete</span>
         <div className="mt-2">
           <CompletenessGauge value={completeness} size="lg" />
         </div>

@@ -23,12 +23,12 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-1.5">
-            <MessageCircle className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <MessageCircle className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               Submission coach
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-[#D6D8D8]/55">
+          <p className="mt-1 text-[13px] text-[#D6D8D8]/70">
             §6.7 — the coach evaluates; the analyst decides.
           </p>
         </div>
@@ -36,7 +36,7 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
       </header>
 
       {assessment.insufficient ? (
-        <div className="mt-4 rounded-md border border-dashed border-white/10 p-3 text-[12px] text-[#D6D8D8]/55">
+        <div className="mt-4 rounded-md border border-dashed border-white/10 p-3 text-[14px] text-[#D6D8D8]/70">
           Add your context-of-observation narrative above. The coach will assess once there's
           enough to read.
         </div>
@@ -56,7 +56,7 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
 function ScoreDial({ score, insufficient }: { score: number; insufficient: boolean }) {
   if (insufficient) {
     return (
-      <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[10px] text-[#D6D8D8]/40">
+      <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[12px] text-[#D6D8D8]/65">
         —
       </span>
     );
@@ -66,7 +66,7 @@ function ScoreDial({ score, insufficient }: { score: number; insufficient: boole
   return (
     <div className="text-right">
       <div className={"font-mono tabular-nums text-[20px] leading-none " + tone}>{score}</div>
-      <div className="mt-0.5 text-[9px] uppercase tracking-widest text-[#D6D8D8]/55">
+      <div className="mt-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
         narrative
       </div>
     </div>
@@ -76,13 +76,13 @@ function ScoreDial({ score, insufficient }: { score: number; insufficient: boole
 function CoverageList({ assessment }: { assessment: CoachAssessment }) {
   return (
     <div className="mt-4">
-      <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">Coverage</div>
+      <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Coverage</div>
       <ul className="mt-2 space-y-1.5">
         {assessment.coverage.map((c) => (
           <li
             key={c.question}
             className={
-              "rounded-md border p-2.5 text-[12px] " +
+              "rounded-md border p-2.5 text-[14px] " +
               (c.addressed
                 ? "border-emerald-400/20 bg-emerald-400/[0.04]"
                 : "border-amber-400/20 bg-amber-400/[0.04]")
@@ -103,7 +103,7 @@ function CoverageList({ assessment }: { assessment: CoachAssessment }) {
                   {c.question}
                 </div>
                 {!c.addressed && c.suggestion && (
-                  <div className="mt-0.5 text-[11px] text-[#D6D8D8]/65">{c.suggestion}</div>
+                  <div className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{c.suggestion}</div>
                 )}
               </div>
             </div>
@@ -118,13 +118,13 @@ function ObservationsList({ assessment }: { assessment: CoachAssessment }) {
   if (assessment.observations.length === 0) return null;
   return (
     <div className="mt-4">
-      <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+      <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
         Observations
       </div>
       <ul className="mt-2 space-y-1.5">
         {assessment.observations.map((obs, idx) => (
-          <li key={idx} className="flex items-start gap-2 text-[11px] text-[#D6D8D8]/75">
-            <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#D6D8D8]/55" />
+          <li key={idx} className="flex items-start gap-2 text-[13px] text-[#D6D8D8]/75">
+            <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#D6D8D8]/70" />
             <span>{obs}</span>
           </li>
         ))}
@@ -139,25 +139,25 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
   if (!hasContent) return null;
   return (
     <div className="mt-4">
-      <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+      <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
         Reference resolution
       </div>
       <ul className="mt-2 space-y-1.5">
         {assessment.resolvedReferences.map((r, idx) => (
           <li
             key={`r-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.02] p-2 text-[11px]"
+            className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.02] p-2 text-[13px]"
           >
             <span className="text-[#D6D8D8]/80">
               <span className="font-mono">"{r.mention}"</span> →{" "}
               <span className="font-medium text-[#D6D8D8]">
                 {r.resolvedTo.canonicalName}
               </span>{" "}
-              <span className="text-[#D6D8D8]/55">
+              <span className="text-[#D6D8D8]/70">
                 ({r.resolvedTo.kind.replace(/_/g, " ")})
               </span>
             </span>
-            <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-emerald-300">
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-emerald-300">
               {r.matchKind}
             </span>
           </li>
@@ -165,13 +165,13 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
         {assessment.unresolvedReferences.map((u, idx) => (
           <li
             key={`u-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-2 text-[11px]"
+            className="flex items-center justify-between gap-2 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-2 text-[13px]"
           >
             <span className="text-[#D6D8D8]/80">
               <span className="font-mono">"{u}"</span>{" "}
-              <span className="text-[#D6D8D8]/55">— couldn't resolve</span>
+              <span className="text-[#D6D8D8]/70">— couldn't resolve</span>
             </span>
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-amber-300">
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
               unbound
             </span>
           </li>
@@ -185,12 +185,12 @@ function CoachBoundaries() {
   return (
     <div className="mt-5 rounded-md border border-white/5 bg-card/40 p-3">
       <div className="flex items-center gap-1.5">
-        <Info className="h-3 w-3 text-[#D6D8D8]/55" />
-        <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+        <Info className="h-3 w-3 text-[#D6D8D8]/70" />
+        <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
           What the coach does / doesn't do
         </span>
       </div>
-      <ul className="mt-2 space-y-1 text-[10px] leading-snug text-[#D6D8D8]/65">
+      <ul className="mt-2 space-y-1 text-[12px] leading-snug text-[#D6D8D8]/70">
         <li>
           <span className="text-emerald-300">Does</span> — evaluate narrative structure, resolve
           known entities, phrase gap questions

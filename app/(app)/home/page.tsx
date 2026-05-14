@@ -229,7 +229,7 @@ export default function HomePage() {
              tooltip. The principles explanation used to be a 200px right-rail
              card; it's static content and doesn't earn that real estate. */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               Home · ranked by relevance
             </span>
             <Tooltip>
@@ -237,13 +237,13 @@ export default function HomePage() {
                 <button
                   type="button"
                   aria-label="How is this ranked?"
-                  className="inline-flex h-3.5 w-3.5 items-center justify-center text-[#D6D8D8]/35 hover:text-[#D6D8D8]/85 transition-colors"
+                  className="inline-flex h-3.5 w-3.5 items-center justify-center text-[#D6D8D8]/55 hover:text-[#D6D8D8]/85 transition-colors"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="start" className="max-w-[320px]">
-                <div className="text-[11px] leading-relaxed">
+                <div className="text-[13px] leading-relaxed">
                   <div className="font-semibold text-[#D6D8D8] mb-1.5">
                     How this queue is ranked
                   </div>
@@ -253,7 +253,7 @@ export default function HomePage() {
                     <li>Activity character — C2 &amp; exfil &gt; scanning.</li>
                     <li>Recency, threat profile fit, source agreement.</li>
                   </ul>
-                  <p className="mt-2 text-[#D6D8D8]/55">
+                  <p className="mt-2 text-[#D6D8D8]/70">
                     Volume is shown but never weighted. Confirmed mass scanners
                     are visually labeled and suppressed unless internally observed.
                   </p>
@@ -266,15 +266,15 @@ export default function HomePage() {
           </h1>
           {/* "Tuned for" lever — per-analyst configuration, not a principle.
              Kept inline since it changes by user (the principles don't). */}
-          <div className="mt-3 inline-flex items-center gap-2 text-[12px] text-[#D6D8D8]/65">
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/40">
+          <div className="mt-3 inline-flex items-center gap-2 text-[14px] text-[#D6D8D8]/70">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
               Tuned for
             </span>
             <span className="text-[#D6D8D8]/85">
               {ANALYST_LEVER[user.id] ?? "—"}
             </span>
           </div>
-          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/65">
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/70">
             Ranked by relevance to your environment, your active intelligence requirements, and the
             threats this analyst tracks. Activity volume is explicitly not a signal — internal
             observation is the strongest. We show you less, on purpose.
@@ -304,7 +304,7 @@ export default function HomePage() {
              analyst's first question is "what did I miss?", so it belongs above
              everything else. Only renders once localStorage has loaded. */}
           {lastLook && (
-            <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[12px]">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[14px]">
               <Clock className="h-3 w-3 text-[hsl(var(--brand-cyan))]" />
               {newSinceLastLook && newSinceLastLook > 0 ? (
                 <span className="text-[#D6D8D8]/85">
@@ -315,7 +315,7 @@ export default function HomePage() {
                   <span className="font-mono tabular-nums">{formatClock(lastLook)}</span>
                 </span>
               ) : (
-                <span className="text-[#D6D8D8]/65">
+                <span className="text-[#D6D8D8]/70">
                   No new indicators since{" "}
                   <span className="font-mono tabular-nums text-[#D6D8D8]/85">
                     {formatClock(lastLook)}
@@ -327,23 +327,23 @@ export default function HomePage() {
 
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Active queue
               </div>
               <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
                 {aboveFloor.length} {aboveFloor.length === 1 ? "indicator" : "indicators"} above your relevance floor
               </h2>
               {/* Operational subline — three numbers that answer "am I behind?" */}
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#D6D8D8]/65">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#D6D8D8]/70">
                 <DeltaBadge value={queueDelta} suffix="from yesterday" />
-                <span className="text-[#D6D8D8]/25">·</span>
+                <span className="text-[#D6D8D8]/55">·</span>
                 <span>
                   avg dwell{" "}
                   <span className="font-mono tabular-nums text-[#D6D8D8]">
                     {formatHours(queueStats.avgDwellH)}
                   </span>
                 </span>
-                <span className="text-[#D6D8D8]/25">·</span>
+                <span className="text-[#D6D8D8]/55">·</span>
                 <span>
                   oldest{" "}
                   <span className="font-mono tabular-nums text-[#D6D8D8]">
@@ -354,7 +354,7 @@ export default function HomePage() {
             </div>
             <Link
               href="/workbench"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-transparent px-4 py-1.5 text-[12px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
+              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-transparent px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
             >
               <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
               Open Workbench
@@ -365,20 +365,20 @@ export default function HomePage() {
              without scanning row by row. §3.1 emphasizes threat groups as
              first-class; this is the at-a-glance projection of that. */}
           {activeGroups.length > 0 && (
-            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
-              <span className="uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+              <span className="uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Active in queue
               </span>
               {activeGroups.map((g, idx) => (
                 <span key={g.id} className="inline-flex items-center gap-2">
-                  {idx > 0 && <span className="text-[#D6D8D8]/25">·</span>}
+                  {idx > 0 && <span className="text-[#D6D8D8]/55">·</span>}
                   <Link
                     href="/intelligence/threat-groups"
                     className="text-[#D6D8D8] hover:underline underline-offset-2"
                   >
                     {g.name}
                   </Link>
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/55">
+                  <span className="font-mono tabular-nums text-[#D6D8D8]/70">
                     ({g.count})
                   </span>
                 </span>
@@ -392,8 +392,8 @@ export default function HomePage() {
             ))}
             {aboveFloor.length === 0 && !showSuppressed && (
               <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
-                <div className="text-[13px] font-medium text-[#D6D8D8]">Nothing relevant today.</div>
-                <p className="mx-auto mt-2 max-w-md text-[13px] text-[#D6D8D8]/55">
+                <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing relevant today.</div>
+                <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
                   No indicators cleared the relevance floor for this analyst. Volume is shown but
                   never weighted — see Workbench for the full inventory.
                 </p>
@@ -404,15 +404,15 @@ export default function HomePage() {
           {belowFloor.length > 0 && (
             <button
               onClick={() => setShowSuppressed((v) => !v)}
-              className="mt-4 flex w-full items-center justify-between rounded-md border border-dashed border-white/15 bg-white/[0.02] px-4 py-3 text-[12px] text-[#D6D8D8]/65 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+              className="mt-4 flex w-full items-center justify-between rounded-md border border-dashed border-white/15 bg-white/[0.02] px-4 py-3 text-[14px] text-[#D6D8D8]/70 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
               aria-expanded={showSuppressed}
             >
               <span className="inline-flex items-center gap-2">
-                <EyeIcon className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+                <EyeIcon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
                 <span>
                   <span className="font-mono tabular-nums text-[#D6D8D8]">{belowFloor.length}</span>{" "}
                   {belowFloor.length === 1 ? "indicator" : "indicators"} below the relevance floor
-                  <span className="ml-1 text-[#D6D8D8]/40">(≤ {(RELEVANCE_FLOOR * 100).toFixed(0)})</span>
+                  <span className="ml-1 text-[#D6D8D8]/65">(≤ {(RELEVANCE_FLOOR * 100).toFixed(0)})</span>
                 </span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-[#D6D8D8]">
@@ -444,7 +444,7 @@ export default function HomePage() {
 
           {/* Active IRs */}
           <div className="rounded-xl border border-white/10 bg-card p-5">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               Active intelligence requirements
             </div>
             <h3 className="mt-1 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
@@ -464,10 +464,10 @@ export default function HomePage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={cn("text-[12px]", tier.titleClass)}>{ir.pir}</span>
+                      <span className={cn("text-[14px]", tier.titleClass)}>{ir.pir}</span>
                       <PriorityChip priority={ir.priority} />
                     </div>
-                    <p className={cn("mt-1 text-[11px] leading-relaxed line-clamp-2", tier.bodyClass)}>
+                    <p className={cn("mt-1 text-[13px] leading-relaxed line-clamp-2", tier.bodyClass)}>
                       {ir.description}
                     </p>
                     {/* Coverage signal — §3.1 says IRs drive ingestion priority +
@@ -490,9 +490,9 @@ export default function HomePage() {
               forcing them to remember to check */}
           <Link
             href="/intelligence/sources"
-            className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[12px] transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+            className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[14px] transition-colors hover:border-white/20 hover:bg-white/[0.04]"
           >
-            <span className="inline-flex items-center gap-2 text-[#D6D8D8]/65">
+            <span className="inline-flex items-center gap-2 text-[#D6D8D8]/70">
               <FileSearch className="h-3.5 w-3.5 text-[hsl(var(--brand-cyan))]" />
               <span>
                 <span className="font-mono tabular-nums text-[#D6D8D8]">
@@ -501,7 +501,7 @@ export default function HomePage() {
                 sources changed reliability this week
               </span>
             </span>
-            <span className="text-[#D6D8D8]/40">→</span>
+            <span className="text-[#D6D8D8]/65">→</span>
           </Link>
 
           {/* Model calibration — §4.4. The "platform learns" surface.
@@ -616,8 +616,8 @@ function computeActiveGroups(
 function DeltaBadge({ value, suffix }: { value: number; suffix: string }) {
   if (value === 0) {
     return (
-      <span className="text-[#D6D8D8]/55">
-        unchanged <span className="text-[#D6D8D8]/40">{suffix}</span>
+      <span className="text-[#D6D8D8]/70">
+        unchanged <span className="text-[#D6D8D8]/65">{suffix}</span>
       </span>
     );
   }
@@ -630,7 +630,7 @@ function DeltaBadge({ value, suffix }: { value: number; suffix: string }) {
     <span className={cn("inline-flex items-center gap-1", color)}>
       <Icon className="h-3 w-3" />
       <span className="font-mono tabular-nums">{Math.abs(value)}</span>
-      <span className="text-[#D6D8D8]/55"> {suffix}</span>
+      <span className="text-[#D6D8D8]/70"> {suffix}</span>
     </span>
   );
 }
@@ -653,13 +653,13 @@ function priorityTier(p: "p0" | "p1" | "p2") {
       return {
         cardClass: "border-white/15 bg-white/[0.03] hover:bg-white/[0.04]",
         titleClass: "font-medium text-[#D6D8D8]",
-        bodyClass: "text-[#D6D8D8]/65",
+        bodyClass: "text-[#D6D8D8]/70",
       };
     case "p2":
       return {
         cardClass: "border-white/10 bg-transparent hover:bg-white/[0.02]",
         titleClass: "font-medium text-[#D6D8D8]/80",
-        bodyClass: "text-[#D6D8D8]/55",
+        bodyClass: "text-[#D6D8D8]/70",
       };
   }
 }
@@ -670,11 +670,11 @@ function PriorityChip({ priority }: { priority: "p0" | "p1" | "p2" }) {
       ? "bg-[#D6D8D8] text-[#0F1523] border-transparent"
       : priority === "p1"
       ? "border-white/25 text-[#D6D8D8] bg-transparent"
-      : "border-white/15 text-[#D6D8D8]/55 bg-transparent";
+      : "border-white/15 text-[#D6D8D8]/70 bg-transparent";
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] uppercase tracking-widest font-medium",
+        "inline-flex items-center rounded border px-1.5 py-0.5 text-[12px] uppercase tracking-widest font-medium",
         cls
       )}
     >
@@ -725,8 +725,8 @@ const STAT_TONE: Record<
   },
   muted: {
     stripe: "bg-white/10",
-    icon: "text-[#D6D8D8]/40",
-    numeral: "text-[#D6D8D8]/65",
+    icon: "text-[#D6D8D8]/65",
+    numeral: "text-[#D6D8D8]/70",
     spark: "rgba(214, 216, 216, 0.4)",
   },
 };
@@ -761,7 +761,7 @@ function Stat({
         />
       )}
       <div className="flex items-start justify-between">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           {label}
         </div>
         <Icon className={`h-4 w-4 ${t.icon}`} />
@@ -782,7 +782,7 @@ function Stat({
             implies; a "↘ -1 vs yesterday" is high-value interpretation that
             beats reading the sparkline slope. Conditional, not uniform. */}
       {trend.kind !== "flat" && (
-        <div className="mt-2 text-[10px] text-[#D6D8D8]/55">
+        <div className="mt-2 text-[12px] text-[#D6D8D8]/70">
           <TrendMicroline framing={trend} growthIsGood={growthIsGood} />
         </div>
       )}
@@ -837,7 +837,7 @@ function TrendMicroline({
         {grew ? "+" : ""}
         {framing.delta}
       </span>
-      <span className="text-[#D6D8D8]/55">
+      <span className="text-[#D6D8D8]/70">
         {framing.kind === "vs-yesterday" ? "vs yesterday" : "over 7 days"}
       </span>
     </span>
@@ -854,14 +854,14 @@ function IRCoverageLine({ coverage }: { coverage?: { matches: number } }) {
   // All three are reasons a CTI lead should look.
   if (matches === 0) {
     return (
-      <div className="mt-2 flex items-center gap-1.5 text-[10px]">
+      <div className="mt-2 flex items-center gap-1.5 text-[12px]">
         <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
         <span className="text-amber-300/85">No matches this week — coverage gap?</span>
       </div>
     );
   }
   return (
-    <div className="mt-2 flex items-center gap-1.5 text-[10px] text-[#D6D8D8]/55">
+    <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/70">
       <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
       <span>
         <span className="font-mono tabular-nums text-[#D6D8D8]/80">{matches}</span>{" "}
@@ -879,7 +879,7 @@ function TeamQualityCard({ analysts }: { analysts: User[] }) {
     analysts.reduce((s, u) => s + (u.qualityScore ?? 0), 0) / analysts.length;
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
         <Users className="h-3 w-3" />
         Team submission quality
       </div>
@@ -887,7 +887,7 @@ function TeamQualityCard({ analysts }: { analysts: User[] }) {
         <h3 className="text-[16px] font-medium tracking-tight text-[#D6D8D8]">
           {analysts.length} analyst{analysts.length === 1 ? "" : "s"}
         </h3>
-        <span className="text-[12px] text-[#D6D8D8]/55">
+        <span className="text-[14px] text-[#D6D8D8]/70">
           avg{" "}
           <span className="font-mono tabular-nums text-[#D6D8D8]">
             {Math.round(avg * 100)}%
@@ -905,7 +905,7 @@ function TeamQualityCard({ analysts }: { analysts: User[] }) {
             const climbingOverrides = overrideRate >= 15;
             return (
               <li key={u.id} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 text-[12px]">
+                <div className="flex items-center justify-between gap-2 text-[14px]">
                   <span className="truncate text-[#D6D8D8]">{u.fullName}</span>
                   <span className="font-mono tabular-nums text-[#D6D8D8]">
                     {score}%
@@ -926,7 +926,7 @@ function TeamQualityCard({ analysts }: { analysts: User[] }) {
                       }
                     />
                   )}
-                  <span className="text-[10px] text-[#D6D8D8]/55">
+                  <span className="text-[12px] text-[#D6D8D8]/70">
                     override{" "}
                     <span
                       className={cn(
@@ -942,7 +942,7 @@ function TeamQualityCard({ analysts }: { analysts: User[] }) {
             );
           })}
       </ul>
-      <p className="mt-4 text-[10px] text-[#D6D8D8]/55">
+      <p className="mt-4 text-[12px] text-[#D6D8D8]/70">
         Management surface — not gamified, not visible to the team.
       </p>
     </div>
@@ -959,7 +959,7 @@ function CalibrationCard() {
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Calibration · 30d
           {/* Explanation moved into a hover — keeps the card tight */}
           <Tooltip>
@@ -967,13 +967,13 @@ function CalibrationCard() {
               <button
                 type="button"
                 aria-label="What does calibration mean?"
-                className="inline-flex h-3 w-3 items-center justify-center text-[#D6D8D8]/35 hover:text-[#D6D8D8]/85 transition-colors"
+                className="inline-flex h-3 w-3 items-center justify-center text-[#D6D8D8]/55 hover:text-[#D6D8D8]/85 transition-colors"
               >
                 <Gauge className="h-3 w-3" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="left" className="max-w-[280px]">
-              <div className="text-[11px] leading-relaxed text-[#D6D8D8]/85">
+              <div className="text-[13px] leading-relaxed text-[#D6D8D8]/85">
                 Verdicts of {MOCK_CALIBRATION.bucket} should correspond to a real attack
                 ~{targetPct}% of the time. Computed from closed-loop disposition over the last
                 30 days. n={MOCK_CALIBRATION.sampleSize}.
@@ -987,7 +987,7 @@ function CalibrationCard() {
         <span className="font-mono text-[22px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
           {pct}%
         </span>
-        <span className="text-[11px] text-[#D6D8D8]/55">
+        <span className="text-[13px] text-[#D6D8D8]/70">
           verdicts of {MOCK_CALIBRATION.bucket} blocked
         </span>
       </div>
@@ -1002,10 +1002,10 @@ function CalibrationCard() {
           aria-label={`target ${targetPct}%`}
         />
       </div>
-      <div className="mt-1.5 text-[10px] text-[#D6D8D8]/55">
+      <div className="mt-1.5 text-[12px] text-[#D6D8D8]/70">
         target{" "}
         <span className="font-mono tabular-nums text-[#D6D8D8]/80">{targetPct}%</span> ·{" "}
-        <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+        <span className="font-mono tabular-nums text-[#D6D8D8]/70">
           n={MOCK_CALIBRATION.sampleSize}
         </span>
       </div>
@@ -1030,7 +1030,7 @@ function FreshnessFooter() {
   const streamLagSeconds = 0.4;
   return (
     <footer className="mt-16 border-t border-white/[0.06] pt-5">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-[11px] text-[#D6D8D8]/55">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-[13px] text-[#D6D8D8]/70">
         <div className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="relative inline-flex h-1.5 w-1.5">
@@ -1039,21 +1039,21 @@ function FreshnessFooter() {
             </span>
             <span>Live</span>
           </span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>
             Last refreshed{" "}
             <span className="font-mono tabular-nums text-[#D6D8D8]/80">
               {now ? formatClock(now) : "—"}
             </span>
           </span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>
             <span className="font-mono tabular-nums text-[#D6D8D8]/80">
               {connectorsHealthy}/{connectorsTotal}
             </span>{" "}
             connectors healthy
           </span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>
             stream lag{" "}
             <span className="font-mono tabular-nums text-[#D6D8D8]/80">
@@ -1061,7 +1061,7 @@ function FreshnessFooter() {
             </span>
           </span>
         </div>
-        <div className="text-[10px] text-[#D6D8D8]/40">
+        <div className="text-[12px] text-[#D6D8D8]/65">
           Model v0.1.0 · Tenant Acme Financial — Production
         </div>
       </div>
@@ -1084,7 +1084,7 @@ function YourWorkCard({
   const total = cases.length + peerReview.length;
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
         <Inbox className="h-3 w-3" />
         Your work
       </div>
@@ -1095,12 +1095,12 @@ function YourWorkCard({
 
       {cases.length > 0 && (
         <div className="mt-4">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             <span className="inline-flex items-center gap-1.5">
               <Briefcase className="h-3 w-3" />
               Assigned cases
             </span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+            <span className="font-mono tabular-nums text-[#D6D8D8]/70">
               {cases.length}
             </span>
           </div>
@@ -1112,8 +1112,8 @@ function YourWorkCard({
                   className="block rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[12px] text-[#D6D8D8]">{c.title}</span>
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-[#D6D8D8]/55">
+                    <span className="truncate text-[14px] text-[#D6D8D8]">{c.title}</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
                       {c.status.replace(/_/g, " ")}
                     </span>
                   </div>
@@ -1124,7 +1124,7 @@ function YourWorkCard({
               <li>
                 <Link
                   href="/workbench/cases"
-                  className="block px-2.5 py-1 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                  className="block px-2.5 py-1 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
                 >
                   +{cases.length - 3} more →
                 </Link>
@@ -1136,12 +1136,12 @@ function YourWorkCard({
 
       {peerReview.length > 0 && (
         <div className="mt-4 border-t border-white/[0.06] pt-4">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3 w-3" />
               Peer review queue
             </span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+            <span className="font-mono tabular-nums text-[#D6D8D8]/70">
               {peerReview.length}
             </span>
           </div>
@@ -1153,10 +1153,10 @@ function YourWorkCard({
                   className="block rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-[11px] text-[#D6D8D8]">
+                    <span className="truncate font-mono text-[13px] text-[#D6D8D8]">
                       {i.value}
                     </span>
-                    <span className="text-[9px] uppercase tracking-widest text-amber-300/85">
+                    <span className="text-[11px] uppercase tracking-widest text-amber-300/85">
                       provisional
                     </span>
                   </div>
@@ -1167,7 +1167,7 @@ function YourWorkCard({
               <li>
                 <Link
                   href="/workbench/indicators?state=provisional"
-                  className="block px-2.5 py-1 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                  className="block px-2.5 py-1 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
                 >
                   +{peerReview.length - 2} more →
                 </Link>
@@ -1251,7 +1251,7 @@ function DispositionOutcomesChart({
       {/* Header — eyebrow, headline, summary metrics */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Disposition outcomes · 30 days
           </div>
           <h2 className="mt-1.5 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
@@ -1327,7 +1327,7 @@ function DispositionOutcomesChart({
           })}
         </svg>
         {/* Date axis — coarse weekly markers, not a tick per day */}
-        <div className="mt-2 flex justify-between font-mono text-[10px] tabular-nums text-[#D6D8D8]/40">
+        <div className="mt-2 flex justify-between font-mono text-[12px] tabular-nums text-[#D6D8D8]/65">
           <span>30d ago</span>
           <span>3w</span>
           <span>2w</span>
@@ -1339,15 +1339,15 @@ function DispositionOutcomesChart({
       {/* Legend + bypass causes footer in one row — keeps the differentiating
          taxonomy attached to the chart that made it visible. */}
       <div className="mt-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t border-white/[0.06] pt-4">
-        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#D6D8D8]/65">
+        <div className="flex flex-wrap items-center gap-4 text-[13px] text-[#D6D8D8]/70">
           <LegendSwatch color="rgb(52 211 153)" label="Blocked" />
           <LegendSwatch color="rgb(252 211 77)" label="Bypassed" />
           <LegendSwatch color="rgba(214, 216, 216, 0.55)" label="False positive" />
           <LegendSwatch color="rgba(214, 216, 216, 0.25)" label="No encounter" />
         </div>
         {bypassCauses.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-[10px] uppercase tracking-[0.18em] text-amber-300/85">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-amber-300/85">
               Top bypass causes
             </span>
             {bypassCauses.map((c) => (
@@ -1358,7 +1358,7 @@ function DispositionOutcomesChart({
                 <span className="capitalize text-[#D6D8D8]/85">
                   {c.cause.replace(/_/g, " ")}
                 </span>
-                <span className="font-mono tabular-nums text-[#D6D8D8]/55">
+                <span className="font-mono tabular-nums text-[#D6D8D8]/70">
                   ×{c.count}
                 </span>
               </span>
@@ -1384,10 +1384,10 @@ function SummaryMetric({
       ? "text-emerald-300"
       : tone === "amber"
       ? "text-amber-300"
-      : "text-[#D6D8D8]/65";
+      : "text-[#D6D8D8]/70";
   return (
     <div className="text-right">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
         {label}
       </div>
       <div

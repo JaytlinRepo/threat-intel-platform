@@ -69,7 +69,7 @@ export function TopNav() {
                     "rounded-md px-3 py-1.5 text-[14px] transition-colors",
                     active
                       ? "bg-[#D6D8D8] text-[#0F1523]"
-                      : "text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                      : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
                   )}
                 >
                   {n.label}
@@ -83,12 +83,12 @@ export function TopNav() {
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-card px-2.5 py-1.5 text-[12px] text-[#D6D8D8]/55 hover:border-white/15 hover:text-[#D6D8D8] transition-colors"
+              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-card px-2.5 py-1.5 text-[14px] text-[#D6D8D8]/70 hover:border-white/15 hover:text-[#D6D8D8] transition-colors"
               aria-label="Open search"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Search</span>
-              <kbd className="hidden lg:inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-[#D6D8D8]/55">
+              <kbd className="hidden lg:inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px] text-[#D6D8D8]/70">
                 {isMac ? "⌘K" : "Ctrl K"}
               </kbd>
             </button>

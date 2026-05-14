@@ -48,7 +48,7 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <header>
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Workbench</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Workbench</div>
         <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
           Where work happens
         </h1>
@@ -57,7 +57,7 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
       {/* Global smart-search bar (§12 entry point on every workbench surface) */}
       <div className="rounded-2xl border border-white/10 bg-card p-2 shadow-sm">
         <div className="relative">
-          <Sparkles className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/45" />
+          <Sparkles className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/65" />
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -74,20 +74,20 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
             {draft && (
               <button
                 onClick={submit}
-                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[11px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
               >
                 Search
                 <CornerDownLeft className="h-3 w-3" />
               </button>
             )}
             {!draft && (
-              <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/40">
-                press <kbd className="rounded border border-white/10 px-1 py-0.5 font-mono text-[10px]">enter</kbd> to search
+              <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">
+                press <kbd className="rounded border border-white/10 px-1 py-0.5 font-mono text-[12px]">enter</kbd> to search
               </span>
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 px-3 pt-2 pb-1 text-[10px] text-[#D6D8D8]/45">
+        <div className="flex flex-wrap items-center gap-2 px-3 pt-2 pb-1 text-[12px] text-[#D6D8D8]/65">
           <span className="uppercase tracking-widest">Try</span>
           {EXAMPLE_QUERIES.map((q) => (
             <button
@@ -98,7 +98,7 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
                 sp.set("q", q);
                 router.push(`/workbench/search?${sp.toString()}`);
               }}
-              className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="rounded-full border border-white/10 px-2 py-0.5 text-[12px] text-[#D6D8D8]/70 hover:border-white/25 hover:text-[#D6D8D8]"
             >
               {q}
             </button>
@@ -116,10 +116,10 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
               role="tab"
               aria-selected={active}
               className={cn(
-                "border-b-2 px-3 py-2.5 text-[13px] transition-colors -mb-px",
+                "border-b-2 px-3 py-2.5 text-[15px] transition-colors -mb-px",
                 active
                   ? "border-[#D6D8D8] text-[#D6D8D8]"
-                  : "border-transparent text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                  : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
               )}
             >
               {t.label}

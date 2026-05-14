@@ -70,7 +70,7 @@ export function PipelineTabs() {
                   className={
                     isActive
                       ? "text-2xl md:text-[28px] font-semibold tracking-tight text-[#D6D8D8]"
-                      : "text-2xl md:text-[28px] font-medium tracking-tight text-[#D6D8D8]/40 group-hover:text-[#D6D8D8]/65 transition-colors"
+                      : "text-2xl md:text-[28px] font-medium tracking-tight text-[#D6D8D8]/65 group-hover:text-[#D6D8D8]/70 transition-colors"
                   }
                 >
                   {t.label}
@@ -78,8 +78,8 @@ export function PipelineTabs() {
                 <div
                   className={
                     isActive
-                      ? "mt-1 text-sm text-[#D6D8D8]/55"
-                      : "mt-1 text-sm text-[#D6D8D8]/40"
+                      ? "mt-1 text-sm text-[#D6D8D8]/70"
+                      : "mt-1 text-sm text-[#D6D8D8]/65"
                   }
                 >
                   {t.sublabel}
@@ -102,12 +102,12 @@ export function PipelineTabs() {
             <h3 className="text-[32px] md:text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
               {current.headline}
             </h3>
-            <p className="mt-6 text-base md:text-[17px] leading-relaxed text-[#D6D8D8]/65">
+            <p className="mt-6 text-base md:text-[17px] leading-relaxed text-[#D6D8D8]/70">
               {current.body}
             </p>
             <a
               href="#demo"
-              className="mt-9 inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0F1523] hover:bg-white"
+              className="mt-9 inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-5 py-3 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#0F1523] hover:bg-white"
             >
               Learn More <ArrowRight className="h-3.5 w-3.5" />
             </a>
@@ -158,7 +158,7 @@ function IngestMock() {
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523]">
           <Database className="h-4 w-4" />
         </div>
-        <div className="text-xs text-[#D6D8D8]/55">Feeds · today</div>
+        <div className="text-xs text-[#D6D8D8]/70">Feeds · today</div>
       </div>
       <div className="mt-5 space-y-2.5">
         {sources.map((s) => (
@@ -169,16 +169,16 @@ function IngestMock() {
             <div className="flex items-center gap-3">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               <div>
-                <div className="text-[13px] font-medium text-[#D6D8D8]">{s.name}</div>
-                <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/40">{s.kind}</div>
+                <div className="text-[15px] font-medium text-[#D6D8D8]">{s.name}</div>
+                <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">{s.kind}</div>
               </div>
             </div>
-            <div className="font-mono text-[12px] text-[#D6D8D8]/65">+{s.count}</div>
+            <div className="font-mono text-[14px] text-[#D6D8D8]/70">+{s.count}</div>
           </div>
         ))}
       </div>
       <div className="mt-5">
-        <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">What's covered</div>
+        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">What's covered</div>
         <div className="mt-2 flex flex-wrap gap-2">
           <Pill>Commercial</Pill>
           <Pill>OSINT</Pill>
@@ -203,23 +203,23 @@ function VerdictMock() {
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523]">
           <FileCheck2 className="h-4 w-4" />
         </div>
-        <div className="font-mono text-[13px] text-[#D6D8D8]">185.220.101.42</div>
-        <span className="ml-auto rounded border border-red-500/30 bg-red-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-red-300">
+        <div className="font-mono text-[15px] text-[#D6D8D8]">185.220.101.42</div>
+        <span className="ml-auto rounded border border-red-500/30 bg-red-400/10 px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-red-300">
           critical · 87
         </span>
       </div>
       <div className="mt-4">
-        <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">Verdict</div>
+        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Verdict</div>
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
           <div className="h-full rounded-full bg-red-400" style={{ width: "87%" }} />
         </div>
       </div>
       <div className="mt-5 space-y-2">
-        <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">Decomposition</div>
+        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Decomposition</div>
         {factors.map((f) => (
-          <div key={f.label} className="text-[11px]">
+          <div key={f.label} className="text-[13px]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[#D6D8D8]/65">{f.label}</span>
+              <span className="font-mono text-[#D6D8D8]/70">{f.label}</span>
               <span className={f.pos ? "font-mono text-emerald-300" : "font-mono text-red-300"}>{f.val}</span>
             </div>
             <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
@@ -252,8 +252,8 @@ function DispositionMock() {
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523]">
           <ShieldCheck className="h-4 w-4" />
         </div>
-        <div className="text-[13px] font-medium text-[#D6D8D8]">Disposition · 7d</div>
-        <span className="ml-auto inline-flex items-center gap-1 text-[10px] uppercase tracking-widest text-emerald-300">
+        <div className="text-[15px] font-medium text-[#D6D8D8]">Disposition · 7d</div>
+        <span className="ml-auto inline-flex items-center gap-1 text-[12px] uppercase tracking-widest text-emerald-300">
           <Workflow className="h-3 w-3" /> closed-loop
         </span>
       </div>
@@ -270,16 +270,16 @@ function DispositionMock() {
                 <span className="h-2 w-2 rounded-full bg-amber-500" />
               )}
               <div>
-                <div className="text-[13px] font-medium text-[#D6D8D8]">{c.name}</div>
-                <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/40">{c.outcome}</div>
+                <div className="text-[15px] font-medium text-[#D6D8D8]">{c.name}</div>
+                <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">{c.outcome}</div>
               </div>
             </div>
-            <div className="font-mono text-[12px] text-[#D6D8D8]/65">{c.count}</div>
+            <div className="font-mono text-[14px] text-[#D6D8D8]/70">{c.count}</div>
           </div>
         ))}
       </div>
       <div className="mt-5">
-        <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">Effectiveness</div>
+        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Effectiveness</div>
         <div className="mt-2 flex flex-wrap gap-2">
           <Pill>Mandiant · 0.92</Pill>
           <Pill>AbuseCH · 0.74</Pill>
@@ -292,7 +292,7 @@ function DispositionMock() {
 
 function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-card border border-white/10 px-2.5 py-1 text-[12px] text-[#D6D8D8]/80 ">
+    <span className="inline-flex items-center rounded-md bg-card border border-white/10 px-2.5 py-1 text-[14px] text-[#D6D8D8]/80 ">
       {children}
     </span>
   );

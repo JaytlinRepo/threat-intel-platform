@@ -49,19 +49,19 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
     <div className="mx-auto max-w-6xl">
       <Link
         href="/home"
-        className="inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to platform
       </Link>
       <header className="mt-4">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Account
         </div>
         <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
           My account
         </h1>
-        <p className="mt-1 text-[13px] text-[#D6D8D8]/55">
+        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
           Profile, notifications, API keys{isAdmin && ", and tenant settings"}.
         </p>
       </header>
@@ -75,7 +75,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             if (items.length === 0) return null;
             return (
               <div key={g} className="space-y-0.5">
-                <div className="px-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/40">
+                <div className="px-3 pb-1 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
                   {GROUP_LABEL[g]}
                 </div>
                 {items.map((s) => {
@@ -85,10 +85,10 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                       key={s.href}
                       href={s.href}
                       className={cn(
-                        "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
+                        "block rounded-md px-3 py-1.5 text-[15px] transition-colors",
                         active
                           ? "bg-white/[0.06] text-[#D6D8D8] font-medium"
-                          : "text-[#D6D8D8]/65 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                          : "text-[#D6D8D8]/70 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
                       )}
                     >
                       {s.label}

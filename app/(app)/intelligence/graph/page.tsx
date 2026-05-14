@@ -95,14 +95,14 @@ export default function GraphTab() {
     return (
       <div className="space-y-4">
         <div className="rounded-xl border border-dashed border-white/15 p-10 text-center">
-          <Network className="mx-auto h-5 w-5 text-[#D6D8D8]/40" />
-          <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+          <Network className="mx-auto h-5 w-5 text-[#D6D8D8]/65" />
+          <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
             The graph is a spatial lens — open a threat group's record first, then click
             "See in graph view" to land here scoped to that entity.
           </p>
           <Link
             href="/intelligence/threat-groups"
-            className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#D6D8D8] hover:underline underline-offset-2"
+            className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8] hover:underline underline-offset-2"
           >
             Browse threat groups →
           </Link>
@@ -147,12 +147,12 @@ export default function GraphTab() {
         <div className="flex flex-wrap items-center gap-3">
           {/* Focal selector */}
           <div className="flex items-center gap-1.5">
-            <Workflow className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-            <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">Focal</span>
+            <Workflow className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+            <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Focal</span>
             <select
               value={focal.id}
               onChange={(e) => setFocalId(e.target.value)}
-              className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[12px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
+              className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[14px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
             >
               {focalCandidates.map((c) => (
                 <option key={c.g.id} value={c.g.id}>
@@ -165,7 +165,7 @@ export default function GraphTab() {
           <div className="h-4 w-px bg-white/10" />
 
           {/* Relationship filters — plain language, no graph jargon */}
-          <div className="flex items-center gap-1 text-[10px] text-[#D6D8D8]/65">
+          <div className="flex items-center gap-1 text-[12px] text-[#D6D8D8]/70">
             <span className="uppercase tracking-widest">Show</span>
             <FilterChip
               label="direct evidence"
@@ -199,7 +199,7 @@ export default function GraphTab() {
           <div className="ml-auto relative">
             <button
               onClick={() => setLayoutMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[13px] text-[#D6D8D8]/70 hover:border-white/25 hover:text-[#D6D8D8]"
             >
               Layout · {LAYOUT_LABEL[layout]}
               <ChevronDown
@@ -211,7 +211,7 @@ export default function GraphTab() {
                 role="menu"
                 className="absolute right-0 z-20 mt-1.5 w-64 overflow-hidden rounded-xl border border-white/15 bg-[#0c0e12] shadow-xl"
               >
-                <div className="border-b border-white/10 px-3 py-2 text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+                <div className="border-b border-white/10 px-3 py-2 text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
                   How to arrange the graph
                 </div>
                 <ul>
@@ -225,7 +225,7 @@ export default function GraphTab() {
                             setLayoutMenuOpen(false);
                           }}
                           className={
-                            "flex w-full items-start gap-2 px-3 py-2 text-left text-[12px] " +
+                            "flex w-full items-start gap-2 px-3 py-2 text-left text-[14px] " +
                             (isActive
                               ? "bg-white/[0.05] text-[#D6D8D8]"
                               : "text-[#D6D8D8]/80 hover:bg-white/[0.04]")
@@ -239,7 +239,7 @@ export default function GraphTab() {
                           />
                           <div className="min-w-0">
                             <div className="font-medium">{LAYOUT_LABEL[k]}</div>
-                            <div className="mt-0.5 text-[10px] text-[#D6D8D8]/55">
+                            <div className="mt-0.5 text-[12px] text-[#D6D8D8]/70">
                               {LAYOUT_HINT[k]}
                             </div>
                           </div>
@@ -255,7 +255,7 @@ export default function GraphTab() {
 
         {/* Time scrub */}
         <div className="flex items-center gap-3">
-          <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+          <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
             Time window
           </span>
           <input
@@ -267,7 +267,7 @@ export default function GraphTab() {
             onChange={(e) => setWindowDays(parseInt(e.target.value, 10))}
             className="flex-1 accent-[#D6D8D8]"
           />
-          <span className="font-mono tabular-nums text-[11px] text-[#D6D8D8]">
+          <span className="font-mono tabular-nums text-[13px] text-[#D6D8D8]">
             last {windowDays}d
           </span>
         </div>
@@ -278,22 +278,22 @@ export default function GraphTab() {
         <div className="border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <GitBranch className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+              <GitBranch className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
               <Link
                 href={`/intelligence/threat-groups/${focal.id}`}
-                className="text-[13px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
+                className="text-[15px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
                 title="Back to the readable record"
               >
                 {focal.canonicalName}
               </Link>
               {focal.aliases.length > 0 && (
-                <span className="text-[10px] text-[#D6D8D8]/55">
+                <span className="text-[12px] text-[#D6D8D8]/70">
                   {focal.aliases.slice(0, 3).join(" · ")}
                 </span>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3 text-[10px] text-[#D6D8D8]/55">
+          <div className="flex items-center gap-3 text-[12px] text-[#D6D8D8]/70">
             <span>
               <span className="font-mono tabular-nums text-[#D6D8D8]/80">{visibleNodes.length}</span>{" "}
               connected
@@ -304,7 +304,7 @@ export default function GraphTab() {
             </span>
             <Link
               href={`/intelligence/threat-groups/${focal.id}`}
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[12px] text-[#D6D8D8]/70 hover:border-white/25 hover:text-[#D6D8D8]"
             >
               ← Back to record
             </Link>
@@ -321,16 +321,16 @@ export default function GraphTab() {
 
       {/* Legend */}
       <div className="rounded-xl border border-white/5 bg-card/40 p-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-[#D6D8D8]/65">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#D6D8D8]/70">
           <LegendItem dotClass="bg-amber-300">threat group · focal</LegendItem>
           <LegendItem dotClass="bg-violet-300">campaign</LegendItem>
           <LegendItem dotClass="bg-[#D6D8D8]">indicator</LegendItem>
           <LegendItem dotClass="bg-sky-300">case</LegendItem>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>solid = direct evidence</span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>dashed = inferred</span>
-          <span className="text-[#D6D8D8]/25">·</span>
+          <span className="text-[#D6D8D8]/55">·</span>
           <span>color saturation = source reliability</span>
         </div>
       </div>
@@ -674,10 +674,10 @@ function FilterChip({
     <button
       onClick={() => onChange(!checked)}
       className={
-        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-widest " +
+        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[12px] uppercase tracking-widest " +
         (checked
           ? "border-[#D6D8D8]/40 bg-white/[0.04] text-[#D6D8D8]"
-          : "border-white/10 text-[#D6D8D8]/40 hover:border-white/20")
+          : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
       }
     >
       <span
