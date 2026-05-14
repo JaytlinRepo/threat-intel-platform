@@ -1,0 +1,378 @@
+"use client";
+
+// Connector detail — one page handles all integration kinds.
+// Layout is identical regardless of vendor; the *content* of each section
+// adapts to the kind via small switch points. This is intentional: an analyst
+// should be able to read any connector page without having to relearn it.
+//
+// Sections (top to bottom):
+//   1. Header — vendor / display name / status / quick actions (pause, resume)
+//   2. Health strip — last activity, 24h push/pull/error counts, quota %
+//   3. Configuration — auth, cadence, push policy (D&R) or claim mapping (TI)
+//   4. Recent sync events — last ~12 push/pull events with outcome + duration
+//   5. Bypass-cause mapping (D&R only) — how native codes map to our taxonomy
+//
+// Mutations available: pause/resume. Credential rotation + edit live behind
+// disabled buttons that route to a real backend in production.
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useStore, useSyncEventsFor } from "@/lib/store";
+import { relativeTime } from "@/lib/utils";
+import { StatusPill } from "../page";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  CheckCircle2,
+  CircleAlert,
+  KeyRound,
+  Pause,
+  Play,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
+
+export default function ConnectorDetailPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const integration = useStore((s) => s.integrations.find((i) => i.id === params.id));
+  const pause = useStore((s) => s.pauseIntegration);
+  const resume = useStore((s) => s.resumeIntegration);
+  const events = useSyncEventsFor(params.id);
+
+  if (!integration) {
+    return (
+      <div className="space-y-4">
+        <Link
+          href="/profile/integrations"
+          className="inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to connectors
+        </Link>
+        <p className="text-[13px] text-[#D6D8D8]/55">Connector not found.</p>
+      </div>
+    );
+  }
+
+  const i = integration;
+  const isPaused = i.status === "paused";
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Link
+          href="/profile/integrations"
+          className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        >
+          <ArrowLeft className="h-3 w-3" />
+          Connectors
+        </Link>
+      </div>
+
+      {/* Header */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+              {i.displayName}
+            </h2>
+            <StatusPill status={i.status} />
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[#D6D8D8]/55">
+            <span>{i.vendor}</span>
+            <span className="text-[#D6D8D8]/25">·</span>
+            <span className="font-mono">{i.kind}</span>
+            <span className="text-[#D6D8D8]/25">·</span>
+            <span>
+              {i.category === "detection_response"
+                ? "Detection & response"
+                : "Threat intel feed"}
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isPaused ? (
+            <button
+              onClick={() => resume(i.id)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/5 px-3 py-1.5 text-[12px] text-emerald-300 hover:bg-emerald-400/10"
+            >
+              <Play className="h-3 w-3" />
+              Resume
+            </button>
+          ) : (
+            <button
+              onClick={() => pause(i.id)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[12px] text-[#D6D8D8] hover:bg-white/[0.06]"
+            >
+              <Pause className="h-3 w-3" />
+              Pause
+            </button>
+          )}
+          <button
+            disabled
+            title="Available in production — credential vault required."
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[12px] text-[#D6D8D8]/40"
+          >
+            <KeyRound className="h-3 w-3" />
+            Rotate credentials
+          </button>
+        </div>
+      </header>
+
+      {/* Health strip */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <HealthTile
+          label="Last activity"
+          value={
+            i.lastPullAt || i.lastPushAt
+              ? relativeTime(i.lastPullAt || i.lastPushAt!)
+              : "—"
+          }
+        />
+        {i.category === "detection_response" ? (
+          <>
+            <HealthTile label="Push · 24h" value={i.pushCount24h.toLocaleString()} icon={ArrowUp} />
+            <HealthTile label="Pull · 24h" value={i.pullCount24h.toLocaleString()} icon={ArrowDown} />
+          </>
+        ) : (
+          <HealthTile label="Ingested · 24h" value={i.pullCount24h.toLocaleString()} icon={ArrowDown} />
+        )}
+        <HealthTile
+          label="Errors · 24h"
+          value={i.errorCount24h.toLocaleString()}
+          tone={i.errorCount24h > 0 ? "amber" : "default"}
+        />
+        {i.quotaUsedPct !== undefined && (
+          <HealthTile
+            label="Daily quota used"
+            value={`${i.quotaUsedPct}%`}
+            tone={i.quotaUsedPct > 90 ? "amber" : i.quotaUsedPct > 80 ? "muted-warn" : "default"}
+          />
+        )}
+      </section>
+
+      {/* Configuration */}
+      <section className="rounded-xl border border-white/10 bg-card p-5">
+        <h3 className="text-[13px] font-medium text-[#D6D8D8]">Configuration</h3>
+        <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+          Credentials live in the tenant's secret store; the platform reads them per call.
+        </p>
+        <dl className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[12px]">
+          <Field
+            label="Auth"
+            value={
+              i.authConfigured ? (
+                <span className="inline-flex items-center gap-1 text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Configured
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-amber-300">
+                  <CircleAlert className="h-3 w-3" />
+                  Not configured
+                </span>
+              )
+            }
+          />
+          {i.pushIntervalSeconds !== undefined && (
+            <Field label="Push cadence" value={`Every ${formatInterval(i.pushIntervalSeconds)}`} />
+          )}
+          {i.pullIntervalSeconds !== undefined && (
+            <Field
+              label={i.category === "threat_intel" ? "Poll cadence" : "Pull cadence"}
+              value={`Every ${formatInterval(i.pullIntervalSeconds)}`}
+            />
+          )}
+          {i.pushSeverityThreshold && (
+            <Field
+              label="Push severity threshold"
+              value={
+                <span className="font-mono uppercase tracking-widest text-[10px] text-[#D6D8D8]">
+                  {i.pushSeverityThreshold}+
+                </span>
+              }
+            />
+          )}
+          {i.pushTlpCeiling && (
+            <Field
+              label="TLP ceiling"
+              value={
+                <span className="font-mono text-[11px] text-[#D6D8D8]">{i.pushTlpCeiling}</span>
+              }
+            />
+          )}
+          {i.pushAction && (
+            <Field
+              label="Default push action"
+              value={
+                <span className="font-mono uppercase tracking-widest text-[10px] text-[#D6D8D8]">
+                  {i.pushAction}
+                </span>
+              }
+            />
+          )}
+          <Field label="Configured" value={relativeTime(i.createdAt)} />
+          <Field label="Last updated" value={relativeTime(i.updatedAt)} />
+        </dl>
+      </section>
+
+      {/* Claim type mapping — threat intel feeds */}
+      {i.claimTypeMapping && Object.keys(i.claimTypeMapping).length > 0 && (
+        <section className="rounded-xl border border-white/10 bg-card p-5">
+          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Claim type mapping</h3>
+          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+            How this feed's native schema lands in our typed claim vocabulary.
+          </p>
+          <ul className="mt-4 divide-y divide-white/5 rounded-md border border-white/5">
+            {Object.entries(i.claimTypeMapping).map(([native, mapped]) => (
+              <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+                <span className="font-mono text-[#D6D8D8]/65">{native}</span>
+                <span className="text-[#D6D8D8]/25">→</span>
+                <span className="font-mono text-[#D6D8D8]">{mapped}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Bypass-cause mapping — D&R */}
+      {i.bypassCauseMapping && Object.keys(i.bypassCauseMapping).length > 0 && (
+        <section className="rounded-xl border border-white/10 bg-card p-5">
+          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Bypass-cause mapping</h3>
+          <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+            When this connector reports a bypass, its native cause codes map into our
+            enumerated taxonomy (§5.5).
+          </p>
+          <ul className="mt-4 divide-y divide-white/5 rounded-md border border-white/5">
+            {Object.entries(i.bypassCauseMapping).map(([native, mapped]) => (
+              <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+                <span className="font-mono text-[#D6D8D8]/65">{native}</span>
+                <span className="text-[#D6D8D8]/25">→</span>
+                <span className="font-mono text-[#D6D8D8]">{mapped}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Recent sync events */}
+      <section className="rounded-xl border border-white/10 bg-card p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-[13px] font-medium text-[#D6D8D8]">Recent sync events</h3>
+          <button
+            onClick={() => router.refresh()}
+            className="inline-flex items-center gap-1.5 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Refresh
+          </button>
+        </div>
+        <ul className="mt-3 divide-y divide-white/5">
+          {events.length === 0 && (
+            <li className="py-3 text-[12px] text-[#D6D8D8]/55">
+              No sync events yet — connector hasn't run.
+            </li>
+          )}
+          {events.map((e) => (
+            <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5 text-[12px]">
+              <span className="w-20 text-[#D6D8D8]/55">{relativeTime(e.at)}</span>
+              <span
+                className={
+                  "inline-flex items-center gap-1 font-mono uppercase tracking-widest text-[9px] " +
+                  (e.direction === "push" ? "text-sky-300" : "text-violet-300")
+                }
+              >
+                {e.direction === "push" ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />}
+                {e.direction}
+              </span>
+              <span
+                className={
+                  "inline-flex items-center gap-1 font-mono uppercase tracking-widest text-[9px] " +
+                  (e.outcome === "success"
+                    ? "text-emerald-300"
+                    : e.outcome === "partial"
+                    ? "text-amber-300"
+                    : "text-red-300")
+                }
+              >
+                {e.outcome === "success" ? (
+                  <CheckCircle2 className="h-2.5 w-2.5" />
+                ) : e.outcome === "partial" ? (
+                  <CircleAlert className="h-2.5 w-2.5" />
+                ) : (
+                  <XCircle className="h-2.5 w-2.5" />
+                )}
+                {e.outcome}
+              </span>
+              <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+                {e.durationMs}ms
+              </span>
+              {e.recordCount !== undefined && (
+                <span className="text-[#D6D8D8]/55">
+                  <span className="font-mono tabular-nums text-[#D6D8D8]">
+                    {e.recordCount.toLocaleString()}
+                  </span>{" "}
+                  records
+                </span>
+              )}
+              {e.errorMessage && (
+                <span className="flex-1 truncate text-amber-300/90" title={e.errorMessage}>
+                  {e.errorMessage}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+function Field({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
+      <dt className="text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/45">{label}</dt>
+      <dd className="text-[12px] text-[#D6D8D8]">{value}</dd>
+    </div>
+  );
+}
+
+function HealthTile({
+  label,
+  value,
+  icon: Icon,
+  tone = "default",
+}: {
+  label: string;
+  value: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  tone?: "default" | "amber" | "muted-warn";
+}) {
+  const valueCls =
+    tone === "amber"
+      ? "text-amber-300"
+      : tone === "muted-warn"
+      ? "text-[#D6D8D8]"
+      : "text-[#D6D8D8]";
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{label}</span>
+        {Icon && <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/55" />}
+      </div>
+      <div className={"mt-2 font-mono text-[18px] leading-none tabular-nums " + valueCls}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function formatInterval(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  return `${Math.round(seconds / 3600)} h`;
+}

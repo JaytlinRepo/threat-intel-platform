@@ -435,3 +435,489 @@ export const seedAudit: AuditEntry[] = [
   { id: "a_008", at: daysAgo(15), actorId: "u_priya", actorKind: "user", action: "indicator.deprecate", resourceKind: "indicator", resourceId: "ind_009", justification: "Deprecated 8.8.8.8 — Google DNS, submitted in error." },
   { id: "a_009", at: hoursAgo(1), actorId: "u_sam", actorKind: "user", action: "validation.override", resourceKind: "indicator", resourceId: "ind_006", justification: "Overrode content_too_short — will add detail when investigation matures." },
 ];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Integrations — D&R connectors, threat intel feeds, IdP, audit destination
+
+import type {
+  AuditDestination,
+  IdpConfig,
+  Integration,
+  IntegrationSyncEvent,
+  ServicePrincipal,
+  WebhookSubscription,
+} from "./types";
+
+export const seedIntegrations: Integration[] = [
+  // ── Detection & response (6 configured) ──
+  {
+    id: "int_splunk",
+    kind: "splunk_es",
+    category: "detection_response",
+    displayName: "Splunk Enterprise Security",
+    vendor: "Splunk",
+    status: "healthy",
+    authConfigured: true,
+    pushIntervalSeconds: 60,
+    pullIntervalSeconds: 120,
+    lastPushAt: hoursAgo(0.05),
+    lastPullAt: hoursAgo(0.08),
+    pushCount24h: 412,
+    pullCount24h: 1840,
+    errorCount24h: 0,
+    pushSeverityThreshold: "medium",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "block",
+    bypassCauseMapping: {
+      timeout: "timing_gap",
+      no_match: "coverage_gap",
+      policy_override: "policy_override",
+    },
+    createdAt: daysAgo(120),
+    updatedAt: daysAgo(3),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_defender",
+    kind: "defender_xdr",
+    category: "detection_response",
+    displayName: "Microsoft Defender XDR",
+    vendor: "Microsoft",
+    status: "healthy",
+    authConfigured: true,
+    pushIntervalSeconds: 30,
+    pullIntervalSeconds: 60,
+    lastPushAt: hoursAgo(0.02),
+    lastPullAt: hoursAgo(0.03),
+    pushCount24h: 287,
+    pullCount24h: 904,
+    errorCount24h: 0,
+    pushSeverityThreshold: "high",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "block",
+    bypassCauseMapping: {
+      action_blocked_failed: "control_failure",
+      indicator_not_synced: "timing_gap",
+    },
+    createdAt: daysAgo(180),
+    updatedAt: daysAgo(7),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_panorama",
+    kind: "panorama",
+    category: "detection_response",
+    displayName: "Palo Alto Panorama",
+    vendor: "Palo Alto Networks",
+    status: "degraded",  // slow pulls last 6h
+    authConfigured: true,
+    pushIntervalSeconds: 300,
+    pullIntervalSeconds: 600,
+    lastPushAt: hoursAgo(0.6),
+    lastPullAt: hoursAgo(3.2),  // overdue
+    pushCount24h: 158,
+    pullCount24h: 21,            // way below normal
+    errorCount24h: 4,
+    pushSeverityThreshold: "medium",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "block",
+    createdAt: daysAgo(90),
+    updatedAt: hoursAgo(6),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_proofpoint",
+    kind: "proofpoint_tap",
+    category: "detection_response",
+    displayName: "Proofpoint TAP",
+    vendor: "Proofpoint",
+    status: "healthy",
+    authConfigured: true,
+    pushIntervalSeconds: 120,
+    pullIntervalSeconds: 300,
+    lastPushAt: hoursAgo(0.07),
+    lastPullAt: hoursAgo(0.12),
+    pushCount24h: 89,
+    pullCount24h: 412,
+    errorCount24h: 0,
+    pushSeverityThreshold: "medium",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "block",
+    createdAt: daysAgo(75),
+    updatedAt: daysAgo(2),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_zscaler",
+    kind: "zscaler_zia",
+    category: "detection_response",
+    displayName: "Zscaler Internet Access",
+    vendor: "Zscaler",
+    status: "paused",  // user-paused for maintenance
+    authConfigured: true,
+    pushIntervalSeconds: 180,
+    pullIntervalSeconds: 600,
+    lastPushAt: daysAgo(2),
+    lastPullAt: daysAgo(2),
+    pushCount24h: 0,
+    pullCount24h: 0,
+    errorCount24h: 0,
+    pushSeverityThreshold: "medium",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "monitor",
+    createdAt: daysAgo(60),
+    updatedAt: daysAgo(2),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_umbrella",
+    kind: "cisco_umbrella",
+    category: "detection_response",
+    displayName: "Cisco Umbrella",
+    vendor: "Cisco",
+    status: "healthy",
+    authConfigured: true,
+    pushIntervalSeconds: 120,
+    pullIntervalSeconds: 300,
+    lastPushAt: hoursAgo(0.04),
+    lastPullAt: hoursAgo(0.1),
+    pushCount24h: 142,
+    pullCount24h: 318,
+    errorCount24h: 0,
+    pushSeverityThreshold: "medium",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "block",
+    createdAt: daysAgo(45),
+    updatedAt: daysAgo(5),
+    createdBy: "u_kira",
+  },
+
+  // ── Threat intel feeds (7 configured) ──
+  {
+    id: "int_mandiant",
+    kind: "mandiant",
+    category: "threat_intel",
+    displayName: "Mandiant Advantage",
+    vendor: "Mandiant (Google)",
+    status: "healthy",
+    authConfigured: true,
+    pullIntervalSeconds: 900,
+    lastPullAt: hoursAgo(0.2),
+    pushCount24h: 0,
+    pullCount24h: 2841,
+    errorCount24h: 0,
+    pollIntervalMinutes: 15,
+    quotaUsedPct: 47,
+    claimTypeMapping: {
+      "intel.indicator": "reputation_assertion",
+      "intel.malware": "malware_association",
+      "intel.actor": "campaign_association",
+    },
+    createdAt: daysAgo(200),
+    updatedAt: daysAgo(14),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_rf",
+    kind: "recorded_future",
+    category: "threat_intel",
+    displayName: "Recorded Future",
+    vendor: "Recorded Future",
+    status: "healthy",
+    authConfigured: true,
+    pullIntervalSeconds: 900,
+    lastPullAt: hoursAgo(0.15),
+    pushCount24h: 0,
+    pullCount24h: 1923,
+    errorCount24h: 0,
+    pollIntervalMinutes: 15,
+    quotaUsedPct: 62,
+    createdAt: daysAgo(180),
+    updatedAt: daysAgo(21),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_otx",
+    kind: "alienvault_otx",
+    category: "threat_intel",
+    displayName: "AlienVault OTX",
+    vendor: "AT&T Cybersecurity",
+    status: "healthy",
+    authConfigured: true,
+    pullIntervalSeconds: 1800,
+    lastPullAt: hoursAgo(0.35),
+    pushCount24h: 0,
+    pullCount24h: 718,
+    errorCount24h: 0,
+    pollIntervalMinutes: 30,
+    createdAt: daysAgo(150),
+    updatedAt: daysAgo(45),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_vt",
+    kind: "virustotal",
+    category: "threat_intel",
+    displayName: "VirusTotal",
+    vendor: "Google",
+    status: "degraded",  // rate-limit hits
+    authConfigured: true,
+    pullIntervalSeconds: 60,
+    lastPullAt: hoursAgo(0.1),
+    pushCount24h: 0,
+    pullCount24h: 234,
+    errorCount24h: 12,  // rate limited
+    pollIntervalMinutes: 1,
+    quotaUsedPct: 94,    // near the daily quota
+    createdAt: daysAgo(120),
+    updatedAt: daysAgo(30),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_greynoise",
+    kind: "greynoise",
+    category: "threat_intel",
+    displayName: "GreyNoise",
+    vendor: "GreyNoise Intelligence",
+    status: "healthy",
+    authConfigured: true,
+    pullIntervalSeconds: 600,
+    lastPullAt: hoursAgo(0.18),
+    pushCount24h: 0,
+    pullCount24h: 412,
+    errorCount24h: 0,
+    pollIntervalMinutes: 10,
+    quotaUsedPct: 22,
+    createdAt: daysAgo(90),
+    updatedAt: daysAgo(60),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_triage",
+    kind: "hatching_triage",
+    category: "threat_intel",
+    displayName: "Hatching Triage",
+    vendor: "Hatching",
+    status: "healthy",
+    authConfigured: true,
+    pullIntervalSeconds: 600,
+    lastPullAt: hoursAgo(0.5),
+    pushCount24h: 0,
+    pullCount24h: 47,
+    errorCount24h: 0,
+    pollIntervalMinutes: 10,
+    createdAt: daysAgo(60),
+    updatedAt: daysAgo(30),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_isac",
+    kind: "sector_isac",
+    category: "threat_intel",
+    displayName: "Financial Services ISAC",
+    vendor: "FS-ISAC",
+    status: "healthy",
+    authConfigured: true,
+    pullIntervalSeconds: 3600,
+    lastPullAt: hoursAgo(0.8),
+    pushCount24h: 0,
+    pullCount24h: 38,
+    errorCount24h: 0,
+    pollIntervalMinutes: 60,
+    createdAt: daysAgo(220),
+    updatedAt: daysAgo(90),
+    createdBy: "u_kira",
+  },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sync events — last ~12 per integration, deterministic
+
+function syncEventsFor(int: Integration): IntegrationSyncEvent[] {
+  if (!int.authConfigured || int.status === "never_configured") return [];
+  const out: IntegrationSyncEvent[] = [];
+  const hoursBack = 12;
+  for (let h = 0; h < hoursBack; h++) {
+    const at = hoursAgo(h * (24 / hoursBack));
+    const failureCadence = int.status === "degraded" ? 3 : int.status === "disconnected" ? 1 : 11;
+    const isFailure = h % failureCadence === 0 && h !== 0;
+    out.push({
+      id: `sync_${int.id}_${h}`,
+      integrationId: int.id,
+      at,
+      direction: int.category === "threat_intel" ? "pull" : h % 2 === 0 ? "push" : "pull",
+      outcome: isFailure ? "failure" : "success",
+      durationMs: 80 + (h * 7) % 600,
+      recordCount: isFailure ? 0 : 5 + (h * 13) % 80,
+      errorMessage: isFailure ? failureMessageFor(int.kind) : undefined,
+    });
+  }
+  return out;
+}
+
+function failureMessageFor(kind: Integration["kind"]): string {
+  switch (kind) {
+    case "panorama":
+      return "Slow response from Panorama (>15s) — increased retry backoff";
+    case "virustotal":
+      return "VT API rate limit reached for the hour (HTTP 429)";
+    case "zscaler_zia":
+      return "Connection paused by admin";
+    case "defender_xdr":
+      return "OAuth token refresh failed — re-authenticate";
+    default:
+      return "Upstream timeout";
+  }
+}
+
+export const seedIntegrationSyncEvents: IntegrationSyncEvent[] = seedIntegrations.flatMap(
+  syncEventsFor
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Service principals
+
+export const seedServicePrincipals: ServicePrincipal[] = [
+  {
+    id: "sp_splunk_export",
+    name: "splunk-export",
+    purpose: "Read indicators for Splunk ES enrichment lookups",
+    role: "viewer",
+    status: "active",
+    createdAt: daysAgo(120),
+    createdBy: "u_kira",
+    lastUsedAt: hoursAgo(0.3),
+    lastUsedIp: "10.42.7.18",
+    secretRotatedAt: daysAgo(30),
+    callsLast7d: 14_280,
+  },
+  {
+    id: "sp_defender_push",
+    name: "defender-push",
+    purpose: "Push verified indicators to Defender XDR custom indicators API",
+    role: "viewer",
+    status: "active",
+    createdAt: daysAgo(180),
+    createdBy: "u_kira",
+    lastUsedAt: hoursAgo(0.02),
+    lastUsedIp: "10.42.7.21",
+    secretRotatedAt: daysAgo(60),
+    callsLast7d: 9_840,
+  },
+  {
+    id: "sp_audit_shipper",
+    name: "audit-shipper",
+    purpose: "Ship audit logs to customer's SIEM (Splunk HEC)",
+    role: "viewer",
+    status: "active",
+    createdAt: daysAgo(90),
+    createdBy: "u_kira",
+    lastUsedAt: hoursAgo(0.04),
+    lastUsedIp: "10.42.7.34",
+    secretRotatedAt: daysAgo(15),
+    callsLast7d: 2_103,
+  },
+  {
+    id: "sp_jane_soar",
+    name: "jane-soar-bot",
+    purpose: "Jane's experimental SOAR playbook — promoted to prod 30d ago",
+    role: "analyst",
+    status: "active",
+    createdAt: daysAgo(45),
+    createdBy: "u_morgan",
+    lastUsedAt: daysAgo(28),  // forgotten?
+    lastUsedIp: "10.42.7.51",
+    callsLast7d: 0,
+    expiresAt: daysAgo(-30),  // 30 days from now
+  },
+  {
+    id: "sp_legacy_scanner",
+    name: "legacy-scanner",
+    purpose: "Old scanner integration — pre-platform",
+    role: "viewer",
+    status: "revoked",
+    createdAt: daysAgo(250),
+    createdBy: "u_kira",
+    lastUsedAt: daysAgo(60),
+    callsLast7d: 0,
+  },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Webhook subscriptions
+
+export const seedWebhooks: WebhookSubscription[] = [
+  {
+    id: "wh_siem_correlator",
+    name: "SIEM correlator",
+    url: "https://siem.acme-corp.internal/hooks/threatgrid",
+    events: ["verdict.computed", "verdict.recomputed", "disposition.updated"],
+    status: "active",
+    createdAt: daysAgo(75),
+    createdBy: "u_kira",
+    lastDeliveredAt: hoursAgo(0.04),
+    deliveriesLast24h: 1247,
+    failuresLast24h: 0,
+    signingSecretSet: true,
+  },
+  {
+    id: "wh_slack",
+    name: "#cti-alerts Slack channel",
+    url: "https://hooks.slack.com/services/T0/B0/<hidden>",
+    events: ["indicator.promoted", "case.closed"],
+    status: "active",
+    createdAt: daysAgo(45),
+    createdBy: "u_morgan",
+    lastDeliveredAt: hoursAgo(2),
+    deliveriesLast24h: 18,
+    failuresLast24h: 0,
+    signingSecretSet: true,
+  },
+  {
+    id: "wh_ops_dashboard",
+    name: "Internal ops dashboard",
+    url: "https://dashboards.acme-corp.internal/threatgrid/events",
+    events: ["disposition.updated", "source.reliability_changed"],
+    status: "failing",
+    createdAt: daysAgo(30),
+    createdBy: "u_kira",
+    lastDeliveredAt: hoursAgo(4),
+    deliveriesLast24h: 14,
+    failuresLast24h: 47,  // endpoint down
+    signingSecretSet: true,
+  },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Audit destination
+
+export const seedAuditDestination: AuditDestination = {
+  id: "ad_log_analytics",
+  kind: "azure_log_analytics",
+  workspaceId: "9f2c7b34-1e8a-4f0d-b9c1-3e1a8f2c7b34",
+  status: "healthy",
+  lastEventAt: hoursAgo(0.01),
+  eventsLast24h: 4_812,
+  failuresLast24h: 0,
+  retentionDays: 730,  // 2 years — regulated industry default
+  configuredAt: daysAgo(220),
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Identity provider config
+
+export const seedIdpConfig: IdpConfig = {
+  kind: "entra_id",
+  tenantOrDomain: "acme-fin.onmicrosoft.com",
+  scimEndpointConfigured: true,
+  groupRoleMappings: [
+    { groupName: "SG-CTI-Leads", role: "cti_lead" },
+    { groupName: "SG-CTI-Senior-Analysts", role: "senior_analyst" },
+    { groupName: "SG-CTI-Analysts", role: "analyst" },
+    { groupName: "SG-Security-Viewers", role: "viewer" },
+    { groupName: "SG-Platform-Admins", role: "admin" },
+  ],
+  pimEnabled: true,
+  lastSyncAt: hoursAgo(0.5),
+  status: "healthy",
+};

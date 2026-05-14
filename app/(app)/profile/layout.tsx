@@ -8,16 +8,37 @@ import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 
-const SECTIONS = [
-  { href: "/profile", label: "Profile", admin: false },
-  { href: "/profile/notifications", label: "Notifications", admin: false },
-  { href: "/profile/api-keys", label: "API keys", admin: false },
-  { href: "/profile/integrations", label: "Integrations", admin: true },
-  { href: "/profile/roles", label: "Roles & permissions", admin: true },
-  { href: "/profile/tenant", label: "Tenant", admin: true },
-  { href: "/profile/sources", label: "Source reliability", admin: true },
-  { href: "/profile/audit", label: "Audit log", admin: true },
+interface Section {
+  href: string;
+  label: string;
+  admin: boolean;
+  group: "personal" | "integrations" | "platform";
+}
+
+const SECTIONS: Section[] = [
+  { href: "/profile", label: "Profile", admin: false, group: "personal" },
+  { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
+  { href: "/profile/api-keys", label: "My API keys", admin: false, group: "personal" },
+
+  // Plumbing — bidirectional integrations + identity + audit destination
+  { href: "/profile/integrations", label: "Connectors", admin: true, group: "integrations" },
+  { href: "/profile/service-principals", label: "Service principals", admin: true, group: "integrations" },
+  { href: "/profile/webhooks", label: "Webhooks", admin: true, group: "integrations" },
+  { href: "/profile/identity", label: "Identity provider", admin: true, group: "integrations" },
+  { href: "/profile/audit-destination", label: "Audit destination", admin: true, group: "integrations" },
+
+  // Platform-level config
+  { href: "/profile/roles", label: "Roles & permissions", admin: true, group: "platform" },
+  { href: "/profile/tenant", label: "Tenant", admin: true, group: "platform" },
+  { href: "/profile/sources", label: "Source reliability", admin: true, group: "platform" },
+  { href: "/profile/audit", label: "Audit log", admin: true, group: "platform" },
 ];
+
+const GROUP_LABEL: Record<Section["group"], string> = {
+  personal: "Personal",
+  integrations: "Integrations",
+  platform: "Platform",
+};
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -45,28 +66,36 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
         </p>
       </header>
 
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-10">
-        <nav className="space-y-0.5">
-          {SECTIONS.filter((s) => isAdmin || !s.admin).map((s) => {
-            const active = pathname === s.href;
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10">
+        <nav className="space-y-5">
+          {(["personal", "integrations", "platform"] as const).map((g) => {
+            const items = SECTIONS.filter(
+              (s) => s.group === g && (isAdmin || !s.admin)
+            );
+            if (items.length === 0) return null;
             return (
-              <Link
-                key={s.href}
-                href={s.href}
-                className={cn(
-                  "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
-                  active
-                    ? "bg-white/[0.06] text-[#D6D8D8] font-medium"
-                    : "text-[#D6D8D8]/65 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
-                )}
-              >
-                {s.label}
-                {s.admin && !active && (
-                  <span className="ml-2 text-[9px] uppercase tracking-widest text-[#D6D8D8]/40">
-                    admin
-                  </span>
-                )}
-              </Link>
+              <div key={g} className="space-y-0.5">
+                <div className="px-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/40">
+                  {GROUP_LABEL[g]}
+                </div>
+                {items.map((s) => {
+                  const active = pathname === s.href || (s.href !== "/profile" && pathname.startsWith(`${s.href}/`));
+                  return (
+                    <Link
+                      key={s.href}
+                      href={s.href}
+                      className={cn(
+                        "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
+                        active
+                          ? "bg-white/[0.06] text-[#D6D8D8] font-medium"
+                          : "text-[#D6D8D8]/65 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                      )}
+                    >
+                      {s.label}
+                    </Link>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>

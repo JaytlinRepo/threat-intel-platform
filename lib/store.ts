@@ -4,29 +4,41 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import type {
+  AuditDestination,
   AuditEntry,
   Case,
   Disposition,
   Evidence,
+  IdpConfig,
   Indicator,
+  Integration,
+  IntegrationSyncEvent,
   IntelligenceRequirement,
   Role,
+  ServicePrincipal,
   Source,
   ThreatGroup,
   User,
   Campaign,
+  WebhookSubscription,
 } from "./types";
 import {
   seedAudit,
+  seedAuditDestination,
   seedCampaigns,
   seedCases,
   seedDispositions,
   seedEvidence,
+  seedIdpConfig,
   seedIndicators,
+  seedIntegrations,
+  seedIntegrationSyncEvents,
   seedIRs,
+  seedServicePrincipals,
   seedSources,
   seedThreatGroups,
   seedUsers,
+  seedWebhooks,
 } from "./seed";
 
 interface StoreState {
@@ -52,10 +64,26 @@ interface StoreState {
   dispositions: Disposition[];
   audit: AuditEntry[];
 
+  // Integrations + plumbing
+  integrations: Integration[];
+  integrationSyncEvents: IntegrationSyncEvent[];
+  servicePrincipals: ServicePrincipal[];
+  webhooks: WebhookSubscription[];
+  auditDestination: AuditDestination;
+  idpConfig: IdpConfig;
+
   // Mutations
   addIndicator: (i: Indicator, e: Evidence[]) => void;
   promoteIndicator: (id: string) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
+
+  // Integration mutations
+  pauseIntegration: (id: string) => void;
+  resumeIntegration: (id: string) => void;
+  addServicePrincipal: (sp: ServicePrincipal) => void;
+  revokeServicePrincipal: (id: string) => void;
+  addWebhook: (w: WebhookSubscription) => void;
+  removeWebhook: (id: string) => void;
 
   // Helpers
   currentUser: () => User;
@@ -85,6 +113,37 @@ export const useStore = create<StoreState>((set, get) => ({
   cases: seedCases,
   dispositions: seedDispositions,
   audit: seedAudit,
+
+  integrations: seedIntegrations,
+  integrationSyncEvents: seedIntegrationSyncEvents,
+  servicePrincipals: seedServicePrincipals,
+  webhooks: seedWebhooks,
+  auditDestination: seedAuditDestination,
+  idpConfig: seedIdpConfig,
+
+  pauseIntegration: (id) =>
+    set((s) => ({
+      integrations: s.integrations.map((i) =>
+        i.id === id ? { ...i, status: "paused" as const, updatedAt: new Date().toISOString() } : i
+      ),
+    })),
+  resumeIntegration: (id) =>
+    set((s) => ({
+      integrations: s.integrations.map((i) =>
+        i.id === id ? { ...i, status: "healthy" as const, updatedAt: new Date().toISOString() } : i
+      ),
+    })),
+  addServicePrincipal: (sp) =>
+    set((s) => ({ servicePrincipals: [sp, ...s.servicePrincipals] })),
+  revokeServicePrincipal: (id) =>
+    set((s) => ({
+      servicePrincipals: s.servicePrincipals.map((sp) =>
+        sp.id === id ? { ...sp, status: "revoked" as const } : sp
+      ),
+    })),
+  addWebhook: (w) => set((s) => ({ webhooks: [w, ...s.webhooks] })),
+  removeWebhook: (id) =>
+    set((s) => ({ webhooks: s.webhooks.filter((w) => w.id !== id) })),
 
   addIndicator: (i, e) =>
     set((s) => ({
@@ -164,5 +223,16 @@ export function useEvidenceFor(indicatorId: string): Evidence[] {
   return useMemo(
     () => evidence.filter((e) => e.subjectId === indicatorId),
     [evidence, indicatorId]
+  );
+}
+
+export function useSyncEventsFor(integrationId: string): IntegrationSyncEvent[] {
+  const events = useStore((s) => s.integrationSyncEvents);
+  return useMemo(
+    () =>
+      events
+        .filter((e) => e.integrationId === integrationId)
+        .sort((a, b) => (b.at > a.at ? 1 : -1)),
+    [events, integrationId]
   );
 }

@@ -274,3 +274,192 @@ export interface RelevanceComponents {
   sourceAgreement: number;
   total: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Integrations (§2.3 / §2.4 / §5.4 — bidirectional plumbing)
+
+export type IntegrationCategory =
+  | "detection_response"   // SIEM, EDR, NGFW, email gateway, proxy, DNS
+  | "threat_intel"         // Commercial feeds, OSINT, partner ISAC, vendor, sandbox
+  | "identity"             // IdP (Entra ID, Okta, SAML, OIDC)
+  | "audit_destination";   // Where audit logs ship to (customer-owned)
+
+// One enum across all integration types — easier to switch over.
+export type IntegrationKind =
+  // detection_response
+  | "splunk_es"
+  | "defender_xdr"
+  | "panorama"
+  | "proofpoint_tap"
+  | "zscaler_zia"
+  | "cisco_umbrella"
+  | "crowdstrike_falcon"
+  | "sentinelone"
+  | "qradar"
+  | "elastic_security"
+  // threat_intel
+  | "mandiant"
+  | "recorded_future"
+  | "alienvault_otx"
+  | "virustotal"
+  | "greynoise"
+  | "hatching_triage"
+  | "sector_isac"
+  | "abuse_ch"
+  | "misp"
+  // identity
+  | "entra_id"
+  | "okta"
+  | "generic_saml"
+  | "generic_oidc"
+  // audit_destination
+  | "azure_log_analytics"
+  | "splunk_hec"
+  | "aws_cloudwatch"
+  | "datadog";
+
+export type IntegrationStatus =
+  | "healthy"           // last sync successful, within expected cadence
+  | "degraded"          // slow / partial / intermittent failures
+  | "disconnected"      // auth failed / endpoint down / token expired
+  | "paused"            // user-paused (intentional)
+  | "never_configured"; // in the catalog, not yet set up
+
+// Controls what the platform pushes per indicator.
+// Indicator severity is the gate; severity below threshold doesn't push.
+export type PushAction = "block" | "monitor" | "alert" | "none";
+
+export interface Integration {
+  id: string;
+  kind: IntegrationKind;
+  category: IntegrationCategory;
+  /** User-facing display name. */
+  displayName: string;
+  /** Vendor (e.g., "Microsoft", "Palo Alto Networks"). */
+  vendor: string;
+  status: IntegrationStatus;
+
+  /** Whether auth credentials are stored in the tenant's secret store. */
+  authConfigured: boolean;
+
+  /** Outbound (push) cadence — for D&R + audit. */
+  pushIntervalSeconds?: number;
+  /** Inbound (pull) cadence — for D&R telemetry + threat-intel feeds. */
+  pullIntervalSeconds?: number;
+
+  lastPushAt?: string;
+  lastPullAt?: string;
+
+  // 24h counters
+  pushCount24h: number;
+  pullCount24h: number;
+  errorCount24h: number;
+
+  // D&R-specific push config
+  pushSeverityThreshold?: Bucket;  // critical | high | medium | ...
+  pushTlpCeiling?: Sensitivity;     // don't push above TLP:AMBER, etc.
+  pushAction?: PushAction;          // block / monitor / alert
+  // Bypass cause mapping: when this connector reports a bypass, how do its
+  // native cause codes map to our enumerated BypassCause taxonomy?
+  bypassCauseMapping?: Record<string, BypassCause>;
+
+  // Feed-specific config
+  pollIntervalMinutes?: number;     // threat intel feeds
+  quotaUsedPct?: number;            // some feeds report quota
+  claimTypeMapping?: Record<string, ClaimType>; // feed schema → our schema
+
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+}
+
+// Per-integration sync history — one event per push or pull.
+export interface IntegrationSyncEvent {
+  id: string;
+  integrationId: string;
+  at: string;
+  direction: "push" | "pull";
+  outcome: "success" | "partial" | "failure";
+  durationMs: number;
+  recordCount?: number;
+  errorMessage?: string;
+  // When a pull derived bypass-cause data, the breakdown lands here.
+  derivedBypassCauses?: Partial<Record<BypassCause, number>>;
+}
+
+// Customer-owned API access tokens. §7.8.
+export interface ServicePrincipal {
+  id: string;
+  name: string;
+  /** Purpose / what calls this. Surfaced in audit attribution. */
+  purpose: string;
+  /** Role scope — what the principal is allowed to do. */
+  role: Role;
+  status: "active" | "revoked" | "expired";
+
+  createdAt: string;
+  createdBy: string;
+  expiresAt?: string;
+  lastUsedAt?: string;
+  lastUsedIp?: string;
+  secretRotatedAt?: string;
+  callsLast7d: number;
+}
+
+export type WebhookEventType =
+  | "indicator.created"
+  | "indicator.promoted"
+  | "indicator.deprecated"
+  | "evidence.added"
+  | "verdict.computed"
+  | "verdict.recomputed"
+  | "disposition.updated"
+  | "case.created"
+  | "case.closed"
+  | "source.reliability_changed";
+
+export interface WebhookSubscription {
+  id: string;
+  name: string;
+  url: string;
+  events: WebhookEventType[];
+  status: "active" | "paused" | "failing";
+  createdAt: string;
+  createdBy: string;
+  lastDeliveredAt?: string;
+  deliveriesLast24h: number;
+  failuresLast24h: number;
+  /** Platform-issued signing secret. Customer verifies signature on receipt. */
+  signingSecretSet: boolean;
+}
+
+export interface AuditDestination {
+  id: string;
+  kind: "azure_log_analytics" | "splunk_hec" | "aws_cloudwatch" | "datadog";
+  workspaceId?: string;
+  endpoint?: string;
+  status: IntegrationStatus;
+  lastEventAt?: string;
+  eventsLast24h: number;
+  failuresLast24h: number;
+  /** Retention in the destination (customer's policy). */
+  retentionDays: number;
+  configuredAt: string;
+}
+
+export interface IdpGroupRoleMapping {
+  groupName: string;
+  role: Role;
+}
+
+export interface IdpConfig {
+  kind: "entra_id" | "okta" | "generic_saml" | "generic_oidc";
+  tenantOrDomain: string;
+  /** SCIM provisioning endpoint configured + token set. */
+  scimEndpointConfigured: boolean;
+  groupRoleMappings: IdpGroupRoleMapping[];
+  /** PIM-style just-in-time elevation rules (§7.5). */
+  pimEnabled: boolean;
+  lastSyncAt?: string;
+  status: IntegrationStatus;
+}
