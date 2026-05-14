@@ -1,30 +1,41 @@
 "use client";
 
-// Graph (§13) — the analytical surface for "what is this part of."
+// Graph — the spatial lens. NOT where investigation starts. Most users open
+// the threat-group record (text + panels) and never click into here. The graph
+// is reachable from a record via "see in graph view," and is the right tool
+// when the analyst's question is genuinely "what's connected to what."
 //
-// Three layouts (§13.5) — hierarchical (default; concentric rings around focal),
-// cluster (by attribute), force-directed (deterministic spread). Relationship
-// filtering by kind (§13.4 visual vocabulary). Time-scrub to compress/expand
-// the observation window (§13.5 time scrubbing). No vendor library — SVG and
-// a small layout engine for the prototype.
+// Controls are intentionally minimal:
+//   · Default layout is the attribution chain (concentric rings around the focal).
+//     That answers the common "what's connected and how" question.
+//   · Two alternate layouts live behind a "Layout" affordance — for analysts
+//     who want them, not in everyone's face.
+//   · Filter chips use plain language: direct, inferred, attribution, cases.
+//   · Time window slider scopes the activity range.
 //
-// What this prototype intentionally doesn't do: real physics simulation,
-// streaming async expansion, materialized cluster caching. The doc earmarks
-// those for the Cosmos DB Gremlin backend.
+// Reachable via ?focal=<threat_group_id> so "See in graph view" buttons on
+// the record page jump straight to the right entity.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import type { Campaign, Indicator, ThreatGroup } from "@/lib/types";
-import {
-  GitBranch,
-  Grid3x3,
-  Layers,
-  Sparkles,
-  Workflow,
-} from "lucide-react";
+import { ChevronDown, GitBranch, Network, Workflow } from "lucide-react";
 
 type LayoutKind = "hierarchical" | "cluster" | "force";
+
+const LAYOUT_LABEL: Record<LayoutKind, string> = {
+  hierarchical: "Attribution chain",
+  cluster: "Grouped by activity",
+  force: "Spread out",
+};
+
+const LAYOUT_HINT: Record<LayoutKind, string> = {
+  hierarchical: "Concentric rings around the focal — answers “what’s connected and how.”",
+  cluster: "Indicators grouped by what kind of activity they represent.",
+  force: "Even spread — useful when you want to see everything at once.",
+};
 
 interface Node {
   id: string;
@@ -50,6 +61,7 @@ export default function GraphTab() {
   const indicators = useStore((s) => s.indicators);
   const campaigns = useStore((s) => s.campaigns);
   const cases = useStore((s) => s.cases);
+  const params = useSearchParams();
 
   const focalCandidates = useMemo(
     () =>
@@ -60,8 +72,17 @@ export default function GraphTab() {
     [groups, indicators]
   );
 
-  const [focalId, setFocalId] = useState<string | undefined>(focalCandidates[0]?.g.id);
+  // Accept ?focal=<id> so record-page "See in graph view" buttons land here.
+  const urlFocal = params.get("focal") ?? undefined;
+  const [focalId, setFocalId] = useState<string | undefined>(
+    urlFocal ?? focalCandidates[0]?.g.id
+  );
+  useEffect(() => {
+    if (urlFocal) setFocalId(urlFocal);
+  }, [urlFocal]);
+
   const [layout, setLayout] = useState<LayoutKind>("hierarchical");
+  const [layoutMenuOpen, setLayoutMenuOpen] = useState(false);
   const [showInferred, setShowInferred] = useState(false);
   const [showAttribution, setShowAttribution] = useState(true);
   const [showDirect, setShowDirect] = useState(true);
@@ -72,10 +93,20 @@ export default function GraphTab() {
 
   if (!focal) {
     return (
-      <div className="rounded-xl border border-dashed border-white/15 p-10 text-center">
-        <p className="text-[12px] text-[#D6D8D8]/55">
-          No graph data yet — seed at least one threat group with attributed indicators.
-        </p>
+      <div className="space-y-4">
+        <div className="rounded-xl border border-dashed border-white/15 p-10 text-center">
+          <Network className="mx-auto h-5 w-5 text-[#D6D8D8]/40" />
+          <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+            The graph is a spatial lens — open a threat group's record first, then click
+            "See in graph view" to land here scoped to that entity.
+          </p>
+          <Link
+            href="/intelligence/threat-groups"
+            className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#D6D8D8] hover:underline underline-offset-2"
+          >
+            Browse threat groups →
+          </Link>
+        </div>
       </div>
     );
   }
@@ -133,35 +164,11 @@ export default function GraphTab() {
 
           <div className="h-4 w-px bg-white/10" />
 
-          {/* Layout */}
-          <div className="flex items-center gap-1">
-            <ToolbarButton
-              active={layout === "hierarchical"}
-              onClick={() => setLayout("hierarchical")}
-              icon={Layers}
-              label="Hierarchical"
-            />
-            <ToolbarButton
-              active={layout === "cluster"}
-              onClick={() => setLayout("cluster")}
-              icon={Grid3x3}
-              label="Cluster"
-            />
-            <ToolbarButton
-              active={layout === "force"}
-              onClick={() => setLayout("force")}
-              icon={Sparkles}
-              label="Force"
-            />
-          </div>
-
-          <div className="h-4 w-px bg-white/10" />
-
-          {/* Relationship filters */}
+          {/* Relationship filters — plain language, no graph jargon */}
           <div className="flex items-center gap-1 text-[10px] text-[#D6D8D8]/65">
             <span className="uppercase tracking-widest">Show</span>
             <FilterChip
-              label="direct"
+              label="direct evidence"
               checked={showDirect}
               onChange={setShowDirect}
               dotClass="bg-[#D6D8D8]"
@@ -180,11 +187,69 @@ export default function GraphTab() {
               dotClass="bg-violet-300"
             />
             <FilterChip
-              label="case"
+              label="cases"
               checked={showCases}
               onChange={setShowCases}
               dotClass="bg-sky-300"
             />
+          </div>
+
+          {/* Layout — hidden behind a single affordance. Default is attribution
+              chain; alternates are for the analyst who genuinely wants them. */}
+          <div className="ml-auto relative">
+            <button
+              onClick={() => setLayoutMenuOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+            >
+              Layout · {LAYOUT_LABEL[layout]}
+              <ChevronDown
+                className={"h-3 w-3 transition-transform " + (layoutMenuOpen ? "rotate-180" : "")}
+              />
+            </button>
+            {layoutMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 z-20 mt-1.5 w-64 overflow-hidden rounded-xl border border-white/15 bg-[#0c0e12] shadow-xl"
+              >
+                <div className="border-b border-white/10 px-3 py-2 text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+                  How to arrange the graph
+                </div>
+                <ul>
+                  {(["hierarchical", "cluster", "force"] as LayoutKind[]).map((k) => {
+                    const isActive = layout === k;
+                    return (
+                      <li key={k}>
+                        <button
+                          onClick={() => {
+                            setLayout(k);
+                            setLayoutMenuOpen(false);
+                          }}
+                          className={
+                            "flex w-full items-start gap-2 px-3 py-2 text-left text-[12px] " +
+                            (isActive
+                              ? "bg-white/[0.05] text-[#D6D8D8]"
+                              : "text-[#D6D8D8]/80 hover:bg-white/[0.04]")
+                          }
+                        >
+                          <span
+                            className={
+                              "mt-1 h-1.5 w-1.5 shrink-0 rounded-full " +
+                              (isActive ? "bg-[#D6D8D8]" : "bg-[#D6D8D8]/25")
+                            }
+                          />
+                          <div className="min-w-0">
+                            <div className="font-medium">{LAYOUT_LABEL[k]}</div>
+                            <div className="mt-0.5 text-[10px] text-[#D6D8D8]/55">
+                              {LAYOUT_HINT[k]}
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
@@ -210,23 +275,39 @@ export default function GraphTab() {
 
       {/* Graph canvas */}
       <div className="rounded-xl border border-white/10 bg-card overflow-hidden">
-        <div className="border-b border-white/10 px-4 py-2 flex items-center justify-between">
+        <div className="border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <GitBranch className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-              <span className="text-[13px] font-medium text-[#D6D8D8]">{focal.canonicalName}</span>
-              <span className="text-[10px] text-[#D6D8D8]/55">{focal.aliases.join(" · ")}</span>
+              <Link
+                href={`/intelligence/threat-groups/${focal.id}`}
+                className="text-[13px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
+                title="Back to the readable record"
+              >
+                {focal.canonicalName}
+              </Link>
+              {focal.aliases.length > 0 && (
+                <span className="text-[10px] text-[#D6D8D8]/55">
+                  {focal.aliases.slice(0, 3).join(" · ")}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3 text-[10px] text-[#D6D8D8]/55">
             <span>
               <span className="font-mono tabular-nums text-[#D6D8D8]/80">{visibleNodes.length}</span>{" "}
-              nodes
+              connected
             </span>
             <span>
               <span className="font-mono tabular-nums text-[#D6D8D8]/80">{visibleEdges.length}</span>{" "}
-              edges
+              relationships
             </span>
+            <Link
+              href={`/intelligence/threat-groups/${focal.id}`}
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+            >
+              ← Back to record
+            </Link>
           </div>
         </div>
 
@@ -575,33 +656,6 @@ function truncate(s: string, n: number): string {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Toolbar helpers
-
-function ToolbarButton({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] " +
-        (active
-          ? "border-[#D6D8D8]/40 bg-white/[0.04] text-[#D6D8D8]"
-          : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
-      }
-    >
-      <Icon className="h-3 w-3" />
-      {label}
-    </button>
-  );
-}
 
 function FilterChip({
   label,

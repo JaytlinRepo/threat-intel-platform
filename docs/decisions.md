@@ -90,7 +90,40 @@ A deliberate decision to scope and ship in-line triage actions, with the audit-t
 
 ---
 
-## 5 · Open gaps documented for the next pass
+## 5 · Structured records are the default; specialized visualizations are opt-in
+
+**Date:** 2026-05-14
+
+**The call:** investigation starts with a **readable, structured record** of an entity — text, lists, panels, stated relationships. Specialized visualizations (graphs, treemaps, network diagrams, force layouts) are reachable from the record as a *lens* — "see this in graph view," "show me a timeline" — but are never the entry point.
+
+**The principle underneath:**
+
+A graph is powerful for the questions it's good at — "what's connected to what, and how" — and a bad interface for everything else. Most analytical questions are answered faster by reading a list of stated relationships than by interpreting their spatial layout. The product's job is to make sure nobody has to navigate a graph to get to information that a panel or a list would have communicated faster.
+
+This is a sibling to **§2.6 data presentation, not summaries** and **§2.7 relevance over volume**: the calm, structured surface is the default; the impressive thing is opt-in.
+
+**Concretely shipped:**
+
+- `/intelligence/threat-groups` — list of canonical groups (text + counts, click-through). Used to render cards with embedded campaign + indicator lists; that's now collapsed to a scannable list with the deep read on the entity record.
+- `/intelligence/threat-groups/[id]` — the readable record. Aliases stated as a list of badges. Campaigns listed with summary text. Indicators listed with score chips. Contributing sources listed with reliability. Related cases listed with status. No graph by default.
+- "See in graph view" buttons on the record's header and footer link to `/intelligence/graph?focal=<id>` — the spatial lens, scoped to the entity, with a "← Back to record" affordance baked into the canvas header.
+- Graph toolbar simplified: one default layout (the "attribution chain" — concentric rings around the focal) visible up front; alternates ("Grouped by activity," "Spread out") tucked behind a `Layout ▾` dropdown.
+- Graph chips relabeled in plain language: `direct evidence`, `inferred`, `attribution`, `cases` — not `force-directed`, `cluster`, `node degree`.
+- Empty state of `/intelligence/graph` (when no focal is set) does not invite the user to explore graph-first — it routes them to threat groups and says "open a record first."
+
+**What this rejects:**
+
+- Vendor TIPs that present a graph view as the first thing an analyst sees when they open a campaign. The graph is impressive in demos and slow during real work.
+- "Advanced mode" toggles. If the default has to hide complexity behind a toggle, the default surface is wrong; progressive disclosure should be the answer.
+- Graph jargon (cluster, force-directed, node degree) in user-facing labels. Sophistication is allowed underneath; vocabulary should be readable by someone who's never heard the term.
+
+**What would flip this:**
+
+Specific, repeated user evidence that analysts open the record, immediately click into the graph, and stay there — never returning to the record. That would be evidence the record is failing to answer the analytical question. Without that evidence, every "make the graph more prominent" request gets answered with "improve the record's stated relationships first."
+
+---
+
+## 6 · Open gaps documented for the next pass
 
 Documenting these here so they're not forgotten between sessions:
 
