@@ -20,6 +20,8 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
+import { ExportMenu } from "@/components/export/export-menu";
+import { indicatorColumns } from "@/lib/export";
 import {
   EMPTY_QUERY,
   executeQuery,
@@ -381,7 +383,10 @@ export default function WorkbenchSearchTab() {
             </p>
           </div>
         ) : (
-          <ResultsTable results={results} />
+          <>
+            <ResultsToolbar results={results} stem={resultStem(urlQ)} />
+            <ResultsTable results={results} />
+          </>
         )}
       </section>
     </div>
@@ -597,6 +602,48 @@ function renderActivePills(
       />
     );
   return pills;
+}
+
+function ResultsToolbar({
+  results,
+  stem,
+}: {
+  results: ReturnType<typeof executeQuery>;
+  stem: string;
+}) {
+  const evidence = useStore((s) => s.evidence);
+  const sources = useSourcesMap();
+  const threatGroups = useStore((s) => s.threatGroups);
+  const columns = useMemo(
+    () => indicatorColumns(evidence, sources, threatGroups),
+    [evidence, sources, threatGroups]
+  );
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="text-[11px] text-[#D6D8D8]/65">
+        <span className="font-mono tabular-nums text-[#D6D8D8]">{results.length}</span>{" "}
+        result{results.length === 1 ? "" : "s"}
+      </div>
+      <ExportMenu
+        rows={results}
+        columns={columns}
+        filenameStem={stem}
+        sheetName="Search results"
+        auditResourceKind="indicator"
+      />
+    </div>
+  );
+}
+
+function resultStem(urlQ: string): string {
+  if (!urlQ) return "search-results";
+  // Filename-safe slug of the query — short and human-recognizable
+  const slug = urlQ
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return slug ? `search-${slug}` : "search-results";
 }
 
 function EmptySearchHint() {

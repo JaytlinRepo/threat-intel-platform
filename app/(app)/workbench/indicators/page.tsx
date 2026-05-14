@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, relativeTime } from "@/lib/utils";
 import { IndicatorDetailPanel } from "./indicator-detail-panel";
+import { ExportMenu } from "@/components/export/export-menu";
+import { indicatorColumns } from "@/lib/export";
 import { Plus, Search, X } from "lucide-react";
 
 // Workbench › Indicators — list left, detail panel right (panel-reveal).
@@ -19,6 +21,7 @@ export default function WorkbenchIndicatorsTab() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const sourcesById = useSourcesMap();
+  const threatGroups = useStore((s) => s.threatGroups);
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get("selected") ?? undefined;
@@ -34,6 +37,11 @@ export default function WorkbenchIndicatorsTab() {
       return false;
     return true;
   });
+
+  const exportColumns = useMemo(
+    () => indicatorColumns(evidence, sourcesById, threatGroups),
+    [evidence, sourcesById, threatGroups]
+  );
 
   function select(id: string | undefined) {
     const sp = new URLSearchParams(params.toString());
@@ -52,13 +60,22 @@ export default function WorkbenchIndicatorsTab() {
             <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
             <span className="font-mono tabular-nums text-[#D6D8D8]">{indicators.length}</span> indicators
           </div>
-          <Link
-            href="/workbench/submit"
-            className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#0F1523] hover:bg-white"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Submit indicator
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportMenu
+              rows={filtered}
+              columns={exportColumns}
+              filenameStem="indicators"
+              sheetName="Indicators"
+              auditResourceKind="indicator"
+            />
+            <Link
+              href="/workbench/submit"
+              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#0F1523] hover:bg-white"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Submit indicator
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-3">
