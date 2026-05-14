@@ -16,9 +16,9 @@ interface Section {
 }
 
 const SECTIONS: Section[] = [
-  { href: "/profile/account", label: "My account", admin: false, group: "personal" },
+  { href: "/profile/account", label: "Profile", admin: false, group: "personal" },
   { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
-  { href: "/profile/api-keys", label: "My API keys", admin: false, group: "personal" },
+  { href: "/profile/api-keys", label: "API keys", admin: false, group: "personal" },
 
   // Plumbing — bidirectional integrations + identity + audit destination
   { href: "/profile/integrations", label: "Connectors", admin: true, group: "integrations" },
@@ -56,13 +56,13 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
       </Link>
       <header className="mt-4">
         <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-          Profile &amp; settings
+          Account
         </div>
         <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Configuration
+          My account
         </h1>
         <p className="mt-1 text-[13px] text-[#D6D8D8]/55">
-          Personal preferences{isAdmin && " · tenant administration"}.
+          Profile, notifications, API keys{isAdmin && ", and tenant settings"}.
         </p>
       </header>
 

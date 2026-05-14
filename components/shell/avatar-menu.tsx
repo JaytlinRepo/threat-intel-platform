@@ -68,12 +68,6 @@ export function AvatarMenu() {
             My account
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/profile" className="flex items-center gap-2 text-[13px]">
-            <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-            Profile &amp; settings
-          </Link>
-        </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 

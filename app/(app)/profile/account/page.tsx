@@ -62,7 +62,7 @@ export default function AccountPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">My account</h2>
+        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Profile</h2>
         <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
           Your identity inside the platform. Edit your name and position title; email and
           access level are managed by your identity provider.
