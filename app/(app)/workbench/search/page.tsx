@@ -15,10 +15,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   EMPTY_QUERY,
@@ -29,25 +29,33 @@ import {
   type StructuredQuery,
 } from "@/lib/search-query";
 import type { ActivityClass, IndicatorType, SourceCategory } from "@/lib/types";
-import { AlertTriangle, ChevronDown, Pencil, Save, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, Pencil, Save, Sparkles, SlidersHorizontal, X } from "lucide-react";
 
 export default function WorkbenchSearchTab() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const sources = useSourcesMap();
+  const searchParams = useSearchParams();
+  const urlQ = searchParams.get("q") ?? "";
 
-  const [naturalInput, setNaturalInput] = useState("");
   const [query, setQuery] = useState<StructuredQuery>(EMPTY_QUERY);
   const [interpretation, setInterpretation] = useState<InterpretationResult | null>(null);
   const [structuredEditing, setStructuredEditing] = useState(false);
   const [structuredDraft, setStructuredDraft] = useState("");
 
-  // Run NL → structured on submit (Enter)
-  function runInterpretation() {
-    const r = interpret(naturalInput);
-    setInterpretation(r);
+  // The smart-search bar lives in the workbench layout. When it submits, it
+  // navigates here with ?q=…; we interpret on URL change so the query state
+  // stays in sync with the bar.
+  useEffect(() => {
+    if (!urlQ) {
+      setQuery(EMPTY_QUERY);
+      setInterpretation(null);
+      return;
+    }
+    const r = interpret(urlQ);
     setQuery(r.query);
-  }
+    setInterpretation(r);
+  }, [urlQ]);
 
   // Facet click → mutate query directly (Layer 2 → struct)
   function toggleType(t: IndicatorType) {
@@ -93,7 +101,6 @@ export default function WorkbenchSearchTab() {
   }
   function clearAll() {
     setQuery(EMPTY_QUERY);
-    setNaturalInput("");
     setInterpretation(null);
   }
 
@@ -246,44 +253,37 @@ export default function WorkbenchSearchTab() {
 
       {/* Layers 1 + 3 + results */}
       <section className="space-y-5 min-w-0">
-        {/* Layer 1 — smart bar */}
-        <div>
-          <div className="relative">
-            <Sparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/40" />
-            <Input
-              placeholder="Ask in natural language — “high-confidence IPs we've seen internally in the last 24 hours”…"
-              className="h-12 pl-10 text-[14px]"
-              value={naturalInput}
-              onChange={(e) => setNaturalInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  runInterpretation();
-                }
-              }}
-            />
-            {naturalInput && (
-              <button
-                onClick={runInterpretation}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[11px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
-              >
-                Interpret
-              </button>
-            )}
-          </div>
-
-          {/* Interpretation feedback */}
-          {interpretation && (
-            <InterpretationCallout
-              result={interpretation}
-              onAccept={() => setInterpretation(null)}
-              onClear={() => {
-                setInterpretation(null);
-                clearAll();
-              }}
-            />
+        {/* Header — what's loaded (Layer 1 input lives in the layout's bar) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+          <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            Search
+          </span>
+          {urlQ ? (
+            <>
+              <span className="text-[#D6D8D8]/25">·</span>
+              <span className="text-[12px] text-[#D6D8D8]/80">
+                Interpreted from <span className="font-mono text-[#D6D8D8]">"{urlQ}"</span>
+              </span>
+            </>
+          ) : (
+            <span className="text-[12px] text-[#D6D8D8]/55">
+              Type in the search bar above, or pick facets to build a query
+            </span>
           )}
         </div>
+
+        {/* Interpretation feedback — what the bar's parser bound */}
+        {interpretation && (
+          <InterpretationCallout
+            result={interpretation}
+            onAccept={() => setInterpretation(null)}
+            onClear={() => {
+              setInterpretation(null);
+              clearAll();
+            }}
+          />
+        )}
 
         {/* Layer 3 — structured query view */}
         <div className="rounded-xl border border-white/10 bg-card">
