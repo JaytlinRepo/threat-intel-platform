@@ -395,6 +395,131 @@ confused reader six months later is much higher.
 
 ---
 
+## Code quality rules
+
+These are the rules a senior reviewer would block a PR on. They're written so
+the answer to "is this OK?" is mechanical, not a judgment call. If a rule
+feels too strict for a specific case, write the exception into
+`docs/decisions.md` and move on — don't quietly bend it.
+
+### Function and file size
+
+- **A function should fit on one screen** — roughly 50 lines. Longer than
+  that and you're hiding logic; extract a helper with a name that explains
+  the chunk.
+- **A file longer than ~400 lines** is a signal to split. Co-locate related
+  functions, but split when concerns diverge. The big offenders right now
+  are `lib/seed.ts` (acceptable — it's data) and a few `page.tsx` files
+  (extract into co-located components when they grow).
+- **One concept per file.** `lib/scoring.ts` does scoring. If you find
+  yourself adding case-template logic to it, you're in the wrong file.
+
+### Comments and TODOs
+
+- **Comment why, not what.** The code shows what; the comment explains the
+  reasoning, the constraint, the spec reference. A comment that just
+  restates the next line is noise — delete it.
+- **Reference `§N.N`** from `docs/design.docx` when the code implements a
+  specific section. Example: `// §4.6 — internal observation near-vetoes
+  noise classification`. Future readers shouldn't have to guess which spec
+  paragraph drove the choice.
+- **TODOs need an owner or a ticket.** `// TODO(jay): wire bedrock` is OK.
+  `// TODO: fix this` is lying about completeness. If you can't name an
+  owner, just do the work — or delete the TODO and the code path with it.
+- **Delete commented-out code.** Git remembers. Nobody else needs to.
+
+### Types and errors
+
+- **No `any`.** Use `unknown` + a type guard when you genuinely don't know
+  the shape. If you're casting away types, you're moving the bug from
+  compile time to runtime.
+- **No `// @ts-ignore` or `// @ts-expect-error` without a one-line comment**
+  explaining what TypeScript got wrong and why a fix isn't possible. An
+  unjustified ignore is a deferred bug.
+- **Validate at boundaries** — user input, external API responses, file
+  imports, query params. Trust types inside the boundary. Don't sprinkle
+  defensive checks where the type system already guarantees safety.
+- **Throw `Error` instances** with descriptive messages. Never throw strings
+  or plain objects. The stack trace matters when something fails in
+  production.
+- **Don't swallow errors.** A bare `try { ... } catch {}` is a silent
+  failure waiting to be a 3 a.m. page. Catch only what you can handle, log
+  what you can't.
+
+### State and side effects
+
+- **Derive, don't store.** If two pieces of state can disagree, only one is
+  the source of truth. A piece of derived state in the store (e.g.,
+  `caseCount` alongside `cases`) is an invitation for drift.
+- **Store mutations stay immutable.** Never `.push()`, `.splice()`, or
+  reassign properties on store state. Always return new arrays/objects from
+  Zustand setters. See the Zustand store contract below.
+- **No side effects in render.** `useEffect` is for side effects; render is
+  for derivation. A `console.log` in the body of a component fires on every
+  render — that's almost always a bug.
+- **`useMemo` only when you've measured a problem** or the dependency is
+  itself a memoized hook (like Zustand selectors that return derived
+  arrays). Premature memoization adds noise without measurable benefit.
+
+### Imports and magic values
+
+- **Import order:** external packages → internal aliases (`@/lib`,
+  `@/components`) → relative paths (`./fixtures`). Test files put
+  `vitest` imports first. The eslint config enforces some of this; keep
+  the convention even where it doesn't.
+- **No re-export barrels** that hide what's actually loaded. `import { X }
+  from "@/lib"` reading from a 50-line `index.ts` is harder to trace than
+  `import { X } from "@/lib/x"`. Make every import path say what it loads.
+- **Named constants for magic values.** A `90` or `"published"` appearing
+  in two or more places gets named at module scope:
+  `const RECENCY_HALF_LIFE_DAYS = 90`. The exception is values used once
+  and self-evident from context.
+- **No new dependencies for one helper.** If 10 lines of stdlib code do the
+  job, write the 10 lines. Each new dep is supply-chain surface, bundle
+  weight, and a future breaking change.
+
+### Tests as documentation
+
+- **Test names describe behavior, not implementation.** `"applies the 0.4×
+  transitive penalty"` ✓. `"calls computeContribution with isTransitive
+  true"` ✗.
+- **One behavior per `it()` block.** Multiple `expect()` calls for the
+  *same* behavior is fine; testing two unrelated things in one block is
+  two separate tests.
+- **Don't mock what you can use directly.** We have a real Zustand store,
+  real fixtures, and a deterministic seed. Mock only when the real thing
+  has side effects you can't tolerate (network, time, randomness).
+- **The contract is the test, not the implementation.** When you refactor a
+  function, the tests should pass without modification. If they don't, the
+  test was testing the implementation.
+
+### Git hygiene
+
+- **One logical change per commit.** If you can't describe a commit in one
+  sentence, it's two commits. The diff of a refactor + a new feature is
+  unreviewable; split them.
+- **Commit messages explain why, not what.** The diff shows what. A good
+  commit message reads usefully six months later — name the problem the
+  change solves, not the lines it touches.
+- **Don't push WIP to main.** If it doesn't compile or test clean, branch.
+- **Read your own diff before pushing.** Half the bugs that would have
+  shipped surface in self-review. `git diff origin/main` before every
+  `git push`.
+
+### Refactor with restraint
+
+- **The boy-scout rule is bounded.** Leave the file cleaner than you found
+  it — by *one* small improvement, not by rewriting an adjacent component.
+  Drive-by refactors expand PR review scope and hide the actual change.
+- **Don't refactor speculatively.** Three similar lines of code beats a
+  premature abstraction with one current caller. Wait for the third copy
+  before extracting.
+- **Deletion is the highest-leverage edit.** If you can remove code without
+  losing a guarantee, remove it. The system prompt's "subtract first,
+  restructure later" applies to code too, not just UI.
+
+---
+
 ## Working contracts
 
 ### Zustand store contract
