@@ -22,11 +22,13 @@ import {
   EyeOff,
   FileSearch,
   Gauge,
+  HelpCircle,
   ShieldCheck,
   Target,
   TrendingUp,
   Users,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import Link from "next/link";
 
 const RELEVANCE_FLOOR = 0.35;
@@ -211,13 +213,56 @@ export default function HomePage() {
           Larger between-section gaps (queue / right rail) are kept at space-y-12. */}
       <section className="space-y-8">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-            Home · ranked by relevance
+          {/* Eyebrow now carries a ? affordance that opens the "Why this ranking?"
+             tooltip. The principles explanation used to be a 200px right-rail
+             card; it's static content and doesn't earn that real estate. */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              Home · ranked by relevance
+            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="How is this ranked?"
+                  className="inline-flex h-3.5 w-3.5 items-center justify-center text-[#D6D8D8]/35 hover:text-[#D6D8D8]/85 transition-colors"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" className="max-w-[320px]">
+                <div className="text-[11px] leading-relaxed">
+                  <div className="font-semibold text-[#D6D8D8] mb-1.5">
+                    How this queue is ranked
+                  </div>
+                  <ul className="space-y-1 text-[#D6D8D8]/80">
+                    <li>Internal observation — strongest single signal.</li>
+                    <li>IR alignment — your active priority requirements.</li>
+                    <li>Activity character — C2 &amp; exfil &gt; scanning.</li>
+                    <li>Recency, threat profile fit, source agreement.</li>
+                  </ul>
+                  <p className="mt-2 text-[#D6D8D8]/55">
+                    Volume is shown but never weighted. Confirmed mass scanners
+                    are visually labeled and suppressed unless internally observed.
+                  </p>
+                </div>
+              </TooltipContent>
+            </Tooltip>
           </div>
           <h1 className="mt-3 text-[32px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
             Today&apos;s signal.
           </h1>
-          <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/65">
+          {/* "Tuned for" lever — per-analyst configuration, not a principle.
+             Kept inline since it changes by user (the principles don't). */}
+          <div className="mt-3 inline-flex items-center gap-2 text-[12px] text-[#D6D8D8]/65">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/40">
+              Tuned for
+            </span>
+            <span className="text-[#D6D8D8]/85">
+              {ANALYST_LEVER[user.id] ?? "—"}
+            </span>
+          </div>
+          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/65">
             Ranked by relevance to your environment, your active intelligence requirements, and the
             threats this analyst tracks. Activity volume is explicitly not a signal — internal
             observation is the strongest. We show you less, on purpose.
@@ -235,6 +280,32 @@ export default function HomePage() {
 
       <section className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10">
         <div>
+          {/* "Since you last looked" — first thing the returning analyst sees.
+             Previously buried under the queue header subline; the returning
+             analyst's first question is "what did I miss?", so it belongs above
+             everything else. Only renders once localStorage has loaded. */}
+          {lastLook && (
+            <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[12px]">
+              <Clock className="h-3 w-3 text-[hsl(var(--brand-cyan))]" />
+              {newSinceLastLook && newSinceLastLook > 0 ? (
+                <span className="text-[#D6D8D8]/85">
+                  <span className="font-mono tabular-nums text-[#D6D8D8]">
+                    {newSinceLastLook}
+                  </span>{" "}
+                  new since you last looked at{" "}
+                  <span className="font-mono tabular-nums">{formatClock(lastLook)}</span>
+                </span>
+              ) : (
+                <span className="text-[#D6D8D8]/65">
+                  No new indicators since{" "}
+                  <span className="font-mono tabular-nums text-[#D6D8D8]/85">
+                    {formatClock(lastLook)}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="flex items-end justify-between">
             <div>
               <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
@@ -261,32 +332,6 @@ export default function HomePage() {
                   </span>
                 </span>
               </div>
-              {/* "Since you last looked" — small chip telling the returning analyst
-                 what changed without forcing them to scan row-by-row. Only shows
-                 once localStorage has loaded (client-only). */}
-              {lastLook && (
-                <div className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65">
-                  <Clock className="h-3 w-3 text-[hsl(var(--brand-cyan))]" />
-                  {newSinceLastLook && newSinceLastLook > 0 ? (
-                    <span>
-                      <span className="font-mono tabular-nums text-[#D6D8D8]">
-                        {newSinceLastLook}
-                      </span>{" "}
-                      new since you last looked at{" "}
-                      <span className="font-mono tabular-nums text-[#D6D8D8]/80">
-                        {formatClock(lastLook)}
-                      </span>
-                    </span>
-                  ) : (
-                    <span>
-                      No new indicators since{" "}
-                      <span className="font-mono tabular-nums text-[#D6D8D8]/80">
-                        {formatClock(lastLook)}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              )}
             </div>
             <Link
               href="/workbench"
@@ -494,36 +539,18 @@ export default function HomePage() {
              across many indicators; the gap is the diagnostic. */}
           <CalibrationCard />
 
-          {/* Why this ranking — now leads with the analyst-specific lever
-             (§2.7's "two analysts see different orderings, both correct"). */}
-          <div className="rounded-xl border border-white/10 bg-card p-5">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-              Why this ranking?
-            </div>
-            <h3 className="mt-1 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
-              Relevance, not volume.
-            </h3>
-            <div className="mt-3 rounded-md border border-white/10 bg-white/[0.03] px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-                Tuned for
-              </div>
-              <div className="mt-1 text-[12px] text-[#D6D8D8]">
-                {ANALYST_LEVER[user.id] ?? "—"}
-              </div>
-            </div>
-            <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-[#D6D8D8]/80">
-              <li>Internal observation — strongest single signal.</li>
-              <li>IR alignment — your active priority requirements.</li>
-              <li>Activity character — C2 &amp; exfil &gt; scanning.</li>
-              <li>Recency, threat profile fit, source agreement.</li>
-            </ul>
-            <p className="mt-3 text-[11px] text-[#D6D8D8]/55">
-              Volume is shown but never weighted. Confirmed mass scanners are visually labeled and
-              suppressed unless internally observed.
-            </p>
-          </div>
+          {/* Why-this-ranking card was killed. The 4-bullet principles
+             explanation lived here as 200px of static content; it's now a
+             tooltip on the eyebrow's ? affordance. The "Tuned for" lever
+             survived inline near the headline because that's per-analyst
+             data, not principle. */}
         </aside>
       </section>
+
+      {/* Freshness footer — terminates the page and signals liveness.
+         Products feel half-built when nothing tells you whether the data
+         is live. Mocked timestamps for now. */}
+      <FreshnessFooter />
     </div>
   );
 }
@@ -984,51 +1011,113 @@ function CalibrationCard() {
   const hitting = MOCK_CALIBRATION.blockRate >= MOCK_CALIBRATION.target;
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-        <Gauge className="h-3 w-3" />
-        Model calibration · 30 days
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          Calibration · 30d
+          {/* Explanation moved into a hover — keeps the card tight */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="What does calibration mean?"
+                className="inline-flex h-3 w-3 items-center justify-center text-[#D6D8D8]/35 hover:text-[#D6D8D8]/85 transition-colors"
+              >
+                <Gauge className="h-3 w-3" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="max-w-[280px]">
+              <div className="text-[11px] leading-relaxed text-[#D6D8D8]/85">
+                Verdicts of {MOCK_CALIBRATION.bucket} should correspond to a real attack
+                ~{targetPct}% of the time. Computed from closed-loop disposition over the last
+                30 days. n={MOCK_CALIBRATION.sampleSize}.
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </div>
-      <h3 className="mt-1.5 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
-        Verdicts of {MOCK_CALIBRATION.bucket}
-      </h3>
+      {/* Tight two-line body: bar with target tick + caption */}
       <div className="mt-3 flex items-baseline gap-2">
-        <span className="font-mono text-[28px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
+        <span className="font-mono text-[22px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
           {pct}%
         </span>
-        <span className="text-[12px] text-[#D6D8D8]/55">block rate</span>
+        <span className="text-[11px] text-[#D6D8D8]/55">
+          verdicts of {MOCK_CALIBRATION.bucket} blocked
+        </span>
       </div>
-      {/* Visualize gap from target — if blockRate < target, the model is
-         miscalibrated upward (over-confident); if equal/higher, it's holding. */}
-      <div className="mt-3">
-        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-          <div
-            className={cn(
-              "absolute h-full",
-              hitting ? "bg-emerald-400" : "bg-amber-400"
-            )}
-            style={{ width: `${pct}%` }}
-          />
-          {/* Target tick */}
-          <div
-            className="absolute top-0 h-full w-px bg-[#D6D8D8]/60"
-            style={{ left: `${targetPct}%` }}
-            aria-label={`target ${targetPct}%`}
-          />
-        </div>
-        <div className="mt-1.5 flex justify-between font-mono text-[10px] tabular-nums text-[#D6D8D8]/40">
-          <span>0</span>
-          <span style={{ marginLeft: `${targetPct - 6}%` }}>target {targetPct}</span>
-          <span>100</span>
-        </div>
+      <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+        <div
+          className={cn("absolute h-full", hitting ? "bg-emerald-400" : "bg-amber-400")}
+          style={{ width: `${pct}%` }}
+        />
+        <div
+          className="absolute top-0 h-full w-px bg-[#D6D8D8]/60"
+          style={{ left: `${targetPct}%` }}
+          aria-label={`target ${targetPct}%`}
+        />
       </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-[#D6D8D8]/55">
-        Score of {MOCK_CALIBRATION.bucket} should correspond to a real attack ~{targetPct}% of the
-        time. Computed from closed-loop disposition over the last 30 days ·{" "}
-        <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+      <div className="mt-1.5 text-[10px] text-[#D6D8D8]/55">
+        target{" "}
+        <span className="font-mono tabular-nums text-[#D6D8D8]/80">{targetPct}%</span> ·{" "}
+        <span className="font-mono tabular-nums text-[#D6D8D8]/65">
           n={MOCK_CALIBRATION.sampleSize}
         </span>
-        .
-      </p>
+      </div>
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Freshness footer — terminates the page and signals liveness.
+
+function FreshnessFooter() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    // No interval — we don't want this to re-render the whole page.
+    // A real platform would use a server-sent-event tick; this is decorative.
+  }, []);
+  // Mock-only signals; in production these come from the platform health
+  // service. Hardcoded for the prototype but the shape matches the eventual API.
+  const connectorsHealthy = 6;
+  const connectorsTotal = 6;
+  const streamLagSeconds = 0.4;
+  return (
+    <footer className="mt-16 border-t border-white/[0.06] pt-5">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-[11px] text-[#D6D8D8]/55">
+        <div className="inline-flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="relative inline-flex h-1.5 w-1.5">
+              <span className="absolute inset-0 rounded-full bg-emerald-400" />
+              <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-40" />
+            </span>
+            <span>Live</span>
+          </span>
+          <span className="text-[#D6D8D8]/25">·</span>
+          <span>
+            Last refreshed{" "}
+            <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+              {now ? formatClock(now) : "—"}
+            </span>
+          </span>
+          <span className="text-[#D6D8D8]/25">·</span>
+          <span>
+            <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+              {connectorsHealthy}/{connectorsTotal}
+            </span>{" "}
+            connectors healthy
+          </span>
+          <span className="text-[#D6D8D8]/25">·</span>
+          <span>
+            stream lag{" "}
+            <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+              {streamLagSeconds < 1 ? `<1s` : `${streamLagSeconds.toFixed(1)}s`}
+            </span>
+          </span>
+        </div>
+        <div className="text-[10px] text-[#D6D8D8]/40">
+          Model v0.1.0 · Tenant Acme Financial — Production
+        </div>
+      </div>
+    </footer>
   );
 }
