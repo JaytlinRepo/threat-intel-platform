@@ -3,12 +3,13 @@
 // Everything is glanceable and clickable; clicks land in Workbench or Intelligence.
 
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
 import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { Sparkline } from "@/components/design-system";
+import type { Disposition, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   Activity,
@@ -16,16 +17,20 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
+  Clock,
   EyeIcon,
   EyeOff,
   FileSearch,
+  Gauge,
   ShieldCheck,
   Target,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 
 const RELEVANCE_FLOOR = 0.35;
+const LAST_LOOK_KEY = "tg:home:last-look";
 
 // 7-day trajectory per metric. Module-scope so values are stable across renders
 // (no hydration mismatch from random generation inside render). Oldest → newest.
@@ -42,6 +47,38 @@ const TREND_SERIES: Record<string, number[]> = {
 // Mock counts for surfaces we don't have live data for yet.
 const MOCK_SOURCE_CHANGES = 2; // sources whose reliability changed this week
 const MOCK_FALSE_POSITIVES = 3; // mock count for the closed-loop card
+
+// Per-analyst 7-day quality series. The platform would compute this live from
+// downstream true-positive rate + completeness + override rate; here we mock
+// the curve so the CTI Lead's team-quality card can show real-looking trends.
+const ANALYST_QUALITY_SERIES: Record<string, number[]> = {
+  u_priya: [88, 89, 90, 91, 91, 92, 92], // senior, steady high
+  u_dani: [78, 77, 76, 75, 76, 76, 76],  // analyst, plateaued
+  u_sam: [82, 80, 77, 75, 73, 72, 71],   // analyst, override rate climbing
+};
+
+// Per-analyst lever — the bit of §2.7's "two analysts at the same customer
+// might see the same triage queue ordered differently." A short string the
+// "Why this ranking?" card uses to show what specifically this analyst's
+// queue is tuned for. Real platform learns this; here it's a static read.
+const ANALYST_LEVER: Record<string, string> = {
+  u_morgan: "Financial-sector exposure · prefers exfiltration evidence",
+  u_priya: "APT-focused · favors C2 + lateral-movement over commodity",
+  u_dani: "Phishing infrastructure + initial access broker watch",
+  u_sam: "Generalist · still calibrating",
+  u_amir: "Read-only · viewing CTI team's queue",
+  u_kira: "Admin · platform-wide visibility",
+};
+
+// Model calibration — §4.4's "a score of 90 should correspond to a real attack
+// ~90% of the time across many indicators." Live platform tracks this from
+// closed-loop disposition. Mock for now.
+const MOCK_CALIBRATION = {
+  bucket: "80+",
+  blockRate: 0.84,
+  target: 0.8,
+  sampleSize: 47, // indicators of score ≥ 80 disposed in the last 30 days
+};
 
 export default function HomePage() {
   const indicators = useStore((s) => s.indicators);
@@ -117,6 +154,57 @@ export default function HomePage() {
   // Disposition trend (mock 7-day blocks/day series for the sparkline).
   const dispositionSeries = [1, 2, 1, 3, 2, 2, 1];
 
+  // Top bypass causes — §2.3 / §5.5. The platform auto-categorizes bypass
+  // causes, and that taxonomy IS the closed-loop differentiator. Surface
+  // the top causes inline rather than burying them behind a link.
+  const topBypassCauses = useMemo(() => computeTopBypassCauses(dispositions), [dispositions]);
+
+  // IR coverage — for each active IR, how many indicators in the queue (any
+  // state) matched it this week. A PIR with zero matches is a coverage gap.
+  const irCoverage = useMemo(
+    () => computeIRCoverage(indicators, irs, groups),
+    [indicators, irs, groups]
+  );
+
+  // Active threat groups in queue — gives the analyst an at-a-glance read of
+  // who's hot this morning without scanning row by row.
+  const activeGroups = useMemo(
+    () => computeActiveGroups(aboveFloor.map((r) => r.i), groups),
+    [aboveFloor, groups]
+  );
+
+  // "Since you last looked" — client-only; reads + writes localStorage on mount.
+  const [lastLook, setLastLook] = useState<Date | null>(null);
+  useEffect(() => {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(LAST_LOOK_KEY) : null;
+    const prev = raw ? new Date(raw) : null;
+    setLastLook(prev);
+    try {
+      localStorage.setItem(LAST_LOOK_KEY, new Date().toISOString());
+    } catch {
+      /* ignore — private mode */
+    }
+  }, []);
+  const newSinceLastLook = useMemo(() => {
+    if (!lastLook) return null;
+    const cutoff = lastLook.getTime();
+    return aboveFloor.filter((r) => new Date(r.i.createdAt).getTime() > cutoff).length;
+  }, [aboveFloor, lastLook]);
+
+  // CTI Lead's team — analysts on the same team as the current user.
+  // Surfaces team-quality card; absent for analyst / viewer roles.
+  const allUsers = useStore((s) => s.users);
+  const showTeamQuality = user.role === "cti_lead" || user.role === "admin";
+  const teamAnalysts = useMemo(() => {
+    if (!showTeamQuality) return [];
+    return allUsers.filter(
+      (u) =>
+        u.team === user.team &&
+        (u.role === "analyst" || u.role === "senior_analyst") &&
+        u.qualityScore !== undefined
+    );
+  }, [allUsers, user, showTeamQuality]);
+
   return (
     <div className="mx-auto max-w-7xl">
       {/* Headline + stat strip live in one block with a tighter internal gap.
@@ -173,6 +261,32 @@ export default function HomePage() {
                   </span>
                 </span>
               </div>
+              {/* "Since you last looked" — small chip telling the returning analyst
+                 what changed without forcing them to scan row-by-row. Only shows
+                 once localStorage has loaded (client-only). */}
+              {lastLook && (
+                <div className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65">
+                  <Clock className="h-3 w-3 text-[hsl(var(--brand-cyan))]" />
+                  {newSinceLastLook && newSinceLastLook > 0 ? (
+                    <span>
+                      <span className="font-mono tabular-nums text-[#D6D8D8]">
+                        {newSinceLastLook}
+                      </span>{" "}
+                      new since you last looked at{" "}
+                      <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                        {formatClock(lastLook)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span>
+                      No new indicators since{" "}
+                      <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                        {formatClock(lastLook)}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             <Link
               href="/workbench"
@@ -182,6 +296,31 @@ export default function HomePage() {
               Open Workbench
             </Link>
           </div>
+
+          {/* Active threat groups in queue — at-a-glance read of who's hot
+             without scanning row by row. §3.1 emphasizes threat groups as
+             first-class; this is the at-a-glance projection of that. */}
+          {activeGroups.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
+              <span className="uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+                Active in queue
+              </span>
+              {activeGroups.map((g, idx) => (
+                <span key={g.id} className="inline-flex items-center gap-2">
+                  {idx > 0 && <span className="text-[#D6D8D8]/25">·</span>}
+                  <Link
+                    href="/intelligence/threat-groups"
+                    className="text-[#D6D8D8] hover:underline underline-offset-2"
+                  >
+                    {g.name}
+                  </Link>
+                  <span className="font-mono tabular-nums text-[#D6D8D8]/55">
+                    ({g.count})
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="mt-6 space-y-2">
             {visible.map(({ i }) => (
@@ -221,6 +360,13 @@ export default function HomePage() {
         </div>
 
         <aside className="space-y-6">
+          {/* Team submission quality — role-gated (CTI lead / admin only).
+             §5.6 / §6.6: per-analyst quality is a management surface, not a
+             leaderboard. Visible only to roles that supervise. */}
+          {showTeamQuality && teamAnalysts.length > 0 && (
+            <TeamQualityCard analysts={teamAnalysts} />
+          )}
+
           {/* Active IRs */}
           <div className="rounded-xl border border-white/10 bg-card p-5">
             <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
@@ -232,6 +378,7 @@ export default function HomePage() {
             <div className="mt-4 space-y-2">
               {irs.filter((i) => i.active).map((ir) => {
                 const tier = priorityTier(ir.priority);
+                const coverage = irCoverage[ir.id];
                 return (
                   <Link
                     key={ir.id}
@@ -248,13 +395,19 @@ export default function HomePage() {
                     <p className={cn("mt-1 text-[11px] leading-relaxed line-clamp-2", tier.bodyClass)}>
                       {ir.description}
                     </p>
+                    {/* Coverage signal — §3.1 says IRs drive ingestion priority +
+                       enrichment depth. An IR with zero recent matches is a gap
+                       signal worth surfacing. */}
+                    <IRCoverageLine coverage={coverage} />
                   </Link>
                 );
               })}
             </div>
           </div>
 
-          {/* Disposition throughput — closed-loop visible from Home */}
+          {/* Disposition throughput — closed-loop visible from Home.
+             §2.3 / §5.5: the bypass-cause taxonomy IS the differentiator,
+             so surface the top causes inline rather than hiding them. */}
           <div className="rounded-xl border border-white/10 bg-card p-5">
             <div className="flex items-center justify-between">
               <div>
@@ -291,11 +444,30 @@ export default function HomePage() {
                 tone="muted"
               />
             </dl>
+
+            {/* Top bypass cause(s) — the differentiating signal that auto-
+               categorization gives the team. Shown inline, not behind a link. */}
+            {topBypassCauses.length > 0 && (
+              <div className="mt-4 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-3">
+                <div className="text-[10px] uppercase tracking-[0.18em] text-amber-300/85">
+                  Top bypass cause{topBypassCauses.length > 1 ? "s" : ""}
+                </div>
+                <ul className="mt-1.5 space-y-1 text-[12px] text-[#D6D8D8]/80">
+                  {topBypassCauses.map((c) => (
+                    <li key={c.cause} className="flex items-center justify-between">
+                      <span className="capitalize">{c.cause.replace(/_/g, " ")}</span>
+                      <span className="font-mono tabular-nums text-[#D6D8D8]/65">×{c.count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <Link
               href="/workbench/cases"
               className="mt-4 inline-flex items-center gap-1 text-[12px] font-medium text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
             >
-              See bypass causes →
+              Open dispositions →
             </Link>
           </div>
 
@@ -317,7 +489,13 @@ export default function HomePage() {
             <span className="text-[#D6D8D8]/40">→</span>
           </Link>
 
-          {/* Why this ranking — kept short, kept last */}
+          {/* Model calibration — §4.4. The "platform learns" surface.
+             A score of N should correspond to a real attack ~N% of the time
+             across many indicators; the gap is the diagnostic. */}
+          <CalibrationCard />
+
+          {/* Why this ranking — now leads with the analyst-specific lever
+             (§2.7's "two analysts see different orderings, both correct"). */}
           <div className="rounded-xl border border-white/10 bg-card p-5">
             <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
               Why this ranking?
@@ -325,6 +503,14 @@ export default function HomePage() {
             <h3 className="mt-1 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
               Relevance, not volume.
             </h3>
+            <div className="mt-3 rounded-md border border-white/10 bg-white/[0.03] px-3 py-2">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+                Tuned for
+              </div>
+              <div className="mt-1 text-[12px] text-[#D6D8D8]">
+                {ANALYST_LEVER[user.id] ?? "—"}
+              </div>
+            </div>
             <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-[#D6D8D8]/80">
               <li>Internal observation — strongest single signal.</li>
               <li>IR alignment — your active priority requirements.</li>
@@ -350,6 +536,84 @@ function formatHours(h: number): string {
   if (h < 48) return `${Math.round(h)}h`;
   const days = h / 24;
   return `${days.toFixed(1)}d`;
+}
+
+function formatClock(d: Date): string {
+  const hh = d.getHours().toString().padStart(2, "0");
+  const mm = d.getMinutes().toString().padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+// §2.3 / §5.5 — bypass causes auto-categorized. Surface the top cause(s) so
+// the team can target remediation (deployment_failure vs coverage_gap vs
+// timing_gap vs control_failure vs policy_override).
+function computeTopBypassCauses(
+  dispositions: Disposition[]
+): Array<{ cause: string; count: number }> {
+  const counts: Record<string, number> = {};
+  for (const d of dispositions) {
+    if (d.outcome === "bypassed" && d.bypassCause) {
+      counts[d.bypassCause] = (counts[d.bypassCause] ?? 0) + 1;
+    }
+  }
+  return Object.entries(counts)
+    .map(([cause, count]) => ({ cause, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+}
+
+// §3.1 — IR coverage. How many indicators in the live set match each IR.
+// Uses the same crude matcher as triage-row.tsx so the numbers line up with
+// the per-row "IR · N" chips.
+function computeIRCoverage(
+  indicators: Array<{ threatGroupIds: string[]; activityClass: string }>,
+  irs: IntelligenceRequirement[],
+  _groups: ThreatGroup[]
+): Record<string, { matches: number }> {
+  const map: Record<string, { matches: number }> = {};
+  for (const ir of irs) {
+    map[ir.id] = { matches: 0 };
+  }
+  for (const i of indicators) {
+    for (const ir of irs.filter((x) => x.active)) {
+      if (ir.id === "ir_apt_targeting_us") {
+        if (i.threatGroupIds.some((g) => ["tg_apt29", "tg_volt"].includes(g))) {
+          map[ir.id].matches++;
+        }
+      }
+      if (ir.id === "ir_ransomware_initial_access") {
+        if (
+          ["malware_distribution", "phishing_infrastructure", "credential_harvesting", "exploit_kit"].includes(
+            i.activityClass
+          ) ||
+          i.threatGroupIds.some((g) => ["tg_ta505", "tg_fin7"].includes(g))
+        ) {
+          map[ir.id].matches++;
+        }
+      }
+    }
+  }
+  return map;
+}
+
+// §3.1 — active threat groups projected from the queue. Tells the analyst
+// at a glance who's hot without scanning the rows.
+function computeActiveGroups(
+  queueIndicators: Array<{ threatGroupIds: string[] }>,
+  groups: ThreatGroup[]
+): Array<{ id: string; name: string; count: number }> {
+  const counts: Record<string, number> = {};
+  for (const i of queueIndicators) {
+    for (const gid of i.threatGroupIds) {
+      counts[gid] = (counts[gid] ?? 0) + 1;
+    }
+  }
+  return Object.entries(counts)
+    .map(([id, count]) => {
+      const g = groups.find((x) => x.id === id);
+      return { id, name: g?.canonicalName ?? id, count };
+    })
+    .sort((a, b) => b.count - a.count);
 }
 
 function DeltaBadge({ value, suffix }: { value: number; suffix: string }) {
@@ -603,5 +867,168 @@ function TrendMicroline({
         {framing.kind === "vs-yesterday" ? "vs yesterday" : "over 7 days"}
       </span>
     </span>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IR coverage signal
+
+function IRCoverageLine({ coverage }: { coverage?: { matches: number } }) {
+  const matches = coverage?.matches ?? 0;
+  // Coverage gap signal — when an IR has zero matches, the platform either
+  // isn't catching it, the threat went dormant, or the IR is misconfigured.
+  // All three are reasons a CTI lead should look.
+  if (matches === 0) {
+    return (
+      <div className="mt-2 flex items-center gap-1.5 text-[10px]">
+        <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
+        <span className="text-amber-300/85">No matches this week — coverage gap?</span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex items-center gap-1.5 text-[10px] text-[#D6D8D8]/55">
+      <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+      <span>
+        <span className="font-mono tabular-nums text-[#D6D8D8]/80">{matches}</span>{" "}
+        match{matches === 1 ? "" : "es"} this week
+      </span>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Team quality (CTI Lead only)
+
+function TeamQualityCard({ analysts }: { analysts: User[] }) {
+  const avg =
+    analysts.reduce((s, u) => s + (u.qualityScore ?? 0), 0) / analysts.length;
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-5">
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <Users className="h-3 w-3" />
+        Team submission quality
+      </div>
+      <div className="mt-1.5 flex items-baseline gap-2">
+        <h3 className="text-[16px] font-medium tracking-tight text-[#D6D8D8]">
+          {analysts.length} analyst{analysts.length === 1 ? "" : "s"}
+        </h3>
+        <span className="text-[12px] text-[#D6D8D8]/55">
+          avg{" "}
+          <span className="font-mono tabular-nums text-[#D6D8D8]">
+            {Math.round(avg * 100)}%
+          </span>
+        </span>
+      </div>
+      <ul className="mt-4 space-y-2.5">
+        {analysts
+          .slice()
+          .sort((a, b) => (b.qualityScore ?? 0) - (a.qualityScore ?? 0))
+          .map((u) => {
+            const score = Math.round((u.qualityScore ?? 0) * 100);
+            const overrideRate = Math.round((u.overrideRate ?? 0) * 100);
+            const series = ANALYST_QUALITY_SERIES[u.id];
+            const climbingOverrides = overrideRate >= 15;
+            return (
+              <li key={u.id} className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="truncate text-[#D6D8D8]">{u.fullName}</span>
+                  <span className="font-mono tabular-nums text-[#D6D8D8]">
+                    {score}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {series && (
+                    <Sparkline
+                      values={series}
+                      width={80}
+                      height={14}
+                      color={
+                        score >= 85
+                          ? "hsl(var(--brand-cyan))"
+                          : score >= 75
+                          ? "rgba(214, 216, 216, 0.6)"
+                          : "rgb(252 211 77)"
+                      }
+                    />
+                  )}
+                  <span className="text-[10px] text-[#D6D8D8]/55">
+                    override{" "}
+                    <span
+                      className={cn(
+                        "font-mono tabular-nums",
+                        climbingOverrides ? "text-amber-300" : "text-[#D6D8D8]/80"
+                      )}
+                    >
+                      {overrideRate}%
+                    </span>
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+      </ul>
+      <p className="mt-4 text-[10px] text-[#D6D8D8]/55">
+        Management surface — not gamified, not visible to the team.
+      </p>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Model calibration
+
+function CalibrationCard() {
+  const pct = Math.round(MOCK_CALIBRATION.blockRate * 100);
+  const targetPct = Math.round(MOCK_CALIBRATION.target * 100);
+  const hitting = MOCK_CALIBRATION.blockRate >= MOCK_CALIBRATION.target;
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-5">
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <Gauge className="h-3 w-3" />
+        Model calibration · 30 days
+      </div>
+      <h3 className="mt-1.5 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
+        Verdicts of {MOCK_CALIBRATION.bucket}
+      </h3>
+      <div className="mt-3 flex items-baseline gap-2">
+        <span className="font-mono text-[28px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
+          {pct}%
+        </span>
+        <span className="text-[12px] text-[#D6D8D8]/55">block rate</span>
+      </div>
+      {/* Visualize gap from target — if blockRate < target, the model is
+         miscalibrated upward (over-confident); if equal/higher, it's holding. */}
+      <div className="mt-3">
+        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div
+            className={cn(
+              "absolute h-full",
+              hitting ? "bg-emerald-400" : "bg-amber-400"
+            )}
+            style={{ width: `${pct}%` }}
+          />
+          {/* Target tick */}
+          <div
+            className="absolute top-0 h-full w-px bg-[#D6D8D8]/60"
+            style={{ left: `${targetPct}%` }}
+            aria-label={`target ${targetPct}%`}
+          />
+        </div>
+        <div className="mt-1.5 flex justify-between font-mono text-[10px] tabular-nums text-[#D6D8D8]/40">
+          <span>0</span>
+          <span style={{ marginLeft: `${targetPct - 6}%` }}>target {targetPct}</span>
+          <span>100</span>
+        </div>
+      </div>
+      <p className="mt-3 text-[11px] leading-relaxed text-[#D6D8D8]/55">
+        Score of {MOCK_CALIBRATION.bucket} should correspond to a real attack ~{targetPct}% of the
+        time. Computed from closed-loop disposition over the last 30 days ·{" "}
+        <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+          n={MOCK_CALIBRATION.sampleSize}
+        </span>
+        .
+      </p>
+    </div>
   );
 }
