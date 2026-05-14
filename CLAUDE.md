@@ -9,6 +9,12 @@ what matters for day-to-day work plus everything that's been shipped. The
 phased roadmap lives at `docs/roadmap.md` — revisit quarterly, and pull
 single items into plan mode when it's time to ship them.
 
+The project board lives at <https://github.com/users/JaytlinRepo/projects/2>
+("Threat Intel Platform Roadmap"). Every roadmap item is a GitHub issue
+labeled `phase-a` / `phase-b` / `phase-c` and `size:S/M/L`. When you start a
+piece of work, move its card from its phase column to **🔨 In Progress**;
+when the PR lands, move it to **✅ Done** and close the issue.
+
 ---
 
 ## Plan before implementing
