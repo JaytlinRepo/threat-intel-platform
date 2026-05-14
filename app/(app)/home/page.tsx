@@ -145,18 +145,11 @@ export default function HomePage() {
   }, [aboveFloor.length]);
   const queueDelta = queueSeries[queueSeries.length - 1] - queueSeries[queueSeries.length - 2];
 
-  // Disposition throughput — counted from the seeded data.
-  // (Seed dispositions are all recent enough to count as "this week".)
-  const dispositionStats = useMemo(() => {
-    const total = dispositions.length;
-    const blocked = dispositions.filter((d) => d.outcome === "blocked").length;
-    const bypassed = dispositions.filter((d) => d.outcome === "bypassed").length;
-    const fp = dispositions.filter((d) => d.outcome === "false_positive").length + MOCK_FALSE_POSITIVES;
-    return { total: total + MOCK_FALSE_POSITIVES, blocked, bypassed, falsePositive: fp };
-  }, [dispositions]);
-
-  // Disposition trend (mock 7-day blocks/day series for the sparkline).
-  const dispositionSeries = [1, 2, 1, 3, 2, 2, 1];
+  // dispositionStats and dispositionSeries were used by the right-rail
+  // Disposition card. That card was absorbed by the full-width
+  // DispositionOutcomesChart, which computes its own totals from the 30-day
+  // dataset. Variables removed; bypass causes (the differentiating taxonomy)
+  // are still computed below since the chart's footer renders them.
 
   // Top bypass causes — §2.3 / §5.5. The platform auto-categorizes bypass
   // causes, and that taxonomy IS the closed-loop differentiator. Surface
@@ -307,6 +300,13 @@ export default function HomePage() {
           <Stat label="Mass scanners" value={massScanners} icon={EyeOff} tone="scanner" series={TREND_SERIES.scanner} />
           <Stat label="Low-confidence" value={lowConfidence} icon={ShieldCheck} tone="muted" series={TREND_SERIES.muted} />
         </div>
+      </section>
+
+      {/* Full-width disposition chart — the platform's biggest differentiator
+         gets the real estate. One chart, not a wall. The right-rail card that
+         used to carry this data was removed when this landed. */}
+      <section className="mt-12">
+        <DispositionOutcomesChart bypassCauses={topBypassCauses} />
       </section>
 
       <section className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10">
@@ -492,71 +492,11 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Disposition throughput — closed-loop visible from Home.
-             §2.3 / §5.5: the bypass-cause taxonomy IS the differentiator,
-             so surface the top causes inline rather than hiding them. */}
-          <div className="rounded-xl border border-white/10 bg-card p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-                  Disposition · this week
-                </div>
-                <h3 className="mt-1 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
-                  Closed the loop on{" "}
-                  <span className="font-mono tabular-nums">{dispositionStats.total}</span>
-                </h3>
-              </div>
-              <Sparkline
-                values={dispositionSeries}
-                width={60}
-                height={20}
-                color="hsl(var(--brand-cyan))"
-                fill
-              />
-            </div>
-            <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <ThroughputCell
-                label="Blocked"
-                value={dispositionStats.blocked}
-                tone="emerald-300"
-              />
-              <ThroughputCell
-                label="Bypassed"
-                value={dispositionStats.bypassed}
-                tone="amber-300"
-              />
-              <ThroughputCell
-                label="False pos"
-                value={dispositionStats.falsePositive}
-                tone="muted"
-              />
-            </dl>
-
-            {/* Top bypass cause(s) — the differentiating signal that auto-
-               categorization gives the team. Shown inline, not behind a link. */}
-            {topBypassCauses.length > 0 && (
-              <div className="mt-4 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-3">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-amber-300/85">
-                  Top bypass cause{topBypassCauses.length > 1 ? "s" : ""}
-                </div>
-                <ul className="mt-1.5 space-y-1 text-[12px] text-[#D6D8D8]/80">
-                  {topBypassCauses.map((c) => (
-                    <li key={c.cause} className="flex items-center justify-between">
-                      <span className="capitalize">{c.cause.replace(/_/g, " ")}</span>
-                      <span className="font-mono tabular-nums text-[#D6D8D8]/65">×{c.count}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <Link
-              href="/workbench/cases"
-              className="mt-4 inline-flex items-center gap-1 text-[12px] font-medium text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
-            >
-              Open dispositions →
-            </Link>
-          </div>
+          {/* Right-rail Disposition card was removed when the full-width
+             DispositionOutcomesChart above the queue absorbed its role. The
+             chart carries the 30-day shape, the throughput totals, and the
+             bypass-cause taxonomy. Two surfaces telling the same story is
+             the accretion problem decisions.md §2 names — one wins. */}
 
           {/* Source signals chip — pulls the CTI lead into the platform without
               forcing them to remember to check */}
@@ -755,35 +695,9 @@ function PriorityChip({ priority }: { priority: "p0" | "p1" | "p2" }) {
   );
 }
 
-function ThroughputCell({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: "emerald-300" | "amber-300" | "muted";
-}) {
-  const numClass =
-    tone === "emerald-300"
-      ? "text-emerald-300"
-      : tone === "amber-300"
-      ? "text-amber-300"
-      : "text-[#D6D8D8]/65";
-  return (
-    <div>
-      <div className="text-[10px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">{label}</div>
-      <div
-        className={cn(
-          "mt-1 font-mono text-[20px] leading-none font-semibold tabular-nums",
-          numClass
-        )}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
+// ThroughputCell was used by the deleted right-rail Disposition card.
+// Replaced by SummaryMetric (which lives with DispositionOutcomesChart).
+// Removed.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Stat tile
@@ -1275,5 +1189,240 @@ function YourWorkCard({
         </div>
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Disposition outcomes chart — the platform's defensible differentiator
+// (§2.3 / §5.5) made the page's substantial centerpiece. One chart, not a wall.
+//
+// Shows 30 daily buckets stacked by outcome: Blocked (emerald), Bypassed
+// (amber), False positive (muted), No encounter (very faint). The shape over
+// time is the story. The "top bypass causes" footer keeps the differentiating
+// taxonomy visible without taking its own card.
+
+interface DayOutcome {
+  blocked: number;
+  bypassed: number;
+  falsePositive: number;
+  noEncounter: number;
+}
+
+// Deterministic 30-day series. The platform would compute this from the live
+// disposition log; here it's a seeded shape with realistic daily variance.
+const DISPOSITION_30_DAY: DayOutcome[] = Array.from({ length: 30 }, (_, i) => {
+  // Sine-based variance — gives realistic-looking peaks and troughs.
+  const wave = (offset: number) => Math.abs(Math.sin(i * 0.7 + offset));
+  return {
+    blocked: Math.round(wave(1) * 5 + 5), // 5–10
+    // Bypasses cluster — a couple of bad days in the middle of the month
+    bypassed: [4, 5, 14, 22].includes(i) ? Math.round(wave(2) * 2 + 1) : 0,
+    falsePositive: i % 5 === 0 ? Math.round(wave(3) * 2) : 0,
+    noEncounter: Math.round(wave(4) * 2),
+  };
+});
+
+function DispositionOutcomesChart({
+  bypassCauses,
+}: {
+  bypassCauses: Array<{ cause: string; count: number }>;
+}) {
+  const data = DISPOSITION_30_DAY;
+
+  // Totals across the 30 days
+  const totals = data.reduce(
+    (acc, d) => ({
+      blocked: acc.blocked + d.blocked,
+      bypassed: acc.bypassed + d.bypassed,
+      falsePositive: acc.falsePositive + d.falsePositive,
+      noEncounter: acc.noEncounter + d.noEncounter,
+    }),
+    { blocked: 0, bypassed: 0, falsePositive: 0, noEncounter: 0 }
+  );
+  const total =
+    totals.blocked + totals.bypassed + totals.falsePositive + totals.noEncounter;
+  const blockRate =
+    totals.blocked + totals.bypassed > 0
+      ? (totals.blocked / (totals.blocked + totals.bypassed)) * 100
+      : 100;
+
+  // Chart geometry. SVG scales to container via preserveAspectRatio="none" on
+  // a fixed viewBox, so the bars stretch full-width.
+  const chartH = 140;
+  const chartW = 1200;
+  const dayWidth = chartW / data.length;
+  const barWidth = dayWidth * 0.7;
+  const barGap = (dayWidth - barWidth) / 2;
+  const maxStack = Math.max(
+    ...data.map((d) => d.blocked + d.bypassed + d.falsePositive + d.noEncounter)
+  );
+  const scaleY = (chartH - 4) / maxStack;
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+      {/* Header — eyebrow, headline, summary metrics */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            Disposition outcomes · 30 days
+          </div>
+          <h2 className="mt-1.5 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+            Closed the loop on{" "}
+            <span className="font-mono tabular-nums">{total}</span> indicators
+          </h2>
+        </div>
+        <div className="flex items-end gap-6">
+          <SummaryMetric label="Block rate" value={`${blockRate.toFixed(0)}%`} tone="emerald" />
+          <SummaryMetric label="Bypassed" value={totals.bypassed} tone="amber" />
+          <SummaryMetric label="False pos" value={totals.falsePositive} tone="muted" />
+        </div>
+      </div>
+
+      {/* Stacked bar chart */}
+      <div className="mt-6">
+        <svg
+          viewBox={`0 0 ${chartW} ${chartH}`}
+          preserveAspectRatio="none"
+          className="block w-full"
+          style={{ height: chartH }}
+          role="img"
+          aria-label="Disposition outcomes per day over the last 30 days"
+        >
+          {data.map((d, i) => {
+            const x = i * dayWidth + barGap;
+            const blockedH = d.blocked * scaleY;
+            const bypassedH = d.bypassed * scaleY;
+            const fpH = d.falsePositive * scaleY;
+            const neH = d.noEncounter * scaleY;
+            let y = chartH;
+            // Bottom-up stack order: blocked (the headline outcome) anchored at
+            // the bottom; bypassed above so the amber pops where it matters;
+            // false-positive and no-encounter sit at the top as quieter layers.
+            return (
+              <g key={i}>
+                <rect
+                  x={x}
+                  y={(y -= blockedH)}
+                  width={barWidth}
+                  height={blockedH}
+                  rx={1}
+                  fill="rgb(52 211 153)"
+                  opacity={0.85}
+                />
+                <rect
+                  x={x}
+                  y={(y -= bypassedH)}
+                  width={barWidth}
+                  height={bypassedH}
+                  rx={1}
+                  fill="rgb(252 211 77)"
+                  opacity={0.9}
+                />
+                <rect
+                  x={x}
+                  y={(y -= fpH)}
+                  width={barWidth}
+                  height={fpH}
+                  rx={1}
+                  fill="rgba(214, 216, 216, 0.45)"
+                />
+                <rect
+                  x={x}
+                  y={(y -= neH)}
+                  width={barWidth}
+                  height={neH}
+                  rx={1}
+                  fill="rgba(214, 216, 216, 0.15)"
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {/* Date axis — coarse weekly markers, not a tick per day */}
+        <div className="mt-2 flex justify-between font-mono text-[10px] tabular-nums text-[#D6D8D8]/40">
+          <span>30d ago</span>
+          <span>3w</span>
+          <span>2w</span>
+          <span>1w</span>
+          <span>today</span>
+        </div>
+      </div>
+
+      {/* Legend + bypass causes footer in one row — keeps the differentiating
+         taxonomy attached to the chart that made it visible. */}
+      <div className="mt-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t border-white/[0.06] pt-4">
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#D6D8D8]/65">
+          <LegendSwatch color="rgb(52 211 153)" label="Blocked" />
+          <LegendSwatch color="rgb(252 211 77)" label="Bypassed" />
+          <LegendSwatch color="rgba(214, 216, 216, 0.55)" label="False positive" />
+          <LegendSwatch color="rgba(214, 216, 216, 0.25)" label="No encounter" />
+        </div>
+        {bypassCauses.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-amber-300/85">
+              Top bypass causes
+            </span>
+            {bypassCauses.map((c) => (
+              <span
+                key={c.cause}
+                className="inline-flex items-center gap-1.5 rounded border border-amber-400/20 bg-amber-400/[0.04] px-1.5 py-0.5"
+              >
+                <span className="capitalize text-[#D6D8D8]/85">
+                  {c.cause.replace(/_/g, " ")}
+                </span>
+                <span className="font-mono tabular-nums text-[#D6D8D8]/55">
+                  ×{c.count}
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SummaryMetric({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number | string;
+  tone: "emerald" | "amber" | "muted";
+}) {
+  const cls =
+    tone === "emerald"
+      ? "text-emerald-300"
+      : tone === "amber"
+      ? "text-amber-300"
+      : "text-[#D6D8D8]/65";
+  return (
+    <div className="text-right">
+      <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        {label}
+      </div>
+      <div
+        className={cn(
+          "mt-1 font-mono text-[22px] leading-none font-semibold tabular-nums",
+          cls
+        )}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function LegendSwatch({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className="inline-block h-2 w-2 rounded-[2px]"
+        style={{ backgroundColor: color }}
+      />
+      <span>{label}</span>
+    </span>
   );
 }
