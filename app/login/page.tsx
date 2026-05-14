@@ -48,12 +48,12 @@ export default function LoginPage() {
   }
 
   // SSO path — mocked. Sign in as the user whose email is currently typed, or
-  // fall back to the first CTI Lead so the role makes sense.
+  // fall back to the first seeded user.
   function signInWithSSO() {
     setError(null);
     const cleanEmail = email.trim().toLowerCase();
     const matched = users.find((u) => u.email.toLowerCase() === cleanEmail);
-    const fallback = users.find((u) => u.role === "cti_lead") ?? users[0];
+    const fallback = users[0];
     signInAs((matched ?? fallback).id);
   }
 

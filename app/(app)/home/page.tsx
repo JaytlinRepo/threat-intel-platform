@@ -188,42 +188,30 @@ export default function HomePage() {
     return aboveFloor.filter((r) => new Date(r.i.createdAt).getTime() > cutoff).length;
   }, [aboveFloor, lastLook]);
 
-  // CTI Lead's team — analysts on the same team as the current user.
-  // Surfaces team-quality card; absent for analyst / viewer roles.
+  // Team-quality card — admin-only. Pulls teammates with submission-quality
+  // data so the admin has a management surface (§6.6).
   const allUsers = useStore((s) => s.users);
-  const showTeamQuality = user.role === "cti_lead" || user.role === "admin";
+  const showTeamQuality = user.role === "admin";
   const teamAnalysts = useMemo(() => {
     if (!showTeamQuality) return [];
     return allUsers.filter(
-      (u) =>
-        u.team === user.team &&
-        (u.role === "analyst" || u.role === "senior_analyst") &&
-        u.qualityScore !== undefined
+      (u) => u.team === user.team && u.qualityScore !== undefined && u.id !== user.id
     );
   }, [allUsers, user, showTeamQuality]);
 
-  // Personal-state surface — "Your work" card. Same card for every user;
-  // the data inside it reacts to who's logged in. Per docs/decisions.md, this
-  // is personal state (allowed) NOT role-specific landing (deferred). Different
-  // pages per role is still deferred until user evidence justifies it.
-  // Viewers are hidden from this card — read-only, no assignments.
+  // Personal-state surface — "Your work" card. Same card for every signed-in
+  // user; peer review is open to everyone since every user can promote
+  // provisional indicators per the simplified RBAC.
   const allCases = useStore((s) => s.cases);
   const personalWork = useMemo(() => {
-    if (user.role === "viewer") return null;
     const mine = allCases.filter(
       (c) =>
         c.assignedTo === user.id &&
         (c.status === "open" || c.status === "in_progress")
     );
-    // Peer review queue — provisional indicators not submitted by the current
-    // user. Only relevant for sr analyst or higher (RBAC: indicator.promote).
-    const canPromote =
-      user.role === "senior_analyst" || user.role === "cti_lead" || user.role === "admin";
-    const peerReview = canPromote
-      ? indicators.filter(
-          (i) => i.state === "provisional" && i.submittedBy !== user.id
-        )
-      : [];
+    const peerReview = indicators.filter(
+      (i) => i.state === "provisional" && i.submittedBy !== user.id
+    );
     return {
       cases: mine,
       peerReview,

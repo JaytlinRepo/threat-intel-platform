@@ -20,7 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-const ROLE_OPTIONS: Role[] = ["viewer", "analyst", "senior_analyst", "cti_lead", "admin"];
+const ROLE_OPTIONS: Role[] = ["user", "admin"];
 
 export default function ServicePrincipalsPage() {
   const principals = useStore((s) => s.servicePrincipals);
@@ -34,7 +34,7 @@ export default function ServicePrincipalsPage() {
   // Form state
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
-  const [role, setRole] = useState<Role>("viewer");
+  const [role, setRole] = useState<Role>("user");
 
   const grouped = useMemo(() => {
     const active = principals.filter((p) => p.status === "active");
@@ -64,7 +64,7 @@ export default function ServicePrincipalsPage() {
     setJustCreated({ id, secret });
     setName("");
     setPurpose("");
-    setRole("viewer");
+    setRole("user");
     setShowForm(false);
   }
 

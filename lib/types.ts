@@ -311,7 +311,12 @@ export interface Campaign {
   summary: string;
 }
 
-export type Role = "viewer" | "analyst" | "senior_analyst" | "cti_lead" | "admin";
+// Two roles, on purpose. User does the work. Admin gets settings + security
+// configuration on top. The doc had a 5-tier RBAC; in practice the platform
+// works the same for everyone using it day-to-day — only configuration rights
+// differ. Position title (free text on /profile/account) carries the "what's
+// your job" identity; role carries permissions.
+export type Role = "user" | "admin";
 
 export interface User {
   id: string;
