@@ -305,6 +305,96 @@ discuss raising the bar globally.
 
 ---
 
+## Naming conventions
+
+The goal: a reader unfamiliar with the file should understand what a name
+refers to within seconds. Code is read far more than it's written; bias every
+naming decision toward the reader.
+
+### Variables
+
+- **Use full domain words.** `indicator`, `evidence`, `threatGroup`, `case_`
+  (the variable, since `case` is a JS reserved word), `verdict` — not `i`,
+  `e`, `tg`, `c`, `v`.
+- **Single-letter names are allowed only in tight, conventional scopes** —
+  array iteration (`map((i) => ...)`), reducers, math formulas (`r`, `θ`),
+  the standard `e` for event handlers, the standard `s` for Zustand
+  selectors. Anything longer than three lines uses the full word.
+- **Booleans start with `is`, `has`, `can`, `should`, or `was`.** `isPaused`,
+  `hasInternal`, `canPromote`, `shouldRender`, `wasOverridden`. Not
+  `paused: boolean`, not `internalFlag: boolean`.
+- **Collections are plural.** `indicators`, `evidence` (already plural mass
+  noun — fine), `cases`, `caseIndicators` for "indicators belonging to this
+  case". A single item drops the `s`: `indicator`.
+- **Maps/dictionaries spell the lookup direction.** `sourceById`,
+  `indicatorByValue`, `evidenceByIndicator` — not `sources` (which would
+  imply a list), not `sourceMap` (which doesn't say what the key is).
+
+### Functions
+
+- **Verb + noun.** `computeVerdict()`, `appendAudit()`, `assessNarrative()`,
+  `buildGraph()`, `executeQuery()`. The function name should answer "what
+  does this do?" without reading the body.
+- **Use the right verb.**
+  - `compute` / `derive` — pure, no side effects, returns a value
+  - `build` / `make` — constructs a new entity, no side effects
+  - `get` — looks up an existing entity
+  - `set` / `update` / `append` — mutates state, has side effects
+  - `is` / `has` / `can` — returns boolean
+  - `format` / `render` — produces a display string
+- **Don't lie about side effects.** A function named `getX()` that mutates
+  state is a bug waiting to happen. If it mutates, name it `updateX()` or
+  `setX()`.
+- **React hooks start with `use`.** `useStore`, `useSourcesMap`,
+  `useEvidenceFor`. This isn't optional — the linter enforces it.
+- **Test fixtures start with `make`.** `makeIndicator`, `makeEvidence`,
+  `makeThreatGroup`. They're constructors that hand back a deterministic
+  shape; never use `create*` (reserves that prefix for real mutations).
+
+### Types and enums
+
+- **Type names are PascalCase nouns.** `Indicator`, `Evidence`, `Verdict`,
+  `CaseStatus`, `AggregationBreakdown`. Never `IndicatorType` for the
+  *thing*; that name belongs to the enum of indicator categories.
+- **Enum values are `snake_case`** to match the design doc's vocabulary
+  exactly (`c2`, `phishing_infrastructure`, `resolved_true_positive`). When
+  rendering, replace underscores with spaces — don't rename the value.
+- **Plurals belong to collections, not types.** The type is `Indicator`; an
+  array of them is `Indicator[]` or `indicators`. There is no
+  `Indicators` type.
+
+### Files
+
+- **Lib modules: kebab-case.** `lib/search-query.ts`, `lib/case-templates.ts`,
+  `lib/coach.ts`. One module = one file = one cohesive concept.
+- **Route segments: kebab-case URL paths.** `/intelligence/threat-groups/`,
+  `/profile/audit-destination/`. The folder name matches the URL.
+- **Component files: kebab-case.** `components/coach/coach-panel.tsx`,
+  `components/export/export-menu.tsx`. The exported component itself stays
+  PascalCase (`CoachPanel`, `ExportMenu`).
+- **Test files: mirror the module.** `lib/scoring.ts` → `tests/scoring.test.ts`.
+
+### Things that don't belong in names
+
+- **Type suffixes that the type system already enforces.** Don't name a
+  variable `indicatorObj`, `evidenceList`, or `casesArray`. The TypeScript
+  type already says what shape it is.
+- **Hungarian notation.** No `sName`, `bIsActive`, `iCount`.
+- **Project / domain abbreviations.** Spell out `indicator` even though it's
+  long. Don't abbreviate to `ind`, `idc`, `ioc` unless the larger codebase
+  already does (which it doesn't — and shouldn't start).
+- **Vague names.** `data`, `info`, `result`, `value`, `item`, `thing` — name
+  what it actually is. A function whose return is `data` is hiding what it
+  returns.
+
+### When in doubt
+
+If you can't decide between two names, pick the longer / more explicit one.
+The cost of typing five extra characters is one second; the cost of a
+confused reader six months later is much higher.
+
+---
+
 ## Working contracts
 
 ### Zustand store contract
