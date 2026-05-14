@@ -140,3 +140,107 @@ The Source signals chip shows count only (`N sources changed reliability this we
 ### c) Score-vs-disposition feedback loop UI
 
 §4.4 of the design doc talks about systematic disagreement between analyst dispositions and verdict scores as a calibration signal. There's no UI for surfacing "you marked this as a false positive but the model gave it 87" patterns yet. Lives in the calibration story.
+
+---
+
+## 7 · RBAC collapsed from five tiers to two — User and Admin
+
+**Date:** 2026-05-14
+
+**The call:** the design doc's §7 specifies five default roles (Viewer, Analyst, Senior Analyst, CTI Lead, Admin). We shipped two: **User** and **Admin**. The 5-tier vocabulary is gone from `lib/types.ts` and `lib/rbac.ts`.
+
+**Why:**
+
+The five tiers were a process distinction dressed up as a security boundary. In practice every user of the platform needs to submit indicators, work cases, mark dispositions, and review peer submissions — those are the daily operational actions. The only meaningful boundary is "who gets to configure the platform" (integrations, identity, audit destination, user management, settings.write). That maps to one role: Admin. Everyone else is a User.
+
+Concrete check: the only checks that actually fired differently between Analyst, Senior Analyst, and CTI Lead were peer-review-promote and bulk-submit. Both should be open to every authenticated user — gating those is a process choice for the team to make through review, not a permission boundary.
+
+**What stayed:**
+
+- Position title (free-text "Senior Threat Intel Analyst", "Director, Security Ops") on `/profile/account` carries the "what's your job?" identity. Independent of the role.
+- Admin still gets all configuration + security rights: `user.manage`, `settings.write`, `integration.configure`, `service_principal.manage`, `audit.read_all`.
+- IdP group mapping simplified from 5 groups to 2: `SG-Platform-Admins → admin`, `SG-Platform-Users → user`.
+
+**What would flip this:**
+
+Specific customer feedback that they need a distinct "read-only access for management who shouldn't submit" tier (Viewer comeback) — that's plausible. We'd add a third role rather than recreating the 5-tier vocabulary. The doc's distinction between Senior Analyst and Analyst doesn't have a security argument worth restoring; that's coaching territory, not RBAC.
+
+---
+
+## 8 · "My account" is the umbrella; profile and settings live inside it
+
+**Date:** 2026-05-14
+
+**The call:** there is one identity surface, called **My account**. The sidebar inside it carries Profile, Notifications, API keys (Personal section) plus Integrations and Platform groups for admins. The avatar dropdown has exactly one link into this area: **My account**.
+
+**What this replaced:**
+
+A two-link dropdown with "My account" → `/profile/account` and "Profile & settings" → `/profile`. Same destination, two names. The user had to guess which entry meant what.
+
+**Why:**
+
+Two entry points to the same area is duplication that costs cognitive load every time the dropdown opens. The mental model "My account is where I configure things about me" is enough — settings and profile are sections within it.
+
+**Concretely shipped:**
+
+- Avatar dropdown drops "Profile & settings." Identity header in the dropdown shows name + position title + role badge. One link beneath: **My account**.
+- `/profile/*` shell renamed: page header is "My account" (h1) under "Account" eyebrow.
+- Sidebar item "My account" renamed to "Profile" because the page header already says My account.
+
+**What would flip this:**
+
+The Personal / Integrations / Platform sidebar groups becoming so unrelated that it's worth pulling Integrations + Platform into a separate "Admin" destination at the top nav. We're nowhere near that — there are 11 items total in the sidebar and the admin items naturally cluster under collapse-able groups.
+
+---
+
+## 9 · Readability: floor at 11px font and /70 opacity for the 40–65 buyer
+
+**Date:** 2026-05-14
+
+**The call:** every sub-14px text instance bumped by 2px, and every `text-[#D6D8D8]/N` low-opacity usage raised to a /70 floor for body text (/65 for hints, /55 for purely decorative dividers). Cleared WCAG AA for normal text in the dominant secondary color.
+
+**Why:**
+
+The audit showed 559 of ~1,000 sized text instances at 11px or smaller, and 339 instances at /55 opacity (~3.2:1 contrast — below WCAG AA 4.5:1). The buyer for this product (enterprise CISO / CTI lead per §1.3 of the design doc) skews 45–60; presbyopia is universal by 50. Aesthetic-dense typography optimized for a younger design-eye crowd was producing strain for the actual audience.
+
+**What changed mechanically (scripted, 46 files):**
+
+- Fonts: 9→11, 10→12, 11→13, 12→14, 13→15. 14px+ left alone.
+- Opacity (text-[#D6D8D8]/N only — backgrounds and borders untouched):
+  - /25, /30, /35 → /55 (decorative divider dots only end up here)
+  - /40, /45 → /65 (hints, captions)
+  - /55, /65 → /70 (the new floor for actual body / secondary text)
+- Two colored-text outliers hand-fixed: `text-red-300/50 → /75`, `text-amber-300/70 → /85`.
+
+**What didn't change:**
+
+Layout, color palette, information density, or the Maze-influenced aesthetic. No "accessibility mode" toggle was added — this is just the new default. Type still feels small-and-modern, just no longer punishing for a 55-year-old.
+
+**What would flip this:**
+
+Nothing reasonable. The bump is conservative — body text is still 14–15px, not 16–18px. If a future customer says the type is too small, we go up another 1–2px. The direction is settled.
+
+---
+
+## 10 · The graph view has no nav entry
+
+**Date:** 2026-05-14
+
+**The call:** the graph view is not a tab. It's reachable only from entity records ("See in graph view" on threat-group records, cluster records, indicator detail panels with a threat-group attribution). The `/intelligence/graph` route still works for deep links; the empty state (cold-load without `?focal=`) routes you back to threat groups with the message "open a record first."
+
+**The principle this enforces:**
+
+The structured, readable view is the default; the specialized visualization is opt-in. A graph is powerful for the questions it's good at — "what's connected to what and how" — and a bad interface for everything else. The product's job is to make sure nobody is forced through the graph to get information that a list or panel would have communicated faster.
+
+**Concretely shipped:**
+
+- Intelligence nav: 4 tabs (Threat groups, Infrastructure clusters, Sources, Intelligence requirements). Graph is gone.
+- Threat-group record (`/intelligence/threat-groups/[id]`) — readable profile with aliases, campaigns, indicators, sources, related cases. "See in graph view" button in header and footer.
+- Cluster record — same pattern; "See in graph view" available when the cluster has a threat-group attribution.
+- Indicator detail panel — "See connections in graph view →" link under associations, conditional on having a threat-group attribution.
+- Graph toolbar simplified: one default layout (the "attribution chain") visible; alternates behind a `Layout ▾` dropdown.
+- Graph chips relabeled in plain language: `direct evidence`, `inferred`, `attribution`, `cases` — not `force-directed`, `cluster`, `node degree`.
+
+**What would flip this:**
+
+Specific evidence that analysts are losing time getting to the graph from records. Right now we have multiple entry points (every relevant record). If those don't work — if users keep saying "I want to start in the graph and explore" — that's a reason to add a graph tab back. We'd add it as a *secondary* destination clearly framed as the lens, not as a peer to the structured views.
