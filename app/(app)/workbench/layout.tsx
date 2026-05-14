@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
+  { href: "/workbench/triage", label: "Triage" },
   { href: "/workbench/indicators", label: "Indicators" },
   { href: "/workbench/cases", label: "Cases" },
   { href: "/workbench/search", label: "Search" },

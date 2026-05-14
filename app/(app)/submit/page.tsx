@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { can } from "@/lib/rbac";
 import { validateSchema, validateContent, detectGaps, canProceed } from "@/lib/validation";
+import { CoachPanel } from "@/components/coach/coach-panel";
 import type {
   Evidence,
   GapQuestion,
@@ -451,6 +452,7 @@ export default function SubmitPage() {
             onOverride={override}
             draftWordCount={wordCount(draft.contextOfObservation)}
           />
+          <CoachPanel draft={draft} />
         </aside>
       </section>
     </div>

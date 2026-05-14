@@ -3,6 +3,9 @@
 // Layer 3: verdict assembly with completeness adjustment.
 
 import type {
+  AggregationBreakdown,
+  AggregationDimension,
+  AssemblyBreakdown,
   ClaimType,
   Evidence,
   Indicator,
@@ -138,12 +141,24 @@ function buildExplanation(ev: Evidence, source: Source, contribution: number): s
 }
 
 // Layer 2: aggregate with independence weighting — discounts correlated sources.
+// Returns full per-dimension breakdown so the UI can show what got collapsed and why.
 function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
-  total: number;
-  effectiveN: number;
   uncertainty: number;
+  breakdown: AggregationBreakdown;
 } {
-  if (factors.length === 0) return { total: 0, effectiveN: 0, uncertainty: 50 };
+  if (factors.length === 0) {
+    return {
+      uncertainty: 50,
+      breakdown: {
+        dimensions: [],
+        effectiveN: 0,
+        rawN: 0,
+        disagreement: 0,
+        weightedTotal: 0,
+        naiveTotal: 0,
+      },
+    };
+  }
 
   // Group by independent dimension. Each dimension contributes once at full weight,
   // additional sources in the same dimension contribute at diminishing weight.
@@ -154,23 +169,46 @@ function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
     (byDimension[dim] ||= []).push(f);
   }
 
-  let total = 0;
+  const dimensions: AggregationDimension[] = [];
+  let weightedTotal = 0;
   let effectiveN = 0;
-  for (const group of Object.values(byDimension)) {
-    // Sort by absolute contribution descending so the strongest member fully counts.
+  for (const [dim, group] of Object.entries(byDimension)) {
     const sorted = [...group].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+    let discountedTotal = 0;
+    let dimEffectiveN = 0;
     sorted.forEach((f, idx) => {
       const discount = idx === 0 ? 1 : Math.pow(0.5, idx); // 1.0, 0.5, 0.25, ...
-      total += f.contribution * discount;
-      effectiveN += discount;
+      discountedTotal += f.contribution * discount;
+      dimEffectiveN += discount;
     });
+    dimensions.push({
+      dimension: dim,
+      factors: group.length,
+      topContribution: sorted[0].contribution,
+      discountedTotal,
+      effectiveN: dimEffectiveN,
+    });
+    weightedTotal += discountedTotal;
+    effectiveN += dimEffectiveN;
   }
+  // Order dimensions by absolute impact so the strongest signal renders first.
+  dimensions.sort((a, b) => Math.abs(b.discountedTotal) - Math.abs(a.discountedTotal));
 
-  // Uncertainty shrinks with effectiveN, widens when factors disagree.
+  const naiveTotal = factors.reduce((s, f) => s + f.contribution, 0);
   const disagreement = computeDisagreement(factors);
   const uncertainty = Math.max(5, Math.min(45, 30 / Math.sqrt(Math.max(1, effectiveN)) + 15 * disagreement));
 
-  return { total, effectiveN, uncertainty };
+  return {
+    uncertainty,
+    breakdown: {
+      dimensions,
+      effectiveN,
+      rawN: factors.length,
+      disagreement,
+      weightedTotal,
+      naiveTotal,
+    },
+  };
 }
 
 function computeDisagreement(factors: VerdictFactor[]): number {
@@ -191,14 +229,20 @@ export function computeVerdict(
   now: Date = new Date()
 ): Verdict {
   const factors = evidence.map((ev) => computeContribution(ev, sources[ev.sourceId], now));
-  const { total, uncertainty } = aggregate(factors, sources);
+  const { uncertainty, breakdown } = aggregate(factors, sources);
 
   // Map signed contribution total into a 0..100 verdict score.
   // Internal observation in §4.6 is the strongest signal; mass scanner classification
   // acts as a near-veto on the score (but doesn't suppress relevance — handled separately).
-  let raw = 50 + total * 0.6;
-  if (indicator.internalObservation) raw += 8;
-  if (indicator.isMassScanner) raw = Math.min(raw, 35);
+  const base = 50;
+  const evidenceDelta = breakdown.weightedTotal * 0.6;
+  const internalObservationBonus = indicator.internalObservation ? 8 : 0;
+  let raw = base + evidenceDelta + internalObservationBonus;
+  let massScannerCeiling: number | null = null;
+  if (indicator.isMassScanner && raw > 35) {
+    massScannerCeiling = raw;
+    raw = 35;
+  }
 
   const score = Math.max(0, Math.min(100, raw));
   const low = Math.max(0, score - uncertainty / 2);
@@ -207,6 +251,14 @@ export function computeVerdict(
   const completeness = computeCompleteness(indicator, evidence);
   const flaggedLowConfidence = completeness < 0.5;
 
+  const assembly: AssemblyBreakdown = {
+    base,
+    evidenceDelta,
+    internalObservationBonus,
+    massScannerCeiling,
+    finalScore: score,
+  };
+
   return {
     indicatorId: indicator.id,
     score,
@@ -214,6 +266,8 @@ export function computeVerdict(
     uncertaintyHigh: high,
     completeness,
     decomposition: factors,
+    aggregation: breakdown,
+    assembly,
     computedAt: now.toISOString(),
     modelVersion: "v0.1.0",
     flaggedLowConfidence,

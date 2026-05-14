@@ -99,9 +99,49 @@ export interface Verdict {
   uncertaintyHigh: number;
   completeness: number; // 0..1
   decomposition: VerdictFactor[];
+  // Layer 2 — per-independent-dimension breakdown (§4.2)
+  aggregation: AggregationBreakdown;
+  // Layer 3 — assembly math (§4.2 + §4.6)
+  assembly: AssemblyBreakdown;
   computedAt: string;
   modelVersion: string;
   flaggedLowConfidence: boolean;
+}
+
+export interface AggregationBreakdown {
+  /** Independent dimensions detected (e.g., "commercial-feeds", "internal", "direct-observation"). */
+  dimensions: AggregationDimension[];
+  /** Effective number of independent observations after correlation discounting. */
+  effectiveN: number;
+  /** Raw factor count before discounting — how much echo was collapsed. */
+  rawN: number;
+  /** Disagreement coefficient 0..1; high = sources contradict each other. */
+  disagreement: number;
+  /** Final contribution sum after independence weighting. */
+  weightedTotal: number;
+  /** What the total would have been with naive summation — surface the correction. */
+  naiveTotal: number;
+}
+
+export interface AggregationDimension {
+  dimension: string;
+  factors: number;       // how many factors fell into this bucket
+  topContribution: number; // strongest factor's signed contribution (counts at 1.0×)
+  discountedTotal: number; // total after 1.0, 0.5, 0.25, ... discounting
+  effectiveN: number;     // 1 + 0.5 + 0.25 + ... = how many "independent" votes this dimension produced
+}
+
+export interface AssemblyBreakdown {
+  /** Starting score before evidence is applied. */
+  base: number;
+  /** Contribution of aggregated evidence * mapping coefficient. */
+  evidenceDelta: number;
+  /** Internal-observation bonus (§4.6 — near-vetoes noise classification). */
+  internalObservationBonus: number;
+  /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */
+  massScannerCeiling: number | null;
+  /** Final score after clamp to [0, 100]. */
+  finalScore: number;
 }
 
 export interface VerdictFactor {
@@ -143,18 +183,105 @@ export interface Disposition {
   notes?: string;
 }
 
-export type CaseStatus = "open" | "in_progress" | "closed_confirmed" | "closed_false_positive" | "closed_no_action";
+// §9.2 — six resolution states. Legacy "in_progress" / "closed_*" values are
+// retained as aliases for back-compat with older seed data; new cases use the
+// full vocabulary below.
+export type CaseStatus =
+  // Active states
+  | "open"                       // under investigation
+  | "in_progress"                // legacy alias for open + actively worked
+  | "suspended"                  // waiting on external action
+  // Resolved states (§9.2)
+  | "resolved_true_positive"
+  | "resolved_false_positive"
+  | "resolved_benign_true"        // real activity, not malicious
+  | "resolved_scope_changed"     // case rescoped; linked successor
+  // Legacy
+  | "closed_confirmed"           // legacy alias for resolved_true_positive
+  | "closed_false_positive"      // legacy alias for resolved_false_positive
+  | "closed_no_action"           // legacy alias for resolved_benign_true
+  // Inactive
+  | "cold";                       // aged out, reactivatable
+
+export type CaseSeverity = "routine" | "elevated" | "critical";
+
+// §9.8 — case templates as starting points
+export type CaseTemplateKind =
+  | "phishing_infrastructure"
+  | "ransomware_indicator"
+  | "nation_state_activity"
+  | "supply_chain_compromise"
+  | "insider_threat";
+
+export interface CaseNote {
+  id: string;
+  at: string;
+  authorId: string;
+  body: string;
+  // @-mentioned user ids extracted from body (§9.5)
+  mentions: string[];
+}
+
+export type CaseActionKind =
+  | "indicator_pushed_blocklist"
+  | "hunt_query_deployed"
+  | "ticket_opened"
+  | "alert_escalated"
+  | "partner_notified"
+  | "evidence_added"
+  | "disposition_marked";
+
+export interface CaseAction {
+  id: string;
+  at: string;
+  actorId: string;
+  kind: CaseActionKind;
+  description: string;
+  /** What happened — outcome surfaced inline. */
+  outcome?: string;
+}
+
+export type CaseTimelineKind =
+  | "case_created"
+  | "case_state_change"
+  | "indicator_added"
+  | "evidence_added"
+  | "note_added"
+  | "action_taken"
+  | "disposition_received"
+  | "handoff";
+
+export interface CaseTimelineEntry {
+  id: string;
+  at: string;
+  kind: CaseTimelineKind;
+  actorId?: string;
+  summary: string;
+}
 
 export interface Case {
   id: string;
   title: string;
   status: CaseStatus;
+  severity: CaseSeverity;
   assignedTo: string;
+  /** Additional collaborators (§9.5). */
+  collaboratorIds?: string[];
+  /** Read-only observers (§9.5). */
+  observerIds?: string[];
+  templateKind?: CaseTemplateKind;
   createdAt: string;
   closedAt?: string;
+  /** Resolution reasoning (required on transition to a resolved_* state). */
+  resolutionNote?: string;
+  /** If this case was scope-changed, pointer to the successor. */
+  succeededByCaseId?: string;
   intelligenceRequirementIds: string[];
   indicatorIds: string[];
   summary: string;
+  notes?: CaseNote[];
+  actions?: CaseAction[];
+  timeline?: CaseTimelineEntry[];
 }
 
 export interface IntelligenceRequirement {
@@ -205,6 +332,8 @@ export type AuditAction =
   | "verdict.recompute"
   | "case.create"
   | "case.update"
+  | "case.state_change"
+  | "case.note_added"
   | "disposition.update"
   | "role.elevate"
   | "validation.override"

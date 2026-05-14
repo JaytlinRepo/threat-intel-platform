@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { href: "/intelligence/threat-groups", label: "Threat groups" },
+  { href: "/intelligence/clusters", label: "Infrastructure clusters" },
   { href: "/intelligence/sources", label: "Sources" },
   { href: "/intelligence/requirements", label: "Intelligence requirements" },
   { href: "/intelligence/graph", label: "Graph" },

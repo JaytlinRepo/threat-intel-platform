@@ -1,164 +1,657 @@
 "use client";
-import { useState } from "react";
-import { Sparkles, Search, ArrowRight } from "lucide-react";
+
+// Search (§12) — three bidirectional layers over a single structured query.
+//
+//   Layer 1 — Smart bar (natural-language input)
+//     "indicators from last week tagged tor and high confidence" → structured query
+//   Layer 2 — Faceted filter panel (point-and-click)
+//     toggles a facet → structured query updates → smart bar shows the new shape
+//   Layer 3 — Structured query view (the doc's field:value syntax)
+//     editable in place; the truth of what just ran
+//
+// All three render from one StructuredQuery object. The "LLM" translation is a
+// deterministic parser in lib/search-query.ts — prod would call out to gpt-4o-
+// mini per §12.5. Interpretation fails clearly when input doesn't bind (§12.4).
+
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap } from "@/lib/store";
+import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { ScoreChip } from "@/components/design-system";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-
-// Workbench › Search — investigative search surface (not the ⌘K navigation palette).
-// Smart bar + faceted filters + results as a working list. Mocked NL → structured
-// query translation. The ⌘K palette is for jumping to entities; this is for
-// working with a result set over time.
-
-const EXAMPLES = [
-  {
-    natural: "APT29 indicators seen in the last 7 days",
-    structured: 'threat_group:APT29 AND observed:[now-7d TO now] AND internal_observation:true',
-  },
-  {
-    natural: "high-reliability sources reporting on volt typhoon",
-    structured: 'source.reliability:>0.8 AND threat_group:"Volt Typhoon"',
-  },
-  {
-    natural: "phishing IPs without GreyNoise classification",
-    structured: 'activity:phishing_infrastructure AND NOT has_evidence:greynoise_classification',
-  },
-];
+import {
+  EMPTY_QUERY,
+  executeQuery,
+  interpret,
+  renderQuery,
+  type InterpretationResult,
+  type StructuredQuery,
+} from "@/lib/search-query";
+import type { ActivityClass, IndicatorType, SourceCategory } from "@/lib/types";
+import { AlertTriangle, ChevronDown, Pencil, Save, Sparkles, X } from "lucide-react";
 
 export default function WorkbenchSearchTab() {
   const indicators = useStore((s) => s.indicators);
-  const [q, setQ] = useState("");
-  const [structured, setStructured] = useState<string | null>(null);
+  const evidence = useStore((s) => s.evidence);
+  const sources = useSourcesMap();
 
-  function setExample(ex: (typeof EXAMPLES)[number]) {
-    setQ(ex.natural);
-    setStructured(ex.structured);
+  const [naturalInput, setNaturalInput] = useState("");
+  const [query, setQuery] = useState<StructuredQuery>(EMPTY_QUERY);
+  const [interpretation, setInterpretation] = useState<InterpretationResult | null>(null);
+  const [structuredEditing, setStructuredEditing] = useState(false);
+  const [structuredDraft, setStructuredDraft] = useState("");
+
+  // Run NL → structured on submit (Enter)
+  function runInterpretation() {
+    const r = interpret(naturalInput);
+    setInterpretation(r);
+    setQuery(r.query);
   }
 
+  // Facet click → mutate query directly (Layer 2 → struct)
+  function toggleType(t: IndicatorType) {
+    setQuery((q) => ({
+      ...q,
+      types: q.types.includes(t) ? q.types.filter((x) => x !== t) : [...q.types, t],
+    }));
+    setInterpretation(null);
+  }
+  function toggleActivity(a: ActivityClass) {
+    setQuery((q) => ({
+      ...q,
+      activities: q.activities.includes(a)
+        ? q.activities.filter((x) => x !== a)
+        : [...q.activities, a],
+    }));
+    setInterpretation(null);
+  }
+  function toggleSourceCat(c: SourceCategory) {
+    setQuery((q) => ({
+      ...q,
+      sourceCategories: q.sourceCategories.includes(c)
+        ? q.sourceCategories.filter((x) => x !== c)
+        : [...q.sourceCategories, c],
+    }));
+    setInterpretation(null);
+  }
+  function setInternalOnly(v: boolean) {
+    setQuery((q) => ({ ...q, internalOnly: v || undefined }));
+    setInterpretation(null);
+  }
+  function setScoreMin(v?: number) {
+    setQuery((q) => ({ ...q, scoreMin: v }));
+    setInterpretation(null);
+  }
+  function setMassScanner(v?: boolean) {
+    setQuery((q) => ({ ...q, massScanner: v }));
+    setInterpretation(null);
+  }
+  function setObservedWithinDays(v?: number) {
+    setQuery((q) => ({ ...q, observedWithinDays: v }));
+    setInterpretation(null);
+  }
+  function clearAll() {
+    setQuery(EMPTY_QUERY);
+    setNaturalInput("");
+    setInterpretation(null);
+  }
+
+  // Execute query
+  const results = useMemo(() => {
+    if (isEmptyQuery(query)) return [];
+    return executeQuery(query, indicators, evidence, sources);
+  }, [query, indicators, evidence, sources]);
+
+  // Per-facet counts — run the query without each facet's contribution and count
+  const counts = useMemo(() => {
+    const all = indicators;
+    return {
+      types: TYPES.reduce(
+        (acc, t) => {
+          acc[t] = all.filter((i) => i.type === t).length;
+          return acc;
+        },
+        {} as Record<IndicatorType, number>
+      ),
+      activities: ACTIVITIES.reduce(
+        (acc, a) => {
+          acc[a] = all.filter((i) => i.activityClass === a).length;
+          return acc;
+        },
+        {} as Record<ActivityClass, number>
+      ),
+    };
+  }, [indicators]);
+
+  const structuredDisplay = renderQuery(query);
+
+  // Sync editable structured draft when query changes externally
+  useEffect(() => {
+    if (!structuredEditing) setStructuredDraft(structuredDisplay);
+  }, [structuredDisplay, structuredEditing]);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6">
-      <aside className="space-y-5">
-        <div>
+    <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
+      {/* Layer 2 — facets */}
+      <aside className="space-y-4">
+        <div className="flex items-center justify-between">
           <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Facets</div>
-          <div className="mt-2 space-y-3">
-            <Facet label="Type">
-              {["ip", "domain", "url", "hash"].map((x) => (
-                <FacetItem key={x} label={x.toUpperCase()} count={Math.floor(Math.random() * 8) + 1} />
-              ))}
-            </Facet>
-            <Facet label="Activity">
-              {["c2", "phishing", "credential_harvesting", "scanning"].map((x) => (
-                <FacetItem key={x} label={x.replace(/_/g, " ")} count={Math.floor(Math.random() * 8) + 1} />
-              ))}
-            </Facet>
-            <Facet label="Source category">
-              {["internal", "feed", "partner", "open_source"].map((x) => (
-                <FacetItem key={x} label={x.replace(/_/g, " ")} count={Math.floor(Math.random() * 5) + 1} />
-              ))}
-            </Facet>
-          </div>
+          {!isEmptyQuery(query) && (
+            <button
+              onClick={clearAll}
+              className="text-[10px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+            >
+              Clear all
+            </button>
+          )}
         </div>
+
+        <Facet label="Type">
+          {TYPES.map((t) => (
+            <FacetCheckbox
+              key={t}
+              label={t.replace(/_/g, " ")}
+              count={counts.types[t]}
+              checked={query.types.includes(t)}
+              onChange={() => toggleType(t)}
+            />
+          ))}
+        </Facet>
+
+        <Facet label="Activity">
+          {ACTIVITIES.map((a) => (
+            <FacetCheckbox
+              key={a}
+              label={a.replace(/_/g, " ")}
+              count={counts.activities[a]}
+              checked={query.activities.includes(a)}
+              onChange={() => toggleActivity(a)}
+            />
+          ))}
+        </Facet>
+
+        <Facet label="Source category">
+          {(["internal", "feed", "partner", "open_source"] as SourceCategory[]).map((c) => (
+            <FacetCheckbox
+              key={c}
+              label={c.replace(/_/g, " ")}
+              checked={query.sourceCategories.includes(c)}
+              onChange={() => toggleSourceCat(c)}
+            />
+          ))}
+        </Facet>
+
+        <Facet label="Visibility">
+          <FacetCheckbox
+            label="Internally observed only"
+            checked={!!query.internalOnly}
+            onChange={() => setInternalOnly(!query.internalOnly)}
+          />
+          <FacetCheckbox
+            label="Exclude mass scanners"
+            checked={query.massScanner === false}
+            onChange={() => setMassScanner(query.massScanner === false ? undefined : false)}
+          />
+        </Facet>
+
+        <Facet label="Score floor">
+          <div className="flex flex-wrap gap-1">
+            {[
+              { v: undefined, l: "any" },
+              { v: 45, l: "≥45" },
+              { v: 70, l: "≥70" },
+              { v: 85, l: "≥85" },
+            ].map(({ v, l }) => (
+              <button
+                key={l}
+                onClick={() => setScoreMin(v)}
+                className={
+                  "rounded-full border px-2 py-0.5 text-[10px] " +
+                  (query.scoreMin === v
+                    ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
+                    : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
+                }
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </Facet>
+
+        <Facet label="Observed within">
+          <div className="flex flex-wrap gap-1">
+            {[
+              { v: undefined, l: "any" },
+              { v: 1, l: "24h" },
+              { v: 7, l: "7d" },
+              { v: 30, l: "30d" },
+            ].map(({ v, l }) => (
+              <button
+                key={l}
+                onClick={() => setObservedWithinDays(v)}
+                className={
+                  "rounded-full border px-2 py-0.5 text-[10px] " +
+                  (query.observedWithinDays === v
+                    ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
+                    : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
+                }
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </Facet>
       </aside>
 
+      {/* Layers 1 + 3 + results */}
       <section className="space-y-5 min-w-0">
+        {/* Layer 1 — smart bar */}
         <div>
           <div className="relative">
             <Sparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/40" />
             <Input
-              placeholder="Ask in natural language — “APT29 in the last 7 days”…"
-              className="h-12 pl-10 text-[15px]"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setStructured(null);
+              placeholder="Ask in natural language — “high-confidence IPs we've seen internally in the last 24 hours”…"
+              className="h-12 pl-10 text-[14px]"
+              value={naturalInput}
+              onChange={(e) => setNaturalInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  runInterpretation();
+                }
               }}
             />
+            {naturalInput && (
+              <button
+                onClick={runInterpretation}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[11px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              >
+                Interpret
+              </button>
+            )}
           </div>
-          {structured && (
-            <div className="mt-2 flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px]">
-              <span className="text-[#D6D8D8]/55">Structured →</span>
-              <code className="font-mono text-[#D6D8D8] break-all">{structured}</code>
+
+          {/* Interpretation feedback */}
+          {interpretation && (
+            <InterpretationCallout
+              result={interpretation}
+              onAccept={() => setInterpretation(null)}
+              onClear={() => {
+                setInterpretation(null);
+                clearAll();
+              }}
+            />
+          )}
+        </div>
+
+        {/* Layer 3 — structured query view */}
+        <div className="rounded-xl border border-white/10 bg-card">
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+                Structured query
+              </span>
+              {!structuredEditing && (
+                <button
+                  onClick={() => setStructuredEditing(true)}
+                  className="text-[#D6D8D8]/40 hover:text-[#D6D8D8]"
+                  aria-label="Edit query"
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/55">
+              {results.length} result{results.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          {structuredEditing ? (
+            <div className="p-3 space-y-2">
+              <textarea
+                value={structuredDraft}
+                onChange={(e) => setStructuredDraft(e.target.value)}
+                rows={2}
+                className="block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-2 font-mono text-[12px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
+              />
+              <p className="text-[10px] text-[#D6D8D8]/55">
+                Edit directly using <code className="font-mono">field:value</code> pairs. Same
+                syntax the API accepts. Press Apply to re-execute.
+              </p>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  onClick={() => {
+                    setStructuredDraft(structuredDisplay);
+                    setStructuredEditing(false);
+                  }}
+                  className="text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    // Re-interpret the structured draft (it's still NL-parseable
+                    // since field:value tokens are recognized by interpret()).
+                    const r = interpret(structuredDraft.replace(/AND/gi, " "));
+                    setQuery(r.query);
+                    setInterpretation(null);
+                    setStructuredEditing(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1 text-[11px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+                >
+                  <Save className="h-3 w-3" />
+                  Apply
+                </button>
+              </div>
+            </div>
+          ) : structuredDisplay ? (
+            <code className="block px-4 py-3 font-mono text-[12px] leading-relaxed text-[#D6D8D8] break-all">
+              {structuredDisplay}
+            </code>
+          ) : (
+            <div className="px-4 py-3 text-[12px] text-[#D6D8D8]/55">
+              Empty query — type above or pick a facet.
             </div>
           )}
         </div>
 
-        {!structured && (
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">Try</div>
-            <div className="mt-2 space-y-2">
-              {EXAMPLES.map((ex) => (
-                <button
-                  key={ex.natural}
-                  type="button"
-                  onClick={() => setExample(ex)}
-                  className="flex w-full items-center justify-between rounded-md border border-white/10 bg-card px-3 py-2 text-left text-[13px] text-[#D6D8D8]/80 hover:border-white/15 hover:bg-white/[0.04]"
-                >
-                  <span>{ex.natural}</span>
-                  <ArrowRight className="h-3 w-3 text-[#D6D8D8]/40" />
-                </button>
-              ))}
-            </div>
+        {/* Active filter pills */}
+        {!isEmptyQuery(query) && (
+          <div className="flex flex-wrap gap-1.5">
+            {renderActivePills(query, {
+              clearText: () => setQuery((q) => ({ ...q, text: undefined })),
+              clearType: (t) => toggleType(t),
+              clearActivity: (a) => toggleActivity(a),
+              clearSource: (c) => toggleSourceCat(c),
+              clearInternal: () => setInternalOnly(false),
+              clearMass: () => setMassScanner(undefined),
+              clearScore: () => setScoreMin(undefined),
+              clearWindow: () => setObservedWithinDays(undefined),
+            })}
           </div>
         )}
 
-        {structured && (
-          <div className="rounded-xl border border-white/10 bg-card">
-            <div className="border-b border-white/10 px-5 py-3 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-              Results · {Math.min(indicators.length, 6)} matches
-            </div>
-            <ul className="divide-y divide-white/[0.06]">
-              {indicators.slice(0, 6).map((i) => (
-                <li key={i.id}>
-                  <Link
-                    href={`/workbench/indicators?selected=${i.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-white/[0.03]"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-mono text-[13px] text-[#D6D8D8] truncate">
-                        {i.value}
-                      </div>
-                      <div className="text-[11px] text-[#D6D8D8]/55 capitalize">
-                        {i.activityClass.replace(/_/g, " ")}
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
-                      {i.type}
-                    </Badge>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        {/* Results */}
+        {isEmptyQuery(query) ? (
+          <EmptySearchHint />
+        ) : results.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+            <p className="text-[12px] text-[#D6D8D8]/55">
+              No indicators match. Loosen a facet, or try a different phrasing.
+            </p>
           </div>
+        ) : (
+          <ResultsTable results={results} />
         )}
-
-        <div className="rounded-md border border-dashed border-white/15 bg-amber-50/40 px-4 py-3 text-[12px] text-[#D6D8D8]/80">
-          <span className="font-semibold text-[#D6D8D8]">Search vs. ⌘K.</span>{" "}
-          The ⌘K palette in the top bar is for <em>jumping</em> to entities. This page is for{" "}
-          <em>working with</em> result sets — saved searches, faceted filters, structured queries.
-        </div>
       </section>
     </div>
   );
 }
 
-function Facet({ label, children }: { label: string; children: React.ReactNode }) {
+// ─────────────────────────────────────────────────────────────────────────────
+// Smaller pieces
+
+const TYPES: IndicatorType[] = ["ip", "domain", "url", "hash_sha256", "hash_md5", "email"];
+const ACTIVITIES: ActivityClass[] = [
+  "c2",
+  "scanning",
+  "phishing_infrastructure",
+  "credential_harvesting",
+  "malware_distribution",
+  "exploit_kit",
+  "lateral_movement",
+  "exfiltration",
+];
+
+function isEmptyQuery(q: StructuredQuery): boolean {
   return (
-    <div className="rounded-md border border-white/10 bg-card p-3">
-      <div className="text-[11px] font-medium text-[#D6D8D8]/80">{label}</div>
-      <div className="mt-1.5 space-y-1">{children}</div>
+    !q.text &&
+    q.types.length === 0 &&
+    q.activities.length === 0 &&
+    q.sourceCategories.length === 0 &&
+    !q.internalOnly &&
+    q.massScanner === undefined &&
+    q.scoreMin === undefined &&
+    q.observedWithinDays === undefined
+  );
+}
+
+function Facet({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="rounded-md border border-white/10 bg-card">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between px-3 py-2 text-left"
+      >
+        <span className="text-[11px] font-medium text-[#D6D8D8]/80">{label}</span>
+        <ChevronDown
+          className={
+            "h-3 w-3 text-[#D6D8D8]/55 transition-transform " + (open ? "rotate-180" : "")
+          }
+        />
+      </button>
+      {open && <div className="px-3 pb-3 space-y-1">{children}</div>}
     </div>
   );
 }
 
-function FacetItem({ label, count }: { label: string; count: number }) {
+function FacetCheckbox({
+  label,
+  count,
+  checked,
+  onChange,
+}: {
+  label: string;
+  count?: number;
+  checked: boolean;
+  onChange: () => void;
+}) {
   return (
-    <label className="flex items-center justify-between text-[12px] text-[#D6D8D8]/65">
+    <label className="flex items-center justify-between gap-2 text-[12px] text-[#D6D8D8]/75 cursor-pointer hover:text-[#D6D8D8]">
       <span className="inline-flex items-center gap-2 capitalize">
-        <input type="checkbox" className="rounded border-white/15" />
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onChange}
+          className="rounded border-white/15 bg-transparent"
+        />
         {label}
       </span>
-      <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/40">{count}</span>
+      {count !== undefined && (
+        <span className="font-mono tabular-nums text-[10px] text-[#D6D8D8]/40">{count}</span>
+      )}
     </label>
+  );
+}
+
+function InterpretationCallout({
+  result,
+  onAccept,
+  onClear,
+}: {
+  result: InterpretationResult;
+  onAccept: () => void;
+  onClear: () => void;
+}) {
+  if (result.confidence === "low") {
+    return (
+      <div className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/[0.04] p-3 text-[12px]">
+        <div className="flex items-center gap-1.5 text-amber-300">
+          <AlertTriangle className="h-3.5 w-3.5" />
+          <span className="font-medium">Couldn't bind that to a query</span>
+        </div>
+        <p className="mt-1 text-[#D6D8D8]/70">
+          Per §12.4, the platform fails honestly rather than guessing. Try a different phrasing or
+          use the facet panel on the left.
+        </p>
+        <button
+          onClick={onClear}
+          className="mt-2 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        >
+          Clear and start over →
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={
+        "mt-2 rounded-md border bg-white/[0.02] p-3 text-[11px] " +
+        (result.confidence === "medium"
+          ? "border-amber-400/20"
+          : "border-white/10")
+      }
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Sparkles className="h-3 w-3 text-[#D6D8D8]/55" />
+          <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+            Interpretation
+          </span>
+          {result.confidence === "medium" && (
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-amber-300">
+              Verify
+            </span>
+          )}
+        </div>
+        <button
+          onClick={onAccept}
+          className="text-[#D6D8D8]/40 hover:text-[#D6D8D8]"
+          aria-label="Dismiss"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      </div>
+      <ul className="mt-2 space-y-1">
+        {result.bindings.map((b, idx) => (
+          <li key={idx} className="flex items-start gap-2">
+            <span className="text-[#D6D8D8]/55">·</span>
+            <span className="text-[#D6D8D8]/80">
+              <span className="font-mono text-[#D6D8D8]/55">"{b.token}"</span> →{" "}
+              <code className="font-mono text-[#D6D8D8]">{b.boundTo}</code>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {result.ambiguities.length > 0 && (
+        <div className="mt-2 rounded border border-amber-400/20 bg-amber-400/[0.04] p-2">
+          <div className="text-[10px] uppercase tracking-widest text-amber-300">Ambiguous</div>
+          <ul className="mt-1 space-y-1">
+            {result.ambiguities.map((a, idx) => (
+              <li key={idx} className="text-[11px] text-[#D6D8D8]/80">
+                "{a.token}" could mean: {a.options.join(" · ")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {result.query.unboundTerms.length > 0 && (
+        <p className="mt-2 text-[10px] text-[#D6D8D8]/55">
+          Unbound terms (ignored): {result.query.unboundTerms.join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function renderActivePills(
+  q: StructuredQuery,
+  on: {
+    clearText: () => void;
+    clearType: (t: IndicatorType) => void;
+    clearActivity: (a: ActivityClass) => void;
+    clearSource: (c: SourceCategory) => void;
+    clearInternal: () => void;
+    clearMass: () => void;
+    clearScore: () => void;
+    clearWindow: () => void;
+  }
+): React.ReactNode[] {
+  const pills: React.ReactNode[] = [];
+  const Pill = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
+    <button
+      onClick={onRemove}
+      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[10px] font-mono text-[#D6D8D8] hover:border-white/30"
+    >
+      {label}
+      <X className="h-2.5 w-2.5 text-[#D6D8D8]/55" />
+    </button>
+  );
+  if (q.text) pills.push(<Pill key="text" label={`value:${q.text}`} onRemove={on.clearText} />);
+  for (const t of q.types) pills.push(<Pill key={`t-${t}`} label={`type:${t}`} onRemove={() => on.clearType(t)} />);
+  for (const a of q.activities)
+    pills.push(<Pill key={`a-${a}`} label={`activity:${a}`} onRemove={() => on.clearActivity(a)} />);
+  for (const c of q.sourceCategories)
+    pills.push(<Pill key={`s-${c}`} label={`source.category:${c}`} onRemove={() => on.clearSource(c)} />);
+  if (q.internalOnly) pills.push(<Pill key="i" label="internal:true" onRemove={on.clearInternal} />);
+  if (q.massScanner !== undefined)
+    pills.push(<Pill key="m" label={`mass_scanner:${q.massScanner}`} onRemove={on.clearMass} />);
+  if (q.scoreMin !== undefined) pills.push(<Pill key="sc" label={`score:>=${q.scoreMin}`} onRemove={on.clearScore} />);
+  if (q.observedWithinDays !== undefined)
+    pills.push(
+      <Pill
+        key="w"
+        label={`observed:[now-${q.observedWithinDays}d TO now]`}
+        onRemove={on.clearWindow}
+      />
+    );
+  return pills;
+}
+
+function EmptySearchHint() {
+  return (
+    <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+      <Sparkles className="mx-auto h-5 w-5 text-[#D6D8D8]/40" />
+      <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+        Type a question above or pick from the facet panel. Both surfaces edit the same query.
+      </p>
+    </div>
+  );
+}
+
+function ResultsTable({ results }: { results: ReturnType<typeof executeQuery> }) {
+  const evidence = useStore((s) => s.evidence);
+  const sources = useSourcesMap();
+  return (
+    <div className="rounded-xl border border-white/10 bg-card overflow-hidden">
+      <ul className="divide-y divide-white/[0.06]">
+        {results.map((i) => {
+          const ev = evidence.filter((e) => e.subjectKind === "indicator" && e.subjectId === i.id);
+          const v = computeVerdict(i, ev, sources);
+          return (
+            <li key={i.id}>
+              <Link
+                href={`/workbench/indicators?selected=${i.id}`}
+                className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-white/[0.03]"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono text-[13px] text-[#D6D8D8] break-all">{i.value}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[#D6D8D8]/55">
+                    <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
+                    {i.internalObservation && (
+                      <>
+                        <span className="text-[#D6D8D8]/25">·</span>
+                        <span className="text-[#D6D8D8]/80">internal</span>
+                      </>
+                    )}
+                    {i.isMassScanner && (
+                      <>
+                        <span className="text-[#D6D8D8]/25">·</span>
+                        <span className="text-amber-300/80">mass scanner</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                  {i.type}
+                </Badge>
+                <ScoreChip {...verdictChipProps(v)} variant="compact" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

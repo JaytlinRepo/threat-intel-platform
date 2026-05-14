@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function WorkbenchIndex() {
-  redirect("/workbench/indicators");
+  redirect("/workbench/triage");
 }

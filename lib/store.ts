@@ -77,6 +77,10 @@ interface StoreState {
   promoteIndicator: (id: string) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
 
+  // Case mutations (§9 — open / suspend / resolve / notes / timeline)
+  addCase: (c: Case) => void;
+  updateCase: (id: string, patch: Partial<Case>) => void;
+
   // Integration mutations
   pauseIntegration: (id: string) => void;
   resumeIntegration: (id: string) => void;
@@ -144,6 +148,39 @@ export const useStore = create<StoreState>((set, get) => ({
   addWebhook: (w) => set((s) => ({ webhooks: [w, ...s.webhooks] })),
   removeWebhook: (id) =>
     set((s) => ({ webhooks: s.webhooks.filter((w) => w.id !== id) })),
+
+  addCase: (c) =>
+    set((s) => ({
+      cases: [c, ...s.cases],
+      audit: [
+        {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: "case.create",
+          resourceKind: "case",
+          resourceId: c.id,
+        },
+        ...s.audit,
+      ],
+    })),
+  updateCase: (id, patch) =>
+    set((s) => ({
+      cases: s.cases.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+      audit: [
+        {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: patch.status ? "case.state_change" : "case.update",
+          resourceKind: "case",
+          resourceId: id,
+        },
+        ...s.audit,
+      ],
+    })),
 
   addIndicator: (i, e) =>
     set((s) => ({

@@ -1,0 +1,165 @@
+"use client";
+
+// Infrastructure / behavioral / source clusters (§13.7).
+// Materialized groupings of indicators that share a bridging signal — production
+// recomputes continuously; the prototype derives them at render time.
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useStore, useSourcesMap } from "@/lib/store";
+import { computeClusters, type ClusterKind, type ComputedCluster } from "@/lib/clusters";
+import { relativeTime } from "@/lib/utils";
+import { Eye, Layers, Network, Workflow } from "lucide-react";
+
+const KIND_META: Record<
+  ClusterKind,
+  { label: string; tagline: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  infrastructure: {
+    label: "Infrastructure",
+    tagline: "Indicators bridged by attribution / fingerprint / hosting overlap",
+    icon: Network,
+  },
+  behavioral: {
+    label: "Behavioral cohorts",
+    tagline: "Same activity class observed close in time",
+    icon: Workflow,
+  },
+  source: {
+    label: "Source clusters",
+    tagline: "Indicators arriving from the same source pipeline",
+    icon: Layers,
+  },
+};
+
+export default function ClustersIndex() {
+  const indicators = useStore((s) => s.indicators);
+  const evidence = useStore((s) => s.evidence);
+  const sources = useSourcesMap();
+  const clusters = useMemo(
+    () => computeClusters(indicators, evidence, sources),
+    [indicators, evidence, sources]
+  );
+
+  const [filter, setFilter] = useState<ClusterKind | "all">("all");
+  const filtered = clusters.filter((c) => filter === "all" || c.kind === filter);
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          Computed groupings
+        </h2>
+        <p className="mt-1 max-w-2xl text-[13px] text-[#D6D8D8]/65">
+          Indicators that share a bridging signal are materialized as their own entities. They
+          recompute as evidence accumulates — new members join automatically, clusters split or
+          merge based on what the evidence supports.
+        </p>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        <KindChip
+          label={`All · ${clusters.length}`}
+          active={filter === "all"}
+          onClick={() => setFilter("all")}
+        />
+        {(Object.keys(KIND_META) as ClusterKind[]).map((k) => {
+          const count = clusters.filter((c) => c.kind === k).length;
+          return (
+            <KindChip
+              key={k}
+              label={`${KIND_META[k].label} · ${count}`}
+              active={filter === k}
+              onClick={() => setFilter(k)}
+            />
+          );
+        })}
+      </div>
+
+      <ul className="space-y-2">
+        {filtered.length === 0 && (
+          <li className="rounded-xl border border-dashed border-white/15 p-8 text-center text-[12px] text-[#D6D8D8]/55">
+            No clusters found for this filter.
+          </li>
+        )}
+        {filtered.map((c) => (
+          <ClusterRow key={c.id} cluster={c} />
+        ))}
+      </ul>
+
+      <div className="rounded-xl border border-white/5 bg-card/40 p-4">
+        <p className="text-[11px] leading-relaxed text-[#D6D8D8]/65">
+          <span className="font-medium text-[#D6D8D8]">No silent auto-attribution.</span> Clusters
+          surface the bridging signal but never assert attribution as fact. Attribution is an
+          analytical judgment — clusters are evidence. The analyst still decides.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function KindChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={
+        "inline-flex items-center rounded-full border px-3 py-1 text-[11px] " +
+        (active
+          ? "border-[#D6D8D8]/40 bg-white/[0.05] text-[#D6D8D8]"
+          : "border-white/10 text-[#D6D8D8]/65 hover:border-white/20")
+      }
+    >
+      {label}
+    </button>
+  );
+}
+
+function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
+  const meta = KIND_META[cluster.kind];
+  const Icon = meta.icon;
+  return (
+    <li>
+      <Link
+        href={`/intelligence/clusters/${cluster.id}`}
+        className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
+      >
+        <div className="flex flex-wrap items-start gap-3">
+          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/55" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-medium text-[#D6D8D8]">{cluster.label}</span>
+              <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-[#D6D8D8]/65">
+                {meta.label}
+              </span>
+              {cluster.hasInternal && (
+                <span className="rounded-full border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-[#D6D8D8]">
+                  <Eye className="mr-1 inline h-2.5 w-2.5" />
+                  Internal hit
+                </span>
+              )}
+            </div>
+            <div className="mt-1 text-[11px] text-[#D6D8D8]/65">{cluster.bridge}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#D6D8D8]/55">
+              <span>
+                <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                  {cluster.indicatorIds.length}
+                </span>{" "}
+                indicator{cluster.indicatorIds.length === 1 ? "" : "s"}
+              </span>
+              <span className="text-[#D6D8D8]/25">·</span>
+              <span>active {relativeTime(cluster.firstSeen)} → {relativeTime(cluster.lastSeen)}</span>
+            </div>
+          </div>
+        </div>
+      </Link>
+    </li>
+  );
+}

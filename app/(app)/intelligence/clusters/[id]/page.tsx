@@ -1,0 +1,179 @@
+"use client";
+
+// Cluster detail — one materialized grouping with its members, bridging signal,
+// time range, and one-click open in graph view.
+
+import { useMemo } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useStore, useSourcesMap } from "@/lib/store";
+import { computeClusters } from "@/lib/clusters";
+import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { ScoreChip } from "@/components/design-system";
+import { relativeTime } from "@/lib/utils";
+import { ArrowLeft, Eye, GitBranch, Layers, Network, Workflow } from "lucide-react";
+
+const ICON_BY_KIND = {
+  infrastructure: Network,
+  behavioral: Workflow,
+  source: Layers,
+};
+
+export default function ClusterDetailPage() {
+  const params = useParams<{ id: string }>();
+  const indicators = useStore((s) => s.indicators);
+  const evidence = useStore((s) => s.evidence);
+  const sources = useSourcesMap();
+  const groups = useStore((s) => s.threatGroups);
+  const clusters = useMemo(
+    () => computeClusters(indicators, evidence, sources),
+    [indicators, evidence, sources]
+  );
+  const cluster = clusters.find((c) => c.id === params.id);
+
+  if (!cluster) {
+    return (
+      <div className="space-y-4">
+        <Link
+          href="/intelligence/clusters"
+          className="inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          All clusters
+        </Link>
+        <p className="text-[13px] text-[#D6D8D8]/55">Cluster not found or no longer computed.</p>
+      </div>
+    );
+  }
+
+  const Icon = ICON_BY_KIND[cluster.kind];
+  const members = cluster.indicatorIds
+    .map((id) => indicators.find((i) => i.id === id)!)
+    .filter(Boolean);
+  const tg = cluster.threatGroupId
+    ? groups.find((g) => g.id === cluster.threatGroupId)
+    : undefined;
+
+  return (
+    <div className="space-y-6">
+      <Link
+        href="/intelligence/clusters"
+        className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+      >
+        <ArrowLeft className="h-3 w-3" />
+        All clusters
+      </Link>
+
+      {/* Header */}
+      <header className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-[#D6D8D8]/55" />
+          <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            {cluster.kind}
+          </span>
+        </div>
+        <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{cluster.label}</h2>
+        <p className="text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
+        {tg && (
+          <Link
+            href="/intelligence/threat-groups"
+            className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-amber-300"
+          >
+            <GitBranch className="h-2.5 w-2.5" />
+            attributed candidate · {tg.canonicalName}
+          </Link>
+        )}
+      </header>
+
+      {/* Stats */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Stat label="Members" value={cluster.indicatorIds.length.toString()} />
+        <Stat
+          label="Internal hits"
+          value={members.filter((m) => m.internalObservation).length.toString()}
+          accent={cluster.hasInternal}
+        />
+        <Stat label="First seen" value={relativeTime(cluster.firstSeen)} />
+        <Stat label="Last seen" value={relativeTime(cluster.lastSeen)} />
+      </section>
+
+      {/* Members */}
+      <section className="rounded-xl border border-white/10 bg-card p-5">
+        <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          Indicators · {members.length}
+        </div>
+        <ul className="mt-3 space-y-2">
+          {members.map((i) => {
+            const ev = evidence.filter(
+              (e) => e.subjectKind === "indicator" && e.subjectId === i.id
+            );
+            const v = computeVerdict(i, ev, sources);
+            return (
+              <li key={i.id}>
+                <Link
+                  href={`/workbench/indicators/${i.id}`}
+                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="font-mono text-[12px] text-[#D6D8D8] break-all">{i.value}</div>
+                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#D6D8D8]/55">
+                      <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
+                      {i.internalObservation && (
+                        <>
+                          <span className="text-[#D6D8D8]/25">·</span>
+                          <span className="inline-flex items-center gap-1 text-[#D6D8D8]/80">
+                            <Eye className="h-2.5 w-2.5" />
+                            internal
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <ScoreChip {...verdictChipProps(v)} variant="compact" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* What this cluster is not */}
+      <section className="rounded-xl border border-white/5 bg-card/40 p-5">
+        <h3 className="text-[13px] font-medium text-[#D6D8D8]">What this cluster is</h3>
+        <ul className="mt-3 space-y-1.5 text-[12px] text-[#D6D8D8]/75">
+          <li className="flex items-start gap-2">
+            <span className="mt-0.5 text-[#D6D8D8]/40">·</span>
+            <span>
+              A computed grouping that updates as evidence accumulates. New members join
+              automatically; members can drop as evidence supersedes.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="mt-0.5 text-[#D6D8D8]/40">·</span>
+            <span>
+              <span className="font-medium text-[#D6D8D8]">Evidence, not attribution.</span> A
+              cluster surfaces a bridging signal — it doesn't claim the members are the same
+              campaign. Attribution is still an analyst judgment (§13.8).
+            </span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-4">
+      <div className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">{label}</div>
+      <div
+        className={
+          "mt-2 font-mono text-[18px] leading-none tabular-nums " +
+          (accent ? "text-[#D6D8D8]" : "text-[#D6D8D8]")
+        }
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
