@@ -9,13 +9,14 @@ import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
 import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { Sparkline } from "@/components/design-system";
-import type { Disposition, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
+import type { Case, Disposition, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   Activity,
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Briefcase,
   ChevronDown,
   Clock,
   EyeIcon,
@@ -23,6 +24,7 @@ import {
   FileSearch,
   Gauge,
   HelpCircle,
+  Inbox,
   ShieldCheck,
   Target,
   TrendingUp,
@@ -206,6 +208,35 @@ export default function HomePage() {
         u.qualityScore !== undefined
     );
   }, [allUsers, user, showTeamQuality]);
+
+  // Personal-state surface — "Your work" card. Same card for every user;
+  // the data inside it reacts to who's logged in. Per docs/decisions.md, this
+  // is personal state (allowed) NOT role-specific landing (deferred). Different
+  // pages per role is still deferred until user evidence justifies it.
+  // Viewers are hidden from this card — read-only, no assignments.
+  const allCases = useStore((s) => s.cases);
+  const personalWork = useMemo(() => {
+    if (user.role === "viewer") return null;
+    const mine = allCases.filter(
+      (c) =>
+        c.assignedTo === user.id &&
+        (c.status === "open" || c.status === "in_progress")
+    );
+    // Peer review queue — provisional indicators not submitted by the current
+    // user. Only relevant for sr analyst or higher (RBAC: indicator.promote).
+    const canPromote =
+      user.role === "senior_analyst" || user.role === "cti_lead" || user.role === "admin";
+    const peerReview = canPromote
+      ? indicators.filter(
+          (i) => i.state === "provisional" && i.submittedBy !== user.id
+        )
+      : [];
+    return {
+      cases: mine,
+      peerReview,
+      total: mine.length + peerReview.length,
+    };
+  }, [allCases, indicators, user]);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -405,6 +436,17 @@ export default function HomePage() {
         </div>
 
         <aside className="space-y-6">
+          {/* Your Work — personal state. Same card for every user; populated
+             with that user's own work. NOT role-specific landing (we kept
+             that deferred per decisions.md). Viewers don't see this card —
+             they have no assignments. */}
+          {personalWork && personalWork.total > 0 && (
+            <YourWorkCard
+              cases={personalWork.cases}
+              peerReview={personalWork.peerReview}
+            />
+          )}
+
           {/* Team submission quality — role-gated (CTI lead / admin only).
              §5.6 / §6.6: per-analyst quality is a management surface, not a
              leaderboard. Visible only to roles that supervise. */}
@@ -833,13 +875,15 @@ function Stat({
         </div>
         <Sparkline values={series} width={64} height={20} color={t.spark} fill={heavy} />
       </div>
-      {/* Trend microline — chooses its own framing per metric:
-            - if yesterday's value changed, report vs yesterday (most actionable)
-            - if yesterday is flat but the week moved, report the 7-day delta
-            - if truly flat across the week, say so explicitly                  */}
-      <div className="mt-2 text-[10px] text-[#D6D8D8]/55">
-        <TrendMicroline framing={trend} growthIsGood={growthIsGood} />
-      </div>
+      {/* Trend microline — only shown when there's something to say.
+            A flat "flat · 7-day" line is low-value text the sparkline already
+            implies; a "↘ -1 vs yesterday" is high-value interpretation that
+            beats reading the sparkline slope. Conditional, not uniform. */}
+      {trend.kind !== "flat" && (
+        <div className="mt-2 text-[10px] text-[#D6D8D8]/55">
+          <TrendMicroline framing={trend} growthIsGood={growthIsGood} />
+        </div>
+      )}
     </div>
   );
 }
@@ -874,9 +918,10 @@ function TrendMicroline({
   framing: TrendFraming;
   growthIsGood?: boolean;
 }) {
-  if (framing.kind === "flat") {
-    return <span>flat · 7 days</span>;
-  }
+  // Callers guard with `framing.kind !== "flat"` before rendering — the flat
+  // case is low-signal noise the sparkline already implies. Defensive return
+  // for callers that might forget.
+  if (framing.kind === "flat") return null;
   const grew = framing.delta > 0;
   const isGood = growthIsGood ? grew : !grew;
   const color = isGood ? "text-emerald-300" : "text-amber-300";
@@ -1119,5 +1164,116 @@ function FreshnessFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Your Work — personal-state surface. Same card for every user; the data
+// inside it reacts to who's logged in. Explicitly NOT role-specific landing
+// (different pages per role) — see docs/decisions.md.
+
+function YourWorkCard({
+  cases,
+  peerReview,
+}: {
+  cases: Case[];
+  peerReview: Indicator[];
+}) {
+  const total = cases.length + peerReview.length;
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-5">
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <Inbox className="h-3 w-3" />
+        Your work
+      </div>
+      <h3 className="mt-1.5 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
+        <span className="font-mono tabular-nums">{total}</span> item
+        {total === 1 ? "" : "s"} need attention
+      </h3>
+
+      {cases.length > 0 && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <span className="inline-flex items-center gap-1.5">
+              <Briefcase className="h-3 w-3" />
+              Assigned cases
+            </span>
+            <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+              {cases.length}
+            </span>
+          </div>
+          <ul className="mt-2 space-y-1">
+            {cases.slice(0, 3).map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/workbench/cases?selected=${c.id}`}
+                  className="block rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[12px] text-[#D6D8D8]">{c.title}</span>
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-[#D6D8D8]/55">
+                      {c.status.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+            {cases.length > 3 && (
+              <li>
+                <Link
+                  href="/workbench/cases"
+                  className="block px-2.5 py-1 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                >
+                  +{cases.length - 3} more →
+                </Link>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {peerReview.length > 0 && (
+        <div className="mt-4 border-t border-white/[0.06] pt-4">
+          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3 w-3" />
+              Peer review queue
+            </span>
+            <span className="font-mono tabular-nums text-[#D6D8D8]/65">
+              {peerReview.length}
+            </span>
+          </div>
+          <ul className="mt-2 space-y-1">
+            {peerReview.slice(0, 2).map((i) => (
+              <li key={i.id}>
+                <Link
+                  href={`/workbench/indicators?selected=${i.id}`}
+                  className="block rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-[11px] text-[#D6D8D8]">
+                      {i.value}
+                    </span>
+                    <span className="text-[9px] uppercase tracking-widest text-amber-300/85">
+                      provisional
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+            {peerReview.length > 2 && (
+              <li>
+                <Link
+                  href="/workbench/indicators?state=provisional"
+                  className="block px-2.5 py-1 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                >
+                  +{peerReview.length - 2} more →
+                </Link>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
