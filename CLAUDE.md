@@ -5,7 +5,9 @@ short; promote ephemeral decisions to `docs/decisions.md` rather than letting
 this file bloat.
 
 The authoritative product spec is `docs/design.docx`. This file synthesizes
-what matters for day-to-day work plus everything that's been shipped.
+what matters for day-to-day work plus everything that's been shipped. The
+phased roadmap lives at `docs/roadmap.md` — revisit quarterly, and pull
+single items into plan mode when it's time to ship them.
 
 ---
 
