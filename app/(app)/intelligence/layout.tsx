@@ -6,12 +6,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
+// Note: the graph view is intentionally NOT a tab. It's a spatial lens reached
+// from entity records ("See in graph view" on threat-groups, clusters, etc.),
+// per docs/decisions.md §5. Keeping it in the nav would invite analysts to
+// graph-first; we want them record-first.
 const TABS = [
   { href: "/intelligence/threat-groups", label: "Threat groups" },
   { href: "/intelligence/clusters", label: "Infrastructure clusters" },
   { href: "/intelligence/sources", label: "Sources" },
   { href: "/intelligence/requirements", label: "Intelligence requirements" },
-  { href: "/intelligence/graph", label: "Graph" },
 ];
 
 export default function IntelligenceLayout({ children }: { children: React.ReactNode }) {

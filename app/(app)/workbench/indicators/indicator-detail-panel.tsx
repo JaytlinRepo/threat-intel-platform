@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, relativeTime, pct } from "@/lib/utils";
 import { can } from "@/lib/rbac";
-import { ArrowUpRight, CheckCircle2, ShieldAlert, ShieldOff } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Network, ShieldAlert, ShieldOff } from "lucide-react";
 
 export function IndicatorDetailPanel({ id }: { id: string }) {
   // §store contract — selectors that compute fresh arrays/objects every call
@@ -216,7 +216,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                   target={{
                     label: g.canonicalName,
                     kind: "threat_group",
-                    href: `/intelligence/threat-groups`,
+                    href: `/intelligence/threat-groups/${g.id}`,
                   }}
                   kind="attributed_to"
                   confidence={0.85}
@@ -252,6 +252,19 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
               />
             ))}
           </div>
+
+          {/* "See in graph view" — graph is a lens, reachable from records.
+              Only offered when the indicator has a threat-group attribution
+              the graph can focus on. */}
+          {indicator.threatGroupIds.length > 0 && (
+            <Link
+              href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
+              className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+            >
+              <Network className="h-3 w-3" />
+              See connections in graph view →
+            </Link>
+          )}
         </section>
       )}
     </div>

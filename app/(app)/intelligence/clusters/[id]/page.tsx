@@ -11,7 +11,14 @@ import { computeClusters } from "@/lib/clusters";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { relativeTime } from "@/lib/utils";
-import { ArrowLeft, Eye, GitBranch, Layers, Network, Workflow } from "lucide-react";
+import {
+  ArrowLeft,
+  Eye,
+  GitBranch,
+  Layers,
+  Network,
+  Workflow,
+} from "lucide-react";
 
 const ICON_BY_KIND = {
   infrastructure: Network,
@@ -65,22 +72,34 @@ export default function ClusterDetailPage() {
       </Link>
 
       {/* Header */}
-      <header className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-[#D6D8D8]/55" />
-          <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
-            {cluster.kind}
-          </span>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2 min-w-0">
+          <div className="flex items-center gap-2">
+            <Icon className="h-4 w-4 text-[#D6D8D8]/55" />
+            <span className="text-[10px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+              {cluster.kind}
+            </span>
+          </div>
+          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{cluster.label}</h2>
+          <p className="text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
+          {tg && (
+            <Link
+              href={`/intelligence/threat-groups/${tg.id}`}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-amber-300 hover:bg-amber-400/15"
+            >
+              <GitBranch className="h-2.5 w-2.5" />
+              attributed candidate · {tg.canonicalName}
+            </Link>
+          )}
         </div>
-        <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{cluster.label}</h2>
-        <p className="text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
         {tg && (
           <Link
-            href="/intelligence/threat-groups"
-            className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-amber-300"
+            href={`/intelligence/graph?focal=${tg.id}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[12px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            title="See this cluster's relationships in the graph view"
           >
-            <GitBranch className="h-2.5 w-2.5" />
-            attributed candidate · {tg.canonicalName}
+            <Network className="h-3.5 w-3.5" />
+            See in graph view
           </Link>
         )}
       </header>

@@ -106,10 +106,10 @@ This is a sibling to **§2.6 data presentation, not summaries** and **§2.7 rele
 
 - `/intelligence/threat-groups` — list of canonical groups (text + counts, click-through). Used to render cards with embedded campaign + indicator lists; that's now collapsed to a scannable list with the deep read on the entity record.
 - `/intelligence/threat-groups/[id]` — the readable record. Aliases stated as a list of badges. Campaigns listed with summary text. Indicators listed with score chips. Contributing sources listed with reliability. Related cases listed with status. No graph by default.
-- "See in graph view" buttons on the record's header and footer link to `/intelligence/graph?focal=<id>` — the spatial lens, scoped to the entity, with a "← Back to record" affordance baked into the canvas header.
+- **The graph view has no nav entry.** Removed from the Intelligence tab strip entirely. The `/intelligence/graph` route still exists but is reachable only from "See in graph view" buttons on entity records (threat-group records, cluster records, indicator detail panels with a threat-group attribution). The empty state (when you hit `/intelligence/graph` cold without `?focal=<id>`) routes you back to threat groups with the message "open a record first."
 - Graph toolbar simplified: one default layout (the "attribution chain" — concentric rings around the focal) visible up front; alternates ("Grouped by activity," "Spread out") tucked behind a `Layout ▾` dropdown.
 - Graph chips relabeled in plain language: `direct evidence`, `inferred`, `attribution`, `cases` — not `force-directed`, `cluster`, `node degree`.
-- Empty state of `/intelligence/graph` (when no focal is set) does not invite the user to explore graph-first — it routes them to threat groups and says "open a record first."
+- Canvas header inside the graph links the focal name back to its record and shows a "← Back to record" chip — every graph view is one click from its structured counterpart.
 
 **What this rejects:**
 
