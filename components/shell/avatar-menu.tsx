@@ -47,20 +47,27 @@ export function AvatarMenu() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        {/* Identity */}
+        {/* Identity — compact. Full identity card lives on /profile/account. */}
         <DropdownMenuLabel className="px-3 py-2.5">
           <div className="text-[13px] font-semibold text-[#D6D8D8]">{user.fullName}</div>
-          <div className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{user.email}</div>
-          <div className="mt-2 flex items-center gap-2">
-            <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+          {user.positionTitle && (
+            <div className="mt-0.5 text-[11px] text-[#D6D8D8]/65">{user.positionTitle}</div>
+          )}
+          <div className="mt-1.5 flex items-center gap-2">
+            <Badge variant="outline" className="text-[9px] uppercase tracking-widest">
               {ROLE_LABEL[user.role]}
             </Badge>
-            <span className="text-[11px] text-[#D6D8D8]/55">{user.team}</span>
           </div>
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
 
+        <DropdownMenuItem asChild>
+          <Link href="/profile/account" className="flex items-center gap-2 text-[13px]">
+            <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+            My account
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/profile" className="flex items-center gap-2 text-[13px]">
             <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/55" />

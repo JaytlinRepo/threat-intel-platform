@@ -317,7 +317,11 @@ export interface User {
   id: string;
   fullName: string;
   email: string;
+  /** Platform role — drives RBAC. Assigned by an admin; not user-editable. */
   role: Role;
+  /** Free-text organization position / job title (e.g. "Threat Intel Analyst II",
+   *  "Director, Security Operations"). User-editable on /profile/account. */
+  positionTitle?: string;
   team: string;
   qualityScore?: number; // §6.6
   overrideRate?: number;
@@ -336,6 +340,7 @@ export type AuditAction =
   | "case.note_added"
   | "disposition.update"
   | "role.elevate"
+  | "user.profile_update"
   | "validation.override"
   | "auth.login";
 

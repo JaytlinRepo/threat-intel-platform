@@ -77,6 +77,10 @@ interface StoreState {
   promoteIndicator: (id: string) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
 
+  // User-editable profile fields (full name, position title) — role is NOT
+  // user-editable; admins assign that via /profile/roles.
+  updateUserProfile: (id: string, patch: Pick<Partial<User>, "fullName" | "positionTitle">) => void;
+
   // Case mutations (§9 — open / suspend / resolve / notes / timeline)
   addCase: (c: Case) => void;
   updateCase: (id: string, patch: Partial<Case>) => void;
@@ -148,6 +152,11 @@ export const useStore = create<StoreState>((set, get) => ({
   addWebhook: (w) => set((s) => ({ webhooks: [w, ...s.webhooks] })),
   removeWebhook: (id) =>
     set((s) => ({ webhooks: s.webhooks.filter((w) => w.id !== id) })),
+
+  updateUserProfile: (id, patch) =>
+    set((s) => ({
+      users: s.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
+    })),
 
   addCase: (c) =>
     set((s) => ({
