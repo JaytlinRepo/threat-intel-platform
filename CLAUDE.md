@@ -298,11 +298,52 @@ links and the browser back button keep working.
 ## Before every commit
 
 ```bash
-npx tsc --noEmit
+npm run typecheck    # tsc --noEmit
+npm test             # vitest run — 124 tests covering lib/*
 ```
 
-Must be clean. If you break it, fix it before committing — don't push and
-hope the next session catches it.
+Both must be clean. If you break either, fix it before committing — don't push
+and hope the next session catches it. Use `npm run test:watch` while writing
+new lib code to keep the suite green.
+
+### What's covered
+
+Tests live in `tests/` and use Vitest (config at `vitest.config.mts`). The
+suite covers the pure-logic modules in `lib/` — the modules whose behavior
+the platform's claims (verdict transparency, RBAC contract, NL-to-query,
+submission validation) actually rest on.
+
+- `tests/scoring.test.ts` — three-layer verdict math: per-evidence
+  contributions (sign, weight, recency, transitive penalty), aggregation
+  (independence weighting, disagreement), assembly (base + evidence + internal
+  bonus + mass-scanner ceiling + completeness flag), bucket mapping
+- `tests/rbac.test.ts` — User vs Admin permission boundaries (every action
+  asserted, both grant and deny)
+- `tests/search-query.test.ts` — NL parser bindings (`high confidence` →
+  `score:>=70`, `last 24h`, `internally observed`, mass-scanner, indicator
+  types, ambiguous `tor`), structured-query renderer, executeQuery filters
+- `tests/validation.test.ts` — three-layer submission validation: schema
+  (matchesType for IP/domain/hash/url/email), content quality (placeholder /
+  too-short / low-entropy / missing-where), gap detection, canProceed gate
+- `tests/clusters.test.ts` — infrastructure / behavioral / source cluster
+  formation conditions
+- `tests/coach.test.ts` — narrative assessment: insufficient handling,
+  coverage flags, threat-group + malware reference resolution, scoring monotonicity
+- `tests/export.test.ts` — CSV (BOM, escaping, null handling), Excel HTML
+  (sheet name, HTML escaping), filename stamping, indicator columns shape
+- `tests/case-templates.test.ts` — 5 templates, default severities, ATT&CK
+  technique tags
+- `tests/utils.test.ts` — cn(), pct(), relativeTime(), bucketColor()
+
+Shared fixtures live in `tests/fixtures.ts` (`makeIndicator`, `makeEvidence`,
+`makeSource`, `makeThreatGroup`, fixed `NOW`).
+
+### When adding a new lib module
+
+Co-locate a `*.test.ts` alongside it (or in `tests/`). Don't add coverage to
+React component files yet — the test environment is `node` (no jsdom). When
+component tests get added, opt in per-file with the `/** @vitest-environment
+jsdom */` directive at the top of the file.
 
 ---
 
