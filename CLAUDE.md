@@ -416,17 +416,34 @@ feels too strict for a specific case, write the exception into
 
 ### Comments and TODOs
 
-- **Comment why, not what.** The code shows what; the comment explains the
-  reasoning, the constraint, the spec reference. A comment that just
-  restates the next line is noise — delete it.
-- **Reference `§N.N`** from `docs/design.docx` when the code implements a
-  specific section. Example: `// §4.6 — internal observation near-vetoes
-  noise classification`. Future readers shouldn't have to guess which spec
-  paragraph drove the choice.
+The default is **no comment**. A comment is an admission that the code
+couldn't speak for itself. Most of the time the right move is to rename a
+variable, extract a helper, or restructure the function until the comment
+isn't needed.
+
+- **Don't comment what the code already says.** `// increment the counter`
+  above `counter++` is noise. If you find yourself writing one of these,
+  delete it; if the code is unclear without it, fix the code instead.
+- **File-level docstrings are useful** — a short paragraph at the top
+  saying what the file is for orients a new reader. Keep them under ~6
+  lines and don't restate the imports.
+- **Inline comments only when the code is genuinely opaque despite good
+  naming.** Acceptable cases: workarounds for library bugs, non-obvious
+  constraints ("must run before X loads"), "this looks wrong but is
+  right" moments, or a deliberate spec mapping that wouldn't be guessable
+  from reading the function. Otherwise, leave it out.
+- **`§N.N` spec references are optional shorthand**, not a documentation
+  requirement. Use them when the mapping to `docs/design.docx` is
+  non-obvious and would save the next reader a search. Don't sprinkle
+  them on every function that touches the spec.
 - **TODOs need an owner or a ticket.** `// TODO(jay): wire bedrock` is OK.
   `// TODO: fix this` is lying about completeness. If you can't name an
   owner, just do the work — or delete the TODO and the code path with it.
 - **Delete commented-out code.** Git remembers. Nobody else needs to.
+
+The test is: would a comment still be necessary if you renamed the
+variables and extracted the right helpers? If the answer is no, fix the
+code, not the documentation.
 
 ### Types and errors
 
