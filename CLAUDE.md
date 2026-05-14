@@ -9,6 +9,48 @@ what matters for day-to-day work plus everything that's been shipped.
 
 ---
 
+## Plan before implementing
+
+**Before any non-trivial work, enter plan mode first.** This is a hard rule
+for this repo, not a soft preference. Use Claude Code's `EnterPlanMode` tool
+to produce a written plan, get explicit user approval via `ExitPlanMode`,
+*then* implement.
+
+**Use plan mode when:**
+
+- Adding a new feature or surface (anything that ships a new route, panel, or
+  domain concept)
+- Refactors that touch more than 2–3 files
+- Schema or store-mutation changes
+- Anything that could be done multiple reasonable ways (UI shape, data flow,
+  storage choice)
+- Anything that touches the architectural commitments (RBAC, validation,
+  evidence model, scoring, isolation, no-AI-summaries — see the next section)
+
+**Skip plan mode when:**
+
+- Single-line fixes (typos, obvious bugs, copy edits)
+- Adding a comment or docstring
+- Tightening a CSS class or a single Tailwind utility
+- The user gave a fully specified instruction with no ambiguity ("rename X to
+  Y in this file")
+- Strictly research / read-only investigation
+
+**What the plan should contain:**
+
+1. The user-facing goal in one sentence
+2. The files that will change, with the role of each
+3. The data-model or store-mutation shape (if any)
+4. The discipline tests from `docs/decisions.md` — does this preserve no-bare
+   indicators, two-role RBAC, structured-record-as-default, etc.?
+5. The verification steps (tests to add, typecheck, manual checks)
+
+After implementation, run `npm test && npm run typecheck` before committing.
+If the plan turns out to be wrong mid-implementation, stop and re-plan
+rather than improvising.
+
+---
+
 ## What this product is
 
 An **enterprise threat-intelligence platform** for security operations and CTI
