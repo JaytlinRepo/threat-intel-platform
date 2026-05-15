@@ -6,15 +6,21 @@
 // over the prior seven days. Indicator-first only — team-management content
 // (per-analyst rows, workload bars, cases tiles) lives under /profile/team.
 
-import { useMemo } from "react";
-import { useStore } from "@/lib/store";
+import { useMemo, useState } from "react";
+import { useStore, useSourcesMap } from "@/lib/store";
 import { StatTile } from "@/components/dashboard";
+import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
+import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import {
   aggregateBypassPatterns,
   aggregateSourcePerformance,
   type SourcePerformanceRow,
 } from "@/lib/dashboard-data";
-import { computeWeekOverview, type RankedRow } from "@/lib/week-overview";
+import {
+  computeWeekOverview,
+  computeTopScoredInWindow,
+  type RankedRow,
+} from "@/lib/week-overview";
 import type { Evidence } from "@/lib/types";
 import { Eye, Inbox, Target, Users, Workflow } from "lucide-react";
 import Link from "next/link";
@@ -54,6 +60,14 @@ export function PatternsView() {
     [indicators, groups]
   );
 
+  const sourcesById = useSourcesMap();
+  const topScored = useMemo(
+    () => computeTopScoredInWindow(indicators, evidence, sourcesById, 7),
+    [indicators, evidence, sourcesById]
+  );
+
+  const [quickLookId, setQuickLookId] = useState<string | null>(null);
+
   // ── Source performance
   const sourcePerformance = useMemo(
     () => aggregateSourcePerformance(events, sources, dispositions, WINDOW_DAYS, evidenceByIndicator),
@@ -89,6 +103,7 @@ export function PatternsView() {
   );
 
   return (
+    <>
     <div className="space-y-8">
       {/* 1 — Weekly indicator overview */}
       <section>
@@ -138,7 +153,16 @@ export function PatternsView() {
         </div>
       </section>
 
-      {/* 2 — Patterns this week: top groups / techniques / activity classes */}
+      {/* 2 — Highest-scoring indicators this week */}
+      <section>
+        <SectionHeader
+          title="Standouts this week"
+          subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
+        />
+        <TopScoredIndicators rows={topScored} onSelect={setQuickLookId} windowDays={7} />
+      </section>
+
+      {/* 3 — Patterns this week: top groups / techniques / activity classes */}
       <section>
         <SectionHeader
           title="Patterns this week"
@@ -249,6 +273,13 @@ export function PatternsView() {
         </div>
       </section>
     </div>
+    {quickLookId && (
+      <IndicatorQuickLook
+        indicatorId={quickLookId}
+        onClose={() => setQuickLookId(null)}
+      />
+    )}
+    </>
   );
 }
 

@@ -12,10 +12,16 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap } from "@/lib/store";
 import { ForecastChart, StatTile } from "@/components/dashboard";
+import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
+import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import { ExportMenu } from "@/components/export/export-menu";
-import { computeWindowOverview, type RankedRow } from "@/lib/week-overview";
+import {
+  computeTopScoredInWindow,
+  computeWindowOverview,
+  type RankedRow,
+} from "@/lib/week-overview";
 import { forecastSeries } from "@/lib/forecast";
 import type { ExportColumn } from "@/lib/export";
 import { Eye, Inbox, Target, Users, Workflow } from "lucide-react";
@@ -30,12 +36,21 @@ export function TrendsView() {
   const [windowDays, setWindowDays] = useState<Window>(30);
 
   const indicators = useStore((s) => s.indicators);
+  const evidence = useStore((s) => s.evidence);
   const groups = useStore((s) => s.threatGroups);
+  const sourcesById = useSourcesMap();
 
   const overview = useMemo(
     () => computeWindowOverview(indicators, groups, windowDays),
     [indicators, groups, windowDays]
   );
+
+  const topScored = useMemo(
+    () => computeTopScoredInWindow(indicators, evidence, sourcesById, windowDays),
+    [indicators, evidence, sourcesById, windowDays]
+  );
+
+  const [quickLookId, setQuickLookId] = useState<string | null>(null);
 
   // Forecast — daily indicator volume over the window, extended by
   // FORECAST_PROJECT_DAYS. Pure indicator-intrinsic: how much is arriving and
@@ -74,6 +89,7 @@ export function TrendsView() {
   ];
 
   return (
+    <>
     <div className="space-y-8">
       {/* Header — 30 / 90 toggle + export */}
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -157,7 +173,20 @@ export function TrendsView() {
         </div>
       </section>
 
-      {/* 2 — Patterns over the window */}
+      {/* 2 — Highest-scoring indicators that arrived in the window */}
+      <section>
+        <SectionHeader
+          title={`Standouts · last ${windowDays} days`}
+          subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
+        />
+        <TopScoredIndicators
+          rows={topScored}
+          onSelect={setQuickLookId}
+          windowDays={windowDays}
+        />
+      </section>
+
+      {/* 3 — Patterns over the window */}
       <section>
         <SectionHeader
           title={`Patterns over the last ${windowDays} days`}
@@ -198,6 +227,13 @@ export function TrendsView() {
         />
       </section>
     </div>
+    {quickLookId && (
+      <IndicatorQuickLook
+        indicatorId={quickLookId}
+        onClose={() => setQuickLookId(null)}
+      />
+    )}
+    </>
   );
 }
 

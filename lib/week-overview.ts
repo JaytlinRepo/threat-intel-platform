@@ -14,11 +14,15 @@
 // Pure aggregation. No store reads, no side effects.
 
 import { groupTechniquesByTactic, lookupTechnique } from "./mitre";
+import { computeVerdict } from "./scoring";
 import type {
   ActivityClass,
+  Evidence,
   Indicator,
   IndicatorType,
+  Source,
   ThreatGroup,
+  Verdict,
 } from "./types";
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -236,4 +240,50 @@ export function computeWeekOverview(
   now: number = Date.now()
 ): WindowOverview {
   return computeWindowOverview(indicators, threatGroups, 7, now);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Highest-scoring indicators that arrived in the window. Lets the analyst see
+// the specific records driving the population stats — the headline tiles
+// answer "how many?", this list answers "which ones in particular?"
+
+export interface ScoredIndicator {
+  indicator: Indicator;
+  verdict: Verdict;
+}
+
+/**
+ * Top N indicators that landed within `windowDays`, sorted by verdict score
+ * descending. Tenant-scoped by construction — caller passes one tenant's
+ * indicator + evidence slice; helper never aggregates across tenants.
+ */
+export function computeTopScoredInWindow(
+  indicators: Indicator[],
+  evidence: Evidence[],
+  sources: Record<string, Source>,
+  windowDays: number,
+  topN: number = 5,
+  now: number = Date.now()
+): ScoredIndicator[] {
+  const cutoff = now - windowDays * DAY_MS;
+  const inWindow = indicators.filter(
+    (i) => new Date(i.createdAt).getTime() >= cutoff
+  );
+
+  // Bucket evidence by indicator id once, instead of filtering N times.
+  const evidenceById = new Map<string, Evidence[]>();
+  for (const ev of evidence) {
+    if (ev.subjectKind !== "indicator") continue;
+    const list = evidenceById.get(ev.subjectId) ?? [];
+    list.push(ev);
+    evidenceById.set(ev.subjectId, list);
+  }
+
+  return inWindow
+    .map((indicator) => ({
+      indicator,
+      verdict: computeVerdict(indicator, evidenceById.get(indicator.id) ?? [], sources),
+    }))
+    .sort((a, b) => b.verdict.score - a.verdict.score)
+    .slice(0, topN);
 }
