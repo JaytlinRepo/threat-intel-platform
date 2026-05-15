@@ -163,7 +163,6 @@ export function indicatorColumns(
     { key: "type", label: "Type", value: (i) => i.type },
     { key: "state", label: "State", value: (i) => i.state },
     { key: "activity", label: "Activity", value: (i) => i.activityClass },
-    { key: "sensitivity", label: "Sensitivity / TLP", value: (i) => i.sensitivity },
     {
       key: "score",
       label: "Verdict score",

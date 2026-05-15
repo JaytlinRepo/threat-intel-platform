@@ -16,8 +16,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 // §2.7 — default row carries the minimum signal needed to triage:
 //   relevance · value · verdict · activity · age · IR match · internal-obs / scanner badge.
-// Everything else (type, TLP, sensitivity, evidence/source counts, completeness,
-// relevance breakdown, threat groups) is one click away.
+// Everything else (type, evidence/source counts, completeness, relevance
+// breakdown, threat groups) is one click away.
 export function TriageRow({ indicator }: { indicator: Indicator }) {
   const evidence = useEvidenceFor(indicator.id);
   const sources = useSourcesMap();
@@ -140,9 +140,6 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                 <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                   {indicator.type}
                 </Badge>
-                <Badge variant="outline" className={cn("text-[12px]", tlpClass(indicator.sensitivity))}>
-                  {indicator.sensitivity}
-                </Badge>
               </div>
               {indicator.threatGroupIds.length > 0 && (
                 <div className="mt-2 text-[#D6D8D8]/80">
@@ -198,14 +195,6 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
       )}
     </div>
   );
-}
-
-function tlpClass(s: Indicator["sensitivity"]): string {
-  if (s.startsWith("TLP:CLEAR")) return "tlp-clear";
-  if (s.startsWith("TLP:GREEN")) return "tlp-green";
-  if (s.startsWith("TLP:AMBER")) return "tlp-amber";
-  if (s.startsWith("TLP:RED")) return "tlp-red";
-  return "";
 }
 
 /**

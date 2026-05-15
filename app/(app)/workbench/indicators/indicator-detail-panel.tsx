@@ -139,9 +139,6 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           >
             {indicator.state}
           </Badge>
-          <Badge variant="outline" className={cn("text-[12px]", tlpClass(indicator.sensitivity))}>
-            {indicator.sensitivity}
-          </Badge>
           {indicator.isMassScanner && <MassScannerBadge />}
           {indicator.internalObservation && (
             <Badge
@@ -576,14 +573,6 @@ function RelatedCount({
   );
 }
 
-function tlpClass(s: string): string {
-  if (s.startsWith("TLP:CLEAR")) return "tlp-clear";
-  if (s.startsWith("TLP:GREEN")) return "tlp-green";
-  if (s.startsWith("TLP:AMBER")) return "tlp-amber";
-  if (s.startsWith("TLP:RED")) return "tlp-red";
-  return "";
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // ATT&CK techniques — grouped by tactic in canonical kill-chain order. Each
 // technique is a small badge linking to its attack.mitre.org page. Whole
@@ -648,7 +637,6 @@ function IndicatorFacts({
         <span className="capitalize">{indicator.activityClass.replace(/_/g, " ")}</span>
       ),
     },
-    { label: "Sensitivity", value: indicator.sensitivity },
     { label: "First seen", value: relativeTime(indicator.createdAt) },
   ];
   if (indicator.internalObservation) {

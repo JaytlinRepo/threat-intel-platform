@@ -221,40 +221,22 @@ export default function SubmitPage() {
               </div>
 
               <div className="mt-5 space-y-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Indicator type</Label>
-                    <Select
-                      value={draft.indicatorType}
-                      onValueChange={(v) => setDraft({ ...draft, indicatorType: v as IndicatorType })}
-                    >
-                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ip">IP address</SelectItem>
-                        <SelectItem value="domain">Domain</SelectItem>
-                        <SelectItem value="url">URL</SelectItem>
-                        <SelectItem value="hash_sha256">SHA-256 hash</SelectItem>
-                        <SelectItem value="hash_md5">MD5 hash</SelectItem>
-                        <SelectItem value="email">Email address</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Sensitivity (TLP)</Label>
-                    <Select
-                      value={draft.sensitivity}
-                      onValueChange={(v) => setDraft({ ...draft, sensitivity: v as SubmissionDraft["sensitivity"] })}
-                    >
-                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="TLP:CLEAR">TLP:CLEAR</SelectItem>
-                        <SelectItem value="TLP:GREEN">TLP:GREEN</SelectItem>
-                        <SelectItem value="TLP:AMBER">TLP:AMBER</SelectItem>
-                        <SelectItem value="TLP:AMBER+STRICT">TLP:AMBER+STRICT</SelectItem>
-                        <SelectItem value="TLP:RED">TLP:RED</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Indicator type</Label>
+                  <Select
+                    value={draft.indicatorType}
+                    onValueChange={(v) => setDraft({ ...draft, indicatorType: v as IndicatorType })}
+                  >
+                    <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ip">IP address</SelectItem>
+                      <SelectItem value="domain">Domain</SelectItem>
+                      <SelectItem value="url">URL</SelectItem>
+                      <SelectItem value="hash_sha256">SHA-256 hash</SelectItem>
+                      <SelectItem value="hash_md5">MD5 hash</SelectItem>
+                      <SelectItem value="email">Email address</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1.5">
