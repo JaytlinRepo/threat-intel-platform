@@ -13,12 +13,7 @@ import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { StatTile, DispositionOutcomesChart } from "@/components/dashboard";
 import { Sparkline } from "@/components/design-system";
-import {
-  computeIndicatorActivity,
-  summarizeByType,
-  type ReEmergence,
-  type DeprecatedSignal,
-} from "@/lib/indicator-activity";
+import { computeIndicatorActivity, summarizeByType } from "@/lib/indicator-activity";
 import type { Case, Disposition, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -296,14 +291,40 @@ export function LiveView() {
           </p>
         </header>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <ActivityCard
+          <ActivityListCard
             label="New today"
-            value={activity.newToday.length}
+            count={activity.newToday.length}
             subline={typeBreakdownSubline(activity.newToday)}
-            empty="No new indicators in the last 24 hours."
+            emptyMessage="No new indicators in the last 24 hours."
+            rows={activity.newToday.map((i) => ({
+              id: i.id,
+              primary: i.value,
+              secondary: `${i.type}`,
+            }))}
           />
-          <ReEmergenceCard reEmerged={activity.reEmerged} />
-          <DeprecatedSignalCard signals={activity.deprecatedSignal} />
+          <ActivityListCard
+            label="Re-emerged from dormant"
+            count={activity.reEmerged.length}
+            subline="quiet ≥30d, observed in last 24h"
+            emptyMessage="Nothing waking up right now."
+            rows={activity.reEmerged.map((r) => ({
+              id: r.indicator.id,
+              primary: r.indicator.value,
+              secondary: `quiet ${r.dormancyDays}d`,
+            }))}
+          />
+          <ActivityListCard
+            label="Deprecated, signal again"
+            count={activity.deprecatedSignal.length}
+            subline="deprecated, observed in last 7d"
+            emptyMessage="No deprecated records lighting up."
+            rows={activity.deprecatedSignal.map((s) => ({
+              id: s.indicator.id,
+              primary: s.indicator.value,
+              secondary: "back",
+              tone: "amber" as const,
+            }))}
+          />
         </div>
       </section>
 
@@ -834,106 +855,86 @@ function FreshnessFooter() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Indicator-activity cards
+// Indicator-activity card — shared shape across New today / Re-emerged /
+// Deprecated-signal. Each renders count + subline, clickable rows linking to
+// the indicator detail, and an expand toggle when the list runs past the
+// default visible count.
 
-function ActivityCard({
+interface ActivityListRow {
+  id: string;
+  primary: string;
+  secondary?: string;
+  tone?: "default" | "amber";
+}
+
+function ActivityListCard({
   label,
-  value,
+  count,
   subline,
-  empty,
+  emptyMessage,
+  rows,
+  defaultVisible = 3,
 }: {
   label: string;
-  value: number;
+  count: number;
   subline: string;
-  empty: string;
+  emptyMessage: string;
+  rows: ActivityListRow[];
+  defaultVisible?: number;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? rows : rows.slice(0, defaultVisible);
+  const overflow = rows.length - defaultVisible;
   return (
     <div className="rounded-xl border border-white/10 bg-card p-4">
       <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
       <div className="mt-2 flex items-baseline gap-3">
         <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
-          {value}
-        </span>
-        <span className="text-[13px] text-[#D6D8D8]/65">{value === 0 ? empty : subline}</span>
-      </div>
-    </div>
-  );
-}
-
-function ReEmergenceCard({ reEmerged }: { reEmerged: ReEmergence[] }) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        Re-emerged from dormant
-      </div>
-      <div className="mt-2 flex items-baseline gap-3">
-        <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
-          {reEmerged.length}
+          {count}
         </span>
         <span className="text-[13px] text-[#D6D8D8]/65">
-          {reEmerged.length === 0
-            ? "Nothing waking up right now."
-            : "quiet ≥30d, observed in last 24h"}
+          {count === 0 ? emptyMessage : subline}
         </span>
       </div>
-      {reEmerged.length > 0 && (
-        <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
-          {reEmerged.slice(0, 3).map((r) => (
-            <li key={r.indicator.id} className="text-[13px]">
+      {rows.length > 0 && (
+        <ul className="mt-3 space-y-1 border-t border-white/10 pt-3">
+          {visible.map((row) => (
+            <li key={row.id}>
               <Link
-                href={`/workbench/indicators?selected=${r.indicator.id}`}
-                className="text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+                href={`/workbench/indicators?selected=${row.id}`}
+                className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
               >
-                <span className="font-mono">{r.indicator.value}</span>
-                <span className="ml-2 text-[#D6D8D8]/55">
-                  · quiet {r.dormancyDays}d
-                </span>
+                <span className="font-mono truncate">{row.primary}</span>
+                {row.secondary && (
+                  <span
+                    className={cn(
+                      "shrink-0 text-[12px]",
+                      row.tone === "amber" ? "text-amber-300/85" : "text-[#D6D8D8]/55"
+                    )}
+                  >
+                    {row.secondary}
+                  </span>
+                )}
               </Link>
             </li>
           ))}
-          {reEmerged.length > 3 && (
-            <li className="text-[12px] text-[#D6D8D8]/55">
-              +{reEmerged.length - 3} more
-            </li>
-          )}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function DeprecatedSignalCard({ signals }: { signals: DeprecatedSignal[] }) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        Deprecated, signal again
-      </div>
-      <div className="mt-2 flex items-baseline gap-3">
-        <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
-          {signals.length}
-        </span>
-        <span className="text-[13px] text-[#D6D8D8]/65">
-          {signals.length === 0
-            ? "No deprecated records lighting up."
-            : "deprecated, observed in last 7d"}
-        </span>
-      </div>
-      {signals.length > 0 && (
-        <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
-          {signals.slice(0, 3).map((s) => (
-            <li key={s.indicator.id} className="text-[13px]">
-              <Link
-                href={`/workbench/indicators?selected=${s.indicator.id}`}
-                className="text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+          {overflow > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
               >
-                <span className="font-mono">{s.indicator.value}</span>
-                <span className="ml-2 text-amber-300/80">· back</span>
-              </Link>
-            </li>
-          ))}
-          {signals.length > 3 && (
-            <li className="text-[12px] text-[#D6D8D8]/55">
-              +{signals.length - 3} more
+                {expanded ? (
+                  <>
+                    <ChevronDown className="h-3 w-3 rotate-180" /> Show less
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3 w-3" /> Show all {rows.length}
+                  </>
+                )}
+              </button>
             </li>
           )}
         </ul>
