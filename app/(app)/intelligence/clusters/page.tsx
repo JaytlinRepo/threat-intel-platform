@@ -58,14 +58,18 @@ export default function ClustersIndex() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
-          Computed groupings
+      <header className="space-y-2 max-w-2xl">
+        <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+          Indicators that move together
         </h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Indicators that share a bridging signal are materialized as their own entities. They
-          recompute as evidence accumulates — new members join automatically, clusters split or
-          merge based on what the evidence supports.
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+          Groups of indicators that share something meaningful — same threat actor, same activity
+          window, same set of sources. Tells you when individual indicators are part of a larger
+          pattern instead of one-off noise. For example,{" "}
+          <span className="italic text-[#D6D8D8]/85">
+            &ldquo;eight domains all attributed to APT29 over the last 30 days.&rdquo;
+          </span>{" "}
+          <span className="text-[#D6D8D8]/85">Click a cluster to see its members and the linking attribute.</span>
         </p>
       </header>
 

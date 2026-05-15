@@ -27,10 +27,22 @@ export default function RequirementsTab() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
-        First-class objects (§3.1). Drive ingestion priority, enrichment depth, and relevance
-        ranking on the Live dashboard. Click a requirement to see every indicator it matches.
-      </p>
+      <header className="space-y-2 max-w-2xl">
+        <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          What your team is tasked to track
+        </h2>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+          Standing priorities your CTI team has been asked to answer — for example,{" "}
+          <span className="italic text-[#D6D8D8]/85">
+            &ldquo;Are nation-state actors targeting our sector?&rdquo;
+          </span>{" "}
+          Every requirement here drives what the platform prioritizes collecting and how it ranks
+          relevance on the Live dashboard.{" "}
+          <span className="text-[#D6D8D8]/85">
+            Click a requirement to see what you&apos;ve collected against it.
+          </span>
+        </p>
+      </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {irs.map((ir) => {

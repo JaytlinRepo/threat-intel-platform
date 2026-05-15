@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // graph-first; we want them record-first.
 const TABS = [
   { href: "/intelligence/threat-groups", label: "Threat groups" },
-  { href: "/intelligence/clusters", label: "Infrastructure clusters" },
+  { href: "/intelligence/clusters", label: "Clusters" },
   { href: "/intelligence/sources", label: "Sources" },
   { href: "/intelligence/requirements", label: "Intelligence requirements" },
 ];
@@ -21,11 +21,15 @@ export default function IntelligenceLayout({ children }: { children: React.React
   const pathname = usePathname();
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <header>
+      <header className="space-y-2">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Intelligence</div>
-        <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Reference &amp; context
+        <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          The context behind your indicators
         </h1>
+        <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/70">
+          Who&apos;s behind the activity, what patterns the indicators form, where your data
+          comes from, and what your team is tasked to track. Reference material — not a queue.
+        </p>
       </header>
 
       <nav role="tablist" className="flex items-center gap-1 border-b border-white/10 -mb-px">

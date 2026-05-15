@@ -11,11 +11,19 @@ export default function SourcesTab() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
-        Reliability is learned per-tenant from ground truth (§4.4). Click any source to see every
-        indicator it has contributed evidence about, with blocks + false positives attributable to
-        it.
-      </p>
+      <header className="space-y-2 max-w-2xl">
+        <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          Where your data comes from
+        </h2>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+          Every feed and internal signal contributing evidence to your indicators, ranked by how
+          often it&apos;s been right. Reliability is learned per-tenant from your own outcomes —
+          a feed that&apos;s 92% reliable for you might be 70% reliable elsewhere.{" "}
+          <span className="text-[#D6D8D8]/85">
+            Click any source to see what it has contributed and its block / false-positive record.
+          </span>
+        </p>
+      </header>
 
       <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
         <div className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">

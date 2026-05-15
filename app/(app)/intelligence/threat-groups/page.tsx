@@ -33,11 +33,17 @@ export default function ThreatGroupsTab() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
-        Alias resolution: APT29 = Cozy Bear = Midnight Blizzard collapses natively to one canonical
-        group. Click any group to read the full profile — campaigns, indicators, sources,
-        related cases.
-      </p>
+      <header className="space-y-2 max-w-2xl">
+        <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          The actors behind the activity
+        </h2>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+          Profiles of the threat groups your indicators are attributed to — their aliases,
+          campaigns, infrastructure, and what evidence supports the attribution. Aliases collapse
+          to one canonical record (APT29 = Cozy Bear = Midnight Blizzard), so you read one profile
+          instead of chasing names. <span className="text-[#D6D8D8]/85">Click a group to read the full profile.</span>
+        </p>
+      </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative min-w-[280px] flex-1 max-w-md">
