@@ -11,11 +11,11 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
 import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
-import { StatTile, DispositionOutcomesChart } from "@/components/dashboard";
+import { StatTile } from "@/components/dashboard";
 import { Sparkline } from "@/components/design-system";
 import { computeIndicatorActivity, summarizeByType } from "@/lib/indicator-activity";
 import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
-import type { Case, Disposition, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
+import type { Case, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   Activity,
@@ -165,11 +165,6 @@ export function LiveView() {
     [indicators, evidence]
   );
 
-  // Top bypass causes — §2.3 / §5.5. The platform auto-categorizes bypass
-  // causes, and that taxonomy IS the closed-loop differentiator. Surface
-  // the top causes inline rather than burying them behind a link.
-  const topBypassCauses = useMemo(() => computeTopBypassCauses(dispositions), [dispositions]);
-
   // IR coverage — for each active IR, how many indicators in the queue (any
   // state) matched it this week. A PIR with zero matches is a coverage gap.
   const irCoverage = useMemo(
@@ -276,13 +271,6 @@ export function LiveView() {
       {/* Recent indicator activity — sightings lens. Collapsible so the
          analyst can hide it when focused on the queue. */}
       <ActivitySection activity={activity} />
-
-      {/* Full-width disposition chart — the platform's biggest differentiator
-         gets the real estate. One chart, not a wall. The right-rail card that
-         used to carry this data was removed when this landed. */}
-      <section className="mt-12">
-        <DispositionOutcomesChart bypassCauses={topBypassCauses} />
-      </section>
 
       <section className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10">
         <div>
@@ -508,24 +496,6 @@ function formatClock(d: Date): string {
   const hh = d.getHours().toString().padStart(2, "0");
   const mm = d.getMinutes().toString().padStart(2, "0");
   return `${hh}:${mm}`;
-}
-
-// §2.3 / §5.5 — bypass causes auto-categorized. Surface the top cause(s) so
-// the team can target remediation (deployment_failure vs coverage_gap vs
-// timing_gap vs control_failure vs policy_override).
-function computeTopBypassCauses(
-  dispositions: Disposition[]
-): Array<{ cause: string; count: number }> {
-  const counts: Record<string, number> = {};
-  for (const d of dispositions) {
-    if (d.outcome === "bypassed" && d.bypassCause) {
-      counts[d.bypassCause] = (counts[d.bypassCause] ?? 0) + 1;
-    }
-  }
-  return Object.entries(counts)
-    .map(([cause, count]) => ({ cause, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 3);
 }
 
 // §3.1 — IR coverage. How many indicators in the live set match each IR.
