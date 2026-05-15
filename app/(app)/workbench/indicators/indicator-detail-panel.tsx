@@ -6,6 +6,7 @@ import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { computeClusters } from "@/lib/clusters";
 import { computeIRMatches } from "@/components/triage/triage-row";
 import { computeObservationTimeline } from "@/lib/indicator-activity";
+import { groupTechniquesByTactic, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
 import { eventsAboutIndicator } from "@/lib/events";
 import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
@@ -176,6 +177,8 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
       </header>
 
       <IndicatorFacts indicator={indicator} submitter={users.find((u) => u.id === indicator.submittedBy)} />
+
+      <MitreTechniques techniqueIds={indicator.mitreTechniques ?? []} />
 
       <div>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
@@ -493,6 +496,49 @@ function tlpClass(s: string): string {
   if (s.startsWith("TLP:AMBER")) return "tlp-amber";
   if (s.startsWith("TLP:RED")) return "tlp-red";
   return "";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ATT&CK techniques — grouped by tactic in canonical kill-chain order. Each
+// technique is a small badge linking to its attack.mitre.org page. Whole
+// section is hidden when the indicator carries no technique tags.
+
+function MitreTechniques({ techniqueIds }: { techniqueIds: string[] }) {
+  if (techniqueIds.length === 0) return null;
+  const grouped = groupTechniquesByTactic(techniqueIds);
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline justify-between gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <span>ATT&amp;CK techniques · {techniqueIds.length}</span>
+        <span className="text-[10px] font-mono normal-case tracking-normal text-[#D6D8D8]/55">
+          MITRE ATT&amp;CK Enterprise
+        </span>
+      </div>
+      <div className="space-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3">
+        {grouped.map(({ tactic, techniques }) => (
+          <div key={tactic} className="space-y-1">
+            <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+              {TACTIC_LABEL[tactic]}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {techniques.map((t) => (
+                <a
+                  key={t.id}
+                  href={mitreUrl(t.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-card px-2 py-1 text-[12px] text-[#D6D8D8]/90 hover:border-white/25 hover:text-[#D6D8D8]"
+                >
+                  <span className="font-mono text-[#D6D8D8]/65">{t.id}</span>
+                  <span>{t.name}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -53,6 +53,11 @@ export interface Indicator {
   internalObservationCount?: number;
   isMassScanner: boolean; // §4.6 — confirmed mass scanner classification
   expiresAt?: string;
+  /** MITRE ATT&CK technique IDs observed on this indicator (e.g.
+   *  ["T1566.001", "T1071.001"]). Resolves to names + tactics via lib/mitre.
+   *  Optional — production wires this from tagging on ingest; the prototype
+   *  seeds a representative subset. */
+  mitreTechniques?: string[];
 }
 
 export interface Evidence {

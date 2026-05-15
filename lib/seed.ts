@@ -81,6 +81,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: true,
     internalObservationCount: 14,
     isMassScanner: false,
+    mitreTechniques: ["T1071.001", "T1573.002"],
   },
   {
     id: "ind_002",
@@ -97,6 +98,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: true,
     internalObservationCount: 3,
     isMassScanner: false,
+    mitreTechniques: ["T1566.002"],
   },
   {
     id: "ind_003",
@@ -113,6 +115,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: true,
     internalObservationCount: 47,
     isMassScanner: true,
+    mitreTechniques: ["T1595.001"],
   },
   {
     id: "ind_004",
@@ -128,6 +131,7 @@ export const seedIndicators: Indicator[] = [
     campaignIds: [],
     internalObservation: false,
     isMassScanner: false,
+    mitreTechniques: ["T1204.002", "T1189"],
   },
   {
     id: "ind_005",
@@ -143,6 +147,7 @@ export const seedIndicators: Indicator[] = [
     campaignIds: [],
     internalObservation: false,
     isMassScanner: false,
+    mitreTechniques: ["T1566.003", "T1539", "T1110"],
   },
   {
     id: "ind_006",
@@ -173,6 +178,7 @@ export const seedIndicators: Indicator[] = [
     campaignIds: ["camp_volt_infra_2025"],
     internalObservation: false,
     isMassScanner: false,
+    mitreTechniques: ["T1041", "T1021.001"],
   },
   {
     id: "ind_008",
@@ -188,6 +194,7 @@ export const seedIndicators: Indicator[] = [
     campaignIds: [],
     internalObservation: false,
     isMassScanner: false,
+    mitreTechniques: ["T1566.001", "T1204.002"],
   },
   {
     id: "ind_009",
