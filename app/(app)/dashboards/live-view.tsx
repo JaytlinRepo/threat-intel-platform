@@ -88,7 +88,7 @@ const MOCK_CALIBRATION = {
   sampleSize: 47, // indicators of score ≥ 80 disposed in the last 30 days
 };
 
-export function AnalystView() {
+export function LiveView() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const sources = useSourcesMap();
@@ -191,37 +191,6 @@ export function AnalystView() {
     const cutoff = lastLook.getTime();
     return aboveFloor.filter((r) => new Date(r.i.createdAt).getTime() > cutoff).length;
   }, [aboveFloor, lastLook]);
-
-  // Team-quality card — admin-only. Pulls teammates with submission-quality
-  // data so the admin has a management surface (§6.6).
-  const allUsers = useStore((s) => s.users);
-  const showTeamQuality = user.role === "admin";
-  const teamAnalysts = useMemo(() => {
-    if (!showTeamQuality) return [];
-    return allUsers.filter(
-      (u) => u.team === user.team && u.qualityScore !== undefined && u.id !== user.id
-    );
-  }, [allUsers, user, showTeamQuality]);
-
-  // Personal-state surface — "Your work" card. Same card for every signed-in
-  // user; peer review is open to everyone since every user can promote
-  // provisional indicators per the simplified RBAC.
-  const allCases = useStore((s) => s.cases);
-  const personalWork = useMemo(() => {
-    const mine = allCases.filter(
-      (c) =>
-        c.assignedTo === user.id &&
-        (c.status === "open" || c.status === "in_progress")
-    );
-    const peerReview = indicators.filter(
-      (i) => i.state === "provisional" && i.submittedBy !== user.id
-    );
-    return {
-      cases: mine,
-      peerReview,
-      total: mine.length + peerReview.length,
-    };
-  }, [allCases, indicators, user]);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -428,24 +397,6 @@ export function AnalystView() {
         </div>
 
         <aside className="space-y-6">
-          {/* Your Work — personal state. Same card for every user; populated
-             with that user's own work. NOT role-specific landing (we kept
-             that deferred per decisions.md). Viewers don't see this card —
-             they have no assignments. */}
-          {personalWork && personalWork.total > 0 && (
-            <YourWorkCard
-              cases={personalWork.cases}
-              peerReview={personalWork.peerReview}
-            />
-          )}
-
-          {/* Team submission quality — role-gated (CTI lead / admin only).
-             §5.6 / §6.6: per-analyst quality is a management surface, not a
-             leaderboard. Visible only to roles that supervise. */}
-          {showTeamQuality && teamAnalysts.length > 0 && (
-            <TeamQualityCard analysts={teamAnalysts} />
-          )}
-
           {/* Active IRs */}
           <div className="rounded-xl border border-white/10 bg-card p-5">
             <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
@@ -718,85 +669,6 @@ function IRCoverageLine({ coverage }: { coverage?: { matches: number } }) {
     </div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Team quality (CTI Lead only)
-
-function TeamQualityCard({ analysts }: { analysts: User[] }) {
-  const avg =
-    analysts.reduce((s, u) => s + (u.qualityScore ?? 0), 0) / analysts.length;
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-5">
-      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        <Users className="h-3 w-3" />
-        Team submission quality
-      </div>
-      <div className="mt-1.5 flex items-baseline gap-2">
-        <h3 className="text-[16px] font-medium tracking-tight text-[#D6D8D8]">
-          {analysts.length} analyst{analysts.length === 1 ? "" : "s"}
-        </h3>
-        <span className="text-[14px] text-[#D6D8D8]/70">
-          avg{" "}
-          <span className="font-mono tabular-nums text-[#D6D8D8]">
-            {Math.round(avg * 100)}%
-          </span>
-        </span>
-      </div>
-      <ul className="mt-4 space-y-2.5">
-        {analysts
-          .slice()
-          .sort((a, b) => (b.qualityScore ?? 0) - (a.qualityScore ?? 0))
-          .map((u) => {
-            const score = Math.round((u.qualityScore ?? 0) * 100);
-            const overrideRate = Math.round((u.overrideRate ?? 0) * 100);
-            const series = ANALYST_QUALITY_SERIES[u.id];
-            const climbingOverrides = overrideRate >= 15;
-            return (
-              <li key={u.id} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 text-[14px]">
-                  <span className="truncate text-[#D6D8D8]">{u.fullName}</span>
-                  <span className="font-mono tabular-nums text-[#D6D8D8]">
-                    {score}%
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {series && (
-                    <Sparkline
-                      values={series}
-                      width={80}
-                      height={14}
-                      color={
-                        score >= 85
-                          ? "hsl(var(--brand-cyan))"
-                          : score >= 75
-                          ? "rgba(214, 216, 216, 0.6)"
-                          : "rgb(252 211 77)"
-                      }
-                    />
-                  )}
-                  <span className="text-[12px] text-[#D6D8D8]/70">
-                    override{" "}
-                    <span
-                      className={cn(
-                        "font-mono tabular-nums",
-                        climbingOverrides ? "text-amber-300" : "text-[#D6D8D8]/80"
-                      )}
-                    >
-                      {overrideRate}%
-                    </span>
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-      </ul>
-      <p className="mt-4 text-[12px] text-[#D6D8D8]/70">
-        Management surface — not gamified, not visible to the team.
-      </p>
-    </div>
-  );
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Model calibration
 
@@ -916,115 +788,3 @@ function FreshnessFooter() {
     </footer>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Your Work — personal-state surface. Same card for every user; the data
-// inside it reacts to who's logged in. Explicitly NOT role-specific landing
-// (different pages per role) — see docs/decisions.md.
-
-function YourWorkCard({
-  cases,
-  peerReview,
-}: {
-  cases: Case[];
-  peerReview: Indicator[];
-}) {
-  const total = cases.length + peerReview.length;
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-5">
-      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        <Inbox className="h-3 w-3" />
-        Your work
-      </div>
-      <h3 className="mt-1.5 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
-        <span className="font-mono tabular-nums">{total}</span> item
-        {total === 1 ? "" : "s"} need attention
-      </h3>
-
-      {cases.length > 0 && (
-        <div className="mt-4">
-          <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <span className="inline-flex items-center gap-1.5">
-              <Briefcase className="h-3 w-3" />
-              Assigned cases
-            </span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]/70">
-              {cases.length}
-            </span>
-          </div>
-          <ul className="mt-2 space-y-1">
-            {cases.slice(0, 3).map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/workbench/cases?selected=${c.id}`}
-                  className="block rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[14px] text-[#D6D8D8]">{c.title}</span>
-                    <span className="font-mono text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
-                      {c.status.replace(/_/g, " ")}
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-            {cases.length > 3 && (
-              <li>
-                <Link
-                  href="/workbench/cases"
-                  className="block px-2.5 py-1 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-                >
-                  +{cases.length - 3} more →
-                </Link>
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
-
-      {peerReview.length > 0 && (
-        <div className="mt-4 border-t border-white/[0.06] pt-4">
-          <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3 w-3" />
-              Peer review queue
-            </span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]/70">
-              {peerReview.length}
-            </span>
-          </div>
-          <ul className="mt-2 space-y-1">
-            {peerReview.slice(0, 2).map((i) => (
-              <li key={i.id}>
-                <Link
-                  href={`/workbench/indicators?selected=${i.id}`}
-                  className="block rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-[13px] text-[#D6D8D8]">
-                      {i.value}
-                    </span>
-                    <span className="text-[11px] uppercase tracking-widest text-amber-300/85">
-                      provisional
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-            {peerReview.length > 2 && (
-              <li>
-                <Link
-                  href="/workbench/indicators?state=provisional"
-                  className="block px-2.5 py-1 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-                >
-                  +{peerReview.length - 2} more →
-                </Link>
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-

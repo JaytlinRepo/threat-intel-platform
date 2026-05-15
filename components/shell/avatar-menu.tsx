@@ -20,9 +20,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ROLE_LABEL } from "@/lib/rbac";
+import { ROLE_LABEL, canSubmit } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
-import { Activity, ChevronDown, LogOut, UserCog, Users } from "lucide-react";
+import {
+  Activity,
+  ChevronDown,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  UserCog,
+  Users,
+} from "lucide-react";
 
 export function AvatarMenu() {
   const users = useStore((s) => s.users);
@@ -74,6 +82,30 @@ export function AvatarMenu() {
             Activity
           </Link>
         </DropdownMenuItem>
+
+        {canSubmit(user) && (
+          <DropdownMenuItem asChild>
+            <Link
+              href="/profile/submit-indicator"
+              className="flex items-center gap-2 text-[15px]"
+            >
+              <Plus className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+              Submit indicator
+            </Link>
+          </DropdownMenuItem>
+        )}
+
+        {user.role === "admin" && (
+          <DropdownMenuItem asChild>
+            <Link
+              href="/profile/team/quality"
+              className="flex items-center gap-2 text-[15px]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+              Manage team
+            </Link>
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuSeparator />
 

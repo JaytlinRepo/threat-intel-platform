@@ -91,19 +91,19 @@ export function ExportMenu<Row>({
         onClick={() => !disabled && setOpen((v) => !v)}
         disabled={disabled}
         className={
-          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[14px] transition-colors " +
+          "inline-flex items-center gap-1.5 rounded-md border bg-transparent px-3 py-1.5 text-[13px] transition-colors " +
           (disabled
             ? "border-white/5 text-[#D6D8D8]/55 cursor-not-allowed"
-            : "border-[#D6D8D8]/30 bg-white/[0.03] text-[#D6D8D8] hover:border-[#D6D8D8]/60")
+            : "border-white/10 text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]")
         }
         aria-haspopup="menu"
         aria-expanded={open}
         title={disabled ? "Nothing to export" : `Export ${rows.length} row${rows.length === 1 ? "" : "s"}`}
       >
-        <Download className="h-3.5 w-3.5" />
+        <Download className="h-3 w-3" />
         {label}
         {!disabled && (
-          <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+          <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/60">
             {rows.length}
           </span>
         )}

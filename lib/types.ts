@@ -328,6 +328,9 @@ export interface User {
    *  "Director, Security Operations"). User-editable on /profile/account. */
   positionTitle?: string;
   team: string;
+  /** Per-user submit permission. Admin role implies true regardless. Default
+   *  false for newly-created users; an admin grants it on /profile/team. */
+  canSubmitIndicators?: boolean;
   qualityScore?: number; // §6.6
   overrideRate?: number;
 }

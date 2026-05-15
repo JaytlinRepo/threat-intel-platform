@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
+import { canSubmit } from "@/lib/rbac";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
@@ -22,9 +23,11 @@ export default function WorkbenchIndicatorsTab() {
   const evidence = useStore((s) => s.evidence);
   const sourcesById = useSourcesMap();
   const threatGroups = useStore((s) => s.threatGroups);
+  const currentUser = useStore((s) => s.currentUser());
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get("selected") ?? undefined;
+  const submitAllowed = canSubmit(currentUser);
 
   const [q, setQ] = useState("");
   const [state, setState] = useState<"all" | "published" | "provisional" | "deprecated">("all");
@@ -68,13 +71,15 @@ export default function WorkbenchIndicatorsTab() {
               sheetName="Indicators"
               auditResourceKind="indicator"
             />
-            <Link
-              href="/workbench/submit"
-              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[15px] font-semibold uppercase tracking-[0.12em] text-[#0F1523] hover:bg-white"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Submit indicator
-            </Link>
+            {submitAllowed && (
+              <Link
+                href="/profile/submit-indicator"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+              >
+                <Plus className="h-3 w-3" />
+                Submit indicator
+              </Link>
+            )}
           </div>
         </div>
 

@@ -2,7 +2,7 @@
 // rights on top. Every submission still passes validation regardless of role
 // (per §7.4 — role doesn't bypass validation).
 
-import type { Role } from "./types";
+import type { Role, User } from "./types";
 
 export type Action =
   | "indicator.read"
@@ -77,3 +77,12 @@ export const ROLE_SUMMARY: Record<Role, string> = {
 };
 
 export const ROLE_ORDER: Role[] = ["user", "admin"];
+
+// Per-user submit gate. Admin role implies true; non-admins must have the
+// canSubmitIndicators flag set explicitly. Granted by admins in the team
+// management surface. The wider rbac action enum still has "indicator.submit"
+// for legacy callers, but new code should use canSubmit() directly.
+export function canSubmit(user: User): boolean {
+  if (user.role === "admin") return true;
+  return user.canSubmitIndicators === true;
+}

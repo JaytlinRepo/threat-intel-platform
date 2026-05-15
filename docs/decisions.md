@@ -244,3 +244,46 @@ The structured, readable view is the default; the specialized visualization is o
 **What would flip this:**
 
 Specific evidence that analysts are losing time getting to the graph from records. Right now we have multiple entry points (every relevant record). If those don't work — if users keep saying "I want to start in the graph and explore" — that's a reason to add a graph tab back. We'd add it as a *secondary* destination clearly framed as the lens, not as a peer to the structured views.
+
+---
+
+## §11 — Indicators-first platform; team management lives in My account (2026-05-14)
+
+**Decision:** the platform is positioned as an indicators-first read surface. The
+primary lenses (Dashboards: Live / Patterns / Trends) show indicators, their
+attributes, and the patterns they form. Team-management content — analyst quality,
+workload, case-management — does not belong on the platform surface and lives
+under My account → Team, admin-only.
+
+**Why:** the product is "give analysts clean, enriched indicator data and let
+them see what's malicious right now." It is not a workflow tool that assigns
+tasks, scores analyst performance, or surfaces personal queues. Conflating those
+two purposes was crowding the dashboard with content that wasn't the point.
+
+**What changed:**
+
+- Dashboard tabs renamed from audience labels (Analyst / CTI Lead / Executive)
+  to information types: **Live activity** (now), **Patterns** (this week),
+  **Trends** (30/90d + 14-day projection).
+- Stripped from the dashboard surface: YourWorkCard, TeamQualityCard, the
+  per-analyst quality table, the workload distribution panel, and the
+  Cases-opened / Cases-resolved tiles.
+- Trends gained a linear-regression forecast section (indicator volume + block
+  rate, 30d history, 14-day projection, 95% prediction band). Forecasting
+  is via visualization per §10.3 — no narrative summary.
+- Submit moved to the avatar dropdown, gated by a new per-user
+  `canSubmitIndicators` permission (admin role implies true). Free-for-all
+  submission is over.
+- Triage page deleted. The information-value triage offered is what the Live
+  Activity dashboard already shows visually.
+- Team management lifted into `/profile/team/{quality,workload,cases}`,
+  admin-only sidebar group. The Workbench Cases tab stays for analysts who
+  want it; cases are demoted on the indicator detail panel to a small "Referenced
+  in cases" link list (no longer a RelationshipLine peer to threat-group attribution).
+
+**What would flip this:** if analysts come back saying they need a personal
+queue front-and-center, that's a sign the product is creeping back into
+workflow-tool territory and we need to push it back to indicators-first. The
+solution would not be to put YourWork back on the dashboard — it would be to
+re-evaluate what we're missing about how analysts actually consume the
+indicator surface.

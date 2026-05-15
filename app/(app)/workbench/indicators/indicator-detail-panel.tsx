@@ -227,9 +227,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         </section>
       )}
 
-      {(indicator.threatGroupIds.length > 0 ||
-        indicator.campaignIds.length > 0 ||
-        cases.length > 0) && (
+      {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
         <section>
           <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Associations
@@ -267,20 +265,6 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                 />
               );
             })}
-            {cases.map((cs) => (
-              <RelationshipLine
-                key={cs.id}
-                variant="stacked"
-                source={{ label: indicator.value, kind: "indicator" }}
-                target={{
-                  label: cs.title,
-                  kind: "case",
-                  href: `/workbench/cases?selected=${cs.id}`,
-                }}
-                kind="references"
-                confidence={1}
-              />
-            ))}
           </div>
 
           {/* "See in graph view" — graph is a lens, reachable from records.
@@ -295,6 +279,26 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
               See connections in graph view →
             </Link>
           )}
+        </section>
+      )}
+
+      {cases.length > 0 && (
+        <section>
+          <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Referenced in cases
+          </div>
+          <ul className="space-y-1 text-[13px]">
+            {cases.map((cs) => (
+              <li key={cs.id}>
+                <Link
+                  href={`/workbench/cases?selected=${cs.id}`}
+                  className="text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+                >
+                  {cs.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

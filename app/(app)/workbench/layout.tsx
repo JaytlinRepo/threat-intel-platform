@@ -15,10 +15,9 @@ import { Input } from "@/components/ui/input";
 import { CornerDownLeft, Sparkles } from "lucide-react";
 
 const TABS = [
-  { href: "/workbench/triage", label: "Triage" },
   { href: "/workbench/indicators", label: "Indicators" },
-  { href: "/workbench/cases", label: "Cases" },
   { href: "/workbench/search", label: "Search" },
+  { href: "/workbench/cases", label: "Cases" },
 ];
 
 export default function WorkbenchLayout({ children }: { children: React.ReactNode }) {

@@ -21,9 +21,9 @@ const hoursAgo = (h: number): string => new Date(now.getTime() - h * 3600000).to
 // ---------- Users ----------
 export const seedUsers: User[] = [
   { id: "u_morgan", fullName: "Morgan Chen", email: "morgan.chen@example-corp.com", role: "user", positionTitle: "CTI Team Lead", team: "CTI", qualityScore: 0.92, overrideRate: 0.04 },
-  { id: "u_priya", fullName: "Priya Iyer", email: "priya.iyer@example-corp.com", role: "user", positionTitle: "Senior Threat Intelligence Analyst", team: "CTI", qualityScore: 0.88, overrideRate: 0.06 },
-  { id: "u_dani", fullName: "Daniel Okonkwo", email: "daniel.okonkwo@example-corp.com", role: "user", positionTitle: "Threat Intelligence Analyst", team: "CTI", qualityScore: 0.76, overrideRate: 0.14 },
-  { id: "u_sam", fullName: "Sam Reyes", email: "sam.reyes@example-corp.com", role: "user", positionTitle: "SOC Analyst II", team: "SOC", qualityScore: 0.71, overrideRate: 0.19 },
+  { id: "u_priya", fullName: "Priya Iyer", email: "priya.iyer@example-corp.com", role: "user", positionTitle: "Senior Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.88, overrideRate: 0.06 },
+  { id: "u_dani", fullName: "Daniel Okonkwo", email: "daniel.okonkwo@example-corp.com", role: "user", positionTitle: "Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.76, overrideRate: 0.14 },
+  { id: "u_sam", fullName: "Sam Reyes", email: "sam.reyes@example-corp.com", role: "user", positionTitle: "SOC Analyst II", team: "SOC", canSubmitIndicators: true, qualityScore: 0.71, overrideRate: 0.19 },
   { id: "u_amir", fullName: "Amir Haddad", email: "amir.haddad@example-corp.com", role: "user", positionTitle: "Detection Engineer", team: "Detection Engineering" },
   { id: "u_kira", fullName: "Kira Volkov", email: "kira.volkov@example-corp.com", role: "admin", positionTitle: "Director, Security Platform", team: "Security Platform" },
 ];

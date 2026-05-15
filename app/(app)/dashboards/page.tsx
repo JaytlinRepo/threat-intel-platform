@@ -1,31 +1,40 @@
 "use client";
 
-// Dashboards — the §10.1 three-audience destination. One route, three views,
-// switched from the header tab strip:
+// Dashboards — indicators-first surface, three information lenses. Switched
+// from a header tab strip:
 //
-//   24h analyst   — the morning surface (triage queue, IR coverage, your-work)
-//   7d CTI lead   — operational pulse (per-analyst quality, source perf, workload)
-//   30/90d exec   — strategic outcomes (incidents prevented, MTT, MoM, export)
+//   live      — what's happening right now (top-priority indicators, severity
+//               tiles, disposition outcomes)
+//   patterns  — this week (source performance, attribution, bypass causes,
+//               IR coverage, indicator volume trends)
+//   trends    — 30/90 days + forward projection (MoM movement, source ROI,
+//               internal/external attribution, forecast)
 //
-// Driven by ?view=24h|7d|30d so deep links from /home and elsewhere land in a
-// specific audience. Default is 24h (analyst) to preserve the morning-surface
-// behavior the previous /home route had.
+// Default tab is `live`. ?view= is the source of truth so deep links land in
+// a specific lens. The pre-restructure aliases (24h, 7d, 30d) keep working.
 
 import { Suspense, useMemo } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnalystView } from "./analyst-view";
-import { WeeklyView } from "./weekly-view";
-import { ExecutiveView } from "./executive-view";
+import { LiveView } from "./live-view";
+import { PatternsView } from "./patterns-view";
+import { TrendsView } from "./trends-view";
 import { cn } from "@/lib/utils";
 
-type DashboardView = "24h" | "7d" | "30d";
+type DashboardView = "live" | "patterns" | "trends";
 
 const TABS: Array<{ value: DashboardView; label: string; sublabel: string }> = [
-  { value: "24h", label: "24-hour", sublabel: "Analyst" },
-  { value: "7d", label: "7-day", sublabel: "CTI lead" },
-  { value: "30d", label: "30/90-day", sublabel: "Executive" },
+  { value: "live", label: "Live activity", sublabel: "Now" },
+  { value: "patterns", label: "Patterns", sublabel: "This week" },
+  { value: "trends", label: "Trends", sublabel: "30 / 90 days" },
 ];
+
+// Pre-restructure URL aliases. Keep deep links working without surprising
+// anyone with a 404.
+const ALIASES: Record<string, DashboardView> = {
+  "24h": "live",
+  "7d": "patterns",
+  "30d": "trends",
+};
 
 export default function DashboardsPage() {
   return (
@@ -40,7 +49,9 @@ function DashboardsBody() {
   const router = useRouter();
   const view = useMemo<DashboardView>(() => {
     const raw = params.get("view");
-    return raw === "7d" || raw === "30d" || raw === "24h" ? raw : "24h";
+    if (raw === "live" || raw === "patterns" || raw === "trends") return raw;
+    if (raw && ALIASES[raw]) return ALIASES[raw];
+    return "live";
   }, [params]);
 
   function setView(next: DashboardView) {
@@ -63,7 +74,6 @@ function DashboardsBody() {
           </div>
         </div>
 
-        {/* Tab strip — the §10.1 "header control" */}
         <nav className="flex flex-wrap items-stretch gap-1 border-b border-white/10">
           {TABS.map((tab) => {
             const active = tab.value === view;
@@ -87,21 +97,12 @@ function DashboardsBody() {
             );
           })}
         </nav>
-
-        {/* Cross-audience nudge — the per-tab views also live as deep links */}
-        <div className="text-[12px] text-[#D6D8D8]/55">
-          Same data, three audiences. Switch tabs to change the lens.{" "}
-          <Link href="/home" className="underline underline-offset-2 hover:text-[#D6D8D8]/80">
-            /home
-          </Link>{" "}
-          deep-links to the 24-hour view.
-        </div>
       </header>
 
       <div>
-        {view === "24h" && <AnalystView />}
-        {view === "7d" && <WeeklyView />}
-        {view === "30d" && <ExecutiveView />}
+        {view === "live" && <LiveView />}
+        {view === "patterns" && <PatternsView />}
+        {view === "trends" && <TrendsView />}
       </div>
     </div>
   );
@@ -109,11 +110,11 @@ function DashboardsBody() {
 
 function labelFor(view: DashboardView): string {
   switch (view) {
-    case "24h":
+    case "live":
       return "What's happening now";
-    case "7d":
-      return "This week, on the team";
-    case "30d":
-      return "Outcomes over time";
+    case "patterns":
+      return "Patterns this week";
+    case "trends":
+      return "Trends + forecast";
   }
 }

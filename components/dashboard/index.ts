@@ -7,3 +7,4 @@ export {
   type DispositionOutcomesChartProps,
   type DayOutcome,
 } from "./disposition-outcomes-chart";
+export { ForecastChart, type ForecastChartProps } from "./forecast-chart";

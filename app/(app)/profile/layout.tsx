@@ -12,7 +12,7 @@ interface Section {
   href: string;
   label: string;
   admin: boolean;
-  group: "personal" | "integrations" | "platform";
+  group: "personal" | "team" | "integrations" | "platform";
 }
 
 const SECTIONS: Section[] = [
@@ -20,6 +20,11 @@ const SECTIONS: Section[] = [
   { href: "/profile/activity", label: "Activity", admin: false, group: "personal" },
   { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
   { href: "/profile/api-keys", label: "API keys", admin: false, group: "personal" },
+
+  // Team management — admin-only, lifted out of the indicator surfaces
+  { href: "/profile/team/quality", label: "Analyst quality", admin: true, group: "team" },
+  { href: "/profile/team/workload", label: "Workload", admin: true, group: "team" },
+  { href: "/profile/team/cases", label: "Cases", admin: true, group: "team" },
 
   // Plumbing — bidirectional integrations + identity + audit destination
   { href: "/profile/integrations", label: "Connectors", admin: true, group: "integrations" },
@@ -37,6 +42,7 @@ const SECTIONS: Section[] = [
 
 const GROUP_LABEL: Record<Section["group"], string> = {
   personal: "Personal",
+  team: "Team",
   integrations: "Integrations",
   platform: "Platform",
 };
@@ -69,7 +75,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10">
         <nav className="space-y-5">
-          {(["personal", "integrations", "platform"] as const).map((g) => {
+          {(["personal", "team", "integrations", "platform"] as const).map((g) => {
             const items = SECTIONS.filter(
               (s) => s.group === g && (isAdmin || !s.admin)
             );

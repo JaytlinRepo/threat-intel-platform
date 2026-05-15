@@ -1,8 +1,9 @@
 "use client";
 
-// 30/90-day executive view — strategic outcomes for the CISO per §10.1.
-// Confirmed incidents prevented, MTT-deploy proxy, source ROI, internal-vs-
-// external attribution, MoM trend deltas. Slide-ready CSV / Excel export.
+// Trends view — 30/90-day movement on indicator outcomes plus a forward
+// projection. Strategic surface for the CISO per §10.1 (outcomes) and §10.3
+// (forecasting via visualization). The forecast chart draws the trend; the
+// analyst interprets. No narrative summaries.
 //
 // 30 days is the default; the segmented toggle in the header flips to 90.
 // MTT-deploy is a proxy (median `now - createdAt` of blocked indicators) until
@@ -12,7 +13,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
-import { DispositionOutcomesChart, StatTile } from "@/components/dashboard";
+import {
+  DispositionOutcomesChart,
+  ForecastChart,
+  StatTile,
+} from "@/components/dashboard";
 import { ExportMenu } from "@/components/export/export-menu";
 import {
   aggregateInternalVsExternalAttribution,
@@ -21,6 +26,7 @@ import {
   type MoMMetricKind,
   type SourcePerformanceRow,
 } from "@/lib/dashboard-data";
+import { forecastSeries } from "@/lib/forecast";
 import type { Evidence } from "@/lib/types";
 import type { ExportColumn } from "@/lib/export";
 import {
@@ -35,10 +41,12 @@ import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const DAY_MS = 24 * 3600 * 1000;
+const FORECAST_HISTORY_DAYS = 30;
+const FORECAST_PROJECT_DAYS = 14;
 
 type Window = 30 | 90;
 
-export function ExecutiveView() {
+export function TrendsView() {
   const [windowDays, setWindowDays] = useState<Window>(30);
 
   const indicators = useStore((s) => s.indicators);
@@ -131,6 +139,21 @@ export function ExecutiveView() {
     [events, dispositions]
   );
 
+  // ── Forecasts — daily series over the trailing 30 days for indicator volume
+  // and block rate. Linear extrapolation + 95% prediction band, +14 days out.
+  const indicatorVolumeForecast = useMemo(() => {
+    const daily = buildDailySeries({
+      timestamps: indicators.map((i) => new Date(i.createdAt).getTime()),
+      days: FORECAST_HISTORY_DAYS,
+    });
+    return forecastSeries(daily, FORECAST_PROJECT_DAYS);
+  }, [indicators]);
+
+  const blockRateForecast = useMemo(() => {
+    const daily = buildDailyBlockRate(dispositions, FORECAST_HISTORY_DAYS);
+    return forecastSeries(daily, FORECAST_PROJECT_DAYS);
+  }, [dispositions]);
+
   // ── Export shape — a tabular snapshot of the metrics on screen so the
   // executive can paste it into a slide deck without screenshotting.
   const exportRows = useMemo(() => {
@@ -195,7 +218,7 @@ export function ExecutiveView() {
             rows={exportRows}
             columns={exportColumns}
             filenameStem={`dashboard-${windowDays}d`}
-            sheetName="Executive snapshot"
+            sheetName="Trends snapshot"
             label="Slide-ready export"
           />
         </div>
@@ -234,7 +257,27 @@ export function ExecutiveView() {
       {/* 2 — Disposition outcomes chart (windowed) */}
       <DispositionOutcomesChart windowDays={windowDays} />
 
-      {/* 3 — Source ROI table */}
+      {/* 3 — Forecast — indicator volume + block rate */}
+      <section>
+        <SectionHeader
+          title="Forward projection"
+          subtitle={`Trailing ${FORECAST_HISTORY_DAYS} days · +${FORECAST_PROJECT_DAYS} day projection · 95% prediction band`}
+        />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <ForecastChart
+            forecast={indicatorVolumeForecast}
+            label="Indicators per day"
+            color="rgb(125 211 252)"
+          />
+          <ForecastChart
+            forecast={blockRateForecast}
+            label="Block rate (%)"
+            color="rgb(110 231 183)"
+          />
+        </div>
+      </section>
+
+      {/* 4 — Source ROI table */}
       <section>
         <SectionHeader
           title="Source ROI"
@@ -260,7 +303,7 @@ export function ExecutiveView() {
         </div>
       </section>
 
-      {/* 4 — Internal vs external attribution */}
+      {/* 5 — Internal vs external attribution */}
       <section>
         <SectionHeader
           title="Internal vs external attribution"
@@ -269,7 +312,7 @@ export function ExecutiveView() {
         <AttributionBar internal={attribution.internal} external={attribution.external} />
       </section>
 
-      {/* 5 — Month-over-month panel */}
+      {/* 6 — Month-over-month panel */}
       <section>
         <SectionHeader
           title="Month-over-month"
@@ -283,6 +326,43 @@ export function ExecutiveView() {
       </section>
     </div>
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+function buildDailySeries({
+  timestamps,
+  days,
+}: {
+  timestamps: number[];
+  days: number;
+}): number[] {
+  const buckets = Array.from({ length: days }, () => 0);
+  for (const t of timestamps) {
+    const daysAgo = Math.floor((Date.now() - t) / DAY_MS);
+    if (daysAgo < 0 || daysAgo >= days) continue;
+    buckets[days - 1 - daysAgo] += 1;
+  }
+  return buckets;
+}
+
+function buildDailyBlockRate(
+  dispositions: ReturnType<typeof useStore.getState>["dispositions"],
+  days: number
+): number[] {
+  const blocks = Array.from({ length: days }, () => 0);
+  const totals = Array.from({ length: days }, () => 0);
+  for (const d of dispositions) {
+    const t = new Date(d.deployedAt).getTime();
+    const daysAgo = Math.floor((Date.now() - t) / DAY_MS);
+    if (daysAgo < 0 || daysAgo >= days) continue;
+    const idx = days - 1 - daysAgo;
+    if (d.outcome === "blocked" || d.outcome === "bypassed") {
+      totals[idx] += 1;
+      if (d.outcome === "blocked") blocks[idx] += 1;
+    }
+  }
+  return blocks.map((b, i) => (totals[i] === 0 ? 0 : Math.round((b / totals[i]) * 100)));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

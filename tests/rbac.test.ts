@@ -2,7 +2,16 @@
 // configuration + security on top. Don't let this drift.
 
 import { describe, it, expect } from "vitest";
-import { can, ROLE_LABEL, ROLE_ORDER, ROLE_SUMMARY } from "@/lib/rbac";
+import { can, canSubmit, ROLE_LABEL, ROLE_ORDER, ROLE_SUMMARY } from "@/lib/rbac";
+import type { User } from "@/lib/types";
+
+const baseUser: User = {
+  id: "u_test",
+  fullName: "Test User",
+  email: "test@example.com",
+  role: "user",
+  team: "tier_1_soc",
+};
 
 describe("User permissions", () => {
   const userOpAccess = [
@@ -90,5 +99,21 @@ describe("Role metadata", () => {
 
   it("admin summary mentions settings or configuration", () => {
     expect(ROLE_SUMMARY.admin.toLowerCase()).toMatch(/integration|setting|audit/);
+  });
+});
+
+describe("canSubmit per-user permission", () => {
+  it("returns true for admins regardless of canSubmitIndicators", () => {
+    expect(canSubmit({ ...baseUser, role: "admin" })).toBe(true);
+    expect(canSubmit({ ...baseUser, role: "admin", canSubmitIndicators: false })).toBe(true);
+  });
+
+  it("returns true for non-admin users when canSubmitIndicators is true", () => {
+    expect(canSubmit({ ...baseUser, canSubmitIndicators: true })).toBe(true);
+  });
+
+  it("returns false for non-admin users without canSubmitIndicators", () => {
+    expect(canSubmit(baseUser)).toBe(false);
+    expect(canSubmit({ ...baseUser, canSubmitIndicators: false })).toBe(false);
   });
 });
