@@ -8,7 +8,7 @@
 //   Behavioral cohorts — indicators with similar TTPs observed close in time.
 //   Source clusters — indicators arriving from the same source combination.
 
-import type { Indicator, Source, Evidence } from "./types";
+import type { Indicator, Source, Evidence, ThreatGroup } from "./types";
 
 export type ClusterKind = "infrastructure" | "behavioral" | "source";
 
@@ -34,9 +34,12 @@ export interface ComputedCluster {
 export function computeClusters(
   indicators: Indicator[],
   evidence: Evidence[],
-  sources: Record<string, Source>
+  sources: Record<string, Source>,
+  threatGroups: ThreatGroup[] = []
 ): ComputedCluster[] {
   const out: ComputedCluster[] = [];
+  const groupNameById = new Map(threatGroups.map((g) => [g.id, g.canonicalName]));
+  const nameFor = (gid: string) => groupNameById.get(gid) ?? gid;
 
   // 1) Infrastructure clusters — bridged by threat-group attribution
   //    (production: TLS JARM / SHA-1 fingerprint / common registrant)
@@ -46,11 +49,12 @@ export function computeClusters(
   }
   for (const [gid, items] of Object.entries(byGroup)) {
     if (items.length < 2) continue;
+    const groupName = nameFor(gid);
     out.push({
       id: `cluster_infra_${gid}`,
       kind: "infrastructure",
-      label: `Infrastructure cluster · ${gid}`,
-      bridge: `threat-group attribution (${gid})`,
+      label: `${groupName} infrastructure`,
+      bridge: `${groupName} attribution`,
       indicatorIds: items.map((i) => i.id),
       firstSeen: items.map((i) => i.createdAt).sort()[0],
       lastSeen: items.map((i) => i.createdAt).sort().slice(-1)[0],
@@ -82,8 +86,8 @@ export function computeClusters(
     out.push({
       id: `cluster_behav_${act}`,
       kind: "behavioral",
-      label: `Behavioral cohort · ${act.replace(/_/g, " ")}`,
-      bridge: `same activity class within 30-day window`,
+      label: `${humanActivity(act)} activity (30 days)`,
+      bridge: `same activity class within a 30-day window`,
       indicatorIds: windowItems.map((i) => i.id),
       firstSeen: windowItems.map((i) => i.createdAt).sort()[0],
       lastSeen: windowItems.map((i) => i.createdAt).sort().slice(-1)[0],
@@ -112,11 +116,12 @@ export function computeClusters(
     if (ids.length < 2) continue;
     const items = ids.map((id) => indicators.find((i) => i.id === id)!).filter(Boolean);
     if (items.length < 2) continue;
+    const srcNames = fp.split("|").map((s) => sources[s]?.name ?? s);
     out.push({
       id: `cluster_src_${hashStr(fp)}`,
       kind: "source",
-      label: `Source cluster · ${fp.split("|").slice(0, 2).map((s) => sources[s]?.name ?? s).join(" + ")}`,
-      bridge: `shared collection pipeline (${fp.split("|").length} sources)`,
+      label: `Shared source set · ${srcNames.slice(0, 2).join(" + ")}${srcNames.length > 2 ? ` +${srcNames.length - 2}` : ""}`,
+      bridge: `${srcNames.length} shared high-reliability sources`,
       indicatorIds: items.map((i) => i.id),
       firstSeen: items.map((i) => i.createdAt).sort()[0],
       lastSeen: items.map((i) => i.createdAt).sort().slice(-1)[0],
@@ -126,6 +131,36 @@ export function computeClusters(
   }
 
   return out.sort((a, b) => b.indicatorIds.length - a.indicatorIds.length);
+}
+
+function humanActivity(activityClass: string): string {
+  // Render activity-class enum values in human terms — the raw enum uses
+  // snake_case and security-jargon abbreviations that don't read well as
+  // headings (e.g. "c2" → "C2 / beaconing").
+  switch (activityClass) {
+    case "c2":
+      return "C2 / beaconing";
+    case "phishing_infrastructure":
+      return "Phishing infrastructure";
+    case "credential_harvesting":
+      return "Credential harvesting";
+    case "malware_distribution":
+      return "Malware distribution";
+    case "exploit_kit":
+      return "Exploit kit";
+    case "lateral_movement":
+      return "Lateral movement";
+    case "exfiltration":
+      return "Exfiltration";
+    case "scanning":
+      return "Scanning";
+    case "ddos":
+      return "DDoS";
+    case "unknown":
+      return "Unclassified";
+    default:
+      return activityClass.replace(/_/g, " ");
+  }
 }
 
 function hashStr(s: string): string {

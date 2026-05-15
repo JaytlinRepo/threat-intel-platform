@@ -17,7 +17,7 @@ const KIND_META: Record<
 > = {
   infrastructure: {
     label: "Infrastructure",
-    tagline: "Indicators bridged by attribution / fingerprint / hosting overlap",
+    tagline: "Indicators linked by attribution, fingerprint, or hosting overlap",
     icon: Network,
   },
   behavioral: {
@@ -35,10 +35,11 @@ const KIND_META: Record<
 export default function ClustersIndex() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
+  const groups = useStore((s) => s.threatGroups);
   const sources = useSourcesMap();
   const clusters = useMemo(
-    () => computeClusters(indicators, evidence, sources),
-    [indicators, evidence, sources]
+    () => computeClusters(indicators, evidence, sources, groups),
+    [indicators, evidence, sources, groups]
   );
 
   const [filter, setFilter] = useState<ClusterKind | "all">("all");
@@ -146,7 +147,10 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
                 </span>
               )}
             </div>
-            <div className="mt-1 text-[13px] text-[#D6D8D8]/70">{cluster.bridge}</div>
+            <div className="mt-1 text-[13px] text-[#D6D8D8]/70">
+              <span className="text-[#D6D8D8]/55">Linked by · </span>
+              {cluster.bridge}
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#D6D8D8]/70">
               <span>
                 <span className="font-mono tabular-nums text-[#D6D8D8]/80">

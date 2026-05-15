@@ -58,9 +58,9 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   // single record without leaving the panel.
   const memberClusters = useMemo(() => {
     if (!indicators.find((i) => i.id === id)) return [];
-    const all = computeClusters(indicators, allEvidence, sources);
+    const all = computeClusters(indicators, allEvidence, sources, groups);
     return all.filter((c) => c.indicatorIds.includes(id));
-  }, [indicators, allEvidence, sources, id]);
+  }, [indicators, allEvidence, sources, groups, id]);
 
   // IR alignment — which active intelligence requirements this indicator
   // matches. Tells the analyst "does this matter to my tasking?"
@@ -307,7 +307,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                     {c.label}
                   </Link>
                   <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
-                    bridge · {c.bridge}
+                    Linked by · {c.bridge}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">

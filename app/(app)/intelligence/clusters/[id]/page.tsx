@@ -33,8 +33,8 @@ export default function ClusterDetailPage() {
   const sources = useSourcesMap();
   const groups = useStore((s) => s.threatGroups);
   const clusters = useMemo(
-    () => computeClusters(indicators, evidence, sources),
-    [indicators, evidence, sources]
+    () => computeClusters(indicators, evidence, sources, groups),
+    [indicators, evidence, sources, groups]
   );
   const cluster = clusters.find((c) => c.id === params.id);
 
@@ -81,7 +81,10 @@ export default function ClusterDetailPage() {
             </span>
           </div>
           <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{cluster.label}</h2>
-          <p className="text-[14px] text-[#D6D8D8]/70">{cluster.bridge}</p>
+          <p className="text-[14px] text-[#D6D8D8]/70">
+            <span className="text-[#D6D8D8]/55">Linked by · </span>
+            {cluster.bridge}
+          </p>
           {tg && (
             <Link
               href={`/intelligence/threat-groups/${tg.id}`}
