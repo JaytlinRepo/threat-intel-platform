@@ -1,0 +1,23 @@
+// Adapter registry — maps IntegrationKind → concrete Adapter. Lookup point
+// for the runner and the UI ("Configure" flow renders auth fields from the
+// descriptor). New adapters register here.
+
+import type { IntegrationKind } from "../types";
+import type { Adapter } from "./types";
+import { greynoiseAdapter } from "./greynoise";
+
+const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
+  greynoise: greynoiseAdapter,
+};
+
+/** Returns the adapter for an IntegrationKind, or null if no adapter is
+ *  registered yet (e.g. the kind is in the catalog but not yet wired). */
+export function getAdapter(kind: IntegrationKind): Adapter | null {
+  return REGISTRY[kind] ?? null;
+}
+
+/** Returns every registered kind. Used by the UI to disable "Run sync" on
+ *  integrations whose adapter isn't built yet. */
+export function registeredKinds(): IntegrationKind[] {
+  return Object.keys(REGISTRY) as IntegrationKind[];
+}

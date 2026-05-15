@@ -287,3 +287,63 @@ workflow-tool territory and we need to push it back to indicators-first. The
 solution would not be to put YourWork back on the dashboard — it would be to
 re-evaluate what we're missing about how analysts actually consume the
 indicator surface.
+
+---
+
+## §12 — Connector framework (2026-05-15)
+
+**Decision:** the connector framework lands as production-shape TypeScript
+in `lib/connectors/` ahead of the production infra. Adapter contract,
+GreyNoise adapter, registry, runner, and tests are real code. Inngest,
+Prisma, KMS-encrypted secret storage, and the rest of the production
+runtime are deliberately deferred.
+
+**Why this order:** the shape of the adapter contract is the thing that
+locks in everything downstream — how secrets are passed in, how
+normalization works, how errors are categorised, how the scheduler invokes
+adapters. Getting the shape right matters more than picking the runtime.
+Once the shape is locked, the runtime is a swap, not a rewrite.
+
+**What's real today:**
+
+- `Adapter` interface with `pull()` + optional `push()`.
+- `NormalizedClaim` shape that every adapter emits.
+- `AdapterError` with categorised kinds (`auth` / `rate_limit` /
+  `transient` / `permanent`) so the runtime can route retries correctly.
+- `runAdapterPull()` — wraps an adapter call, catches errors, returns a
+  structured outcome. Never throws.
+- GreyNoise adapter with real REST conventions + fixture fallback when no
+  API key is configured so the prototype demos end-to-end.
+- Registry mapping `IntegrationKind` → adapter.
+- 17 tests covering registry, descriptor, normalization, error
+  categorisation, lastPullAt incremental, mass-scanner hints, fixture mode.
+
+**What's deferred (production wiring):**
+
+| Layer | Decision | Notes |
+|---|---|---|
+| Scheduler | Inngest | typed events + retries built in, works in Next.js |
+| Persistence | Postgres + Prisma | single DB with `tenantId` column on every per-tenant table; RLS policies for cross-tenant isolation |
+| Secret storage | KMS-encrypted Postgres column | one less infra dep; per-tenant rotation |
+| Webhook receivers | Plain Next.js route handlers under `/api/integrations/[kind]/webhook` with HMAC signature verification | |
+| Rate limiting | `p-throttle` per-adapter, declared via descriptor | |
+| Idempotency key | `(tenantId, integrationId, externalId)` | already encoded in `NormalizedClaim.externalId` |
+
+**Phasing from here:**
+
+1. Add 2-3 more pull adapters (Mandiant, AlienVault OTX, MISP) — proves
+   the framework against multiple vendor shapes.
+2. Webhook receivers + signed-payload verification.
+3. Outbound D&R push (Defender, Palo Alto, CrowdStrike).
+4. Production runtime: Prisma migration with `tenantId` columns, Inngest
+   wiring, KMS secret column. Until this lands, adapter output flows
+   through the existing in-memory store.
+5. Reliability learning loop — disposition outcomes feed back into
+   per-tenant source reliability.
+
+**What would flip this:** if a customer needs us to support a vendor whose
+auth or payload shape doesn't fit the current `Adapter` contract (e.g.
+streaming/long-poll, multi-step OAuth, response schema that doesn't reduce
+to `NormalizedClaim`), the contract evolves. Don't preserve it for
+preservation's sake — it's the cheapest thing to change before runtime is
+wired.
