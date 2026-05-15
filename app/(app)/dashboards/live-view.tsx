@@ -13,6 +13,12 @@ import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { StatTile, DispositionOutcomesChart } from "@/components/dashboard";
 import { Sparkline } from "@/components/design-system";
+import {
+  computeIndicatorActivity,
+  summarizeByType,
+  type ReEmergence,
+  type DeprecatedSignal,
+} from "@/lib/indicator-activity";
 import type { Case, Disposition, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -155,6 +161,14 @@ export function LiveView() {
   // dataset. Variables removed; bypass causes (the differentiating taxonomy)
   // are still computed below since the chart's footer renders them.
 
+  // Indicator activity — the sightings lens. New today, things waking up after
+  // a long quiet stretch, deprecated indicators showing signal again. Reframes
+  // the dashboard from "did we block it" to "what's happening in the inventory."
+  const activity = useMemo(
+    () => computeIndicatorActivity(indicators, evidence),
+    [indicators, evidence]
+  );
+
   // Top bypass causes — §2.3 / §5.5. The platform auto-categorizes bypass
   // causes, and that taxonomy IS the closed-loop differentiator. Surface
   // the top causes inline rather than burying them behind a link.
@@ -260,6 +274,36 @@ export function LiveView() {
           <StatTile label="Internally observed" value={internal} icon={Target} tone="internal" series={TREND_SERIES.internal} />
           <StatTile label="Mass scanners" value={massScanners} icon={EyeOff} tone="scanner" series={TREND_SERIES.scanner} />
           <StatTile label="Low-confidence" value={lowConfidence} icon={ShieldCheck} tone="muted" series={TREND_SERIES.muted} />
+        </div>
+      </section>
+
+      {/* Recent indicator activity — sightings lens. New arrivals, things
+         coming back after a long quiet stretch, deprecated indicators with
+         signal again. The dashboard's answer to "what's actually happening
+         in the inventory right now?" */}
+      <section className="mt-12 space-y-4">
+        <header className="space-y-1">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Indicator activity · last 24h
+          </div>
+          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+            What&apos;s showing up right now
+          </h2>
+          <p className="max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/70">
+            New arrivals, dormant indicators waking up, and deprecated records that just
+            generated signal again. Re-emergence is the most surprising signal in the
+            inventory — quiet things returning to life.
+          </p>
+        </header>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <ActivityCard
+            label="New today"
+            value={activity.newToday.length}
+            subline={typeBreakdownSubline(activity.newToday)}
+            empty="No new indicators in the last 24 hours."
+          />
+          <ReEmergenceCard reEmerged={activity.reEmerged} />
+          <DeprecatedSignalCard signals={activity.deprecatedSignal} />
         </div>
       </section>
 
@@ -787,4 +831,123 @@ function FreshnessFooter() {
       </div>
     </footer>
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Indicator-activity cards
+
+function ActivityCard({
+  label,
+  value,
+  subline,
+  empty,
+}: {
+  label: string;
+  value: number;
+  subline: string;
+  empty: string;
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-4">
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+      <div className="mt-2 flex items-baseline gap-3">
+        <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
+          {value}
+        </span>
+        <span className="text-[13px] text-[#D6D8D8]/65">{value === 0 ? empty : subline}</span>
+      </div>
+    </div>
+  );
+}
+
+function ReEmergenceCard({ reEmerged }: { reEmerged: ReEmergence[] }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-4">
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        Re-emerged from dormant
+      </div>
+      <div className="mt-2 flex items-baseline gap-3">
+        <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
+          {reEmerged.length}
+        </span>
+        <span className="text-[13px] text-[#D6D8D8]/65">
+          {reEmerged.length === 0
+            ? "Nothing waking up right now."
+            : "quiet ≥30d, observed in last 24h"}
+        </span>
+      </div>
+      {reEmerged.length > 0 && (
+        <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+          {reEmerged.slice(0, 3).map((r) => (
+            <li key={r.indicator.id} className="text-[13px]">
+              <Link
+                href={`/workbench/indicators?selected=${r.indicator.id}`}
+                className="text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+              >
+                <span className="font-mono">{r.indicator.value}</span>
+                <span className="ml-2 text-[#D6D8D8]/55">
+                  · quiet {r.dormancyDays}d
+                </span>
+              </Link>
+            </li>
+          ))}
+          {reEmerged.length > 3 && (
+            <li className="text-[12px] text-[#D6D8D8]/55">
+              +{reEmerged.length - 3} more
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function DeprecatedSignalCard({ signals }: { signals: DeprecatedSignal[] }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-4">
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        Deprecated, signal again
+      </div>
+      <div className="mt-2 flex items-baseline gap-3">
+        <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
+          {signals.length}
+        </span>
+        <span className="text-[13px] text-[#D6D8D8]/65">
+          {signals.length === 0
+            ? "No deprecated records lighting up."
+            : "deprecated, observed in last 7d"}
+        </span>
+      </div>
+      {signals.length > 0 && (
+        <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+          {signals.slice(0, 3).map((s) => (
+            <li key={s.indicator.id} className="text-[13px]">
+              <Link
+                href={`/workbench/indicators?selected=${s.indicator.id}`}
+                className="text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+              >
+                <span className="font-mono">{s.indicator.value}</span>
+                <span className="ml-2 text-amber-300/80">· back</span>
+              </Link>
+            </li>
+          ))}
+          {signals.length > 3 && (
+            <li className="text-[12px] text-[#D6D8D8]/55">
+              +{signals.length - 3} more
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function typeBreakdownSubline(items: { type: string }[]): string {
+  if (items.length === 0) return "";
+  const counts = summarizeByType(items as never);
+  const parts = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([type, n]) => `${n} ${type.replace(/_/g, " ")}${n === 1 ? "" : "s"}`);
+  return parts.join(", ");
 }

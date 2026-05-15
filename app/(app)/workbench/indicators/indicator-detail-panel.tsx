@@ -5,8 +5,9 @@ import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { computeClusters } from "@/lib/clusters";
 import { computeIRMatches } from "@/components/triage/triage-row";
+import { computeObservationTimeline } from "@/lib/indicator-activity";
 import { eventsAboutIndicator } from "@/lib/events";
-import { ScoreChip, RelationshipLine } from "@/components/design-system";
+import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
@@ -56,6 +57,18 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   // Cluster membership — infrastructure / behavioral / source clusters this
   // indicator is part of. Helps the analyst see the pattern beneath the
   // single record without leaving the panel.
+  // Observation timeline — per-day observation count over the trailing 60
+  // days. Reads as "this indicator has been pulsing" or "completely quiet
+  // since March, then a burst this week."
+  const observationTimeline = useMemo(
+    () => computeObservationTimeline(id, allEvidence),
+    [id, allEvidence]
+  );
+  const totalObservations = useMemo(
+    () => observationTimeline.reduce((a, b) => a + b, 0),
+    [observationTimeline]
+  );
+
   const memberClusters = useMemo(() => {
     if (!indicators.find((i) => i.id === id)) return [];
     const all = computeClusters(indicators, allEvidence, sources, groups);
@@ -158,6 +171,24 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
         <ScoreChip {...verdictChipProps(verdict)} variant="full" className="w-full" />
       </div>
+
+      {totalObservations > 0 && (
+        <section>
+          <div className="mb-2 flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <span>Observation timeline · 60 days</span>
+            <span className="font-mono tabular-nums text-[#D6D8D8]/55">
+              {totalObservations} observation{totalObservations === 1 ? "" : "s"}
+            </span>
+          </div>
+          <Sparkline
+            values={observationTimeline}
+            width={400}
+            height={32}
+            color="rgb(125 211 252)"
+            fill
+          />
+        </section>
+      )}
 
       {verdict.completeness < 0.5 && (
         <div className="rounded-md border border-amber-300 bg-amber-50/60 p-3">
