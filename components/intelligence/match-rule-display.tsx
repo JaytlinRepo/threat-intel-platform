@@ -109,13 +109,6 @@ function ConditionRow({
           <Inline values={condition.values.map((v) => v.toUpperCase())} />
         </span>
       );
-    case "internal_observed":
-      return (
-        <span className="text-[#D6D8D8]/85">
-          Internally observed is{" "}
-          <Pill>{condition.value ? "true" : "false"}</Pill>
-        </span>
-      );
   }
 }
 

@@ -305,7 +305,15 @@ export interface IntelligenceRequirement {
 
 /** Match-rule combinator + conditions. Real CTI products (Sentinel analytic
  *  rules, Splunk ES correlations) use this exact shape; authorable by a CTI
- *  lead, not just an engineer. */
+ *  lead, not just an engineer.
+ *
+ *  Design rule: every condition kind describes an INTRINSIC property of the
+ *  indicator — what the indicator is, what it's attributed to, what behaviour
+ *  it represents. Conditions never describe operational state inside the
+ *  customer's environment (was-blocked, internally-observed, encounter-count)
+ *  because that data flows the other direction: the customer tells us. The
+ *  platform tells the customer what the indicator is; the customer overlays
+ *  their operational reality at query time. */
 export interface IRMatchRule {
   combinator: "AND" | "OR";
   conditions: IRCondition[];
@@ -316,8 +324,7 @@ export type IRCondition =
   | { kind: "activity_class_in"; values: ActivityClass[] }
   | { kind: "technique_in"; values: string[] }
   | { kind: "tag_in"; values: string[] }
-  | { kind: "indicator_type_in"; values: IndicatorType[] }
-  | { kind: "internal_observed"; value: boolean };
+  | { kind: "indicator_type_in"; values: IndicatorType[] };
 
 export interface ThreatGroup {
   id: string;

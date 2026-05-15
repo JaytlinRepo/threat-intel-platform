@@ -31,8 +31,6 @@ function evaluateCondition(condition: IRCondition, indicator: Indicator): boolea
       return indicator.tags.some((t) => condition.values.includes(t));
     case "indicator_type_in":
       return condition.values.includes(indicator.type);
-    case "internal_observed":
-      return indicator.internalObservation === condition.value;
   }
 }
 

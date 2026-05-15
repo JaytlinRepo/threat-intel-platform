@@ -44,11 +44,14 @@ describe("evaluateRule — combinator semantics", () => {
       combinator: "AND",
       conditions: [
         { kind: "threat_group_in", values: ["tg_apt29"] },
-        { kind: "internal_observed", value: true },
+        { kind: "activity_class_in", values: ["c2"] },
       ],
     };
-    const both = makeIndicator({ threatGroupIds: ["tg_apt29"], internalObservation: true });
-    const onlyGroup = makeIndicator({ threatGroupIds: ["tg_apt29"], internalObservation: false });
+    const both = makeIndicator({ threatGroupIds: ["tg_apt29"], activityClass: "c2" });
+    const onlyGroup = makeIndicator({
+      threatGroupIds: ["tg_apt29"],
+      activityClass: "scanning",
+    });
     expect(evaluateRule(rule, both)).toBe(true);
     expect(evaluateRule(rule, onlyGroup)).toBe(false);
   });
@@ -120,16 +123,6 @@ describe("evaluateRule — condition kinds", () => {
     expect(evaluateRule(rule, domain)).toBe(false);
   });
 
-  it("internal_observed compares exact boolean", () => {
-    const internal = makeIndicator({ internalObservation: true });
-    const external = makeIndicator({ internalObservation: false });
-    const trueRule: IRMatchRule = {
-      combinator: "OR",
-      conditions: [{ kind: "internal_observed", value: true }],
-    };
-    expect(evaluateRule(trueRule, internal)).toBe(true);
-    expect(evaluateRule(trueRule, external)).toBe(false);
-  });
 });
 
 describe("matchingIRs", () => {
