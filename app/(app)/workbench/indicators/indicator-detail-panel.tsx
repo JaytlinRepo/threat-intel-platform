@@ -104,7 +104,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const verdict = computeVerdict(indicator, evidence, sources);
 
   return (
-    <div className="p-5 space-y-6">
+    <div className="p-5 space-y-7">
       <header className="space-y-2">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           {indicator.type.toUpperCase()}
@@ -180,265 +180,308 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
       <div>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
         <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
+        {verdict.completeness < 0.5 && (
+          <div className="mt-2 rounded-md border border-amber-300/40 bg-amber-300/5 p-2.5">
+            <div className="flex items-center gap-2 text-[12px] font-medium text-amber-300">
+              <ShieldAlert className="h-3 w-3" />
+              Low completeness · {pct(verdict.completeness)}
+            </div>
+            <p className="mt-0.5 text-[12px] leading-relaxed text-amber-200/85">
+              Some expected evidence types for {indicator.type} indicators are missing. Verdict
+              marked low-confidence.
+            </p>
+          </div>
+        )}
       </div>
 
-      {totalObservations > 0 && (
-        <section>
-          <div className="mb-2 flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <span>Observation timeline · 60 days</span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]/55">
-              {totalObservations} observation{totalObservations === 1 ? "" : "s"}
-            </span>
-          </div>
-          <Sparkline
-            values={observationTimeline}
-            width={400}
-            height={32}
-            color="rgb(125 211 252)"
-            fill
-          />
-        </section>
-      )}
-
-      {verdict.completeness < 0.5 && (
-        <div className="rounded-md border border-amber-300 bg-amber-50/60 p-3">
-          <div className="flex items-center gap-2 text-[14px] font-semibold text-amber-800">
-            <ShieldAlert className="h-3.5 w-3.5" />
-            Low completeness · {pct(verdict.completeness)}
-          </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-amber-900">
-            Some expected evidence types for {indicator.type} indicators are missing. Verdict marked
-            low-confidence.
-          </p>
-        </div>
-      )}
-
+      {/* ───── Why this matters ─────────────────────────────────────────── */}
       {matchedIRs.length > 0 && (
-        <section>
-          <div className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <Target className="h-3 w-3" />
-            Intelligence requirement alignment · {matchedIRs.length}
-          </div>
-          <ul className="space-y-1.5">
-            {matchedIRs.map((ir) => (
-              <li
-                key={ir.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
-              >
-                <div className="min-w-0">
-                  <Link
-                    href={`/intelligence/requirements/${ir.id}`}
-                    className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
-                  >
-                    {ir.pir}
-                  </Link>
-                  <div className="mt-0.5 text-[12px] capitalize text-[#D6D8D8]/65">
-                    {ir.priority} · owner {ir.owner}
-                  </div>
-                </div>
-                <Badge
-                  variant={ir.priority === "p0" ? "destructive" : "outline"}
-                  className="text-[11px] uppercase tracking-widest shrink-0"
+        <CollapsibleGroup
+          label="Why this matters"
+          helper="The active requirements this indicator answers."
+          defaultOpen
+          countSummary={`${matchedIRs.length} requirement${matchedIRs.length === 1 ? "" : "s"} matched`}
+        >
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+              <Target className="h-3 w-3" />
+              Intelligence requirement alignment
+            </div>
+            <ul className="space-y-1.5">
+              {matchedIRs.map((ir) => (
+                <li
+                  key={ir.id}
+                  className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
                 >
-                  {ir.priority}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  <div className="min-w-0">
+                    <Link
+                      href={`/intelligence/requirements/${ir.id}`}
+                      className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
+                    >
+                      {ir.pir}
+                    </Link>
+                    <div className="mt-0.5 text-[12px] capitalize text-[#D6D8D8]/65">
+                      {ir.priority} · owner {ir.owner}
+                    </div>
+                  </div>
+                  <Badge
+                    variant={ir.priority === "p0" ? "destructive" : "outline"}
+                    className="text-[11px] uppercase tracking-widest shrink-0"
+                  >
+                    {ir.priority}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </CollapsibleGroup>
       )}
 
-      <CollapsibleSection
-        label="Score decomposition"
-        helper="The math behind the verdict — internal observation, IR alignment, source agreement, recency."
-        defaultOpen={false}
-      >
-        <VerdictDecomposition verdict={verdict} />
-      </CollapsibleSection>
-
-      <section>
-        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Evidence · {evidence.length}
-        </div>
-        <EvidenceList evidence={evidence} />
-      </section>
-
-      {dispositions.length > 0 && (
-        <section>
-          <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Disposition · closed-loop
-          </div>
-          <ul className="space-y-2">
-            {dispositions.map((d) => (
-              <li key={d.id} className="rounded-md border border-white/10 bg-white/[0.03] p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
-                    {d.controlKind}
-                  </Badge>
-                  <Badge
-                    variant={
-                      d.outcome === "blocked"
-                        ? "secondary"
-                        : d.outcome === "bypassed"
-                        ? "destructive"
-                        : "outline"
-                    }
-                    className="text-[12px] uppercase tracking-widest"
-                  >
-                    {d.outcome.replace(/_/g, " ")}
-                  </Badge>
-                  {d.bypassCause && (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-200 bg-amber-50 text-amber-700 text-[12px]"
+      {/* ───── Where it fits ────────────────────────────────────────────── */}
+      {(memberClusters.length > 0 ||
+        indicator.threatGroupIds.length > 0 ||
+        indicator.campaignIds.length > 0 ||
+        cases.length > 0) && (
+        <CollapsibleGroup
+          label="Where it fits"
+          helper="Threat actors, infrastructure clusters, and cases this indicator is part of."
+          defaultOpen
+          countSummary={`${
+            memberClusters.length +
+            indicator.threatGroupIds.length +
+            indicator.campaignIds.length +
+            cases.length
+          } relationships`}
+        >
+          <div className="space-y-5">
+            {memberClusters.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  <Network className="h-3 w-3" />
+                  Cluster membership · {memberClusters.length}
+                </div>
+                <ul className="space-y-1.5">
+                  {memberClusters.map((c) => (
+                    <li
+                      key={c.id}
+                      className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
                     >
-                      {d.bypassCause.replace(/_/g, " ")}
-                    </Badge>
-                  )}
-                  <span className="ml-auto font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
-                    {d.encounterCount} enc · {d.blockCount} blk
+                      <div className="min-w-0">
+                        <Link
+                          href={`/intelligence/clusters/${c.id}`}
+                          className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
+                        >
+                          {c.label}
+                        </Link>
+                        <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
+                          Linked by · {c.bridge}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
+                          {c.kind}
+                        </Badge>
+                        <div className="mt-1 font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+                          {c.indicatorIds.length} indicators
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
+              <div className="space-y-2">
+                <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  Associations
+                </div>
+                <div className="space-y-1.5">
+                  {indicator.threatGroupIds.map((gid) => {
+                    const g = groups.find((x) => x.id === gid);
+                    if (!g) return null;
+                    return (
+                      <RelationshipLine
+                        key={gid}
+                        variant="stacked"
+                        source={{ label: indicator.value, kind: "indicator" }}
+                        target={{
+                          label: g.canonicalName,
+                          kind: "threat_group",
+                          href: `/intelligence/threat-groups/${g.id}`,
+                        }}
+                        kind="attributed_to"
+                        confidence={0.85}
+                      />
+                    );
+                  })}
+                  {indicator.campaignIds.map((cid) => {
+                    const c = campaigns.find((x) => x.id === cid);
+                    if (!c) return null;
+                    return (
+                      <RelationshipLine
+                        key={cid}
+                        variant="stacked"
+                        source={{ label: indicator.value, kind: "indicator" }}
+                        target={{ label: c.name, kind: "campaign" }}
+                        kind="part_of_campaign"
+                        confidence={0.8}
+                      />
+                    );
+                  })}
+                </div>
+                {indicator.threatGroupIds.length > 0 && (
+                  <Link
+                    href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
+                    className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+                  >
+                    <Network className="h-3 w-3" />
+                    See connections in graph view →
+                  </Link>
+                )}
+              </div>
+            )}
+
+            {cases.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  Referenced in cases
+                </div>
+                <ul className="space-y-1 text-[13px]">
+                  {cases.map((cs) => (
+                    <li key={cs.id}>
+                      <Link
+                        href={`/workbench/cases?selected=${cs.id}`}
+                        className="text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+                      >
+                        {cs.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </CollapsibleGroup>
+      )}
+
+      {/* ───── Evidence trail ───────────────────────────────────────────── */}
+      <CollapsibleGroup
+        label="Evidence trail"
+        helper="Source claims and the math behind the verdict."
+        defaultOpen={false}
+        countSummary={`${evidence.length} evidence claim${evidence.length === 1 ? "" : "s"}`}
+      >
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+              Evidence · {evidence.length}
+            </div>
+            <EvidenceList evidence={evidence} />
+          </div>
+          <div className="space-y-2">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+              Score decomposition
+            </div>
+            <VerdictDecomposition verdict={verdict} />
+          </div>
+        </div>
+      </CollapsibleGroup>
+
+      {/* ───── Activity record ──────────────────────────────────────────── */}
+      {(totalObservations > 0 || dispositions.length > 0 || indicatorEvents.length > 0) && (
+        <CollapsibleGroup
+          label="Activity record"
+          helper="When this indicator has been seen, how controls have responded, and what events touched it."
+          defaultOpen={false}
+          countSummary={`${totalObservations} obs · ${dispositions.length} disposition${dispositions.length === 1 ? "" : "s"} · ${indicatorEvents.length} event${indicatorEvents.length === 1 ? "" : "s"}`}
+        >
+          <div className="space-y-5">
+            {totalObservations > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  <span>Observation timeline · 60 days</span>
+                  <span className="font-mono tabular-nums text-[#D6D8D8]/55">
+                    {totalObservations} observation{totalObservations === 1 ? "" : "s"}
                   </span>
                 </div>
-                {d.notes && <p className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{d.notes}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                <Sparkline
+                  values={observationTimeline}
+                  width={400}
+                  height={32}
+                  color="rgb(125 211 252)"
+                  fill
+                />
+              </div>
+            )}
 
-      {indicatorEvents.length > 0 && (
-        <section>
-          <div className="mb-2 flex items-baseline justify-between gap-2">
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Activity · {indicatorEvents.length}
-            </div>
-            <Link
-              href={`/profile/activity?scope=indicator&id=${indicator.id}`}
-              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-            >
-              See all activity →
-            </Link>
-          </div>
-          <ul className="space-y-2">
-            {indicatorEvents.slice(0, 5).map((event) => (
-              <li key={event.id}>
-                <ActivityRow event={event} users={users} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+            {dispositions.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  Disposition · closed-loop
+                </div>
+                <ul className="space-y-2">
+                  {dispositions.map((d) => (
+                    <li key={d.id} className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
+                          {d.controlKind}
+                        </Badge>
+                        <Badge
+                          variant={
+                            d.outcome === "blocked"
+                              ? "secondary"
+                              : d.outcome === "bypassed"
+                              ? "destructive"
+                              : "outline"
+                          }
+                          className="text-[12px] uppercase tracking-widest"
+                        >
+                          {d.outcome.replace(/_/g, " ")}
+                        </Badge>
+                        {d.bypassCause && (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-200 bg-amber-50 text-amber-700 text-[12px]"
+                          >
+                            {d.bypassCause.replace(/_/g, " ")}
+                          </Badge>
+                        )}
+                        <span className="ml-auto font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+                          {d.encounterCount} enc · {d.blockCount} blk
+                        </span>
+                      </div>
+                      {d.notes && (
+                        <p className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{d.notes}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-      {memberClusters.length > 0 && (
-        <section>
-          <div className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <Network className="h-3 w-3" />
-            Cluster membership · {memberClusters.length}
-          </div>
-          <ul className="space-y-1.5">
-            {memberClusters.map((c) => (
-              <li
-                key={c.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
-              >
-                <div className="min-w-0">
+            {indicatorEvents.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-baseline justify-between gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  <span>Activity · {indicatorEvents.length}</span>
                   <Link
-                    href={`/intelligence/clusters/${c.id}`}
-                    className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
+                    href={`/profile/activity?scope=indicator&id=${indicator.id}`}
+                    className="normal-case tracking-normal text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
                   >
-                    {c.label}
+                    See all →
                   </Link>
-                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
-                    Linked by · {c.bridge}
-                  </div>
                 </div>
-                <div className="shrink-0 text-right">
-                  <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
-                    {c.kind}
-                  </Badge>
-                  <div className="mt-1 font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
-                    {c.indicatorIds.length} indicators
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
-        <section>
-          <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Associations
+                <ul className="space-y-2">
+                  {indicatorEvents.slice(0, 5).map((event) => (
+                    <li key={event.id}>
+                      <ActivityRow event={event} users={users} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          <div className="space-y-1.5">
-            {indicator.threatGroupIds.map((gid) => {
-              const g = groups.find((x) => x.id === gid);
-              if (!g) return null;
-              return (
-                <RelationshipLine
-                  key={gid}
-                  variant="stacked"
-                  source={{ label: indicator.value, kind: "indicator" }}
-                  target={{
-                    label: g.canonicalName,
-                    kind: "threat_group",
-                    href: `/intelligence/threat-groups/${g.id}`,
-                  }}
-                  kind="attributed_to"
-                  confidence={0.85}
-                />
-              );
-            })}
-            {indicator.campaignIds.map((cid) => {
-              const c = campaigns.find((x) => x.id === cid);
-              if (!c) return null;
-              return (
-                <RelationshipLine
-                  key={cid}
-                  variant="stacked"
-                  source={{ label: indicator.value, kind: "indicator" }}
-                  target={{ label: c.name, kind: "campaign" }}
-                  kind="part_of_campaign"
-                  confidence={0.8}
-                />
-              );
-            })}
-          </div>
-
-          {/* "See in graph view" — graph is a lens, reachable from records.
-              Only offered when the indicator has a threat-group attribution
-              the graph can focus on. */}
-          {indicator.threatGroupIds.length > 0 && (
-            <Link
-              href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
-              className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-            >
-              <Network className="h-3 w-3" />
-              See connections in graph view →
-            </Link>
-          )}
-        </section>
-      )}
-
-      {cases.length > 0 && (
-        <section>
-          <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Referenced in cases
-          </div>
-          <ul className="space-y-1 text-[13px]">
-            {cases.map((cs) => (
-              <li key={cs.id}>
-                <Link
-                  href={`/workbench/cases?selected=${cs.id}`}
-                  className="text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline underline-offset-2"
-                >
-                  {cs.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </CollapsibleGroup>
       )}
     </div>
   );
@@ -531,44 +574,55 @@ function IndicatorFacts({
   );
 }
 
-// Lightweight collapsible — used to demote the score-decomposition math so it
-// doesn't dominate the panel. Open on demand for analysts who want to dig.
-function CollapsibleSection({
+// Collapsible group — the four top-level buckets ("Why this matters",
+// "Where it fits", "Evidence trail", "Activity record"). When closed the
+// header carries a compact count summary so the analyst still sees what's
+// inside without expanding.
+function CollapsibleGroup({
   label,
   helper,
   defaultOpen = true,
+  countSummary,
   children,
 }: {
   label: string;
   helper?: string;
   defaultOpen?: boolean;
+  countSummary?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section>
+    <section className="rounded-lg border border-white/10 bg-white/[0.015]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="group flex w-full items-start gap-2 text-left"
+        className="group flex w-full items-start gap-3 px-4 py-3 text-left"
         aria-expanded={open}
       >
         <ChevronDown
           className={cn(
-            "mt-0.5 h-3 w-3 shrink-0 text-[#D6D8D8]/65 transition-transform",
+            "mt-1 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65 transition-transform",
             !open && "-rotate-90"
           )}
         />
-        <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70 group-hover:text-[#D6D8D8]">
-            {label}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[13px] font-medium text-[#D6D8D8] group-hover:text-white">
+              {label}
+            </span>
+            {countSummary && (
+              <span className="text-[11px] font-mono tabular-nums text-[#D6D8D8]/55">
+                {countSummary}
+              </span>
+            )}
           </div>
-          {helper && !open && (
+          {helper && (
             <p className="mt-0.5 text-[12px] leading-relaxed text-[#D6D8D8]/55">{helper}</p>
           )}
         </div>
       </button>
-      {open && <div className="mt-2">{children}</div>}
+      {open && <div className="border-t border-white/10 px-4 py-4">{children}</div>}
     </section>
   );
 }
