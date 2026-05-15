@@ -6,15 +6,30 @@
 // the detail view as a lens — "see this in graph view" — for the analyst who
 // needs the spatial picture.
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 
 export default function ThreatGroupsTab() {
   const groups = useStore((s) => s.threatGroups);
   const campaigns = useStore((s) => s.campaigns);
   const indicators = useStore((s) => s.indicators);
+
+  const [q, setQ] = useState("");
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    if (!query) return groups;
+    return groups.filter((g) => {
+      if (g.canonicalName.toLowerCase().includes(query)) return true;
+      if (g.aliases.some((a) => a.toLowerCase().includes(query))) return true;
+      if (g.motivation?.toLowerCase().includes(query)) return true;
+      if (g.origin?.toLowerCase().includes(query)) return true;
+      return false;
+    });
+  }, [groups, q]);
 
   return (
     <div className="space-y-5">
@@ -24,8 +39,24 @@ export default function ThreatGroupsTab() {
         related cases.
       </p>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative min-w-[280px] flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/65" />
+          <Input
+            placeholder="Filter by name, alias, motivation, origin…"
+            className="h-10 pl-9 text-[14px]"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div className="text-[13px] text-[#D6D8D8]/65">
+          <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
+          <span className="font-mono tabular-nums text-[#D6D8D8]">{groups.length}</span> groups
+        </div>
+      </div>
+
       <ul className="space-y-2">
-        {groups.map((g) => {
+        {filtered.map((g) => {
           const groupCampaigns = campaigns.filter((c) => c.threatGroupId === g.id);
           const groupIndicators = indicators.filter((i) => i.threatGroupIds.includes(g.id));
           return (
@@ -78,6 +109,11 @@ export default function ThreatGroupsTab() {
             </li>
           );
         })}
+        {filtered.length === 0 && (
+          <li className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+            No groups match &quot;{q}&quot;. Try a canonical name, alias, motivation, or origin.
+          </li>
+        )}
       </ul>
     </div>
   );

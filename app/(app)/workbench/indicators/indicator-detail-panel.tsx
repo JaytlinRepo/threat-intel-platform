@@ -186,7 +186,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
               >
                 <div className="min-w-0">
                   <Link
-                    href="/intelligence/requirements"
+                    href={`/intelligence/requirements/${ir.id}`}
                     className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
                   >
                     {ir.pir}

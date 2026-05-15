@@ -8,8 +8,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeClusters, type ClusterKind, type ComputedCluster } from "@/lib/clusters";
+import { Input } from "@/components/ui/input";
 import { relativeTime } from "@/lib/utils";
-import { Eye, Layers, Network, Workflow } from "lucide-react";
+import { Eye, Layers, Network, Search, Workflow } from "lucide-react";
 
 const KIND_META: Record<
   ClusterKind,
@@ -43,7 +44,17 @@ export default function ClustersIndex() {
   );
 
   const [filter, setFilter] = useState<ClusterKind | "all">("all");
-  const filtered = clusters.filter((c) => filter === "all" || c.kind === filter);
+  const [q, setQ] = useState("");
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return clusters.filter((c) => {
+      if (filter !== "all" && c.kind !== filter) return false;
+      if (!query) return true;
+      return (
+        c.label.toLowerCase().includes(query) || c.bridge.toLowerCase().includes(query)
+      );
+    });
+  }, [clusters, filter, q]);
 
   return (
     <div className="space-y-6">
@@ -58,23 +69,34 @@ export default function ClustersIndex() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        <KindChip
-          label={`All · ${clusters.length}`}
-          active={filter === "all"}
-          onClick={() => setFilter("all")}
-        />
-        {(Object.keys(KIND_META) as ClusterKind[]).map((k) => {
-          const count = clusters.filter((c) => c.kind === k).length;
-          return (
-            <KindChip
-              key={k}
-              label={`${KIND_META[k].label} · ${count}`}
-              active={filter === k}
-              onClick={() => setFilter(k)}
-            />
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[260px] flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/65" />
+          <Input
+            placeholder="Filter by label or linking attribute…"
+            className="h-10 pl-9 text-[14px]"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <KindChip
+            label={`All · ${clusters.length}`}
+            active={filter === "all"}
+            onClick={() => setFilter("all")}
+          />
+          {(Object.keys(KIND_META) as ClusterKind[]).map((k) => {
+            const count = clusters.filter((c) => c.kind === k).length;
+            return (
+              <KindChip
+                key={k}
+                label={`${KIND_META[k].label} · ${count}`}
+                active={filter === k}
+                onClick={() => setFilter(k)}
+              />
+            );
+          })}
+        </div>
       </div>
 
       <ul className="space-y-2">

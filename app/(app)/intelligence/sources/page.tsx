@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { SourcePill } from "@/components/design-system";
+import { ChevronRight } from "lucide-react";
 
 // Sources — per-tenant reliability (§4.4) + independence dimension (§4.2 L2).
 export default function SourcesTab() {
@@ -10,55 +12,59 @@ export default function SourcesTab() {
   return (
     <div className="space-y-5">
       <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
-        Reliability is learned per-tenant from ground truth (§4.4). The independence dimension drives
-        the aggregation layer&apos;s discount factor — sources in the same dimension don&apos;t
-        compound when they agree.
+        Reliability is learned per-tenant from ground truth (§4.4). Click any source to see every
+        indicator it has contributed evidence about, with blocks + false positives attributable to
+        it.
       </p>
 
       <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-        <div className="grid grid-cols-[2fr_1fr_180px] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <div>Source</div>
           <div>Reliability</div>
           <div>Independence dimension</div>
+          <div />
         </div>
         <ul className="divide-y divide-white/[0.06]">
           {sorted.map((s) => (
-            <li
-              key={s.id}
-              className="grid grid-cols-[2fr_1fr_180px] gap-3 items-center px-5 py-4"
-            >
-              <div>
-                <SourcePill
-                  name={s.name}
-                  category={s.category}
-                  reliability={s.reliability}
-                  isInternal={s.category === "internal"}
-                  variant="expanded"
-                />
-                <div className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{s.description}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-white/[0.06]">
-                  <div
-                    className={`h-full rounded-full ${
-                      s.category === "internal"
-                        ? "bg-[hsl(var(--primary))]"
-                        : s.reliability >= 0.8
-                        ? "bg-[#D6D8D8]"
-                        : s.reliability >= 0.5
-                        ? "bg-[#D6D8D8]/55"
-                        : "bg-[#D6D8D8]/30"
-                    }`}
-                    style={{ width: `${s.reliability * 100}%` }}
+            <li key={s.id}>
+              <Link
+                href={`/intelligence/sources/${s.id}`}
+                className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 items-center px-5 py-4 hover:bg-white/[0.03] transition-colors"
+              >
+                <div>
+                  <SourcePill
+                    name={s.name}
+                    category={s.category}
+                    reliability={s.reliability}
+                    isInternal={s.category === "internal"}
+                    variant="expanded"
                   />
+                  <div className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{s.description}</div>
                 </div>
-                <span className="font-mono tabular-nums text-[14px] text-[#D6D8D8]">
-                  {Math.round(s.reliability * 100)}%
+                <div className="flex items-center gap-2">
+                  <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className={`h-full rounded-full ${
+                        s.category === "internal"
+                          ? "bg-[hsl(var(--primary))]"
+                          : s.reliability >= 0.8
+                          ? "bg-[#D6D8D8]"
+                          : s.reliability >= 0.5
+                          ? "bg-[#D6D8D8]/55"
+                          : "bg-[#D6D8D8]/30"
+                      }`}
+                      style={{ width: `${s.reliability * 100}%` }}
+                    />
+                  </div>
+                  <span className="font-mono tabular-nums text-[14px] text-[#D6D8D8]">
+                    {Math.round(s.reliability * 100)}%
+                  </span>
+                </div>
+                <span className="font-mono text-[13px] text-[#D6D8D8]/70">
+                  {s.independentDimension}
                 </span>
-              </div>
-              <span className="font-mono text-[13px] text-[#D6D8D8]/70">
-                {s.independentDimension}
-              </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+              </Link>
             </li>
           ))}
         </ul>
