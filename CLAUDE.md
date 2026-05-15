@@ -244,9 +244,11 @@ describes the job; the role controls permissions. Don't conflate them.
 - **Home** — 24-hour analyst view with disposition outcomes chart, your-work
   card, source signals chip, calibration card. Personal state, not
   role-specific landing.
-- **Triage** (`/workbench/triage`) — six distinct queues per §8.3 of the doc:
-  bypass (always top, red), active threat, submission review,
-  high-confidence external, decay, follow-ups.
+- **Live activity dashboard** (`/dashboards?view=live`) — visual prioritization
+  of top indicators (severity tiles, ranked indicator list, disposition outcomes
+  chart). Replaces the deleted `/workbench/triage` queues; the indicators-first
+  restructure (decisions §11) folded the "what's malicious now" surface into
+  the dashboard.
 - **Indicator inventory + detail panel** — score chip, three-layer verdict
   decomposition (per-evidence → aggregation → assembly), evidence list,
   disposition history, associations.
