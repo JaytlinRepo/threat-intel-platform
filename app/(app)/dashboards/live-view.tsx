@@ -119,8 +119,23 @@ export function LiveView() {
     })
     .sort((a, b) => b.relevance.total - a.relevance.total);
 
-  const aboveFloor = ranked.filter((r) => r.relevance.total >= RELEVANCE_FLOOR);
-  const belowFloor = ranked.filter((r) => r.relevance.total < RELEVANCE_FLOOR);
+  // Queue filtering — two layers of noise exclusion:
+  //   1. Verdict-bucket floor: 'benign' and 'unknown' indicators never reach
+  //      the active queue, even when their relevance squeaks above the floor
+  //      via internal observation. We don't surface 'we don't have enough
+  //      evidence to call this' as a priority — that's noise, not signal.
+  //   2. Relevance floor: 0.35 cutoff on the composite relevance score, which
+  //      already incorporates mass-scanner suppression.
+  // Deprecated indicators are already excluded upstream in `ranked`.
+  const SUPPRESSED_BUCKETS = new Set<ReturnType<typeof bucketFromScore>>(["benign", "unknown"]);
+  const isBucketSuppressed = (r: (typeof ranked)[number]) =>
+    SUPPRESSED_BUCKETS.has(bucketFromScore(r.verdict.score));
+  const aboveFloor = ranked.filter(
+    (r) => r.relevance.total >= RELEVANCE_FLOOR && !isBucketSuppressed(r)
+  );
+  const belowFloor = ranked.filter(
+    (r) => r.relevance.total < RELEVANCE_FLOOR || isBucketSuppressed(r)
+  );
   const [showSuppressed, setShowSuppressed] = useState(false);
   const visible = showSuppressed ? ranked : aboveFloor;
 
