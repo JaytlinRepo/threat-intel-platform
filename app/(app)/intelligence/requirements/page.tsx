@@ -11,8 +11,9 @@ export default function RequirementsTab() {
   return (
     <div className="space-y-5">
       <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
-        First-class objects (§3.1). Drive ingestion priority, enrichment depth, triage ranking, and
-        dashboard relevance. Every relevance score on the Home triage queue traces back to these.
+        First-class objects (§3.1). Drive ingestion priority, enrichment depth, and relevance
+        ranking on the Live dashboard. Every indicator surfaced as a priority traces back to one
+        of these requirements.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

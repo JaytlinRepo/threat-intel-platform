@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeClusters } from "@/lib/clusters";
+import { computeIRMatches } from "@/components/triage/triage-row";
 import { eventsAboutIndicator } from "@/lib/events";
 import { ScoreChip, RelationshipLine } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
@@ -13,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, relativeTime, pct } from "@/lib/utils";
 import { can } from "@/lib/rbac";
-import { ArrowUpRight, CheckCircle2, Network, ShieldAlert, ShieldOff } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Network, ShieldAlert, ShieldOff, Target } from "lucide-react";
 
 export function IndicatorDetailPanel({ id }: { id: string }) {
   // §store contract — selectors that compute fresh arrays/objects every call
@@ -27,6 +29,8 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const groups = useStore((s) => s.threatGroups);
   const campaigns = useStore((s) => s.campaigns);
   const allEvents = useStore((s) => s.events);
+  const allEvidence = useStore((s) => s.evidence);
+  const irs = useStore((s) => s.intelligenceRequirements);
 
   const indicator = useMemo(() => indicators.find((i) => i.id === id), [indicators, id]);
   const dispositions = useMemo(
@@ -48,6 +52,27 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
 
   const evidence = useEvidenceFor(id);
   const sources = useSourcesMap();
+
+  // Cluster membership — infrastructure / behavioral / source clusters this
+  // indicator is part of. Helps the analyst see the pattern beneath the
+  // single record without leaving the panel.
+  const memberClusters = useMemo(() => {
+    if (!indicators.find((i) => i.id === id)) return [];
+    const all = computeClusters(indicators, allEvidence, sources);
+    return all.filter((c) => c.indicatorIds.includes(id));
+  }, [indicators, allEvidence, sources, id]);
+
+  // IR alignment — which active intelligence requirements this indicator
+  // matches. Tells the analyst "does this matter to my tasking?"
+  const indicatorRef = useMemo(() => indicators.find((i) => i.id === id), [indicators, id]);
+  const matchedIRIds = useMemo(
+    () => (indicatorRef ? computeIRMatches(indicatorRef, irs, groups) : []),
+    [indicatorRef, irs, groups]
+  );
+  const matchedIRs = useMemo(
+    () => irs.filter((ir) => matchedIRIds.includes(ir.id)),
+    [irs, matchedIRIds]
+  );
   const promoteIndicator = useStore((s) => s.promoteIndicator);
   const appendAudit = useStore((s) => s.appendAudit);
 
@@ -147,6 +172,41 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         </div>
       )}
 
+      {matchedIRs.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <Target className="h-3 w-3" />
+            Intelligence requirement alignment · {matchedIRs.length}
+          </div>
+          <ul className="space-y-1.5">
+            {matchedIRs.map((ir) => (
+              <li
+                key={ir.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href="/intelligence/requirements"
+                    className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
+                  >
+                    {ir.pir}
+                  </Link>
+                  <div className="mt-0.5 text-[12px] capitalize text-[#D6D8D8]/65">
+                    {ir.priority} · owner {ir.owner}
+                  </div>
+                </div>
+                <Badge
+                  variant={ir.priority === "p0" ? "destructive" : "outline"}
+                  className="text-[11px] uppercase tracking-widest shrink-0"
+                >
+                  {ir.priority}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Decomposition
@@ -221,6 +281,43 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
             {indicatorEvents.slice(0, 5).map((event) => (
               <li key={event.id}>
                 <ActivityRow event={event} users={users} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {memberClusters.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <Network className="h-3 w-3" />
+            Cluster membership · {memberClusters.length}
+          </div>
+          <ul className="space-y-1.5">
+            {memberClusters.map((c) => (
+              <li
+                key={c.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/intelligence/clusters/${c.id}`}
+                    className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
+                  >
+                    {c.label}
+                  </Link>
+                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
+                    bridge · {c.bridge}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
+                    {c.kind}
+                  </Badge>
+                  <div className="mt-1 font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+                    {c.indicatorIds.length} indicators
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
