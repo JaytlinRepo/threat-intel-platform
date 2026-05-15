@@ -5,6 +5,7 @@ import { useStore, useSourcesMap, useEvidenceFor } from "@/lib/store";
 import type { Indicator, IntelligenceRequirement, Verdict } from "@/lib/types";
 import { computeVerdict } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
+import { evaluateRule } from "@/lib/ir-match";
 import { Badge } from "@/components/ui/badge";
 import { ScoreChip } from "@/components/design-system";
 import { verdictChipProps } from "@/lib/scoring";
@@ -207,6 +208,20 @@ function tlpClass(s: Indicator["sensitivity"]): string {
   return "";
 }
 
+/**
+ * Resolve an indicator to the IRs it matches.
+ *
+ * Each IR carries a declarative `matchRule` (data-driven, editable per
+ * company). For IRs that have one, the engine in lib/ir-match evaluates the
+ * rule against the indicator. IRs without a rule fall through to the legacy
+ * hardcoded heuristic that was authored before this migration — we keep that
+ * fallback so any seeded IR that hasn't been rule-migrated yet still resolves
+ * matches, rather than silently going dark.
+ *
+ * `groups` is unused now but kept in the signature so call-sites (live-view,
+ * patterns-view, indicator-detail-panel, etc.) don't churn during migration.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function computeIRMatches(
   indicator: Indicator,
   irs: IntelligenceRequirement[],
@@ -214,7 +229,12 @@ export function computeIRMatches(
 ): string[] {
   const matches: string[] = [];
   for (const ir of irs.filter((i) => i.active)) {
-    // crude heuristic: PIR-1 (APT) hits if indicator is associated with an APT group.
+    if (ir.matchRule) {
+      if (evaluateRule(ir.matchRule, indicator)) matches.push(ir.id);
+      continue;
+    }
+    // Legacy heuristic — only fires for IRs that haven't been rule-migrated.
+    // Currently no seeded IRs hit this path; kept until every IR ships a rule.
     if (ir.id === "ir_apt_targeting_us") {
       if (indicator.threatGroupIds.some((g) => ["tg_apt29", "tg_volt"].includes(g))) {
         matches.push(ir.id);

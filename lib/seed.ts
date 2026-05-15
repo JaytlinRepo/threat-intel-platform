@@ -57,11 +57,65 @@ export const seedCampaigns: Campaign[] = [
 ];
 
 // ---------- Intelligence Requirements (§3.1) ----------
+// Match rules are first-class on the IR — replaces the prior hardcoded
+// heuristic in triage-row.tsx with declarative conditions an admin can edit.
+// PIR-3 and PIR-4 ship with no rule yet; they fall through to the legacy
+// heuristic, which returns false for both, so they read as "coverage gaps"
+// on the IR dashboard until a CTI lead authors a rule.
 export const seedIRs: IntelligenceRequirement[] = [
-  { id: "ir_apt_targeting_us", pir: "PIR-1: APT targeting our sector", description: "State-sponsored activity targeting financial services, with focus on espionage, pre-positioning, or destructive intent.", priority: "p0", owner: "u_morgan", active: true },
-  { id: "ir_ransomware_initial_access", pir: "PIR-2: Ransomware initial access brokers", description: "Initial access brokers selling access to financial services, including phishing kits, exploit kits, and credential markets.", priority: "p0", owner: "u_morgan", active: true },
-  { id: "ir_supply_chain", pir: "PIR-3: Supply chain compromise indicators", description: "Vendor and service-provider compromises with potential downstream impact.", priority: "p1", owner: "u_morgan", active: true },
-  { id: "ir_insider_recruit", pir: "PIR-4: Insider recruitment / dark forum mentions", description: "Mentions of our brand, employees, or systems in cybercriminal forums.", priority: "p2", owner: "u_morgan", active: true },
+  {
+    id: "ir_apt_targeting_us",
+    pir: "PIR-1: APT targeting our sector",
+    description:
+      "State-sponsored activity targeting financial services, with focus on espionage, pre-positioning, or destructive intent.",
+    priority: "p0",
+    owner: "u_morgan",
+    active: true,
+    matchRule: {
+      combinator: "OR",
+      conditions: [{ kind: "threat_group_in", values: ["tg_apt29", "tg_volt"] }],
+    },
+  },
+  {
+    id: "ir_ransomware_initial_access",
+    pir: "PIR-2: Ransomware initial access brokers",
+    description:
+      "Initial access brokers selling access to financial services, including phishing kits, exploit kits, and credential markets.",
+    priority: "p0",
+    owner: "u_morgan",
+    active: true,
+    matchRule: {
+      combinator: "OR",
+      conditions: [
+        {
+          kind: "activity_class_in",
+          values: [
+            "malware_distribution",
+            "phishing_infrastructure",
+            "credential_harvesting",
+            "exploit_kit",
+          ],
+        },
+        { kind: "threat_group_in", values: ["tg_ta505", "tg_fin7"] },
+      ],
+    },
+  },
+  {
+    id: "ir_supply_chain",
+    pir: "PIR-3: Supply chain compromise indicators",
+    description: "Vendor and service-provider compromises with potential downstream impact.",
+    priority: "p1",
+    owner: "u_morgan",
+    active: true,
+  },
+  {
+    id: "ir_insider_recruit",
+    pir: "PIR-4: Insider recruitment / dark forum mentions",
+    description: "Mentions of our brand, employees, or systems in cybercriminal forums.",
+    priority: "p2",
+    owner: "u_morgan",
+    active: true,
+  },
 ];
 
 // ---------- Indicators ----------

@@ -14,6 +14,7 @@ import { computeIRMatches } from "@/components/triage/triage-row";
 import { computeIRCoverage } from "@/lib/ir-coverage";
 import { ScoreChip, Sparkline } from "@/components/design-system";
 import { CoverageBadge } from "@/components/intelligence/coverage-badge";
+import { MatchRuleDisplay } from "@/components/intelligence/match-rule-display";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowUpRight, Target } from "lucide-react";
 import { relativeTime } from "@/lib/utils";
@@ -139,11 +140,30 @@ export default function RequirementRecord() {
 
       <section>
         <div className="mb-3">
+          <h3 className="text-[16px] font-medium text-[#D6D8D8]">Match rule</h3>
+          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+            The declarative rule that decides which indicators answer this requirement. Edit by
+            an admin (admin-edit UI lands in the next phase); displayed here so the analyst sees
+            exactly what counts as a match.
+          </p>
+        </div>
+        {ir.matchRule ? (
+          <MatchRuleDisplay rule={ir.matchRule} threatGroups={groups} />
+        ) : (
+          <div className="rounded-md border border-amber-300/30 bg-amber-300/5 p-3 text-[13px] text-amber-200/85">
+            No rule configured. This requirement currently falls back to a legacy hardcoded
+            heuristic — an admin should author a rule so the match logic is editable.
+          </div>
+        )}
+      </section>
+
+      <section>
+        <div className="mb-3">
           <h3 className="text-[16px] font-medium text-[#D6D8D8]">
             Matching indicators · {matchingIndicators.length}
           </h3>
           <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-            Indicators currently in inventory that satisfy this requirement&apos;s match logic.
+            Indicators currently in inventory that satisfy this requirement&apos;s match rule.
           </p>
         </div>
 

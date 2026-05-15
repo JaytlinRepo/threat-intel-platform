@@ -296,7 +296,28 @@ export interface IntelligenceRequirement {
   priority: "p0" | "p1" | "p2";
   owner: string;
   active: boolean;
+  /** Match rule — declarative DSL evaluated against every indicator to decide
+   *  whether it answers this requirement. Optional during migration: when
+   *  absent, the matcher falls back to a legacy hardcoded heuristic. New IRs
+   *  authored through the admin UI always carry a rule. */
+  matchRule?: IRMatchRule;
 }
+
+/** Match-rule combinator + conditions. Real CTI products (Sentinel analytic
+ *  rules, Splunk ES correlations) use this exact shape; authorable by a CTI
+ *  lead, not just an engineer. */
+export interface IRMatchRule {
+  combinator: "AND" | "OR";
+  conditions: IRCondition[];
+}
+
+export type IRCondition =
+  | { kind: "threat_group_in"; values: string[] }
+  | { kind: "activity_class_in"; values: ActivityClass[] }
+  | { kind: "technique_in"; values: string[] }
+  | { kind: "tag_in"; values: string[] }
+  | { kind: "indicator_type_in"; values: IndicatorType[] }
+  | { kind: "internal_observed"; value: boolean };
 
 export interface ThreatGroup {
   id: string;
