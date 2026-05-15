@@ -1,0 +1,90 @@
+// Source-agreement helper contracts. Asserts the latest-claim-wins semantics
+// and the supporting / contradicting / neutral split that the indicator
+// panel's agreement bar depends on.
+
+import { describe, it, expect } from "vitest";
+import { computeSourceAgreement } from "@/lib/source-agreement";
+import { makeEvidence, makeSource } from "./fixtures";
+
+const sources = {
+  greynoise: makeSource({ id: "greynoise", name: "GreyNoise", reliability: 0.94 }),
+  mandiant: makeSource({ id: "mandiant", name: "Mandiant", reliability: 0.81 }),
+  alienvault: makeSource({ id: "alienvault", name: "AlienVault OTX", reliability: 0.6 }),
+};
+
+describe("computeSourceAgreement", () => {
+  it("returns zeros for an indicator with no evidence", () => {
+    const a = computeSourceAgreement("ind_1", [], sources);
+    expect(a.total).toBe(0);
+    expect(a.supporting).toBe(0);
+    expect(a.contradicting).toBe(0);
+    expect(a.neutral).toBe(0);
+    expect(a.supportingNames).toEqual([]);
+    expect(a.contradictingNames).toEqual([]);
+  });
+
+  it("counts distinct sources, not claims", () => {
+    const evidence = [
+      makeEvidence({ id: "e1", subjectId: "ind_1", sourceId: "greynoise", signal: "supporting" }),
+      makeEvidence({ id: "e2", subjectId: "ind_1", sourceId: "greynoise", signal: "supporting" }),
+      makeEvidence({ id: "e3", subjectId: "ind_1", sourceId: "mandiant", signal: "supporting" }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.total).toBe(2);
+    expect(a.supporting).toBe(2);
+  });
+
+  it("splits by latest-claim signal direction per source", () => {
+    const evidence = [
+      makeEvidence({ id: "e1", subjectId: "ind_1", sourceId: "greynoise", signal: "supporting" }),
+      makeEvidence({ id: "e2", subjectId: "ind_1", sourceId: "mandiant", signal: "contradicting" }),
+      makeEvidence({ id: "e3", subjectId: "ind_1", sourceId: "alienvault", signal: "neutral" }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.total).toBe(3);
+    expect(a.supporting).toBe(1);
+    expect(a.contradicting).toBe(1);
+    expect(a.neutral).toBe(1);
+  });
+
+  it("uses the latest claim from each source when there's history", () => {
+    // GreyNoise initially supported, then retracted to contradicting.
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "ind_1",
+        sourceId: "greynoise",
+        signal: "supporting",
+        assertedAt: "2026-05-01T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "ind_1",
+        sourceId: "greynoise",
+        signal: "contradicting",
+        assertedAt: "2026-05-10T00:00:00.000Z",
+      }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.supporting).toBe(0);
+    expect(a.contradicting).toBe(1);
+  });
+
+  it("returns supporting names sorted by reliability descending", () => {
+    const evidence = [
+      makeEvidence({ id: "e1", subjectId: "ind_1", sourceId: "alienvault", signal: "supporting" }),
+      makeEvidence({ id: "e2", subjectId: "ind_1", sourceId: "greynoise", signal: "supporting" }),
+      makeEvidence({ id: "e3", subjectId: "ind_1", sourceId: "mandiant", signal: "supporting" }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.supportingNames).toEqual(["GreyNoise", "Mandiant", "AlienVault OTX"]);
+  });
+
+  it("ignores evidence for other indicators", () => {
+    const evidence = [
+      makeEvidence({ id: "e1", subjectId: "ind_other", sourceId: "greynoise", signal: "supporting" }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.total).toBe(0);
+  });
+});

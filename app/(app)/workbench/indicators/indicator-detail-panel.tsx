@@ -7,6 +7,10 @@ import { computeClusters } from "@/lib/clusters";
 import { computeIRMatches } from "@/components/triage/triage-row";
 import { computeObservationTimeline } from "@/lib/indicator-activity";
 import { groupTechniquesByTactic, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
+import { computeSourceAgreement } from "@/lib/source-agreement";
+import { computeRelatedIndicators } from "@/lib/indicator-relations";
+import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
+import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
 import { eventsAboutIndicator } from "@/lib/events";
 import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
@@ -83,6 +87,21 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
     const all = computeClusters(indicators, allEvidence, sources, groups);
     return all.filter((c) => c.indicatorIds.includes(id));
   }, [indicators, allEvidence, sources, groups, id]);
+
+  // Source agreement — distinct sources supporting vs contradicting vs neutral.
+  // Tenant-scoped (evidence comes from the tenant's store).
+  const sourceAgreement = useMemo(
+    () => computeSourceAgreement(id, allEvidence, sources),
+    [id, allEvidence, sources]
+  );
+
+  // Related indicators — other indicators in the same tenant that share a
+  // threat group, campaign, or cluster. Tenant-scoped by construction.
+  const related = useMemo(() => {
+    const ref = indicators.find((i) => i.id === id);
+    if (!ref) return null;
+    return computeRelatedIndicators(ref, indicators, allEvidence, sources, groups);
+  }, [id, indicators, allEvidence, sources, groups]);
 
   // IR alignment — which active intelligence requirements this indicator
   // matches. Tells the analyst "does this matter to my tasking?"
@@ -257,6 +276,53 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           } relationships`}
         >
           <div className="space-y-5">
+            {/* Attributed actors — inline profile, saves an Intelligence-tab hop. */}
+            {indicator.threatGroupIds.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  Attributed actor{indicator.threatGroupIds.length === 1 ? "" : "s"}
+                </div>
+                <div className="space-y-1.5">
+                  {indicator.threatGroupIds
+                    .map((gid) => groups.find((g) => g.id === gid))
+                    .filter((g): g is NonNullable<typeof g> => Boolean(g))
+                    .map((g) => (
+                      <ThreatActorSnippet key={g.id} group={g} />
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* Related indicators — same threat group / campaign / cluster. */}
+            {related && related.totalDistinct > 0 && (
+              <div className="space-y-2">
+                <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                  Related indicators · {related.totalDistinct}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <RelatedCount
+                    label="Same actor"
+                    count={related.sameThreatGroup.length}
+                    href={
+                      indicator.threatGroupIds[0]
+                        ? `/intelligence/threat-groups/${indicator.threatGroupIds[0]}`
+                        : undefined
+                    }
+                  />
+                  <RelatedCount label="Same campaign" count={related.sameCampaign.length} />
+                  <RelatedCount
+                    label="Same cluster"
+                    count={related.sameCluster.length}
+                    href={
+                      memberClusters[0]
+                        ? `/intelligence/clusters/${memberClusters[0].id}`
+                        : undefined
+                    }
+                  />
+                </div>
+              </div>
+            )}
+
             {memberClusters.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
@@ -294,30 +360,12 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
               </div>
             )}
 
-            {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
+            {indicator.campaignIds.length > 0 && (
               <div className="space-y-2">
                 <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
-                  Associations
+                  Campaigns
                 </div>
                 <div className="space-y-1.5">
-                  {indicator.threatGroupIds.map((gid) => {
-                    const g = groups.find((x) => x.id === gid);
-                    if (!g) return null;
-                    return (
-                      <RelationshipLine
-                        key={gid}
-                        variant="stacked"
-                        source={{ label: indicator.value, kind: "indicator" }}
-                        target={{
-                          label: g.canonicalName,
-                          kind: "threat_group",
-                          href: `/intelligence/threat-groups/${g.id}`,
-                        }}
-                        kind="attributed_to"
-                        confidence={0.85}
-                      />
-                    );
-                  })}
                   {indicator.campaignIds.map((cid) => {
                     const c = campaigns.find((x) => x.id === cid);
                     if (!c) return null;
@@ -333,16 +381,17 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                     );
                   })}
                 </div>
-                {indicator.threatGroupIds.length > 0 && (
-                  <Link
-                    href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
-                    className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
-                  >
-                    <Network className="h-3 w-3" />
-                    See connections in graph view →
-                  </Link>
-                )}
               </div>
+            )}
+
+            {indicator.threatGroupIds.length > 0 && (
+              <Link
+                href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
+                className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+              >
+                <Network className="h-3 w-3" />
+                See connections in graph view →
+              </Link>
             )}
 
             {cases.length > 0 && (
@@ -376,6 +425,15 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         countSummary={`${evidence.length} evidence claim${evidence.length === 1 ? "" : "s"}`}
       >
         <div className="space-y-5">
+          {sourceAgreement.total > 0 && (
+            <div className="space-y-2">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                Source agreement
+              </div>
+              <SourceAgreementBar agreement={sourceAgreement} />
+            </div>
+          )}
+
           <div className="space-y-2">
             <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
               Evidence · {evidence.length}
@@ -487,6 +545,34 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         </CollapsibleGroup>
       )}
     </div>
+  );
+}
+
+// RelatedCount — small tile showing one of the three relation counts. Links
+// when there's a sensible navigation target (actor record, cluster record);
+// otherwise renders as a static count.
+function RelatedCount({
+  label,
+  count,
+  href,
+}: {
+  label: string;
+  count: number;
+  href?: string;
+}) {
+  const body = (
+    <div className="rounded-md border border-white/10 bg-white/[0.02] p-2.5">
+      <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">{label}</div>
+      <div className="mt-1 font-mono text-[18px] font-semibold tabular-nums text-[#D6D8D8]">
+        {count}
+      </div>
+    </div>
+  );
+  if (!href || count === 0) return body;
+  return (
+    <Link href={href} className="block hover:opacity-90">
+      {body}
+    </Link>
   );
 }
 
