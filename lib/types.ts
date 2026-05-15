@@ -383,7 +383,8 @@ export type AuditAction =
   | "role.elevate"
   | "user.profile_update"
   | "validation.override"
-  | "auth.login";
+  | "auth.login"
+  | "ir.match_rule_updated";
 
 export interface AuditEntry {
   id: string;

@@ -97,6 +97,13 @@ interface StoreState {
   addCase: (c: Case) => void;
   updateCase: (id: string, patch: Partial<Case>) => void;
 
+  // Intelligence-requirement mutations
+  updateIRMatchRule: (
+    irId: string,
+    rule: import("./types").IRMatchRule | undefined,
+    justification?: string
+  ) => void;
+
   // Integration mutations
   pauseIntegration: (id: string) => void;
   resumeIntegration: (id: string) => void;
@@ -351,6 +358,30 @@ export const useStore = create<StoreState>((set, get) => ({
         ...s.audit,
       ],
     })),
+
+  updateIRMatchRule: (irId, rule, justification) =>
+    set((s) => {
+      const target = s.intelligenceRequirements.find((ir) => ir.id === irId);
+      if (!target) return s;
+      return {
+        intelligenceRequirements: s.intelligenceRequirements.map((ir) =>
+          ir.id === irId ? { ...ir, matchRule: rule } : ir
+        ),
+        audit: [
+          {
+            id: `a_${Math.random().toString(36).slice(2, 10)}`,
+            at: new Date().toISOString(),
+            actorId: s.currentUserId,
+            actorKind: "user",
+            action: "ir.match_rule_updated",
+            resourceKind: "intelligence_requirement",
+            resourceId: irId,
+            justification: justification ?? "Match rule edited",
+          },
+          ...s.audit,
+        ],
+      };
+    }),
 
   appendEvent: (e) =>
     set((s) => ({

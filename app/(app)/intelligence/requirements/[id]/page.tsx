@@ -5,7 +5,7 @@
 // navigable surface. The matched-indicator list uses computeIRMatches so the
 // page reflects the same logic that drives Live-dashboard relevance ranking.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
@@ -15,8 +15,9 @@ import { computeIRCoverage } from "@/lib/ir-coverage";
 import { ScoreChip, Sparkline } from "@/components/design-system";
 import { CoverageBadge } from "@/components/intelligence/coverage-badge";
 import { MatchRuleDisplay } from "@/components/intelligence/match-rule-display";
+import { MatchRuleEditor } from "@/components/intelligence/match-rule-editor";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ArrowUpRight, Target } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Pencil, Target } from "lucide-react";
 import { relativeTime } from "@/lib/utils";
 
 export default function RequirementRecord() {
@@ -26,7 +27,12 @@ export default function RequirementRecord() {
   const evidence = useStore((s) => s.evidence);
   const groups = useStore((s) => s.threatGroups);
   const users = useStore((s) => s.users);
+  const currentUser = useStore((s) => s.currentUser());
+  const updateIRMatchRule = useStore((s) => s.updateIRMatchRule);
   const sources = useSourcesMap();
+
+  const [isEditingRule, setIsEditingRule] = useState(false);
+  const isAdmin = currentUser.role === "admin";
 
   const ir = irs.find((x) => x.id === params.id);
 
@@ -139,15 +145,37 @@ export default function RequirementRecord() {
       )}
 
       <section>
-        <div className="mb-3">
-          <h3 className="text-[16px] font-medium text-[#D6D8D8]">Match rule</h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-            The declarative rule that decides which indicators answer this requirement. Edit by
-            an admin (admin-edit UI lands in the next phase); displayed here so the analyst sees
-            exactly what counts as a match.
-          </p>
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[16px] font-medium text-[#D6D8D8]">Match rule</h3>
+            <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+              The declarative rule that decides which indicators answer this requirement.
+              Displayed here so the analyst sees exactly what counts as a match
+              {isAdmin ? " — admins can edit it" : ""}.
+            </p>
+          </div>
+          {isAdmin && !isEditingRule && (
+            <button
+              type="button"
+              onClick={() => setIsEditingRule(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+            >
+              <Pencil className="h-3 w-3" />
+              {ir.matchRule ? "Edit rule" : "Author rule"}
+            </button>
+          )}
         </div>
-        {ir.matchRule ? (
+        {isEditingRule ? (
+          <MatchRuleEditor
+            initial={ir.matchRule}
+            threatGroups={groups}
+            onSave={(rule) => {
+              updateIRMatchRule(ir.id, rule);
+              setIsEditingRule(false);
+            }}
+            onCancel={() => setIsEditingRule(false)}
+          />
+        ) : ir.matchRule ? (
           <MatchRuleDisplay rule={ir.matchRule} threatGroups={groups} />
         ) : (
           <div className="rounded-md border border-amber-300/30 bg-amber-300/5 p-3 text-[13px] text-amber-200/85">
