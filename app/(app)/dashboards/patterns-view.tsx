@@ -12,16 +12,10 @@ import { StatTile } from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import {
-  aggregateBypassPatterns,
-  aggregateSourcePerformance,
-  type SourcePerformanceRow,
-} from "@/lib/dashboard-data";
-import {
   computeWeekOverview,
   computeTopScoredInWindow,
   type RankedRow,
 } from "@/lib/week-overview";
-import type { Evidence } from "@/lib/types";
 import { Eye, Inbox, Target, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -32,22 +26,8 @@ const DAY_MS = 24 * 3600 * 1000;
 export function PatternsView() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
-  const sources = useStore((s) => s.sources);
-  const dispositions = useStore((s) => s.dispositions);
-  const events = useStore((s) => s.events);
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
-
-  const evidenceByIndicator = useMemo(() => {
-    const map = new Map<string, Evidence[]>();
-    for (const ev of evidence) {
-      if (ev.subjectKind !== "indicator") continue;
-      const list = map.get(ev.subjectId) ?? [];
-      list.push(ev);
-      map.set(ev.subjectId, list);
-    }
-    return map;
-  }, [evidence]);
 
   const cutoff = Date.now() - WINDOW_DAYS * DAY_MS;
 
@@ -67,12 +47,6 @@ export function PatternsView() {
   );
 
   const [quickLookId, setQuickLookId] = useState<string | null>(null);
-
-  // ── Source performance
-  const sourcePerformance = useMemo(
-    () => aggregateSourcePerformance(events, sources, dispositions, WINDOW_DAYS, evidenceByIndicator),
-    [events, sources, dispositions, evidenceByIndicator]
-  );
 
   // ── IR coverage — for each active IR, how many indicators matched this week
   const irCoverage = useMemo(() => {
@@ -95,12 +69,6 @@ export function PatternsView() {
       return { ir, matches };
     });
   }, [irs, indicators, groups, cutoff]);
-
-  // ── Bypass patterns (7 days, every cause)
-  const bypassPatterns = useMemo(
-    () => aggregateBypassPatterns(dispositions, WINDOW_DAYS),
-    [dispositions]
-  );
 
   return (
     <>
@@ -190,31 +158,7 @@ export function PatternsView() {
         </div>
       </section>
 
-      {/* 2 — Source performance */}
-      <section>
-        <SectionHeader title="Source performance" subtitle="Past 7 days · reliability change + outcomes" />
-        <div className="rounded-xl border border-white/10 bg-card overflow-hidden">
-          <table className="w-full text-[14px]">
-            <thead className="bg-white/[0.02] text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
-              <tr>
-                <th className="px-4 py-2 text-left font-medium">Source</th>
-                <th className="px-4 py-2 text-left font-medium">Category</th>
-                <th className="px-4 py-2 text-right font-medium">Reliability</th>
-                <th className="px-4 py-2 text-right font-medium">7d delta</th>
-                <th className="px-4 py-2 text-right font-medium">Blocks</th>
-                <th className="px-4 py-2 text-right font-medium">FPs</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.06]">
-              {sourcePerformance.map((row) => (
-                <SourcePerformanceTableRow key={row.sourceId} row={row} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 4 — IR coverage */}
+      {/* IR coverage */}
       <section>
         <SectionHeader title="Intelligence requirement coverage" subtitle="Past 7 days · matches per active IR" />
         <div className="rounded-xl border border-white/10 bg-card overflow-hidden">
@@ -248,30 +192,6 @@ export function PatternsView() {
         </div>
       </section>
 
-      {/* 5 — Bypass causes */}
-      <section>
-        <SectionHeader title="Bypass causes" subtitle="Past 7 days · every cause that fired" />
-        <div className="rounded-xl border border-white/10 bg-card p-4">
-          {bypassPatterns.length === 0 ? (
-            <p className="text-[14px] text-[#D6D8D8]/70">
-              No bypasses in the past week. This is what good looks like.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {bypassPatterns.map((row) => (
-                <li key={row.cause} className="flex items-center justify-between">
-                  <span className="capitalize text-[14px] text-[#D6D8D8]/90">
-                    {row.cause.replace(/_/g, " ")}
-                  </span>
-                  <span className="font-mono tabular-nums text-[14px] text-amber-300">
-                    {row.count}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
     </div>
     {quickLookId && (
       <IndicatorQuickLook
@@ -294,44 +214,6 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle: string })
   );
 }
 
-function SourcePerformanceTableRow({ row }: { row: SourcePerformanceRow }) {
-  const deltaSign = row.deltaInWindow > 0 ? "+" : "";
-  const deltaCls =
-    row.deltaInWindow > 0
-      ? "text-emerald-300"
-      : row.deltaInWindow < 0
-      ? "text-amber-300"
-      : "text-[#D6D8D8]/70";
-  return (
-    <tr>
-      <td className="px-4 py-2 text-[#D6D8D8]">
-        <Link
-          href="/intelligence/sources"
-          className="hover:underline underline-offset-2"
-        >
-          {row.sourceName}
-        </Link>
-      </td>
-      <td className="px-4 py-2 text-[13px] capitalize text-[#D6D8D8]/70">
-        {row.category.replace(/_/g, " ")}
-      </td>
-      <td className="px-4 py-2 text-right font-mono tabular-nums">
-        {Math.round(row.reliability * 100)}%
-      </td>
-      <td className={cn("px-4 py-2 text-right font-mono tabular-nums", deltaCls)}>
-        {row.deltaInWindow === 0
-          ? "—"
-          : `${deltaSign}${row.deltaInWindow.toFixed(2)}`}
-      </td>
-      <td className="px-4 py-2 text-right font-mono tabular-nums text-emerald-300">
-        {row.blocksContributed}
-      </td>
-      <td className="px-4 py-2 text-right font-mono tabular-nums text-amber-300">
-        {row.falsePositives}
-      </td>
-    </tr>
-  );
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 
