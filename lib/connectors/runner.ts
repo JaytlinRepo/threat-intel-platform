@@ -15,7 +15,13 @@
 // stays the same.
 
 import { getAdapter } from "./registry";
-import type { AdapterContext, AdapterError, NormalizedClaim } from "./types";
+import type {
+  AdapterContext,
+  AdapterError,
+  NormalizedClaim,
+  PushCommand,
+  PushResult,
+} from "./types";
 import type { IntegrationKind } from "../types";
 
 export interface RunnerInput {
@@ -111,4 +117,90 @@ function isAdapterError(e: unknown): e is AdapterError {
     "kind" in e &&
     typeof (e as { kind: unknown }).kind === "string"
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Push runner — symmetric to runAdapterPull but for outbound (D&R) adapters.
+// Caller invokes one push per indicator decision (the storage layer fans out
+// when an indicator is promoted past a severity threshold to every configured
+// D&R integration). Result is recorded against the IntegrationSyncEvent so
+// the audit trail captures who-pushed-what-where.
+
+export interface PushRunnerInput {
+  integrationId: string;
+  tenantId: string;
+  kind: IntegrationKind;
+  config: Record<string, unknown>;
+  command: PushCommand;
+  signal?: AbortSignal;
+}
+
+export interface PushRunnerOutcome {
+  outcome: "success" | "partial" | "failure";
+  durationMs: number;
+  pushResult?: PushResult;
+  errorMessage?: string;
+  errorKind?: AdapterError["kind"];
+  retryAfterSeconds?: number;
+}
+
+/**
+ * Send one PushCommand to one integration. Returns a structured outcome —
+ * never throws. `success` means the adapter completed without an exception
+ * (the underlying PushResult could still report `rejected` or `duplicate`).
+ * `failure` means the adapter threw (auth / rate limit / transient /
+ * permanent) and the scheduler should decide whether to retry.
+ */
+export async function runAdapterPush(
+  input: PushRunnerInput
+): Promise<PushRunnerOutcome> {
+  const startedAt = Date.now();
+  const adapter = getAdapter(input.kind);
+  if (!adapter) {
+    return {
+      outcome: "failure",
+      durationMs: 0,
+      errorMessage: `No adapter registered for kind "${input.kind}".`,
+      errorKind: "permanent",
+    };
+  }
+  if (!adapter.push) {
+    return {
+      outcome: "failure",
+      durationMs: 0,
+      errorMessage: `Adapter "${input.kind}" does not support push (pull-only adapter).`,
+      errorKind: "permanent",
+    };
+  }
+
+  const ctx: AdapterContext = {
+    tenantId: input.tenantId,
+    config: input.config,
+    signal: input.signal,
+  };
+
+  try {
+    const pushResult = await adapter.push(ctx, input.command);
+    return {
+      outcome: "success",
+      durationMs: Date.now() - startedAt,
+      pushResult,
+    };
+  } catch (err) {
+    if (isAdapterError(err)) {
+      return {
+        outcome: "failure",
+        durationMs: Date.now() - startedAt,
+        errorMessage: err.message,
+        errorKind: err.kind,
+        retryAfterSeconds: err.retryAfterSeconds,
+      };
+    }
+    return {
+      outcome: "failure",
+      durationMs: Date.now() - startedAt,
+      errorMessage: err instanceof Error ? err.message : String(err),
+      errorKind: "transient",
+    };
+  }
 }

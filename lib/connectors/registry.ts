@@ -8,12 +8,16 @@ import { greynoiseAdapter } from "./greynoise";
 import { mandiantAdapter } from "./mandiant";
 import { alienvaultOtxAdapter } from "./alienvault-otx";
 import { mispAdapter } from "./misp";
+import { defenderAdapter } from "./defender";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
+  // Pull (threat-intel → platform)
   greynoise: greynoiseAdapter,
   mandiant: mandiantAdapter,
   alienvault_otx: alienvaultOtxAdapter,
   misp: mispAdapter,
+  // Push (platform → D&R)
+  defender_xdr: defenderAdapter,
 };
 
 /** Returns the adapter for an IntegrationKind, or null if no adapter is

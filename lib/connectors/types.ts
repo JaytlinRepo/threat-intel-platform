@@ -124,6 +124,10 @@ export interface PushCommand {
   /** Verdict score at the time of push (for vendors that surface
    *  confidence inline). */
   verdictScore: number;
+  /** For action="clear": the vendor's record id from the original push.
+   *  Some vendors require this for DELETE; caller looks it up from the
+   *  prior IntegrationSyncEvent and passes it through. */
+  priorVendorRecordId?: string;
 }
 
 export interface PushResult {
