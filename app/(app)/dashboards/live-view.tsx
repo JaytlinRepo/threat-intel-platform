@@ -272,61 +272,9 @@ export function LiveView() {
         </div>
       </section>
 
-      {/* Recent indicator activity — sightings lens. New arrivals, things
-         coming back after a long quiet stretch, deprecated indicators with
-         signal again. The dashboard's answer to "what's actually happening
-         in the inventory right now?" */}
-      <section className="mt-12 space-y-4">
-        <header className="space-y-1">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Indicator activity · last 24h
-          </div>
-          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
-            What&apos;s showing up right now
-          </h2>
-          <p className="max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/70">
-            New arrivals, dormant indicators waking up, and deprecated records that just
-            generated signal again. Re-emergence is the most surprising signal in the
-            inventory — quiet things returning to life.
-          </p>
-        </header>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <ActivityListCard
-            label="New today"
-            count={activity.newToday.length}
-            subline={typeBreakdownSubline(activity.newToday)}
-            emptyMessage="No new indicators in the last 24 hours."
-            rows={activity.newToday.map((i) => ({
-              id: i.id,
-              primary: i.value,
-              secondary: `${i.type}`,
-            }))}
-          />
-          <ActivityListCard
-            label="Re-emerged from dormant"
-            count={activity.reEmerged.length}
-            subline="quiet ≥30d, observed in last 24h"
-            emptyMessage="Nothing waking up right now."
-            rows={activity.reEmerged.map((r) => ({
-              id: r.indicator.id,
-              primary: r.indicator.value,
-              secondary: `quiet ${r.dormancyDays}d`,
-            }))}
-          />
-          <ActivityListCard
-            label="Deprecated, signal again"
-            count={activity.deprecatedSignal.length}
-            subline="deprecated, observed in last 7d"
-            emptyMessage="No deprecated records lighting up."
-            rows={activity.deprecatedSignal.map((s) => ({
-              id: s.indicator.id,
-              primary: s.indicator.value,
-              secondary: "back",
-              tone: "amber" as const,
-            }))}
-          />
-        </div>
-      </section>
+      {/* Recent indicator activity — sightings lens. Collapsible so the
+         analyst can hide it when focused on the queue. */}
+      <ActivitySection activity={activity} />
 
       {/* Full-width disposition chart — the platform's biggest differentiator
          gets the real estate. One chart, not a wall. The right-rail card that
@@ -851,6 +799,116 @@ function FreshnessFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Indicator-activity section — collapsible. The analyst's preference is
+// persisted to localStorage so the section stays in whatever shape they left
+// it on return visits.
+
+const ACTIVITY_COLLAPSE_KEY = "tg:dashboards:activity-collapsed";
+
+function ActivitySection({
+  activity,
+}: {
+  activity: ReturnType<typeof computeIndicatorActivity>;
+}) {
+  // Hydration-safe: start closed-or-open with a definite value; load the
+  // saved state in an effect so SSR markup matches client first paint.
+  const [collapsed, setCollapsed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setCollapsed(window.localStorage.getItem(ACTIVITY_COLLAPSE_KEY) === "1");
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(ACTIVITY_COLLAPSE_KEY, collapsed ? "1" : "0");
+  }, [collapsed, loaded]);
+
+  const totalSurfaced =
+    activity.newToday.length +
+    activity.reEmerged.length +
+    activity.deprecatedSignal.length;
+
+  return (
+    <section className="mt-12 space-y-4">
+      <button
+        type="button"
+        onClick={() => setCollapsed((v) => !v)}
+        className="group flex w-full items-start gap-3 text-left"
+        aria-expanded={!collapsed}
+      >
+        <ChevronDown
+          className={cn(
+            "mt-1.5 h-4 w-4 shrink-0 text-[#D6D8D8]/65 transition-transform",
+            collapsed && "-rotate-90"
+          )}
+        />
+        <div className="space-y-1">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Indicator activity · last 24h
+          </div>
+          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8] group-hover:text-white">
+            What&apos;s showing up right now
+            {collapsed && totalSurfaced > 0 && (
+              <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-[#D6D8D8]/65">
+                · {totalSurfaced} surfaced
+              </span>
+            )}
+          </h2>
+          {!collapsed && (
+            <p className="max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/70">
+              New arrivals, dormant indicators waking up, and deprecated records that just
+              generated signal again. Re-emergence is the most surprising signal in the
+              inventory — quiet things returning to life.
+            </p>
+          )}
+        </div>
+      </button>
+
+      {!collapsed && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pl-7">
+          <ActivityListCard
+            label="New today"
+            count={activity.newToday.length}
+            subline={typeBreakdownSubline(activity.newToday)}
+            emptyMessage="No new indicators in the last 24 hours."
+            rows={activity.newToday.map((i) => ({
+              id: i.id,
+              primary: i.value,
+              secondary: `${i.type}`,
+            }))}
+          />
+          <ActivityListCard
+            label="Re-emerged from dormant"
+            count={activity.reEmerged.length}
+            subline="quiet ≥30d, observed in last 24h"
+            emptyMessage="Nothing waking up right now."
+            rows={activity.reEmerged.map((r) => ({
+              id: r.indicator.id,
+              primary: r.indicator.value,
+              secondary: `quiet ${r.dormancyDays}d`,
+            }))}
+          />
+          <ActivityListCard
+            label="Deprecated, signal again"
+            count={activity.deprecatedSignal.length}
+            subline="deprecated, observed in last 7d"
+            emptyMessage="No deprecated records lighting up."
+            rows={activity.deprecatedSignal.map((s) => ({
+              id: s.indicator.id,
+              primary: s.indicator.value,
+              secondary: "back",
+              tone: "amber" as const,
+            }))}
+          />
+        </div>
+      )}
+    </section>
   );
 }
 
