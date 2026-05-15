@@ -5,9 +5,15 @@
 import type { IntegrationKind } from "../types";
 import type { Adapter } from "./types";
 import { greynoiseAdapter } from "./greynoise";
+import { mandiantAdapter } from "./mandiant";
+import { alienvaultOtxAdapter } from "./alienvault-otx";
+import { mispAdapter } from "./misp";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   greynoise: greynoiseAdapter,
+  mandiant: mandiantAdapter,
+  alienvault_otx: alienvaultOtxAdapter,
+  misp: mispAdapter,
 };
 
 /** Returns the adapter for an IntegrationKind, or null if no adapter is

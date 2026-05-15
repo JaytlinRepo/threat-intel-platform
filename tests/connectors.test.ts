@@ -14,7 +14,7 @@ describe("registry", () => {
   });
 
   it("returns null for kinds without a registered adapter", () => {
-    expect(getAdapter("mandiant")).toBeNull();
+    expect(getAdapter("splunk_es")).toBeNull();
   });
 
   it("lists every registered kind", () => {
@@ -191,7 +191,7 @@ describe("runAdapterPull", () => {
     const out = await runAdapterPull({
       integrationId: "int_test",
       tenantId: "t1",
-      kind: "mandiant",
+      kind: "splunk_es",
       config: {},
     });
     expect(out.outcome).toBe("failure");
