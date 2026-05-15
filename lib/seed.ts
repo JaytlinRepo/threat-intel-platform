@@ -44,11 +44,46 @@ export const seedSources: Source[] = [
 ];
 
 // ---------- Threat Groups & Campaigns ----------
+// attackTechniques map each group to the techniques MITRE attributes to them
+// in the public ATT&CK Groups catalogue. Production replaces this with the
+// STIX bundle (Group → uses → Technique relationships).
 export const seedThreatGroups: ThreatGroup[] = [
-  { id: "tg_apt29", canonicalName: "APT29", aliases: ["Cozy Bear", "Midnight Blizzard", "NOBELIUM"], motivation: "Espionage", origin: "Russia (SVR)", active: true },
-  { id: "tg_volt", canonicalName: "Volt Typhoon", aliases: ["BRONZE SILHOUETTE"], motivation: "Espionage / pre-positioning", origin: "China", active: true },
-  { id: "tg_ta505", canonicalName: "TA505", aliases: ["GraceWire", "Hive0065"], motivation: "Financial crime", origin: "Russia-aligned", active: true },
-  { id: "tg_fin7", canonicalName: "FIN7", aliases: ["Carbon Spider", "Sangria Tempest"], motivation: "Financial crime", origin: "Russia-aligned", active: true },
+  {
+    id: "tg_apt29",
+    canonicalName: "APT29",
+    aliases: ["Cozy Bear", "Midnight Blizzard", "NOBELIUM"],
+    motivation: "Espionage",
+    origin: "Russia (SVR)",
+    active: true,
+    attackTechniques: ["T1566.002", "T1566.001", "T1071.001", "T1573.002", "T1539"],
+  },
+  {
+    id: "tg_volt",
+    canonicalName: "Volt Typhoon",
+    aliases: ["BRONZE SILHOUETTE"],
+    motivation: "Espionage / pre-positioning",
+    origin: "China",
+    active: true,
+    attackTechniques: ["T1190", "T1021.001", "T1021.002", "T1041"],
+  },
+  {
+    id: "tg_ta505",
+    canonicalName: "TA505",
+    aliases: ["GraceWire", "Hive0065"],
+    motivation: "Financial crime",
+    origin: "Russia-aligned",
+    active: true,
+    attackTechniques: ["T1566.001", "T1204.002", "T1189"],
+  },
+  {
+    id: "tg_fin7",
+    canonicalName: "FIN7",
+    aliases: ["Carbon Spider", "Sangria Tempest"],
+    motivation: "Financial crime",
+    origin: "Russia-aligned",
+    active: true,
+    attackTechniques: ["T1566.003", "T1539", "T1110", "T1204.001"],
+  },
 ];
 
 export const seedCampaigns: Campaign[] = [

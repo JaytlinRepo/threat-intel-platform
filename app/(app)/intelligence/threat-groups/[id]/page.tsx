@@ -16,6 +16,7 @@ import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
+import { groupTechniquesByTactic, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
 import {
   ArrowLeft,
   Eye,
@@ -141,6 +142,41 @@ export default function ThreatGroupRecord() {
           <p className="mt-3 text-[13px] text-[#D6D8D8]/70">
             All aliases resolve to this canonical record. Submissions, evidence, and indicators
             using any alias are unified here.
+          </p>
+        </section>
+      )}
+
+      {/* Known ATT&CK techniques — Group → Techniques relationship, mirrors
+         MITRE's public Group catalogue. */}
+      {(group.attackTechniques?.length ?? 0) > 0 && (
+        <section className="rounded-xl border border-white/10 bg-card p-5">
+          <SectionLabel>Known ATT&amp;CK techniques · {group.attackTechniques!.length}</SectionLabel>
+          <div className="mt-3 space-y-3">
+            {groupTechniquesByTactic(group.attackTechniques!).map(({ tactic, techniques }) => (
+              <div key={tactic} className="space-y-1.5">
+                <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                  {TACTIC_LABEL[tactic]}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {techniques.map((t) => (
+                    <a
+                      key={t.id}
+                      href={mitreUrl(t.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[12px] text-[#D6D8D8]/90 hover:border-white/25 hover:text-[#D6D8D8]"
+                    >
+                      <span className="font-mono text-[#D6D8D8]/65">{t.id}</span>
+                      <span>{t.name}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[12px] leading-relaxed text-[#D6D8D8]/55">
+            From the MITRE ATT&amp;CK Groups catalogue. These are techniques the actor is publicly
+            known to use — not all of them appear on every indicator attributed to them.
           </p>
         </section>
       )}

@@ -9,7 +9,10 @@
 import Link from "next/link";
 import type { ThreatGroup } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { lookupTechnique } from "@/lib/mitre";
 import { ArrowUpRight } from "lucide-react";
+
+const INLINE_TECHNIQUE_LIMIT = 3;
 
 export interface ThreatActorSnippetProps {
   group: ThreatGroup;
@@ -43,6 +46,30 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
             <span className="text-[#D6D8D8]/45">·</span>
             <span>{group.origin}</span>
           </div>
+          {(group.attackTechniques?.length ?? 0) > 0 && (
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                Known for
+              </span>
+              {group.attackTechniques!.slice(0, INLINE_TECHNIQUE_LIMIT).map((id) => {
+                const t = lookupTechnique(id);
+                return (
+                  <span
+                    key={id}
+                    className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[11px] text-[#D6D8D8]/85"
+                  >
+                    <span className="font-mono text-[#D6D8D8]/55">{t.id}</span>
+                    <span>{t.name}</span>
+                  </span>
+                );
+              })}
+              {(group.attackTechniques!.length ?? 0) > INLINE_TECHNIQUE_LIMIT && (
+                <span className="text-[11px] text-[#D6D8D8]/55">
+                  +{group.attackTechniques!.length - INLINE_TECHNIQUE_LIMIT} more
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <ArrowUpRight className="h-3 w-3 shrink-0 text-[#D6D8D8]/55" />
       </div>

@@ -333,6 +333,11 @@ export interface ThreatGroup {
   motivation: string;
   origin: string;
   active: boolean;
+  /** MITRE ATT&CK techniques the group is known to use (the inverse of the
+   *  per-indicator mitreTechniques field — Group → Techniques mapping, same
+   *  shape MITRE's STIX bundle uses for Group objects). Resolves to names +
+   *  tactics via lib/mitre. Optional during migration. */
+  attackTechniques?: string[];
 }
 
 export interface Campaign {
