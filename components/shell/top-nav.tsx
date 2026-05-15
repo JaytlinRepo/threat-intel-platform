@@ -9,8 +9,10 @@ import { CommandPalette } from "./command-palette";
 
 // Three top-level destinations only. Settings/audit live in the avatar dropdown.
 // Submit is an action inside Workbench, not a destination here.
+// Dashboards holds all three §10.1 audiences (24h analyst, 7d CTI lead,
+// 30/90d executive); /home redirects there for back-compat.
 const NAV = [
-  { href: "/home", label: "Home" },
+  { href: "/dashboards", label: "Dashboards" },
   { href: "/intelligence", label: "Intelligence" },
   { href: "/workbench", label: "Workbench" },
 ];
