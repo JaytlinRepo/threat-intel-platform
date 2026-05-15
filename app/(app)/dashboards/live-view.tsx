@@ -14,6 +14,7 @@ import { computeRelevance } from "@/lib/relevance";
 import { StatTile, DispositionOutcomesChart } from "@/components/dashboard";
 import { Sparkline } from "@/components/design-system";
 import { computeIndicatorActivity, summarizeByType } from "@/lib/indicator-activity";
+import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import type { Case, Disposition, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -818,6 +819,7 @@ function ActivitySection({
   // saved state in an effect so SSR markup matches client first paint.
   const [collapsed, setCollapsed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [quickLookId, setQuickLookId] = useState<string | null>(null);
   useEffect(() => {
     if (typeof window === "undefined") return;
     setCollapsed(window.localStorage.getItem(ACTIVITY_COLLAPSE_KEY) === "1");
@@ -882,6 +884,7 @@ function ActivitySection({
               primary: i.value,
               secondary: `${i.type}`,
             }))}
+            onSelect={setQuickLookId}
           />
           <ActivityListCard
             label="Re-emerged from dormant"
@@ -893,6 +896,7 @@ function ActivitySection({
               primary: r.indicator.value,
               secondary: `quiet ${r.dormancyDays}d`,
             }))}
+            onSelect={setQuickLookId}
           />
           <ActivityListCard
             label="Deprecated, signal again"
@@ -905,8 +909,16 @@ function ActivitySection({
               secondary: "back",
               tone: "amber" as const,
             }))}
+            onSelect={setQuickLookId}
           />
         </div>
+      )}
+
+      {quickLookId && (
+        <IndicatorQuickLook
+          indicatorId={quickLookId}
+          onClose={() => setQuickLookId(null)}
+        />
       )}
     </section>
   );
@@ -932,6 +944,7 @@ function ActivityListCard({
   emptyMessage,
   rows,
   defaultVisible = 3,
+  onSelect,
 }: {
   label: string;
   count: number;
@@ -939,6 +952,7 @@ function ActivityListCard({
   emptyMessage: string;
   rows: ActivityListRow[];
   defaultVisible?: number;
+  onSelect: (id: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? rows : rows.slice(0, defaultVisible);
@@ -958,9 +972,10 @@ function ActivityListCard({
         <ul className="mt-3 space-y-1 border-t border-white/10 pt-3">
           {visible.map((row) => (
             <li key={row.id}>
-              <Link
-                href={`/workbench/indicators?selected=${row.id}`}
-                className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+              <button
+                type="button"
+                onClick={() => onSelect(row.id)}
+                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
               >
                 <span className="font-mono truncate">{row.primary}</span>
                 {row.secondary && (
@@ -973,7 +988,7 @@ function ActivityListCard({
                     {row.secondary}
                   </span>
                 )}
-              </Link>
+              </button>
             </li>
           ))}
           {overflow > 0 && (
