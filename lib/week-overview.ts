@@ -1,6 +1,10 @@
-// Weekly indicator overview — describes the indicators themselves over the
-// last 7 days. Replaces the workflow-flavoured Submitted/Promoted/Bypassed
-// tiles that were measuring system state instead of the indicator surface.
+// Window-scoped indicator overview — describes the indicator population over
+// a configurable window (7 days for Patterns, 30 / 90 for Trends). Same
+// helper feeds every indicator-first dashboard surface; window is the only
+// thing that varies.
+//
+// Replaces the workflow-flavoured Submitted/Promoted/Bypassed tiles that
+// were measuring system state instead of the indicator surface.
 //
 // Operates on tenant-scoped inputs. Counts characterise the indicator
 // population (what arrived, how many were attributed, what techniques showed
@@ -18,17 +22,18 @@ import type {
 } from "./types";
 
 const DAY_MS = 24 * 3600 * 1000;
-const WINDOW_DAYS = 7;
-const SPARK_DAYS = 7;
 const TOP_N = 5;
 
-export interface WeeklyMetric {
+export interface WindowMetric {
   value: number;
-  /** 7-day daily series, oldest → newest. */
+  /** Per-day series across the window, oldest → newest. Length === windowDays. */
   series: number[];
-  /** Net change vs the prior 7 days. Positive = more this week. */
+  /** Net change vs the prior equal-length window. Positive = more this window. */
   deltaVsPrior: number;
 }
+
+/** @deprecated Use WindowMetric. Kept for callers that still import the old name. */
+export type WeeklyMetric = WindowMetric;
 
 export interface RankedRow {
   /** Stable id for the row (group id, technique id, activity class). */
@@ -41,33 +46,37 @@ export interface RankedRow {
   href?: string;
 }
 
-export interface WeekOverview {
-  /** New indicators created in the last 7 days. */
-  newCount: WeeklyMetric;
+export interface WindowOverview {
+  /** New indicators created in the last `windowDays`. */
+  newCount: WindowMetric;
   /** New indicators flagged internalObservation === true. Customer-fed; here
    *  for the analyst's eye, not as a platform KPI. */
-  internallyObserved: WeeklyMetric;
+  internallyObserved: WindowMetric;
   /** New indicators attributed to at least one threat group. */
-  attributed: WeeklyMetric;
+  attributed: WindowMetric;
   /** New indicators carrying at least one MITRE technique tag. */
-  techniqueTagged: WeeklyMetric;
-  /** Indicator type mix among this week's arrivals. */
+  techniqueTagged: WindowMetric;
+  /** Indicator type mix among arrivals in the window. */
   typeMix: Record<IndicatorType, number>;
-  /** Top threat groups by new-indicator count this week. */
+  /** Top threat groups by new-indicator count in the window. */
   topGroups: RankedRow[];
-  /** Top MITRE techniques by occurrence in this week's arrivals. */
+  /** Top MITRE techniques by occurrence in the window's arrivals. */
   topTechniques: RankedRow[];
-  /** Top activity classes by new-indicator count this week. */
+  /** Top activity classes by new-indicator count in the window. */
   topActivities: RankedRow[];
 }
 
-export function computeWeekOverview(
+/** @deprecated Renamed. Use WindowOverview. */
+export type WeekOverview = WindowOverview;
+
+export function computeWindowOverview(
   indicators: Indicator[],
   threatGroups: ThreatGroup[],
+  windowDays: number,
   now: number = Date.now()
-): WeekOverview {
-  const cutoff = now - WINDOW_DAYS * DAY_MS;
-  const priorCutoff = now - 2 * WINDOW_DAYS * DAY_MS;
+): WindowOverview {
+  const cutoff = now - windowDays * DAY_MS;
+  const priorCutoff = now - 2 * windowDays * DAY_MS;
   const groupName = new Map(threatGroups.map((g) => [g.id, g.canonicalName]));
 
   const newThisWeek: Indicator[] = [];
@@ -78,48 +87,55 @@ export function computeWeekOverview(
     else if (t >= priorCutoff) newPrior.push(i);
   }
 
-  // Daily sparklines for the four headline metrics. Oldest → newest. Each
-  // bucket reflects the indicator population, not workflow events.
-  const newSeries = bucketsByDay(newThisWeek.map((i) => new Date(i.createdAt).getTime()), now);
+  // Daily sparklines for the four headline metrics. Length === windowDays.
+  // Each bucket reflects the indicator population, not workflow events.
+  const newSeries = bucketsByDay(
+    newThisWeek.map((i) => new Date(i.createdAt).getTime()),
+    windowDays,
+    now
+  );
   const internallyObservedSeries = bucketsByDay(
     newThisWeek
       .filter((i) => i.internalObservation)
       .map((i) => new Date(i.createdAt).getTime()),
+    windowDays,
     now
   );
   const attributedSeries = bucketsByDay(
     newThisWeek
       .filter((i) => i.threatGroupIds.length > 0)
       .map((i) => new Date(i.createdAt).getTime()),
+    windowDays,
     now
   );
   const techniqueTaggedSeries = bucketsByDay(
     newThisWeek
       .filter((i) => (i.mitreTechniques?.length ?? 0) > 0)
       .map((i) => new Date(i.createdAt).getTime()),
+    windowDays,
     now
   );
 
-  const newCount: WeeklyMetric = {
+  const newCount: WindowMetric = {
     value: newThisWeek.length,
     series: newSeries,
     deltaVsPrior: newThisWeek.length - newPrior.length,
   };
-  const internallyObserved: WeeklyMetric = {
+  const internallyObserved: WindowMetric = {
     value: newThisWeek.filter((i) => i.internalObservation).length,
     series: internallyObservedSeries,
     deltaVsPrior:
       newThisWeek.filter((i) => i.internalObservation).length -
       newPrior.filter((i) => i.internalObservation).length,
   };
-  const attributed: WeeklyMetric = {
+  const attributed: WindowMetric = {
     value: newThisWeek.filter((i) => i.threatGroupIds.length > 0).length,
     series: attributedSeries,
     deltaVsPrior:
       newThisWeek.filter((i) => i.threatGroupIds.length > 0).length -
       newPrior.filter((i) => i.threatGroupIds.length > 0).length,
   };
-  const techniqueTagged: WeeklyMetric = {
+  const techniqueTagged: WindowMetric = {
     value: newThisWeek.filter((i) => (i.mitreTechniques?.length ?? 0) > 0).length,
     series: techniqueTaggedSeries,
     deltaVsPrior:
@@ -199,12 +215,25 @@ export function computeWeekOverview(
   };
 }
 
-function bucketsByDay(timestamps: number[], now: number): number[] {
-  const buckets = Array.from({ length: SPARK_DAYS }, () => 0);
+function bucketsByDay(timestamps: number[], windowDays: number, now: number): number[] {
+  const buckets = Array.from({ length: windowDays }, () => 0);
   for (const t of timestamps) {
     const daysAgo = Math.floor((now - t) / DAY_MS);
-    if (daysAgo < 0 || daysAgo >= SPARK_DAYS) continue;
-    buckets[SPARK_DAYS - 1 - daysAgo] += 1;
+    if (daysAgo < 0 || daysAgo >= windowDays) continue;
+    buckets[windowDays - 1 - daysAgo] += 1;
   }
   return buckets;
+}
+
+/**
+ * Convenience wrapper for the 7-day case. Patterns dashboard uses this; new
+ * callers should call computeWindowOverview directly with their desired
+ * window.
+ */
+export function computeWeekOverview(
+  indicators: Indicator[],
+  threatGroups: ThreatGroup[],
+  now: number = Date.now()
+): WindowOverview {
+  return computeWindowOverview(indicators, threatGroups, 7, now);
 }
