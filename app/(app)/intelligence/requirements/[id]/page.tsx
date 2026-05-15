@@ -11,7 +11,9 @@ import { useParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { computeIRMatches } from "@/components/triage/triage-row";
-import { ScoreChip } from "@/components/design-system";
+import { computeIRCoverage } from "@/lib/ir-coverage";
+import { ScoreChip, Sparkline } from "@/components/design-system";
+import { CoverageBadge } from "@/components/intelligence/coverage-badge";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowUpRight, Target } from "lucide-react";
 import { relativeTime } from "@/lib/utils";
@@ -31,6 +33,11 @@ export default function RequirementRecord() {
     if (!ir) return [];
     return indicators.filter((i) => computeIRMatches(i, [ir], groups).includes(ir.id));
   }, [ir, indicators, groups]);
+
+  const coverage = useMemo(
+    () => (ir ? computeIRCoverage(ir, indicators, evidence, groups, sources) : null),
+    [ir, indicators, evidence, groups, sources]
+  );
 
   if (!ir) {
     return (
@@ -65,6 +72,7 @@ export default function RequirementRecord() {
         <h2 className="text-[24px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h2>
         <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85 max-w-2xl">{ir.description}</p>
         <div className="flex flex-wrap items-center gap-2">
+          {coverage && <CoverageBadge status={coverage.status} variant="full" />}
           <Badge
             variant={ir.priority === "p0" ? "destructive" : ir.priority === "p1" ? "default" : "outline"}
             className="text-[12px] uppercase tracking-widest"
@@ -79,6 +87,55 @@ export default function RequirementRecord() {
           </span>
         </div>
       </header>
+
+      {coverage && (
+        <section className="rounded-xl border border-white/10 bg-card p-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <SummaryCell
+              label="Total matching"
+              value={String(coverage.totalMatches)}
+            />
+            <SummaryCell
+              label="New this week"
+              value={String(coverage.newThisWeek)}
+              tone={coverage.newThisWeek > 0 ? "emerald" : "muted"}
+            />
+            <SummaryCell
+              label="Most recent"
+              value={coverage.mostRecent ? relativeTime(coverage.mostRecent) : "—"}
+              tone={coverage.mostRecent ? "default" : "muted"}
+            />
+            <SummaryCell
+              label="Top contributor"
+              value={
+                coverage.topContributor
+                  ? `${coverage.topContributor.sourceName} · ${Math.round(
+                      coverage.topContributor.share * 100
+                    )}%`
+                  : "—"
+              }
+              tone={coverage.topContributor ? "default" : "muted"}
+            />
+          </div>
+          {coverage.totalMatches > 0 && (
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <div className="mb-1.5 flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                <span>Matches per day · 30 days</span>
+                <span className="font-mono text-[#D6D8D8]/55">
+                  {coverage.dailySeries.reduce((a, b) => a + b, 0)} total
+                </span>
+              </div>
+              <Sparkline
+                values={coverage.dailySeries}
+                width={720}
+                height={36}
+                color="rgb(125 211 252)"
+                fill
+              />
+            </div>
+          )}
+        </section>
+      )}
 
       <section>
         <div className="mb-3">
@@ -140,6 +197,31 @@ export default function RequirementRecord() {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function SummaryCell({
+  label,
+  value,
+  tone = "default",
+}: {
+  label: string;
+  value: string;
+  tone?: "default" | "muted" | "emerald";
+}) {
+  const cls =
+    tone === "emerald"
+      ? "text-emerald-300"
+      : tone === "muted"
+      ? "text-[#D6D8D8]/55"
+      : "text-[#D6D8D8]";
+  return (
+    <div>
+      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+      <div className={`mt-1 font-mono text-[18px] font-semibold tabular-nums ${cls}`}>
+        {value}
+      </div>
     </div>
   );
 }
