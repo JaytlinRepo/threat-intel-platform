@@ -14,8 +14,9 @@ import {
   aggregateSourcePerformance,
   type SourcePerformanceRow,
 } from "@/lib/dashboard-data";
+import { computeWeekOverview, type RankedRow } from "@/lib/week-overview";
 import type { Evidence } from "@/lib/types";
-import { AlertTriangle, Inbox, ShieldCheck } from "lucide-react";
+import { Eye, Inbox, Target, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -44,11 +45,14 @@ export function PatternsView() {
 
   const cutoff = Date.now() - WINDOW_DAYS * DAY_MS;
 
-  // ── Top strip metrics (current values + 7-day series for sparkline).
-  // Indicator-focused only: submitted / promoted / bypassed.
-  const weeklyMetrics = useMemo(() => {
-    return buildWeeklyMetrics({ indicators, dispositions, events, cutoff });
-  }, [indicators, dispositions, events, cutoff]);
+  // ── Weekly indicator overview — describes the indicator population that
+  // arrived this week, not workflow events. Replaces the old Submitted /
+  // Promoted / Bypassed strip (system-side metrics that didn't belong on an
+  // indicator-first dashboard).
+  const overview = useMemo(
+    () => computeWeekOverview(indicators, groups),
+    [indicators, groups]
+  );
 
   // ── Source performance
   const sourcePerformance = useMemo(
@@ -86,34 +90,78 @@ export function PatternsView() {
 
   return (
     <div className="space-y-8">
-      {/* 1 — Top strip metrics */}
+      {/* 1 — Weekly indicator overview */}
       <section>
-        <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          This week at a glance
-        </h2>
-        <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="space-y-1">
+          <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Indicator overview · this week
+          </h2>
+          <p className="max-w-2xl text-[13px] text-[#D6D8D8]/70">
+            What the indicator population looks like across the last 7 days — new arrivals, what
+            you&apos;ve confirmed in your environment, what we&apos;ve been able to attribute or
+            tag. Indicator-intrinsic counts, not workflow events.
+          </p>
+        </div>
+        <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatTile
-            label="Submitted"
-            value={weeklyMetrics.submitted.value}
+            label="New indicators"
+            value={overview.newCount.value}
             icon={Inbox}
             tone="muted"
-            series={weeklyMetrics.submitted.series}
+            series={overview.newCount.series}
             growthIsGood
           />
           <StatTile
-            label="Promoted"
-            value={weeklyMetrics.promoted.value}
-            icon={ShieldCheck}
+            label="Internally observed"
+            value={overview.internallyObserved.value}
+            icon={Eye}
             tone="internal"
-            series={weeklyMetrics.promoted.series}
+            series={overview.internallyObserved.series}
             growthIsGood
           />
           <StatTile
-            label="Bypassed"
-            value={weeklyMetrics.bypassed.value}
-            icon={AlertTriangle}
-            tone={weeklyMetrics.bypassed.value > 0 ? "high" : "muted"}
-            series={weeklyMetrics.bypassed.series}
+            label="Attributed to actor"
+            value={overview.attributed.value}
+            icon={Users}
+            tone="muted"
+            series={overview.attributed.series}
+            growthIsGood
+          />
+          <StatTile
+            label="ATT&CK tagged"
+            value={overview.techniqueTagged.value}
+            icon={Target}
+            tone="muted"
+            series={overview.techniqueTagged.series}
+            growthIsGood
+          />
+        </div>
+      </section>
+
+      {/* 2 — Patterns this week: top groups / techniques / activity classes */}
+      <section>
+        <SectionHeader
+          title="Patterns this week"
+          subtitle="What's prevalent in this week's arrivals — who, how, and what kind."
+        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <RankedList
+            label="Top threat groups"
+            icon={Users}
+            rows={overview.topGroups}
+            emptyMessage="No attributed actors in this week's arrivals."
+          />
+          <RankedList
+            label="Top techniques"
+            icon={Target}
+            rows={overview.topTechniques}
+            emptyMessage="No ATT&CK techniques tagged this week."
+          />
+          <RankedList
+            label="Top activity classes"
+            icon={Workflow}
+            rows={overview.topActivities}
+            emptyMessage="No new indicators this week."
           />
         </div>
       </section>
@@ -256,62 +304,48 @@ function SourcePerformanceTableRow({ row }: { row: SourcePerformanceRow }) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface WeeklyMetric {
-  value: number;
-  series: number[];
-}
-
-interface WeeklyMetrics {
-  submitted: WeeklyMetric;
-  promoted: WeeklyMetric;
-  bypassed: WeeklyMetric;
-}
-
-function buildWeeklyMetrics({
-  indicators,
-  dispositions,
-  events,
-  cutoff,
+// Ranked list — small card that shows the top N rows for a pattern dimension
+// (top groups / techniques / activity classes this week). Each row renders as
+// a link when the helper supplied one (e.g. threat-group records); otherwise
+// as a plain row.
+function RankedList({
+  label,
+  icon: Icon,
+  rows,
+  emptyMessage,
 }: {
-  indicators: ReturnType<typeof useStore.getState>["indicators"];
-  dispositions: ReturnType<typeof useStore.getState>["dispositions"];
-  events: ReturnType<typeof useStore.getState>["events"];
-  cutoff: number;
-}): WeeklyMetrics {
-  const dailyBuckets = (predicate: (timestamp: number) => boolean, source: number[]): number[] => {
-    // Build a per-day count series oldest → newest across the 7-day window.
-    const buckets = Array.from({ length: WINDOW_DAYS }, () => 0);
-    for (const t of source) {
-      if (!predicate(t)) continue;
-      const daysAgo = Math.floor((Date.now() - t) / DAY_MS);
-      if (daysAgo < 0 || daysAgo >= WINDOW_DAYS) continue;
-      buckets[WINDOW_DAYS - 1 - daysAgo] += 1;
-    }
-    return buckets;
-  };
-
-  const submittedTimes = indicators.map((i) => new Date(i.createdAt).getTime());
-  const promotedTimes = events
-    .filter((e) => e.kind === "indicator.promoted")
-    .map((e) => new Date(e.at).getTime());
-  const bypassedTimes = dispositions
-    .filter((d) => d.outcome === "bypassed")
-    .map((d) => new Date(d.deployedAt).getTime());
-
-  const withinWindow = (t: number) => t >= cutoff;
-
-  return {
-    submitted: {
-      value: submittedTimes.filter(withinWindow).length,
-      series: dailyBuckets(withinWindow, submittedTimes),
-    },
-    promoted: {
-      value: promotedTimes.filter(withinWindow).length,
-      series: dailyBuckets(withinWindow, promotedTimes),
-    },
-    bypassed: {
-      value: bypassedTimes.filter(withinWindow).length,
-      series: dailyBuckets(withinWindow, bypassedTimes),
-    },
-  };
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  rows: RankedRow[];
+  emptyMessage: string;
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-4">
+      <div className="mb-3 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <Icon className="h-3 w-3" />
+        {label}
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-[13px] text-[#D6D8D8]/65">{emptyMessage}</p>
+      ) : (
+        <ul className="space-y-1">
+          {rows.map((row) => {
+            const content = (
+              <div className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-white/[0.04]">
+                <span className="truncate text-[13px] text-[#D6D8D8]/85">{row.label}</span>
+                <span className="shrink-0 font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">
+                  {row.count}
+                </span>
+              </div>
+            );
+            return (
+              <li key={row.id}>
+                {row.href ? <Link href={row.href}>{content}</Link> : content}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
