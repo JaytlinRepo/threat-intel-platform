@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
@@ -16,7 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, relativeTime, pct } from "@/lib/utils";
 import { can } from "@/lib/rbac";
-import { ArrowUpRight, CheckCircle2, Network, ShieldAlert, ShieldOff, Target } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronDown,
+  Network,
+  ShieldAlert,
+  ShieldOff,
+  Target,
+} from "lucide-react";
 
 export function IndicatorDetailPanel({ id }: { id: string }) {
   // §store contract — selectors that compute fresh arrays/objects every call
@@ -167,9 +175,11 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         </div>
       </header>
 
+      <IndicatorFacts indicator={indicator} submitter={users.find((u) => u.id === indicator.submittedBy)} />
+
       <div>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
-        <ScoreChip {...verdictChipProps(verdict)} variant="full" className="w-full" />
+        <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
       </div>
 
       {totalObservations > 0 && (
@@ -238,12 +248,13 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         </section>
       )}
 
-      <section>
-        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Decomposition
-        </div>
+      <CollapsibleSection
+        label="Score decomposition"
+        helper="The math behind the verdict — internal observation, IR alignment, source agreement, recency."
+        defaultOpen={false}
+      >
         <VerdictDecomposition verdict={verdict} />
-      </section>
+      </CollapsibleSection>
 
       <section>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
@@ -439,4 +450,125 @@ function tlpClass(s: string): string {
   if (s.startsWith("TLP:AMBER")) return "tlp-amber";
   if (s.startsWith("TLP:RED")) return "tlp-red";
   return "";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// What we know about this indicator — plain enrichment, no scoring. The
+// analyst's first question on opening a record is "what IS this?", not "what
+// did our model assign it?" — facts go above verdict for that reason.
+
+function IndicatorFacts({
+  indicator,
+  submitter,
+}: {
+  indicator: import("@/lib/types").Indicator;
+  submitter?: { fullName?: string; id: string };
+}) {
+  const rows: Array<{ label: string; value: React.ReactNode }> = [
+    { label: "Type", value: indicator.type.toUpperCase() },
+    { label: "State", value: <span className="capitalize">{indicator.state}</span> },
+    {
+      label: "Activity class",
+      value: (
+        <span className="capitalize">{indicator.activityClass.replace(/_/g, " ")}</span>
+      ),
+    },
+    { label: "Sensitivity", value: indicator.sensitivity },
+    { label: "First seen", value: relativeTime(indicator.createdAt) },
+  ];
+  if (indicator.internalObservation) {
+    rows.push({
+      label: "Internal observations",
+      value: (
+        <span className="font-mono tabular-nums">
+          {indicator.internalObservationCount ?? "—"}
+        </span>
+      ),
+    });
+  }
+  if (indicator.isMassScanner) {
+    rows.push({ label: "Mass scanner", value: "Yes — suppressed unless internally observed" });
+  }
+  if (indicator.expiresAt) {
+    rows.push({ label: "Expires", value: relativeTime(indicator.expiresAt) });
+  }
+  if (submitter) {
+    rows.push({ label: "Submitted by", value: submitter.fullName ?? submitter.id });
+  }
+  return (
+    <section>
+      <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        What we know
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3 text-[13px]">
+        {rows.map(({ label, value }) => (
+          <div key={label} className="flex flex-col">
+            <dt className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+              {label}
+            </dt>
+            <dd className="mt-0.5 text-[#D6D8D8]/90">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {indicator.tags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {indicator.tags.map((t) => (
+            <Badge
+              key={t}
+              variant="outline"
+              className="text-[11px] uppercase tracking-widest"
+            >
+              {t}
+            </Badge>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[12px] leading-relaxed text-[#D6D8D8]/55">
+        Production enrichment adds ASN / geo / WHOIS / passive DNS / hosting via the connector
+        layer — not wired in this prototype.
+      </p>
+    </section>
+  );
+}
+
+// Lightweight collapsible — used to demote the score-decomposition math so it
+// doesn't dominate the panel. Open on demand for analysts who want to dig.
+function CollapsibleSection({
+  label,
+  helper,
+  defaultOpen = true,
+  children,
+}: {
+  label: string;
+  helper?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="group flex w-full items-start gap-2 text-left"
+        aria-expanded={open}
+      >
+        <ChevronDown
+          className={cn(
+            "mt-0.5 h-3 w-3 shrink-0 text-[#D6D8D8]/65 transition-transform",
+            !open && "-rotate-90"
+          )}
+        />
+        <div>
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70 group-hover:text-[#D6D8D8]">
+            {label}
+          </div>
+          {helper && !open && (
+            <p className="mt-0.5 text-[12px] leading-relaxed text-[#D6D8D8]/55">{helper}</p>
+          )}
+        </div>
+      </button>
+      {open && <div className="mt-2">{children}</div>}
+    </section>
+  );
 }
