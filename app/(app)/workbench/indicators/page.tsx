@@ -14,6 +14,7 @@ import { IndicatorDetailPanel } from "./indicator-detail-panel";
 import { ExportMenu } from "@/components/export/export-menu";
 import { indicatorColumns } from "@/lib/export";
 import { Plus, Search, X } from "lucide-react";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 // Workbench › Indicators — list left, detail panel right (panel-reveal).
 // Selecting an indicator does not navigate; it updates ?selected= so the list
@@ -58,13 +59,17 @@ export default function WorkbenchIndicatorsTab() {
   return (
     <div className={cn("grid gap-6", selectedId ? "grid-cols-1 xl:grid-cols-[1fr_440px]" : "grid-cols-1")}>
       <section className="space-y-5 min-w-0">
-        <header className="space-y-2 max-w-2xl">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Your indicator inventory</h2>
-          <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-            Every IP, domain, URL, and hash currently tracked in your tenant, with the verdict
-            the platform has assembled for each one. Use the filters to narrow by state or type,
-            or open the smart-search bar above for free-text queries.{" "}
-            <span className="text-[#D6D8D8]/85">Click any row to read the full detail.</span>
+        <header className="space-y-1.5 max-w-2xl">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[20px] font-medium text-[#D6D8D8]">Your indicator inventory</h2>
+            <TooltipInfo>
+              Every IP, domain, URL, and hash currently tracked in your tenant, with the verdict
+              the platform has assembled for each one. Filter by state or type, or use the smart-
+              search bar above for free-text queries.
+            </TooltipInfo>
+          </div>
+          <p className="text-[13px] text-[#D6D8D8]/70">
+            Everything you&apos;re tracking. Click any row for the full detail.
           </p>
         </header>
 

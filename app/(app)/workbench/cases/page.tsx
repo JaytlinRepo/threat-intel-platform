@@ -33,6 +33,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 // Active vs resolved bucket — for sectioning the list
 const ACTIVE_STATUSES = new Set<CaseStatus>(["open", "in_progress", "suspended"]);
@@ -78,15 +79,20 @@ export default function WorkbenchCasesTab() {
   return (
     <div className={cn("grid gap-6", selected ? "grid-cols-1 xl:grid-cols-[400px_1fr]" : "grid-cols-1")}>
       <section className="space-y-4 min-w-0">
-        <header className="space-y-2 max-w-2xl">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Investigations in progress</h2>
-          <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-            A case groups multiple indicators into a single investigation — for example,{" "}
-            <span className="italic text-[#D6D8D8]/85">
-              &ldquo;Phishing campaign against finance team · 14 indicators&rdquo;
-            </span>
-            . Open one when an incident needs structured notes, evidence timeline, and a
-            resolution. Indicators on their own don&apos;t need a case.
+        <header className="space-y-1.5 max-w-2xl">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[20px] font-medium text-[#D6D8D8]">Investigations in progress</h2>
+            <TooltipInfo>
+              A case groups multiple indicators into a single investigation — e.g.{" "}
+              <span className="italic">
+                &ldquo;Phishing campaign against finance team · 14 indicators.&rdquo;
+              </span>{" "}
+              Open one when an incident needs structured notes, evidence timeline, and a
+              resolution. Indicators on their own don&apos;t need a case.
+            </TooltipInfo>
+          </div>
+          <p className="text-[13px] text-[#D6D8D8]/70">
+            Multiple indicators, one investigation.
           </p>
         </header>
 

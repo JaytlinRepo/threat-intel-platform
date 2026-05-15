@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 // Note: the graph view is intentionally NOT a tab. It's a spatial lens reached
 // from entity records ("See in graph view" on threat-groups, clusters, etc.),
@@ -21,15 +22,17 @@ export default function IntelligenceLayout({ children }: { children: React.React
   const pathname = usePathname();
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <header className="space-y-2">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Intelligence</div>
+      <header className="space-y-1.5">
+        <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <span>Intelligence</span>
+          <TooltipInfo>
+            Who&apos;s behind the activity, what patterns the indicators form, where your data
+            comes from, and what your team is tasked to track. Reference material — not a queue.
+          </TooltipInfo>
+        </div>
         <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
           The context behind your indicators
         </h1>
-        <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/70">
-          Who&apos;s behind the activity, what patterns the indicators form, where your data
-          comes from, and what your team is tasked to track. Reference material — not a queue.
-        </p>
       </header>
 
       <nav role="tablist" className="flex items-center gap-1 border-b border-white/10 -mb-px">

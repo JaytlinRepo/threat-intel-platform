@@ -6,6 +6,7 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
 import { ExportMenu } from "@/components/export/export-menu";
 import { CoverageBadge } from "@/components/intelligence/coverage-badge";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { computeIRCoverage, coverageStatusRank } from "@/lib/ir-coverage";
 import { relativeTime } from "@/lib/utils";
 import type { ExportColumn } from "@/lib/export";
@@ -72,19 +73,21 @@ export default function RequirementsTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-2 max-w-2xl">
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">
-          What your team is tasked to track
-        </h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-          Standing priorities your CTI team has been asked to answer — for example,{" "}
-          <span className="italic text-[#D6D8D8]/85">
-            &ldquo;Are nation-state actors targeting our sector?&rdquo;
-          </span>{" "}
-          Sorted by coverage state so the requirements with no recent matches surface first.{" "}
-          <span className="text-[#D6D8D8]/85">
-            Click any requirement to see what you&apos;ve collected against it.
-          </span>
+      <header className="space-y-1.5 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+            What your team is tasked to track
+          </h2>
+          <TooltipInfo>
+            Standing priorities your CTI team has been asked to answer — for example,{" "}
+            <span className="italic">
+              &ldquo;Are nation-state actors targeting our sector?&rdquo;
+            </span>{" "}
+            Sorted by coverage state so requirements with no recent matches surface first.
+          </TooltipInfo>
+        </div>
+        <p className="text-[13px] text-[#D6D8D8]/70">
+          Standing priorities. Click any to see what you&apos;ve collected against it.
         </p>
       </header>
 

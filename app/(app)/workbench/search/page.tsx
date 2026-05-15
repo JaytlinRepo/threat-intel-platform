@@ -32,6 +32,7 @@ import {
 } from "@/lib/search-query";
 import type { ActivityClass, IndicatorType, SourceCategory } from "@/lib/types";
 import { AlertTriangle, ChevronDown, Pencil, Save, Sparkles, SlidersHorizontal, X } from "lucide-react";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export default function WorkbenchSearchTab() {
   const indicators = useStore((s) => s.indicators);
@@ -142,15 +143,20 @@ export default function WorkbenchSearchTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-2 max-w-2xl">
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">Find indicators by anything</h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-          Three ways to ask the same question: a natural-language search bar, point-and-click
-          facets, and an editable structured query. They stay in sync — type{" "}
-          <span className="italic text-[#D6D8D8]/85">
-            &ldquo;high-confidence IPs we&apos;ve seen internally this week&rdquo;
-          </span>{" "}
-          in the bar above, watch it become a structured query, then refine with facets.
+      <header className="space-y-1.5 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Find indicators by anything</h2>
+          <TooltipInfo>
+            Three ways to ask the same question: a natural-language search bar, point-and-click
+            facets, and an editable structured query — they stay in sync. Type{" "}
+            <span className="italic">
+              &ldquo;high-confidence IPs we&apos;ve seen internally this week&rdquo;
+            </span>{" "}
+            in the bar above, watch it become a structured query, then refine with facets.
+          </TooltipInfo>
+        </div>
+        <p className="text-[13px] text-[#D6D8D8]/70">
+          Natural language, facets, structured query.
         </p>
       </header>
 

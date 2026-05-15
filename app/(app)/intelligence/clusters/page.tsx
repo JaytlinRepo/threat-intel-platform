@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeClusters, type ClusterKind, type ComputedCluster } from "@/lib/clusters";
 import { Input } from "@/components/ui/input";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
 import { Eye, Layers, Network, Search, Workflow } from "lucide-react";
 
@@ -58,18 +59,20 @@ export default function ClustersIndex() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2 max-w-2xl">
-        <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
-          Indicators that move together
-        </h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-          Groups of indicators that share something meaningful — same threat actor, same activity
-          window, same set of sources. Tells you when individual indicators are part of a larger
-          pattern instead of one-off noise. For example,{" "}
-          <span className="italic text-[#D6D8D8]/85">
-            &ldquo;eight domains all attributed to APT29 over the last 30 days.&rdquo;
-          </span>{" "}
-          <span className="text-[#D6D8D8]/85">Click a cluster to see its members and the linking attribute.</span>
+      <header className="space-y-1.5 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+            Indicators that move together
+          </h2>
+          <TooltipInfo>
+            Groups of indicators that share something meaningful — same threat actor, same activity
+            window, same set of sources. Reveals when indicators are part of a larger pattern
+            instead of one-off noise. e.g. &ldquo;eight domains all attributed to APT29 over the
+            last 30 days.&rdquo;
+          </TooltipInfo>
+        </div>
+        <p className="text-[13px] text-[#D6D8D8]/70">
+          Indicators that share a meaningful signal. Click a cluster to see its members.
         </p>
       </header>
 

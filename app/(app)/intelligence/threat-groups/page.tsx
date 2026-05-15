@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { ChevronRight, Search } from "lucide-react";
 
 export default function ThreatGroupsTab() {
@@ -33,15 +34,19 @@ export default function ThreatGroupsTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-2 max-w-2xl">
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">
-          The actors behind the activity
-        </h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-          Profiles of the threat groups your indicators are attributed to — their aliases,
-          campaigns, infrastructure, and what evidence supports the attribution. Aliases collapse
-          to one canonical record (APT29 = Cozy Bear = Midnight Blizzard), so you read one profile
-          instead of chasing names. <span className="text-[#D6D8D8]/85">Click a group to read the full profile.</span>
+      <header className="space-y-1.5 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+            The actors behind the activity
+          </h2>
+          <TooltipInfo>
+            Profiles of the threat groups your indicators are attributed to — aliases, campaigns,
+            infrastructure, and what evidence supports the attribution. Aliases collapse to one
+            canonical record (APT29 = Cozy Bear = Midnight Blizzard).
+          </TooltipInfo>
+        </div>
+        <p className="text-[13px] text-[#D6D8D8]/70">
+          Who&apos;s tied to your indicators. Click a group to read the full profile.
         </p>
       </header>
 

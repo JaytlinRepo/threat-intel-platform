@@ -252,11 +252,6 @@ export function LiveView() {
               {ANALYST_LEVER[user.id] ?? "—"}
             </span>
           </div>
-          <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/70">
-            Ranked by relevance to your environment, your active intelligence requirements, and the
-            threats this analyst tracks. Activity volume is explicitly not a signal — internal
-            observation is the strongest. We show you less, on purpose.
-          </p>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">

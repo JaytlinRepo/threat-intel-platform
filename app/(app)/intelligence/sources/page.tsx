@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { SourcePill } from "@/components/design-system";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { ChevronRight } from "lucide-react";
 
 // Sources — per-tenant reliability (§4.4) + independence dimension (§4.2 L2).
@@ -11,17 +12,19 @@ export default function SourcesTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-2 max-w-2xl">
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">
-          Where your data comes from
-        </h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
-          Every feed and internal signal contributing evidence to your indicators, ranked by how
-          often it&apos;s been right. Reliability is learned per-tenant from your own outcomes —
-          a feed that&apos;s 92% reliable for you might be 70% reliable elsewhere.{" "}
-          <span className="text-[#D6D8D8]/85">
-            Click any source to see what it has contributed and its block / false-positive record.
-          </span>
+      <header className="space-y-1.5 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+            Where your data comes from
+          </h2>
+          <TooltipInfo>
+            Every feed and internal signal contributing evidence to your indicators. Reliability is
+            learned per-tenant from your own outcomes — a feed that&apos;s 92% reliable for you
+            might be 70% reliable elsewhere.
+          </TooltipInfo>
+        </div>
+        <p className="text-[13px] text-[#D6D8D8]/70">
+          Feeds and signals contributing evidence. Click any source to see its contributions.
         </p>
       </header>
 
