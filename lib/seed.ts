@@ -1084,3 +1084,267 @@ export const seedIdpConfig: IdpConfig = {
   lastSyncAt: hoursAgo(0.5),
   status: "healthy",
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Platform events — seeded so the /profile/activity surface has something to
+// render on first load. Deterministic timestamps relative to `now`.
+
+import type { PlatformEvent } from "./types";
+
+let eventCounter = 0;
+function eventId(): string {
+  eventCounter += 1;
+  return `ev_seed_${eventCounter.toString(36)}`;
+}
+
+export const seedEvents: PlatformEvent[] = [
+  // Source-reliability changes in the last 7 days (drives the eventual Source
+  // signals chip with magnitude on Home)
+  {
+    id: eventId(),
+    at: hoursAgo(6),
+    kind: "source.reliability_changed",
+    scope: { kind: "source", id: "src_greynoise" },
+    payload: { sourceId: "src_greynoise", from: 0.88, to: 0.92, delta: 0.04 },
+  },
+  {
+    id: eventId(),
+    at: hoursAgo(20),
+    kind: "source.reliability_changed",
+    scope: { kind: "source", id: "src_mandiant" },
+    payload: { sourceId: "src_mandiant", from: 0.85, to: 0.83, delta: -0.02 },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(2),
+    kind: "source.reliability_changed",
+    scope: { kind: "source", id: "src_otx" },
+    payload: { sourceId: "src_otx", from: 0.62, to: 0.66, delta: 0.04 },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(4),
+    kind: "source.reliability_changed",
+    scope: { kind: "source", id: "src_recorded_future" },
+    payload: { sourceId: "src_recorded_future", from: 0.79, to: 0.77, delta: -0.02 },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(6),
+    kind: "source.reliability_changed",
+    scope: { kind: "source", id: "src_vt" },
+    payload: { sourceId: "src_vt", from: 0.71, to: 0.74, delta: 0.03 },
+  },
+
+  // Disposition events that drive the (later) calibration UI — including
+  // contradictions where high-score indicators came back as false positives.
+  {
+    id: eventId(),
+    at: hoursAgo(2),
+    kind: "disposition.received",
+    actorId: "u_morgan",
+    scope: { kind: "indicator", id: "ind_001" },
+    payload: { indicatorId: "ind_001", outcome: "blocked", verdictScoreAtTime: 91 },
+  },
+  {
+    id: eventId(),
+    at: hoursAgo(8),
+    kind: "disposition.received",
+    actorId: "u_priya",
+    scope: { kind: "indicator", id: "ind_002" },
+    payload: {
+      indicatorId: "ind_002",
+      outcome: "bypassed",
+      bypassCause: "timing_gap",
+      verdictScoreAtTime: 88,
+    },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(1.5),
+    kind: "disposition.received",
+    actorId: "u_dani",
+    scope: { kind: "indicator", id: "ind_004" },
+    payload: { indicatorId: "ind_004", outcome: "false_positive", verdictScoreAtTime: 84 },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(3),
+    kind: "disposition.received",
+    actorId: "u_priya",
+    scope: { kind: "indicator", id: "ind_005" },
+    payload: { indicatorId: "ind_005", outcome: "blocked", verdictScoreAtTime: 76 },
+  },
+
+  // Indicator + case activity recent enough to land in "since you last looked"
+  {
+    id: eventId(),
+    at: hoursAgo(0.5),
+    kind: "indicator.submitted",
+    actorId: "u_dani",
+    scope: { kind: "indicator", id: "ind_004" },
+    payload: {
+      indicatorId: "ind_004",
+      indicatorType: "ip",
+      valueRedacted: "185.x.x.42",
+      verdictScore: 84,
+    },
+  },
+  {
+    id: eventId(),
+    at: hoursAgo(3),
+    kind: "indicator.promoted",
+    actorId: "u_priya",
+    scope: { kind: "indicator", id: "ind_002" },
+    payload: { indicatorId: "ind_002", fromState: "provisional", toState: "published" },
+  },
+  {
+    id: eventId(),
+    at: hoursAgo(6),
+    kind: "case.created",
+    actorId: "u_priya",
+    scope: { kind: "case", id: "case_001" },
+    payload: { caseId: "case_001", indicatorIds: ["ind_001", "ind_002"], severity: "critical" },
+  },
+  {
+    id: eventId(),
+    at: hoursAgo(4),
+    kind: "case.note_added",
+    actorId: "u_priya",
+    scope: { kind: "case", id: "case_001" },
+    payload: { caseId: "case_001", noteId: "n_001_1", mentions: ["u_morgan"] },
+  },
+  {
+    id: eventId(),
+    at: hoursAgo(3),
+    kind: "case.note_added",
+    actorId: "u_morgan",
+    scope: { kind: "case", id: "case_001" },
+    payload: { caseId: "case_001", noteId: "n_001_2", mentions: [] },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(1),
+    kind: "case.created",
+    actorId: "u_dani",
+    scope: { kind: "case", id: "case_002" },
+    payload: { caseId: "case_002", indicatorIds: ["ind_004"], severity: "elevated" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(4),
+    kind: "case.state_changed",
+    actorId: "u_dani",
+    scope: { kind: "case", id: "case_004" },
+    payload: { caseId: "case_004", from: "in_progress", to: "resolved_true_positive" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(7),
+    kind: "case.state_changed",
+    actorId: "u_priya",
+    scope: { kind: "case", id: "case_003" },
+    payload: { caseId: "case_003", from: "open", to: "suspended" },
+  },
+
+  // Admin / config activity — visible to admins only via eventsRelevantToUser
+  {
+    id: eventId(),
+    at: hoursAgo(12),
+    kind: "integration.paused",
+    actorId: "u_kira",
+    scope: { kind: "integration", id: "int_zscaler" },
+    payload: { integrationId: "int_zscaler" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(2),
+    kind: "integration.resumed",
+    actorId: "u_kira",
+    scope: { kind: "integration", id: "int_panorama" },
+    payload: { integrationId: "int_panorama" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(5),
+    kind: "service_principal.added",
+    actorId: "u_kira",
+    scope: { kind: "service_principal", id: "sp_jane_soar" },
+    payload: { servicePrincipalId: "sp_jane_soar" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(8),
+    kind: "service_principal.revoked",
+    actorId: "u_kira",
+    scope: { kind: "service_principal", id: "sp_legacy_scanner" },
+    payload: { servicePrincipalId: "sp_legacy_scanner" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(10),
+    kind: "webhook.added",
+    actorId: "u_kira",
+    scope: { kind: "webhook", id: "wh_slack" },
+    payload: { webhookId: "wh_slack" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(14),
+    kind: "webhook.removed",
+    actorId: "u_kira",
+    scope: { kind: "webhook", id: "wh_old_dashboard" },
+    payload: { webhookId: "wh_old_dashboard" },
+  },
+
+  // Older case + indicator events so a typical lastLook cursor has events on
+  // both sides
+  {
+    id: eventId(),
+    at: daysAgo(9),
+    kind: "indicator.submitted",
+    actorId: "u_sam",
+    scope: { kind: "indicator", id: "ind_007" },
+    payload: {
+      indicatorId: "ind_007",
+      indicatorType: "ip",
+      valueRedacted: "45.x.x.91",
+      verdictScore: 71,
+    },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(12),
+    kind: "case.state_changed",
+    actorId: "u_priya",
+    scope: { kind: "case", id: "case_004" },
+    payload: { caseId: "case_004", from: "open", to: "in_progress" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(15),
+    kind: "case.created",
+    actorId: "u_dani",
+    scope: { kind: "case", id: "case_004" },
+    payload: { caseId: "case_004", indicatorIds: ["ind_005"], severity: "elevated" },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(18),
+    kind: "disposition.received",
+    actorId: "u_morgan",
+    scope: { kind: "indicator", id: "ind_007" },
+    payload: { indicatorId: "ind_007", outcome: "no_encounter", verdictScoreAtTime: 71 },
+  },
+  {
+    id: eventId(),
+    at: daysAgo(22),
+    kind: "indicator.promoted",
+    actorId: "u_kira",
+    scope: { kind: "indicator", id: "ind_005" },
+    payload: { indicatorId: "ind_005", fromState: "provisional", toState: "published" },
+  },
+];
+
+// Sort newest first so the store collection matches the prepend convention.
+seedEvents.sort((a, b) => (a.at < b.at ? 1 : -1));

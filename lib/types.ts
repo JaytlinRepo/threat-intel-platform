@@ -361,6 +361,119 @@ export interface AuditEntry {
   sourceIp?: string;
 }
 
+// Platform event log — analyst-facing companion to AuditEntry. Audit answers
+// "who did what" (closed vocabulary, compliance). Events answer "what changed
+// lately" with denormalized payloads so consumers render without re-querying
+// the store. Kinds are PAST-TENSE verbs — distinct from AuditAction.
+
+export type EventScopeKind =
+  | "indicator"
+  | "case"
+  | "source"
+  | "integration"
+  | "service_principal"
+  | "webhook";
+
+export interface EventScope {
+  kind: EventScopeKind;
+  id: string;
+}
+
+export type EventKind =
+  | "indicator.submitted"
+  | "indicator.promoted"
+  | "case.created"
+  | "case.state_changed"
+  | "case.note_added"
+  | "disposition.received"
+  | "source.reliability_changed"
+  | "integration.paused"
+  | "integration.resumed"
+  | "service_principal.added"
+  | "service_principal.revoked"
+  | "webhook.added"
+  | "webhook.removed";
+
+export interface IndicatorSubmittedPayload {
+  indicatorId: string;
+  indicatorType: IndicatorType;
+  valueRedacted: string;
+  verdictScore: number;
+}
+
+export interface IndicatorPromotedPayload {
+  indicatorId: string;
+  fromState: IndicatorState;
+  toState: IndicatorState;
+}
+
+export interface CaseCreatedPayload {
+  caseId: string;
+  indicatorIds: string[];
+  severity: CaseSeverity;
+}
+
+export interface CaseStateChangedPayload {
+  caseId: string;
+  from: CaseStatus;
+  to: CaseStatus;
+}
+
+export interface CaseNoteAddedPayload {
+  caseId: string;
+  noteId: string;
+  mentions: string[];
+}
+
+export interface DispositionReceivedPayload {
+  indicatorId: string;
+  outcome: DispositionOutcome;
+  bypassCause?: BypassCause;
+  verdictScoreAtTime: number;
+}
+
+export interface SourceReliabilityChangedPayload {
+  sourceId: string;
+  from: number;
+  to: number;
+  delta: number;
+}
+
+export interface IntegrationStatusPayload {
+  integrationId: string;
+}
+
+export interface ServicePrincipalPayload {
+  servicePrincipalId: string;
+}
+
+export interface WebhookPayload {
+  webhookId: string;
+}
+
+export type PlatformEvent =
+  | ({ kind: "indicator.submitted"; payload: IndicatorSubmittedPayload } & EventEnvelope)
+  | ({ kind: "indicator.promoted"; payload: IndicatorPromotedPayload } & EventEnvelope)
+  | ({ kind: "case.created"; payload: CaseCreatedPayload } & EventEnvelope)
+  | ({ kind: "case.state_changed"; payload: CaseStateChangedPayload } & EventEnvelope)
+  | ({ kind: "case.note_added"; payload: CaseNoteAddedPayload } & EventEnvelope)
+  | ({ kind: "disposition.received"; payload: DispositionReceivedPayload } & EventEnvelope)
+  | ({ kind: "source.reliability_changed"; payload: SourceReliabilityChangedPayload } & EventEnvelope)
+  | ({ kind: "integration.paused"; payload: IntegrationStatusPayload } & EventEnvelope)
+  | ({ kind: "integration.resumed"; payload: IntegrationStatusPayload } & EventEnvelope)
+  | ({ kind: "service_principal.added"; payload: ServicePrincipalPayload } & EventEnvelope)
+  | ({ kind: "service_principal.revoked"; payload: ServicePrincipalPayload } & EventEnvelope)
+  | ({ kind: "webhook.added"; payload: WebhookPayload } & EventEnvelope)
+  | ({ kind: "webhook.removed"; payload: WebhookPayload } & EventEnvelope);
+
+interface EventEnvelope {
+  id: string;
+  at: string;
+  /** Absent for system events (e.g. source.reliability_changed from a background job). */
+  actorId?: string;
+  scope: EventScope;
+}
+
 // Submission flow types — §6
 export interface SubmissionDraft {
   indicatorType: IndicatorType;

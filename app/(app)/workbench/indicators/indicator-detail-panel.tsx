@@ -3,10 +3,12 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { eventsAboutIndicator } from "@/lib/events";
 import { ScoreChip, RelationshipLine } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
+import { ActivityRow } from "@/components/activity/activity-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, relativeTime, pct } from "@/lib/utils";
@@ -24,6 +26,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const currentUserId = useStore((s) => s.currentUserId);
   const groups = useStore((s) => s.threatGroups);
   const campaigns = useStore((s) => s.campaigns);
+  const allEvents = useStore((s) => s.events);
 
   const indicator = useMemo(() => indicators.find((i) => i.id === id), [indicators, id]);
   const dispositions = useMemo(
@@ -37,6 +40,10 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const user = useMemo(
     () => users.find((u) => u.id === currentUserId)!,
     [users, currentUserId]
+  );
+  const indicatorEvents = useMemo(
+    () => eventsAboutIndicator(allEvents, id),
+    [allEvents, id]
   );
 
   const evidence = useEvidenceFor(id);
@@ -191,6 +198,29 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                   </span>
                 </div>
                 {d.notes && <p className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{d.notes}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {indicatorEvents.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              Activity · {indicatorEvents.length}
+            </div>
+            <Link
+              href={`/profile/activity?scope=indicator&id=${indicator.id}`}
+              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            >
+              See all activity →
+            </Link>
+          </div>
+          <ul className="space-y-2">
+            {indicatorEvents.slice(0, 5).map((event) => (
+              <li key={event.id}>
+                <ActivityRow event={event} users={users} />
               </li>
             ))}
           </ul>

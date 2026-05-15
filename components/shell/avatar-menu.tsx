@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDown, LogOut, UserCog, Users } from "lucide-react";
+import { Activity, ChevronDown, LogOut, UserCog, Users } from "lucide-react";
 
 export function AvatarMenu() {
   const users = useStore((s) => s.users);
@@ -66,6 +66,12 @@ export function AvatarMenu() {
           <Link href="/profile/account" className="flex items-center gap-2 text-[15px]">
             <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
             My account
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/profile/activity" className="flex items-center gap-2 text-[15px]">
+            <Activity className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+            Activity
           </Link>
         </DropdownMenuItem>
 
