@@ -78,6 +78,18 @@ export default function WorkbenchCasesTab() {
   return (
     <div className={cn("grid gap-6", selected ? "grid-cols-1 xl:grid-cols-[400px_1fr]" : "grid-cols-1")}>
       <section className="space-y-4 min-w-0">
+        <header className="space-y-2 max-w-2xl">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Investigations in progress</h2>
+          <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+            A case groups multiple indicators into a single investigation — for example,{" "}
+            <span className="italic text-[#D6D8D8]/85">
+              &ldquo;Phishing campaign against finance team · 14 indicators&rdquo;
+            </span>
+            . Open one when an incident needs structured notes, evidence timeline, and a
+            resolution. Indicators on their own don&apos;t need a case.
+          </p>
+        </header>
+
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Input

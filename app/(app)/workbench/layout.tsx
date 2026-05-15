@@ -46,11 +46,15 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <header>
+      <header className="space-y-2">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Workbench</div>
-        <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Where work happens
+        <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          Search, inspect, and act on your indicators
         </h1>
+        <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/70">
+          Your full indicator inventory, the smart search bar, and the case workspace where
+          investigations live. Start with the search bar below, or pick a tab.
+        </p>
       </header>
 
       {/* Global smart-search bar (§12 entry point on every workbench surface) */}

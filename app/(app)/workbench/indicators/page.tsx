@@ -58,6 +58,16 @@ export default function WorkbenchIndicatorsTab() {
   return (
     <div className={cn("grid gap-6", selectedId ? "grid-cols-1 xl:grid-cols-[1fr_440px]" : "grid-cols-1")}>
       <section className="space-y-5 min-w-0">
+        <header className="space-y-2 max-w-2xl">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Your indicator inventory</h2>
+          <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+            Every IP, domain, URL, and hash currently tracked in your tenant, with the verdict
+            the platform has assembled for each one. Use the filters to narrow by state or type,
+            or open the smart-search bar above for free-text queries.{" "}
+            <span className="text-[#D6D8D8]/85">Click any row to read the full detail.</span>
+          </p>
+        </header>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-[15px] text-[#D6D8D8]/70">
             <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
