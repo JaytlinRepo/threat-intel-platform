@@ -5,7 +5,7 @@
 // production this would dispatch to the IdP's app registration / SAML metadata
 // exchange flow.
 
-import { StatusPill } from "../integrations/page";
+import { StatusPill } from "@/components/integrations/status-pill";
 import { useStore } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
 import { CheckCircle2, Fingerprint, ShieldCheck, XCircle } from "lucide-react";

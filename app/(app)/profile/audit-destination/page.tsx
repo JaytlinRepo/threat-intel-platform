@@ -5,7 +5,7 @@
 // Analytics; switching is mocked.
 
 import { useStore } from "@/lib/store";
-import { StatusPill } from "../integrations/page";
+import { StatusPill } from "@/components/integrations/status-pill";
 import { relativeTime } from "@/lib/utils";
 import { CheckCircle2, Database, ScrollText } from "lucide-react";
 

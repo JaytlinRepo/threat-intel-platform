@@ -99,7 +99,7 @@ describe("aggregateSourcePerformance", () => {
         payload: { sourceId: "src_alpha", from: 0.6, to: 0.75, delta: 0.15 },
       },
     ];
-    const rows = aggregateSourcePerformance(events, sources, [], 7);
+    const rows = aggregateSourcePerformance(events, sources, [], 7, undefined, NOW);
     const alpha = rows.find((r) => r.sourceId === "src_alpha")!;
     expect(alpha.deltaInWindow).toBeCloseTo(0.05, 5);
   });
@@ -116,7 +116,7 @@ describe("aggregateSourcePerformance", () => {
     evidenceByIndicator.set("ind_2", [makeEvidence({ subjectId: "ind_2", sourceId: "src_alpha" })]);
     evidenceByIndicator.set("ind_3", [makeEvidence({ subjectId: "ind_3", sourceId: "src_alpha" })]);
 
-    const rows = aggregateSourcePerformance([], sources, dispositions, 30, evidenceByIndicator);
+    const rows = aggregateSourcePerformance([], sources, dispositions, 30, evidenceByIndicator, NOW);
     const alpha = rows.find((r) => r.sourceId === "src_alpha")!;
     expect(alpha.blocksContributed).toBe(1);
     expect(alpha.falsePositives).toBe(1);

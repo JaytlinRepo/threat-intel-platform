@@ -91,6 +91,39 @@ export default function GraphTab() {
 
   const focal = focalCandidates.find((c) => c.g.id === focalId)?.g ?? focalCandidates[0]?.g;
 
+  const { nodes, edges } = useMemo(
+    () =>
+      focal
+        ? buildGraph(focal, indicators, campaigns, cases, windowDays)
+        : { nodes: [] as Node[], edges: [] as Edge[] },
+    [focal, indicators, campaigns, cases, windowDays]
+  );
+
+  const visibleEdges = useMemo(() => {
+    return edges.filter((e) => {
+      if (e.kind === "direct" && !showDirect) return false;
+      if (e.kind === "inferred" && !showInferred) return false;
+      if (e.kind === "attribution" && !showAttribution) return false;
+      if (e.kind === "case" && !showCases) return false;
+      return true;
+    });
+  }, [edges, showDirect, showInferred, showAttribution, showCases]);
+
+  const visibleNodes = useMemo(() => {
+    if (!focal) return [];
+    const usedNodes = new Set<string>([focal.id]);
+    for (const e of visibleEdges) {
+      usedNodes.add(e.from);
+      usedNodes.add(e.to);
+    }
+    return nodes.filter((n) => usedNodes.has(n.id));
+  }, [focal, nodes, visibleEdges]);
+
+  const positions = useMemo(
+    () => (focal ? layoutPositions(layout, focal.id, visibleNodes, visibleEdges) : {}),
+    [layout, focal, visibleNodes, visibleEdges]
+  );
+
   if (!focal) {
     return (
       <div className="space-y-4">
@@ -110,35 +143,6 @@ export default function GraphTab() {
       </div>
     );
   }
-
-  // Build the graph for the focal entity
-  const { nodes, edges } = useMemo(
-    () => buildGraph(focal, indicators, campaigns, cases, windowDays),
-    [focal, indicators, campaigns, cases, windowDays]
-  );
-
-  // Apply relationship-kind filter
-  const visibleEdges = edges.filter((e) => {
-    if (e.kind === "direct" && !showDirect) return false;
-    if (e.kind === "inferred" && !showInferred) return false;
-    if (e.kind === "attribution" && !showAttribution) return false;
-    if (e.kind === "case" && !showCases) return false;
-    return true;
-  });
-
-  // Hide orphan nodes after edge filter (except focal)
-  const usedNodes = new Set<string>([focal.id]);
-  for (const e of visibleEdges) {
-    usedNodes.add(e.from);
-    usedNodes.add(e.to);
-  }
-  const visibleNodes = nodes.filter((n) => usedNodes.has(n.id));
-
-  // Compute positions per layout
-  const positions = useMemo(
-    () => layoutPositions(layout, focal.id, visibleNodes, visibleEdges),
-    [layout, focal.id, visibleNodes, visibleEdges]
-  );
 
   return (
     <div className="space-y-4">

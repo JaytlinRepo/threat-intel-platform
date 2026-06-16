@@ -207,14 +207,13 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
  * fallback so any seeded IR that hasn't been rule-migrated yet still resolves
  * matches, rather than silently going dark.
  *
- * `groups` is unused now but kept in the signature so call-sites (live-view,
+ * `_groups` is unused now but kept in the signature so call-sites (live-view,
  * patterns-view, indicator-detail-panel, etc.) don't churn during migration.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function computeIRMatches(
   indicator: Indicator,
   irs: IntelligenceRequirement[],
-  groups: { id: string; canonicalName: string }[]
+  _groups: { id: string; canonicalName: string }[]
 ): string[] {
   const matches: string[] = [];
   for (const ir of irs.filter((i) => i.active)) {

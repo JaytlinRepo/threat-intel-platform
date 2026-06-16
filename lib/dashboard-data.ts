@@ -67,9 +67,9 @@ export function aggregateSourcePerformance(
   sources: Source[],
   dispositions: Disposition[],
   windowDays: number,
-  evidenceByIndicator?: Map<string, Evidence[]>
+  evidenceByIndicator?: Map<string, Evidence[]>,
+  now: number = Date.now()
 ): SourcePerformanceRow[] {
-  const now = Date.now();
 
   const deltaBySource = new Map<string, number>();
   for (const event of events) {

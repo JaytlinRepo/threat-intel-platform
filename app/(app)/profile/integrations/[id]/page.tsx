@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useStore, useSyncEventsFor } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
-import { StatusPill } from "../page";
+import { StatusPill } from "@/components/integrations/status-pill";
 import { getAdapter } from "@/lib/connectors/registry";
 import { runIntegrationPull, type IngestSummary } from "@/lib/connectors/ingest";
 import {

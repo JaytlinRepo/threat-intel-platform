@@ -52,7 +52,10 @@ export default function ActivityPage() {
 
   const isAdmin = currentUser.role === "admin";
 
-  const selectedKinds = (params.get("kind")?.split(",").filter(Boolean) as EventKind[]) ?? [];
+  const selectedKinds = useMemo(
+    () => (params.get("kind")?.split(",").filter(Boolean) as EventKind[]) ?? [],
+    [params]
+  );
   const scopeKind = (params.get("scope") as EventScopeKind | null) ?? undefined;
   const scopeId = params.get("id") ?? undefined;
   const windowKey = params.get("window") ?? "7d";
