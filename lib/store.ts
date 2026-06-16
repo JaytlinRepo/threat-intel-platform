@@ -107,6 +107,23 @@ interface StoreState {
   // Integration mutations
   pauseIntegration: (id: string) => void;
   resumeIntegration: (id: string) => void;
+  /** Persist the result of a connector pull. Upserts indicators + evidence
+   *  (idempotent on the vendor's `externalId`), emits an
+   *  IntegrationSyncEvent, and bumps the integration's lastPullAt + counters.
+   *  Returns counts so the caller (UI) can render a summary. */
+  ingestNormalizedClaims: (input: {
+    integrationId: string;
+    sourceId: string;
+    claims: import("./connectors/types").NormalizedClaim[];
+    outcome: "success" | "partial" | "failure";
+    durationMs: number;
+    quotaUsedPct?: number;
+    errorMessage?: string;
+  }) => {
+    indicatorsCreated: number;
+    indicatorsUpdated: number;
+    evidenceCreated: number;
+  };
   addServicePrincipal: (sp: ServicePrincipal) => void;
   revokeServicePrincipal: (id: string) => void;
   addWebhook: (w: WebhookSubscription) => void;
@@ -173,6 +190,161 @@ export const useStore = create<StoreState>((set, get) => ({
         payload: { integrationId: id },
       }),
     })),
+
+  ingestNormalizedClaims: (input) => {
+    // Upsert returns counts so the caller can render a summary. We do the
+    // computation outside `set` so the read shape is the source of truth.
+    let indicatorsCreated = 0;
+    let indicatorsUpdated = 0;
+    let evidenceCreated = 0;
+
+    set((s) => {
+      const now = new Date().toISOString();
+      const nextIndicators = [...s.indicators];
+      const nextEvidence = [...s.evidence];
+
+      // Index existing indicators by value so re-pulls deduplicate correctly.
+      // Vendor `externalId` distinguishes the evidence claim; the indicator
+      // itself is identified by its value (an IP doesn't change between pulls).
+      const indByValue = new Map(nextIndicators.map((i) => [i.value, i] as const));
+
+      // Index existing evidence by externalId to avoid double-inserting the
+      // same vendor claim on a subsequent pull. We encode the vendor's
+      // externalId into the evidence id so the lookup is O(1).
+      const evByExternalId = new Set(
+        nextEvidence.filter((e) => e.id.startsWith("ev_ext_")).map((e) => e.id)
+      );
+
+      for (const claim of input.claims) {
+        // 1. Indicator upsert.
+        const existing = indByValue.get(claim.indicatorValue);
+        if (!existing) {
+          const newIndicator = {
+            id: `ind_${Math.random().toString(36).slice(2, 8)}`,
+            type: claim.indicatorType,
+            value: claim.indicatorValue,
+            state: "provisional" as const,
+            createdAt: claim.observedAt,
+            submittedBy: input.sourceId,
+            sensitivity: "TLP:AMBER" as const,
+            activityClass: "unknown" as const,
+            tags: claim.hints?.tags ?? [],
+            threatGroupIds: claim.hints?.threatGroupIds ?? [],
+            campaignIds: [],
+            internalObservation: false,
+            isMassScanner: claim.hints?.isMassScanner ?? false,
+            mitreTechniques: claim.hints?.mitreTechniques,
+          };
+          nextIndicators.push(newIndicator);
+          indByValue.set(claim.indicatorValue, newIndicator);
+          indicatorsCreated += 1;
+        } else {
+          // Merge hints into the existing record. Mass-scanner promotes once
+          // set; tags + techniques union without dropping prior values.
+          const mergedTags = Array.from(
+            new Set([...(existing.tags ?? []), ...(claim.hints?.tags ?? [])])
+          );
+          const mergedTechniques = Array.from(
+            new Set([
+              ...(existing.mitreTechniques ?? []),
+              ...(claim.hints?.mitreTechniques ?? []),
+            ])
+          );
+          const mergedGroups = Array.from(
+            new Set([
+              ...existing.threatGroupIds,
+              ...(claim.hints?.threatGroupIds ?? []),
+            ])
+          );
+          const updated = {
+            ...existing,
+            tags: mergedTags,
+            mitreTechniques: mergedTechniques.length > 0 ? mergedTechniques : existing.mitreTechniques,
+            threatGroupIds: mergedGroups,
+            isMassScanner: existing.isMassScanner || (claim.hints?.isMassScanner ?? false),
+          };
+          const idx = nextIndicators.findIndex((i) => i.id === existing.id);
+          if (idx >= 0) nextIndicators[idx] = updated;
+          indByValue.set(claim.indicatorValue, updated);
+          indicatorsUpdated += 1;
+        }
+
+        // 2. Evidence — idempotent on the vendor's externalId.
+        const evId = `ev_ext_${claim.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
+        if (evByExternalId.has(evId)) continue;
+        const indicatorId = indByValue.get(claim.indicatorValue)!.id;
+        nextEvidence.push({
+          id: evId,
+          subjectId: indicatorId,
+          subjectKind: "indicator",
+          claimType: claim.claimType,
+          claimValue: claim.claimSummary,
+          sourceId: input.sourceId,
+          sourceConfidence: claim.sourceConfidence,
+          observedAt: claim.observedAt,
+          assertedAt: claim.assertedAt,
+          isTransitive: false,
+          chainOfCustody: [{ at: now, by: input.sourceId, action: "ingested" }],
+          signal: claim.signal,
+        });
+        evByExternalId.add(evId);
+        evidenceCreated += 1;
+      }
+
+      // 3. Sync event + integration counters.
+      const syncEvent = {
+        id: `iev_${Math.random().toString(36).slice(2, 10)}`,
+        integrationId: input.integrationId,
+        at: now,
+        direction: "pull" as const,
+        outcome: input.outcome,
+        durationMs: input.durationMs,
+        recordCount: input.claims.length,
+        errorMessage: input.errorMessage,
+      };
+      const nextIntegrations = s.integrations.map((i) => {
+        if (i.id !== input.integrationId) return i;
+        return {
+          ...i,
+          lastPullAt: now,
+          pullCount24h: i.pullCount24h + input.claims.length,
+          errorCount24h:
+            input.outcome === "failure" ? i.errorCount24h + 1 : i.errorCount24h,
+          quotaUsedPct: input.quotaUsedPct ?? i.quotaUsedPct,
+          status:
+            input.outcome === "failure"
+              ? ("degraded" as const)
+              : input.outcome === "success"
+              ? ("healthy" as const)
+              : i.status,
+          updatedAt: now,
+        };
+      });
+
+      return {
+        indicators: nextIndicators,
+        evidence: nextEvidence,
+        integrationSyncEvents: [syncEvent, ...s.integrationSyncEvents],
+        integrations: nextIntegrations,
+        audit: [
+          {
+            id: `a_${Math.random().toString(36).slice(2, 10)}`,
+            at: now,
+            actorId: s.currentUserId,
+            actorKind: "user" as const,
+            action: "evidence.add" as const,
+            resourceKind: "integration",
+            resourceId: input.integrationId,
+            justification: `Connector pull · ${indicatorsCreated} new + ${indicatorsUpdated} updated · ${evidenceCreated} claims`,
+          },
+          ...s.audit,
+        ],
+      };
+    });
+
+    return { indicatorsCreated, indicatorsUpdated, evidenceCreated };
+  },
+
   addServicePrincipal: (sp) =>
     set((s) => ({
       servicePrincipals: [sp, ...s.servicePrincipals],

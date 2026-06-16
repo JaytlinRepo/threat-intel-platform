@@ -7,19 +7,19 @@
 //
 // Sections (top to bottom):
 //   1. Header — vendor / display name / status / quick actions (pause, resume)
-//   2. Health strip — last activity, 24h push/pull/error counts, quota %
-//   3. Configuration — auth, cadence, push policy (D&R) or claim mapping (TI)
-//   4. Recent sync events — last ~12 push/pull events with outcome + duration
-//   5. Bypass-cause mapping (D&R only) — how native codes map to our taxonomy
-//
-// Mutations available: pause/resume. Credential rotation + edit live behind
-// disabled buttons that route to a real backend in production.
+//   2. Run sync — paste API key, hit Run, see indicators land in inventory
+//   3. Health strip — last activity, 24h push/pull/error counts, quota %
+//   4. Configuration — auth, cadence, push policy (D&R) or claim mapping (TI)
+//   5. Recent sync events — last ~12 push/pull events with outcome + duration
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useStore, useSyncEventsFor } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
 import { StatusPill } from "../page";
+import { getAdapter } from "@/lib/connectors/registry";
+import { runIntegrationPull, type IngestSummary } from "@/lib/connectors/ingest";
 import {
   ArrowDown,
   ArrowLeft,
@@ -120,6 +120,8 @@ export default function ConnectorDetailPage() {
           </button>
         </div>
       </header>
+
+      <RunSyncCard integrationId={i.id} kind={i.kind} category={i.category} />
 
       {/* Health strip */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -375,4 +377,211 @@ function formatInterval(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
   return `${Math.round(seconds / 3600)} h`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Run-sync card — paste auth fields, hit Run, see indicators land in the
+// inventory. Auth values are persisted to localStorage in the prototype so a
+// refresh keeps the form populated. Production swaps this for KMS-encrypted
+// per-tenant DB rows; nothing else changes.
+
+const LS_PREFIX = "tip:integration-config:";
+
+function configKey(integrationId: string) {
+  return `${LS_PREFIX}${integrationId}`;
+}
+
+function RunSyncCard({
+  integrationId,
+  kind,
+  category,
+}: {
+  integrationId: string;
+  kind: string;
+  category: string;
+}) {
+  const adapter = getAdapter(kind as Parameters<typeof getAdapter>[0]);
+  const [config, setConfig] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [summary, setSummary] = useState<IngestSummary | null>(null);
+
+  // Load persisted config on mount.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = window.localStorage.getItem(configKey(integrationId));
+    if (raw) {
+      try {
+        setConfig(JSON.parse(raw));
+      } catch {
+        /* corrupt LS — ignore */
+      }
+    }
+  }, [integrationId]);
+
+  // Persist on change so refresh keeps the form populated.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (Object.keys(config).length === 0) return;
+    window.localStorage.setItem(configKey(integrationId), JSON.stringify(config));
+  }, [config, integrationId]);
+
+  if (!adapter) {
+    return (
+      <section className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-4">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-amber-300/85">
+          Adapter not yet wired
+        </div>
+        <p className="mt-1 text-[13px] text-[#D6D8D8]/85">
+          The framework recognises this kind ({kind}) but no concrete adapter
+          has been built yet. Defender / GreyNoise / Mandiant / OTX / MISP are
+          live; others land on the connector roadmap.
+        </p>
+      </section>
+    );
+  }
+
+  // D&R adapters use push; we only wire pull from this card. Push is invoked
+  // by the platform when an indicator decision needs to propagate.
+  if (category === "detection_response") {
+    return (
+      <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          Outbound (push)
+        </div>
+        <p className="text-[13px] text-[#D6D8D8]/85">
+          {adapter.descriptor.displayName} accepts indicator-block commands the
+          platform sends when a verdict crosses your configured threshold. The
+          push flow runs automatically — no manual sync button. Configure
+          credentials below.
+        </p>
+        <AuthFieldsForm
+          adapter={adapter}
+          config={config}
+          onChange={setConfig}
+        />
+      </section>
+    );
+  }
+
+  async function runSync() {
+    setBusy(true);
+    setSummary(null);
+    try {
+      const { useStore } = await import("@/lib/store");
+      const result = await runIntegrationPull({
+        integrationId,
+        tenantId: "tenant_prototype",
+        kind: kind as Parameters<typeof getAdapter>[0],
+        config,
+        sourceId: `src_${kind}`,
+        store: useStore,
+      });
+      setSummary(result);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          Run sync
+        </div>
+        <button
+          type="button"
+          onClick={runSync}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-50"
+        >
+          <RefreshCw className={"h-3 w-3 " + (busy ? "animate-spin" : "")} />
+          {busy ? "Running…" : "Run sync now"}
+        </button>
+      </div>
+      <p className="text-[12px] text-[#D6D8D8]/65">
+        Paste auth values and click Run. Indicators land in{" "}
+        <Link href="/workbench/indicators" className="underline underline-offset-2">
+          your inventory
+        </Link>
+        . Without credentials we use a fixture so you can see the pipeline.
+      </p>
+      <AuthFieldsForm adapter={adapter} config={config} onChange={setConfig} />
+      {summary && <SummaryBlock summary={summary} />}
+    </section>
+  );
+}
+
+function AuthFieldsForm({
+  adapter,
+  config,
+  onChange,
+}: {
+  adapter: NonNullable<ReturnType<typeof getAdapter>>;
+  config: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      {adapter.descriptor.authFields.map((field) => (
+        <div key={field.key} className="space-y-1">
+          <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
+            {field.label}
+          </label>
+          <input
+            type={field.kind === "secret" ? "password" : "text"}
+            value={config[field.key] ?? ""}
+            onChange={(e) => onChange({ ...config, [field.key]: e.target.value })}
+            placeholder={field.helper ?? ""}
+            className="h-9 w-full rounded-md border border-white/10 bg-white/[0.02] px-2.5 text-[13px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {field.helper && (
+            <p className="text-[11px] text-[#D6D8D8]/55">{field.helper}</p>
+          )}
+        </div>
+      ))}
+      <p className="text-[11px] text-[#D6D8D8]/45">
+        Prototype stores values in localStorage. Production swaps in
+        KMS-encrypted per-tenant DB rows — same field shape.
+      </p>
+    </div>
+  );
+}
+
+function SummaryBlock({ summary }: { summary: IngestSummary }) {
+  const ok = summary.outcome === "success";
+  return (
+    <div
+      className={
+        "rounded-md border p-3 text-[13px] " +
+        (ok
+          ? "border-emerald-300/30 bg-emerald-300/5 text-emerald-200/90"
+          : "border-amber-300/30 bg-amber-300/5 text-amber-200/90")
+      }
+    >
+      <div className="flex items-center gap-2 font-medium">
+        {ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+        {ok ? "Sync complete" : "Sync failed"}
+        <span className="ml-auto font-mono text-[12px] opacity-70">
+          {summary.durationMs} ms
+        </span>
+      </div>
+      {ok ? (
+        <p className="mt-1 text-[#D6D8D8]/85">
+          <span className="font-mono">{summary.claimsReceived}</span> claims received ·{" "}
+          <span className="font-mono">{summary.indicatorsCreated}</span> new indicators ·{" "}
+          <span className="font-mono">{summary.indicatorsUpdated}</span> updated ·{" "}
+          <span className="font-mono">{summary.evidenceCreated}</span> evidence rows.
+        </p>
+      ) : (
+        <p className="mt-1">
+          {summary.errorKind && (
+            <span className="font-mono text-[11px] mr-2">[{summary.errorKind}]</span>
+          )}
+          {summary.errorMessage}
+        </p>
+      )}
+    </div>
+  );
 }
