@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { canSubmit } from "@/lib/rbac";
 import { validateSchema, validateContent, detectGaps, canProceed } from "@/lib/validation";
 import { CoachPanel } from "@/components/coach/coach-panel";
+import { BulkSubmitPanel } from "@/components/submit/bulk-submit-panel";
 import type {
   Evidence,
   GapQuestion,
@@ -23,6 +24,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lock, ArrowRight } from
 import { cn } from "@/lib/utils";
 
 type Phase = "compose" | "validate" | "gaps" | "submitted";
+type SubmitMode = "single" | "bulk";
 
 const DEFAULT_DRAFT: SubmissionDraft = {
   indicatorType: "ip",
@@ -42,6 +44,7 @@ export default function SubmitPage() {
   const [draft, setDraft] = useState<SubmissionDraft>(DEFAULT_DRAFT);
   const [findings, setFindings] = useState<ValidationFinding[]>([]);
   const [phase, setPhase] = useState<Phase>("compose");
+  const [mode, setMode] = useState<SubmitMode>("single");
   const [gaps, setGaps] = useState<GapQuestion[]>([]);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
@@ -210,6 +213,28 @@ export default function SubmitPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
+      <div className="flex gap-2">
+        {(["single", "bulk"] as SubmitMode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            className={cn(
+              "rounded-full border px-4 py-1.5 text-[13px] font-medium capitalize transition-colors",
+              mode === m
+                ? "border-[#D6D8D8]/40 bg-white/[0.06] text-[#D6D8D8]"
+                : "border-white/10 text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+            )}
+          >
+            {m === "single" ? "Single indicator" : "Bulk submit"}
+          </button>
+        ))}
+      </div>
+
+      {mode === "bulk" ? (
+        <BulkSubmitPanel user={user} />
+      ) : (
+        <>
       <PhaseStrip phase={phase} />
 
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10">
@@ -437,6 +462,8 @@ export default function SubmitPage() {
           <CoachPanel draft={draft} />
         </aside>
       </section>
+        </>
+      )}
     </div>
   );
 }

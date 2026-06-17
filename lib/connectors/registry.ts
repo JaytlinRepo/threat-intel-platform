@@ -9,6 +9,8 @@ import { mandiantAdapter } from "./mandiant";
 import { alienvaultOtxAdapter } from "./alienvault-otx";
 import { mispAdapter } from "./misp";
 import { defenderAdapter } from "./defender";
+import { recordedFutureAdapter } from "./recorded-future";
+import { virustotalAdapter } from "./virustotal";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -16,6 +18,8 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   mandiant: mandiantAdapter,
   alienvault_otx: alienvaultOtxAdapter,
   misp: mispAdapter,
+  virustotal: virustotalAdapter,
+  recorded_future: recordedFutureAdapter,
   // Push (platform → D&R)
   defender_xdr: defenderAdapter,
 };

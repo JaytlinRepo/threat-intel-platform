@@ -1,0 +1,87 @@
+import type { Indicator, SavedSearch, Watchlist } from "./types";
+import type { StructuredQuery } from "./search-query";
+import { renderQuery } from "./search-query";
+
+export function cloneQuery(q: StructuredQuery): SavedSearch["query"] {
+  return {
+    text: q.text,
+    types: [...q.types],
+    activities: [...q.activities],
+    sourceCategories: [...q.sourceCategories],
+    internalOnly: q.internalOnly,
+    massScanner: q.massScanner,
+    scoreMin: q.scoreMin,
+    observedWithinDays: q.observedWithinDays,
+    unboundTerms: [...q.unboundTerms],
+  };
+}
+
+export function toStructuredQuery(q: SavedSearch["query"]): StructuredQuery {
+  return {
+    text: q.text,
+    types: [...q.types],
+    activities: [...q.activities],
+    sourceCategories: [...q.sourceCategories],
+    internalOnly: q.internalOnly,
+    massScanner: q.massScanner,
+    scoreMin: q.scoreMin,
+    observedWithinDays: q.observedWithinDays,
+    unboundTerms: [...q.unboundTerms],
+  };
+}
+
+/** Build a /workbench/search URL that rehydrates this saved search. */
+export function savedSearchHref(saved: SavedSearch): string {
+  if (saved.naturalLanguage?.trim()) {
+    return `/workbench/search?q=${encodeURIComponent(saved.naturalLanguage.trim())}`;
+  }
+  const rendered = renderQuery(toStructuredQuery(saved.query));
+  if (rendered) {
+    return `/workbench/search?q=${encodeURIComponent(rendered)}`;
+  }
+  return "/workbench/search";
+}
+
+export function normalizeWatchlistValue(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/\[\.\]/g, ".")
+    .replace(/^\s*https?:\/\//, "");
+}
+
+export function parseWatchlistInput(raw: string): string[] {
+  const seen = new Set<string>();
+  const values: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const cell = trimmed.includes(",") ? trimmed.split(",")[0].trim() : trimmed;
+    const norm = normalizeWatchlistValue(cell);
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    values.push(cell.trim());
+  }
+  return values;
+}
+
+export function watchlistMatches(
+  watchlist: Watchlist,
+  indicators: Indicator[]
+): Indicator[] {
+  const needles = new Set(watchlist.values.map(normalizeWatchlistValue));
+  return indicators.filter((i) => needles.has(normalizeWatchlistValue(i.value)));
+}
+
+export function isQueryEmpty(q: SavedSearch["query"]): boolean {
+  return (
+    !q.text &&
+    q.types.length === 0 &&
+    q.activities.length === 0 &&
+    q.sourceCategories.length === 0 &&
+    !q.internalOnly &&
+    q.massScanner === undefined &&
+    q.scoreMin === undefined &&
+    q.observedWithinDays === undefined
+  );
+}

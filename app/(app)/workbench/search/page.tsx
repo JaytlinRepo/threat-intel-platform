@@ -15,7 +15,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
@@ -30,16 +30,21 @@ import {
   type InterpretationResult,
   type StructuredQuery,
 } from "@/lib/search-query";
+import { toStructuredQuery } from "@/lib/saved-searches";
+import { SavedSearchChips, SavedSearchesPanel } from "@/components/search/saved-searches-panel";
 import type { ActivityClass, IndicatorType, SourceCategory } from "@/lib/types";
 import { AlertTriangle, ChevronDown, Pencil, Save, Sparkles, SlidersHorizontal, X } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export default function WorkbenchSearchTab() {
+  const router = useRouter();
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
+  const savedSearches = useStore((s) => s.savedSearches);
   const sources = useSourcesMap();
   const searchParams = useSearchParams();
   const urlQ = searchParams.get("q") ?? "";
+  const savedId = searchParams.get("saved");
 
   const [query, setQuery] = useState<StructuredQuery>(EMPTY_QUERY);
   const [interpretation, setInterpretation] = useState<InterpretationResult | null>(null);
@@ -59,6 +64,27 @@ export default function WorkbenchSearchTab() {
     setQuery(r.query);
     setInterpretation(r);
   }, [urlQ]);
+
+  // Facet-built or structured-only saved searches load via ?saved=…
+  useEffect(() => {
+    if (!savedId || urlQ) return;
+    const saved = savedSearches.find((s) => s.id === savedId);
+    if (!saved) return;
+    setQuery(toStructuredQuery(saved.query));
+    setInterpretation(null);
+  }, [savedId, urlQ, savedSearches]);
+
+  function loadSavedSearch(id: string) {
+    const saved = savedSearches.find((s) => s.id === id);
+    if (!saved) return;
+    if (saved.naturalLanguage?.trim()) {
+      router.push(`/workbench/search?q=${encodeURIComponent(saved.naturalLanguage.trim())}`);
+      return;
+    }
+    setQuery(toStructuredQuery(saved.query));
+    setInterpretation(null);
+    router.push(`/workbench/search?saved=${id}`);
+  }
 
   // Facet click → mutate query directly (Layer 2 → struct)
   function toggleType(t: IndicatorType) {
@@ -270,6 +296,8 @@ export default function WorkbenchSearchTab() {
             ))}
           </div>
         </Facet>
+
+        <SavedSearchesPanel query={query} naturalLanguage={urlQ} onLoad={loadSavedSearch} />
       </aside>
 
       {/* Layers 1 + 3 + results */}
@@ -673,6 +701,7 @@ function EmptySearchHint() {
       <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
         Type a question above or pick from the facet panel. Both surfaces edit the same query.
       </p>
+      <SavedSearchChips />
     </div>
   );
 }

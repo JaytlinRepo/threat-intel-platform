@@ -700,6 +700,37 @@ export interface ServicePrincipal {
   callsLast7d: number;
 }
 
+/** Analyst-pinned search — stores a structured query snapshot plus optional NL label. */
+export interface SavedSearch {
+  id: string;
+  name: string;
+  createdBy: string;
+  createdAt: string;
+  /** Original smart-search bar input, when the query started from NL. */
+  naturalLanguage?: string;
+  query: {
+    text?: string;
+    types: IndicatorType[];
+    activities: ActivityClass[];
+    sourceCategories: SourceCategory[];
+    internalOnly?: boolean;
+    massScanner?: boolean;
+    scoreMin?: number;
+    observedWithinDays?: number;
+    unboundTerms: string[];
+  };
+}
+
+/** Curated IOC values the analyst monitors — matches inventory on value equality. */
+export interface Watchlist {
+  id: string;
+  name: string;
+  description?: string;
+  values: string[];
+  createdBy: string;
+  createdAt: string;
+}
+
 export type WebhookEventType =
   | "indicator.created"
   | "indicator.promoted"

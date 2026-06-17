@@ -18,6 +18,7 @@ import { TooltipInfo } from "@/components/ui/tooltip-info";
 const TABS = [
   { href: "/workbench/indicators", label: "Indicators" },
   { href: "/workbench/search", label: "Search" },
+  { href: "/workbench/watchlists", label: "Watchlists" },
   { href: "/workbench/cases", label: "Cases" },
 ];
 

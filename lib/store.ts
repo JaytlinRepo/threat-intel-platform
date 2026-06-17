@@ -22,6 +22,8 @@ import type {
   User,
   Campaign,
   WebhookSubscription,
+  SavedSearch,
+  Watchlist,
 } from "./types";
 import { appendEvent } from "./events";
 import {
@@ -42,6 +44,8 @@ import {
   seedThreatGroups,
   seedUsers,
   seedWebhooks,
+  seedSavedSearches,
+  seedWatchlists,
 } from "./seed";
 
 // Indicator values aren't shown verbatim in the event log — analysts get a
@@ -80,6 +84,8 @@ interface StoreState {
   integrationSyncEvents: IntegrationSyncEvent[];
   servicePrincipals: ServicePrincipal[];
   webhooks: WebhookSubscription[];
+  savedSearches: SavedSearch[];
+  watchlists: Watchlist[];
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
 
@@ -128,6 +134,10 @@ interface StoreState {
   revokeServicePrincipal: (id: string) => void;
   addWebhook: (w: WebhookSubscription) => void;
   removeWebhook: (id: string) => void;
+  addSavedSearch: (s: SavedSearch) => void;
+  removeSavedSearch: (id: string) => void;
+  addWatchlist: (w: Watchlist) => void;
+  removeWatchlist: (id: string) => void;
 
   // Helpers
   currentUser: () => User;
@@ -163,6 +173,8 @@ export const useStore = create<StoreState>((set, get) => ({
   integrationSyncEvents: seedIntegrationSyncEvents,
   servicePrincipals: seedServicePrincipals,
   webhooks: seedWebhooks,
+  savedSearches: seedSavedSearches,
+  watchlists: seedWatchlists,
   auditDestination: seedAuditDestination,
   idpConfig: seedIdpConfig,
 
@@ -386,6 +398,23 @@ export const useStore = create<StoreState>((set, get) => ({
         scope: { kind: "webhook", id },
         payload: { webhookId: id },
       }),
+    })),
+
+  addSavedSearch: (search) =>
+    set((s) => ({
+      savedSearches: [search, ...s.savedSearches],
+    })),
+  removeSavedSearch: (id) =>
+    set((s) => ({
+      savedSearches: s.savedSearches.filter((x) => x.id !== id),
+    })),
+  addWatchlist: (watchlist) =>
+    set((s) => ({
+      watchlists: [watchlist, ...s.watchlists],
+    })),
+  removeWatchlist: (id) =>
+    set((s) => ({
+      watchlists: s.watchlists.filter((w) => w.id !== id),
     })),
 
   updateUserProfile: (id, patch) =>

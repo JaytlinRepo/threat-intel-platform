@@ -433,7 +433,8 @@ function RunSyncCard({
         </div>
         <p className="mt-1 text-[13px] text-[#D6D8D8]/85">
           The framework recognises this kind ({kind}) but no concrete adapter
-          has been built yet. Defender / GreyNoise / Mandiant / OTX / MISP are
+          has been built yet. Defender / GreyNoise / Mandiant / OTX / MISP /
+          VirusTotal / Recorded Future are
           live; others land on the connector roadmap.
         </p>
       </section>

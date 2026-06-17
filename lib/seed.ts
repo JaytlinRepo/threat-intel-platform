@@ -9,9 +9,11 @@ import type {
   Evidence,
   Indicator,
   IntelligenceRequirement,
+  SavedSearch,
   Source,
   ThreatGroup,
   User,
+  Watchlist,
 } from "./types";
 
 const now = new Date();
@@ -1147,6 +1149,73 @@ export const seedWebhooks: WebhookSubscription[] = [
     deliveriesLast24h: 14,
     failuresLast24h: 47,  // endpoint down
     signingSecretSet: true,
+  },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Saved searches + watchlists
+
+export const seedSavedSearches: SavedSearch[] = [
+  {
+    id: "ss_internal_24h",
+    name: "Internally observed last 24h",
+    createdBy: "u_priya",
+    createdAt: daysAgo(12),
+    naturalLanguage: "internally observed last 24h",
+    query: {
+      types: [],
+      activities: [],
+      sourceCategories: [],
+      internalOnly: true,
+      observedWithinDays: 1,
+      unboundTerms: [],
+    },
+  },
+  {
+    id: "ss_c2_high",
+    name: "High-confidence C2 IPs",
+    createdBy: "u_morgan",
+    createdAt: daysAgo(30),
+    query: {
+      types: ["ip"],
+      activities: ["c2"],
+      sourceCategories: [],
+      scoreMin: 70,
+      unboundTerms: [],
+    },
+  },
+  {
+    id: "ss_phish_no_scan",
+    name: "Phishing infra (no mass scanners)",
+    createdBy: "u_priya",
+    createdAt: daysAgo(5),
+    naturalLanguage: "phishing infrastructure without mass scanners",
+    query: {
+      types: [],
+      activities: ["phishing_infrastructure"],
+      sourceCategories: [],
+      massScanner: false,
+      unboundTerms: ["phishing", "infrastructure"],
+    },
+  },
+];
+
+export const seedWatchlists: Watchlist[] = [
+  {
+    id: "wl_volt_typhoon",
+    name: "Volt Typhoon infrastructure",
+    description: "Partner ISAC share — track for internal observation gaps.",
+    values: ["203.0.113.77", "45.155.205.18", "update-tenant-prod.net"],
+    createdBy: "u_priya",
+    createdAt: daysAgo(45),
+  },
+  {
+    id: "wl_partner_isac",
+    name: "Q2 partner ISAC watch",
+    description: "Weekly ransomware bulletin IOCs.",
+    values: ["104.131.10.5", "msft-onedrive-share.com", "cdn-deliv.xyz"],
+    createdBy: "u_morgan",
+    createdAt: daysAgo(8),
   },
 ];
 

@@ -361,18 +361,27 @@ describe("mispAdapter — restSearch fanout", () => {
 
 // ─── Registry ────────────────────────────────────────────────────────────
 
-describe("registry now contains all four adapters", () => {
+describe("registry now contains all pull adapters", () => {
   it("resolves every wired kind", () => {
     expect(getAdapter("greynoise")).not.toBeNull();
     expect(getAdapter("mandiant")).not.toBeNull();
     expect(getAdapter("alienvault_otx")).not.toBeNull();
     expect(getAdapter("misp")).not.toBeNull();
+    expect(getAdapter("virustotal")).not.toBeNull();
+    expect(getAdapter("recorded_future")).not.toBeNull();
   });
 
   it("lists every registered kind", () => {
     const kinds = registeredKinds();
     expect(kinds).toEqual(
-      expect.arrayContaining(["greynoise", "mandiant", "alienvault_otx", "misp"])
+      expect.arrayContaining([
+        "greynoise",
+        "mandiant",
+        "alienvault_otx",
+        "misp",
+        "virustotal",
+        "recorded_future",
+      ])
     );
   });
 });
