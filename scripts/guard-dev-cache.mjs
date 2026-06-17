@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 
 const PORT = process.env.DEV_PORT ?? "3001";
 
-function portInUse(): boolean {
+function portInUse() {
   try {
     const out = execSync(`lsof -i :${PORT} -sTCP:LISTEN -t`, {
       encoding: "utf8",

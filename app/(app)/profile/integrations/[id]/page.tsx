@@ -21,6 +21,10 @@ import { StatusPill } from "@/components/integrations/status-pill";
 import { getAdapter } from "@/lib/connectors/registry";
 import { runIntegrationPull, type IngestSummary } from "@/lib/connectors/ingest";
 import {
+  isWatchlistAwareKind,
+  watchlistSyncSummary,
+} from "@/lib/watchlist-connectors";
+import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -401,6 +405,7 @@ function RunSyncCard({
   category: string;
 }) {
   const adapter = getAdapter(kind as Parameters<typeof getAdapter>[0]);
+  const watchlists = useStore((s) => s.watchlists);
   const [config, setConfig] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<IngestSummary | null>(null);
@@ -506,6 +511,7 @@ function RunSyncCard({
         </Link>
         . Without credentials we use a fixture so you can see the pipeline.
       </p>
+      <WatchlistSyncNote kind={kind as Parameters<typeof getAdapter>[0]} watchlists={watchlists} />
       <AuthFieldsForm adapter={adapter} config={config} onChange={setConfig} />
       {summary && <SummaryBlock summary={summary} />}
     </section>
@@ -546,6 +552,43 @@ function AuthFieldsForm({
         Prototype stores values in localStorage. Production swaps in
         KMS-encrypted per-tenant DB rows — same field shape.
       </p>
+    </div>
+  );
+}
+
+function WatchlistSyncNote({
+  kind,
+  watchlists,
+}: {
+  kind: Parameters<typeof getAdapter>[0];
+  watchlists: ReturnType<typeof useStore.getState>["watchlists"];
+}) {
+  if (!isWatchlistAwareKind(kind)) return null;
+  const summary = watchlistSyncSummary(kind, watchlists);
+  if (!summary || summary.watchlistCount === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-white/15 bg-white/[0.02] px-3 py-2.5 text-[12px] text-[#D6D8D8]/70">
+        No workbench watchlists yet —{" "}
+        <Link href="/workbench/watchlists" className="underline underline-offset-2 text-[#D6D8D8]">
+          create one
+        </Link>{" "}
+        to drive {kind === "greynoise" ? "IP enrichment" : "entity lookups"} on sync.
+      </div>
+    );
+  }
+
+  const detail =
+    kind === "greynoise"
+      ? `${summary.ipCount ?? 0} IP${summary.ipCount === 1 ? "" : "s"} from ${summary.watchlistCount} watchlist${summary.watchlistCount === 1 ? "" : "s"} (${summary.valueCount} total values; non-IPs skipped)`
+      : `${summary.valueCount} value${summary.valueCount === 1 ? "" : "s"} from ${summary.watchlistCount} watchlist${summary.watchlistCount === 1 ? "" : "s"}`;
+
+  return (
+    <div className="rounded-md border border-[hsl(var(--brand-cyan)/0.25)] bg-[hsl(var(--brand-cyan)/0.05)] px-3 py-2.5 text-[12px] text-[#D6D8D8]/80">
+      Sync will query your{" "}
+      <Link href="/workbench/watchlists" className="underline underline-offset-2 text-[#D6D8D8]">
+        workbench watchlists
+      </Link>
+      : {detail}.
     </div>
   );
 }

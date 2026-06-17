@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 // Vitest config. The path-alias plugin resolves `@/lib/...` the same way the
@@ -8,11 +9,11 @@ import tsconfigPaths from "vite-tsconfig-paths";
 // with /** @vitest-environment jsdom */ at the top.
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths(), react()],
   test: {
     environment: "node",
     globals: false,
-    include: ["lib/**/*.test.ts", "lib/**/*.test.tsx", "tests/**/*.test.ts"],
+    include: ["lib/**/*.test.ts", "lib/**/*.test.tsx", "tests/**/*.test.ts", "tests/**/*.test.tsx"],
     exclude: ["node_modules", ".next"],
     // Deterministic output — these tests should not be affected by the host's
     // locale or timezone.

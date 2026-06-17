@@ -4,6 +4,7 @@
 // the store layer for Prisma upserts; runner contract stays the same.
 
 import { runAdapterPull, type RunnerInput } from "./runner";
+import { mergeWatchlistConfig } from "../watchlist-connectors";
 import type { useStore as UseStoreType } from "../store";
 
 export interface IngestSummary {
@@ -31,7 +32,9 @@ export async function runIntegrationPull(
   }
 ): Promise<IngestSummary> {
   const { sourceId, store, ...runnerInput } = input;
-  const outcome = await runAdapterPull(runnerInput);
+  const watchlists = store.getState().watchlists;
+  const config = mergeWatchlistConfig(runnerInput.kind, runnerInput.config, watchlists);
+  const outcome = await runAdapterPull({ ...runnerInput, config });
 
   // Persist the result regardless of outcome — even a failure deserves a
   // sync event so the UI surfaces "tried at 14:32, failed: auth."
