@@ -25,6 +25,7 @@ import type {
   Campaign,
   WebhookSubscription,
   SavedSearch,
+  ClusterDefinition,
   Watchlist,
   TenantFeatures,
   Workspace,
@@ -112,6 +113,7 @@ interface StoreState {
   personalApiKeys: PersonalApiKey[];
   webhooks: WebhookSubscription[];
   savedSearches: SavedSearch[];
+  clusterDefinitions: ClusterDefinition[];
   watchlists: Watchlist[];
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
@@ -200,6 +202,8 @@ interface StoreState {
   removeWebhook: (id: string) => void;
   addSavedSearch: (s: SavedSearch) => void;
   removeSavedSearch: (id: string) => void;
+  addClusterDefinition: (def: ClusterDefinition) => void;
+  removeClusterDefinition: (id: string) => void;
   addWatchlist: (w: Watchlist) => void;
   removeWatchlist: (id: string) => void;
 
@@ -245,6 +249,7 @@ export const useStore = create<StoreState>((set, get) => ({
   personalApiKeys: initialTenant.personalApiKeys,
   webhooks: initialTenant.webhooks,
   savedSearches: initialTenant.savedSearches,
+  clusterDefinitions: initialTenant.clusterDefinitions,
   watchlists: initialTenant.watchlists,
   auditDestination: initialTenant.auditDestination,
   idpConfig: initialTenant.idpConfig,
@@ -574,6 +579,14 @@ export const useStore = create<StoreState>((set, get) => ({
   removeSavedSearch: (id) =>
     set((s) => ({
       savedSearches: s.savedSearches.filter((x) => x.id !== id),
+    })),
+  addClusterDefinition: (def) =>
+    set((s) => ({
+      clusterDefinitions: [def, ...s.clusterDefinitions],
+    })),
+  removeClusterDefinition: (id) =>
+    set((s) => ({
+      clusterDefinitions: s.clusterDefinitions.filter((d) => d.id !== id),
     })),
   addWatchlist: (watchlist) =>
     set((s) => ({

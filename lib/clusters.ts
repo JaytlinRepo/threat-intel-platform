@@ -10,12 +10,14 @@ import {
   type BridgeKeyKind,
 } from "./cluster-bridges";
 import { discoverAssociations, type DiscoverySignal } from "./cluster-discovery";
-import type { Indicator, Source, Evidence, ThreatGroup } from "./types";
+import { evaluateCustomClusters } from "./custom-clusters";
+import type { ClusterDefinition, Indicator, Source, Evidence, ThreatGroup, ClusterDimension } from "./types";
 
 export type ClusterKind =
   | "infrastructure"
   | "artifact"
   | "emergent"
+  | "custom"
   | "attribution"
   | "behavioral"
   | "source";
@@ -29,7 +31,8 @@ export type ClusterBridgeType =
   | "cross_dimension"
   | "attribution_overlap"
   | "activity_window"
-  | "source_pipeline";
+  | "source_pipeline"
+  | "user_defined";
 
 export interface ComputedCluster {
   id: string;
@@ -59,6 +62,10 @@ export interface ComputedCluster {
   discoverySignals?: DiscoverySignal[];
   /** Path through intermediaries (graph-path discoveries). */
   discoveryPath?: string[];
+  /** User-defined rule that produced this cluster. */
+  customRuleId?: string;
+  customRuleName?: string;
+  customDimensions?: ClusterDimension[];
 }
 
 function clusterWindow(items: Indicator[]) {
@@ -76,7 +83,8 @@ export function computeClusters(
   indicators: Indicator[],
   evidence: Evidence[],
   sources: Record<string, Source>,
-  threatGroups: ThreatGroup[] = []
+  threatGroups: ThreatGroup[] = [],
+  clusterDefinitions: ClusterDefinition[] = []
 ): ComputedCluster[] {
   const out: ComputedCluster[] = [];
   const groupNameById = new Map(threatGroups.map((g) => [g.id, g.canonicalName]));
@@ -246,13 +254,16 @@ export function computeClusters(
     });
   }
 
+  out.push(...evaluateCustomClusters(clusterDefinitions, indicators, evidence, sources));
+
   const kindRank: Record<ClusterKind, number> = {
     emergent: 0,
-    infrastructure: 1,
-    artifact: 2,
-    behavioral: 3,
-    source: 4,
-    attribution: 5,
+    custom: 1,
+    infrastructure: 2,
+    artifact: 3,
+    behavioral: 4,
+    source: 5,
+    attribution: 6,
   };
 
   return out.sort((a, b) => {

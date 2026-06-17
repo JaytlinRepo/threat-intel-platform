@@ -12,6 +12,7 @@ import type {
   IntelligenceRequirement,
   PersonalApiKey,
   SavedSearch,
+  ClusterDefinition,
   Source,
   ThreatGroup,
   User,
@@ -1290,6 +1291,27 @@ export const seedSavedSearches: SavedSearch[] = [
       massScanner: false,
       unboundTerms: ["phishing", "infrastructure"],
     },
+  },
+];
+
+export const seedClusterDefinitions: ClusterDefinition[] = [
+  {
+    id: "cd_apt29_phish",
+    name: "APT29 phishing cohort",
+    description: "Same actor tag plus phishing infrastructure activity — analyst-defined overlap rule.",
+    dimensions: ["shared_threat_group", "shared_activity_class"],
+    minMembers: 2,
+    createdBy: "u_priya",
+    createdAt: daysAgo(14),
+  },
+  {
+    id: "cd_internal_c2",
+    name: "Internal C2 within 30 days",
+    description: "C2 indicators seen inside the environment in the same monthly window.",
+    dimensions: ["shared_activity_class", "internal_observation", "within_30_days"],
+    minMembers: 2,
+    createdBy: "u_morgan",
+    createdAt: daysAgo(7),
   },
 ];
 

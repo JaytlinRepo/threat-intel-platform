@@ -58,6 +58,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const users = useStore((s) => s.users);
   const currentUserId = useStore((s) => s.currentUserId);
   const groups = useStore((s) => s.threatGroups);
+  const clusterDefinitions = useStore((s) => s.clusterDefinitions);
   const campaigns = useStore((s) => s.campaigns);
   const allEvents = useStore((s) => s.events);
   const allEvidence = useStore((s) => s.evidence);
@@ -105,9 +106,9 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
 
   const memberClusters = useMemo(() => {
     if (!indicators.find((i) => i.id === id)) return [];
-    const all = computeClusters(indicators, allEvidence, sources, groups);
+    const all = computeClusters(indicators, allEvidence, sources, groups, clusterDefinitions);
     return all.filter((c) => c.indicatorIds.includes(id));
-  }, [indicators, allEvidence, sources, groups, id]);
+  }, [indicators, allEvidence, sources, groups, clusterDefinitions, id]);
 
   const discoveredAssociations = useMemo(
     () => discoveredAssociationsForIndicator(id, indicators, allEvidence, sources, groups),
@@ -126,8 +127,8 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const related = useMemo(() => {
     const ref = indicators.find((i) => i.id === id);
     if (!ref) return null;
-    return computeRelatedIndicators(ref, indicators, allEvidence, sources, groups);
-  }, [id, indicators, allEvidence, sources, groups]);
+    return computeRelatedIndicators(ref, indicators, allEvidence, sources, groups, clusterDefinitions);
+  }, [id, indicators, allEvidence, sources, groups, clusterDefinitions]);
 
   // IR alignment — which active intelligence requirements this indicator
   // matches. Tells the analyst "does this matter to my tasking?"

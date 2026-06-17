@@ -765,6 +765,35 @@ export interface PersonalApiKey {
   lastUsedIp?: string;
 }
 
+/** Dimension an analyst can combine when defining a custom cluster rule. */
+export type ClusterDimension =
+  | "shared_threat_group"
+  | "shared_campaign"
+  | "shared_activity_class"
+  | "shared_indicator_type"
+  | "shared_mitre_technique"
+  | "shared_tag"
+  | "internal_observation"
+  | "shared_source_high_reliability"
+  | "shared_tls_cert_template"
+  | "shared_passive_dns_pool"
+  | "shared_whois_registrar"
+  | "shared_ja3_profile"
+  | "within_7_days"
+  | "within_30_days";
+
+/** Saved cluster rule — materialized at render time from tenant indicators. */
+export interface ClusterDefinition {
+  id: string;
+  name: string;
+  description?: string;
+  /** AND-combined dimensions; at least one non-time dimension required. */
+  dimensions: ClusterDimension[];
+  minMembers: number;
+  createdBy: string;
+  createdAt: string;
+}
+
 /** Analyst-pinned search — stores a structured query snapshot plus optional NL label. */
 export interface SavedSearch {
   id: string;

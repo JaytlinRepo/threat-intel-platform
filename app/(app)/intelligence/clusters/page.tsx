@@ -11,7 +11,8 @@ import { computeClusters, type ClusterKind, type ComputedCluster } from "@/lib/c
 import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
-import { Eye, GitBranch, Layers, Network, Search, Sparkles, Workflow } from "lucide-react";
+import { CustomClusterBuilder } from "@/components/clusters/custom-cluster-builder";
+import { Eye, GitBranch, Layers, Network, Search, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
 
 const KIND_META: Record<
   ClusterKind,
@@ -31,6 +32,11 @@ const KIND_META: Record<
     label: "Artifact bridges",
     tagline: "Transitive links — indicators connected via a shared infrastructure artifact",
     icon: GitBranch,
+  },
+  custom: {
+    label: "Your rules",
+    tagline: "Analyst-defined dimension combinations — clusters update as data changes",
+    icon: SlidersHorizontal,
   },
   attribution: {
     label: "Attribution overlap",
@@ -53,10 +59,11 @@ export default function ClustersIndex() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const groups = useStore((s) => s.threatGroups);
+  const clusterDefinitions = useStore((s) => s.clusterDefinitions);
   const sources = useSourcesMap();
   const clusters = useMemo(
-    () => computeClusters(indicators, evidence, sources, groups),
-    [indicators, evidence, sources, groups]
+    () => computeClusters(indicators, evidence, sources, groups, clusterDefinitions),
+    [indicators, evidence, sources, groups, clusterDefinitions]
   );
 
   const [filter, setFilter] = useState<ClusterKind | "all">("all");
@@ -90,6 +97,8 @@ export default function ClustersIndex() {
           would miss in a flat IOC list — each one shows the evidence chain.
         </p>
       </header>
+
+      <CustomClusterBuilder />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[260px] flex-1 max-w-md">
@@ -189,6 +198,12 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
                 <span className="rounded-full border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]">
                   <Eye className="mr-1 inline h-2.5 w-2.5" />
                   Internal hit
+                </span>
+              )}
+              {cluster.kind === "custom" && cluster.customRuleName && (
+                <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-sky-200">
+                  <SlidersHorizontal className="mr-1 inline h-2.5 w-2.5" />
+                  {cluster.customRuleName}
                 </span>
               )}
               {cluster.kind === "emergent" && cluster.discoveryScore != null && (

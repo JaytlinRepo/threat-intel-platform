@@ -20,6 +20,7 @@ import {
   seedUsers,
   seedWebhooks,
   seedSavedSearches,
+  seedClusterDefinitions,
   seedWatchlists,
 } from "./seed";
 import type {
@@ -36,6 +37,7 @@ import type {
   IntelligenceRequirement,
   PlatformEvent,
   SavedSearch,
+  ClusterDefinition,
   ServicePrincipal,
   PersonalApiKey,
   Source,
@@ -68,6 +70,7 @@ export interface TenantDataBundle {
   personalApiKeys: PersonalApiKey[];
   webhooks: WebhookSubscription[];
   savedSearches: SavedSearch[];
+  clusterDefinitions: ClusterDefinition[];
   watchlists: Watchlist[];
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
@@ -115,6 +118,7 @@ export function createEmptyTenantData(): TenantDataBundle {
     personalApiKeys: [],
     webhooks: [],
     savedSearches: [],
+    clusterDefinitions: [],
     watchlists: [],
     auditDestination: emptyAuditDestination,
     idpConfig: emptyIdpConfig,
@@ -144,6 +148,7 @@ export function createDemoTenantData(): TenantDataBundle {
     personalApiKeys: seedPersonalApiKeys,
     webhooks: seedWebhooks,
     savedSearches: seedSavedSearches,
+    clusterDefinitions: seedClusterDefinitions,
     watchlists: seedWatchlists,
     auditDestination: seedAuditDestination,
     idpConfig: seedIdpConfig,

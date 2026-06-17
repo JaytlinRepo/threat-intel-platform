@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeClusters, type ComputedCluster } from "@/lib/clusters";
+import { dimensionLabel } from "@/lib/custom-clusters";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { relativeTime } from "@/lib/utils";
@@ -18,6 +19,7 @@ import {
   Layers,
   Network,
   Sparkles,
+  SlidersHorizontal,
   Workflow,
 } from "lucide-react";
 
@@ -25,6 +27,7 @@ const ICON_BY_KIND = {
   infrastructure: Network,
   artifact: GitBranch,
   emergent: Sparkles,
+  custom: SlidersHorizontal,
   attribution: Network,
   behavioral: Workflow,
   source: Layers,
@@ -40,6 +43,7 @@ const BRIDGE_TYPE_LABEL: Record<ComputedCluster["bridgeType"], string> = {
   attribution_overlap: "Attribution overlap",
   activity_window: "Activity window",
   source_pipeline: "Source pipeline",
+  user_defined: "Analyst-defined rule",
 };
 
 export default function ClusterDetailPage() {
@@ -48,9 +52,10 @@ export default function ClusterDetailPage() {
   const evidence = useStore((s) => s.evidence);
   const sources = useSourcesMap();
   const groups = useStore((s) => s.threatGroups);
+  const clusterDefinitions = useStore((s) => s.clusterDefinitions);
   const clusters = useMemo(
-    () => computeClusters(indicators, evidence, sources, groups),
-    [indicators, evidence, sources, groups]
+    () => computeClusters(indicators, evidence, sources, groups, clusterDefinitions),
+    [indicators, evidence, sources, groups, clusterDefinitions]
   );
   const cluster = clusters.find((c) => c.id === params.id);
 
@@ -142,6 +147,28 @@ export default function ClusterDetailPage() {
         <Stat label="First seen" value={relativeTime(cluster.firstSeen)} />
         <Stat label="Last seen" value={relativeTime(cluster.lastSeen)} />
       </section>
+
+      {cluster.kind === "custom" && cluster.customDimensions && cluster.customDimensions.length > 0 && (
+        <section className="rounded-xl border border-sky-400/20 bg-sky-400/[0.04] p-5">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
+            Analyst-defined rule
+          </div>
+          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+            {cluster.customRuleName ?? cluster.label} — indicators grouped when all selected
+            dimensions match.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {cluster.customDimensions.map((d) => (
+              <li
+                key={d}
+                className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[12px] text-[#D6D8D8]/85"
+              >
+                {dimensionLabel(d)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {cluster.discoverySignals && cluster.discoverySignals.length > 0 && (
         <section className="rounded-xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
