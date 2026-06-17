@@ -68,6 +68,8 @@ export interface WindowOverview {
   topTechniques: RankedRow[];
   /** Top activity classes by new-indicator count in the window. */
   topActivities: RankedRow[];
+  /** Top MITRE tactics by technique occurrence in the window's arrivals. */
+  topTactics: RankedRow[];
 }
 
 /** @deprecated Renamed. Use WindowOverview. */
@@ -202,9 +204,24 @@ export function computeWindowOverview(
       count,
     }));
 
-  // void-import to silence the unused-import linter if the consuming view
-  // never calls groupTechniquesByTactic directly — keeps the catalog as the
-  // canonical source even when only lookupTechnique is needed here.
+  const tacticCounts = new Map<string, number>();
+  for (const i of newThisWeek) {
+    for (const t of i.mitreTechniques ?? []) {
+      const tactic = lookupTechnique(t).tactic;
+      tacticCounts.set(tactic, (tacticCounts.get(tactic) ?? 0) + 1);
+    }
+  }
+  const topTactics: RankedRow[] = [...tacticCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, TOP_N)
+    .map(([id, count]) => ({
+      id,
+      label: id.replace(/_/g, " "),
+      count,
+    }));
+
+  // void-import — groupTechniquesByTactic is the canonical grouping helper for
+  // richer tactic drill-downs; overview rolls up counts inline.
   void groupTechniquesByTactic;
 
   return {
@@ -216,6 +233,7 @@ export function computeWindowOverview(
     topGroups,
     topTechniques,
     topActivities,
+    topTactics,
   };
 }
 

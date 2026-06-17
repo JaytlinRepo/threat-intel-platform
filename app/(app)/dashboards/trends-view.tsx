@@ -11,20 +11,23 @@
 // with the indicator surface,' not 'how is our SOC performing.'
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { ForecastChart, StatTile } from "@/components/dashboard";
+import { ForecastChart, StatTile, DailyVolumeChart, MultiMetricChart, PeriodDeltaChart, RankedBarChart, TypeMixChart, StackedDailyChart } from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import { ExportMenu } from "@/components/export/export-menu";
 import {
   computeTopScoredInWindow,
   computeWindowOverview,
-  type RankedRow,
 } from "@/lib/week-overview";
 import { forecastSeries } from "@/lib/forecast";
+import {
+  computeDailyActivityStacks,
+  metricSnapshotsFromOverview,
+  type MetricSeries,
+} from "@/lib/dashboard-charts";
 import type { ExportColumn } from "@/lib/export";
-import { Eye, Inbox, Target, Users, Workflow } from "lucide-react";
+import { Eye, Inbox, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -58,6 +61,46 @@ export function TrendsView() {
   const indicatorVolumeForecast = useMemo(
     () => forecastSeries(overview.newCount.series, FORECAST_PROJECT_DAYS),
     [overview.newCount.series]
+  );
+
+  const activityStacks = useMemo(
+    () => computeDailyActivityStacks(indicators, windowDays),
+    [indicators, windowDays]
+  );
+
+  const metricSeries = useMemo<MetricSeries[]>(
+    () => [
+      {
+        id: "new",
+        label: "New indicators",
+        color: "rgb(125 211 252)",
+        values: overview.newCount.series,
+      },
+      {
+        id: "internal",
+        label: "Internally observed",
+        color: "rgb(52 211 153)",
+        values: overview.internallyObserved.series,
+      },
+      {
+        id: "attributed",
+        label: "Attributed to actor",
+        color: "rgb(251 191 36)",
+        values: overview.attributed.series,
+      },
+      {
+        id: "technique",
+        label: "ATT&CK tagged",
+        color: "rgb(167 139 250)",
+        values: overview.techniqueTagged.series,
+      },
+    ],
+    [overview]
+  );
+
+  const periodSnapshots = useMemo(
+    () => metricSnapshotsFromOverview(overview),
+    [overview]
   );
 
   // Export — slide-ready snapshot of the indicator-intrinsic metrics on
@@ -173,6 +216,34 @@ export function TrendsView() {
         </div>
       </section>
 
+      {/* Trend analysis charts */}
+      <section>
+        <SectionHeader
+          title="Trend analysis"
+          subtitle="How headline signals moved day-by-day and vs the prior period."
+        />
+        <div className="space-y-3">
+          <MultiMetricChart
+            series={metricSeries}
+            windowDays={windowDays}
+            label={`Indicator signals · last ${windowDays} days`}
+          />
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <PeriodDeltaChart snapshots={periodSnapshots} windowDays={windowDays} />
+            <DailyVolumeChart
+              series={overview.newCount.series}
+              windowDays={windowDays}
+              label="New indicators per day"
+            />
+          </div>
+          <StackedDailyChart
+            data={activityStacks}
+            label={`Activity class mix per day · ${windowDays}d`}
+            height={windowDays > 30 ? 200 : 180}
+          />
+        </div>
+      </section>
+
       {/* 2 — Highest-scoring indicators that arrived in the window */}
       <section>
         <SectionHeader
@@ -192,29 +263,36 @@ export function TrendsView() {
           title={`Patterns over the last ${windowDays} days`}
           subtitle="What's been prevalent in arrivals — who, how, and what kind."
         />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <RankedList
-            label="Top threat groups"
-            icon={Users}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <TypeMixChart mix={overview.typeMix} title="Indicator type mix" />
+          <RankedBarChart
+            title="Top threat groups"
             rows={overview.topGroups}
+            color="rgb(251 191 36)"
             emptyMessage="No attributed actors in this window's arrivals."
           />
-          <RankedList
-            label="Top techniques"
-            icon={Target}
+          <RankedBarChart
+            title="Top ATT&CK techniques"
             rows={overview.topTechniques}
+            color="rgb(167 139 250)"
             emptyMessage="No ATT&CK techniques tagged in this window."
           />
-          <RankedList
-            label="Top activity classes"
-            icon={Workflow}
+          <RankedBarChart
+            title="Top ATT&CK tactics"
+            rows={overview.topTactics}
+            color="rgb(52 211 153)"
+            emptyMessage="No tactic tags in this window."
+          />
+          <RankedBarChart
+            title="Top activity classes"
             rows={overview.topActivities}
+            color="rgb(125 211 252)"
             emptyMessage="No new indicators in this window."
           />
         </div>
       </section>
 
-      {/* 3 — Forward projection: indicator volume per day, +14 days */}
+      {/* Forward projection: indicator volume per day, +14 days */}
       <section>
         <SectionHeader
           title="Forward projection"
@@ -244,46 +322,6 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle: string })
     <div className="mb-3">
       <h2 className="text-[16px] font-medium text-[#D6D8D8]">{title}</h2>
       <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{subtitle}</p>
-    </div>
-  );
-}
-
-function RankedList({
-  label,
-  icon: Icon,
-  rows,
-  emptyMessage,
-}: {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  rows: RankedRow[];
-  emptyMessage: string;
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="mb-3 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        <Icon className="h-3 w-3" />
-        {label}
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-[13px] text-[#D6D8D8]/65">{emptyMessage}</p>
-      ) : (
-        <ul className="space-y-1">
-          {rows.map((row) => {
-            const content = (
-              <div className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-white/[0.04]">
-                <span className="truncate text-[13px] text-[#D6D8D8]/85">{row.label}</span>
-                <span className="shrink-0 font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">
-                  {row.count}
-                </span>
-              </div>
-            );
-            return (
-              <li key={row.id}>{row.href ? <Link href={row.href}>{content}</Link> : content}</li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }

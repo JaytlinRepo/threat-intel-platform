@@ -8,16 +8,15 @@
 
 import { useMemo, useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { StatTile } from "@/components/dashboard";
+import { StatTile, DailyVolumeChart, RankedBarChart, TypeMixChart, StackedDailyChart } from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import {
   computeWeekOverview,
   computeTopScoredInWindow,
-  type RankedRow,
 } from "@/lib/week-overview";
-import { Eye, Inbox, Target, Users, Workflow } from "lucide-react";
-import Link from "next/link";
+import { computeDailyActivityStacks } from "@/lib/dashboard-charts";
+import { Eye, Inbox, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const WINDOW_DAYS = 7;
@@ -44,6 +43,11 @@ export function PatternsView() {
   const topScored = useMemo(
     () => computeTopScoredInWindow(indicators, evidence, sourcesById, 7),
     [indicators, evidence, sourcesById]
+  );
+
+  const activityStacks = useMemo(
+    () => computeDailyActivityStacks(indicators, WINDOW_DAYS),
+    [indicators]
   );
 
   const [quickLookId, setQuickLookId] = useState<string | null>(null);
@@ -121,41 +125,67 @@ export function PatternsView() {
         </div>
       </section>
 
-      {/* 2 — Highest-scoring indicators this week */}
+      {/* Volume + composition analysis */}
+      <section>
+        <SectionHeader
+          title="Volume analysis"
+          subtitle="Daily arrivals and how activity classes stacked across the week."
+        />
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <DailyVolumeChart
+            series={overview.newCount.series}
+            windowDays={WINDOW_DAYS}
+            label="New indicators per day"
+          />
+          <StackedDailyChart
+            data={activityStacks}
+            label="Activity class mix per day"
+          />
+        </div>
+      </section>
+
+      {/* Composition charts */}
+      <section>
+        <SectionHeader
+          title="Composition"
+          subtitle="Type mix and prevalent actors, techniques, and tactics in this week's arrivals."
+        />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <TypeMixChart mix={overview.typeMix} />
+          <RankedBarChart
+            title="Top threat groups"
+            rows={overview.topGroups}
+            color="rgb(251 191 36)"
+            emptyMessage="No attributed actors in this week's arrivals."
+          />
+          <RankedBarChart
+            title="Top ATT&CK techniques"
+            rows={overview.topTechniques}
+            color="rgb(167 139 250)"
+            emptyMessage="No ATT&CK techniques tagged this week."
+          />
+          <RankedBarChart
+            title="Top ATT&CK tactics"
+            rows={overview.topTactics}
+            color="rgb(52 211 153)"
+            emptyMessage="No tactic tags in this week's arrivals."
+          />
+          <RankedBarChart
+            title="Top activity classes"
+            rows={overview.topActivities}
+            color="rgb(125 211 252)"
+            emptyMessage="No new indicators this week."
+          />
+        </div>
+      </section>
+
+      {/* Standouts this week */}
       <section>
         <SectionHeader
           title="Standouts this week"
           subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
         />
         <TopScoredIndicators rows={topScored} onSelect={setQuickLookId} windowDays={7} />
-      </section>
-
-      {/* 3 — Patterns this week: top groups / techniques / activity classes */}
-      <section>
-        <SectionHeader
-          title="Patterns this week"
-          subtitle="What's prevalent in this week's arrivals — who, how, and what kind."
-        />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <RankedList
-            label="Top threat groups"
-            icon={Users}
-            rows={overview.topGroups}
-            emptyMessage="No attributed actors in this week's arrivals."
-          />
-          <RankedList
-            label="Top techniques"
-            icon={Target}
-            rows={overview.topTechniques}
-            emptyMessage="No ATT&CK techniques tagged this week."
-          />
-          <RankedList
-            label="Top activity classes"
-            icon={Workflow}
-            rows={overview.topActivities}
-            emptyMessage="No new indicators this week."
-          />
-        </div>
       </section>
 
       {/* IR coverage */}
@@ -210,55 +240,6 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle: string })
     <div className="mb-3">
       <h2 className="text-[16px] font-medium text-[#D6D8D8]">{title}</h2>
       <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{subtitle}</p>
-    </div>
-  );
-}
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Ranked list — small card that shows the top N rows for a pattern dimension
-// (top groups / techniques / activity classes this week). Each row renders as
-// a link when the helper supplied one (e.g. threat-group records); otherwise
-// as a plain row.
-function RankedList({
-  label,
-  icon: Icon,
-  rows,
-  emptyMessage,
-}: {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  rows: RankedRow[];
-  emptyMessage: string;
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="mb-3 flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        <Icon className="h-3 w-3" />
-        {label}
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-[13px] text-[#D6D8D8]/65">{emptyMessage}</p>
-      ) : (
-        <ul className="space-y-1">
-          {rows.map((row) => {
-            const content = (
-              <div className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-white/[0.04]">
-                <span className="truncate text-[13px] text-[#D6D8D8]/85">{row.label}</span>
-                <span className="shrink-0 font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">
-                  {row.count}
-                </span>
-              </div>
-            );
-            return (
-              <li key={row.id}>
-                {row.href ? <Link href={row.href}>{content}</Link> : content}
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }
