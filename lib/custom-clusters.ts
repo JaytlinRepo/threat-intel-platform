@@ -2,6 +2,10 @@
 // catalog; clusters materialize at render time from tenant indicator data.
 
 import { extractIndicatorBridgeKeys, hashStr } from "./cluster-bridges";
+import {
+  hasMeaningfulClusterGrouping,
+  substantiveDimensions,
+} from "./cluster-patterns";
 import type { ComputedCluster } from "./clusters";
 import type {
   ClusterDefinition,
@@ -21,7 +25,7 @@ export interface ClusterDimensionOption {
 export const CLUSTER_DIMENSION_OPTIONS: ClusterDimensionOption[] = [
   {
     value: "shared_threat_group",
-    label: "Shared threat group",
+    label: "Shared threat actor",
     description: "Same attributed actor tag",
     group: "Attribution",
   },
@@ -34,13 +38,7 @@ export const CLUSTER_DIMENSION_OPTIONS: ClusterDimensionOption[] = [
   {
     value: "shared_activity_class",
     label: "Shared activity class",
-    description: "Same activity class (C2, phishing, etc.)",
-    group: "Behavior",
-  },
-  {
-    value: "shared_indicator_type",
-    label: "Shared indicator type",
-    description: "IP, domain, hash, URL, …",
+    description: "Same activity class (C2, phishing, etc.) — pair with a pattern dimension",
     group: "Behavior",
   },
   {
@@ -58,7 +56,7 @@ export const CLUSTER_DIMENSION_OPTIONS: ClusterDimensionOption[] = [
   {
     value: "internal_observation",
     label: "Internal observation",
-    description: "Seen inside your environment",
+    description: "Seen inside your environment — pair with activity or a pattern dimension",
     group: "Behavior",
   },
   {
@@ -111,16 +109,18 @@ export function dimensionLabel(dim: ClusterDimension): string {
   return CLUSTER_DIMENSION_OPTIONS.find((o) => o.value === dim)?.label ?? dim;
 }
 
-export function substantiveDimensions(def: ClusterDefinition): ClusterDimension[] {
-  return def.dimensions.filter((d) => !TIME_DIMENSIONS.has(d));
-}
+export { substantiveDimensions } from "./cluster-patterns";
 
 export function validateClusterDefinition(
   def: Pick<ClusterDefinition, "name" | "dimensions">
 ): string | null {
   if (!def.name.trim()) return "Name is required.";
-  if (substantiveDimensions(def as ClusterDefinition).length === 0) {
+  const substantive = substantiveDimensions(def.dimensions);
+  if (substantive.length === 0) {
     return "Pick at least one grouping dimension (not time-only).";
+  }
+  if (!hasMeaningfulClusterGrouping(def.dimensions)) {
+    return "Combine activity or environment signals with a pattern dimension (actor, campaign, technique, tag, or infrastructure).";
   }
   const seen = new Set<ClusterDimension>();
   for (const d of def.dimensions) {
@@ -186,8 +186,6 @@ function valuesForDimension(
       return indicator.campaignIds.length > 0 ? [...indicator.campaignIds].sort() : [];
     case "shared_activity_class":
       return indicator.activityClass !== "unknown" ? [indicator.activityClass] : [];
-    case "shared_indicator_type":
-      return [indicator.type];
     case "shared_mitre_technique":
       return [...(indicator.mitreTechniques ?? [])].sort();
     case "shared_tag":
@@ -250,6 +248,7 @@ export function evaluateClusterDefinition(
 ): ComputedCluster[] {
   const error = validateClusterDefinition(def);
   if (error) return [];
+  if (!hasMeaningfulClusterGrouping(def.dimensions)) return [];
 
   const buckets = new Map<string, Set<string>>();
   for (const indicator of indicators) {
@@ -261,7 +260,7 @@ export function evaluateClusterDefinition(
   }
 
   const windowDays = timeWindowDays(def);
-  const bridge = substantiveDimensions(def)
+  const bridge = substantiveDimensions(def.dimensions)
     .map((d) => dimensionLabel(d))
     .join(" + ");
   const out: ComputedCluster[] = [];

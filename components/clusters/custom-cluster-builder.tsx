@@ -89,7 +89,8 @@ export function CustomClusterBuilder() {
           <div>
             <h3 className="text-[14px] font-medium text-[#D6D8D8]">Your cluster rules</h3>
             <p className="text-[12px] text-[#D6D8D8]/60">
-              Combine dimensions analysts care about — clusters materialize from live data.
+              Combine dimensions analysts care about — clusters need shared patterns and activity,
+              not indicator type alone.
             </p>
           </div>
         </div>

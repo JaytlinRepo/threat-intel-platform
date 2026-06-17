@@ -24,9 +24,9 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.query.observedWithinDays).toBe(7);
   });
 
-  it("binds 'high confidence' to score:>=70", () => {
+  it("binds 'high confidence' to score:>=500", () => {
     const r = interpret("high confidence IPs");
-    expect(r.query.scoreMin).toBe(70);
+    expect(r.query.scoreMin).toBe(500);
   });
 
   it("binds 'internally observed' to internal:true", () => {
@@ -89,14 +89,14 @@ describe("renderQuery() — structured → field:value syntax", () => {
       ...EMPTY_QUERY,
       types: ["ip" as const],
       activities: ["c2" as const],
-      scoreMin: 70,
+      scoreMin: 500,
       observedWithinDays: 1,
       internalOnly: true,
     };
     const out = renderQuery(q);
     expect(out).toContain("type:ip");
     expect(out).toContain("activity:c2");
-    expect(out).toContain("score:>=70");
+    expect(out).toContain("score:>=500");
     expect(out).toContain("observed:[now-1d TO now]");
     expect(out).toContain("internal:true");
     expect(out).toContain(" AND ");

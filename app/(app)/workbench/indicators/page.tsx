@@ -219,8 +219,8 @@ export default function WorkbenchIndicatorsTab() {
               filters.
             </TeachingStep>
             <TeachingStep n={2}>
-              Scores are always inspectable. Expand <strong className="font-medium text-[#D6D8D8]">Evidence trail</strong>{" "}
-              in the panel to see why.
+              Scores are always inspectable on the <strong className="font-medium text-[#D6D8D8]">Sources</strong>{" "}
+              tab in the detail panel.
             </TeachingStep>
             <TeachingStep n={3}>
               Need a new IOC? <TeachingLink href="/profile/submit-indicator">Submit one</TeachingLink>{" "}

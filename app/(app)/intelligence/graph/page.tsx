@@ -130,14 +130,14 @@ export default function GraphTab() {
         <div className="rounded-xl border border-dashed border-white/15 p-10 text-center">
           <Network className="mx-auto h-5 w-5 text-[#D6D8D8]/65" />
           <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
-            The graph is a spatial lens — open a threat group's record first, then click
+            The graph is a spatial lens — open a threat actor&apos;s record first, then click
             "See in graph view" to land here scoped to that entity.
           </p>
           <Link
             href="/intelligence/threat-groups"
             className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8] hover:underline underline-offset-2"
           >
-            Browse threat groups →
+            Browse threat actors →
           </Link>
         </div>
       </div>
@@ -326,7 +326,7 @@ export default function GraphTab() {
       {/* Legend */}
       <div className="rounded-xl border border-white/5 bg-card/40 p-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#D6D8D8]/70">
-          <LegendItem dotClass="bg-amber-300">threat group · focal</LegendItem>
+          <LegendItem dotClass="bg-amber-300">threat actor · focal</LegendItem>
           <LegendItem dotClass="bg-violet-300">campaign</LegendItem>
           <LegendItem dotClass="bg-[#D6D8D8]">indicator</LegendItem>
           <LegendItem dotClass="bg-sky-300">case</LegendItem>

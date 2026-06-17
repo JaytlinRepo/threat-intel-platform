@@ -173,6 +173,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "c2",
+    description:
+      "APT29-attributed C2 endpoint observed beaconing from finance workstations. EDR and SIEM telemetry show 14 outbound sessions with 600-second jitter; TLS JA3 matches known NOBELIUM SSL profiles. Mandiant links the IP to UNC2452 infrastructure active in Q4 2025.",
     tags: ["beacon", "tls-fingerprint-ja3", "long-haul"],
     threatGroupIds: ["tg_apt29"],
     campaignIds: ["camp_2025_q4_nobelium_phish"],
@@ -190,6 +192,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "phishing_infrastructure",
+    description:
+      "Typosquat domain impersonating Microsoft OneDrive, used in the Q4 2025 NOBELIUM phishing wave. Delivers credential-harvesting lures attributed to APT29; observed in three internal click-through events.",
     tags: ["typosquat", "lookalike", "lure"],
     threatGroupIds: ["tg_apt29"],
     campaignIds: ["camp_2025_q4_nobelium_phish"],
@@ -207,6 +211,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_dani",
     sensitivity: "TLP:GREEN",
     activityClass: "scanning",
+    description:
+      "Internet-wide research scanner classified by GreyNoise as benign background noise. High encounter volume internally reflects perimeter exposure, not targeted threat activity.",
     tags: ["greynoise-benign", "research-scanner"],
     threatGroupIds: [],
     campaignIds: [],
@@ -224,6 +230,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_dani",
     sensitivity: "TLP:AMBER",
     activityClass: "malware_distribution",
+    description:
+      "IcedID loader delivered via macro-enabled document. Sandbox detonation matches TA505 templates; hash not yet observed executing in the environment.",
     tags: ["loader", "icedid", "macro"],
     threatGroupIds: ["tg_ta505"],
     campaignIds: [],
@@ -240,6 +248,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_dani",
     sensitivity: "TLP:AMBER",
     activityClass: "credential_harvesting",
+    description:
+      "Smishing gateway IP tied to FIN7 Okta-lookalike campaigns. Used to relay one-time codes and harvest credentials from mobile phishing flows.",
     tags: ["okta-lookalike-mailer", "smishing"],
     threatGroupIds: ["tg_fin7"],
     campaignIds: [],
@@ -256,6 +266,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_sam",
     sensitivity: "TLP:GREEN",
     activityClass: "unknown",
+    description:
+      "Provisional domain submitted by a partner share with no corroborating vendor or internal telemetry yet. Awaiting enrichment before promotion.",
     tags: [],
     threatGroupIds: [],
     campaignIds: [],
@@ -271,6 +283,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "exfiltration",
+    description:
+      "Volt Typhoon staging IP associated with SSH pivot and data exfiltration patterns. Partner ISAC reporting aligns with long-dwell espionage infrastructure.",
     tags: ["volt-typhoon", "ssh-stagepoint"],
     threatGroupIds: ["tg_volt"],
     campaignIds: ["camp_volt_infra_2025"],
@@ -287,6 +301,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_dani",
     sensitivity: "TLP:GREEN",
     activityClass: "phishing_infrastructure",
+    description:
+      "PDF lure URL hosting fake payment documents. Part of a broader phishing kit; no actor attribution on record.",
     tags: ["pdf-lure"],
     threatGroupIds: [],
     campaignIds: [],
@@ -303,6 +319,8 @@ export const seedIndicators: Indicator[] = [
     submittedBy: "u_sam",
     sensitivity: "TLP:CLEAR",
     activityClass: "unknown",
+    description:
+      "Historic false positive — DNS sinkhole overlap with a legitimate CDN edge. Deprecated after closed-loop disposition confirmed no malicious activity.",
     tags: ["false-positive-historic"],
     threatGroupIds: [],
     campaignIds: [],
@@ -1274,7 +1292,7 @@ export const seedSavedSearches: SavedSearch[] = [
       types: ["ip"],
       activities: ["c2"],
       sourceCategories: [],
-      scoreMin: 70,
+      scoreMin: 500,
       unboundTerms: [],
     },
   },
@@ -1424,7 +1442,7 @@ export const seedEvents: PlatformEvent[] = [
     kind: "disposition.received",
     actorId: "u_morgan",
     scope: { kind: "indicator", id: "ind_001" },
-    payload: { indicatorId: "ind_001", outcome: "blocked", verdictScoreAtTime: 91 },
+    payload: { indicatorId: "ind_001", outcome: "blocked", verdictScoreAtTime: 910 },
   },
   {
     id: eventId(),
@@ -1436,7 +1454,7 @@ export const seedEvents: PlatformEvent[] = [
       indicatorId: "ind_002",
       outcome: "bypassed",
       bypassCause: "timing_gap",
-      verdictScoreAtTime: 88,
+      verdictScoreAtTime: 880,
     },
   },
   {
@@ -1445,7 +1463,7 @@ export const seedEvents: PlatformEvent[] = [
     kind: "disposition.received",
     actorId: "u_dani",
     scope: { kind: "indicator", id: "ind_009" },
-    payload: { indicatorId: "ind_009", outcome: "false_positive", verdictScoreAtTime: 42 },
+    payload: { indicatorId: "ind_009", outcome: "false_positive", verdictScoreAtTime: 420 },
   },
   {
     id: eventId(),
@@ -1453,7 +1471,7 @@ export const seedEvents: PlatformEvent[] = [
     kind: "disposition.received",
     actorId: "u_priya",
     scope: { kind: "indicator", id: "ind_005" },
-    payload: { indicatorId: "ind_005", outcome: "blocked", verdictScoreAtTime: 76 },
+    payload: { indicatorId: "ind_005", outcome: "blocked", verdictScoreAtTime: 760 },
   },
 
   // Indicator + case activity recent enough to land in "since you last looked"
@@ -1614,7 +1632,7 @@ export const seedEvents: PlatformEvent[] = [
     kind: "disposition.received",
     actorId: "u_morgan",
     scope: { kind: "indicator", id: "ind_007" },
-    payload: { indicatorId: "ind_007", outcome: "no_encounter", verdictScoreAtTime: 71 },
+    payload: { indicatorId: "ind_007", outcome: "no_encounter", verdictScoreAtTime: 710 },
   },
   {
     id: eventId(),

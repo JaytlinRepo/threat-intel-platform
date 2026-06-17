@@ -123,6 +123,6 @@ describe("indicatorColumns()", () => {
     const score = scoreCol.value(ind);
     expect(typeof score).toBe("number");
     expect(score).toBeGreaterThanOrEqual(0);
-    expect(score as number).toBeLessThanOrEqual(100);
+    expect(score as number).toBeLessThanOrEqual(1000);
   });
 });

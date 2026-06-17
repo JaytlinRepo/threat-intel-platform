@@ -153,7 +153,7 @@ export function PatternsView() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <TypeMixChart mix={overview.typeMix} />
           <RankedBarChart
-            title="Top threat groups"
+            title="Top threat actors"
             rows={overview.topGroups}
             color="rgb(251 191 36)"
             emptyMessage="No attributed actors in this week's arrivals."

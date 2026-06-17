@@ -11,6 +11,10 @@
 // The view is collapsible per layer so analysts who only want the answer
 // don't have to scroll the math, but it's always one click away.
 
+import {
+  SCORE_MASS_SCANNER_CEILING,
+  SCORE_EVIDENCE_COEFFICIENT,
+} from "@/lib/scoring";
 import { useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Verdict } from "@/lib/types";
@@ -250,7 +254,7 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
           label="Evidence delta"
           value={a.evidenceDelta}
           signed
-          note="aggregated factors × 0.6 mapping coefficient"
+          note={`aggregated factors × ${SCORE_EVIDENCE_COEFFICIENT} mapping coefficient`}
         />
         {a.internalObservationBonus > 0 && (
           <AssemblyRow
@@ -269,8 +273,8 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
         {ceilingApplied && (
           <AssemblyRow
             label="Mass-scanner ceiling"
-            value={35}
-            note={`§4.6 — confirmed mass-scanner: raw ${a.massScannerCeiling!.toFixed(1)} clamped to ≤35`}
+            value={SCORE_MASS_SCANNER_CEILING}
+            note={`§4.6 — confirmed mass-scanner: raw ${a.massScannerCeiling!.toFixed(1)} clamped to ≤${SCORE_MASS_SCANNER_CEILING}`}
             accent="amber"
             clamp
           />

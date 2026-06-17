@@ -15,6 +15,21 @@ export function relativeTime(iso: string): string {
   }
 }
 
+/** Locale-aware absolute timestamp for observation columns. */
+export function formatObservedAt(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
 export function bucketColor(b: Bucket): string {
   return {
     critical: "bg-sev-critical/15 text-sev-critical border-sev-critical/30",

@@ -182,7 +182,7 @@ export function gapQuestionForClaim(claim: string, draft: SubmissionDraft): GapQ
         id: `gap_${claim}`,
         field: "campaign",
         question:
-          "Is this associated with a known campaign or threat group? Pick from active campaigns or leave unknown.",
+          "Is this associated with a known campaign or threat actor? Pick from active campaigns or leave unknown.",
         options: ["UNC2452 / Cozy Bear", "Volt Typhoon", "TA505", "FIN7", "Other / specify"],
       };
     case "human_analyst_assertion":

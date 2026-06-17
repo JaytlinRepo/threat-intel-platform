@@ -53,6 +53,8 @@ export interface Indicator {
   internalObservationCount?: number;
   isMassScanner: boolean; // §4.6 — confirmed mass scanner classification
   expiresAt?: string;
+  /** Analyst- or ingest-authored summary of what this indicator is and why it matters. */
+  description?: string;
   /** MITRE ATT&CK technique IDs observed on this indicator (e.g.
    *  ["T1566.001", "T1071.001"]). Resolves to names + tactics via lib/mitre.
    *  Optional — production wires this from tagging on ingest; the prototype
@@ -99,7 +101,7 @@ export interface Source {
 
 export interface Verdict {
   indicatorId: string;
-  score: number; // 0..100
+  score: number; // 0..1000
   uncertaintyLow: number;
   uncertaintyHigh: number;
   completeness: number; // 0..1
@@ -145,7 +147,7 @@ export interface AssemblyBreakdown {
   internalObservationBonus: number;
   /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */
   massScannerCeiling: number | null;
-  /** Final score after clamp to [0, 100]. */
+  /** Final score after clamp to [0, 1000]. */
   finalScore: number;
 }
 
@@ -396,7 +398,8 @@ export interface Workspace {
 }
 
 /** Per-workspace observation of an indicator value (from partner SIEM/EDR).
- *  Hub operators aggregate these; participant users see only their row. */
+ *  Hub operators aggregate these; participant users see only their row.
+ *  Multiple rows per workspace are allowed — one per ingest integration. */
 export interface WorkspaceObservation {
   id: string;
   workspaceId: string;
@@ -406,11 +409,16 @@ export interface WorkspaceObservation {
   encounterCount: number;
   lastObservedAt?: string;
   dispositionOutcome?: DispositionOutcome;
+  /** Connector that produced this encounter row. */
+  integrationId?: string;
+  /** Mapped platform source (e.g. src_internal_siem). */
+  sourceId?: string;
 }
 
 export type AuditAction =
   | "indicator.read"
   | "indicator.submit"
+  | "indicator.update"
   | "indicator.promote"
   | "indicator.enrich"
   | "indicator.deprecate"

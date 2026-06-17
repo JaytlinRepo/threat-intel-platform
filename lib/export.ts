@@ -212,7 +212,7 @@ export function indicatorColumns(
     { key: "mass_scanner", label: "Mass scanner", value: (i) => (i.isMassScanner ? "yes" : "no") },
     {
       key: "threat_groups",
-      label: "Threat groups",
+      label: "Threat actors",
       value: (i) => i.threatGroupIds.map((id) => tgById.get(id)?.canonicalName ?? id).join("; "),
     },
     {

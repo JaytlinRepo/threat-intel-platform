@@ -12,13 +12,13 @@ import { withProviders } from "./test-utils";
 
 describe("ScoreChip", () => {
   it("renders score and severity bucket", () => {
-    render(<ScoreChip score={82} completeness={0.75} severity="high" />);
-    expect(screen.getByText("82")).toBeInTheDocument();
+    render(<ScoreChip score={650} completeness={0.75} severity="high" />);
+    expect(screen.getByText("650")).toBeInTheDocument();
     expect(screen.getByText("High")).toBeInTheDocument();
   });
 
   it("derives severity from score when omitted", () => {
-    render(<ScoreChip score={90} completeness={0.6} variant="inline" />);
+    render(<ScoreChip score={900} completeness={0.6} variant="inline" />);
     expect(screen.getByText("Critical")).toBeInTheDocument();
   });
 });

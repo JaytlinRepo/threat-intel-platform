@@ -3,6 +3,8 @@
 
 import { useMemo } from "react";
 import { create } from "zustand";
+import { normalizeIndicatorTag } from "@/lib/indicator-curation";
+import { sourceIdForKind } from "@/lib/integration-catalog";
 import type {
   AuditDestination,
   AuditEntry,
@@ -56,6 +58,14 @@ import {
 } from "./integration-catalog";
 import { HUB_DEMO_WORKSPACES, buildHubDemoObservations } from "./hub-seed";
 import { inferWorkspaceFromId } from "./consortium-hub";
+import {
+  INTELLIGENCE_PREVIEW,
+  isIntelligenceSurfaceEmpty,
+} from "./intelligence-preview";
+import {
+  seedsIntelligenceFromWorkbench,
+  workbenchPreviewPatch,
+} from "./workbench-preview";
 import {
   buildIntelligenceRequirement,
   type IntelligenceRequirementInput,
@@ -115,6 +125,10 @@ interface StoreState {
   savedSearches: SavedSearch[];
   clusterDefinitions: ClusterDefinition[];
   watchlists: Watchlist[];
+  /** True when /intelligence auto-loaded sample intel on an empty tenant. */
+  intelligencePreviewActive: boolean;
+  /** True when /workbench auto-loaded sample investigation data on an empty tenant. */
+  workbenchPreviewActive: boolean;
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
 
@@ -125,6 +139,10 @@ interface StoreState {
     enrichment: import("./enrichment/types").EnrichmentResult
   ) => { evidenceCreated: number };
   promoteIndicator: (id: string) => void;
+  updateIndicator: (
+    id: string,
+    patch: Pick<Partial<Indicator>, "description" | "tags">
+  ) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
   appendEvent: (e: Omit<PlatformEvent, "id" | "at"> & { at?: string }) => void;
 
@@ -165,6 +183,10 @@ interface StoreState {
   resetToEmptyTenant: () => void;
   setConsortiumHubEnabled: (enabled: boolean) => void;
   seedConsortiumDemo: () => void;
+  /** Sample threat groups, indicators, evidence, IRs, and cluster rules for /intelligence. */
+  seedIntelligencePreview: () => void;
+  /** Sample indicators, cases, watchlists, and activity for /workbench. */
+  seedWorkbenchPreview: () => void;
   assignIntegrationWorkspace: (integrationId: string, workspaceId: string | undefined) => void;
   /** Persist the result of a connector pull. Upserts indicators + evidence
    *  (idempotent on the vendor's `externalId`), emits an
@@ -251,6 +273,8 @@ export const useStore = create<StoreState>((set, get) => ({
   savedSearches: initialTenant.savedSearches,
   clusterDefinitions: initialTenant.clusterDefinitions,
   watchlists: initialTenant.watchlists,
+  intelligencePreviewActive: false,
+  workbenchPreviewActive: false,
   auditDestination: initialTenant.auditDestination,
   idpConfig: initialTenant.idpConfig,
 
@@ -326,11 +350,19 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   loadDemoDataset: () => {
-    set(createDemoTenantData());
+    set({
+      ...createDemoTenantData(),
+      intelligencePreviewActive: false,
+      workbenchPreviewActive: false,
+    });
   },
 
   resetToEmptyTenant: () => {
-    set(createEmptyTenantData());
+    set({
+      ...createEmptyTenantData(),
+      intelligencePreviewActive: false,
+      workbenchPreviewActive: false,
+    });
   },
 
   setConsortiumHubEnabled: (enabled) =>
@@ -345,6 +377,23 @@ export const useStore = create<StoreState>((set, get) => ({
       workspaces: HUB_DEMO_WORKSPACES,
       workspaceObservations: buildHubDemoObservations(s.indicators),
     })),
+
+  seedIntelligencePreview: () => {
+    const s = get();
+    if (!isIntelligenceSurfaceEmpty(s)) return;
+    set({ ...INTELLIGENCE_PREVIEW, intelligencePreviewActive: true });
+  },
+
+  seedWorkbenchPreview: () => {
+    const s = get();
+    const patch = workbenchPreviewPatch(s);
+    if (!patch) return;
+    set({
+      ...patch,
+      workbenchPreviewActive: true,
+      ...(seedsIntelligenceFromWorkbench(patch) ? { intelligencePreviewActive: true } : {}),
+    });
+  },
 
   assignIntegrationWorkspace: (integrationId, workspaceId) => {
     let syncPayload: Integration | undefined;
@@ -420,9 +469,14 @@ export const useStore = create<StoreState>((set, get) => ({
     let observationsUpdated = 0;
 
     set((s) => {
+      const integration = s.integrations.find((i) => i.id === input.integrationId);
+      const mappedSourceId = integration ? sourceIdForKind(integration.kind) : undefined;
       const next = [...s.workspaceObservations];
       const byKey = new Map<string, WorkspaceObservation>(
-        next.map((o) => [`${o.workspaceId}:${o.indicatorType}:${o.indicatorValue}`, o])
+        next.map((o) => [
+          `${o.workspaceId}:${o.integrationId ?? "legacy"}:${o.indicatorType}:${o.indicatorValue}`,
+          o,
+        ])
       );
       const byExternalId = new Map<string, WorkspaceObservation>(
         next.map((o) => [o.id, o])
@@ -430,7 +484,8 @@ export const useStore = create<StoreState>((set, get) => ({
 
       for (const obs of input.observations) {
         const extId = `wobs_ext_${obs.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
-        const key = `${obs.workspaceId}:${obs.indicatorType}:${obs.indicatorValue}`;
+        const integrationId = input.integrationId;
+        const key = `${obs.workspaceId}:${integrationId}:${obs.indicatorType}:${obs.indicatorValue}`;
         const existing = byKey.get(key) ?? byExternalId.get(extId);
 
         if (existing) {
@@ -438,6 +493,8 @@ export const useStore = create<StoreState>((set, get) => ({
           if (idx >= 0) {
             next[idx] = {
               ...existing,
+              integrationId,
+              sourceId: mappedSourceId ?? existing.sourceId,
               observed: obs.observed,
               encounterCount: obs.encounterCount,
               lastObservedAt: obs.lastObservedAt ?? existing.lastObservedAt,
@@ -450,6 +507,8 @@ export const useStore = create<StoreState>((set, get) => ({
           const row: WorkspaceObservation = {
             id: extId,
             workspaceId: obs.workspaceId,
+            integrationId,
+            sourceId: mappedSourceId,
             indicatorType: obs.indicatorType,
             indicatorValue: obs.indicatorValue,
             observed: obs.observed,
@@ -870,6 +929,35 @@ export const useStore = create<StoreState>((set, get) => ({
       indicatorId: id,
       auditEntry,
       platformEvent,
+    });
+  },
+
+  updateIndicator: (id, patch) => {
+    const s = get();
+    const previous = s.indicators.find((i) => i.id === id);
+    if (!previous) return;
+
+    const next: Indicator = { ...previous };
+    if (patch.description !== undefined) {
+      next.description = patch.description.trim() || undefined;
+    }
+    if (patch.tags !== undefined) {
+      next.tags = [...new Set(patch.tags.map(normalizeIndicatorTag).filter(Boolean))];
+    }
+
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "indicator.update",
+      resourceKind: "indicator",
+      resourceId: id,
+    };
+
+    set({
+      indicators: s.indicators.map((i) => (i.id === id ? next : i)),
+      audit: [auditEntry, ...s.audit],
     });
   },
 

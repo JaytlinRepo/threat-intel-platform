@@ -168,7 +168,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               setQ(e.target.value);
               setHighlight(0);
             }}
-            placeholder="Search indicators, cases, threat groups, sources, requirements…"
+            placeholder="Search indicators, cases, threat actors, sources, requirements…"
             className="flex-1 bg-transparent text-[15px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/65 focus:outline-none"
           />
           <button
@@ -207,7 +207,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 </>
               ) : (
                 <div className="text-[15px] text-[#D6D8D8]/70">
-                  Type to search across indicators, cases, threat groups, sources, and intelligence
+                  Type to search across indicators, cases, threat actors, sources, and intelligence
                   requirements. Press{" "}
                   <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px]">
                     ↵
@@ -319,7 +319,7 @@ function ResultsList({
 const KIND_LABEL: Record<ResultKind, string> = {
   indicator: "Indicators",
   case: "Cases",
-  threat_group: "Threat groups",
+  threat_group: "Threat actors",
   source: "Sources",
   ir: "Intelligence requirements",
 };

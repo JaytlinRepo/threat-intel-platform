@@ -132,18 +132,33 @@ export function rollupPartnerObservations(
   const matching = observations.filter(
     (o) => o.indicatorType === indicator.type && o.indicatorValue === indicator.value
   );
-  const byWs = new Map(matching.map((o) => [o.workspaceId, o]));
+  const byWs = new Map<string, WorkspaceObservation[]>();
+  for (const row of matching) {
+    const list = byWs.get(row.workspaceId) ?? [];
+    list.push(row);
+    byWs.set(row.workspaceId, list);
+  }
 
   const breakdown = participants.map((ws) => {
-    const row = byWs.get(ws.id);
+    const rows = byWs.get(ws.id) ?? [];
+    const observed = rows.some((r) => r.observed);
+    const encounterCount = rows.reduce((sum, r) => sum + r.encounterCount, 0);
+    const lastObservedAt = rows.reduce<string | undefined>(
+      (latest, r) =>
+        !latest || (r.lastObservedAt && new Date(r.lastObservedAt) > new Date(latest))
+          ? r.lastObservedAt
+          : latest,
+      undefined
+    );
+    const dispositionOutcome = rows.find((r) => r.dispositionOutcome)?.dispositionOutcome;
     return {
       workspaceId: ws.id,
       workspaceName: ws.name,
       workspaceSlug: ws.slug,
-      observed: row?.observed ?? false,
-      encounterCount: row?.encounterCount ?? 0,
-      lastObservedAt: row?.lastObservedAt,
-      dispositionOutcome: row?.dispositionOutcome,
+      observed,
+      encounterCount,
+      lastObservedAt,
+      dispositionOutcome,
     };
   });
 
@@ -164,19 +179,47 @@ export function partnerBreadthScore(rollup: PartnerObservationRollup): number {
   return rollup.observedCount / rollup.totalPartners;
 }
 
-/** Participant analyst: observation in their workspace only. */
-export function observationForUserWorkspace(
+export function observationsForUserWorkspace(
   indicator: Pick<Indicator, "type" | "value">,
   observations: WorkspaceObservation[],
   workspaceId: string | undefined
-): WorkspaceObservation | undefined {
-  if (!workspaceId) return undefined;
-  return observations.find(
+): WorkspaceObservation[] {
+  if (!workspaceId) return [];
+  return observations.filter(
     (o) =>
       o.workspaceId === workspaceId &&
       o.indicatorType === indicator.type &&
       o.indicatorValue === indicator.value
   );
+}
+
+/** Participant analyst: aggregated observation in their workspace (all integrations). */
+export function observationForUserWorkspace(
+  indicator: Pick<Indicator, "type" | "value">,
+  observations: WorkspaceObservation[],
+  workspaceId: string | undefined
+): WorkspaceObservation | undefined {
+  const rows = observationsForUserWorkspace(indicator, observations, workspaceId);
+  if (rows.length === 0) return undefined;
+  if (rows.length === 1) return rows[0];
+
+  const observed = rows.some((r) => r.observed);
+  return {
+    id: rows[0].id,
+    workspaceId: rows[0].workspaceId,
+    indicatorType: rows[0].indicatorType,
+    indicatorValue: rows[0].indicatorValue,
+    observed,
+    encounterCount: rows.reduce((sum, r) => sum + r.encounterCount, 0),
+    lastObservedAt: rows.reduce<string | undefined>(
+      (latest, r) =>
+        !latest || (r.lastObservedAt && new Date(r.lastObservedAt) > new Date(latest))
+          ? r.lastObservedAt
+          : latest,
+      undefined
+    ),
+    dispositionOutcome: rows.find((r) => r.dispositionOutcome)?.dispositionOutcome,
+  };
 }
 
 export function matchesMultiPartnerFilter(

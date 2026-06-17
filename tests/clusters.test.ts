@@ -65,14 +65,39 @@ describe("computeClusters()", () => {
     expect(clusters.find((c) => c.kind === "attribution")).toBeUndefined();
   });
 
-  it("forms a behavioral cohort with 3+ same-activity indicators in 30d", () => {
+  it("forms a behavioral cohort with 3+ same-activity indicators sharing a pattern in 30d", () => {
+    const indicators = [
+      makeIndicator({
+        id: "i1",
+        activityClass: "c2",
+        threatGroupIds: ["tg_apt29"],
+        createdAt: "2026-05-10T00:00:00Z",
+      }),
+      makeIndicator({
+        id: "i2",
+        activityClass: "c2",
+        threatGroupIds: ["tg_apt29"],
+        createdAt: "2026-05-12T00:00:00Z",
+      }),
+      makeIndicator({
+        id: "i3",
+        activityClass: "c2",
+        threatGroupIds: ["tg_apt29"],
+        createdAt: "2026-05-15T00:00:00Z",
+      }),
+    ];
+    const clusters = computeClusters(indicators, [], {});
+    expect(clusters.some((c) => c.kind === "behavioral")).toBe(true);
+  });
+
+  it("does not form a behavioral cohort from activity alone without a shared pattern", () => {
     const indicators = [
       makeIndicator({ id: "i1", activityClass: "c2", createdAt: "2026-05-10T00:00:00Z" }),
       makeIndicator({ id: "i2", activityClass: "c2", createdAt: "2026-05-12T00:00:00Z" }),
       makeIndicator({ id: "i3", activityClass: "c2", createdAt: "2026-05-15T00:00:00Z" }),
     ];
     const clusters = computeClusters(indicators, [], {});
-    expect(clusters.some((c) => c.kind === "behavioral")).toBe(true);
+    expect(clusters.some((c) => c.kind === "behavioral")).toBe(false);
   });
 
   it("forms a source cluster when 2+ indicators share high-reliability sources", () => {

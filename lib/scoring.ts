@@ -16,6 +16,20 @@ import type {
   IndicatorType,
 } from "./types";
 
+// Score scale — verdict scores run 0..1000 in four buckets (low → critical).
+export const SCORE_MIN = 0;
+export const SCORE_MAX = 1000;
+export const SCORE_BASE = 500;
+/** Maps aggregated evidence contribution onto the 0..1000 scale. */
+export const SCORE_EVIDENCE_COEFFICIENT = 6;
+export const SCORE_INTERNAL_OBSERVATION_BONUS = 80;
+export const SCORE_MASS_SCANNER_CEILING = 350;
+
+/** Bucket floors for filters and NL search bindings. */
+export const SCORE_FLOOR_MEDIUM = 200;
+export const SCORE_FLOOR_HIGH = 500;
+export const SCORE_FLOOR_CRITICAL = 800;
+
 // Inherent claim weight — different evidence types carry different weight.
 const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   human_analyst_assertion: 18,
@@ -148,7 +162,7 @@ function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
 } {
   if (factors.length === 0) {
     return {
-      uncertainty: 50,
+      uncertainty: 500,
       breakdown: {
         dimensions: [],
         effectiveN: 0,
@@ -196,7 +210,10 @@ function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
 
   const naiveTotal = factors.reduce((s, f) => s + f.contribution, 0);
   const disagreement = computeDisagreement(factors);
-  const uncertainty = Math.max(5, Math.min(45, 30 / Math.sqrt(Math.max(1, effectiveN)) + 15 * disagreement));
+  const uncertainty = Math.max(
+    50,
+    Math.min(450, (30 / Math.sqrt(Math.max(1, effectiveN)) + 15 * disagreement) * 10)
+  );
 
   return {
     uncertainty,
@@ -231,22 +248,22 @@ export function computeVerdict(
   const factors = evidence.map((ev) => computeContribution(ev, sources[ev.sourceId], now));
   const { uncertainty, breakdown } = aggregate(factors, sources);
 
-  // Map signed contribution total into a 0..100 verdict score.
+  // Map signed contribution total into a 0..1000 verdict score.
   // Internal observation in §4.6 is the strongest signal; mass scanner classification
   // acts as a near-veto on the score (but doesn't suppress relevance — handled separately).
-  const base = 50;
-  const evidenceDelta = breakdown.weightedTotal * 0.6;
-  const internalObservationBonus = indicator.internalObservation ? 8 : 0;
+  const base = SCORE_BASE;
+  const evidenceDelta = breakdown.weightedTotal * SCORE_EVIDENCE_COEFFICIENT;
+  const internalObservationBonus = indicator.internalObservation ? SCORE_INTERNAL_OBSERVATION_BONUS : 0;
   let raw = base + evidenceDelta + internalObservationBonus;
   let massScannerCeiling: number | null = null;
-  if (indicator.isMassScanner && raw > 35) {
+  if (indicator.isMassScanner && raw > SCORE_MASS_SCANNER_CEILING) {
     massScannerCeiling = raw;
-    raw = 35;
+    raw = SCORE_MASS_SCANNER_CEILING;
   }
 
-  const score = Math.max(0, Math.min(100, raw));
-  const low = Math.max(0, score - uncertainty / 2);
-  const high = Math.min(100, score + uncertainty / 2);
+  const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, raw));
+  const low = Math.max(SCORE_MIN, score - uncertainty / 2);
+  const high = Math.min(SCORE_MAX, score + uncertainty / 2);
 
   const completeness = computeCompleteness(indicator, evidence);
   const flaggedLowConfidence = completeness < 0.5;
@@ -284,12 +301,10 @@ export function computeCompleteness(indicator: Indicator, evidence: Evidence[]):
 }
 
 export function bucketFromScore(score: number): Bucket {
-  if (score >= 85) return "critical";
-  if (score >= 70) return "high";
-  if (score >= 45) return "medium";
-  if (score >= 25) return "low";
-  if (score >= 10) return "benign";
-  return "unknown";
+  if (score >= SCORE_FLOOR_CRITICAL) return "critical";
+  if (score >= SCORE_FLOOR_HIGH) return "high";
+  if (score >= SCORE_FLOOR_MEDIUM) return "medium";
+  return "low";
 }
 
 export function bucketLabel(b: Bucket): string {

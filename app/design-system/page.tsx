@@ -138,20 +138,20 @@ function ScoreChipSection() {
     >
       <div className="rounded-xl border border-white/10 bg-card px-6">
         <Row label="Compact / severity">
-          <ScoreChip score={92} uncertaintyLow={86} uncertaintyHigh={96} completeness={0.84} />
-          <ScoreChip score={76} uncertaintyLow={68} uncertaintyHigh={84} completeness={0.62} />
-          <ScoreChip score={54} uncertaintyLow={42} uncertaintyHigh={66} completeness={0.5} />
-          <ScoreChip score={32} uncertaintyLow={24} uncertaintyHigh={40} completeness={0.41} />
-          <ScoreChip score={16} uncertaintyLow={10} uncertaintyHigh={22} completeness={0.7} />
-          <ScoreChip score={6} uncertaintyLow={2} uncertaintyHigh={14} completeness={0.2} />
+          <ScoreChip score={920} uncertaintyLow={860} uncertaintyHigh={960} completeness={0.84} />
+          <ScoreChip score={760} uncertaintyLow={680} uncertaintyHigh={840} completeness={0.62} />
+          <ScoreChip score={540} uncertaintyLow={420} uncertaintyHigh={660} completeness={0.5} />
+          <ScoreChip score={320} uncertaintyLow={240} uncertaintyHigh={400} completeness={0.41} />
+          <ScoreChip score={160} uncertaintyLow={100} uncertaintyHigh={220} completeness={0.7} />
+          <ScoreChip score={60} uncertaintyLow={20} uncertaintyHigh={140} completeness={0.2} />
         </Row>
         <Row label="Inline">
           <span className="text-[15px] text-[#D6D8D8]/70">
             See indicator{" "}
             <ScoreChip
-              score={87}
-              uncertaintyLow={81}
-              uncertaintyHigh={93}
+              score={870}
+              uncertaintyLow={810}
+              uncertaintyHigh={930}
               completeness={0.84}
               variant="inline"
             />{" "}
@@ -160,18 +160,18 @@ function ScoreChipSection() {
         </Row>
         <Row label="Full (header)">
           <ScoreChip
-            score={87}
-            uncertaintyLow={81}
-            uncertaintyHigh={93}
+            score={870}
+            uncertaintyLow={810}
+            uncertaintyHigh={930}
             completeness={0.84}
             variant="full"
           />
         </Row>
         <Row label="Full · low completeness">
           <ScoreChip
-            score={54}
-            uncertaintyLow={36}
-            uncertaintyHigh={72}
+            score={540}
+            uncertaintyLow={360}
+            uncertaintyHigh={720}
             completeness={0.31}
             variant="full"
           />

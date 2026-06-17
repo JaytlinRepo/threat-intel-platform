@@ -3,7 +3,7 @@
 // Cluster detail — one materialized grouping with its members, bridging signal,
 // time range, and one-click open in graph view.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
@@ -11,9 +11,10 @@ import { computeClusters, type ComputedCluster } from "@/lib/clusters";
 import { dimensionLabel } from "@/lib/custom-clusters";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
-import { relativeTime } from "@/lib/utils";
+import { relativeTime, cn } from "@/lib/utils";
 import {
   ArrowLeft,
+  ChevronDown,
   Eye,
   GitBranch,
   Layers,
@@ -138,7 +139,7 @@ export default function ClusterDetailPage() {
 
       {/* Stats */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="Members" value={cluster.indicatorIds.length.toString()} />
+        <Stat label="Indicators" value={cluster.indicatorIds.length.toString()} />
         <Stat
           label="Internal hits"
           value={members.filter((m) => m.internalObservation).length.toString()}
@@ -148,90 +149,7 @@ export default function ClusterDetailPage() {
         <Stat label="Last seen" value={relativeTime(cluster.lastSeen)} />
       </section>
 
-      {cluster.kind === "custom" && cluster.customDimensions && cluster.customDimensions.length > 0 && (
-        <section className="rounded-xl border border-sky-400/20 bg-sky-400/[0.04] p-5">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
-            Analyst-defined rule
-          </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
-            {cluster.customRuleName ?? cluster.label} — indicators grouped when all selected
-            dimensions match.
-          </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {cluster.customDimensions.map((d) => (
-              <li
-                key={d}
-                className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[12px] text-[#D6D8D8]/85"
-              >
-                {dimensionLabel(d)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {cluster.discoverySignals && cluster.discoverySignals.length > 0 && (
-        <section className="rounded-xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
-            Why this was surfaced
-          </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
-            Association engine reasoning — the same signals a data scientist would graph, shown inline.
-          </p>
-          <ul className="mt-3 space-y-2">
-            {cluster.discoverySignals.map((sig) => (
-              <li
-                key={sig.kind + sig.label}
-                className="flex items-start justify-between gap-3 rounded-md border border-white/[0.06] bg-black/20 px-3 py-2"
-              >
-                <span className="text-[13px] text-[#D6D8D8]/85">{sig.label}</span>
-                <span className="shrink-0 font-mono text-[12px] text-violet-200/80">
-                  {Math.round(sig.weight * 100)}%
-                </span>
-              </li>
-            ))}
-          </ul>
-          {cluster.discoveryPath && cluster.discoveryPath.length > 2 && (
-            <p className="mt-3 text-[12px] font-mono text-[#D6D8D8]/55">
-              Path: {cluster.discoveryPath.join(" → ")}
-            </p>
-          )}
-        </section>
-      )}
-
-      {cluster.supportingEvidenceIds.length > 0 && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Supporting evidence · {cluster.supportingEvidenceIds.length}
-          </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
-            Claims that established this association — inspectable, not model-inferred.
-          </p>
-          <ul className="mt-3 space-y-2">
-            {cluster.supportingEvidenceIds.map((eid) => {
-              const row = evidence.find((e) => e.id === eid);
-              if (!row) return null;
-              const subject = indicators.find((i) => i.id === row.subjectId);
-              return (
-                <li
-                  key={eid}
-                  className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 text-[13px]"
-                >
-                  <div className="font-mono text-[12px] text-[#D6D8D8]/55">{eid}</div>
-                  <div className="mt-1 text-[#D6D8D8]/85">{row.claimValue}</div>
-                  {subject && (
-                    <div className="mt-1 text-[12px] text-[#D6D8D8]/55">
-                      on {subject.type} · {subject.value}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* Members */}
+      {/* Members — primary action surface */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Indicators · {members.length}
@@ -271,7 +189,90 @@ export default function ClusterDetailPage() {
         </ul>
       </section>
 
-      {/* What this cluster is not */}
+      {cluster.kind === "custom" && cluster.customDimensions && cluster.customDimensions.length > 0 && (
+        <section className="rounded-xl border border-sky-400/20 bg-sky-400/[0.04] p-5">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
+            Analyst-defined rule
+          </div>
+          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+            {cluster.customRuleName ?? cluster.label} — indicators grouped when all selected
+            dimensions match.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {cluster.customDimensions.map((d) => (
+              <li
+                key={d}
+                className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[12px] text-[#D6D8D8]/85"
+              >
+                {dimensionLabel(d)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {cluster.discoverySignals && cluster.discoverySignals.length > 0 && (
+        <CollapsibleSection
+          label="Why this was surfaced"
+          helper="Association engine reasoning — the same signals a data scientist would graph, shown inline."
+          countSummary={`${cluster.discoverySignals.length} signal${cluster.discoverySignals.length === 1 ? "" : "s"}`}
+          defaultOpen={false}
+          className="border-violet-400/20 bg-violet-400/[0.04]"
+          labelClassName="text-violet-200/80"
+        >
+          <ul className="space-y-2">
+            {cluster.discoverySignals.map((sig) => (
+              <li
+                key={sig.kind + sig.label}
+                className="flex items-start justify-between gap-3 rounded-md border border-white/[0.06] bg-black/20 px-3 py-2"
+              >
+                <span className="text-[13px] text-[#D6D8D8]/85">{sig.label}</span>
+                <span className="shrink-0 font-mono text-[12px] text-violet-200/80">
+                  {Math.round(sig.weight * 100)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+          {cluster.discoveryPath && cluster.discoveryPath.length > 2 && (
+            <p className="mt-3 text-[12px] font-mono text-[#D6D8D8]/55">
+              Path: {cluster.discoveryPath.join(" → ")}
+            </p>
+          )}
+        </CollapsibleSection>
+      )}
+
+      {cluster.supportingEvidenceIds.length > 0 && (
+        <CollapsibleSection
+          label="Supporting evidence"
+          helper="Claims that established this association — inspectable, not model-inferred."
+          countSummary={`${cluster.supportingEvidenceIds.length} claim${cluster.supportingEvidenceIds.length === 1 ? "" : "s"}`}
+          defaultOpen={false}
+        >
+          <ul className="space-y-2">
+            {cluster.supportingEvidenceIds.map((eid) => {
+              const row = evidence.find((e) => e.id === eid);
+              if (!row) return null;
+              const subject = indicators.find((i) => i.id === row.subjectId);
+              return (
+                <li
+                  key={eid}
+                  className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 text-[13px]"
+                >
+                  <div className="font-mono text-[12px] text-[#D6D8D8]/55">{eid}</div>
+                  <div className="mt-1 text-[#D6D8D8]/85">{row.claimValue}</div>
+                  {subject && (
+                    <div className="mt-1 text-[12px] text-[#D6D8D8]/55">
+                      on {subject.type} · {subject.value}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </CollapsibleSection>
+      )}
+
+      {/* What this cluster is */}
       <section className="rounded-xl border border-white/5 bg-card/40 p-5">
         <h3 className="text-[15px] font-medium text-[#D6D8D8]">What this cluster is</h3>
         <ul className="mt-3 space-y-1.5 text-[14px] text-[#D6D8D8]/75">
@@ -295,7 +296,7 @@ export default function ClusterDetailPage() {
             <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
             <span>
               <span className="font-medium text-[#D6D8D8]">Not attribution by default.</span>{" "}
-              Shared threat-group tags are surfaced separately and labeled weaker than TLS or
+              Shared threat-actor tags are surfaced separately and labeled weaker than TLS or
               artifact fingerprints.
             </span>
           </li>
@@ -318,5 +319,70 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
         {value}
       </div>
     </div>
+  );
+}
+
+function CollapsibleSection({
+  label,
+  helper,
+  countSummary,
+  defaultOpen = false,
+  className,
+  labelClassName,
+  children,
+}: {
+  label: string;
+  helper?: string;
+  countSummary?: string;
+  defaultOpen?: boolean;
+  className?: string;
+  labelClassName?: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section
+      className={cn(
+        "rounded-xl border border-white/10 bg-card overflow-hidden",
+        className
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-white/[0.02]"
+        aria-expanded={open}
+      >
+        <ChevronDown
+          className={cn(
+            "mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/65 transition-transform",
+            !open && "-rotate-90"
+          )}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span
+              className={cn(
+                "text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70",
+                labelClassName
+              )}
+            >
+              {label}
+            </span>
+            {countSummary && (
+              <span className="font-mono text-[11px] tabular-nums text-[#D6D8D8]/55">
+                {countSummary}
+              </span>
+            )}
+          </div>
+          {helper && (
+            <p className="mt-1 text-[13px] text-[#D6D8D8]/65">{helper}</p>
+          )}
+        </div>
+      </button>
+      {open && (
+        <div className="border-t border-white/[0.06] px-5 py-4">{children}</div>
+      )}
+    </section>
   );
 }

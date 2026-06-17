@@ -14,6 +14,13 @@
 // responsible for picking those out of an indicator/verdict.
 
 import Link from "next/link";
+import {
+  bucketFromScore,
+  SCORE_FLOOR_CRITICAL,
+  SCORE_FLOOR_HIGH,
+  SCORE_FLOOR_MEDIUM,
+  SCORE_MAX,
+} from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import { CompletenessGauge } from "./completeness-gauge";
 
@@ -28,9 +35,9 @@ export type ScoreSeverity =
 export type ScoreChipVariant = "compact" | "full" | "inline";
 
 interface ScoreChipProps {
-  /** 0..100 */
+  /** 0..1000 */
   score: number;
-  /** Uncertainty interval bounds, 0..100. Optional; if omitted the band degenerates to a tick. */
+  /** Uncertainty interval bounds, 0..1000. Optional; if omitted the band degenerates to a tick. */
   uncertaintyLow?: number;
   uncertaintyHigh?: number;
   /** 0..1 — fraction of expected evidence present */
@@ -71,13 +78,33 @@ const SEV_BAND_BG: Record<ScoreSeverity, string> = {
   unknown: "bg-[hsl(var(--sev-unknown))]",
 };
 
+// Bucket zone boundaries on the 0..1000 linear scale (as % of bar width).
+const BUCKET_ZONE_BOUNDS: Record<"low" | "medium" | "high" | "critical", { start: number; end: number }> =
+  {
+    low: { start: 0, end: (SCORE_FLOOR_MEDIUM / SCORE_MAX) * 100 },
+    medium: {
+      start: (SCORE_FLOOR_MEDIUM / SCORE_MAX) * 100,
+      end: (SCORE_FLOOR_HIGH / SCORE_MAX) * 100,
+    },
+    high: {
+      start: (SCORE_FLOOR_HIGH / SCORE_MAX) * 100,
+      end: (SCORE_FLOOR_CRITICAL / SCORE_MAX) * 100,
+    },
+    critical: { start: (SCORE_FLOOR_CRITICAL / SCORE_MAX) * 100, end: 100 },
+  };
+
+const BUCKET_DIVIDER_PCTS = [
+  BUCKET_ZONE_BOUNDS.medium.start,
+  BUCKET_ZONE_BOUNDS.high.start,
+  BUCKET_ZONE_BOUNDS.critical.start,
+];
+
 function deriveSeverity(score: number): ScoreSeverity {
-  if (score >= 85) return "critical";
-  if (score >= 70) return "high";
-  if (score >= 45) return "medium";
-  if (score >= 25) return "low";
-  if (score >= 10) return "benign";
-  return "unknown";
+  return bucketFromScore(score);
+}
+
+function scorePct(score: number): number {
+  return Math.max(0, Math.min(100, (score / SCORE_MAX) * 100));
 }
 
 export function ScoreChip({
@@ -158,49 +185,49 @@ export function ScoreChip({
     <Root
       {...rootProps}
       className={cn(
-        "inline-flex items-stretch gap-6 rounded-xl border border-white/10 bg-card p-5",
+        "flex w-full items-stretch justify-between gap-8 rounded-xl border border-white/10 bg-card px-6 py-5",
         href && "transition-colors hover:border-white/15",
         className
       )}
     >
-      <div className="flex flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</span>
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className="font-mono tabular-nums text-[32px] leading-none font-semibold text-[#D6D8D8]">
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-mono tabular-nums text-[44px] leading-none font-semibold text-[#D6D8D8]">
             {Math.round(score)}
           </span>
           {intervalText && (
-            <span className="font-mono tabular-nums text-[14px] text-[#D6D8D8]/70">
+            <span className="font-mono tabular-nums text-[16px] text-[#D6D8D8]/70">
               ({intervalText})
             </span>
           )}
         </div>
-        <span className={cn("mt-2 text-[14px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
+        <span className={cn("mt-2 text-[15px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
           {SEV_LABEL[bucket]}
         </span>
-        <div className="mt-3">
+        <div className="mt-4 w-full">
           <UncertaintyBand
             score={score}
             low={uncertaintyLow}
             high={uncertaintyHigh}
             bucket={bucket}
-            width={220}
-            height={6}
+            height={8}
             showTicks
+            fullWidth
           />
-          <div className="mt-1 flex justify-between font-mono text-[12px] tabular-nums text-[#D6D8D8]/65">
+          <div className="mt-1.5 flex justify-between font-mono text-[12px] tabular-nums text-[#D6D8D8]/65">
             <span>0</span>
-            <span>25</span>
-            <span>50</span>
-            <span>75</span>
-            <span>100</span>
+            <span>200</span>
+            <span>500</span>
+            <span>800</span>
+            <span>1000</span>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-center border-l border-white/10 pl-6">
-        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Complete</span>
-        <div className="mt-2">
+      <div className="flex shrink-0 flex-col items-center justify-center border-l border-white/10 pl-8">
+        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Confidence</span>
+        <div className="mt-3">
           <CompletenessGauge value={completeness} size="lg" />
         </div>
       </div>
@@ -208,8 +235,8 @@ export function ScoreChip({
   );
 }
 
-// Band — horizontal mini-bar showing the uncertainty interval with the score
-// position as a tick. Severity color fills the band region.
+// Band — compact mode colors the uncertainty interval; full mode shows bucket
+// zones on a linear 0..1000 scale with the score tick and uncertainty bracket.
 function UncertaintyBand({
   score,
   low,
@@ -218,41 +245,66 @@ function UncertaintyBand({
   width,
   height,
   showTicks = false,
+  fullWidth = false,
 }: {
   score: number;
   low?: number;
   high?: number;
   bucket: ScoreSeverity;
-  width: number;
+  width?: number;
   height: number;
   showTicks?: boolean;
+  fullWidth?: boolean;
 }) {
-  const clamped = (n: number) => Math.max(0, Math.min(100, n));
-  const lo = low !== undefined ? clamped(low) : clamped(score);
-  const hi = high !== undefined ? clamped(high) : clamped(score);
-  const sc = clamped(score);
+  const sc = scorePct(score);
+
+  if (fullWidth) {
+    const lo = low !== undefined ? scorePct(low) : sc;
+    const hi = high !== undefined ? scorePct(high) : sc;
+    return (
+      <div className="relative w-full overflow-hidden rounded-full" style={{ height }}>
+        <div className="absolute inset-0 bg-white/[0.06]" />
+        <div
+          className={cn("absolute top-0 left-0 h-full opacity-90", SEV_BAND_BG[bucket])}
+          style={{ width: `${sc}%` }}
+        />
+        {low !== undefined && high !== undefined && (
+          <div
+            className="absolute top-0 h-full border-x border-[#D6D8D8]/35 bg-[#D6D8D8]/[0.06]"
+            style={{ left: `${lo}%`, width: `${Math.max(0.5, hi - lo)}%` }}
+            aria-hidden
+          />
+        )}
+        {showTicks &&
+          BUCKET_DIVIDER_PCTS.map((t) => (
+            <div
+              key={t}
+              className="absolute top-0 h-full w-px bg-[#0F1523]/40"
+              style={{ left: `${t}%` }}
+            />
+          ))}
+        <div
+          className="absolute top-[-3px] z-10 h-[calc(100%+6px)] w-[3px] rounded-full bg-[#D6D8D8] shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+          style={{ left: `calc(${sc}% - 1.5px)` }}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="relative" style={{ width, height }}>
-      {/* Track */}
+    <div
+      className="relative"
+      style={{ width, height }}
+    >
       <div className="absolute inset-0 rounded-full bg-white/[0.06]" />
-      {/* Severity band — width = interval, color = bucket */}
       <div
-        className={cn("absolute top-0 h-full rounded-full opacity-70", SEV_BAND_BG[bucket])}
-        style={{ left: `${lo}%`, width: `${Math.max(2, hi - lo)}%` }}
+        className={cn("absolute top-0 h-full rounded-full opacity-90", SEV_BAND_BG[bucket])}
+        style={{ left: "0%", width: `${Math.max(2, sc)}%` }}
       />
-      {/* Score tick — neutral, on top of the band */}
       <div
         className="absolute top-0 h-full w-[2px] bg-[#D6D8D8]"
         style={{ left: `calc(${sc}% - 1px)` }}
       />
-      {showTicks &&
-        [25, 50, 75].map((t) => (
-          <div
-            key={t}
-            className="absolute top-0 h-full w-px bg-[#D6D8D8]/30"
-            style={{ left: `${t}%` }}
-          />
-        ))}
     </div>
   );
 }

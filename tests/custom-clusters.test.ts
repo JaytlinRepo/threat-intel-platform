@@ -29,6 +29,24 @@ describe("validateClusterDefinition()", () => {
       })
     ).toBeNull();
   });
+
+  it("rejects activity-only rules without a pattern dimension", () => {
+    expect(
+      validateClusterDefinition({
+        name: "All C2",
+        dimensions: ["shared_activity_class"],
+      })
+    ).toMatch(/pattern/i);
+  });
+
+  it("accepts activity paired with environment context", () => {
+    expect(
+      validateClusterDefinition({
+        name: "Internal C2",
+        dimensions: ["shared_activity_class", "internal_observation"],
+      })
+    ).toBeNull();
+  });
 });
 
 describe("evaluateClusterDefinition()", () => {

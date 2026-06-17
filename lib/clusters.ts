@@ -1,7 +1,6 @@
 // §13.7 — evidence-backed association clusters. Indicators group when they share
 // an inspectable bridge (TLS fingerprint, cert template, transitive artifact,
-// source pipeline, activity window). Attribution overlap is surfaced separately
-// and labeled as a weaker signal than infra fingerprints.
+// source pipeline, activity + pattern). Type-only overlap (all IPs) never clusters.
 
 import {
   groupByBridgeKey,
@@ -11,6 +10,10 @@ import {
 } from "./cluster-bridges";
 import { discoverAssociations, type DiscoverySignal } from "./cluster-discovery";
 import { evaluateCustomClusters } from "./custom-clusters";
+import {
+  patternKindLabel,
+  sharedPatternAcrossIndicators,
+} from "./cluster-patterns";
 import type { ClusterDefinition, Indicator, Source, Evidence, ThreatGroup, ClusterDimension } from "./types";
 
 export type ClusterKind =
@@ -156,9 +159,13 @@ export function computeClusters(
     });
   }
 
-  // 4) Behavioral cohorts — same activity class + overlapping 30-day window
+  // 4) Behavioral cohorts — shared activity + a common pattern (not type alone)
   const byActivity: Record<string, Indicator[]> = {};
-  for (const i of indicators) (byActivity[i.activityClass] ||= []).push(i);
+  for (const i of indicators) {
+    if (i.activityClass === "unknown") continue;
+    (byActivity[i.activityClass] ||= []).push(i);
+  }
+  const behavEmitted = new Set<string>();
   for (const [act, items] of Object.entries(byActivity)) {
     if (items.length < 3) continue;
     const sorted = [...items].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
@@ -174,19 +181,28 @@ export function computeClusters(
       }
     }
     if (windowItems.length < 3) continue;
+
+    const pattern = sharedPatternAcrossIndicators(windowItems);
+    if (!pattern) continue;
+
+    const clusterKey = `${act}|${pattern.kind}|${pattern.id}`;
+    if (behavEmitted.has(clusterKey)) continue;
+    behavEmitted.add(clusterKey);
+
     const { firstSeen, lastSeen } = clusterWindow(windowItems);
     out.push({
-      id: `cluster_behav_${act}`,
+      id: `cluster_behav_${hashStr(clusterKey)}`,
       kind: "behavioral",
       bridgeType: "activity_window",
-      label: `${humanActivity(act)} activity (30 days)`,
-      bridge: `same activity class within a 30-day window`,
+      label: `${humanActivity(act)} · shared ${patternKindLabel(pattern.kind)}`,
+      bridge: `same ${humanActivity(act).toLowerCase()} activity and shared ${patternKindLabel(pattern.kind)} within 30 days`,
       indicatorIds: windowItems.map((i) => i.id),
       firstSeen,
       lastSeen,
       topSourceIds: [],
       hasInternal: windowItems.some((i) => i.internalObservation),
       supportingEvidenceIds: [],
+      threatGroupId: pattern.kind === "threat_group" ? pattern.id : undefined,
     });
   }
 

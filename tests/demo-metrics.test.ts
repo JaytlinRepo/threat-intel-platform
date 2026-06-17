@@ -25,6 +25,6 @@ describe("demo-metrics from seed events", () => {
   it("derives calibration from disposition events", () => {
     const cal = computeModelCalibrationFromEvents(seedEvents);
     expect(cal.sampleSize).toBeGreaterThan(0);
-    expect(cal.bucket).toBe("80+");
+    expect(cal.bucket).toBe("800+");
   });
 });

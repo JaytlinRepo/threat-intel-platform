@@ -129,6 +129,47 @@ describe("ingestWorkspaceObservations", () => {
     );
     expect(row?.encounterCount).toBe(5);
   });
+
+  it("keeps separate rows per integration for the same workspace indicator", () => {
+    useStore.getState().ingestWorkspaceObservations({
+      integrationId: "int_splunk",
+      observations: [
+        {
+          externalId: "splunk:ws_partner_alpha:ip:5.5.5.5:day",
+          workspaceId: "ws_partner_alpha",
+          indicatorType: "ip",
+          indicatorValue: "5.5.5.5",
+          observed: true,
+          encounterCount: 4,
+        },
+      ],
+      outcome: "success",
+      durationMs: 5,
+    });
+    useStore.getState().ingestWorkspaceObservations({
+      integrationId: "int_crowdstrike",
+      observations: [
+        {
+          externalId: "cs:ws_partner_alpha:ip:5.5.5.5:day",
+          workspaceId: "ws_partner_alpha",
+          indicatorType: "ip",
+          indicatorValue: "5.5.5.5",
+          observed: true,
+          encounterCount: 2,
+        },
+      ],
+      outcome: "success",
+      durationMs: 5,
+    });
+
+    const rows = useStore.getState().workspaceObservations.filter(
+      (o) => o.indicatorValue === "5.5.5.5" && o.workspaceId === "ws_partner_alpha"
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.integrationId).sort()).toEqual(["int_crowdstrike", "int_splunk"]);
+    expect(rows.find((r) => r.integrationId === "int_splunk")?.sourceId).toBe("src_internal_siem");
+    expect(rows.find((r) => r.integrationId === "int_crowdstrike")?.sourceId).toBe("src_internal_edr");
+  });
 });
 
 describe("splunkEsAdapter live pull", () => {

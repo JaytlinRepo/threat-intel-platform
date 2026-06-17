@@ -50,7 +50,7 @@ describe("saved search helpers", () => {
       ...EMPTY_QUERY,
       types: ["ip" as const],
       internalOnly: true,
-      scoreMin: 70,
+      scoreMin: 500,
     };
     expect(toStructuredQuery(cloneQuery(q))).toEqual(q);
   });

@@ -14,6 +14,11 @@ import type {
   SourceCategory,
 } from "./types";
 import type { Source } from "./types";
+import {
+  SCORE_FLOOR_CRITICAL,
+  SCORE_FLOOR_HIGH,
+  SCORE_FLOOR_MEDIUM,
+} from "./scoring";
 
 export interface StructuredQuery {
   /** Substring match on indicator value. */
@@ -137,13 +142,16 @@ export function interpret(input: string): InterpretationResult {
     bindings.push({ token: thirtyDay[0], boundTo: "observed:[now-30d TO now]" });
   }
 
-  // Score floors
-  if (/high\s*(confidence|score)/.test(lower) || /critical/.test(lower)) {
-    query.scoreMin = 70;
-    bindings.push({ token: "high confidence", boundTo: "score:>=70" });
+  // Score floors — align with 0..1000 bucket thresholds
+  if (/critical/.test(lower)) {
+    query.scoreMin = SCORE_FLOOR_CRITICAL;
+    bindings.push({ token: "critical", boundTo: `score:>=${SCORE_FLOOR_CRITICAL}` });
+  } else if (/high\s*(confidence|score)/.test(lower)) {
+    query.scoreMin = SCORE_FLOOR_HIGH;
+    bindings.push({ token: "high confidence", boundTo: `score:>=${SCORE_FLOOR_HIGH}` });
   } else if (/medium/.test(lower)) {
-    query.scoreMin = 45;
-    bindings.push({ token: "medium", boundTo: "score:>=45" });
+    query.scoreMin = SCORE_FLOOR_MEDIUM;
+    bindings.push({ token: "medium", boundTo: `score:>=${SCORE_FLOOR_MEDIUM}` });
   }
 
   // Internal observation

@@ -42,13 +42,12 @@
 
     --radius: 0.625rem;
 
-    /* Severity tokens — tuned for legibility on the dark base.
-       Higher lightness so they read on #0F1523 without bleeding. */
+    /* Severity tokens — green → yellow → orange → red on the 0..1000 scale. */
     --sev-critical: 0 84% 60%;
-    --sev-high: 22 90% 58%;
-    --sev-medium: 38 92% 60%;
-    --sev-low: 199 80% 60%;
-    --sev-benign: 142 60% 55%;
+    --sev-high: 28 95% 55%;
+    --sev-medium: 45 95% 55%;
+    --sev-low: 142 55% 50%;
+    --sev-benign: 142 55% 50%;
     --sev-unknown: 180 4% 60%;
 
     /* Brand accents — Maze cyan + magenta. Used ONLY in the particle globe and

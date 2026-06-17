@@ -124,21 +124,21 @@ describe("Layer 2 · independence-weighted aggregation", () => {
 });
 
 describe("Layer 3 · verdict assembly", () => {
-  it("starts from base 50 with no evidence", () => {
+  it("starts from base 500 with no evidence", () => {
     const v = computeVerdict(makeIndicator(), [], {}, NOW);
-    expect(v.score).toBe(50);
-    expect(v.assembly.base).toBe(50);
+    expect(v.score).toBe(500);
+    expect(v.assembly.base).toBe(500);
     expect(v.assembly.evidenceDelta).toBe(0);
   });
 
-  it("adds 8-point internal-observation bonus (§4.6)", () => {
+  it("adds 80-point internal-observation bonus (§4.6)", () => {
     const ind = makeIndicator({ internalObservation: true });
     const v = computeVerdict(ind, [], {}, NOW);
-    expect(v.assembly.internalObservationBonus).toBe(8);
-    expect(v.score).toBe(58);
+    expect(v.assembly.internalObservationBonus).toBe(80);
+    expect(v.score).toBe(580);
   });
 
-  it("clamps confirmed mass scanners to ≤35 regardless of evidence (§4.6)", () => {
+  it("clamps confirmed mass scanners to ≤350 regardless of evidence (§4.6)", () => {
     // Pile on strong positive evidence
     const source = makeSource({ reliability: 1.0 });
     const evidence = Array.from({ length: 10 }, (_, i) =>
@@ -150,7 +150,7 @@ describe("Layer 3 · verdict assembly", () => {
     );
     const ind = makeIndicator({ isMassScanner: true });
     const v = computeVerdict(ind, evidence, { src_a: source }, NOW);
-    expect(v.score).toBeLessThanOrEqual(35);
+    expect(v.score).toBeLessThanOrEqual(350);
     expect(v.assembly.massScannerCeiling).not.toBeNull();
   });
 
@@ -163,7 +163,7 @@ describe("Layer 3 · verdict assembly", () => {
     expect(v.flaggedLowConfidence).toBe(true);
   });
 
-  it("clamps score to [0, 100]", () => {
+  it("clamps score to [0, 1000]", () => {
     const source = makeSource({ reliability: 1.0 });
     // Pile on negative evidence
     const evidence = Array.from({ length: 20 }, (_, i) =>
@@ -176,7 +176,7 @@ describe("Layer 3 · verdict assembly", () => {
     );
     const v = computeVerdict(makeIndicator(), evidence, { src_a: source }, NOW);
     expect(v.score).toBeGreaterThanOrEqual(0);
-    expect(v.score).toBeLessThanOrEqual(100);
+    expect(v.score).toBeLessThanOrEqual(1000);
   });
 
   it("produces a verdict that recomputes deterministically", () => {
@@ -208,13 +208,13 @@ describe("Completeness", () => {
 });
 
 describe("Bucket mapping", () => {
-  it("maps scores to severity buckets", () => {
-    expect(bucketFromScore(95)).toBe("critical");
-    expect(bucketFromScore(75)).toBe("high");
-    expect(bucketFromScore(50)).toBe("medium");
-    expect(bucketFromScore(30)).toBe("low");
-    expect(bucketFromScore(15)).toBe("benign");
-    expect(bucketFromScore(5)).toBe("unknown");
+  it("maps scores to severity buckets on the 0..1000 scale", () => {
+    expect(bucketFromScore(950)).toBe("critical");
+    expect(bucketFromScore(850)).toBe("critical");
+    expect(bucketFromScore(650)).toBe("high");
+    expect(bucketFromScore(350)).toBe("medium");
+    expect(bucketFromScore(150)).toBe("low");
+    expect(bucketFromScore(0)).toBe("low");
   });
 
   it("renders human-readable bucket labels", () => {

@@ -2,7 +2,7 @@
 // constants so demo surfaces reflect the same entities customers see after sync.
 
 import type { Disposition, Indicator, PlatformEvent, Verdict } from "./types";
-import { bucketFromScore } from "./scoring";
+import { bucketFromScore, SCORE_FLOOR_CRITICAL, SCORE_MAX } from "./scoring";
 
 const DAY_MS = 86_400_000;
 
@@ -31,7 +31,7 @@ export interface ModelCalibration {
 /** Closed-loop calibration from disposition events (verdict score at deploy time). */
 export function computeModelCalibrationFromEvents(
   events: PlatformEvent[],
-  minScore = 80,
+  minScore = SCORE_FLOOR_CRITICAL,
   windowDays = 30,
   now = Date.now()
 ): ModelCalibration {
@@ -45,13 +45,13 @@ export function computeModelCalibrationFromEvents(
     disposed.push({ outcome: event.payload.outcome });
   }
   if (disposed.length === 0) {
-    return { bucket: `${minScore}+`, blockRate: 0, target: minScore / 100, sampleSize: 0 };
+    return { bucket: `${minScore}+`, blockRate: 0, target: minScore / SCORE_MAX, sampleSize: 0 };
   }
   const blocked = disposed.filter((d) => d.outcome === "blocked").length;
   return {
     bucket: `${minScore}+`,
     blockRate: blocked / disposed.length,
-    target: minScore / 100,
+    target: minScore / SCORE_MAX,
     sampleSize: disposed.length,
   };
 }

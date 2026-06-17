@@ -40,7 +40,7 @@ const KIND_META: Record<
   },
   attribution: {
     label: "Attribution overlap",
-    tagline: "Same threat-group tag — corroborate with fingerprints before merging",
+    tagline: "Same threat-actor tag — corroborate with fingerprints before merging",
     icon: Network,
   },
   behavioral: {

@@ -80,9 +80,9 @@ export default function ThreatGroupRecord() {
           className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
         >
           <ArrowLeft className="h-3 w-3" />
-          Threat groups
+          Threat Actors
         </Link>
-        <p className="text-[15px] text-[#D6D8D8]/70">Threat group not found.</p>
+        <p className="text-[15px] text-[#D6D8D8]/70">Threat actor not found.</p>
       </div>
     );
   }
@@ -94,14 +94,14 @@ export default function ThreatGroupRecord() {
         className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
       >
         <ArrowLeft className="h-3 w-3" />
-        Threat groups
+        Threat Actors
       </Link>
 
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Threat group
+            Threat actor
           </div>
           <h2 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
             {group.canonicalName}

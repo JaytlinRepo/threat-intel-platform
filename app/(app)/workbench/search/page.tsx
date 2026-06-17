@@ -17,6 +17,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
+import {
+  SCORE_FLOOR_CRITICAL,
+  SCORE_FLOOR_HIGH,
+  SCORE_FLOOR_MEDIUM,
+} from "@/lib/scoring";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
@@ -255,9 +260,9 @@ export default function WorkbenchSearchTab() {
           <div className="flex flex-wrap gap-1">
             {[
               { v: undefined, l: "any" },
-              { v: 45, l: "≥45" },
-              { v: 70, l: "≥70" },
-              { v: 85, l: "≥85" },
+              { v: SCORE_FLOOR_MEDIUM, l: "≥200" },
+              { v: SCORE_FLOOR_HIGH, l: "≥500" },
+              { v: SCORE_FLOOR_CRITICAL, l: "≥800" },
             ].map(({ v, l }) => (
               <button
                 key={l}

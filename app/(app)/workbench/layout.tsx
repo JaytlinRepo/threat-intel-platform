@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { CornerDownLeft, Sparkles } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { WorkbenchPreviewHydrator } from "@/components/workbench/workbench-preview-hydrator";
+import { WorkbenchPreviewBanner } from "@/components/workbench/workbench-preview-banner";
 
 const TABS = [
   { href: "/workbench/indicators", label: "Indicators" },
@@ -134,6 +136,9 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
           );
         })}
       </nav>
+
+      <WorkbenchPreviewHydrator />
+      <WorkbenchPreviewBanner />
 
       <div>{children}</div>
     </div>

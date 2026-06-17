@@ -62,7 +62,7 @@ function ConditionRow({
     case "threat_group_in":
       return (
         <span className="text-[#D6D8D8]/85">
-          Threat group is one of:{" "}
+          Threat actor is one of:{" "}
           <Inline values={condition.values.map((g) => groupNameById.get(g) ?? g)} />
         </span>
       );

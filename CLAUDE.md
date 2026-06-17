@@ -687,6 +687,32 @@ Current sections:
 
 ---
 
+## Agent notes
+
+Implementation ideas and future work that belong in agent context — not on
+product surfaces (see no-AI-summaries commitment).
+
+### AI-assisted indicator curation (deferred)
+
+Indicator **description** and **tags** are analyst-editable on the Overview
+tab (`components/indicators/indicator-curation-fields.tsx`,
+`updateIndicator` in `lib/store.ts`). A future pass may use an LLM to **draft**
+descriptions and tags from indicator value, evidence, attribution, activity
+class, and cluster context. Generated text must land as **proposals** in those
+fields for analyst review — never auto-published without explicit accept.
+Do not add UI callouts or “coming soon” banners for this; ship it as a real
+workflow when scoped.
+
+### Tag library & typeahead
+
+`lib/tag-library.ts` holds the seeded open-source tag vocabulary (MISP-style
+actor slugs, MITRE tactic motifs, OTX/abuse.ch community labels) merged with
+tags already used on tenant indicators. `predictTags()` powers typeahead in
+`EditableIndicatorTags`. Extend `OPEN_SOURCE_TAG_LIBRARY` when adding new
+taxonomy sources; production may sync from MISP galaxies / ATT&CK over HTTP.
+
+---
+
 ## What to defer / not invent
 
 Per `docs/decisions.md §6`, the following are explicitly deferred because the

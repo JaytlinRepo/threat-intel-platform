@@ -9,6 +9,7 @@ import type {
   User,
   Verdict,
 } from "./types";
+import { SCORE_BASE } from "./scoring";
 
 interface RelevanceInput {
   indicator: Indicator;
@@ -50,7 +51,7 @@ export function computeRelevance(input: RelevanceInput): RelevanceComponents {
 
   // Verdict floor — if computed verdict is critical/high, that boosts relevance.
   // But mass scanner classification suppresses relevance unless internally observed.
-  const verdictBoost = verdict ? Math.max(0, (verdict.score - 50) / 50) : 0;
+  const verdictBoost = verdict ? Math.max(0, (verdict.score - SCORE_BASE) / SCORE_BASE) : 0;
   const massScannerSuppression = indicator.isMassScanner && !indicator.internalObservation ? -0.4 : 0;
 
   // Weighted sum. Internal observation gets the largest single weight.

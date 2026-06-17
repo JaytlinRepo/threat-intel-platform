@@ -29,7 +29,7 @@ import { lookupTechnique } from "@/lib/mitre";
 import { Plus, Trash2 } from "lucide-react";
 
 const CONDITION_KINDS: Array<{ kind: IRCondition["kind"]; label: string }> = [
-  { kind: "threat_group_in", label: "Threat group" },
+  { kind: "threat_group_in", label: "Threat actor" },
   { kind: "activity_class_in", label: "Activity class" },
   { kind: "technique_in", label: "ATT&CK technique" },
   { kind: "tag_in", label: "Tag" },
@@ -227,7 +227,7 @@ function ValuesEditor({
           options={threatGroups.map((g) => ({ value: g.id, label: g.canonicalName }))}
           values={condition.values}
           onChange={(values) => onChange({ kind: "threat_group_in", values })}
-          placeholder="Select threat group…"
+          placeholder="Select threat actor…"
         />
       );
     case "activity_class_in":

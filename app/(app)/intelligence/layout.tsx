@@ -6,13 +6,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { IntelligencePreviewHydrator } from "@/components/intelligence/intelligence-preview-hydrator";
+import { IntelligencePreviewBanner } from "@/components/intelligence/intelligence-preview-banner";
 
 // Note: the graph view is intentionally NOT a tab. It's a spatial lens reached
 // from entity records ("See in graph view" on threat-groups, clusters, etc.),
 // per docs/decisions.md §5. Keeping it in the nav would invite analysts to
 // graph-first; we want them record-first.
 const TABS = [
-  { href: "/intelligence/threat-groups", label: "Threat groups" },
+  { href: "/intelligence/threat-groups", label: "Threat Actors" },
   { href: "/intelligence/clusters", label: "Clusters" },
   { href: "/intelligence/sources", label: "Sources" },
   { href: "/intelligence/requirements", label: "Intelligence requirements" },
@@ -56,6 +58,9 @@ export default function IntelligenceLayout({ children }: { children: React.React
           );
         })}
       </nav>
+
+      <IntelligencePreviewHydrator />
+      <IntelligencePreviewBanner />
 
       <div>{children}</div>
     </div>
