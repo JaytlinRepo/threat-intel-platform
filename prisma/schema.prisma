@@ -1,0 +1,166 @@
+// Phase B persistence — per-tenant Postgres schema.
+// The UI still reads Zustand until repositories are wired (see docs/phase-b.md).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id             String   @id @default(cuid())
+  name           String
+  subscriptionId String?
+  region         String?
+  features       Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  users        User[]
+  indicators   Indicator[]
+  evidence     Evidence[]
+  cases        Case[]
+  integrations Integration[]
+  events       PlatformEvent[]
+  auditEntries AuditEntry[]
+}
+
+model User {
+  id            String   @id @default(cuid())
+  tenantId      String
+  email         String
+  fullName      String
+  role          String
+  positionTitle String?
+  workspaceId   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+model Indicator {
+  id                        String   @id @default(cuid())
+  tenantId                  String
+  type                      String
+  value                     String
+  state                     String
+  sensitivity               String
+  activityClass             String
+  tags                      String[] @default([])
+  threatGroupIds            String[] @default([])
+  campaignIds               String[] @default([])
+  mitreTechniques           String[] @default([])
+  internalObservation       Boolean  @default(false)
+  internalObservationCount  Int?
+  isMassScanner             Boolean  @default(false)
+  submittedBy               String
+  expiresAt                 DateTime?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  evidence Evidence[]
+
+  @@unique([tenantId, type, value])
+  @@index([tenantId, state])
+}
+
+model Evidence {
+  id               String   @id
+  tenantId         String
+  subjectId        String
+  subjectKind      String
+  claimType        String
+  claimValue       String
+  sourceId         String
+  sourceConfidence Float
+  observedAt       DateTime
+  assertedAt       DateTime
+  validUntil       DateTime?
+  supersedes       String?
+  isTransitive     Boolean  @default(false)
+  bridgingEntityId String?
+  rawArtifactRef   String?
+  chainOfCustody   Json     @default("[]")
+  signal           String
+  createdAt        DateTime @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  indicator Indicator @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, subjectId])
+}
+
+model Case {
+  id           String   @id @default(cuid())
+  tenantId     String
+  title        String
+  status       String
+  severity     String
+  indicatorIds String[] @default([])
+  assigneeId   String?
+  payload      Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+model Integration {
+  id             String    @id @default(cuid())
+  tenantId       String
+  kind           String
+  displayName    String
+  authConfigured Boolean   @default(false)
+  paused         Boolean   @default(false)
+  workspaceId    String?
+  config         Json      @default("{}")
+  lastPullAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, kind])
+}
+
+model PlatformEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  kind      String
+  at        DateTime @default(now())
+  actorId   String?
+  scopeKind String
+  scopeId   String
+  payload   Json
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, at])
+  @@index([tenantId, scopeKind, scopeId])
+}
+
+model AuditEntry {
+  id            String   @id @default(cuid())
+  tenantId      String
+  at            DateTime @default(now())
+  actorId       String
+  actorKind     String
+  action        String
+  resourceKind  String
+  resourceId    String
+  justification String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, at])
+}
