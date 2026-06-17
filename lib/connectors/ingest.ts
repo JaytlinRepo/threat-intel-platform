@@ -14,6 +14,9 @@ export interface IngestSummary {
   indicatorsCreated: number;
   indicatorsUpdated: number;
   evidenceCreated: number;
+  observationsReceived: number;
+  observationsCreated: number;
+  observationsUpdated: number;
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
@@ -32,9 +35,18 @@ export async function runIntegrationPull(
   }
 ): Promise<IngestSummary> {
   const { sourceId, store, ...runnerInput } = input;
-  const watchlists = store.getState().watchlists;
+  const state = store.getState();
+  const integration = state.integrations.find((i) => i.id === runnerInput.integrationId);
+  const watchlists = state.watchlists;
   const config = mergeWatchlistConfig(runnerInput.kind, runnerInput.config, watchlists);
-  const outcome = await runAdapterPull({ ...runnerInput, config });
+  const outcome = await runAdapterPull({
+    ...runnerInput,
+    config,
+    workspaceId: integration?.workspaceId,
+    bypassCauseMapping: integration?.bypassCauseMapping,
+    inventoryIndicators: state.indicators.map((i) => ({ type: i.type, value: i.value })),
+    lastPullAt: integration?.lastPullAt,
+  });
 
   // Persist the result regardless of outcome — even a failure deserves a
   // sync event so the UI surfaces "tried at 14:32, failed: auth."
@@ -46,7 +58,19 @@ export async function runIntegrationPull(
     durationMs: outcome.durationMs,
     quotaUsedPct: outcome.quotaUsedPct,
     errorMessage: outcome.errorMessage,
+    recordCount: outcome.claims.length + outcome.workspaceObservations.length,
   });
+
+  const obsResult =
+    outcome.workspaceObservations.length > 0
+      ? store.getState().ingestWorkspaceObservations({
+          integrationId: input.integrationId,
+          observations: outcome.workspaceObservations,
+          outcome: outcome.outcome,
+          durationMs: outcome.durationMs,
+          errorMessage: outcome.errorMessage,
+        })
+      : { observationsCreated: 0, observationsUpdated: 0 };
 
   return {
     outcome: outcome.outcome,
@@ -55,6 +79,9 @@ export async function runIntegrationPull(
     indicatorsCreated: persistResult.indicatorsCreated,
     indicatorsUpdated: persistResult.indicatorsUpdated,
     evidenceCreated: persistResult.evidenceCreated,
+    observationsReceived: outcome.workspaceObservations.length,
+    observationsCreated: obsResult.observationsCreated,
+    observationsUpdated: obsResult.observationsUpdated,
     quotaUsedPct: outcome.quotaUsedPct,
     errorMessage: outcome.errorMessage,
     errorKind: outcome.errorKind,

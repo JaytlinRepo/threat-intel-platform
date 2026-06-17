@@ -29,6 +29,7 @@ import {
   ArrowDown,
   ArrowUp,
   Briefcase,
+  Building2,
   ChevronDown,
   Clock,
   EyeIcon,
@@ -51,6 +52,15 @@ import {
   needsFirstIntegration,
 } from "@/lib/onboarding";
 import { EmptyState } from "@/components/onboarding/empty-state";
+import {
+  canViewPartnerRollup,
+  getParticipantWorkspaces,
+  matchesMultiPartnerFilter,
+  multiPartnerFilterThreshold,
+  canUseMultiPartnerFilter,
+  partnerBreadthScore,
+  rollupPartnerObservations,
+} from "@/lib/consortium-hub";
 import {
   TeachingCard,
   TeachingLink,
@@ -92,35 +102,96 @@ export function LiveView() {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const dispositions = useStore((s) => s.dispositions);
   const integrations = useStore((s) => s.integrations);
+  const tenantFeatures = useStore((s) => s.tenantFeatures);
+  const workspaces = useStore((s) => s.workspaces);
+  const workspaceObservations = useStore((s) => s.workspaceObservations);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [multiPartnerOnly, setMultiPartnerOnly] = useState(false);
+  const hubView = canViewPartnerRollup(user, tenantFeatures);
+
+  const participantWorkspaces = useMemo(
+    () =>
+      getParticipantWorkspaces({
+        workspaces,
+        workspaceObservations,
+        integrations,
+      }),
+    [workspaces, workspaceObservations, integrations]
+  );
+
+  const integrationWorkspaceIds = useMemo(
+    () =>
+      integrations
+        .map((i) => i.workspaceId)
+        .filter((id): id is string => Boolean(id)),
+    [integrations]
+  );
+
+  const multiPartnerMin = multiPartnerFilterThreshold(participantWorkspaces.length);
+  const showMultiPartnerFilter = hubView && canUseMultiPartnerFilter(participantWorkspaces.length);
 
   useEffect(() => {
     setBannerDismissed(isOnboardingBannerDismissed());
   }, []);
 
+  useEffect(() => {
+    if (!showMultiPartnerFilter) setMultiPartnerOnly(false);
+  }, [showMultiPartnerFilter]);
+
   const showOnboardingBanner =
     !bannerDismissed &&
     needsFirstIntegration(indicators.length, integrations.filter((i) => i.authConfigured).length);
 
-  const ranked = indicators
-    .filter((i) => i.state !== "deprecated")
-    .map((i) => {
-      const ev = evidence.filter((e) => e.subjectId === i.id);
-      const verdict = computeVerdict(i, ev, sources);
-      const irMatches = computeIRMatches(i, irs, groups);
-      const relevance = computeRelevance({
-        indicator: i,
-        verdict,
-        activeIRs: irs.filter((ir) => ir.active),
-        analyst: user,
-        irMatches,
-        assetCriticality: i.activityClass === "c2" ? 0.9 : 0.5,
-        threatGroupFit: i.threatGroupIds.length > 0 ? 0.85 : 0.2,
-        sourceAgreement: 0.6,
-      });
-      return { i, verdict, relevance };
-    })
-    .sort((a, b) => b.relevance.total - a.relevance.total);
+  const ranked = useMemo(
+    () =>
+      indicators
+        .filter((i) => i.state !== "deprecated")
+        .map((i) => {
+          const ev = evidence.filter((e) => e.subjectId === i.id);
+          const verdict = computeVerdict(i, ev, sources);
+          const irMatches = computeIRMatches(i, irs, groups);
+          const hubRollup = hubView
+            ? rollupPartnerObservations(
+                i,
+                workspaceObservations,
+                participantWorkspaces,
+                { integrationWorkspaceIds }
+              )
+            : null;
+          const relevance = computeRelevance({
+            indicator: i,
+            verdict,
+            activeIRs: irs.filter((ir) => ir.active),
+            analyst: user,
+            irMatches,
+            assetCriticality: i.activityClass === "c2" ? 0.9 : 0.5,
+            threatGroupFit: i.threatGroupIds.length > 0 ? 0.85 : 0.2,
+            sourceAgreement: 0.6,
+            partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
+          });
+          return { i, verdict, relevance, hubRollup };
+        })
+        .sort((a, b) => b.relevance.total - a.relevance.total),
+    [
+      indicators,
+      evidence,
+      sources,
+      irs,
+      groups,
+      user,
+      hubView,
+      workspaceObservations,
+      participantWorkspaces,
+      integrationWorkspaceIds,
+    ]
+  );
+
+  const withPartnerFilter = (list: typeof ranked) =>
+    multiPartnerOnly && hubView
+      ? list.filter(
+          (r) => r.hubRollup && matchesMultiPartnerFilter(r.hubRollup, multiPartnerMin)
+        )
+      : list;
 
   // Queue filtering — two layers of noise exclusion:
   //   1. Verdict-bucket floor: only critical / high / medium make the queue.
@@ -138,14 +209,16 @@ export function LiveView() {
   ]);
   const isBucketSuppressed = (r: (typeof ranked)[number]) =>
     SUPPRESSED_BUCKETS.has(bucketFromScore(r.verdict.score));
-  const aboveFloor = ranked.filter(
-    (r) => r.relevance.total >= RELEVANCE_FLOOR && !isBucketSuppressed(r)
+  const aboveFloor = withPartnerFilter(
+    ranked.filter(
+      (r) => r.relevance.total >= RELEVANCE_FLOOR && !isBucketSuppressed(r)
+    )
   );
   const belowFloor = ranked.filter(
     (r) => r.relevance.total < RELEVANCE_FLOOR || isBucketSuppressed(r)
   );
   const [showSuppressed, setShowSuppressed] = useState(false);
-  const visible = showSuppressed ? ranked : aboveFloor;
+  const visible = showSuppressed ? withPartnerFilter(ranked) : aboveFloor;
 
   const critical = aboveFloor.filter((r) => bucketFromScore(r.verdict.score) === "critical").length;
   const high = aboveFloor.filter((r) => bucketFromScore(r.verdict.score) === "high").length;
@@ -431,6 +504,30 @@ export function LiveView() {
                   </span>
                 </span>
               ))}
+            </div>
+          )}
+
+          {showMultiPartnerFilter && (
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMultiPartnerOnly((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
+                  multiPartnerOnly
+                    ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-[hsl(var(--brand-cyan))]"
+                    : "border-white/15 text-[#D6D8D8]/75 hover:border-white/25 hover:text-[#D6D8D8]"
+                )}
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                {multiPartnerOnly
+                  ? `Showing ≥${multiPartnerMin} of ${participantWorkspaces.length} partners`
+                  : `Filter: ≥${multiPartnerMin} of ${participantWorkspaces.length} partners`}
+              </button>
+              <span className="text-[12px] text-[#D6D8D8]/55">
+                {participantWorkspaces.length} active environment
+                {participantWorkspaces.length === 1 ? "" : "s"}
+              </span>
             </div>
           )}
 

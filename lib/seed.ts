@@ -10,6 +10,7 @@ import type {
   Evidence,
   Indicator,
   IntelligenceRequirement,
+  PersonalApiKey,
   SavedSearch,
   Source,
   ThreatGroup,
@@ -24,12 +25,13 @@ const hoursAgo = (h: number): string => new Date(now.getTime() - h * 3600000).to
 
 // ---------- Users ----------
 export const seedUsers: User[] = [
-  { id: "u_morgan", fullName: "Morgan Chen", email: "morgan.chen@acmefinancial.com", role: "user", positionTitle: "CTI Team Lead", team: "CTI", qualityScore: 0.92, overrideRate: 0.04 },
+  { id: "u_morgan", fullName: "Morgan Chen", email: "morgan.chen@acmefinancial.com", role: "user", positionTitle: "CTI Team Lead", team: "CTI", qualityScore: 0.92, overrideRate: 0.04, isHubOperator: true },
   { id: "u_priya", fullName: "Priya Iyer", email: "priya.iyer@acmefinancial.com", role: "user", positionTitle: "Senior Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.88, overrideRate: 0.06 },
   { id: "u_dani", fullName: "Daniel Okonkwo", email: "daniel.okonkwo@acmefinancial.com", role: "user", positionTitle: "Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.76, overrideRate: 0.14 },
   { id: "u_sam", fullName: "Sam Reyes", email: "sam.reyes@acmefinancial.com", role: "user", positionTitle: "SOC Analyst II", team: "SOC", canSubmitIndicators: true, qualityScore: 0.71, overrideRate: 0.19 },
   { id: "u_amir", fullName: "Amir Haddad", email: "amir.haddad@acmefinancial.com", role: "user", positionTitle: "Detection Engineer", team: "Detection Engineering" },
-  { id: "u_kira", fullName: "Kira Volkov", email: "kira.volkov@acmefinancial.com", role: "admin", positionTitle: "Director, Security Platform", team: "Security Platform" },
+  { id: "u_kira", fullName: "Kira Volkov", email: "kira.volkov@acmefinancial.com", role: "admin", positionTitle: "Director, Security Platform", team: "Security Platform", isHubOperator: true },
+  { id: "u_alex", fullName: "Alex Rivera", email: "alex.rivera@partner-alpha.com", role: "user", positionTitle: "SOC Analyst", team: "Partner Alpha SOC", workspaceId: "ws_partner_alpha", canSubmitIndicators: true },
 ];
 
 // ---------- Sources ----------
@@ -1174,6 +1176,19 @@ export const seedServicePrincipals: ServicePrincipal[] = [
     createdBy: "u_kira",
     lastUsedAt: daysAgo(60),
     callsLast7d: 0,
+  },
+];
+
+export const seedPersonalApiKeys: PersonalApiKey[] = [
+  {
+    id: "pak_priya_triage",
+    userId: "u_priya",
+    name: "local triage script",
+    prefix: "pk_live_…7f3a",
+    status: "active",
+    createdAt: daysAgo(14),
+    lastUsedAt: hoursAgo(2),
+    lastUsedIp: "10.0.0.42",
   },
 ];
 

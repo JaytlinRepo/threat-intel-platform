@@ -13,8 +13,12 @@ describe("registry", () => {
     expect(getAdapter("greynoise")).toBe(greynoiseAdapter);
   });
 
+  it("returns the Splunk adapter by kind", () => {
+    expect(getAdapter("splunk_es")).not.toBeNull();
+  });
+
   it("returns null for kinds without a registered adapter", () => {
-    expect(getAdapter("splunk_es")).toBeNull();
+    expect(getAdapter("panorama")).toBeNull();
   });
 
   it("lists every registered kind", () => {

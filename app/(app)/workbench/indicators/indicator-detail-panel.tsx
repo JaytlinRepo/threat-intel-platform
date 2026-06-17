@@ -28,7 +28,15 @@ import {
 import { cn, relativeTime, pct } from "@/lib/utils";
 import { can } from "@/lib/rbac";
 import {
+  canViewPartnerRollup,
+  getParticipantWorkspaces,
+  isMultiPartnerSignal,
+  observationForUserWorkspace,
+  rollupPartnerObservations,
+} from "@/lib/consortium-hub";
+import {
   ArrowUpRight,
+  Building2,
   CheckCircle2,
   ChevronDown,
   Network,
@@ -51,6 +59,10 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const allEvents = useStore((s) => s.events);
   const allEvidence = useStore((s) => s.evidence);
   const irs = useStore((s) => s.intelligenceRequirements);
+  const tenantFeatures = useStore((s) => s.tenantFeatures);
+  const workspaces = useStore((s) => s.workspaces);
+  const integrations = useStore((s) => s.integrations);
+  const workspaceObservations = useStore((s) => s.workspaceObservations);
 
   const indicator = useMemo(() => indicators.find((i) => i.id === id), [indicators, id]);
   const dispositions = useMemo(
@@ -122,6 +134,45 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   );
   const promoteIndicator = useStore((s) => s.promoteIndicator);
   const appendAudit = useStore((s) => s.appendAudit);
+
+  const hubView = canViewPartnerRollup(user, tenantFeatures);
+  const participantWorkspaces = useMemo(
+    () =>
+      getParticipantWorkspaces({
+        workspaces,
+        workspaceObservations,
+        integrations,
+      }),
+    [workspaces, workspaceObservations, integrations]
+  );
+  const integrationWorkspaceIds = useMemo(
+    () =>
+      integrations
+        .map((i) => i.workspaceId)
+        .filter((id): id is string => Boolean(id)),
+    [integrations]
+  );
+  const hubRollup = useMemo(() => {
+    if (!indicator || !hubView) return null;
+    return rollupPartnerObservations(
+      indicator,
+      workspaceObservations,
+      participantWorkspaces,
+      { integrationWorkspaceIds }
+    );
+  }, [
+    indicator,
+    hubView,
+    workspaceObservations,
+    participantWorkspaces,
+    integrationWorkspaceIds,
+  ]);
+  const localObs = useMemo(() => {
+    if (!indicator) return undefined;
+    return observationForUserWorkspace(indicator, workspaceObservations, user.workspaceId);
+  }, [indicator, workspaceObservations, user.workspaceId]);
+  const showPartnerSection =
+    tenantFeatures.consortiumHub && (hubView || Boolean(localObs));
 
   if (!indicator) {
     return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
@@ -225,6 +276,76 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           embedded
         />
       </CollapsibleGroup>
+
+      {showPartnerSection && (
+        <CollapsibleGroup
+          label="Partner observations"
+          helper={
+            hubView
+              ? "Cross-partner rollup — each workspace stays isolated; only hub operators see this view."
+              : "Observation in your partner workspace only."
+          }
+          defaultOpen={Boolean(hubRollup && isMultiPartnerSignal(hubRollup))}
+          countSummary={
+            hubRollup
+              ? `${hubRollup.observedCount}/${hubRollup.totalPartners} partners`
+              : localObs?.observed
+                ? "observed in your network"
+                : "not seen"
+          }
+        >
+          {hubView && hubRollup ? (
+            <ul className="divide-y divide-white/[0.06] rounded-md border border-white/10">
+              {hubRollup.breakdown.map((row) => (
+                <li
+                  key={row.workspaceId}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px]"
+                >
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+                    <span className="font-medium text-[#D6D8D8]">{row.workspaceName}</span>
+                  </div>
+                  <div className="text-right text-[13px] text-[#D6D8D8]/75">
+                    {row.observed ? (
+                      <>
+                        <span className="font-mono tabular-nums text-[#D6D8D8]">
+                          {row.encounterCount}
+                        </span>{" "}
+                        encounters
+                        {row.lastObservedAt && (
+                          <span className="ml-2 text-[#D6D8D8]/55">
+                            · {relativeTime(row.lastObservedAt)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-[#D6D8D8]/55">Not observed</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : localObs ? (
+            <div className="rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-[14px]">
+              {localObs.observed ? (
+                <p className="text-[#D6D8D8]">
+                  Observed in your network —{" "}
+                  <span className="font-mono tabular-nums">{localObs.encounterCount}</span>{" "}
+                  encounters
+                  {localObs.lastObservedAt && (
+                    <span className="text-[#D6D8D8]/70">
+                      {" "}
+                      · last {relativeTime(localObs.lastObservedAt)}
+                    </span>
+                  )}
+                </p>
+              ) : (
+                <p className="text-[#D6D8D8]/70">Not observed in your network.</p>
+              )}
+            </div>
+          ) : null}
+        </CollapsibleGroup>
+      )}
 
       {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
         <CollapsibleGroup

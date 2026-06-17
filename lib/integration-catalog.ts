@@ -2,6 +2,7 @@
 // Connected rows live in the store; this module is the "available" universe.
 
 import { getAdapter } from "./connectors/registry";
+import type { AdapterAuthField } from "./connectors/types";
 import type { Integration, IntegrationCategory, IntegrationKind } from "./types";
 
 export interface CatalogEntry {
@@ -226,6 +227,14 @@ export function createIntegrationFromCatalog(
     pushSeverityThreshold: isTi ? undefined : "medium",
     pushTlpCeiling: isTi ? undefined : "TLP:AMBER",
     pushAction: isTi ? undefined : "block",
+    bypassCauseMapping:
+      entry.kind === "splunk_es"
+        ? {
+            timeout: "timing_gap",
+            no_match: "coverage_gap",
+            policy_override: "policy_override",
+          }
+        : undefined,
     createdAt: now,
     updatedAt: now,
     createdBy,
@@ -257,6 +266,33 @@ export function loadIntegrationConfig(integrationId: string): Record<string, str
   }
 }
 
+function envVarToFieldKey(env: string): string {
+  const lower = env.toLowerCase();
+  if (lower.endsWith("_api_key") || lower.endsWith("_key")) return "apiKey";
+  if (lower.endsWith("_api_token") || lower.endsWith("_token")) return "apiToken";
+  if (lower.endsWith("_client_secret") || lower.endsWith("_secret")) return "clientSecret";
+  if (lower.endsWith("_client_id")) return "clientId";
+  if (lower.endsWith("_base_url") || lower.endsWith("_url")) return "baseUrl";
+  if (lower.endsWith("_tenant_id")) return "tenantId";
+  return env.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+}
+
+/** Auth fields for the API keys page — adapter descriptor when wired, else env vars. */
+export function credentialFieldsForEntry(entry: CatalogEntry): AdapterAuthField[] {
+  const adapter = getAdapter(entry.kind);
+  if (adapter) return adapter.descriptor.authFields;
+  return entry.envVars.map((env) => ({
+    key: envVarToFieldKey(env),
+    label: env.replace(/_/g, " "),
+    kind: /KEY|TOKEN|SECRET|PASSWORD/i.test(env) ? ("secret" as const) : ("text" as const),
+    helper: env,
+  }));
+}
+
+export function catalogByCategory(category: CatalogEntry["category"]): CatalogEntry[] {
+  return INTEGRATION_CATALOG.filter((e) => e.category === category);
+}
+
 /** Maps integration kind → seeded Source.id for evidence attribution. */
 const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   virustotal: "src_vt",
@@ -268,6 +304,7 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   abuse_ch: "src_abuse_ch",
   defender_xdr: "src_internal_edr",
   crowdstrike_falcon: "src_internal_edr",
+  splunk_es: "src_internal_siem",
 };
 
 export function sourceIdForKind(kind: IntegrationKind): string {

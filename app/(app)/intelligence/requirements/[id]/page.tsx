@@ -16,6 +16,10 @@ import { ScoreChip, Sparkline } from "@/components/design-system";
 import { CoverageBadge } from "@/components/intelligence/coverage-badge";
 import { MatchRuleDisplay } from "@/components/intelligence/match-rule-display";
 import { MatchRuleEditor } from "@/components/intelligence/match-rule-editor";
+import {
+  RequirementForm,
+  type RequirementFormValues,
+} from "@/components/intelligence/requirement-form";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowUpRight, Pencil, Target } from "lucide-react";
 import { relativeTime } from "@/lib/utils";
@@ -29,9 +33,11 @@ export default function RequirementRecord() {
   const users = useStore((s) => s.users);
   const currentUser = useStore((s) => s.currentUser());
   const updateIRMatchRule = useStore((s) => s.updateIRMatchRule);
+  const updateIntelligenceRequirement = useStore((s) => s.updateIntelligenceRequirement);
   const sources = useSourcesMap();
 
   const [isEditingRule, setIsEditingRule] = useState(false);
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
   const isAdmin = currentUser.role === "admin";
 
   const ir = irs.find((x) => x.id === params.id);
@@ -72,12 +78,53 @@ export default function RequirementRecord() {
       </Link>
 
       <header className="space-y-3">
-        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          <Target className="h-3 w-3" />
-          Intelligence requirement
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-3 min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              <Target className="h-3 w-3" />
+              Intelligence requirement
+            </div>
+            {!isEditingDetails && (
+              <>
+                <h2 className="text-[24px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h2>
+                <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85 max-w-2xl">
+                  {ir.description}
+                </p>
+              </>
+            )}
+          </div>
+          {isAdmin && !isEditingDetails && !isEditingRule && (
+            <button
+              type="button"
+              onClick={() => setIsEditingDetails(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+            >
+              <Pencil className="h-3 w-3" />
+              Edit details
+            </button>
+          )}
         </div>
-        <h2 className="text-[24px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85 max-w-2xl">{ir.description}</p>
+
+        {isEditingDetails && (
+          <RequirementForm
+            users={users}
+            submitLabel="Save changes"
+            initial={{
+              pir: ir.pir,
+              description: ir.description,
+              priority: ir.priority,
+              owner: ir.owner,
+              active: ir.active,
+            }}
+            onCancel={() => setIsEditingDetails(false)}
+            onSubmit={(values: RequirementFormValues) => {
+              updateIntelligenceRequirement(ir.id, values, `Updated ${values.pir}`);
+              setIsEditingDetails(false);
+            }}
+          />
+        )}
+
+        {!isEditingDetails && (
         <div className="flex flex-wrap items-center gap-2">
           {coverage && <CoverageBadge status={coverage.status} variant="full" />}
           <Badge
@@ -93,6 +140,7 @@ export default function RequirementRecord() {
             Owner · {owner?.fullName ?? ir.owner}
           </span>
         </div>
+        )}
       </header>
 
       {coverage && (

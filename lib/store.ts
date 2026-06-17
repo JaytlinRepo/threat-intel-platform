@@ -17,6 +17,7 @@ import type {
   IntelligenceRequirement,
   PlatformEvent,
   Role,
+  PersonalApiKey,
   ServicePrincipal,
   Source,
   ThreatGroup,
@@ -25,6 +26,9 @@ import type {
   WebhookSubscription,
   SavedSearch,
   Watchlist,
+  TenantFeatures,
+  Workspace,
+  WorkspaceObservation,
 } from "./types";
 import { appendEvent } from "./events";
 import {
@@ -36,6 +40,21 @@ import {
   createIntegrationFromCatalog,
   getCatalogEntry,
 } from "./integration-catalog";
+import { HUB_DEMO_WORKSPACES, buildHubDemoObservations } from "./hub-seed";
+import { inferWorkspaceFromId } from "./consortium-hub";
+import {
+  buildIntelligenceRequirement,
+  type IntelligenceRequirementInput,
+} from "./ir-admin";
+
+function mergeWorkspaces(existing: Workspace[], ids: string[]): Workspace[] {
+  const byId = new Map(existing.map((w) => [w.id, w]));
+  for (const id of ids) {
+    if (!id || byId.has(id)) continue;
+    byId.set(id, inferWorkspaceFromId(id));
+  }
+  return [...byId.values()];
+}
 
 const initialTenant = resolveInitialTenantData();
 
@@ -56,6 +75,9 @@ interface StoreState {
   tenantName: string;
   tenantSubscriptionId: string;
   tenantRegion: string;
+  tenantFeatures: TenantFeatures;
+  workspaces: Workspace[];
+  workspaceObservations: WorkspaceObservation[];
 
   // Data
   users: User[];
@@ -74,6 +96,7 @@ interface StoreState {
   integrations: Integration[];
   integrationSyncEvents: IntegrationSyncEvent[];
   servicePrincipals: ServicePrincipal[];
+  personalApiKeys: PersonalApiKey[];
   webhooks: WebhookSubscription[];
   savedSearches: SavedSearch[];
   watchlists: Watchlist[];
@@ -95,6 +118,16 @@ interface StoreState {
   updateCase: (id: string, patch: Partial<Case>) => void;
 
   // Intelligence-requirement mutations
+  addIntelligenceRequirement: (
+    input: IntelligenceRequirementInput
+  ) => IntelligenceRequirement;
+  updateIntelligenceRequirement: (
+    irId: string,
+    patch: Partial<
+      Pick<IntelligenceRequirement, "pir" | "description" | "priority" | "owner" | "active">
+    >,
+    justification?: string
+  ) => void;
   updateIRMatchRule: (
     irId: string,
     rule: import("./types").IRMatchRule | undefined,
@@ -111,6 +144,9 @@ interface StoreState {
   }) => Integration;
   loadDemoDataset: () => void;
   resetToEmptyTenant: () => void;
+  setConsortiumHubEnabled: (enabled: boolean) => void;
+  seedConsortiumDemo: () => void;
+  assignIntegrationWorkspace: (integrationId: string, workspaceId: string | undefined) => void;
   /** Persist the result of a connector pull. Upserts indicators + evidence
    *  (idempotent on the vendor's `externalId`), emits an
    *  IntegrationSyncEvent, and bumps the integration's lastPullAt + counters.
@@ -123,13 +159,26 @@ interface StoreState {
     durationMs: number;
     quotaUsedPct?: number;
     errorMessage?: string;
+    recordCount?: number;
   }) => {
     indicatorsCreated: number;
     indicatorsUpdated: number;
     evidenceCreated: number;
   };
+  ingestWorkspaceObservations: (input: {
+    integrationId: string;
+    observations: import("./connectors/types").NormalizedWorkspaceObservation[];
+    outcome: "success" | "partial" | "failure";
+    durationMs: number;
+    errorMessage?: string;
+  }) => {
+    observationsCreated: number;
+    observationsUpdated: number;
+  };
   addServicePrincipal: (sp: ServicePrincipal) => void;
   revokeServicePrincipal: (id: string) => void;
+  addPersonalApiKey: (input: { name: string }) => { key: PersonalApiKey; secret: string };
+  revokePersonalApiKey: (id: string) => void;
   addWebhook: (w: WebhookSubscription) => void;
   removeWebhook: (id: string) => void;
   addSavedSearch: (s: SavedSearch) => void;
@@ -154,6 +203,9 @@ export const useStore = create<StoreState>((set, get) => ({
   tenantName: "Acme Financial — Production",
   tenantSubscriptionId: "sub-acme-fin-prod-7f8e",
   tenantRegion: "East US 2",
+  tenantFeatures: initialTenant.tenantFeatures,
+  workspaces: initialTenant.workspaces,
+  workspaceObservations: initialTenant.workspaceObservations,
 
   users: initialTenant.users,
   indicators: initialTenant.indicators,
@@ -170,6 +222,7 @@ export const useStore = create<StoreState>((set, get) => ({
   integrations: initialTenant.integrations,
   integrationSyncEvents: initialTenant.integrationSyncEvents,
   servicePrincipals: initialTenant.servicePrincipals,
+  personalApiKeys: initialTenant.personalApiKeys,
   webhooks: initialTenant.webhooks,
   savedSearches: initialTenant.savedSearches,
   watchlists: initialTenant.watchlists,
@@ -223,6 +276,31 @@ export const useStore = create<StoreState>((set, get) => ({
   resetToEmptyTenant: () => {
     set(createEmptyTenantData());
   },
+
+  setConsortiumHubEnabled: (enabled) =>
+    set((s) => ({
+      tenantFeatures: { ...s.tenantFeatures, consortiumHub: enabled },
+      ...(enabled ? {} : { workspaces: [], workspaceObservations: [] }),
+    })),
+
+  seedConsortiumDemo: () =>
+    set((s) => ({
+      tenantFeatures: { ...s.tenantFeatures, consortiumHub: true },
+      workspaces: HUB_DEMO_WORKSPACES,
+      workspaceObservations: buildHubDemoObservations(s.indicators),
+    })),
+
+  assignIntegrationWorkspace: (integrationId, workspaceId) =>
+    set((s) => ({
+      integrations: s.integrations.map((i) =>
+        i.id === integrationId
+          ? { ...i, workspaceId, updatedAt: new Date().toISOString() }
+          : i
+      ),
+      workspaces: workspaceId
+        ? mergeWorkspaces(s.workspaces, [workspaceId])
+        : s.workspaces,
+    })),
 
   ingestNormalizedClaims: (input) => {
     // Upsert returns counts so the caller can render a summary. We do the
@@ -332,7 +410,7 @@ export const useStore = create<StoreState>((set, get) => ({
         direction: "pull" as const,
         outcome: input.outcome,
         durationMs: input.durationMs,
-        recordCount: input.claims.length,
+        recordCount: input.recordCount ?? input.claims.length,
         errorMessage: input.errorMessage,
       };
       const nextIntegrations = s.integrations.map((i) => {
@@ -378,6 +456,68 @@ export const useStore = create<StoreState>((set, get) => ({
     return { indicatorsCreated, indicatorsUpdated, evidenceCreated };
   },
 
+  ingestWorkspaceObservations: (input) => {
+    let observationsCreated = 0;
+    let observationsUpdated = 0;
+
+    set((s) => {
+      const next = [...s.workspaceObservations];
+      const byKey = new Map<string, WorkspaceObservation>(
+        next.map((o) => [`${o.workspaceId}:${o.indicatorType}:${o.indicatorValue}`, o])
+      );
+      const byExternalId = new Map<string, WorkspaceObservation>(
+        next.map((o) => [o.id, o])
+      );
+
+      for (const obs of input.observations) {
+        const extId = `wobs_ext_${obs.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
+        const key = `${obs.workspaceId}:${obs.indicatorType}:${obs.indicatorValue}`;
+        const existing = byKey.get(key) ?? byExternalId.get(extId);
+
+        if (existing) {
+          const idx = next.findIndex((o) => o.id === existing.id);
+          if (idx >= 0) {
+            next[idx] = {
+              ...existing,
+              observed: obs.observed,
+              encounterCount: obs.encounterCount,
+              lastObservedAt: obs.lastObservedAt ?? existing.lastObservedAt,
+              dispositionOutcome: obs.dispositionOutcome ?? existing.dispositionOutcome,
+            };
+            byKey.set(key, next[idx]);
+            observationsUpdated += 1;
+          }
+        } else {
+          const row: WorkspaceObservation = {
+            id: extId,
+            workspaceId: obs.workspaceId,
+            indicatorType: obs.indicatorType,
+            indicatorValue: obs.indicatorValue,
+            observed: obs.observed,
+            encounterCount: obs.encounterCount,
+            lastObservedAt: obs.lastObservedAt,
+            dispositionOutcome: obs.dispositionOutcome,
+          };
+          next.push(row);
+          byKey.set(key, row);
+          byExternalId.set(extId, row);
+          observationsCreated += 1;
+        }
+      }
+
+      const workspaceIds = [
+        ...new Set(input.observations.map((o) => o.workspaceId)),
+      ];
+
+      return {
+        workspaceObservations: next,
+        workspaces: mergeWorkspaces(s.workspaces, workspaceIds),
+      };
+    });
+
+    return { observationsCreated, observationsUpdated };
+  },
+
   addServicePrincipal: (sp) =>
     set((s) => ({
       servicePrincipals: [sp, ...s.servicePrincipals],
@@ -400,6 +540,58 @@ export const useStore = create<StoreState>((set, get) => ({
         payload: { servicePrincipalId: id },
       }),
     })),
+
+  addPersonalApiKey: (input) => {
+    const id = `pak_${Math.random().toString(36).slice(2, 10)}`;
+    const suffix = Math.random().toString(36).slice(2, 6);
+    const secret = `pk_live_${Math.random().toString(36).slice(2, 18)}${suffix}`;
+    const key: PersonalApiKey = {
+      id,
+      userId: get().currentUserId,
+      name: input.name.trim(),
+      prefix: `pk_live_…${suffix}`,
+      status: "active",
+      createdAt: new Date().toISOString(),
+    };
+    set((s) => ({
+      personalApiKeys: [key, ...s.personalApiKeys],
+      audit: [
+        {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: "user.profile_update",
+          resourceKind: "personal_api_key",
+          resourceId: id,
+          justification: `Created API key ${key.name}`,
+        },
+        ...s.audit,
+      ],
+    }));
+    return { key, secret };
+  },
+
+  revokePersonalApiKey: (id) =>
+    set((s) => ({
+      personalApiKeys: s.personalApiKeys.map((k) =>
+        k.id === id ? { ...k, status: "revoked" as const } : k
+      ),
+      audit: [
+        {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: "user.profile_update",
+          resourceKind: "personal_api_key",
+          resourceId: id,
+          justification: "Revoked personal API key",
+        },
+        ...s.audit,
+      ],
+    })),
+
   addWebhook: (w) =>
     set((s) => ({
       webhooks: [w, ...s.webhooks],
@@ -580,6 +772,51 @@ export const useStore = create<StoreState>((set, get) => ({
         ...s.audit,
       ],
     })),
+
+  updateIntelligenceRequirement: (irId, patch, justification) =>
+    set((s) => {
+      const target = s.intelligenceRequirements.find((ir) => ir.id === irId);
+      if (!target) return s;
+      return {
+        intelligenceRequirements: s.intelligenceRequirements.map((ir) =>
+          ir.id === irId ? { ...ir, ...patch } : ir
+        ),
+        audit: [
+          {
+            id: `a_${Math.random().toString(36).slice(2, 10)}`,
+            at: new Date().toISOString(),
+            actorId: s.currentUserId,
+            actorKind: "user",
+            action: "ir.updated",
+            resourceKind: "intelligence_requirement",
+            resourceId: irId,
+            justification: justification ?? "Requirement updated",
+          },
+          ...s.audit,
+        ],
+      };
+    }),
+
+  addIntelligenceRequirement: (input) => {
+    const ir = buildIntelligenceRequirement(input);
+    set((s) => ({
+      intelligenceRequirements: [ir, ...s.intelligenceRequirements],
+      audit: [
+        {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: "ir.created",
+          resourceKind: "intelligence_requirement",
+          resourceId: ir.id,
+          justification: `Created ${ir.pir}`,
+        },
+        ...s.audit,
+      ],
+    }));
+    return ir;
+  },
 
   updateIRMatchRule: (irId, rule, justification) =>
     set((s) => {

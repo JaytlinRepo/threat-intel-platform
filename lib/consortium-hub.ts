@@ -1,0 +1,187 @@
+// Consortium hub — cross-partner observation rollups for hub operators.
+// Participant workspaces stay isolated; only hub operators see the fused view.
+
+import type {
+  Indicator,
+  IndicatorType,
+  TenantFeatures,
+  User,
+  Workspace,
+  WorkspaceObservation,
+} from "./types";
+
+export interface PartnerObservationRollup {
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  totalPartners: number;
+  observedCount: number;
+  /** Per-partner rows — only returned for hub-operator views. */
+  breakdown: Array<{
+    workspaceId: string;
+    workspaceName: string;
+    workspaceSlug: string;
+    observed: boolean;
+    encounterCount: number;
+    lastObservedAt?: string;
+    dispositionOutcome?: WorkspaceObservation["dispositionOutcome"];
+  }>;
+}
+
+export function isConsortiumHubEnabled(features: TenantFeatures): boolean {
+  return features.consortiumHub;
+}
+
+/** Hub operators and admins (when hub is on) see cross-partner rollups. */
+export function canViewPartnerRollup(user: User, features: TenantFeatures): boolean {
+  if (!features.consortiumHub) return false;
+  return Boolean(user.isHubOperator || user.role === "admin");
+}
+
+export function participantWorkspaces(workspaces: Workspace[]): Workspace[] {
+  return workspaces.filter((w) => w.active);
+}
+
+/** Default minimum partners for the "multi-partner" queue filter. */
+export const DEFAULT_MULTI_PARTNER_MIN = 2;
+
+/** Build a display workspace when we see data before an admin registers the partner. */
+export function inferWorkspaceFromId(id: string): Workspace {
+  const slug = id.replace(/^ws_partner_/, "").replace(/^ws_/, "") || id;
+  const name = slug
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  return {
+    id,
+    name: name || id,
+    slug,
+    active: true,
+  };
+}
+
+/** Union of registered workspaces + environments inferred from live data. */
+export function resolveParticipantWorkspaces(
+  workspaces: Workspace[],
+  options?: {
+    observations?: WorkspaceObservation[];
+    integrationWorkspaceIds?: string[];
+  }
+): Workspace[] {
+  const byId = new Map<string, Workspace>();
+  for (const ws of participantWorkspaces(workspaces)) {
+    byId.set(ws.id, ws);
+  }
+
+  const orphanIds = new Set<string>();
+  for (const obs of options?.observations ?? []) {
+    if (!byId.has(obs.workspaceId)) orphanIds.add(obs.workspaceId);
+  }
+  for (const id of options?.integrationWorkspaceIds ?? []) {
+    if (id && !byId.has(id)) orphanIds.add(id);
+  }
+  for (const id of orphanIds) {
+    byId.set(id, inferWorkspaceFromId(id));
+  }
+
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function getParticipantWorkspaces(input: {
+  workspaces: Workspace[];
+  workspaceObservations: WorkspaceObservation[];
+  integrations: Array<{ workspaceId?: string }>;
+}): Workspace[] {
+  return resolveParticipantWorkspaces(input.workspaces, {
+    observations: input.workspaceObservations,
+    integrationWorkspaceIds: input.integrations
+      .map((i) => i.workspaceId)
+      .filter((id): id is string => Boolean(id)),
+  });
+}
+
+/** Min observed partners for the multi-partner filter — scales with environment count. */
+export function multiPartnerFilterThreshold(
+  participantCount: number,
+  preferredMin = DEFAULT_MULTI_PARTNER_MIN
+): number {
+  if (participantCount <= 1) return preferredMin;
+  return Math.min(preferredMin, participantCount);
+}
+
+export function canUseMultiPartnerFilter(participantCount: number): boolean {
+  return participantCount >= 2;
+}
+
+/** Highlight when an indicator is seen at multiple partners (dynamic threshold). */
+export function isMultiPartnerSignal(rollup: PartnerObservationRollup): boolean {
+  const min = multiPartnerFilterThreshold(rollup.totalPartners);
+  return rollup.totalPartners >= 2 && rollup.observedCount >= min;
+}
+
+export function rollupPartnerObservations(
+  indicator: Pick<Indicator, "type" | "value">,
+  observations: WorkspaceObservation[],
+  workspaces: Workspace[],
+  options?: { integrationWorkspaceIds?: string[] }
+): PartnerObservationRollup {
+  const participants = resolveParticipantWorkspaces(workspaces, {
+    observations,
+    integrationWorkspaceIds: options?.integrationWorkspaceIds,
+  });
+  const matching = observations.filter(
+    (o) => o.indicatorType === indicator.type && o.indicatorValue === indicator.value
+  );
+  const byWs = new Map(matching.map((o) => [o.workspaceId, o]));
+
+  const breakdown = participants.map((ws) => {
+    const row = byWs.get(ws.id);
+    return {
+      workspaceId: ws.id,
+      workspaceName: ws.name,
+      workspaceSlug: ws.slug,
+      observed: row?.observed ?? false,
+      encounterCount: row?.encounterCount ?? 0,
+      lastObservedAt: row?.lastObservedAt,
+      dispositionOutcome: row?.dispositionOutcome,
+    };
+  });
+
+  const observedCount = breakdown.filter((b) => b.observed).length;
+
+  return {
+    indicatorType: indicator.type,
+    indicatorValue: indicator.value,
+    totalPartners: participants.length,
+    observedCount,
+    breakdown,
+  };
+}
+
+/** 0..1 signal for relevance ranking — multi-partner observation boosts priority. */
+export function partnerBreadthScore(rollup: PartnerObservationRollup): number {
+  if (rollup.totalPartners === 0) return 0;
+  return rollup.observedCount / rollup.totalPartners;
+}
+
+/** Participant analyst: observation in their workspace only. */
+export function observationForUserWorkspace(
+  indicator: Pick<Indicator, "type" | "value">,
+  observations: WorkspaceObservation[],
+  workspaceId: string | undefined
+): WorkspaceObservation | undefined {
+  if (!workspaceId) return undefined;
+  return observations.find(
+    (o) =>
+      o.workspaceId === workspaceId &&
+      o.indicatorType === indicator.type &&
+      o.indicatorValue === indicator.value
+  );
+}
+
+export function matchesMultiPartnerFilter(
+  rollup: PartnerObservationRollup,
+  minPartners: number
+): boolean {
+  return rollup.observedCount >= minPartners;
+}

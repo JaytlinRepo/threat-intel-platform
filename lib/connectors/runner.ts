@@ -19,10 +19,11 @@ import type {
   AdapterContext,
   AdapterError,
   NormalizedClaim,
+  NormalizedWorkspaceObservation,
   PushCommand,
   PushResult,
 } from "./types";
-import type { IntegrationKind } from "../types";
+import type { BypassCause, IntegrationKind } from "../types";
 
 export interface RunnerInput {
   /** The Integration row being synced (gives us tenantId, lastPullAt, kind). */
@@ -34,6 +35,9 @@ export interface RunnerInput {
   config: Record<string, unknown>;
   lastPullAt?: string;
   signal?: AbortSignal;
+  workspaceId?: string;
+  inventoryIndicators?: Array<{ type: import("../types").IndicatorType; value: string }>;
+  bypassCauseMapping?: Record<string, BypassCause>;
 }
 
 export interface RunnerOutcome {
@@ -43,6 +47,7 @@ export interface RunnerOutcome {
    *  upserts these into Indicator + Evidence tables, idempotent on
    *  (tenantId, sourceId, externalId). */
   claims: NormalizedClaim[];
+  workspaceObservations: NormalizedWorkspaceObservation[];
   newestObservedAt?: string;
   quotaUsedPct?: number;
   errorMessage?: string;
@@ -66,6 +71,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       outcome: "failure",
       durationMs: 0,
       claims: [],
+      workspaceObservations: [],
       errorMessage: `No adapter registered for kind "${input.kind}".`,
       errorKind: "permanent",
     };
@@ -76,6 +82,9 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
     config: input.config,
     lastPullAt: input.lastPullAt,
     signal: input.signal,
+    workspaceId: input.workspaceId,
+    inventoryIndicators: input.inventoryIndicators,
+    bypassCauseMapping: input.bypassCauseMapping,
   };
 
   try {
@@ -84,6 +93,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       outcome: "success",
       durationMs: Date.now() - startedAt,
       claims: result.claims,
+      workspaceObservations: result.workspaceObservations ?? [],
       newestObservedAt: result.newestObservedAt,
       quotaUsedPct: result.quotaUsedPct,
     };
@@ -93,6 +103,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
         outcome: "failure",
         durationMs: Date.now() - startedAt,
         claims: [],
+        workspaceObservations: [],
         errorMessage: err.message,
         errorKind: err.kind,
         retryAfterSeconds: err.retryAfterSeconds,
@@ -104,6 +115,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       outcome: "failure",
       durationMs: Date.now() - startedAt,
       claims: [],
+      workspaceObservations: [],
       errorMessage: err instanceof Error ? err.message : String(err),
       errorKind: "transient",
     };

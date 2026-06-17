@@ -15,7 +15,7 @@ describe("tenant bootstrap", () => {
     expect(empty.integrations).toHaveLength(0);
     expect(empty.cases).toHaveLength(0);
     expect(empty.users.length).toBeGreaterThan(0);
-    expect(empty.intelligenceRequirements.length).toBeGreaterThan(0);
+    expect(empty.intelligenceRequirements).toHaveLength(0);
   });
 
   it("demo tenant includes sample intel", () => {
@@ -37,8 +37,8 @@ describe("integration catalog", () => {
     expect(row.pullCount24h).toBe(0);
   });
 
-  it("marks splunk as not wired", () => {
-    expect(isKindAdapterWired("splunk_es")).toBe(false);
+  it("marks splunk as wired", () => {
+    expect(isKindAdapterWired("splunk_es")).toBe(true);
   });
 });
 

@@ -371,6 +371,41 @@ export interface User {
   canSubmitIndicators?: boolean;
   qualityScore?: number; // §6.6
   overrideRate?: number;
+  /** When consortium hub is enabled: hub operators see cross-partner rollups;
+   *  participant users are scoped to this workspace only. */
+  workspaceId?: string;
+  isHubOperator?: boolean;
+}
+
+// ── Optional consortium hub (multi-partner / ISAC operator mode) ──
+
+export interface TenantFeatures {
+  /** Hub operator runs multiple isolated partner workspaces and sees
+   *  cross-partner observation rollups in-platform. Off by default. */
+  consortiumHub: boolean;
+}
+
+/** Isolated partner environment — Splunk/SIEM connectors and observations
+ *  are scoped here. Partners cannot see other workspaces. */
+export interface Workspace {
+  id: string;
+  name: string;
+  /** Short label for chips and rollups. */
+  slug: string;
+  active: boolean;
+}
+
+/** Per-workspace observation of an indicator value (from partner SIEM/EDR).
+ *  Hub operators aggregate these; participant users see only their row. */
+export interface WorkspaceObservation {
+  id: string;
+  workspaceId: string;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  observed: boolean;
+  encounterCount: number;
+  lastObservedAt?: string;
+  dispositionOutcome?: DispositionOutcome;
 }
 
 export type AuditAction =
@@ -389,7 +424,9 @@ export type AuditAction =
   | "user.profile_update"
   | "validation.override"
   | "auth.login"
-  | "ir.match_rule_updated";
+  | "ir.match_rule_updated"
+  | "ir.created"
+  | "ir.updated";
 
 export interface AuditEntry {
   id: string;
@@ -657,6 +694,9 @@ export interface Integration {
   // native cause codes map to our enumerated BypassCause taxonomy?
   bypassCauseMapping?: Record<string, BypassCause>;
 
+  /** Consortium hub — scopes D&R telemetry pulls to one partner workspace. */
+  workspaceId?: string;
+
   // Feed-specific config
   pollIntervalMinutes?: number;     // threat intel feeds
   quotaUsedPct?: number;            // some feeds report quota
@@ -698,6 +738,21 @@ export interface ServicePrincipal {
   lastUsedIp?: string;
   secretRotatedAt?: string;
   callsLast7d: number;
+}
+
+/** Per-user API token for scripting against the platform REST API. §7.8 */
+export interface PersonalApiKey {
+  id: string;
+  userId: string;
+  /** User-facing label, e.g. "local triage script". */
+  name: string;
+  /** Display prefix — full secret shown once at creation. */
+  prefix: string;
+  status: "active" | "revoked";
+  createdAt: string;
+  expiresAt?: string;
+  lastUsedAt?: string;
+  lastUsedIp?: string;
 }
 
 /** Analyst-pinned search — stores a structured query snapshot plus optional NL label. */

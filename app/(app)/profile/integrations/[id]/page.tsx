@@ -18,12 +18,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useStore, useSyncEventsFor } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
 import { StatusPill } from "@/components/integrations/status-pill";
+import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
 import { getAdapter } from "@/lib/connectors/registry";
 import { runIntegrationPull, type IngestSummary } from "@/lib/connectors/ingest";
 import {
   isWatchlistAwareKind,
   watchlistSyncSummary,
 } from "@/lib/watchlist-connectors";
+import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import {
   integrationConfigKey,
   sourceIdForKind,
@@ -129,7 +131,12 @@ export default function ConnectorDetailPage() {
         </div>
       </header>
 
-      <RunSyncCard integrationId={i.id} kind={i.kind} category={i.category} />
+      <RunSyncCard
+        integrationId={i.id}
+        kind={i.kind}
+        category={i.category}
+        workspaceId={i.workspaceId}
+      />
 
       {/* Health strip */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -401,16 +408,32 @@ function RunSyncCard({
   integrationId,
   kind,
   category,
+  workspaceId,
 }: {
   integrationId: string;
   kind: string;
   category: string;
+  workspaceId?: string;
 }) {
   const adapter = getAdapter(kind as Parameters<typeof getAdapter>[0]);
   const watchlists = useStore((s) => s.watchlists);
+  const tenantFeatures = useStore((s) => s.tenantFeatures);
+  const workspaces = useStore((s) => s.workspaces);
+  const workspaceObservations = useStore((s) => s.workspaceObservations);
+  const integrations = useStore((s) => s.integrations);
+  const assignIntegrationWorkspace = useStore((s) => s.assignIntegrationWorkspace);
   const [config, setConfig] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<IngestSummary | null>(null);
+
+  const pullOutput = adapter?.descriptor.pullOutput ?? "claims";
+  const pullsObservations = pullOutput === "workspace_observations" || pullOutput === "both";
+  const isDr = category === "detection_response";
+  const participantList = getParticipantWorkspaces({
+    workspaces,
+    workspaceObservations,
+    integrations,
+  });
 
   // Load persisted config on mount.
   useEffect(() => {
@@ -448,9 +471,8 @@ function RunSyncCard({
     );
   }
 
-  // D&R adapters use push; we only wire pull from this card. Push is invoked
-  // by the platform when an indicator decision needs to propagate.
-  if (category === "detection_response") {
+  // D&R adapters without observation pull are push-only.
+  if (isDr && !pullsObservations) {
     return (
       <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
@@ -494,12 +516,12 @@ function RunSyncCard({
     <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Run sync
+          {pullsObservations ? "Inbound (partner observations)" : "Run sync"}
         </div>
         <button
           type="button"
           onClick={runSync}
-          disabled={busy}
+          disabled={busy || (pullsObservations && tenantFeatures.consortiumHub && !workspaceId)}
           className="inline-flex items-center gap-1.5 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-50"
         >
           <RefreshCw className={"h-3 w-3 " + (busy ? "animate-spin" : "")} />
@@ -507,13 +529,46 @@ function RunSyncCard({
         </button>
       </div>
       <p className="text-[12px] text-[#D6D8D8]/65">
-        Paste auth values and click Run. Indicators land in{" "}
-        <Link href="/workbench/indicators" className="underline underline-offset-2">
-          your inventory
-        </Link>
-        . Without credentials we use a fixture so you can see the pipeline.
+        {pullsObservations ? (
+          <>
+            Pulls encounter rows from this partner&apos;s Splunk and normalizes them into
+            workspace observations for consortium rollups. Requires consortium hub and a
+            assigned partner workspace.
+          </>
+        ) : (
+          <>
+            Paste auth values and click Run. Indicators land in{" "}
+            <Link href="/workbench/indicators" className="underline underline-offset-2">
+              your inventory
+            </Link>
+            . Without credentials we use a fixture so you can see the pipeline.
+          </>
+        )}
       </p>
-      <WatchlistSyncNote kind={kind as Parameters<typeof getAdapter>[0]} watchlists={watchlists} />
+      {pullsObservations && tenantFeatures.consortiumHub && participantList.length > 0 && (
+        <div className="space-y-1">
+          <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+            Partner workspace
+          </label>
+          <select
+            value={workspaceId ?? ""}
+            onChange={(e) =>
+              assignIntegrationWorkspace(integrationId, e.target.value || undefined)
+            }
+            className="w-full max-w-md rounded-md border border-white/15 bg-white/[0.03] px-3 py-2 text-[14px] text-[#D6D8D8]"
+          >
+            <option value="">Select workspace…</option>
+            {participantList.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {!pullsObservations && (
+        <WatchlistSyncNote kind={kind as Parameters<typeof getAdapter>[0]} watchlists={watchlists} />
+      )}
       <AuthFieldsForm adapter={adapter} config={config} onChange={setConfig} />
       {summary && <SummaryBlock summary={summary} />}
     </section>
@@ -532,23 +587,15 @@ function AuthFieldsForm({
   return (
     <div className="space-y-2">
       {adapter.descriptor.authFields.map((field) => (
-        <div key={field.key} className="space-y-1">
-          <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
-            {field.label}
-          </label>
-          <input
-            type={field.kind === "secret" ? "password" : "text"}
-            value={config[field.key] ?? ""}
-            onChange={(e) => onChange({ ...config, [field.key]: e.target.value })}
-            placeholder={field.helper ?? ""}
-            className="h-9 w-full rounded-md border border-white/10 bg-white/[0.02] px-2.5 text-[13px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {field.helper && (
-            <p className="text-[11px] text-[#D6D8D8]/55">{field.helper}</p>
-          )}
-        </div>
+        <SecretCredentialField
+          key={field.key}
+          label={field.label}
+          value={config[field.key] ?? ""}
+          onChange={(v) => onChange({ ...config, [field.key]: v })}
+          placeholder={field.helper ?? ""}
+          kind={field.kind}
+          helper={field.helper}
+        />
       ))}
       <p className="text-[11px] text-[#D6D8D8]/45">
         Prototype stores values in localStorage. Production swaps in
@@ -615,10 +662,20 @@ function SummaryBlock({ summary }: { summary: IngestSummary }) {
       </div>
       {ok ? (
         <p className="mt-1 text-[#D6D8D8]/85">
-          <span className="font-mono">{summary.claimsReceived}</span> claims received ·{" "}
-          <span className="font-mono">{summary.indicatorsCreated}</span> new indicators ·{" "}
-          <span className="font-mono">{summary.indicatorsUpdated}</span> updated ·{" "}
-          <span className="font-mono">{summary.evidenceCreated}</span> evidence rows.
+          {summary.observationsReceived > 0 ? (
+            <>
+              <span className="font-mono">{summary.observationsReceived}</span> partner
+              observations · <span className="font-mono">{summary.observationsCreated}</span>{" "}
+              new · <span className="font-mono">{summary.observationsUpdated}</span> updated.
+            </>
+          ) : (
+            <>
+              <span className="font-mono">{summary.claimsReceived}</span> claims received ·{" "}
+              <span className="font-mono">{summary.indicatorsCreated}</span> new indicators ·{" "}
+              <span className="font-mono">{summary.indicatorsUpdated}</span> updated ·{" "}
+              <span className="font-mono">{summary.evidenceCreated}</span> evidence rows.
+            </>
+          )}
         </p>
       ) : (
         <p className="mt-1">

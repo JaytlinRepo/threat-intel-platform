@@ -14,6 +14,7 @@ import {
   seedIntegrationSyncEvents,
   seedIRs,
   seedServicePrincipals,
+  seedPersonalApiKeys,
   seedSources,
   seedThreatGroups,
   seedUsers,
@@ -36,12 +37,18 @@ import type {
   PlatformEvent,
   SavedSearch,
   ServicePrincipal,
+  PersonalApiKey,
   Source,
   ThreatGroup,
   User,
   Watchlist,
   WebhookSubscription,
+  TenantFeatures,
+  Workspace,
+  WorkspaceObservation,
 } from "./types";
+
+const defaultTenantFeatures: TenantFeatures = { consortiumHub: false };
 
 export interface TenantDataBundle {
   users: User[];
@@ -58,11 +65,15 @@ export interface TenantDataBundle {
   integrations: Integration[];
   integrationSyncEvents: IntegrationSyncEvent[];
   servicePrincipals: ServicePrincipal[];
+  personalApiKeys: PersonalApiKey[];
   webhooks: WebhookSubscription[];
   savedSearches: SavedSearch[];
   watchlists: Watchlist[];
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
+  tenantFeatures: TenantFeatures;
+  workspaces: Workspace[];
+  workspaceObservations: WorkspaceObservation[];
 }
 
 const emptyAuditDestination: AuditDestination = {
@@ -84,7 +95,7 @@ const emptyIdpConfig: IdpConfig = {
   status: "never_configured",
 };
 
-/** Fresh tenant — users + IR templates + source catalog; no intel or connectors. */
+/** Fresh tenant — users + source catalog; no intel, connectors, or requirements. */
 export function createEmptyTenantData(): TenantDataBundle {
   return {
     users: seedUsers,
@@ -93,7 +104,7 @@ export function createEmptyTenantData(): TenantDataBundle {
     sources: seedSources,
     threatGroups: [],
     campaigns: [],
-    intelligenceRequirements: seedIRs,
+    intelligenceRequirements: [],
     cases: [],
     dispositions: [],
     audit: [],
@@ -101,11 +112,15 @@ export function createEmptyTenantData(): TenantDataBundle {
     integrations: [],
     integrationSyncEvents: [],
     servicePrincipals: [],
+    personalApiKeys: [],
     webhooks: [],
     savedSearches: [],
     watchlists: [],
     auditDestination: emptyAuditDestination,
     idpConfig: emptyIdpConfig,
+    tenantFeatures: { ...defaultTenantFeatures },
+    workspaces: [],
+    workspaceObservations: [],
   };
 }
 
@@ -126,11 +141,15 @@ export function createDemoTenantData(): TenantDataBundle {
     integrations: seedIntegrations,
     integrationSyncEvents: seedIntegrationSyncEvents,
     servicePrincipals: seedServicePrincipals,
+    personalApiKeys: seedPersonalApiKeys,
     webhooks: seedWebhooks,
     savedSearches: seedSavedSearches,
     watchlists: seedWatchlists,
     auditDestination: seedAuditDestination,
     idpConfig: seedIdpConfig,
+    tenantFeatures: { ...defaultTenantFeatures },
+    workspaces: [],
+    workspaceObservations: [],
   };
 }
 

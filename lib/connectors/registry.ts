@@ -13,6 +13,7 @@ import { recordedFutureAdapter } from "./recorded-future";
 import { virustotalAdapter } from "./virustotal";
 import { abuseChAdapter } from "./abuse-ch";
 import { crowdstrikeFalconAdapter } from "./crowdstrike-falcon";
+import { splunkEsAdapter } from "./splunk-es";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -23,7 +24,8 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   virustotal: virustotalAdapter,
   recorded_future: recordedFutureAdapter,
   abuse_ch: abuseChAdapter,
-  // Push (platform → D&R)
+  // D&R — outbound push + partner observation pull
+  splunk_es: splunkEsAdapter,
   defender_xdr: defenderAdapter,
   crowdstrike_falcon: crowdstrikeFalconAdapter,
 };

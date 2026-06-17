@@ -10,6 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { ScoreChip } from "@/components/design-system";
 import { verdictChipProps } from "@/lib/scoring";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
+import { PartnerObservationBadge } from "@/components/consortium/partner-observation-badge";
+import {
+  observationForUserWorkspace,
+  partnerBreadthScore,
+  canViewPartnerRollup,
+  getParticipantWorkspaces,
+  rollupPartnerObservations,
+} from "@/lib/consortium-hub";
 import { cn, pct, relativeTime } from "@/lib/utils";
 import { ChevronDown, Eye, FlaskConical, TerminalSquare } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -23,11 +31,33 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
   const sources = useSourcesMap();
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
+  const features = useStore((s) => s.tenantFeatures);
+  const workspaces = useStore((s) => s.workspaces);
+  const integrations = useStore((s) => s.integrations);
+  const workspaceObservations = useStore((s) => s.workspaceObservations);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const [expanded, setExpanded] = useState(false);
 
+  const participantWorkspaces = getParticipantWorkspaces({
+    workspaces,
+    workspaceObservations,
+    integrations,
+  });
+  const integrationWorkspaceIds = integrations
+    .map((i) => i.workspaceId)
+    .filter((id): id is string => Boolean(id));
+
   const verdict: Verdict = computeVerdict(indicator, evidence, sources);
   const irMatches = computeIRMatches(indicator, irs, groups);
+  const hubRollup = canViewPartnerRollup(user, features)
+    ? rollupPartnerObservations(
+        indicator,
+        workspaceObservations,
+        participantWorkspaces,
+        { integrationWorkspaceIds }
+      )
+    : null;
+  const localObs = observationForUserWorkspace(indicator, workspaceObservations, user.workspaceId);
   const relevance = computeRelevance({
     indicator,
     verdict,
@@ -37,6 +67,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
     assetCriticality: indicator.activityClass === "c2" ? 0.9 : 0.5,
     threatGroupFit: indicator.threatGroupIds.length > 0 ? 0.85 : 0.2,
     sourceAgreement: 0.6,
+    partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
   });
 
   return (
@@ -90,6 +121,12 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                     Strongest single relevance signal (§2.7). Internal sightings near-veto noise classification (§4.6).
                   </TooltipContent>
                 </Tooltip>
+              )}
+              {hubRollup && <PartnerObservationBadge rollup={hubRollup} />}
+              {localObs?.observed && user.workspaceId && (
+                <span className="inline-flex items-center rounded border border-white/15 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/75">
+                  Your network · {localObs.encounterCount}
+                </span>
               )}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#D6D8D8]/70">

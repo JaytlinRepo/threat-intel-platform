@@ -35,7 +35,7 @@ export function TeachingCard({ teachingKey, title, children, className }: Teachi
       </button>
       <div className="pr-8">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Quick orientation
+          Tool Tips
         </div>
         <h3 className="mt-1 text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
         <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-[#D6D8D8]/80">

@@ -76,8 +76,9 @@ export default function ServicePrincipalsPage() {
             Service principals
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Non-human API access. Every action a principal takes is audit-logged under its name —
-            never the human who created it. Scope each one to the smallest role that works.
+            Non-human API access for integrations and SOAR playbooks that run without a human
+            session. Every action a principal takes is audit-logged under its name — never the
+            human who created it. Scope each one to the smallest role that works.
           </p>
         </div>
         {!showForm && (

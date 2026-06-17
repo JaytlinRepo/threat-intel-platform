@@ -14,7 +14,9 @@
 // invoking with one tenant's config at a time.
 
 import type {
+  BypassCause,
   ClaimType,
+  DispositionOutcome,
   Indicator,
   IndicatorType,
   IntegrationKind,
@@ -55,6 +57,23 @@ export interface NormalizedClaim {
   };
 }
 
+/** Per-partner SIEM encounter row — what D&R pull adapters emit for
+ *  consortium hub rollups. Upserted idempotently on externalId. */
+export interface NormalizedWorkspaceObservation {
+  /** Stable id for this workspace + indicator + pull window. */
+  externalId: string;
+  workspaceId: string;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  observed: boolean;
+  encounterCount: number;
+  lastObservedAt?: string;
+  dispositionOutcome?: DispositionOutcome;
+  /** Vendor-native bypass / failure code — mapped in ingest when persisting
+   *  full Disposition rows; optional metadata on observations. */
+  nativeBypassCause?: string;
+}
+
 export interface AdapterContext {
   /** Per-tenant scoping. Every adapter call carries this. */
   tenantId: string;
@@ -68,11 +87,19 @@ export interface AdapterContext {
   lastPullAt?: string;
   /** Cooperative cancellation — caller can cancel a long-running pull. */
   signal?: AbortSignal;
+  /** Consortium hub — partner workspace this connector belongs to. */
+  workspaceId?: string;
+  /** Inventory values to search for during D&R telemetry pulls. */
+  inventoryIndicators?: Array<Pick<Indicator, "type" | "value">>;
+  /** Native vendor bypass codes → platform taxonomy (from Integration row). */
+  bypassCauseMapping?: Record<string, BypassCause>;
 }
 
 export interface AdapterResult {
   /** Normalized claims produced by this pull. May be empty (no new data). */
   claims: NormalizedClaim[];
+  /** Partner-workspace encounter rows (D&R / SIEM pulls). */
+  workspaceObservations?: NormalizedWorkspaceObservation[];
   /** ISO timestamp of the latest record in `claims` — caller stores this as
    *  the next `lastPullAt`. Optional; when omitted, caller uses now. */
   newestObservedAt?: string;
@@ -80,10 +107,14 @@ export interface AdapterResult {
   quotaUsedPct?: number;
 }
 
+export type AdapterPullOutput = "claims" | "workspace_observations" | "both";
+
 export interface AdapterDescriptor {
   kind: IntegrationKind;
   vendor: string;
   displayName: string;
+  /** What this adapter's pull() produces. Drives the connector UI. */
+  pullOutput?: AdapterPullOutput;
   /** Auth shape the UI's "Configure" flow renders. Each field becomes an
    *  input on the credential form. */
   authFields: AdapterAuthField[];

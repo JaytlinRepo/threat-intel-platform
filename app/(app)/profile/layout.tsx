@@ -36,6 +36,7 @@ const SECTIONS: Section[] = [
   // Platform-level config
   { href: "/profile/roles", label: "Roles & permissions", admin: true, group: "platform" },
   { href: "/profile/tenant", label: "Tenant", admin: true, group: "platform" },
+  { href: "/profile/consortium", label: "Consortium hub", admin: true, group: "platform" },
   { href: "/profile/sources", label: "Source reliability", admin: true, group: "platform" },
   { href: "/profile/audit", label: "Audit log", admin: true, group: "platform" },
 ];

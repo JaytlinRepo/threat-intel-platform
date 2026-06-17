@@ -19,10 +19,12 @@ interface RelevanceInput {
   assetCriticality: number; // 0..1, customer-side asset weighting
   threatGroupFit: number; // 0..1, how well group aligns to analyst's tracked groups
   sourceAgreement: number; // 0..1, from scoring layer 2
+  /** Hub-only: fraction of partner workspaces that observed this IOC (0..1). */
+  partnerBreadth?: number;
 }
 
 export function computeRelevance(input: RelevanceInput): RelevanceComponents {
-  const { indicator, verdict, activeIRs, irMatches, assetCriticality, threatGroupFit, sourceAgreement } = input;
+  const { indicator, verdict, activeIRs, irMatches, assetCriticality, threatGroupFit, sourceAgreement, partnerBreadth } = input;
 
   // Internal observation is the strongest single signal.
   const internalObservation = indicator.internalObservation ? 1.0 : 0;
@@ -61,6 +63,7 @@ export function computeRelevance(input: RelevanceInput): RelevanceComponents {
       0.08 * assetCriticality +
       0.06 * sourceAgreement +
       0.08 * verdictBoost +
+      0.10 * (partnerBreadth ?? 0) +
       massScannerSuppression,
     0,
     1

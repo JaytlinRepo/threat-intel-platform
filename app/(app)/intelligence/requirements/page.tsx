@@ -10,7 +10,7 @@ import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { computeIRCoverage, coverageStatusRank } from "@/lib/ir-coverage";
 import { relativeTime } from "@/lib/utils";
 import type { ExportColumn } from "@/lib/export";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, PlusCircle } from "lucide-react";
 
 // Intelligence requirements — first-class objects (§3.1) that drive ingestion
 // priority, enrichment depth, triage ranking, and dashboard relevance. The
@@ -23,6 +23,8 @@ export default function RequirementsTab() {
   const evidence = useStore((s) => s.evidence);
   const groups = useStore((s) => s.threatGroups);
   const sources = useSourcesMap();
+  const currentUser = useStore((s) => s.currentUser());
+  const isAdmin = currentUser.role === "admin";
 
   // Compute coverage per IR + sort: dark first, then low, then healthy.
   // Within each band, P0 → P1 → P2 so the highest-priority gap rises first.
@@ -93,7 +95,9 @@ export default function RequirementsTab() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-[13px] text-[#D6D8D8]/70">
-          {darkCount > 0 ? (
+          {ranked.length === 0 ? (
+            <span>No requirements yet — add your team&apos;s standing priorities.</span>
+          ) : darkCount > 0 ? (
             <span>
               <span className="font-mono tabular-nums text-red-300">{darkCount}</span> of{" "}
               <span className="font-mono tabular-nums text-[#D6D8D8]">{ranked.length}</span>{" "}
@@ -106,16 +110,47 @@ export default function RequirementsTab() {
             </span>
           )}
         </div>
-        <ExportMenu
-          rows={exportRows}
-          columns={exportColumns}
-          filenameStem="ir-coverage"
-          sheetName="IR coverage"
-          label="Export coverage"
-          auditResourceKind="intelligence_requirement"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <Link
+              href="/intelligence/requirements/new"
+              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              Add requirement
+            </Link>
+          )}
+          {ranked.length > 0 && (
+            <ExportMenu
+              rows={exportRows}
+              columns={exportColumns}
+              filenameStem="ir-coverage"
+              sheetName="IR coverage"
+              label="Export coverage"
+              auditResourceKind="intelligence_requirement"
+            />
+          )}
+        </div>
       </div>
 
+      {ranked.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-12 text-center">
+          <p className="text-[15px] font-medium text-[#D6D8D8]">No intelligence requirements yet</p>
+          <p className="mx-auto mt-2 max-w-md text-[14px] text-[#D6D8D8]/70">
+            Requirements encode what your CTI team is asked to find — APT targeting, ransomware
+            brokers, supply chain risk, and so on. Add your own standing priorities here.
+          </p>
+          {isAdmin && (
+            <Link
+              href="/intelligence/requirements/new"
+              className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:bg-white/[0.06]"
+            >
+              <PlusCircle className="h-4 w-4" />
+              Add your first requirement
+            </Link>
+          )}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {ranked.map(({ ir, owner, coverage }) => (
           <Link
@@ -167,6 +202,7 @@ export default function RequirementsTab() {
           </Link>
         ))}
       </div>
+      )}
     </div>
   );
 }
