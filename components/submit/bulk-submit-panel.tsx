@@ -61,7 +61,8 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           {submittedCount} indicator{submittedCount === 1 ? "" : "s"} submitted
         </div>
         <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
-          All rows are provisional and appear in the inventory.
+          All rows are provisional and appear in the inventory. Refresh vendor sources per indicator
+          from the detail panel when you need enrichment.
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <Button
@@ -93,6 +94,12 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           </div>
           <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
             Applied to every row — no bare indicators. One analytical narrative covers the batch.
+          </p>
+          <p className="mt-2 rounded-md border border-dashed border-white/15 bg-white/[0.02] px-3 py-2 text-[13px] text-[#D6D8D8]/60">
+            Vendor enrichment is not run during bulk import — submit rows land as provisional with
+            your shared context only. Open each indicator in the inventory and use{" "}
+            <span className="text-[#D6D8D8]/80">Source resources → Refresh from sources</span> to
+            pull GreyNoise, VirusTotal, and other configured feeds.
           </p>
         </div>
 

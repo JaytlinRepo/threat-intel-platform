@@ -13,8 +13,8 @@ This is a **functional UI prototype**. There is no live backend, no real Azure t
 ## What's in here
 
 - **Triage / Dashboard** — relevance-ranked queue. Internal observation is the strongest single signal. Volume is explicitly NOT weighted; mass scanners are visually labeled and suppressed unless internally observed.
-- **Indicator detail** — three-layer verdict with score + uncertainty interval + completeness. Full decomposition: per-evidence contribution, independence-weighted aggregation, completeness adjustment. Evidence cards with chain-of-custody, transitive-evidence visual distinction, closed-loop disposition.
-- **Submission flow** — 4-field form. Three validation layers (schema → content quality → completeness gap detection). LLM is a coach, not a gatekeeper. Provisional → published with peer review.
+- **Indicator detail** — three-layer verdict with score + uncertainty interval + completeness. Full decomposition: per-evidence contribution, independence-weighted aggregation, completeness adjustment. Evidence cards with chain-of-custody, transitive-evidence visual distinction, closed-loop disposition. **Source resources** panel to refresh GreyNoise / VirusTotal context on existing records.
+- **Submission flow** — 4-field form. Three validation layers (schema → content quality → vendor enrichment → completeness gap detection). Vendor claims surfaced as inputs, not platform conclusions. LLM is a coach, not a gatekeeper. Provisional → published with peer review.
 - **Cases, Disposition, Sources, Intelligence Requirements, Threat Groups, Audit, Settings** — all live and navigable.
 - **Role switcher** — flip between Viewer / Analyst / Senior Analyst / CTI Lead / Admin to see the permission model bite. Default-Viewer enforced; submission requires Analyst+; promotion requires Senior Analyst+.
 - **Tenant chip** — top of every page. Shows the dedicated Azure subscription, region, and CMK story.
@@ -60,9 +60,16 @@ lib/
   scoring.ts                # Three-layer verdict model
   relevance.ts              # Composite relevance computation
   validation.ts             # Schema / content / completeness validators
-  rbac.ts                   # 5-role permission model
+  rbac.ts                   # Two-role permission model (User / Admin)
   store.ts                  # Zustand session store
   seed.ts                   # Seeded dataset
+  enrichment/               # On-submit + on-demand vendor enrichment (GN, VT)
+  connectors/               # Adapter framework + vendor API fixtures
+  integration-credentials.ts # Per-vendor credential vault (prototype: localStorage)
+tests/
+  enrichment.test.ts        # Orchestrator, gaps, evidence mapping
+  enrichment-vendor-contracts.test.ts  # Mock API → adapter → display → storage
+  enrichment-apply.test.ts  # Idempotent evidence attach on detail refresh
 ```
 
 ## Mapping to the design doc
@@ -78,8 +85,8 @@ lib/
 | §4.1–4.6 Three-layer scoring | `lib/scoring.ts` — layered contribution → aggregation → verdict assembly |
 | §5.2 Provisional vs. published | Indicator state machine; promotion gated on Senior Analyst role |
 | §5.5 Closed-loop disposition tracking | Bypass causes categorized in seed; disposition page summary |
-| §6.2 Three validation layers | `lib/validation.ts` + submission UI with override paths |
-| §6.7 LLM role boundaries | Validation panel narrates the boundary; deterministic mocks |
+| §6.2 Three validation layers | `lib/validation.ts` + submission UI with override paths; vendor enrichment before completeness gaps |
+| §6.7 LLM role boundaries | Validation panel narrates the boundary; deterministic mocks; vendors surface resources, not conclusions |
 | §7 Roles and permissions | `lib/rbac.ts` + role switcher in topbar + gated UI |
 
 ## What's intentionally NOT here (yet)

@@ -461,6 +461,7 @@ export interface EventScope {
 export type EventKind =
   | "indicator.submitted"
   | "indicator.promoted"
+  | "indicator.enriched"
   | "case.created"
   | "case.state_changed"
   | "case.note_added"
@@ -484,6 +485,13 @@ export interface IndicatorPromotedPayload {
   indicatorId: string;
   fromState: IndicatorState;
   toState: IndicatorState;
+}
+
+export interface IndicatorEnrichedPayload {
+  indicatorId: string;
+  sourcesQueried: number;
+  claimsAttached: number;
+  durationMs: number;
 }
 
 export interface CaseCreatedPayload {
@@ -533,6 +541,7 @@ export interface WebhookPayload {
 export type PlatformEvent =
   | ({ kind: "indicator.submitted"; payload: IndicatorSubmittedPayload } & EventEnvelope)
   | ({ kind: "indicator.promoted"; payload: IndicatorPromotedPayload } & EventEnvelope)
+  | ({ kind: "indicator.enriched"; payload: IndicatorEnrichedPayload } & EventEnvelope)
   | ({ kind: "case.created"; payload: CaseCreatedPayload } & EventEnvelope)
   | ({ kind: "case.state_changed"; payload: CaseStateChangedPayload } & EventEnvelope)
   | ({ kind: "case.note_added"; payload: CaseNoteAddedPayload } & EventEnvelope)

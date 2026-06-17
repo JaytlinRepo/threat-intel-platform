@@ -148,7 +148,10 @@ app/(app)/                  ← authenticated app surfaces
 └── profile/                ← "My account" umbrella
     ├── account/            ← profile (name, position title, role)
     ├── notifications/      ← personal preferences
-    ├── api-keys/           ← personal tokens
+    ├── api-keys/           ← per-vendor TI credentials + personal tokens
+    ├── submit-indicator/   ← single-indicator submit with vendor enrichment
+    ├── activity/           ← platform event log (filterable)
+    ├── consortium/         ← optional multi-partner hub (admin)
     ├── integrations/       ← admin: connectors hub
     ├── service-principals/ ← admin: non-human API access
     ├── webhooks/           ← admin: outbound notifications
@@ -169,11 +172,22 @@ lib/
 ├── search-query.ts         ← NL → structured query parser (deterministic)
 ├── export.ts               ← CSV + Excel serializers
 ├── relevance.ts            ← per-indicator relevance scoring
+├── connectors/             ← adapter framework (pull/push, NormalizedClaim)
+│   └── fixtures/           ← canonical mock vendor API response shapes
+├── enrichment/               ← on-submit + on-demand vendor enrichment
+│   ├── orchestrator.ts     ← enrichIndicator() — GN + VT today
+│   ├── apply.ts            ← merge hints + idempotent evidence attach
+│   ├── evidence.ts         ← NormalizedClaim → Evidence
+│   ├── format.ts           ← display + storage DTOs
+│   └── vendor-contracts.ts ← mock HTTP → adapter → display → storage tests
+├── integration-credentials.ts ← per-vendor vault (localStorage prototype)
 └── utils.ts                ← cn(), relativeTime(), pct(), …
 
 components/
 ├── design-system/          ← ScoreChip, RelationshipLine, SourcePill, …
 ├── verdict/                ← VerdictDecomposition (three layers, collapsible)
+├── enrichment/             ← SourceResourcesView (shared vendor claim UI)
+├── indicators/             ← IndicatorEnrichmentSection (detail refresh)
 ├── triage/                 ← TriageRow, queue surfaces
 ├── coach/                  ← CoachPanel for submission flow
 ├── export/                 ← ExportMenu (CSV / Excel dropdown)
@@ -251,16 +265,18 @@ describes the job; the role controls permissions. Don't conflate them.
   the dashboard.
 - **Indicator inventory + detail panel** — score chip, three-layer verdict
   decomposition (per-evidence → aggregation → assembly), evidence list,
-  disposition history, associations.
+  disposition history, associations. **Source resources** section with
+  **Refresh from sources** (GreyNoise + VirusTotal when keys configured).
+- **Submission** — three-layer validation (schema, content quality,
+  completeness gap detection after vendor enrichment) + LLM-as-coach side
+  panel. Queries configured vendors before gap questions; attaches vendor
+  evidence on submit — presents source resources, not platform conclusions.
 - **Cases** — six resolution states, severity, templates (phishing,
   ransomware, nation-state, supply chain, insider threat), inline notes with
   @mention rendering, actions panel, evidence timeline.
 - **Search** — three bidirectional layers (smart NL bar + facet panel +
   structured query view); bar is persistent in the workbench layout and
   URL-driven (`?q=`); CSV/Excel export on results.
-- **Submission** — three-layer validation (schema, content quality,
-  completeness gap detection) + LLM-as-coach side panel (coverage assessment,
-  reference resolution, plain-language observations).
 
 ### Intelligence (reference / context)
 - **Threat groups list + record** — entity record with aliases, campaigns,
@@ -287,8 +303,22 @@ describes the job; the role controls permissions. Don't conflate them.
 
 ### Personal
 - **My account** — single umbrella. Profile (name + free-text position title,
-  editable), notifications, API keys. Sidebar groups Integrations + Platform
-  for admins.
+  editable), notifications, **API keys** (per-vendor TI credentials with
+  masked fields + personal platform tokens). Sidebar groups Integrations +
+  Platform for admins.
+
+### Vendor enrichment (decisions §13)
+- **On submit** — `enrichIndicator()` after validation; `EnrichmentPanel` shows
+  per-vendor claims; gaps run after enrichment fills technical slots.
+- **On indicator detail** — refresh re-queries sources; `applyIndicatorEnrichment`
+  appends idempotent evidence; `indicator.enriched` in activity log.
+- **Contracts** — `vendor-api-responses.ts` + `vendor-contracts.ts` test the
+  full pipeline without live HTTP.
+
+### Phase B (started)
+- **Prisma schema** — `prisma/schema.prisma` with `tenantId` on core tables.
+- **DB client** — `lib/db/client.ts` (not wired to UI yet).
+- **Tracking** — `docs/phase-b.md` migration plan.
 
 ---
 

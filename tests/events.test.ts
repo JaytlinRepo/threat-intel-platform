@@ -33,6 +33,7 @@ import { makeEvidence, makeIndicator } from "./fixtures";
 const ALL_KINDS: EventKind[] = [
   "indicator.submitted",
   "indicator.promoted",
+  "indicator.enriched",
   "case.created",
   "case.state_changed",
   "case.note_added",

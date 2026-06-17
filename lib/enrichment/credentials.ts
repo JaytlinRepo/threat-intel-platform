@@ -9,9 +9,7 @@ export function hasAdapterCredentials(
 ): boolean {
   const adapter = getAdapter(kind);
   if (!adapter) return false;
-  const secretFields = adapter.descriptor.authFields.filter((f) => f.kind === "secret");
-  if (secretFields.length === 0) return true;
-  return secretFields.every((f) => {
+  return adapter.descriptor.authFields.every((f) => {
     const v = config[f.key];
     return typeof v === "string" && v.trim().length > 0;
   });

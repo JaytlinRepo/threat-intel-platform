@@ -13,7 +13,7 @@ import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
 import { eventsAboutIndicator } from "@/lib/events";
 import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-system";
-import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
+import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
@@ -275,6 +275,14 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           submitter={users.find((u) => u.id === indicator.submittedBy)}
           embedded
         />
+      </CollapsibleGroup>
+
+      <CollapsibleGroup
+        label="Source resources"
+        helper="Live vendor context — refresh queries configured APIs without changing the verdict yourself."
+        defaultOpen={false}
+      >
+        <IndicatorEnrichmentSection indicator={indicator} />
       </CollapsibleGroup>
 
       {showPartnerSection && (
@@ -861,8 +869,9 @@ function IndicatorFacts({
         </div>
       )}
       <p className="mt-2 text-[12px] leading-relaxed text-[#D6D8D8]/55">
-        Production enrichment adds ASN / geo / WHOIS / passive DNS / hosting via the connector
-        layer — not wired in this prototype.
+        Use <strong className="font-medium text-[#D6D8D8]/70">Source resources</strong> above to
+        refresh GreyNoise and VirusTotal. Additional ASN / geo / passive DNS fields arrive via
+        future connector types.
       </p>
     </section>
   );

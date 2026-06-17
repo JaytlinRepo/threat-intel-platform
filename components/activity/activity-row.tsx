@@ -14,6 +14,7 @@ import {
   PauseCircle,
   PlayCircle,
   PlusCircle,
+  RefreshCw,
   Send,
   ShieldCheck,
   Webhook,
@@ -72,6 +73,7 @@ export function ActivityRow({ event, users, hideActor }: ActivityRowProps) {
 const ICON_BY_KIND: Partial<Record<PlatformEvent["kind"], typeof FileText>> = {
   "indicator.submitted": Send,
   "indicator.promoted": Check,
+  "indicator.enriched": RefreshCw,
   "case.created": PlusCircle,
   "case.state_changed": GitBranch,
   "case.note_added": FileText,
@@ -89,6 +91,7 @@ function entityHrefFor(event: PlatformEvent): string | undefined {
   switch (event.kind) {
     case "indicator.submitted":
     case "indicator.promoted":
+    case "indicator.enriched":
       return `/workbench/indicators/${event.payload.indicatorId}`;
     case "disposition.received":
       return `/workbench/indicators/${event.payload.indicatorId}`;

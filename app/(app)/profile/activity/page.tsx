@@ -21,6 +21,7 @@ import { Activity } from "lucide-react";
 const KIND_LABELS: { value: EventKind; label: string }[] = [
   { value: "indicator.submitted", label: "Indicator submitted" },
   { value: "indicator.promoted", label: "Indicator promoted" },
+  { value: "indicator.enriched", label: "Indicator enriched" },
   { value: "case.created", label: "Case created" },
   { value: "case.state_changed", label: "Case status changed" },
   { value: "case.note_added", label: "Case note added" },

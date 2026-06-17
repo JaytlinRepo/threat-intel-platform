@@ -31,6 +31,7 @@ import type {
   WorkspaceObservation,
 } from "./types";
 import { appendEvent } from "./events";
+import { applyEnrichmentToIndicator } from "./enrichment/apply";
 import {
   createDemoTenantData,
   createEmptyTenantData,
@@ -105,6 +106,10 @@ interface StoreState {
 
   // Mutations
   addIndicator: (i: Indicator, e: Evidence[]) => void;
+  applyIndicatorEnrichment: (
+    indicatorId: string,
+    enrichment: import("./enrichment/types").EnrichmentResult
+  ) => { evidenceCreated: number };
   promoteIndicator: (id: string) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
   appendEvent: (e: Omit<PlatformEvent, "id" | "at"> & { at?: string }) => void;
@@ -726,6 +731,56 @@ export const useStore = create<StoreState>((set, get) => ({
         },
       }),
     })),
+
+  applyIndicatorEnrichment: (indicatorId, enrichment) => {
+    let evidenceCreated = 0;
+
+    set((s) => {
+      const idx = s.indicators.findIndex((i) => i.id === indicatorId);
+      if (idx < 0) return s;
+
+      const indicator = s.indicators[idx];
+      const subjectEvidence = s.evidence.filter((e) => e.subjectId === indicatorId);
+      const applied = applyEnrichmentToIndicator(indicator, subjectEvidence, enrichment);
+      evidenceCreated = applied.evidenceCreated;
+
+      const nextIndicators = [...s.indicators];
+      nextIndicators[idx] = applied.indicator;
+
+      return {
+        indicators: nextIndicators,
+        evidence: applied.newEvidence.length
+          ? [...s.evidence, ...applied.newEvidence]
+          : s.evidence,
+        audit: [
+          {
+            id: `a_${Math.random().toString(36).slice(2, 10)}`,
+            at: new Date().toISOString(),
+            actorId: s.currentUserId,
+            actorKind: "user",
+            action: "indicator.enrich",
+            resourceKind: "indicator",
+            resourceId: indicatorId,
+            justification: `Vendor refresh · ${evidenceCreated} new claim${evidenceCreated === 1 ? "" : "s"}`,
+          },
+          ...s.audit,
+        ],
+        events: appendEvent(s.events, {
+          kind: "indicator.enriched",
+          actorId: s.currentUserId,
+          scope: { kind: "indicator", id: indicatorId },
+          payload: {
+            indicatorId,
+            sourcesQueried: enrichment.sources.length,
+            claimsAttached: evidenceCreated,
+            durationMs: enrichment.durationMs,
+          },
+        }),
+      };
+    });
+
+    return { evidenceCreated };
+  },
 
   promoteIndicator: (id) =>
     set((s) => {

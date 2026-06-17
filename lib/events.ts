@@ -66,7 +66,11 @@ export function eventsRelevantToUser(
       }
       return isAdmin;
     }
-    if (event.kind === "indicator.submitted" || event.kind === "indicator.promoted") {
+    if (
+      event.kind === "indicator.submitted" ||
+      event.kind === "indicator.promoted" ||
+      event.kind === "indicator.enriched"
+    ) {
       const submitter = indicatorSubmittedBy?.(event.payload.indicatorId);
       if (submitter === user.id) return true;
       return isAdmin;
@@ -92,6 +96,12 @@ export function formatEventSummary(event: PlatformEvent): string {
       return `Indicator ${event.payload.valueRedacted} submitted (score ${Math.round(event.payload.verdictScore)})`;
     case "indicator.promoted":
       return `Indicator promoted from ${event.payload.fromState} to ${event.payload.toState}`;
+    case "indicator.enriched": {
+      const n = event.payload.claimsAttached;
+      return n > 0
+        ? `Vendor enrichment refreshed · ${n} new claim${n === 1 ? "" : "s"} attached`
+        : "Vendor enrichment refreshed · no new claims";
+    }
     case "case.created":
       return `Case ${shortId(event.payload.caseId)} created · ${event.payload.severity}`;
     case "case.state_changed":
@@ -144,6 +154,7 @@ function referencesIndicator(event: PlatformEvent, indicatorId: string): boolean
       return event.payload.indicatorId === indicatorId;
     case "indicator.submitted":
     case "indicator.promoted":
+    case "indicator.enriched":
       return event.payload.indicatorId === indicatorId;
     default:
       return false;

@@ -347,3 +347,44 @@ streaming/long-poll, multi-step OAuth, response schema that doesn't reduce
 to `NormalizedClaim`), the contract evolves. Don't preserve it for
 preservation's sake — it's the cheapest thing to change before runtime is
 wired.
+
+---
+
+## §13 — On-demand vendor enrichment: resources, not conclusions (2026-06-16)
+
+**Decision:** vendor enrichment queries configured threat-intel APIs and
+surfaces **what each source returned** — separate claims, per-source
+confidence, signal direction. The platform does **not** synthesize a vendor
+verdict or auto-fill analytical narrative. Analysts weigh the inputs.
+
+**Why:** customer API keys create value by attaching attributable vendor
+context to indicators at submit time and on existing records. Collapsing
+multi-vendor output into one score would violate inspectability and the
+no-summaries commitment.
+
+**What's real today:**
+
+- `lib/enrichment/orchestrator.ts` — `enrichIndicator()` for one indicator;
+  GreyNoise (IP), VirusTotal, Mandiant, Recorded Future, Abuse.ch (URL) when
+  credentials exist. Skips sources without keys (no fixture fallback on live enrich paths).
+- Submit flow — validate → enrich → gap detection → attach vendor evidence
+  (`claimsToEvidence`, idempotent on `ev_ext_{externalId}`).
+- Indicator detail — **Source resources** panel with **Refresh from sources**;
+  `applyIndicatorEnrichment()` merges hints (tags, mass-scanner, attribution)
+  and appends new evidence; emits `indicator.enriched` platform event.
+- `lib/enrichment/vendor-contracts.ts` + `lib/connectors/fixtures/vendor-api-responses.ts`
+  — canonical mock API shapes and contract tests for adapter → display →
+  storage without live vendor HTTP in CI.
+- `lib/enrichment/format.ts` — `EnrichmentClaimDisplay` / `StoredEnrichmentEvidence`
+  formatters shared by submit and detail UIs.
+- Per-vendor credentials under Profile → API keys (`lib/integration-credentials.ts`).
+
+**What's partial:**
+
+- Bulk submit does not run per-row enrichment (analysts refresh per indicator).
+- Credentials live in `localStorage` (prototype only; Phase B KMS column).
+
+**What would flip this:** if design partners need a single “enriched score”
+from vendors, we'd expose it as an optional analyst-facing rollup with full
+decomposition still available — never as a hidden input to the platform
+verdict without explicit evidence rows per source.

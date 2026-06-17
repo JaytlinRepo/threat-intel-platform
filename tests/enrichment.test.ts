@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { detectGapsAfterEnrichment, unfilledTechnicalClaims } from "@/lib/enrichment/gaps";
 import { claimsToEvidence, kindFromClaimExternalId } from "@/lib/enrichment/evidence";
 import { hasAdapterCredentials } from "@/lib/enrichment/credentials";
-import { enrichIndicator } from "@/lib/enrichment/orchestrator";
+import { enrichIndicator, applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
 import { vendorCredentialsKey } from "@/lib/integration-credentials";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { SubmissionDraft } from "@/lib/types";
@@ -44,9 +44,23 @@ describe("hasAdapterCredentials", () => {
 
   it("requires all secrets for multi-field adapters", () => {
     expect(hasAdapterCredentials("mandiant", { clientId: "a" })).toBe(false);
+    expect(hasAdapterCredentials("mandiant", { clientSecret: "b" })).toBe(false);
     expect(
       hasAdapterCredentials("mandiant", { clientId: "a", clientSecret: "b" })
     ).toBe(true);
+  });
+});
+
+describe("applicableEnrichmentKinds", () => {
+  it("includes all wired TI sources per indicator type", () => {
+    expect(applicableEnrichmentKinds("ip")).toEqual([
+      "greynoise",
+      "virustotal",
+      "mandiant",
+      "recorded_future",
+    ]);
+    expect(applicableEnrichmentKinds("url")).toContain("abuse_ch");
+    expect(applicableEnrichmentKinds("email")).toEqual([]);
   });
 });
 

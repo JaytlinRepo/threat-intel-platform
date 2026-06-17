@@ -58,6 +58,7 @@ import {
   matchesMultiPartnerFilter,
   multiPartnerFilterThreshold,
   canUseMultiPartnerFilter,
+  isMultiPartnerSignal,
   partnerBreadthScore,
   rollupPartnerObservations,
 } from "@/lib/consortium-hub";
@@ -225,6 +226,10 @@ export function LiveView() {
   const internal = aboveFloor.filter((r) => r.i.internalObservation).length;
   const massScanners = aboveFloor.filter((r) => r.i.isMassScanner).length;
   const lowConfidence = aboveFloor.filter((r) => r.verdict.flaggedLowConfidence).length;
+  const multiPartnerSignals = useMemo(() => {
+    if (!hubView) return 0;
+    return aboveFloor.filter((r) => r.hubRollup && isMultiPartnerSignal(r.hubRollup)).length;
+  }, [aboveFloor, hubView]);
 
   const trendSeries = useMemo(() => computeTriageTrendSeries(ranked), [ranked]);
   const sourceReliabilityChanges = useMemo(
@@ -411,6 +416,15 @@ export function LiveView() {
           <StatTile label="Internally observed" value={internal} icon={Target} tone="internal" series={trendSeries.internal} />
           <StatTile label="Mass scanners" value={massScanners} icon={EyeOff} tone="scanner" series={trendSeries.scanner} />
           <StatTile label="Low-confidence" value={lowConfidence} icon={ShieldCheck} tone="muted" series={trendSeries.muted} />
+          {hubView && participantWorkspaces.length > 0 && (
+            <StatTile
+              label="Multi-partner signal"
+              value={multiPartnerSignals}
+              icon={Building2}
+              tone="internal"
+              series={trendSeries.internal}
+            />
+          )}
         </div>
       </section>
 
