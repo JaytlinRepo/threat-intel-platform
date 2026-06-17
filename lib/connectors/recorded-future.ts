@@ -81,6 +81,7 @@ export const recordedFutureAdapter: Adapter = {
       return fixtureResult();
     }
 
+    const http = ctx.fetch ?? fetch;
     const list = config.list?.trim() || "default";
     const params = new URLSearchParams();
     params.set("list", list);
@@ -89,7 +90,7 @@ export const recordedFutureAdapter: Adapter = {
       params.set("since", ctx.lastPullAt);
     }
 
-    const res = await fetch(`${RF_BASE}/risklist?${params}`, {
+    const res = await http(`${RF_BASE}/risklist?${params}`, {
       headers: {
         "X-RFToken": config.apiToken,
         accept: "application/json",

@@ -72,6 +72,7 @@ export const greynoiseAdapter: Adapter = {
       return { claims: [], newestObservedAt: undefined };
     }
 
+    const http = ctx.fetch ?? fetch;
     const claims: NormalizedClaim[] = [];
     let quotaUsedPct: number | undefined;
     let newest = 0;
@@ -83,7 +84,7 @@ export const greynoiseAdapter: Adapter = {
       if (ctx.signal?.aborted) {
         throw new AdapterError("transient", "pull cancelled by caller");
       }
-      const res = await fetch(
+      const res = await http(
         `${GREYNOISE_BASE}/v2/noise/context/${encodeURIComponent(ip)}`,
         {
           headers: { key: config.apiKey, accept: "application/json" },

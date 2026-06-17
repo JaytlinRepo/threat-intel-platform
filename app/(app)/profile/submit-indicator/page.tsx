@@ -9,7 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { canSubmit } from "@/lib/rbac";
-import { validateSchema, validateContent, detectGaps, canProceed } from "@/lib/validation";
+import { validateSchema, validateContent, canProceed } from "@/lib/validation";
+import { detectGapsAfterEnrichment } from "@/lib/enrichment/gaps";
+import { enrichIndicator } from "@/lib/enrichment/orchestrator";
+import { claimsToEvidence, kindFromClaimExternalId } from "@/lib/enrichment/evidence";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
+import { EnrichmentPanel } from "@/components/submit/enrichment-panel";
 import { CoachPanel } from "@/components/coach/coach-panel";
 import { BulkSubmitPanel } from "@/components/submit/bulk-submit-panel";
 import type {
@@ -23,7 +28,7 @@ import type {
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lock, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Phase = "compose" | "validate" | "gaps" | "submitted";
+type Phase = "compose" | "enriching" | "gaps" | "submitted";
 type SubmitMode = "single" | "bulk";
 
 const DEFAULT_DRAFT: SubmissionDraft = {
@@ -39,6 +44,8 @@ const DEFAULT_DRAFT: SubmissionDraft = {
 export default function SubmitPage() {
   const router = useRouter();
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const integrations = useStore((s) => s.integrations);
+  const tenantName = useStore((s) => s.tenantName);
   const addIndicator = useStore((s) => s.addIndicator);
 
   const [draft, setDraft] = useState<SubmissionDraft>(DEFAULT_DRAFT);
@@ -46,6 +53,7 @@ export default function SubmitPage() {
   const [phase, setPhase] = useState<Phase>("compose");
   const [mode, setMode] = useState<SubmitMode>("single");
   const [gaps, setGaps] = useState<GapQuestion[]>([]);
+  const [enrichment, setEnrichment] = useState<EnrichmentResult | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   const allowed = canSubmit(user);
@@ -82,15 +90,30 @@ export default function SubmitPage() {
     );
   }
 
-  function onTryValidate() {
+  async function onTryValidate() {
     setFindings(effective);
     if (!canProceed(effective)) return;
-    setGaps(detectGaps(draft));
+    setPhase("enriching");
+    setEnrichment(null);
+    const result = await enrichIndicator({
+      tenantId: tenantName,
+      indicatorType: draft.indicatorType,
+      indicatorValue: draft.value.trim(),
+      integrations,
+    });
+    setEnrichment(result);
+    setGaps(detectGapsAfterEnrichment(draft, result));
     setPhase("gaps");
   }
 
   function onSubmitFinal() {
     const id = `ind_${Math.random().toString(36).slice(2, 8)}`;
+    const now = new Date().toISOString();
+    const massScanner =
+      enrichment?.claims.some((c) => c.hints?.isMassScanner) ?? false;
+    const enrichmentTags = Array.from(
+      new Set(enrichment?.claims.flatMap((c) => c.hints?.tags ?? []) ?? [])
+    );
     const indicator: Indicator = {
       id,
       type: draft.indicatorType,
@@ -100,14 +123,15 @@ export default function SubmitPage() {
       submittedBy: user.id,
       sensitivity: draft.sensitivity,
       activityClass: draft.activityClass,
-      tags: [],
-      threatGroupIds: [],
+      tags: enrichmentTags,
+      threatGroupIds: Array.from(
+        new Set(enrichment?.claims.flatMap((c) => c.hints?.threatGroupIds ?? []) ?? [])
+      ),
       campaignIds: [],
       internalObservation: ["siem_alert", "edr_detection"].includes(draft.sourceOfObservation),
       internalObservationCount: ["siem_alert", "edr_detection"].includes(draft.sourceOfObservation) ? 1 : undefined,
-      isMassScanner: false,
+      isMassScanner: massScanner,
     };
-    const now = new Date().toISOString();
     const human: Evidence = {
       id: `ev_${Math.random().toString(36).slice(2, 8)}`,
       subjectId: id,
@@ -164,6 +188,15 @@ export default function SubmitPage() {
         chainOfCustody: [{ at: now, by: user.id, action: "corroborated" }],
         signal: "supporting",
       });
+    }
+
+    if (enrichment && enrichment.claims.length > 0) {
+      const vendorClaims = enrichment.claims.filter((c) => kindFromClaimExternalId(c.externalId));
+      if (vendorClaims.length > 0) {
+        evidenceList.push(
+          ...claimsToEvidence(vendorClaims, id, (claim) => kindFromClaimExternalId(claim.externalId)!)
+        );
+      }
     }
 
     addIndicator(indicator, evidenceList);
@@ -239,7 +272,7 @@ export default function SubmitPage() {
 
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10">
         <div className="space-y-8">
-          {(phase === "compose" || phase === "validate") && (
+          {phase === "compose" && (
             <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
               <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Compose
@@ -357,7 +390,14 @@ export default function SubmitPage() {
             </div>
           )}
 
+          {phase === "enriching" && (
+            <EnrichmentPanel draft={draft} enrichment={null} loading />
+          )}
+
           {phase === "gaps" && (
+            <div className="space-y-5">
+              <EnrichmentPanel draft={draft} enrichment={enrichment} />
+
             <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
               <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 Completeness gaps · {gaps.length}
@@ -450,6 +490,7 @@ export default function SubmitPage() {
                 </Button>
               </div>
             </div>
+            </div>
           )}
         </div>
 
@@ -458,6 +499,9 @@ export default function SubmitPage() {
             findings={effective}
             onOverride={override}
             draftWordCount={wordCount(draft.contextOfObservation)}
+            completenessStatus={
+              phase === "gaps" ? "ok" : phase === "enriching" ? "pending" : "pending"
+            }
           />
           <CoachPanel draft={draft} />
         </aside>
@@ -471,10 +515,10 @@ export default function SubmitPage() {
 function PhaseStrip({ phase }: { phase: Phase }) {
   const steps: Array<{ key: Phase; label: string; sublabel: string }> = [
     { key: "compose", label: "Compose", sublabel: "Four analytical fields" },
-    { key: "gaps", label: "Gaps", sublabel: "Targeted follow-ups" },
+    { key: "gaps", label: "Enrich & gaps", sublabel: "Vendor resources + follow-ups" },
     { key: "submitted", label: "Provisional", sublabel: "Awaiting promotion" },
   ];
-  const activeIdx = steps.findIndex((s) => s.key === phase);
+  const activeIdx = steps.findIndex((s) => s.key === (phase === "enriching" ? "gaps" : phase));
 
   return (
     <div className="grid grid-cols-3 gap-0 border-b border-white/10">
@@ -509,10 +553,12 @@ function ValidationPanel({
   findings,
   onOverride,
   draftWordCount,
+  completenessStatus = "pending",
 }: {
   findings: ValidationFinding[];
   onOverride: (code: string) => void;
   draftWordCount: number;
+  completenessStatus?: "ok" | "warn" | "fail" | "overridden" | "pending";
 }) {
   const blockers = findings.filter((f) => f.severity === "block" && !f.overridden);
   const warnings = findings.filter((f) => f.severity === "warn");
@@ -540,7 +586,7 @@ function ValidationPanel({
           title="Content"
           status={warnings.length === 0 ? "ok" : warnings.every((w) => w.overridden) ? "overridden" : "warn"}
         />
-        <Layer level={3} title="Completeness" status="pending" />
+        <Layer level={3} title="Completeness" status={completenessStatus} />
       </div>
 
       <div className="mt-5 space-y-3 text-[12.5px]">
@@ -660,7 +706,7 @@ function Layer({
       <TooltipContent>
         {level === 1 && "Schema validation at the boundary — type, format, required fields, controlled vocabulary."}
         {level === 2 && "Content quality — placeholder & entropy checks, copy-paste detection, LLM-as-coach."}
-        {level === 3 && "Completeness gap detection — runs after auto-enrichment; asks targeted questions only."}
+        {level === 3 && "Completeness gap detection — runs after vendor enrichment; asks targeted questions only."}
       </TooltipContent>
     </Tooltip>
   );

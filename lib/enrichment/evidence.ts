@@ -1,0 +1,50 @@
+import type { NormalizedClaim } from "../connectors/types";
+import { sourceIdForKind } from "../integration-catalog";
+import type { Evidence, IntegrationKind } from "../types";
+
+/** Map vendor claims to Evidence rows for a known indicator (submit path). */
+export function claimsToEvidence(
+  claims: NormalizedClaim[],
+  indicatorId: string,
+  kindForClaim: (claim: NormalizedClaim) => IntegrationKind
+): Evidence[] {
+  const now = new Date().toISOString();
+  const seen = new Set<string>();
+
+  return claims.flatMap((claim) => {
+    const kind = kindForClaim(claim);
+    const evId = `ev_ext_${claim.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
+    if (seen.has(evId)) return [];
+    seen.add(evId);
+
+    return [
+      {
+        id: evId,
+        subjectId: indicatorId,
+        subjectKind: "indicator",
+        claimType: claim.claimType,
+        claimValue: claim.claimSummary,
+        sourceId: sourceIdForKind(kind),
+        sourceConfidence: claim.sourceConfidence,
+        observedAt: claim.observedAt,
+        assertedAt: claim.assertedAt,
+        isTransitive: false,
+        chainOfCustody: [{ at: now, by: sourceIdForKind(kind), action: "enriched" }],
+        signal: claim.signal,
+      },
+    ];
+  });
+}
+
+/** Infer integration kind from normalized claim externalId prefix. */
+export function kindFromClaimExternalId(externalId: string): IntegrationKind | null {
+  const prefix = externalId.split(":")[0];
+  const map: Record<string, IntegrationKind> = {
+    greynoise: "greynoise",
+    virustotal: "virustotal",
+    mandiant: "mandiant",
+    recordedfuture: "recorded_future",
+    abusech: "abuse_ch",
+  };
+  return map[prefix] ?? null;
+}

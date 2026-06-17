@@ -5,7 +5,7 @@
 // analyst work, not changelog content). URL-driven so deep links from entity
 // records land in a pre-filtered view.
 
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import {
@@ -42,6 +42,33 @@ const WINDOW_OPTIONS: { value: string; label: string; hours: number | null }[] =
 ];
 
 export default function ActivityPage() {
+  return (
+    <Suspense fallback={<ActivityFallback />}>
+      <ActivityBody />
+    </Suspense>
+  );
+}
+
+function ActivityFallback() {
+  return (
+    <div className="space-y-6">
+      <header>
+        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <Activity className="h-3.5 w-3.5" />
+          Activity
+        </div>
+        <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+          What&apos;s been happening
+        </h2>
+      </header>
+      <div className="rounded-xl border border-white/10 bg-card p-8 text-center text-[14px] text-[#D6D8D8]/70">
+        Loading activity…
+      </div>
+    </div>
+  );
+}
+
+function ActivityBody() {
   const router = useRouter();
   const params = useSearchParams();
   const events = useStore((s) => s.events);
@@ -62,7 +89,6 @@ export default function ActivityPage() {
   const showAll = isAdmin && params.get("all") === "1";
 
   const filtered = useMemo(() => {
-    // Step 1: start from the right base set (relevance gating or all events).
     let base = showAll
       ? events
       : eventsRelevantToUser(
@@ -72,13 +98,10 @@ export default function ActivityPage() {
           (id) => indicators.find((i) => i.id === id)?.submittedBy
         );
 
-    // Step 2: indicator-scoped deep links use the reference-aware filter so a
-    // disposition.received about the indicator shows up alongside scoped events.
     if (scopeKind === "indicator" && scopeId) {
       base = eventsAboutIndicator(base, scopeId);
     }
 
-    // Step 3: structured filter for kinds, non-indicator scopes, and time.
     const window = WINDOW_OPTIONS.find((w) => w.value === windowKey) ?? WINDOW_OPTIONS[1];
     const since = window.hours
       ? new Date(Date.now() - window.hours * 3600 * 1000).toISOString()
@@ -115,7 +138,7 @@ export default function ActivityPage() {
             Activity
           </div>
           <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
-            What's been happening
+            What&apos;s been happening
           </h2>
           <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
             Chronological log of platform events relevant to you.
@@ -128,10 +151,11 @@ export default function ActivityPage() {
         </div>
       </header>
 
-      {/* Scope chip — only when the page was reached via a deep link */}
       {scopeKind && scopeId && (
         <div className="flex items-center gap-2 rounded-md border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-2 text-[13px] text-[#D6D8D8]">
-          <span>Scoped to {scopeKind} <span className="font-mono">{scopeId}</span></span>
+          <span>
+            Scoped to {scopeKind} <span className="font-mono">{scopeId}</span>
+          </span>
           <button
             onClick={() => {
               const next = new URLSearchParams(params.toString());
@@ -146,7 +170,6 @@ export default function ActivityPage() {
         </div>
       )}
 
-      {/* Filters */}
       <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Window</span>
@@ -211,7 +234,6 @@ export default function ActivityPage() {
         </div>
       </section>
 
-      {/* Event list */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
           <p className="text-[14px] text-[#D6D8D8]/70">

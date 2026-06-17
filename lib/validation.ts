@@ -167,7 +167,7 @@ export function detectGaps(draft: SubmissionDraft): GapQuestion[] {
   return gaps;
 }
 
-function gapQuestionForClaim(claim: string, draft: SubmissionDraft): GapQuestion | null {
+export function gapQuestionForClaim(claim: string, draft: SubmissionDraft): GapQuestion | null {
   switch (claim) {
     case "malware_association":
       return {

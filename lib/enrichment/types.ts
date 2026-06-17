@@ -1,0 +1,26 @@
+import type { NormalizedClaim } from "../connectors/types";
+import type { ClaimType, IntegrationKind } from "../types";
+
+export type EnrichmentSourceStatus = "success" | "skipped" | "empty" | "error";
+
+export interface EnrichmentSourceResult {
+  kind: IntegrationKind;
+  displayName: string;
+  vendor: string;
+  status: EnrichmentSourceStatus;
+  claims: NormalizedClaim[];
+  /** Why the source was skipped or failed — never a verdict, just facts. */
+  message?: string;
+  quotaUsedPct?: number;
+}
+
+export interface EnrichmentResult {
+  indicatorType: import("../types").IndicatorType;
+  indicatorValue: string;
+  sources: EnrichmentSourceResult[];
+  /** Flattened claims from all successful sources. */
+  claims: NormalizedClaim[];
+  /** Claim types satisfied by enrichment (for gap detection). */
+  filledClaimTypes: ClaimType[];
+  durationMs: number;
+}

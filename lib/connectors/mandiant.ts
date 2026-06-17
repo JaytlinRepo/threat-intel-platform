@@ -83,9 +83,11 @@ export const mandiantAdapter: Adapter = {
       return fixtureResult();
     }
 
+    const http = ctx.fetch ?? fetch;
+
     // OAuth token exchange. Real production code caches the token until
     // expiry; here we just issue one per call to keep the shape simple.
-    const tokenRes = await fetch(`${MANDIANT_BASE}/token`, {
+    const tokenRes = await http(`${MANDIANT_BASE}/token`, {
       method: "POST",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
@@ -108,7 +110,7 @@ export const mandiantAdapter: Adapter = {
     params.set("limit", "200");
     if (ctx.lastPullAt) params.set("start_epoch", String(Math.floor(new Date(ctx.lastPullAt).getTime() / 1000)));
 
-    const res = await fetch(`${MANDIANT_BASE}/v4/indicator?${params}`, {
+    const res = await http(`${MANDIANT_BASE}/v4/indicator?${params}`, {
       headers: {
         authorization: `Bearer ${access_token}`,
         accept: "application/json",

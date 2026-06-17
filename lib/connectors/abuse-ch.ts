@@ -65,8 +65,9 @@ export const abuseChAdapter: Adapter = {
       return fixtureResult();
     }
 
+    const http = ctx.fetch ?? fetch;
     const limit = Math.min(cfg.limit ?? 100, 1000);
-    const res = await fetch(`${URLHAUS_BASE}/urls/recent/`, {
+    const res = await http(`${URLHAUS_BASE}/urls/recent/`, {
       method: "POST",
       headers: {
         "Auth-Key": cfg.apiKey,

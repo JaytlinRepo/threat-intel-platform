@@ -93,6 +93,8 @@ export interface AdapterContext {
   inventoryIndicators?: Array<Pick<Indicator, "type" | "value">>;
   /** Native vendor bypass codes → platform taxonomy (from Integration row). */
   bypassCauseMapping?: Record<string, BypassCause>;
+  /** Injectable HTTP client — used by contract tests with mocked vendor payloads. */
+  fetch?: typeof fetch;
 }
 
 export interface AdapterResult {

@@ -70,6 +70,7 @@ export const virustotalAdapter: Adapter = {
       return { claims: [], newestObservedAt: undefined };
     }
 
+    const http = ctx.fetch ?? fetch;
     const claims: NormalizedClaim[] = [];
     let quotaUsedPct: number | undefined;
     let newest = 0;
@@ -82,7 +83,7 @@ export const virustotalAdapter: Adapter = {
       const route = entityRoute(value);
       if (!route) continue;
 
-      const res = await fetch(`${VT_BASE}/${route}`, {
+      const res = await http(`${VT_BASE}/${route}`, {
         headers: { "x-apikey": config.apiKey, accept: "application/json" },
         signal: ctx.signal,
       });
