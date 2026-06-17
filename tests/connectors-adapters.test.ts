@@ -369,6 +369,8 @@ describe("registry now contains all pull adapters", () => {
     expect(getAdapter("misp")).not.toBeNull();
     expect(getAdapter("virustotal")).not.toBeNull();
     expect(getAdapter("recorded_future")).not.toBeNull();
+    expect(getAdapter("abuse_ch")).not.toBeNull();
+    expect(getAdapter("crowdstrike_falcon")).not.toBeNull();
   });
 
   it("lists every registered kind", () => {
@@ -381,6 +383,9 @@ describe("registry now contains all pull adapters", () => {
         "misp",
         "virustotal",
         "recorded_future",
+        "abuse_ch",
+        "defender_xdr",
+        "crowdstrike_falcon",
       ])
     );
   });

@@ -32,6 +32,8 @@ import {
 } from "@/lib/search-query";
 import { toStructuredQuery } from "@/lib/saved-searches";
 import { SavedSearchChips, SavedSearchesPanel } from "@/components/search/saved-searches-panel";
+import { TEACHING_KEYS } from "@/lib/teaching-state";
+import { TeachingCard, TeachingLink, TeachingStep } from "@/components/teaching/teaching-card";
 import type { ActivityClass, IndicatorType, SourceCategory } from "@/lib/types";
 import { AlertTriangle, ChevronDown, Pencil, Save, Sparkles, SlidersHorizontal, X } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
@@ -702,6 +704,21 @@ function EmptySearchHint() {
         Type a question above or pick from the facet panel. Both surfaces edit the same query.
       </p>
       <SavedSearchChips />
+      <div className="mx-auto mt-6 max-w-md text-left">
+        <TeachingCard teachingKey={TEACHING_KEYS.search} title="Three ways to ask the same question">
+          <TeachingStep n={1}>
+            Use the smart-search bar for natural language — e.g.{" "}
+            <span className="italic">&ldquo;internally observed C2 last week&rdquo;</span>.
+          </TeachingStep>
+          <TeachingStep n={2}>
+            Toggle facets on the left to refine without typing.
+          </TeachingStep>
+          <TeachingStep n={3}>
+            Pin a query under <TeachingLink href="/workbench/search">Saved searches</TeachingLink>{" "}
+            when you run it often.
+          </TeachingStep>
+        </TeachingCard>
+      </div>
     </div>
   );
 }

@@ -13,6 +13,12 @@ import { cn, relativeTime } from "@/lib/utils";
 import { IndicatorDetailPanel } from "./indicator-detail-panel";
 import { ExportMenu } from "@/components/export/export-menu";
 import { indicatorColumns } from "@/lib/export";
+import { TEACHING_KEYS } from "@/lib/teaching-state";
+import {
+  TeachingCard,
+  TeachingLink,
+  TeachingStep,
+} from "@/components/teaching/teaching-card";
 import { Plus, Search, X } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 
@@ -57,7 +63,14 @@ export default function WorkbenchIndicatorsTab() {
   }
 
   return (
-    <div className={cn("grid gap-6", selectedId ? "grid-cols-1 xl:grid-cols-[1fr_440px]" : "grid-cols-1")}>
+    <div
+      className={cn(
+        "grid gap-6",
+        selectedId
+          ? "grid-cols-1 xl:grid-cols-[1fr_440px]"
+          : "grid-cols-1 xl:grid-cols-[1fr_300px]"
+      )}
+    >
       <section className="space-y-5 min-w-0">
         <header className="space-y-1.5 max-w-2xl">
           <div className="flex items-center gap-2">
@@ -186,6 +199,25 @@ export default function WorkbenchIndicatorsTab() {
           </ul>
         </div>
       </section>
+
+      {!selectedId && (
+        <aside className="xl:sticky xl:top-[88px] xl:self-start">
+          <TeachingCard teachingKey={TEACHING_KEYS.indicatorsList} title="Pick an indicator to inspect">
+            <TeachingStep n={1}>
+              Click any row in the list — the detail panel opens on the right without losing your
+              filters.
+            </TeachingStep>
+            <TeachingStep n={2}>
+              Scores are always inspectable. Expand <strong className="font-medium text-[#D6D8D8]">Evidence trail</strong>{" "}
+              in the panel to see why.
+            </TeachingStep>
+            <TeachingStep n={3}>
+              Need a new IOC? <TeachingLink href="/profile/submit-indicator">Submit one</TeachingLink>{" "}
+              or run a <TeachingLink href="/workbench/search">search</TeachingLink>.
+            </TeachingStep>
+          </TeachingCard>
+        </aside>
+      )}
 
       {selectedId && (
         <aside className="xl:sticky xl:top-[88px] xl:h-[calc(100vh-96px)] overflow-hidden">

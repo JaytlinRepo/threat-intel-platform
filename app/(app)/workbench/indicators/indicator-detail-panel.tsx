@@ -19,6 +19,12 @@ import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TEACHING_KEYS } from "@/lib/teaching-state";
+import {
+  TeachingCard,
+  TeachingLink,
+  TeachingStep,
+} from "@/components/teaching/teaching-card";
 import { cn, relativeTime, pct } from "@/lib/utils";
 import { can } from "@/lib/rbac";
 import {
@@ -124,7 +130,22 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
   const verdict = computeVerdict(indicator, evidence, sources);
 
   return (
-    <div className="p-5 space-y-7">
+    <div className="p-5 space-y-5">
+      <TeachingCard teachingKey={TEACHING_KEYS.indicatorDetail} title="Reading this record">
+        <TeachingStep n={1}>
+          Start with the <strong className="font-medium text-[#D6D8D8]">verdict chip</strong> — the
+          score is always decomposable.
+        </TeachingStep>
+        <TeachingStep n={2}>
+          Expand sections below for context, evidence, and activity. Nothing is hidden — it&apos;s
+          collapsed to reduce noise.
+        </TeachingStep>
+        <TeachingStep n={3}>
+          Use <TeachingLink href={`/workbench/indicators/${indicator.id}`}>full view</TeachingLink>{" "}
+          when you need the complete panel width.
+        </TeachingStep>
+      </TeachingCard>
+
       <header className="space-y-2">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           {indicator.type.toUpperCase()}
@@ -192,9 +213,29 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         </div>
       </header>
 
-      <IndicatorFacts indicator={indicator} submitter={users.find((u) => u.id === indicator.submittedBy)} />
+      <CollapsibleGroup
+        label="What we know"
+        helper="Type, activity class, tags, and submission context."
+        defaultOpen={false}
+        countSummary={indicator.tags.length > 0 ? `${indicator.tags.length} tags` : undefined}
+      >
+        <IndicatorFacts
+          indicator={indicator}
+          submitter={users.find((u) => u.id === indicator.submittedBy)}
+          embedded
+        />
+      </CollapsibleGroup>
 
-      <MitreTechniques techniqueIds={indicator.mitreTechniques ?? []} />
+      {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
+        <CollapsibleGroup
+          label="ATT&CK techniques"
+          helper="Observed techniques grouped by tactic."
+          defaultOpen={false}
+          countSummary={`${indicator.mitreTechniques.length} technique${indicator.mitreTechniques.length === 1 ? "" : "s"}`}
+        >
+          <MitreTechniques techniqueIds={indicator.mitreTechniques} embedded />
+        </CollapsibleGroup>
+      )}
 
       <div>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
@@ -218,7 +259,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         <CollapsibleGroup
           label="Why this matters"
           helper="The active requirements this indicator answers."
-          defaultOpen
+          defaultOpen={false}
           countSummary={`${matchedIRs.length} requirement${matchedIRs.length === 1 ? "" : "s"} matched`}
         >
           <div className="space-y-1.5">
@@ -264,7 +305,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
         <CollapsibleGroup
           label="Where it fits"
           helper="Threat actors, infrastructure clusters, and cases this indicator is part of."
-          defaultOpen
+          defaultOpen={false}
           countSummary={`${
             memberClusters.length +
             indicator.threatGroupIds.length +
@@ -578,18 +619,26 @@ function RelatedCount({
 // technique is a small badge linking to its attack.mitre.org page. Whole
 // section is hidden when the indicator carries no technique tags.
 
-function MitreTechniques({ techniqueIds }: { techniqueIds: string[] }) {
+function MitreTechniques({
+  techniqueIds,
+  embedded = false,
+}: {
+  techniqueIds: string[];
+  embedded?: boolean;
+}) {
   if (techniqueIds.length === 0) return null;
   const grouped = groupTechniquesByTactic(techniqueIds);
   return (
     <section>
-      <div className="mb-2 flex items-baseline justify-between gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        <span>ATT&amp;CK techniques · {techniqueIds.length}</span>
-        <span className="text-[10px] font-mono normal-case tracking-normal text-[#D6D8D8]/55">
-          MITRE ATT&amp;CK Enterprise
-        </span>
-      </div>
-      <div className="space-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3">
+      {!embedded && (
+        <div className="mb-2 flex items-baseline justify-between gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <span>ATT&amp;CK techniques · {techniqueIds.length}</span>
+          <span className="text-[10px] font-mono normal-case tracking-normal text-[#D6D8D8]/55">
+            MITRE ATT&amp;CK Enterprise
+          </span>
+        </div>
+      )}
+      <div className={embedded ? "space-y-2" : "space-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3"}>
         {grouped.map(({ tactic, techniques }) => (
           <div key={tactic} className="space-y-1">
             <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
@@ -624,9 +673,11 @@ function MitreTechniques({ techniqueIds }: { techniqueIds: string[] }) {
 function IndicatorFacts({
   indicator,
   submitter,
+  embedded = false,
 }: {
   indicator: import("@/lib/types").Indicator;
   submitter?: { fullName?: string; id: string };
+  embedded?: boolean;
 }) {
   const rows: Array<{ label: string; value: React.ReactNode }> = [
     { label: "Type", value: indicator.type.toUpperCase() },
@@ -660,9 +711,11 @@ function IndicatorFacts({
   }
   return (
     <section>
-      <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        What we know
-      </div>
+      {!embedded && (
+        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          What we know
+        </div>
+      )}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3 text-[13px]">
         {rows.map(({ label, value }) => (
           <div key={label} className="flex flex-col">

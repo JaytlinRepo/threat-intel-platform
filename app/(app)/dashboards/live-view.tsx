@@ -38,6 +38,12 @@ import {
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import Link from "next/link";
+import { TEACHING_KEYS, isTeachingDismissed } from "@/lib/teaching-state";
+import {
+  TeachingCard,
+  TeachingLink,
+  TeachingStep,
+} from "@/components/teaching/teaching-card";
 
 const RELEVANCE_FLOOR = 0.35;
 const LAST_LOOK_KEY = "tg:home:last-look";
@@ -222,6 +228,21 @@ export function LiveView() {
       {/* Headline + stat strip live in one block with a tighter internal gap.
           Larger between-section gaps (queue / right rail) are kept at space-y-12. */}
       <section className="space-y-8">
+        <TeachingCard teachingKey={TEACHING_KEYS.liveDashboard} title="How to read this page">
+          <TeachingStep n={1}>
+            The tiles summarize severity and noise — internal observation and mass scanners matter
+            most.
+          </TeachingStep>
+          <TeachingStep n={2}>
+            The <strong className="font-medium text-[#D6D8D8]">active queue</strong> is ranked by
+            relevance to you, not volume. Expand suppressed items only when you need the long tail.
+          </TeachingStep>
+          <TeachingStep n={3}>
+            Open any row in the <TeachingLink href="/workbench">Workbench</TeachingLink> for the
+            full evidence trail and score breakdown.
+          </TeachingStep>
+        </TeachingCard>
+
         <div>
           {/* Eyebrow now carries a ? affordance that opens the "Why this ranking?"
              tooltip. The principles explanation used to be a 200px right-rail
@@ -807,7 +828,10 @@ function ActivitySection({
   const [quickLookId, setQuickLookId] = useState<string | null>(null);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setCollapsed(window.localStorage.getItem(ACTIVITY_COLLAPSE_KEY) === "1");
+    const saved = window.localStorage.getItem(ACTIVITY_COLLAPSE_KEY);
+    if (saved === "1") setCollapsed(true);
+    else if (saved === "0") setCollapsed(false);
+    else if (!isTeachingDismissed(TEACHING_KEYS.liveDashboard)) setCollapsed(true);
     setLoaded(true);
   }, []);
   useEffect(() => {

@@ -15,7 +15,7 @@ The product has **pivoted since the original scaffold** (see `docs/decisions.md`
 | Analyst home (24h view, sparklines, calibration card) | Audit logging (UI + destination config, no immutable backend) | Real Entra ID SSO + SCIM provisioning |
 | Three dashboard lenses: **Live / Patterns / Trends** (indicators-first) | Closed-loop disposition (model + UI; no real D&R feedback) | Per-tenant Postgres + Prisma persistence |
 | Event log foundation (`lib/events.ts`) + Activity page + per-indicator timeline | Coach panel (deterministic mock, not Bedrock) | Read-only REST / GraphQL API |
-| Three-layer scoring with full inspectability + 334 unit tests | Integrations: 7 adapters wired (GreyNoise, Mandiant, OTX, MISP, VirusTotal, Recorded Future pull + Defender push); 12 catalog kinds UI-only | React component tests + first-run teaching states |
+| Three-layer scoring with full inspectability + 345 unit tests | Integrations: 9 adapters wired (GreyNoise, Mandiant, OTX, MISP, VT, RF, Abuse.ch pull + Defender, CrowdStrike push); 10 catalog kinds UI-only | |
 | Search (NL + facets + structured) + CSV/Excel export | Connector ingest works in-memory (`ingestNormalizedClaims`); no Inngest / KMS secrets | |
 | Six-state case management, 5 templates, @mentions, timeline | RBAC collapsed to User / Admin (deliberate; see decisions §7) | Per-tenant Azure infra + customer-managed keys |
 | Indicator detail: enrichment-first panel, MITRE tags, cluster + IR alignment | Integration credentials in localStorage (prototype only) | React component tests (suite is node-only) |
@@ -25,6 +25,7 @@ The product has **pivoted since the original scaffold** (see `docs/decisions.md`
 | Connector framework + end-to-end pull sync (paste key → Run → indicators land) | | |
 | Bulk submission (paste/CSV import, shared context, per-row validation) | | |
 | Saved searches + watchlists | | |
+| First-run teaching states (Live, Search, Indicators) | | |
 | Marketing landing + mock login flow | | |
 | Maze-aligned dark theme + design-system primitives | | |
 
@@ -54,9 +55,11 @@ If a proposed feature can't clear these, it doesn't ship.
 | MITRE tagging + IR match rules + activity timeline | ✅ Shipped |
 | Connector framework + first working sync slice | ✅ Shipped (`da42fac`) |
 | VirusTotal + Recorded Future pull adapters | ✅ Shipped |
+| CrowdStrike push + Abuse.ch pull adapters | ✅ Shipped |
 | Bulk submission flow | ✅ Shipped |
 | Saved searches + watchlists | ✅ Shipped |
-| React component tests + first-run teaching states | ❌ Not started |
+| First-run teaching states + indicator detail density pass | ✅ Shipped |
+| React component tests | ❌ Not started |
 | Fix build health (ESLint, flaky time-dependent tests) | ✅ Shipped |
 
 *Remaining Phase A work is polish and workflow depth — not new surfaces.*

@@ -3,14 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
-    "build": "next build",
+    "dev": "npm run dev:prepare && next dev -p 3001",
+    "dev:prepare": "npm test && node scripts/clean-dev-cache.mjs",
+    "dev:fast": "next dev -p 3001",
+    "dev:clean": "rm -rf .next && npm run dev:prepare && next dev -p 3001",
+    "build": "node scripts/guard-dev-cache.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && node scripts/verify-build.mjs",
+    "verify:quick": "npm test"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.2",
@@ -35,6 +40,9 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22.9.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

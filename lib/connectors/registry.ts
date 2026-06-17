@@ -11,6 +11,8 @@ import { mispAdapter } from "./misp";
 import { defenderAdapter } from "./defender";
 import { recordedFutureAdapter } from "./recorded-future";
 import { virustotalAdapter } from "./virustotal";
+import { abuseChAdapter } from "./abuse-ch";
+import { crowdstrikeFalconAdapter } from "./crowdstrike-falcon";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -20,8 +22,10 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   misp: mispAdapter,
   virustotal: virustotalAdapter,
   recorded_future: recordedFutureAdapter,
+  abuse_ch: abuseChAdapter,
   // Push (platform → D&R)
   defender_xdr: defenderAdapter,
+  crowdstrike_falcon: crowdstrikeFalconAdapter,
 };
 
 /** Returns the adapter for an IntegrationKind, or null if no adapter is
