@@ -6,7 +6,7 @@
 //
 // API docs: https://docs.virustotal.com/reference/overview
 //
-// No API key → deterministic fixture for prototype demos.
+import { REF } from "../reference-iocs";
 
 import type {
   Adapter,
@@ -211,19 +211,19 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "virustotal:fixture:sha256",
         indicatorType: "hash_sha256",
-        indicatorValue: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        indicatorValue: REF.icedIdLoaderSha256,
         claimType: "reputation_assertion",
-        claimSummary: "VirusTotal: 38 malicious · 4 suspicious · 2 harmless (44 engines)",
+        claimSummary: "VirusTotal: 47/72 malicious · 4 suspicious · 2 harmless (72 engines)",
         sourceConfidence: 0.82,
         observedAt: now,
         assertedAt: now,
         signal: "supporting",
-        hints: { tags: ["emotet", "trojan"] },
+        hints: { tags: ["icedid", "loader", "trojan"] },
       },
       {
         externalId: "virustotal:fixture:domain",
         indicatorType: "domain",
-        indicatorValue: "update-cdn.example.net",
+        indicatorValue: REF.provisionalDomain,
         claimType: "reputation_assertion",
         claimSummary: "VirusTotal: 0 malicious · 1 suspicious · 12 harmless (13 engines)",
         sourceConfidence: 0.45,

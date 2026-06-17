@@ -1,4 +1,4 @@
-"use client";
+import { REF } from "@/lib/reference-iocs";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -180,7 +180,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
 
         <Textarea
           rows={10}
-          placeholder={`203.0.113.10\nmalicious.example.com\nhttps://evil.example/payload\nsha256, e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`}
+          placeholder={`${REF.fin7SmishGateway}\n${REF.nobeliumPhishDomain}\n${REF.pdfLureUrl}\nsha256, ${REF.icedIdLoaderSha256}`}
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
           className="font-mono text-[13px]"

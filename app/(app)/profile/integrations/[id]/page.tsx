@@ -25,6 +25,10 @@ import {
   watchlistSyncSummary,
 } from "@/lib/watchlist-connectors";
 import {
+  integrationConfigKey,
+  sourceIdForKind,
+} from "@/lib/integration-catalog";
+import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -389,10 +393,8 @@ function formatInterval(seconds: number): string {
 // refresh keeps the form populated. Production swaps this for KMS-encrypted
 // per-tenant DB rows; nothing else changes.
 
-const LS_PREFIX = "tip:integration-config:";
-
 function configKey(integrationId: string) {
-  return `${LS_PREFIX}${integrationId}`;
+  return integrationConfigKey(integrationId);
 }
 
 function RunSyncCard({
@@ -479,7 +481,7 @@ function RunSyncCard({
         tenantId: "tenant_prototype",
         kind: kind as Parameters<typeof getAdapter>[0],
         config,
-        sourceId: `src_${kind}`,
+        sourceId: sourceIdForKind(kind as Parameters<typeof getAdapter>[0]),
         store: useStore,
       });
       setSummary(result);

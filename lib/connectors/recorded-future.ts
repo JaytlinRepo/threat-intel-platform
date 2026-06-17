@@ -4,7 +4,7 @@
 //
 // API docs: https://api.recordedfuture.com/
 //
-// No token → deterministic fixture for prototype demos.
+import { REF } from "../reference-iocs";
 
 import type {
   Adapter,
@@ -172,7 +172,7 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "recordedfuture:fixture:ip",
         indicatorType: "ip",
-        indicatorValue: "198.51.100.44",
+        indicatorValue: REF.voltStaging,
         claimType: "reputation_assertion",
         claimSummary: "Recorded Future: risk 88 (Very Critical) — C2 infrastructure",
         sourceConfidence: 0.88,
@@ -184,9 +184,9 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "recordedfuture:fixture:domain",
         indicatorType: "domain",
-        indicatorValue: "cdn-malware.example.org",
+        indicatorValue: REF.nobeliumPhishDomain,
         claimType: "reputation_assertion",
-        claimSummary: "Recorded Future: risk 71 (Critical) — malware distribution",
+        claimSummary: "Recorded Future: risk 71 (Critical) — phishing infrastructure",
         sourceConfidence: 0.71,
         observedAt: now,
         assertedAt: now,

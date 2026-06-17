@@ -14,6 +14,12 @@ import { computeRelevance } from "@/lib/relevance";
 import { StatTile } from "@/components/dashboard";
 import { Sparkline } from "@/components/design-system";
 import { computeIndicatorActivity, summarizeByType } from "@/lib/indicator-activity";
+import {
+  computeModelCalibrationFromEvents,
+  computeTriageTrendSeries,
+  countSourceReliabilityChanges,
+  type ModelCalibration,
+} from "@/lib/demo-metrics";
 import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
 import type { Case, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -40,6 +46,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import Link from "next/link";
 import { TEACHING_KEYS, isTeachingDismissed } from "@/lib/teaching-state";
 import {
+  dismissOnboardingBanner,
+  isOnboardingBannerDismissed,
+  needsFirstIntegration,
+} from "@/lib/onboarding";
+import { EmptyState } from "@/components/onboarding/empty-state";
+import {
   TeachingCard,
   TeachingLink,
   TeachingStep,
@@ -48,25 +60,9 @@ import {
 const RELEVANCE_FLOOR = 0.35;
 const LAST_LOOK_KEY = "tg:home:last-look";
 
-// 7-day trajectory per metric. Module-scope so values are stable across renders
-// (no hydration mismatch from random generation inside render). Oldest → newest.
-// Series shapes deliberately chosen so different tiles surface different
-// framings — some "vs yesterday", some "over 7 days", some flat.
-const TREND_SERIES: Record<string, number[]> = {
-  critical: [4, 5, 6, 6, 5, 3, 2],   // moved yesterday → vs-yesterday framing
-  high: [3, 3, 4, 4, 3, 2, 2],       // flat day, week-down → 7-day framing
-  internal: [2, 2, 2, 3, 3, 3, 3],   // flat day, week-up → 7-day framing (good)
-  scanner: [2, 2, 1, 1, 1, 1, 1],    // flat day, week-down → 7-day framing
-  muted: [3, 3, 4, 5, 4, 4, 4],      // flat day, week-up → 7-day framing (bad)
-};
-
-// Mock counts for surfaces we don't have live data for yet.
-const MOCK_SOURCE_CHANGES = 2; // sources whose reliability changed this week
-const MOCK_FALSE_POSITIVES = 3; // mock count for the closed-loop card
-
 // Per-analyst 7-day quality series. The platform would compute this live from
-// downstream true-positive rate + completeness + override rate; here we mock
-// the curve so the CTI Lead's team-quality card can show real-looking trends.
+// downstream true-positive rate + completeness + override rate; seeded user
+// qualityScore seeds the endpoint of each curve.
 const ANALYST_QUALITY_SERIES: Record<string, number[]> = {
   u_priya: [88, 89, 90, 91, 91, 92, 92], // senior, steady high
   u_dani: [78, 77, 76, 75, 76, 76, 76],  // analyst, plateaued
@@ -86,24 +82,25 @@ const ANALYST_LEVER: Record<string, string> = {
   u_kira: "Admin · platform-wide visibility",
 };
 
-// Model calibration — §4.4's "a score of 90 should correspond to a real attack
-// ~90% of the time across many indicators." Live platform tracks this from
-// closed-loop disposition. Mock for now.
-const MOCK_CALIBRATION = {
-  bucket: "80+",
-  blockRate: 0.84,
-  target: 0.8,
-  sampleSize: 47, // indicators of score ≥ 80 disposed in the last 30 days
-};
-
 export function LiveView() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
+  const events = useStore((s) => s.events);
   const sources = useSourcesMap();
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const dispositions = useStore((s) => s.dispositions);
+  const integrations = useStore((s) => s.integrations);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    setBannerDismissed(isOnboardingBannerDismissed());
+  }, []);
+
+  const showOnboardingBanner =
+    !bannerDismissed &&
+    needsFirstIntegration(indicators.length, integrations.filter((i) => i.authConfigured).length);
 
   const ranked = indicators
     .filter((i) => i.state !== "deprecated")
@@ -155,6 +152,16 @@ export function LiveView() {
   const internal = aboveFloor.filter((r) => r.i.internalObservation).length;
   const massScanners = aboveFloor.filter((r) => r.i.isMassScanner).length;
   const lowConfidence = aboveFloor.filter((r) => r.verdict.flaggedLowConfidence).length;
+
+  const trendSeries = useMemo(() => computeTriageTrendSeries(ranked), [ranked]);
+  const sourceReliabilityChanges = useMemo(
+    () => countSourceReliabilityChanges(events),
+    [events]
+  );
+  const modelCalibration = useMemo(
+    () => computeModelCalibrationFromEvents(events),
+    [events]
+  );
 
   // Queue summary metrics — dwell time + age of oldest item.
   // Dwell ≈ how long things have been sitting in the queue without action.
@@ -243,6 +250,36 @@ export function LiveView() {
           </TeachingStep>
         </TeachingCard>
 
+        {showOnboardingBanner && (
+          <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-[hsl(var(--brand-cyan))]/25 bg-[hsl(var(--brand-cyan))]/5 px-5 py-4">
+            <div>
+              <p className="text-[14px] font-medium text-[#D6D8D8]">Connect your first feed</p>
+              <p className="mt-1 max-w-xl text-[13px] text-[#D6D8D8]/75">
+                Your tenant has no indicators yet. Start with VirusTotal — paste an API key, run one
+                sync, and your triage queue will populate.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/profile/integrations/setup"
+                className="rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1.5 text-[13px] font-medium text-[#D6D8D8]"
+              >
+                Setup wizard
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissOnboardingBanner();
+                  setBannerDismissed(true);
+                }}
+                className="text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]/80"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         <div>
           {/* Eyebrow now carries a ? affordance that opens the "Why this ranking?"
              tooltip. The principles explanation used to be a 200px right-rail
@@ -296,11 +333,11 @@ export function LiveView() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <StatTile label="Critical" value={critical} icon={AlertTriangle} tone="critical" series={TREND_SERIES.critical} />
-          <StatTile label="High" value={high} icon={Activity} tone="high" series={TREND_SERIES.high} />
-          <StatTile label="Internally observed" value={internal} icon={Target} tone="internal" series={TREND_SERIES.internal} />
-          <StatTile label="Mass scanners" value={massScanners} icon={EyeOff} tone="scanner" series={TREND_SERIES.scanner} />
-          <StatTile label="Low-confidence" value={lowConfidence} icon={ShieldCheck} tone="muted" series={TREND_SERIES.muted} />
+          <StatTile label="Critical" value={critical} icon={AlertTriangle} tone="critical" series={trendSeries.critical} />
+          <StatTile label="High" value={high} icon={Activity} tone="high" series={trendSeries.high} />
+          <StatTile label="Internally observed" value={internal} icon={Target} tone="internal" series={trendSeries.internal} />
+          <StatTile label="Mass scanners" value={massScanners} icon={EyeOff} tone="scanner" series={trendSeries.scanner} />
+          <StatTile label="Low-confidence" value={lowConfidence} icon={ShieldCheck} tone="muted" series={trendSeries.muted} />
         </div>
       </section>
 
@@ -401,7 +438,18 @@ export function LiveView() {
             {visible.map(({ i }) => (
               <TriageRow key={i.id} indicator={i} />
             ))}
-            {aboveFloor.length === 0 && !showSuppressed && (
+            {aboveFloor.length === 0 && !showSuppressed && indicators.length === 0 && (
+              <EmptyState
+                icon={Inbox}
+                title="No indicators yet"
+                description="Connect a threat intel feed or submit indicators manually. Until data arrives, there's nothing to triage."
+                action={{
+                  label: "Connect VirusTotal",
+                  href: "/profile/integrations/setup",
+                }}
+              />
+            )}
+            {aboveFloor.length === 0 && !showSuppressed && indicators.length > 0 && (
               <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
                 <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing relevant today.</div>
                 <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
@@ -489,7 +537,7 @@ export function LiveView() {
               <FileSearch className="h-3.5 w-3.5 text-[hsl(var(--brand-cyan))]" />
               <span>
                 <span className="font-mono tabular-nums text-[#D6D8D8]">
-                  {MOCK_SOURCE_CHANGES}
+                  {sourceReliabilityChanges}
                 </span>{" "}
                 sources changed reliability this week
               </span>
@@ -500,7 +548,7 @@ export function LiveView() {
           {/* Model calibration — §4.4. The "platform learns" surface.
              A score of N should correspond to a real attack ~N% of the time
              across many indicators; the gap is the diagnostic. */}
-          <CalibrationCard />
+          <CalibrationCard calibration={modelCalibration} />
 
           {/* Why-this-ranking card was killed. The 4-bullet principles
              explanation lived here as 200px of static content; it's now a
@@ -692,10 +740,10 @@ function IRCoverageLine({ coverage }: { coverage?: { matches: number } }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Model calibration
 
-function CalibrationCard() {
-  const pct = Math.round(MOCK_CALIBRATION.blockRate * 100);
-  const targetPct = Math.round(MOCK_CALIBRATION.target * 100);
-  const hitting = MOCK_CALIBRATION.blockRate >= MOCK_CALIBRATION.target;
+function CalibrationCard({ calibration }: { calibration: ModelCalibration }) {
+  const pct = Math.round(calibration.blockRate * 100);
+  const targetPct = Math.round(calibration.target * 100);
+  const hitting = calibration.blockRate >= calibration.target;
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
       <div className="flex items-center justify-between gap-2">
@@ -714,9 +762,9 @@ function CalibrationCard() {
             </TooltipTrigger>
             <TooltipContent side="left" className="max-w-[280px]">
               <div className="text-[13px] leading-relaxed text-[#D6D8D8]/85">
-                Verdicts of {MOCK_CALIBRATION.bucket} should correspond to a real attack
+                Verdicts of {calibration.bucket} should correspond to a real attack
                 ~{targetPct}% of the time. Computed from closed-loop disposition over the last
-                30 days. n={MOCK_CALIBRATION.sampleSize}.
+                30 days. n={calibration.sampleSize}.
               </div>
             </TooltipContent>
           </Tooltip>
@@ -728,7 +776,7 @@ function CalibrationCard() {
           {pct}%
         </span>
         <span className="text-[13px] text-[#D6D8D8]/70">
-          verdicts of {MOCK_CALIBRATION.bucket} blocked
+          verdicts of {calibration.bucket} blocked
         </span>
       </div>
       <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
@@ -746,7 +794,7 @@ function CalibrationCard() {
         target{" "}
         <span className="font-mono tabular-nums text-[#D6D8D8]/80">{targetPct}%</span> ·{" "}
         <span className="font-mono tabular-nums text-[#D6D8D8]/70">
-          n={MOCK_CALIBRATION.sampleSize}
+          n={calibration.sampleSize}
         </span>
       </div>
     </div>

@@ -1,5 +1,6 @@
 // Seeded dataset — gives the platform a realistic look without a backend.
-// Designed to exercise every scoring/relevance/validation behavior in §2-§7.
+// IOC values come from lib/reference-iocs.ts so connector fixtures ingest the
+// same indicators customers see in the workbench after a sync.
 
 import type {
   AuditEntry,
@@ -15,6 +16,7 @@ import type {
   User,
   Watchlist,
 } from "./types";
+import { REF, redactIocValue } from "./reference-iocs";
 
 const now = new Date();
 const daysAgo = (d: number): string => new Date(now.getTime() - d * 86400000).toISOString();
@@ -22,12 +24,12 @@ const hoursAgo = (h: number): string => new Date(now.getTime() - h * 3600000).to
 
 // ---------- Users ----------
 export const seedUsers: User[] = [
-  { id: "u_morgan", fullName: "Morgan Chen", email: "morgan.chen@example-corp.com", role: "user", positionTitle: "CTI Team Lead", team: "CTI", qualityScore: 0.92, overrideRate: 0.04 },
-  { id: "u_priya", fullName: "Priya Iyer", email: "priya.iyer@example-corp.com", role: "user", positionTitle: "Senior Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.88, overrideRate: 0.06 },
-  { id: "u_dani", fullName: "Daniel Okonkwo", email: "daniel.okonkwo@example-corp.com", role: "user", positionTitle: "Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.76, overrideRate: 0.14 },
-  { id: "u_sam", fullName: "Sam Reyes", email: "sam.reyes@example-corp.com", role: "user", positionTitle: "SOC Analyst II", team: "SOC", canSubmitIndicators: true, qualityScore: 0.71, overrideRate: 0.19 },
-  { id: "u_amir", fullName: "Amir Haddad", email: "amir.haddad@example-corp.com", role: "user", positionTitle: "Detection Engineer", team: "Detection Engineering" },
-  { id: "u_kira", fullName: "Kira Volkov", email: "kira.volkov@example-corp.com", role: "admin", positionTitle: "Director, Security Platform", team: "Security Platform" },
+  { id: "u_morgan", fullName: "Morgan Chen", email: "morgan.chen@acmefinancial.com", role: "user", positionTitle: "CTI Team Lead", team: "CTI", qualityScore: 0.92, overrideRate: 0.04 },
+  { id: "u_priya", fullName: "Priya Iyer", email: "priya.iyer@acmefinancial.com", role: "user", positionTitle: "Senior Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.88, overrideRate: 0.06 },
+  { id: "u_dani", fullName: "Daniel Okonkwo", email: "daniel.okonkwo@acmefinancial.com", role: "user", positionTitle: "Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.76, overrideRate: 0.14 },
+  { id: "u_sam", fullName: "Sam Reyes", email: "sam.reyes@acmefinancial.com", role: "user", positionTitle: "SOC Analyst II", team: "SOC", canSubmitIndicators: true, qualityScore: 0.71, overrideRate: 0.19 },
+  { id: "u_amir", fullName: "Amir Haddad", email: "amir.haddad@acmefinancial.com", role: "user", positionTitle: "Detection Engineer", team: "Detection Engineering" },
+  { id: "u_kira", fullName: "Kira Volkov", email: "kira.volkov@acmefinancial.com", role: "admin", positionTitle: "Director, Security Platform", team: "Security Platform" },
 ];
 
 // ---------- Sources ----------
@@ -43,6 +45,8 @@ export const seedSources: Source[] = [
   { id: "src_sandbox", name: "Hatching Triage", category: "vendor", reliability: 0.83, independentDimension: "sandbox", agreementWith: {}, description: "Automated sandbox detonation." },
   { id: "src_analyst_priya", name: "Priya Iyer (analyst)", category: "human", reliability: 0.9, independentDimension: "human_analyst_priya", agreementWith: {}, description: "Internal Senior Analyst." },
   { id: "src_analyst_dani", name: "Daniel Okonkwo (analyst)", category: "human", reliability: 0.76, independentDimension: "human_analyst_dani", agreementWith: {}, description: "Internal Analyst." },
+  { id: "src_misp", name: "MISP (internal)", category: "partner", reliability: 0.88, independentDimension: "misp_sharing", agreementWith: { src_misp_partner: 0.7 }, description: "Tenant MISP instance — STIX events from sector partners." },
+  { id: "src_abuse_ch", name: "URLhaus (abuse.ch)", category: "open_source", reliability: 0.72, independentDimension: "urlhaus", agreementWith: {}, description: "abuse.ch URLhaus malware URL feed." },
 ];
 
 // ---------- Threat Groups & Campaigns ----------
@@ -160,7 +164,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_001",
     type: "ip",
-    value: "185.220.101.42",
+    value: REF.apt29C2,
     state: "published",
     createdAt: hoursAgo(6),
     submittedBy: "u_priya",
@@ -194,7 +198,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_003",
     type: "ip",
-    value: "104.131.10.5",
+    value: REF.censysScanner,
     state: "published",
     createdAt: daysAgo(2),
     submittedBy: "u_dani",
@@ -211,7 +215,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_004",
     type: "hash_sha256",
-    value: "9c8af3cce5d3b6bd6f8f9b1c3e7a4d2f1a8b5c9e0d4f7a2b6c9e1d3f5a7b9c1e",
+    value: REF.icedIdLoaderSha256,
     state: "published",
     createdAt: daysAgo(1),
     submittedBy: "u_dani",
@@ -227,7 +231,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_005",
     type: "ip",
-    value: "203.0.113.77",
+    value: REF.fin7SmishGateway,
     state: "published",
     createdAt: daysAgo(5),
     submittedBy: "u_dani",
@@ -258,7 +262,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_007",
     type: "ip",
-    value: "45.155.205.18",
+    value: REF.voltStaging,
     state: "published",
     createdAt: daysAgo(9),
     submittedBy: "u_priya",
@@ -290,7 +294,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_009",
     type: "ip",
-    value: "8.8.8.8",
+    value: REF.falsePositiveDns,
     state: "deprecated",
     createdAt: daysAgo(30),
     submittedBy: "u_sam",
@@ -408,7 +412,7 @@ export const seedCases: Case[] = [
         id: "n_001_1",
         at: hoursAgo(5),
         authorId: "u_priya",
-        body: "Initial enrichment confirms infrastructure overlap with infra cluster cluster_apt29_2024_q3. @u_morgan can you pull EDR for the 14 endpoints?",
+        body: "Initial enrichment confirms infrastructure overlap with infra cluster cluster_infra_tg_apt29. @u_morgan can you pull EDR for the 14 endpoints?",
         mentions: ["u_morgan"],
       },
       {
@@ -576,7 +580,7 @@ export const seedCases: Case[] = [
         at: daysAgo(5),
         actorId: "u_dani",
         kind: "indicator_pushed_blocklist",
-        description: "Domain pushed to Proofpoint TAP block list",
+        description: "Smishing gateway IP pushed to Proofpoint TAP block list",
         outcome: "All subsequent deliveries blocked",
       },
     ],
@@ -684,6 +688,18 @@ export const seedDispositions: Disposition[] = [
     encounterCount: 2,
     blockCount: 0,
     notes: "URL category miss — was not yet classified at proxy. Categorized now; future blocks active.",
+  },
+  {
+    id: "disp_008",
+    indicatorId: "ind_009",
+    controlId: "ctrl_ngfw_perim",
+    controlKind: "ngfw",
+    deployedAt: daysAgo(14),
+    outcome: "false_positive",
+    analystConfirmed: true,
+    encounterCount: 0,
+    blockCount: 0,
+    notes: "Deprecated after confirming 8.8.8.8 is Google public DNS — submitted in error.",
   },
 ];
 
@@ -855,6 +871,28 @@ export const seedIntegrations: Integration[] = [
     updatedAt: daysAgo(5),
     createdBy: "u_kira",
   },
+  {
+    id: "int_crowdstrike",
+    kind: "crowdstrike_falcon",
+    category: "detection_response",
+    displayName: "CrowdStrike Falcon",
+    vendor: "CrowdStrike",
+    status: "healthy",
+    authConfigured: true,
+    pushIntervalSeconds: 45,
+    pullIntervalSeconds: 120,
+    lastPushAt: hoursAgo(0.03),
+    lastPullAt: hoursAgo(0.08),
+    pushCount24h: 198,
+    pullCount24h: 640,
+    errorCount24h: 0,
+    pushSeverityThreshold: "high",
+    pushTlpCeiling: "TLP:AMBER",
+    pushAction: "block",
+    createdAt: daysAgo(140),
+    updatedAt: daysAgo(10),
+    createdBy: "u_kira",
+  },
 
   // ── Threat intel feeds (7 configured) ──
   {
@@ -992,6 +1030,38 @@ export const seedIntegrations: Integration[] = [
     updatedAt: daysAgo(90),
     createdBy: "u_kira",
   },
+  {
+    id: "int_misp",
+    kind: "misp",
+    category: "threat_intel",
+    displayName: "MISP",
+    vendor: "MISP Project",
+    status: "never_configured",
+    authConfigured: false,
+    pushCount24h: 0,
+    pullCount24h: 0,
+    errorCount24h: 0,
+    pollIntervalMinutes: 30,
+    createdAt: daysAgo(30),
+    updatedAt: daysAgo(30),
+    createdBy: "u_kira",
+  },
+  {
+    id: "int_abuse_ch",
+    kind: "abuse_ch",
+    category: "threat_intel",
+    displayName: "URLhaus (abuse.ch)",
+    vendor: "abuse.ch",
+    status: "never_configured",
+    authConfigured: false,
+    pushCount24h: 0,
+    pullCount24h: 0,
+    errorCount24h: 0,
+    pollIntervalMinutes: 60,
+    createdAt: daysAgo(14),
+    updatedAt: daysAgo(14),
+    createdBy: "u_kira",
+  },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1082,9 +1152,9 @@ export const seedServicePrincipals: ServicePrincipal[] = [
     callsLast7d: 2_103,
   },
   {
-    id: "sp_jane_soar",
-    name: "jane-soar-bot",
-    purpose: "Jane's experimental SOAR playbook — promoted to prod 30d ago",
+    id: "sp_tines_soar",
+    name: "tines-soar",
+    purpose: "Tines SOAR playbook — case enrichment and blocklist push automation",
     role: "user",
     status: "active",
     createdAt: daysAgo(45),
@@ -1114,7 +1184,7 @@ export const seedWebhooks: WebhookSubscription[] = [
   {
     id: "wh_siem_correlator",
     name: "SIEM correlator",
-    url: "https://siem.acme-corp.internal/hooks/threatgrid",
+    url: "https://siem.acmefinancial.internal/hooks/threatgrid",
     events: ["verdict.computed", "verdict.recomputed", "disposition.updated"],
     status: "active",
     createdAt: daysAgo(75),
@@ -1140,7 +1210,7 @@ export const seedWebhooks: WebhookSubscription[] = [
   {
     id: "wh_ops_dashboard",
     name: "Internal ops dashboard",
-    url: "https://dashboards.acme-corp.internal/threatgrid/events",
+    url: "https://dashboards.acmefinancial.internal/threatgrid/events",
     events: ["disposition.updated", "source.reliability_changed"],
     status: "failing",
     createdAt: daysAgo(30),
@@ -1205,7 +1275,7 @@ export const seedWatchlists: Watchlist[] = [
     id: "wl_volt_typhoon",
     name: "Volt Typhoon infrastructure",
     description: "Partner ISAC share — track for internal observation gaps.",
-    values: ["203.0.113.77", "45.155.205.18", "update-tenant-prod.net"],
+    values: [REF.voltStaging, "92.118.39.45", REF.provisionalDomain],
     createdBy: "u_priya",
     createdAt: daysAgo(45),
   },
@@ -1213,7 +1283,7 @@ export const seedWatchlists: Watchlist[] = [
     id: "wl_partner_isac",
     name: "Q2 partner ISAC watch",
     description: "Weekly ransomware bulletin IOCs.",
-    values: ["104.131.10.5", "msft-onedrive-share.com", "cdn-deliv.xyz"],
+    values: [REF.censysScanner, REF.nobeliumPhishDomain, REF.pdfLureDomain],
     createdBy: "u_morgan",
     createdAt: daysAgo(8),
   },
@@ -1283,15 +1353,15 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(2),
     kind: "source.reliability_changed",
-    scope: { kind: "source", id: "src_otx" },
-    payload: { sourceId: "src_otx", from: 0.62, to: 0.66, delta: 0.04 },
+    scope: { kind: "source", id: "src_alienvault_otx" },
+    payload: { sourceId: "src_alienvault_otx", from: 0.62, to: 0.66, delta: 0.04 },
   },
   {
     id: eventId(),
     at: daysAgo(4),
     kind: "source.reliability_changed",
-    scope: { kind: "source", id: "src_recorded_future" },
-    payload: { sourceId: "src_recorded_future", from: 0.79, to: 0.77, delta: -0.02 },
+    scope: { kind: "source", id: "src_recordedfuture" },
+    payload: { sourceId: "src_recordedfuture", from: 0.79, to: 0.77, delta: -0.02 },
   },
   {
     id: eventId(),
@@ -1329,8 +1399,8 @@ export const seedEvents: PlatformEvent[] = [
     at: daysAgo(1.5),
     kind: "disposition.received",
     actorId: "u_dani",
-    scope: { kind: "indicator", id: "ind_004" },
-    payload: { indicatorId: "ind_004", outcome: "false_positive", verdictScoreAtTime: 84 },
+    scope: { kind: "indicator", id: "ind_009" },
+    payload: { indicatorId: "ind_009", outcome: "false_positive", verdictScoreAtTime: 42 },
   },
   {
     id: eventId(),
@@ -1346,13 +1416,13 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: hoursAgo(0.5),
     kind: "indicator.submitted",
-    actorId: "u_dani",
-    scope: { kind: "indicator", id: "ind_004" },
+    actorId: "u_sam",
+    scope: { kind: "indicator", id: "ind_006" },
     payload: {
-      indicatorId: "ind_004",
-      indicatorType: "ip",
-      valueRedacted: "185.x.x.42",
-      verdictScore: 84,
+      indicatorId: "ind_006",
+      indicatorType: "domain",
+      valueRedacted: redactIocValue("domain", REF.provisionalDomain),
+      verdictScore: 38,
     },
   },
   {
@@ -1434,8 +1504,8 @@ export const seedEvents: PlatformEvent[] = [
     at: daysAgo(5),
     kind: "service_principal.added",
     actorId: "u_kira",
-    scope: { kind: "service_principal", id: "sp_jane_soar" },
-    payload: { servicePrincipalId: "sp_jane_soar" },
+    scope: { kind: "service_principal", id: "sp_tines_soar" },
+    payload: { servicePrincipalId: "sp_tines_soar" },
   },
   {
     id: eventId(),
@@ -1473,7 +1543,7 @@ export const seedEvents: PlatformEvent[] = [
     payload: {
       indicatorId: "ind_007",
       indicatorType: "ip",
-      valueRedacted: "45.x.x.91",
+      valueRedacted: redactIocValue("ip", REF.voltStaging),
       verdictScore: 71,
     },
   },

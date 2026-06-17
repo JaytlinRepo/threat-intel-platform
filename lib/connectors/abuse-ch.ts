@@ -6,6 +6,9 @@
 // Auth: Auth-Key header (optional at low volume; required for production use).
 //
 // When no API key is configured the adapter returns a deterministic fixture
+// aligned with lib/reference-iocs.ts (workbench seed narrative).
+
+import { REF } from "../reference-iocs";
 // so the prototype can demo the end-to-end pipeline without a live account.
 
 import type {
@@ -143,7 +146,7 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "abusech:fixture:url-1",
         indicatorType: "url",
-        indicatorValue: "https://cdn-deliv[.]xyz/pay/lure.pdf",
+        indicatorValue: REF.pdfLureUrl.replace("[.]", "."),
         claimType: "reputation_assertion",
         claimSummary: "URLhaus: malware_download (online) — cdn-deliv.xyz",
         sourceConfidence: 0.8,
@@ -155,7 +158,7 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "abusech:fixture:url-2",
         indicatorType: "domain",
-        indicatorValue: "update-tenant-prod.net",
+        indicatorValue: REF.provisionalDomain,
         claimType: "reputation_assertion",
         claimSummary: "URLhaus: malware_download (online) — update-tenant-prod.net",
         sourceConfidence: 0.75,

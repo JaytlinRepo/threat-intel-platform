@@ -275,7 +275,7 @@ function RelationshipLineSection() {
               confidence={0.84}
             />
             <RelationshipLine
-              source={{ label: "9c8af3cc…3f5a7b9c1e", kind: "indicator", href: "#" }}
+              source={{ label: "9c8af3cc…b9c1e", kind: "indicator", href: "#" }}
               target={{ label: "TA505 cluster A", kind: "infrastructure", href: "#" }}
               kind="infrastructure_overlap"
               confidence={0.6}

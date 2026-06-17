@@ -19,8 +19,9 @@ import {
   TeachingLink,
   TeachingStep,
 } from "@/components/teaching/teaching-card";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, X, Inbox } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { EmptyState } from "@/components/onboarding/empty-state";
 
 // Workbench › Indicators — list left, detail panel right (panel-reveal).
 // Selecting an indicator does not navigate; it updates ?selected= so the list
@@ -148,6 +149,15 @@ export default function WorkbenchIndicatorsTab() {
         </div>
 
         <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
+          {indicators.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="Inventory is empty"
+              description="Indicators appear after you connect a threat intel feed and run a sync, or when analysts submit IOCs."
+              action={{ label: "Connect a feed", href: "/profile/integrations/setup" }}
+              className="border-0 bg-transparent"
+            />
+          ) : (
           <ul className="divide-y divide-white/[0.06]">
             {filtered.map((i) => {
               const ev = evidence.filter((e) => e.subjectId === i.id);
@@ -197,6 +207,7 @@ export default function WorkbenchIndicatorsTab() {
               </li>
             )}
           </ul>
+          )}
         </div>
       </section>
 

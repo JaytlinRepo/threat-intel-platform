@@ -32,8 +32,10 @@ import {
   Sparkles,
   Workflow,
   X,
+  Briefcase,
 } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { EmptyState } from "@/components/onboarding/empty-state";
 
 // Active vs resolved bucket — for sectioning the list
 const ACTIVE_STATUSES = new Set<CaseStatus>(["open", "in_progress", "suspended"]);
@@ -116,6 +118,16 @@ export default function WorkbenchCasesTab() {
 
         {showNew && <NewCaseTemplateGrid onClose={() => setShowNew(false)} onCreate={(id) => { setShowNew(false); select(id); }} />}
 
+        {cases.length === 0 ? (
+          <EmptyState
+            icon={Briefcase}
+            title="No cases yet"
+            description="Cases group indicators into investigations. Create one when you need structured notes and a resolution path — often after your first feed sync surfaces priorities."
+            action={{ label: "New case", href: "/workbench/cases" }}
+            className="mt-2"
+          />
+        ) : (
+        <>
         {/* Active */}
         <div>
           <SectionLabel>Active · {grouped.active.length}</SectionLabel>
@@ -153,6 +165,8 @@ export default function WorkbenchCasesTab() {
               ))}
             </ul>
           </div>
+        )}
+        </>
         )}
       </section>
 

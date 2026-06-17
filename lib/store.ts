@@ -12,6 +12,7 @@ import type {
   IdpConfig,
   Indicator,
   Integration,
+  IntegrationKind,
   IntegrationSyncEvent,
   IntelligenceRequirement,
   PlatformEvent,
@@ -27,26 +28,16 @@ import type {
 } from "./types";
 import { appendEvent } from "./events";
 import {
-  seedAudit,
-  seedAuditDestination,
-  seedCampaigns,
-  seedCases,
-  seedDispositions,
-  seedEvents,
-  seedEvidence,
-  seedIdpConfig,
-  seedIndicators,
-  seedIntegrations,
-  seedIntegrationSyncEvents,
-  seedIRs,
-  seedServicePrincipals,
-  seedSources,
-  seedThreatGroups,
-  seedUsers,
-  seedWebhooks,
-  seedSavedSearches,
-  seedWatchlists,
-} from "./seed";
+  createDemoTenantData,
+  createEmptyTenantData,
+  resolveInitialTenantData,
+} from "./tenant-bootstrap";
+import {
+  createIntegrationFromCatalog,
+  getCatalogEntry,
+} from "./integration-catalog";
+
+const initialTenant = resolveInitialTenantData();
 
 // Indicator values aren't shown verbatim in the event log — analysts get a
 // short hint for context, the full value lives on the indicator record.
@@ -113,6 +104,13 @@ interface StoreState {
   // Integration mutations
   pauseIntegration: (id: string) => void;
   resumeIntegration: (id: string) => void;
+  addIntegration: (input: {
+    kind: IntegrationKind;
+    displayName?: string;
+    authConfigured?: boolean;
+  }) => Integration;
+  loadDemoDataset: () => void;
+  resetToEmptyTenant: () => void;
   /** Persist the result of a connector pull. Upserts indicators + evidence
    *  (idempotent on the vendor's `externalId`), emits an
    *  IntegrationSyncEvent, and bumps the integration's lastPullAt + counters.
@@ -157,26 +155,26 @@ export const useStore = create<StoreState>((set, get) => ({
   tenantSubscriptionId: "sub-acme-fin-prod-7f8e",
   tenantRegion: "East US 2",
 
-  users: seedUsers,
-  indicators: seedIndicators,
-  evidence: seedEvidence,
-  sources: seedSources,
-  threatGroups: seedThreatGroups,
-  campaigns: seedCampaigns,
-  intelligenceRequirements: seedIRs,
-  cases: seedCases,
-  dispositions: seedDispositions,
-  audit: seedAudit,
-  events: seedEvents,
+  users: initialTenant.users,
+  indicators: initialTenant.indicators,
+  evidence: initialTenant.evidence,
+  sources: initialTenant.sources,
+  threatGroups: initialTenant.threatGroups,
+  campaigns: initialTenant.campaigns,
+  intelligenceRequirements: initialTenant.intelligenceRequirements,
+  cases: initialTenant.cases,
+  dispositions: initialTenant.dispositions,
+  audit: initialTenant.audit,
+  events: initialTenant.events,
 
-  integrations: seedIntegrations,
-  integrationSyncEvents: seedIntegrationSyncEvents,
-  servicePrincipals: seedServicePrincipals,
-  webhooks: seedWebhooks,
-  savedSearches: seedSavedSearches,
-  watchlists: seedWatchlists,
-  auditDestination: seedAuditDestination,
-  idpConfig: seedIdpConfig,
+  integrations: initialTenant.integrations,
+  integrationSyncEvents: initialTenant.integrationSyncEvents,
+  servicePrincipals: initialTenant.servicePrincipals,
+  webhooks: initialTenant.webhooks,
+  savedSearches: initialTenant.savedSearches,
+  watchlists: initialTenant.watchlists,
+  auditDestination: initialTenant.auditDestination,
+  idpConfig: initialTenant.idpConfig,
 
   pauseIntegration: (id) =>
     set((s) => ({
@@ -202,6 +200,29 @@ export const useStore = create<StoreState>((set, get) => ({
         payload: { integrationId: id },
       }),
     })),
+
+  addIntegration: (input) => {
+    const entry = getCatalogEntry(input.kind);
+    if (!entry) {
+      throw new Error(`Unknown integration kind: ${input.kind}`);
+    }
+    const integration = createIntegrationFromCatalog(entry, get().currentUserId, {
+      displayName: input.displayName,
+      authConfigured: input.authConfigured,
+    });
+    set((s) => ({
+      integrations: [integration, ...s.integrations],
+    }));
+    return integration;
+  },
+
+  loadDemoDataset: () => {
+    set(createDemoTenantData());
+  },
+
+  resetToEmptyTenant: () => {
+    set(createEmptyTenantData());
+  },
 
   ingestNormalizedClaims: (input) => {
     // Upsert returns counts so the caller can render a summary. We do the

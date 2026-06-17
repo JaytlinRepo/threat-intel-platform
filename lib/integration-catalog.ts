@@ -1,0 +1,275 @@
+// Connector catalog — every IntegrationKind the product knows about.
+// Connected rows live in the store; this module is the "available" universe.
+
+import { getAdapter } from "./connectors/registry";
+import type { Integration, IntegrationCategory, IntegrationKind } from "./types";
+
+export interface CatalogEntry {
+  kind: IntegrationKind;
+  category: IntegrationCategory;
+  displayName: string;
+  vendor: string;
+  blurb: string;
+  /** Suggested env var names (docs / add-connector form hints). */
+  envVars: string[];
+  /** Shown in the first-integration wizard as the recommended starting point. */
+  recommendedFirst?: boolean;
+}
+
+export const INTEGRATION_CATALOG: CatalogEntry[] = [
+  {
+    kind: "splunk_es",
+    category: "detection_response",
+    displayName: "Splunk Enterprise Security",
+    vendor: "Splunk",
+    blurb: "HEC for pushing indicators; Search API for pulling block telemetry.",
+    envVars: ["SPLUNK_HEC_URL", "SPLUNK_HEC_TOKEN", "SPLUNK_SEARCH_API_URL"],
+  },
+  {
+    kind: "defender_xdr",
+    category: "detection_response",
+    displayName: "Microsoft Defender XDR",
+    vendor: "Microsoft",
+    blurb: "Push custom indicators; pull SecurityAlert telemetry via Graph.",
+    envVars: ["DEFENDER_TENANT_ID", "DEFENDER_CLIENT_ID", "DEFENDER_CLIENT_SECRET"],
+  },
+  {
+    kind: "panorama",
+    category: "detection_response",
+    displayName: "Palo Alto Panorama",
+    vendor: "Palo Alto Networks",
+    blurb: "Push to an External Dynamic List; pull block events via syslog.",
+    envVars: ["PANORAMA_API_URL", "PANORAMA_API_KEY", "PANORAMA_EDL_NAME"],
+  },
+  {
+    kind: "proofpoint_tap",
+    category: "detection_response",
+    displayName: "Proofpoint TAP",
+    vendor: "Proofpoint",
+    blurb: "Email indicator push + threat insight pulls.",
+    envVars: ["PROOFPOINT_API_BASE_URL", "PROOFPOINT_API_USER", "PROOFPOINT_API_KEY"],
+  },
+  {
+    kind: "zscaler_zia",
+    category: "detection_response",
+    displayName: "Zscaler Internet Access",
+    vendor: "Zscaler",
+    blurb: "URL/IP block list push; encounter logs via NSS.",
+    envVars: ["ZSCALER_API_URL", "ZSCALER_API_USER", "ZSCALER_API_KEY"],
+  },
+  {
+    kind: "cisco_umbrella",
+    category: "detection_response",
+    displayName: "Cisco Umbrella",
+    vendor: "Cisco",
+    blurb: "Destination list push; Investigate API enrichment pulls.",
+    envVars: ["UMBRELLA_MGMT_KEY", "UMBRELLA_MGMT_SECRET", "UMBRELLA_INVESTIGATE_TOKEN"],
+  },
+  {
+    kind: "crowdstrike_falcon",
+    category: "detection_response",
+    displayName: "CrowdStrike Falcon",
+    vendor: "CrowdStrike",
+    blurb: "IOC indicator push to Falcon Intelligence; detection pulls.",
+    envVars: ["CROWDSTRIKE_FALCON_CLIENT_ID", "CROWDSTRIKE_FALCON_CLIENT_SECRET"],
+  },
+  {
+    kind: "sentinelone",
+    category: "detection_response",
+    displayName: "SentinelOne",
+    vendor: "SentinelOne",
+    blurb: "Blocklist push; threat event pull.",
+    envVars: ["SENTINELONE_API_URL", "SENTINELONE_API_TOKEN"],
+  },
+  {
+    kind: "qradar",
+    category: "detection_response",
+    displayName: "IBM QRadar",
+    vendor: "IBM",
+    blurb: "Reference set push; offense telemetry pull.",
+    envVars: ["QRADAR_API_URL", "QRADAR_API_TOKEN"],
+  },
+  {
+    kind: "elastic_security",
+    category: "detection_response",
+    displayName: "Elastic Security",
+    vendor: "Elastic",
+    blurb: "Indicator index push; alert pull.",
+    envVars: ["ELASTIC_SECURITY_URL", "ELASTIC_SECURITY_API_KEY"],
+  },
+  {
+    kind: "mandiant",
+    category: "threat_intel",
+    displayName: "Mandiant Advantage",
+    vendor: "Mandiant (Google)",
+    blurb: "Commercial finished intel + indicator/actor feeds.",
+    envVars: ["MANDIANT_API_KEY", "MANDIANT_API_SECRET"],
+  },
+  {
+    kind: "recorded_future",
+    category: "threat_intel",
+    displayName: "Recorded Future",
+    vendor: "Recorded Future",
+    blurb: "Risk-list claim ingestion + actor / vuln context.",
+    envVars: ["RECORDED_FUTURE_API_TOKEN"],
+  },
+  {
+    kind: "alienvault_otx",
+    category: "threat_intel",
+    displayName: "AlienVault OTX",
+    vendor: "AT&T Cybersecurity",
+    blurb: "Community pulses, OSINT claim ingestion.",
+    envVars: ["ALIENVAULT_OTX_API_KEY"],
+  },
+  {
+    kind: "virustotal",
+    category: "threat_intel",
+    displayName: "VirusTotal",
+    vendor: "Google",
+    blurb: "File/URL/IP reputation; public tier has hard daily quota.",
+    envVars: ["VIRUSTOTAL_API_KEY"],
+    recommendedFirst: true,
+  },
+  {
+    kind: "greynoise",
+    category: "threat_intel",
+    displayName: "GreyNoise",
+    vendor: "GreyNoise Intelligence",
+    blurb: "Direct-observation classification — heavy mass-scanner suppression (§4.6).",
+    envVars: ["GREYNOISE_API_KEY"],
+  },
+  {
+    kind: "hatching_triage",
+    category: "threat_intel",
+    displayName: "Hatching Triage",
+    vendor: "Hatching",
+    blurb: "Automated sandbox detonation — claim_type=sandbox_detonation.",
+    envVars: ["HATCHING_TRIAGE_API_KEY"],
+  },
+  {
+    kind: "sector_isac",
+    category: "threat_intel",
+    displayName: "Sector ISAC",
+    vendor: "FS-ISAC / similar",
+    blurb: "TLP:AMBER+STRICT partner share for your sector.",
+    envVars: ["SECTOR_ISAC_TOKEN", "SECTOR_ISAC_BASE_URL"],
+  },
+  {
+    kind: "abuse_ch",
+    category: "threat_intel",
+    displayName: "URLhaus (abuse.ch)",
+    vendor: "abuse.ch",
+    blurb: "URLhaus / ThreatFox / MalwareBazaar feeds.",
+    envVars: ["ABUSE_CH_API_KEY"],
+  },
+  {
+    kind: "misp",
+    category: "threat_intel",
+    displayName: "MISP",
+    vendor: "MISP Project",
+    blurb: "Open-source threat sharing platform; STIX/MISP attribute pull.",
+    envVars: ["MISP_BASE_URL", "MISP_API_KEY"],
+  },
+];
+
+export function getCatalogEntry(kind: IntegrationKind): CatalogEntry | undefined {
+  return INTEGRATION_CATALOG.find((e) => e.kind === kind);
+}
+
+export function isKindAdapterWired(kind: IntegrationKind): boolean {
+  return getAdapter(kind) !== null;
+}
+
+export function recommendedFirstConnector(): CatalogEntry {
+  return (
+    INTEGRATION_CATALOG.find((e) => e.recommendedFirst && isKindAdapterWired(e.kind)) ??
+    INTEGRATION_CATALOG.find((e) => e.kind === "greynoise")!
+  );
+}
+
+let integrationCounter = 0;
+
+export function newIntegrationId(kind: IntegrationKind): string {
+  integrationCounter += 1;
+  return `int_${kind}_${integrationCounter.toString(36)}`;
+}
+
+/** Build a store Integration row from a catalog entry (connected, not yet synced). */
+export function createIntegrationFromCatalog(
+  entry: CatalogEntry,
+  createdBy: string,
+  opts?: { displayName?: string; authConfigured?: boolean }
+): Integration {
+  const now = new Date().toISOString();
+  const authConfigured = opts?.authConfigured ?? false;
+  const isTi = entry.category === "threat_intel";
+  const wired = isKindAdapterWired(entry.kind);
+
+  return {
+    id: newIntegrationId(entry.kind),
+    kind: entry.kind,
+    category: entry.category,
+    displayName: opts?.displayName ?? entry.displayName,
+    vendor: entry.vendor,
+    status: !wired
+      ? "never_configured"
+      : authConfigured
+        ? "healthy"
+        : "never_configured",
+    authConfigured: wired && authConfigured,
+    pushIntervalSeconds: isTi ? undefined : 120,
+    pullIntervalSeconds: isTi ? 900 : 300,
+    pushCount24h: 0,
+    pullCount24h: 0,
+    errorCount24h: 0,
+    pollIntervalMinutes: isTi ? 15 : undefined,
+    pushSeverityThreshold: isTi ? undefined : "medium",
+    pushTlpCeiling: isTi ? undefined : "TLP:AMBER",
+    pushAction: isTi ? undefined : "block",
+    createdAt: now,
+    updatedAt: now,
+    createdBy,
+  };
+}
+
+export const INTEGRATION_CONFIG_LS_PREFIX = "tip:integration-config:";
+
+export function integrationConfigKey(integrationId: string): string {
+  return `${INTEGRATION_CONFIG_LS_PREFIX}${integrationId}`;
+}
+
+export function saveIntegrationConfig(
+  integrationId: string,
+  config: Record<string, string>
+): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(integrationConfigKey(integrationId), JSON.stringify(config));
+}
+
+export function loadIntegrationConfig(integrationId: string): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const raw = window.localStorage.getItem(integrationConfigKey(integrationId));
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/** Maps integration kind → seeded Source.id for evidence attribution. */
+const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
+  virustotal: "src_vt",
+  recorded_future: "src_recordedfuture",
+  alienvault_otx: "src_alienvault_otx",
+  mandiant: "src_mandiant",
+  greynoise: "src_greynoise",
+  misp: "src_misp",
+  abuse_ch: "src_abuse_ch",
+  defender_xdr: "src_internal_edr",
+  crowdstrike_falcon: "src_internal_edr",
+};
+
+export function sourceIdForKind(kind: IntegrationKind): string {
+  return KIND_SOURCE_ID[kind] ?? `src_${kind}`;
+}
