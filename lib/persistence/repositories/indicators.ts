@@ -1,0 +1,120 @@
+import { prisma } from "@/lib/db/client";
+import { appendEvent } from "@/lib/events";
+import { applyEnrichmentToIndicator } from "@/lib/enrichment/apply";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
+import type { AuditEntry, Evidence, Indicator, PlatformEvent } from "@/lib/types";
+import {
+  auditCreateData,
+  evidenceCreateData,
+  indicatorCreateData,
+  indicatorUpdateData,
+  platformEventCreateData,
+  toAuditEntry,
+  toEvidence,
+  toIndicator,
+  toPlatformEvent,
+} from "../mappers";
+import type { TenantContext } from "../types";
+
+export interface SubmitIndicatorInput {
+  indicator: Indicator;
+  evidence: Evidence[];
+  auditEntry: AuditEntry;
+  platformEvent: PlatformEvent;
+}
+
+export async function submitIndicator(
+  ctx: TenantContext,
+  input: SubmitIndicatorInput
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.indicator.create({ data: indicatorCreateData(ctx.tenantId, input.indicator) });
+    if (input.evidence.length > 0) {
+      await tx.evidence.createMany({
+        data: input.evidence.map((e) => evidenceCreateData(ctx.tenantId, e)),
+        skipDuplicates: true,
+      });
+    }
+    await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
+    await tx.platformEvent.create({
+      data: platformEventCreateData(ctx.tenantId, input.platformEvent),
+    });
+  });
+}
+
+export async function promoteIndicator(
+  ctx: TenantContext,
+  input: {
+    indicatorId: string;
+    auditEntry: AuditEntry;
+    platformEvent: PlatformEvent;
+  }
+): Promise<Indicator | null> {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.indicator.findFirst({
+      where: { id: input.indicatorId, tenantId: ctx.tenantId },
+    });
+    if (!existing) return null;
+
+    const updated = await tx.indicator.update({
+      where: { id: input.indicatorId },
+      data: { state: "published" },
+    });
+    await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
+    await tx.platformEvent.create({
+      data: platformEventCreateData(ctx.tenantId, input.platformEvent),
+    });
+    return toIndicator(updated);
+  });
+}
+
+export async function applyIndicatorEnrichment(
+  ctx: TenantContext,
+  input: {
+    indicatorId: string;
+    enrichment: EnrichmentResult;
+    auditEntry: AuditEntry;
+    platformEvent: PlatformEvent;
+  }
+): Promise<{ evidenceCreated: number; indicator: Indicator | null }> {
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.indicator.findFirst({
+      where: { id: input.indicatorId, tenantId: ctx.tenantId },
+    });
+    if (!row) return { evidenceCreated: 0, indicator: null };
+
+    const indicator = toIndicator(row);
+    const subjectEvidence = (await tx.evidence.findMany({
+      where: { tenantId: ctx.tenantId, subjectId: input.indicatorId },
+    })).map(toEvidence);
+
+    const applied = applyEnrichmentToIndicator(indicator, subjectEvidence, input.enrichment);
+
+    await tx.indicator.update({
+      where: { id: input.indicatorId },
+      data: indicatorUpdateData(applied.indicator),
+    });
+
+    if (applied.newEvidence.length > 0) {
+      await tx.evidence.createMany({
+        data: applied.newEvidence.map((e) => evidenceCreateData(ctx.tenantId, e)),
+        skipDuplicates: true,
+      });
+    }
+
+    await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
+    await tx.platformEvent.create({
+      data: platformEventCreateData(ctx.tenantId, input.platformEvent),
+    });
+
+    return { evidenceCreated: applied.evidenceCreated, indicator: applied.indicator };
+  });
+}
+
+/** Build platform event rows using the same helper as the in-memory store. */
+export function buildAppendedEvent(
+  events: PlatformEvent[],
+  input: Omit<PlatformEvent, "id" | "at"> & { at?: string }
+): PlatformEvent {
+  return appendEvent(events, input)[0];
+}

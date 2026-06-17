@@ -312,7 +312,10 @@ export const seedIndicators: Indicator[] = [
 
 // ---------- Evidence ----------
 // Crafted so the scoring layers exercise: independence weighting, transitive penalty,
-// contradicting signals (GreyNoise), recency decay, and analyst assertion weight.
+// contradicting signals (GreyNoise), recency decay, analyst assertion weight.
+// Association-discovery demo: vendor-shaped claims (RF/Mandiant passive DNS pools,
+// transitive infrastructure_overlap, TLS templates) surface non-obvious links in
+// Intelligence → Clusters without real customer telemetry.
 export const seedEvidence: Evidence[] = [
   // ind_001 — APT29 C2 IP, internally observed beaconing
   ev("ev_001a", "ind_001", "network_telemetry", "src_internal_edr", 0.96, hoursAgo(6), "supporting", false, "EDR observed 14 outbound beacons in 24h with 600s jitter to TCP/443. JA3 fingerprint matches APT29 SSL profile."),
@@ -321,7 +324,7 @@ export const seedEvidence: Evidence[] = [
   ev("ev_001d", "ind_001", "campaign_association", "src_recordedfuture", 0.8, daysAgo(3), "supporting", false, "RF attributes to same NOBELIUM cluster (corroborating Mandiant — same dimension)."),
   ev("ev_001e", "ind_001", "human_analyst_assertion", "src_analyst_priya", 0.92, hoursAgo(5), "supporting", false, "Priya: confirmed lateral movement off this beacon to two privileged workstations."),
   ev("ev_001f", "ind_001", "tls_observation", "src_internal_siem", 0.7, hoursAgo(8), "supporting", false, "TLS cert CN matches NOBELIUM template, valid 90d, issued by R3."),
-  ev("ev_001g", "ind_001", "passive_dns", "src_recordedfuture", 0.7, daysAgo(7), "supporting", false, "Passive DNS shows fast-flux behavior, 14 distinct hostnames in 7d."),
+  ev("ev_001g", "ind_001", "passive_dns", "src_recordedfuture", 0.7, daysAgo(7), "supporting", false, "Passive DNS pool ff_nobelium_q4 — fast-flux, 14 hostnames in 7d."),
 
   // ind_002 — phishing domain
   ev("ev_002a", "ind_002", "human_analyst_assertion", "src_analyst_priya", 0.9, hoursAgo(20), "supporting", false, "Priya: typosquat on msft-onedrive, lure delivered to 11 finance employees."),
@@ -329,6 +332,8 @@ export const seedEvidence: Evidence[] = [
   ev("ev_002c", "ind_002", "whois_record", "src_recordedfuture", 0.7, hoursAgo(22), "supporting", false, "Registered 36h ago via Namecheap, privacy WHOIS."),
   ev("ev_002d", "ind_002", "reputation_assertion", "src_alienvault_otx", 0.5, hoursAgo(18), "supporting", false, "Community: tagged as MSFT-phish by 3 contributors."),
   ev("ev_002e", "ind_002", "campaign_association", "src_mandiant", 0.8, hoursAgo(20), "supporting", false, "Mandiant: matches Q4 NOBELIUM phish wave infrastructure pattern."),
+  ev("ev_002f", "ind_002", "tls_observation", "src_internal_siem", 0.72, hoursAgo(19), "supporting", false, "TLS cert CN matches NOBELIUM template, valid 90d, issued by R3."),
+  ev("ev_002g", "ind_002", "passive_dns", "src_recordedfuture", 0.68, hoursAgo(21), "supporting", false, "Passive DNS pool ff_nobelium_q4 — 9 hostnames rotated in 72h."),
 
   // ind_003 — internet-wide scanner — heavy contradicting signal from GreyNoise
   ev("ev_003a", "ind_003", "greynoise_classification", "src_greynoise", 0.97, daysAgo(2), "contradicting", false, "GreyNoise classifies as 'benign — Censys research scanner', confirmed mass-scanner."),
@@ -347,6 +352,7 @@ export const seedEvidence: Evidence[] = [
   ev("ev_005b", "ind_005", "reputation_assertion", "src_recordedfuture", 0.78, daysAgo(5), "supporting", false, "RF: tracked as FIN7 infrastructure cluster."),
   ev("ev_005c", "ind_005", "campaign_association", "src_mandiant", 0.82, daysAgo(5), "supporting", false, "Mandiant: matches FIN7 cred-harvesting cluster active in financial services."),
   ev("ev_005d", "ind_005", "network_telemetry", "src_internal_siem", 0.85, daysAgo(5), "neutral", false, "Email gateway: 200 deliveries, 0 clicks. Blocked by content rule."),
+  ev("ev_005e", "ind_005", "passive_dns", "src_mandiant", 0.7, daysAgo(5), "supporting", false, "Passive DNS pool ff_fin7_kit_2025 — credential kit hostname rotation."),
 
   // ind_006 — provisional, low evidence
   ev("ev_006a", "ind_006", "human_analyst_assertion", "src_analyst_dani", 0.6, hoursAgo(1), "supporting", false, "Sam: 'looks suspicious'. Low specificity submission, queued for peer review."),
@@ -360,6 +366,8 @@ export const seedEvidence: Evidence[] = [
   // ind_008 — pdf lure
   ev("ev_008a", "ind_008", "sandbox_detonation", "src_sandbox", 0.78, daysAgo(3), "supporting", false, "Triage: PDF redirects to credential harvester, no payload."),
   ev("ev_008b", "ind_008", "reputation_assertion", "src_vt", 0.65, daysAgo(3), "supporting", false, "VT: 12/72 detections, phishing category."),
+  ev("ev_008c", "ind_008", "infrastructure_overlap", "src_recordedfuture", 0.7, daysAgo(3), "supporting", true, "PDF lure CDN shares TLS fronting AS396356 with msft-onedrive-share lure domain.", "ind_002"),
+  ev("ev_008d", "ind_008", "passive_dns", "src_mandiant", 0.66, daysAgo(3), "supporting", false, "Passive DNS pool ff_fin7_kit_2025 — overlaps credential-kit indicators in sector."),
 
   // ind_009 — deprecated false positive
   ev("ev_009a", "ind_009", "human_analyst_assertion", "src_analyst_priya", 0.95, daysAgo(15), "contradicting", false, "Priya: deprecated. Was 8.8.8.8 (Google DNS), submitted in error 30d ago."),
@@ -414,7 +422,7 @@ export const seedCases: Case[] = [
         id: "n_001_1",
         at: hoursAgo(5),
         authorId: "u_priya",
-        body: "Initial enrichment confirms infrastructure overlap with infra cluster cluster_infra_tg_apt29. @u_morgan can you pull EDR for the 14 endpoints?",
+        body: "Initial enrichment confirms infrastructure overlap with attribution cluster cluster_attr_tg_apt29. @u_morgan can you pull EDR for the 14 endpoints?",
         mentions: ["u_morgan"],
       },
       {

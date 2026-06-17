@@ -11,15 +11,30 @@ import { computeClusters, type ClusterKind, type ComputedCluster } from "@/lib/c
 import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
-import { Eye, Layers, Network, Search, Workflow } from "lucide-react";
+import { Eye, GitBranch, Layers, Network, Search, Sparkles, Workflow } from "lucide-react";
 
 const KIND_META: Record<
   ClusterKind,
   { label: string; tagline: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   infrastructure: {
-    label: "Infrastructure",
-    tagline: "Indicators linked by attribution, fingerprint, or hosting overlap",
+    label: "Infrastructure fingerprints",
+    tagline: "Shared TLS, cert templates, or WHOIS signals extracted from evidence",
+    icon: Network,
+  },
+  emergent: {
+    label: "Discovered associations",
+    tagline: "Non-obvious links from mock vendor evidence — graph paths, weak-signal fusion, campaign waves",
+    icon: Sparkles,
+  },
+  artifact: {
+    label: "Artifact bridges",
+    tagline: "Transitive links — indicators connected via a shared infrastructure artifact",
+    icon: GitBranch,
+  },
+  attribution: {
+    label: "Attribution overlap",
+    tagline: "Same threat-group tag — corroborate with fingerprints before merging",
     icon: Network,
   },
   behavioral: {
@@ -65,14 +80,14 @@ export default function ClustersIndex() {
             Indicators that move together
           </h2>
           <TooltipInfo>
-            Groups of indicators that share something meaningful — same threat actor, same activity
-            window, same set of sources. Reveals when indicators are part of a larger pattern
-            instead of one-off noise. e.g. &ldquo;eight domains all attributed to APT29 over the
-            last 30 days.&rdquo;
+            Runs association analysis on the same vendor-shaped evidence your integrations
+            will produce (Mandiant, Recorded Future, SIEM telemetry, passive DNS). Surfaces
+            hidden graph paths and composite weak signals — inspectable reasoning, not opaque ML.
           </TooltipInfo>
         </div>
         <p className="text-[13px] text-[#D6D8D8]/70">
-          Indicators that share a meaningful signal. Click a cluster to see its members.
+          Mock source data, production-shaped analysis. Discovered associations flag links you
+          would miss in a flat IOC list — each one shows the evidence chain.
         </p>
       </header>
 
@@ -119,9 +134,10 @@ export default function ClustersIndex() {
 
       <div className="rounded-xl border border-white/5 bg-card/40 p-4">
         <p className="text-[13px] leading-relaxed text-[#D6D8D8]/70">
-          <span className="font-medium text-[#D6D8D8]">No silent auto-attribution.</span> Clusters
-          surface the bridging signal but never assert attribution as fact. Attribution is an
-          analytical judgment — clusters are evidence. The analyst still decides.
+          <span className="font-medium text-[#D6D8D8]">Mock data, real analysis.</span> Seed
+          evidence mirrors Mandiant, RF, SIEM, and sandbox claim shapes. The association engine
+          runs the same logic production will — surfacing 2-hop paths and weak-signal fusion your
+          team would not see in a spreadsheet.
         </p>
       </div>
     </div>
@@ -173,6 +189,12 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
                 <span className="rounded-full border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]">
                   <Eye className="mr-1 inline h-2.5 w-2.5" />
                   Internal hit
+                </span>
+              )}
+              {cluster.kind === "emergent" && cluster.discoveryScore != null && (
+                <span className="rounded-full border border-violet-400/35 bg-violet-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-violet-200">
+                  <Sparkles className="mr-1 inline h-2.5 w-2.5" />
+                  {Math.round(cluster.discoveryScore * 100)}% signal
                 </span>
               )}
             </div>

@@ -9,6 +9,11 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
+import {
+  indicatorsContributedBySource,
+  isEnrichmentSource,
+  isSourceContributionEvidence,
+} from "@/lib/source-contributions";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip, SourcePill } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
@@ -29,13 +34,11 @@ export default function SourceRecord() {
     if (!source) {
       return { contributed: [], blocksContributed: 0, falsePositives: 0 };
     }
-    // Indicators where this source contributed at least one evidence claim.
-    const indicatorIds = new Set<string>();
-    for (const ev of evidence) {
-      if (ev.subjectKind !== "indicator") continue;
-      if (ev.sourceId !== source.id) continue;
-      indicatorIds.add(ev.subjectId);
+    if (isEnrichmentSource(source)) {
+      return { contributed: [], blocksContributed: 0, falsePositives: 0 };
     }
+
+    const indicatorIds = indicatorsContributedBySource(source.id, evidence);
     const contributed = indicators
       .filter((i) => indicatorIds.has(i.id))
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -51,7 +54,7 @@ export default function SourceRecord() {
     return { contributed, blocksContributed: blocks, falsePositives: fps };
   }, [source, indicators, evidence, dispositions]);
 
-  if (!source) {
+  if (!source || isEnrichmentSource(source)) {
     return (
       <div className="space-y-4">
         <Link
@@ -60,7 +63,11 @@ export default function SourceRecord() {
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to sources
         </Link>
-        <p className="text-[14px] text-[#D6D8D8]/70">Source not found.</p>
+        <p className="text-[14px] text-[#D6D8D8]/70">
+          {source
+            ? "Vendor enrichment APIs are shown per indicator under Source resources, not as tenant sources."
+            : "Source not found."}
+        </p>
       </div>
     );
   }
@@ -101,7 +108,8 @@ export default function SourceRecord() {
             Contributing to · {contributed.length} indicator{contributed.length === 1 ? "" : "s"}
           </h3>
           <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-            Indicators where {source.name} has provided at least one evidence claim.
+            Indicators where {source.name} has provided at least one contributed evidence claim
+            (submissions, feeds, or internal telemetry — not on-demand enrichment).
           </p>
         </div>
 
@@ -114,7 +122,12 @@ export default function SourceRecord() {
           <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
             <ul className="divide-y divide-white/[0.06]">
               {contributed.slice(0, 30).map((i) => {
-                const ev = evidence.filter((e) => e.subjectId === i.id);
+                const ev = evidence.filter(
+                  (e) =>
+                    e.subjectId === i.id &&
+                    e.sourceId === source.id &&
+                    isSourceContributionEvidence(e)
+                );
                 const verdict = computeVerdict(i, ev, sourcesById);
                 return (
                   <li key={i.id}>

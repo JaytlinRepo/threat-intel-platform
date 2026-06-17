@@ -323,8 +323,8 @@ Once the shape is locked, the runtime is a swap, not a rewrite.
 | Layer | Decision | Notes |
 |---|---|---|
 | Scheduler | Inngest | typed events + retries built in, works in Next.js |
-| Persistence | Postgres + Prisma | single DB with `tenantId` column on every per-tenant table; RLS policies for cross-tenant isolation |
-| Secret storage | KMS-encrypted Postgres column | one less infra dep; per-tenant rotation |
+| Persistence | Azure Database for PostgreSQL + Prisma | Managed Flexible Server in prod; Prisma for schema/migrations only. `tenantId` on every row + RLS. Local Docker Postgres for dev. |
+| Secret storage | Azure Key Vault | Integration credentials and rotation; not localStorage or plain env in prod |
 | Webhook receivers | Plain Next.js route handlers under `/api/integrations/[kind]/webhook` with HMAC signature verification | |
 | Rate limiting | `p-throttle` per-adapter, declared via descriptor | |
 | Idempotency key | `(tenantId, integrationId, externalId)` | already encoded in `NormalizedClaim.externalId` |
@@ -335,9 +335,9 @@ Once the shape is locked, the runtime is a swap, not a rewrite.
    the framework against multiple vendor shapes.
 2. Webhook receivers + signed-payload verification.
 3. Outbound D&R push (Defender, Palo Alto, CrowdStrike).
-4. Production runtime: Prisma migration with `tenantId` columns, Inngest
-   wiring, KMS secret column. Until this lands, adapter output flows
-   through the existing in-memory store.
+4. Production runtime: Azure PostgreSQL + Prisma migrations, Key Vault
+   secrets, Inngest wiring. Until this lands, adapter output flows through
+   the existing in-memory store.
 5. Reliability learning loop — disposition outcomes feed back into
    per-tenant source reliability.
 

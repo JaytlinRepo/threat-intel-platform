@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { computeClusters } from "@/lib/clusters";
+import { computeClusters, type ComputedCluster } from "@/lib/clusters";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { relativeTime } from "@/lib/utils";
@@ -17,13 +17,29 @@ import {
   GitBranch,
   Layers,
   Network,
+  Sparkles,
   Workflow,
 } from "lucide-react";
 
 const ICON_BY_KIND = {
   infrastructure: Network,
+  artifact: GitBranch,
+  emergent: Sparkles,
+  attribution: Network,
   behavioral: Workflow,
   source: Layers,
+};
+
+const BRIDGE_TYPE_LABEL: Record<ComputedCluster["bridgeType"], string> = {
+  infra_fingerprint: "Infrastructure fingerprint",
+  transitive_artifact: "Transitive artifact bridge",
+  graph_path: "Hidden graph path",
+  campaign_choreography: "Campaign choreography",
+  composite_weak_signals: "Composite weak signals",
+  cross_dimension: "Cross-dimension convergence",
+  attribution_overlap: "Attribution overlap",
+  activity_window: "Activity window",
+  source_pipeline: "Source pipeline",
 };
 
 export default function ClusterDetailPage() {
@@ -85,6 +101,14 @@ export default function ClusterDetailPage() {
             <span className="text-[#D6D8D8]/55">Linked by · </span>
             {cluster.bridge}
           </p>
+          <p className="text-[12px] uppercase tracking-[0.16em] text-[#D6D8D8]/55">
+            {BRIDGE_TYPE_LABEL[cluster.bridgeType]}
+            {cluster.discoveryScore != null && (
+              <span className="ml-2 font-mono text-violet-200/90">
+                · {Math.round(cluster.discoveryScore * 100)}% association strength
+              </span>
+            )}
+          </p>
           {tg && (
             <Link
               href={`/intelligence/threat-groups/${tg.id}`}
@@ -118,6 +142,67 @@ export default function ClusterDetailPage() {
         <Stat label="First seen" value={relativeTime(cluster.firstSeen)} />
         <Stat label="Last seen" value={relativeTime(cluster.lastSeen)} />
       </section>
+
+      {cluster.discoverySignals && cluster.discoverySignals.length > 0 && (
+        <section className="rounded-xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
+            Why this was surfaced
+          </div>
+          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+            Association engine reasoning — the same signals a data scientist would graph, shown inline.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {cluster.discoverySignals.map((sig) => (
+              <li
+                key={sig.kind + sig.label}
+                className="flex items-start justify-between gap-3 rounded-md border border-white/[0.06] bg-black/20 px-3 py-2"
+              >
+                <span className="text-[13px] text-[#D6D8D8]/85">{sig.label}</span>
+                <span className="shrink-0 font-mono text-[12px] text-violet-200/80">
+                  {Math.round(sig.weight * 100)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+          {cluster.discoveryPath && cluster.discoveryPath.length > 2 && (
+            <p className="mt-3 text-[12px] font-mono text-[#D6D8D8]/55">
+              Path: {cluster.discoveryPath.join(" → ")}
+            </p>
+          )}
+        </section>
+      )}
+
+      {cluster.supportingEvidenceIds.length > 0 && (
+        <section className="rounded-xl border border-white/10 bg-card p-5">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Supporting evidence · {cluster.supportingEvidenceIds.length}
+          </div>
+          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+            Claims that established this association — inspectable, not model-inferred.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {cluster.supportingEvidenceIds.map((eid) => {
+              const row = evidence.find((e) => e.id === eid);
+              if (!row) return null;
+              const subject = indicators.find((i) => i.id === row.subjectId);
+              return (
+                <li
+                  key={eid}
+                  className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 text-[13px]"
+                >
+                  <div className="font-mono text-[12px] text-[#D6D8D8]/55">{eid}</div>
+                  <div className="mt-1 text-[#D6D8D8]/85">{row.claimValue}</div>
+                  {subject && (
+                    <div className="mt-1 text-[12px] text-[#D6D8D8]/55">
+                      on {subject.type} · {subject.value}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* Members */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
@@ -167,15 +252,24 @@ export default function ClusterDetailPage() {
             <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
             <span>
               A computed grouping that updates as evidence accumulates. New members join
-              automatically; members can drop as evidence supersedes.
+              automatically when a matching fingerprint or artifact bridge appears.
             </span>
           </li>
           <li className="flex items-start gap-2">
             <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
             <span>
-              <span className="font-medium text-[#D6D8D8]">Evidence, not attribution.</span> A
-              cluster surfaces a bridging signal — it doesn't claim the members are the same
-              campaign. Attribution is still an analyst judgment (§13.8).
+              <span className="font-medium text-[#D6D8D8]">Inspectable association.</span>{" "}
+              Infrastructure and artifact clusters cite the evidence rows that linked members.
+              Competitors often collapse this into opaque &ldquo;related IOC&rdquo; scores — here
+              you can audit the bridge.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
+            <span>
+              <span className="font-medium text-[#D6D8D8]">Not attribution by default.</span>{" "}
+              Shared threat-group tags are surfaced separately and labeled weaker than TLS or
+              artifact fingerprints.
             </span>
           </li>
         </ul>

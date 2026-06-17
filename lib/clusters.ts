@@ -1,20 +1,40 @@
-// §13.7 — computed groupings materialized as first-class entities. The
-// prototype derives them from existing seeded indicators rather than running a
-// background job. Same shape as the production view would produce.
-//
-//   Infrastructure clusters — N indicators sharing TLS JARM, registrant, or
-//     hosting pattern. We approximate via activity-class + threat-group overlap
-//     since the seed data doesn't carry JARM fingerprints.
-//   Behavioral cohorts — indicators with similar TTPs observed close in time.
-//   Source clusters — indicators arriving from the same source combination.
+// §13.7 — evidence-backed association clusters. Indicators group when they share
+// an inspectable bridge (TLS fingerprint, cert template, transitive artifact,
+// source pipeline, activity window). Attribution overlap is surfaced separately
+// and labeled as a weaker signal than infra fingerprints.
 
+import {
+  groupByBridgeKey,
+  groupTransitiveArtifacts,
+  hashStr,
+  type BridgeKeyKind,
+} from "./cluster-bridges";
+import { discoverAssociations, type DiscoverySignal } from "./cluster-discovery";
 import type { Indicator, Source, Evidence, ThreatGroup } from "./types";
 
-export type ClusterKind = "infrastructure" | "behavioral" | "source";
+export type ClusterKind =
+  | "infrastructure"
+  | "artifact"
+  | "emergent"
+  | "attribution"
+  | "behavioral"
+  | "source";
+
+export type ClusterBridgeType =
+  | "infra_fingerprint"
+  | "transitive_artifact"
+  | "graph_path"
+  | "campaign_choreography"
+  | "composite_weak_signals"
+  | "cross_dimension"
+  | "attribution_overlap"
+  | "activity_window"
+  | "source_pipeline";
 
 export interface ComputedCluster {
   id: string;
   kind: ClusterKind;
+  bridgeType: ClusterBridgeType;
   /** Short human label that the bridging signal makes obvious. */
   label: string;
   /** What attribute is the bridge — surfaced in the entity page. */
@@ -29,6 +49,27 @@ export interface ComputedCluster {
   hasInternal: boolean;
   /** Optional threat-group attribution if the bridge involves one. */
   threatGroupId?: string;
+  /** Evidence rows that justify this cluster (inspectable association). */
+  supportingEvidenceIds: string[];
+  /** Fine-grained bridge key kind when fingerprint-based. */
+  fingerprintKind?: BridgeKeyKind;
+  /** Association engine confidence (emergent clusters). */
+  discoveryScore?: number;
+  /** Inspectable reasoning chain for non-obvious discoveries. */
+  discoverySignals?: DiscoverySignal[];
+  /** Path through intermediaries (graph-path discoveries). */
+  discoveryPath?: string[];
+}
+
+function clusterWindow(items: Indicator[]) {
+  const times = items.map((i) => i.createdAt).sort();
+  return { firstSeen: times[0]!, lastSeen: times[times.length - 1]! };
+}
+
+function membersFromIds(indicatorIds: string[], indicators: Indicator[]): Indicator[] {
+  return indicatorIds
+    .map((id) => indicators.find((i) => i.id === id))
+    .filter((i): i is Indicator => i != null);
 }
 
 export function computeClusters(
@@ -41,8 +82,48 @@ export function computeClusters(
   const groupNameById = new Map(threatGroups.map((g) => [g.id, g.canonicalName]));
   const nameFor = (gid: string) => groupNameById.get(gid) ?? gid;
 
-  // 1) Infrastructure clusters — bridged by threat-group attribution
-  //    (production: TLS JARM / SHA-1 fingerprint / common registrant)
+  // 1) Infrastructure — shared TLS / WHOIS / hosting fingerprints from evidence
+  for (const group of groupByBridgeKey(indicators, evidence)) {
+    const items = membersFromIds(group.indicatorIds, indicators);
+    if (items.length < 2) continue;
+    const { firstSeen, lastSeen } = clusterWindow(items);
+    out.push({
+      id: `cluster_fp_${hashStr(group.bridgeKey)}`,
+      kind: "infrastructure",
+      bridgeType: "infra_fingerprint",
+      label: group.label,
+      bridge: `same ${group.label} on ${items.length} indicators`,
+      indicatorIds: group.indicatorIds,
+      firstSeen,
+      lastSeen,
+      topSourceIds: [],
+      hasInternal: items.some((i) => i.internalObservation),
+      supportingEvidenceIds: group.evidenceIds,
+      fingerprintKind: group.bridgeKind,
+    });
+  }
+
+  // 2) Artifact — transitive infrastructure_overlap (connected components)
+  for (const group of groupTransitiveArtifacts(indicators, evidence)) {
+    const items = membersFromIds(group.indicatorIds, indicators);
+    if (items.length < 2) continue;
+    const { firstSeen, lastSeen } = clusterWindow(items);
+    out.push({
+      id: `cluster_art_${hashStr(group.indicatorIds.sort().join("|"))}`,
+      kind: "artifact",
+      bridgeType: "transitive_artifact",
+      label: "Shared infrastructure artifact",
+      bridge: group.label,
+      indicatorIds: group.indicatorIds,
+      firstSeen,
+      lastSeen,
+      topSourceIds: [],
+      hasInternal: items.some((i) => i.internalObservation),
+      supportingEvidenceIds: group.evidenceIds,
+    });
+  }
+
+  // 3) Attribution overlap — threat-group co-membership (weaker than fingerprints)
   const byGroup: Record<string, Indicator[]> = {};
   for (const i of indicators) {
     for (const gid of i.threatGroupIds) (byGroup[gid] ||= []).push(i);
@@ -50,53 +131,58 @@ export function computeClusters(
   for (const [gid, items] of Object.entries(byGroup)) {
     if (items.length < 2) continue;
     const groupName = nameFor(gid);
+    const { firstSeen, lastSeen } = clusterWindow(items);
     out.push({
-      id: `cluster_infra_${gid}`,
-      kind: "infrastructure",
-      label: `${groupName} infrastructure`,
-      bridge: `${groupName} attribution`,
+      id: `cluster_attr_${gid}`,
+      kind: "attribution",
+      bridgeType: "attribution_overlap",
+      label: `${groupName} attribution overlap`,
+      bridge: `${groupName} attributed on ${items.length} indicators — corroborate with infra fingerprints before merging`,
       indicatorIds: items.map((i) => i.id),
-      firstSeen: items.map((i) => i.createdAt).sort()[0],
-      lastSeen: items.map((i) => i.createdAt).sort().slice(-1)[0],
+      firstSeen,
+      lastSeen,
       topSourceIds: [],
       hasInternal: items.some((i) => i.internalObservation),
       threatGroupId: gid,
+      supportingEvidenceIds: [],
     });
   }
 
-  // 2) Behavioral cohorts — same activity class + overlapping 30-day window
+  // 4) Behavioral cohorts — same activity class + overlapping 30-day window
   const byActivity: Record<string, Indicator[]> = {};
   for (const i of indicators) (byActivity[i.activityClass] ||= []).push(i);
   for (const [act, items] of Object.entries(byActivity)) {
     if (items.length < 3) continue;
-    // Sort by createdAt, slide a 30-day window
     const sorted = [...items].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     const windowMs = 30 * 24 * 3600 * 1000;
-    const windowItems: Indicator[] = [];
+    let windowItems: Indicator[] = [];
     for (let i = 0; i < sorted.length; i++) {
       const startT = new Date(sorted[i].createdAt).getTime();
       const group = sorted.filter(
         (s) => Math.abs(new Date(s.createdAt).getTime() - startT) <= windowMs
       );
       if (group.length >= 3 && group.length > windowItems.length) {
-        windowItems.splice(0, windowItems.length, ...group);
+        windowItems = group;
       }
     }
     if (windowItems.length < 3) continue;
+    const { firstSeen, lastSeen } = clusterWindow(windowItems);
     out.push({
       id: `cluster_behav_${act}`,
       kind: "behavioral",
+      bridgeType: "activity_window",
       label: `${humanActivity(act)} activity (30 days)`,
       bridge: `same activity class within a 30-day window`,
       indicatorIds: windowItems.map((i) => i.id),
-      firstSeen: windowItems.map((i) => i.createdAt).sort()[0],
-      lastSeen: windowItems.map((i) => i.createdAt).sort().slice(-1)[0],
+      firstSeen,
+      lastSeen,
       topSourceIds: [],
       hasInternal: windowItems.some((i) => i.internalObservation),
+      supportingEvidenceIds: [],
     });
   }
 
-  // 3) Source clusters — indicators with two-or-more overlapping high-reliability sources
+  // 5) Source clusters — indicators with two-or-more overlapping high-reliability sources
   const indSources = new Map<string, Set<string>>();
   for (const ev of evidence) {
     if (ev.subjectKind !== "indicator") continue;
@@ -105,7 +191,6 @@ export function computeClusters(
     set.add(ev.sourceId);
     indSources.set(ev.subjectId, set);
   }
-  // Bucket by sorted source-set fingerprint
   const bySrcFingerprint: Record<string, string[]> = {};
   for (const [iid, set] of indSources) {
     if (set.size < 2) continue;
@@ -114,29 +199,73 @@ export function computeClusters(
   }
   for (const [fp, ids] of Object.entries(bySrcFingerprint)) {
     if (ids.length < 2) continue;
-    const items = ids.map((id) => indicators.find((i) => i.id === id)!).filter(Boolean);
+    const items = membersFromIds(ids, indicators);
     if (items.length < 2) continue;
     const srcNames = fp.split("|").map((s) => sources[s]?.name ?? s);
+    const { firstSeen, lastSeen } = clusterWindow(items);
     out.push({
       id: `cluster_src_${hashStr(fp)}`,
       kind: "source",
+      bridgeType: "source_pipeline",
       label: `Shared source set · ${srcNames.slice(0, 2).join(" + ")}${srcNames.length > 2 ? ` +${srcNames.length - 2}` : ""}`,
       bridge: `${srcNames.length} shared high-reliability sources`,
       indicatorIds: items.map((i) => i.id),
-      firstSeen: items.map((i) => i.createdAt).sort()[0],
-      lastSeen: items.map((i) => i.createdAt).sort().slice(-1)[0],
+      firstSeen,
+      lastSeen,
       topSourceIds: fp.split("|"),
       hasInternal: items.some((i) => i.internalObservation),
+      supportingEvidenceIds: [],
     });
   }
 
-  return out.sort((a, b) => b.indicatorIds.length - a.indicatorIds.length);
+  // 6) Emergent — graph paths, composite weak signals, campaign choreography,
+  //    cross-dimension convergence (mock vendor evidence → production-shaped)
+  for (const disc of discoverAssociations(indicators, evidence, sources)) {
+    if (disc.novelty === "cross_dimension") continue;
+    const memberIds = [...new Set(disc.indicatorIds)];
+    const items = membersFromIds(memberIds, indicators);
+    if (items.length < 2) continue;
+
+    const { firstSeen, lastSeen } = clusterWindow(items);
+
+    out.push({
+      id: disc.id,
+      kind: "emergent",
+      bridgeType: disc.novelty,
+      label: disc.label,
+      bridge: disc.bridge,
+      indicatorIds: memberIds,
+      firstSeen,
+      lastSeen,
+      topSourceIds: [],
+      hasInternal: items.some((i) => i.internalObservation),
+      supportingEvidenceIds: disc.supportingEvidenceIds,
+      discoveryScore: disc.discoveryScore,
+      discoverySignals: disc.discoverySignals,
+      discoveryPath: disc.path,
+    });
+  }
+
+  const kindRank: Record<ClusterKind, number> = {
+    emergent: 0,
+    infrastructure: 1,
+    artifact: 2,
+    behavioral: 3,
+    source: 4,
+    attribution: 5,
+  };
+
+  return out.sort((a, b) => {
+    const rank = kindRank[a.kind] - kindRank[b.kind];
+    if (rank !== 0) return rank;
+    const scoreA = a.discoveryScore ?? 0;
+    const scoreB = b.discoveryScore ?? 0;
+    if (scoreA !== scoreB) return scoreB - scoreA;
+    return b.indicatorIds.length - a.indicatorIds.length;
+  });
 }
 
 function humanActivity(activityClass: string): string {
-  // Render activity-class enum values in human terms — the raw enum uses
-  // snake_case and security-jargon abbreviations that don't read well as
-  // headings (e.g. "c2" → "C2 / beaconing").
   switch (activityClass) {
     case "c2":
       return "C2 / beaconing";
@@ -161,10 +290,4 @@ function humanActivity(activityClass: string): string {
     default:
       return activityClass.replace(/_/g, " ");
   }
-}
-
-function hashStr(s: string): string {
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-  return Math.abs(h).toString(36).slice(0, 6);
 }

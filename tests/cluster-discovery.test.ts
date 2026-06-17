@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import {
+  discoverCampaignChoreography,
+  discoverHiddenGraphPaths,
+  discoverAssociations,
+} from "@/lib/cluster-discovery";
+import { computeClusters } from "@/lib/clusters";
+import { seedEvidence, seedIndicators } from "@/lib/seed";
+import { makeEvidence, makeIndicator, makeSource } from "./fixtures";
+
+describe("cluster-discovery", () => {
+  it("finds hidden 2-hop path between indicators with different threat groups", () => {
+    const indicators = [
+      makeIndicator({ id: "ind_hash", threatGroupIds: ["tg_ta505"], type: "hash_sha256" }),
+      makeIndicator({ id: "ind_c2", threatGroupIds: ["tg_apt29"], type: "ip" }),
+      makeIndicator({ id: "ind_dom", threatGroupIds: ["tg_apt29"], type: "domain" }),
+    ];
+    const evidence = [
+      makeEvidence({
+        id: "ev_bridge",
+        subjectId: "ind_hash",
+        claimType: "infrastructure_overlap",
+        isTransitive: true,
+        bridgingEntityId: "ind_c2",
+        claimValue: "Shared C2.",
+      }),
+      makeEvidence({
+        id: "ev_tls_a",
+        subjectId: "ind_c2",
+        claimType: "tls_observation",
+        claimValue: "TLS cert CN matches SHARED template.",
+      }),
+      makeEvidence({
+        id: "ev_tls_b",
+        subjectId: "ind_dom",
+        claimType: "tls_observation",
+        claimValue: "TLS cert CN matches SHARED template.",
+      }),
+    ];
+
+    const hidden = discoverHiddenGraphPaths(indicators, evidence);
+    const pair = hidden.find(
+      (d) =>
+        d.indicatorIds.includes("ind_hash") && d.indicatorIds.includes("ind_dom")
+    );
+    expect(pair).toBeDefined();
+    expect(pair!.novelty).toBe("graph_path");
+    expect(pair!.discoverySignals.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("detects campaign choreography across indicator types", () => {
+    const indicators = [
+      makeIndicator({
+        id: "i_ip",
+        type: "ip",
+        campaignIds: ["camp_x"],
+        createdAt: "2026-06-01T10:00:00Z",
+      }),
+      makeIndicator({
+        id: "i_dom",
+        type: "domain",
+        campaignIds: ["camp_x"],
+        createdAt: "2026-06-01T14:00:00Z",
+      }),
+    ];
+    const waves = discoverCampaignChoreography(indicators);
+    expect(waves).toHaveLength(1);
+    expect(waves[0]!.indicatorIds).toHaveLength(2);
+  });
+});
+
+describe("computeClusters() with seed mock vendor evidence", () => {
+  const sources = {
+    src_mandiant: makeSource({ id: "src_mandiant", independentDimension: "commercial_intel_b" }),
+    src_recordedfuture: makeSource({
+      id: "src_recordedfuture",
+      independentDimension: "commercial_intel_a",
+    }),
+    src_internal_siem: makeSource({ id: "src_internal_siem", independentDimension: "internal" }),
+    src_internal_edr: makeSource({ id: "src_internal_edr", independentDimension: "internal" }),
+    src_analyst_priya: makeSource({
+      id: "src_analyst_priya",
+      category: "human",
+      independentDimension: "human_analyst_priya",
+    }),
+    src_alienvault_otx: makeSource({
+      id: "src_alienvault_otx",
+      independentDimension: "open_community",
+    }),
+    src_greynoise: makeSource({ id: "src_greynoise", independentDimension: "internet_scanning" }),
+    src_sandbox: makeSource({ id: "src_sandbox", independentDimension: "sandbox" }),
+    src_vt: makeSource({ id: "src_vt", independentDimension: "av_aggregator" }),
+    src_misp_partner: makeSource({ id: "src_misp_partner", independentDimension: "sector_sharing" }),
+  };
+
+  it("surfaces emergent associations from demo seed evidence", () => {
+    const clusters = computeClusters(seedIndicators, seedEvidence, sources);
+    const emergent = clusters.filter((c) => c.kind === "emergent");
+    expect(emergent.length).toBeGreaterThan(0);
+
+    const hiddenIcedIdPhish = emergent.find(
+      (c) =>
+        c.bridgeType === "graph_path" &&
+        c.indicatorIds.includes("ind_004") &&
+        c.indicatorIds.includes("ind_002")
+    );
+    expect(hiddenIcedIdPhish).toBeDefined();
+    expect(hiddenIcedIdPhish!.supportingEvidenceIds.length).toBeGreaterThan(0);
+  });
+
+  it("forms passive DNS pool infrastructure cluster from mock RF/Mandiant claims", () => {
+    const clusters = computeClusters(seedIndicators, seedEvidence, sources);
+    const pool = clusters.find(
+      (c) =>
+        c.kind === "infrastructure" &&
+        c.label.toLowerCase().includes("ff_fin7_kit_2025")
+    );
+    expect(pool).toBeDefined();
+    expect(pool!.indicatorIds).toEqual(expect.arrayContaining(["ind_005", "ind_008"]));
+  });
+});

@@ -412,6 +412,7 @@ export type AuditAction =
   | "indicator.read"
   | "indicator.submit"
   | "indicator.promote"
+  | "indicator.enrich"
   | "indicator.deprecate"
   | "evidence.add"
   | "verdict.recompute"

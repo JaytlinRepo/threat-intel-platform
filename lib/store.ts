@@ -32,6 +32,18 @@ import type {
 } from "./types";
 import { appendEvent } from "./events";
 import { applyEnrichmentToIndicator } from "./enrichment/apply";
+import type { TenantCoreSnapshot } from "./persistence/types";
+import {
+  syncApplyIndicatorEnrichment,
+  syncCreateCase,
+  syncCreateIntegration,
+  syncIngestNormalizedClaims,
+  syncPromoteIndicator,
+  syncReplaceIntegration,
+  syncSubmitIndicator,
+  syncUpdateCase,
+} from "./persistence/store-sync";
+import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
   createDemoTenantData,
   createEmptyTenantData,
@@ -191,6 +203,9 @@ interface StoreState {
   addWatchlist: (w: Watchlist) => void;
   removeWatchlist: (id: string) => void;
 
+  /** Replace core entities from Postgres hydration (persistence mode). */
+  hydratePersistenceCore: (snapshot: TenantCoreSnapshot) => void;
+
   // Helpers
   currentUser: () => User;
   evidenceFor: (indicatorId: string) => Evidence[];
@@ -234,30 +249,60 @@ export const useStore = create<StoreState>((set, get) => ({
   auditDestination: initialTenant.auditDestination,
   idpConfig: initialTenant.idpConfig,
 
-  pauseIntegration: (id) =>
-    set((s) => ({
-      integrations: s.integrations.map((i) =>
-        i.id === id ? { ...i, status: "paused" as const, updatedAt: new Date().toISOString() } : i
-      ),
-      events: appendEvent(s.events, {
+  pauseIntegration: (id) => {
+    let syncPayload: { integration: Integration; platformEvents: PlatformEvent[] } | undefined;
+    set((s) => {
+      const integration = s.integrations.find((i) => i.id === id);
+      if (!integration) return s;
+      const updatedAt = new Date().toISOString();
+      const updated: Integration = { ...integration, status: "paused", updatedAt };
+      const events = appendEvent(s.events, {
         kind: "integration.paused",
         actorId: s.currentUserId,
         scope: { kind: "integration", id },
         payload: { integrationId: id },
-      }),
-    })),
-  resumeIntegration: (id) =>
-    set((s) => ({
-      integrations: s.integrations.map((i) =>
-        i.id === id ? { ...i, status: "healthy" as const, updatedAt: new Date().toISOString() } : i
-      ),
-      events: appendEvent(s.events, {
+      });
+      syncPayload = { integration: updated, platformEvents: [events[0]] };
+      return {
+        integrations: s.integrations.map((i) => (i.id === id ? updated : i)),
+        events,
+      };
+    });
+    if (syncPayload) {
+      void syncReplaceIntegration({
+        actorId: get().currentUserId,
+        integration: syncPayload.integration,
+        platformEvents: syncPayload.platformEvents,
+      });
+    }
+  },
+  resumeIntegration: (id) => {
+    let syncPayload: { integration: Integration; platformEvents: PlatformEvent[] } | undefined;
+    set((s) => {
+      const integration = s.integrations.find((i) => i.id === id);
+      if (!integration) return s;
+      const updatedAt = new Date().toISOString();
+      const updated: Integration = { ...integration, status: "healthy", updatedAt };
+      const events = appendEvent(s.events, {
         kind: "integration.resumed",
         actorId: s.currentUserId,
         scope: { kind: "integration", id },
         payload: { integrationId: id },
-      }),
-    })),
+      });
+      syncPayload = { integration: updated, platformEvents: [events[0]] };
+      return {
+        integrations: s.integrations.map((i) => (i.id === id ? updated : i)),
+        events,
+      };
+    });
+    if (syncPayload) {
+      void syncReplaceIntegration({
+        actorId: get().currentUserId,
+        integration: syncPayload.integration,
+        platformEvents: syncPayload.platformEvents,
+      });
+    }
+  },
 
   addIntegration: (input) => {
     const entry = getCatalogEntry(input.kind);
@@ -271,6 +316,7 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => ({
       integrations: [integration, ...s.integrations],
     }));
+    void syncCreateIntegration({ actorId: get().currentUserId, integration });
     return integration;
   },
 
@@ -295,170 +341,73 @@ export const useStore = create<StoreState>((set, get) => ({
       workspaceObservations: buildHubDemoObservations(s.indicators),
     })),
 
-  assignIntegrationWorkspace: (integrationId, workspaceId) =>
-    set((s) => ({
-      integrations: s.integrations.map((i) =>
-        i.id === integrationId
-          ? { ...i, workspaceId, updatedAt: new Date().toISOString() }
-          : i
-      ),
-      workspaces: workspaceId
-        ? mergeWorkspaces(s.workspaces, [workspaceId])
-        : s.workspaces,
-    })),
+  assignIntegrationWorkspace: (integrationId, workspaceId) => {
+    let syncPayload: Integration | undefined;
+    set((s) => {
+      const integration = s.integrations.find((i) => i.id === integrationId);
+      if (!integration) return s;
+      const updatedAt = new Date().toISOString();
+      const updated: Integration = { ...integration, workspaceId, updatedAt };
+      syncPayload = updated;
+      return {
+        integrations: s.integrations.map((i) => (i.id === integrationId ? updated : i)),
+        workspaces: workspaceId ? mergeWorkspaces(s.workspaces, [workspaceId]) : s.workspaces,
+      };
+    });
+    if (syncPayload) {
+      void syncReplaceIntegration({
+        actorId: get().currentUserId,
+        integration: syncPayload,
+      });
+    }
+  },
 
   ingestNormalizedClaims: (input) => {
-    // Upsert returns counts so the caller can render a summary. We do the
-    // computation outside `set` so the read shape is the source of truth.
-    let indicatorsCreated = 0;
-    let indicatorsUpdated = 0;
-    let evidenceCreated = 0;
+    const s = get();
+    const integration = s.integrations.find((i) => i.id === input.integrationId);
+    if (!integration) {
+      return { indicatorsCreated: 0, indicatorsUpdated: 0, evidenceCreated: 0 };
+    }
 
-    set((s) => {
-      const now = new Date().toISOString();
-      const nextIndicators = [...s.indicators];
-      const nextEvidence = [...s.evidence];
+    const applied = applyNormalizedClaims(
+      {
+        indicators: s.indicators,
+        evidence: s.evidence,
+        integration,
+      },
+      { ...input, actorId: s.currentUserId }
+    );
 
-      // Index existing indicators by value so re-pulls deduplicate correctly.
-      // Vendor `externalId` distinguishes the evidence claim; the indicator
-      // itself is identified by its value (an IP doesn't change between pulls).
-      const indByValue = new Map(nextIndicators.map((i) => [i.value, i] as const));
-
-      // Index existing evidence by externalId to avoid double-inserting the
-      // same vendor claim on a subsequent pull. We encode the vendor's
-      // externalId into the evidence id so the lookup is O(1).
-      const evByExternalId = new Set(
-        nextEvidence.filter((e) => e.id.startsWith("ev_ext_")).map((e) => e.id)
-      );
-
-      for (const claim of input.claims) {
-        // 1. Indicator upsert.
-        const existing = indByValue.get(claim.indicatorValue);
-        if (!existing) {
-          const newIndicator = {
-            id: `ind_${Math.random().toString(36).slice(2, 8)}`,
-            type: claim.indicatorType,
-            value: claim.indicatorValue,
-            state: "provisional" as const,
-            createdAt: claim.observedAt,
-            submittedBy: input.sourceId,
-            sensitivity: "TLP:AMBER" as const,
-            activityClass: "unknown" as const,
-            tags: claim.hints?.tags ?? [],
-            threatGroupIds: claim.hints?.threatGroupIds ?? [],
-            campaignIds: [],
-            internalObservation: false,
-            isMassScanner: claim.hints?.isMassScanner ?? false,
-            mitreTechniques: claim.hints?.mitreTechniques,
-          };
-          nextIndicators.push(newIndicator);
-          indByValue.set(claim.indicatorValue, newIndicator);
-          indicatorsCreated += 1;
-        } else {
-          // Merge hints into the existing record. Mass-scanner promotes once
-          // set; tags + techniques union without dropping prior values.
-          const mergedTags = Array.from(
-            new Set([...(existing.tags ?? []), ...(claim.hints?.tags ?? [])])
-          );
-          const mergedTechniques = Array.from(
-            new Set([
-              ...(existing.mitreTechniques ?? []),
-              ...(claim.hints?.mitreTechniques ?? []),
-            ])
-          );
-          const mergedGroups = Array.from(
-            new Set([
-              ...existing.threatGroupIds,
-              ...(claim.hints?.threatGroupIds ?? []),
-            ])
-          );
-          const updated = {
-            ...existing,
-            tags: mergedTags,
-            mitreTechniques: mergedTechniques.length > 0 ? mergedTechniques : existing.mitreTechniques,
-            threatGroupIds: mergedGroups,
-            isMassScanner: existing.isMassScanner || (claim.hints?.isMassScanner ?? false),
-          };
-          const idx = nextIndicators.findIndex((i) => i.id === existing.id);
-          if (idx >= 0) nextIndicators[idx] = updated;
-          indByValue.set(claim.indicatorValue, updated);
-          indicatorsUpdated += 1;
-        }
-
-        // 2. Evidence — idempotent on the vendor's externalId.
-        const evId = `ev_ext_${claim.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
-        if (evByExternalId.has(evId)) continue;
-        const indicatorId = indByValue.get(claim.indicatorValue)!.id;
-        nextEvidence.push({
-          id: evId,
-          subjectId: indicatorId,
-          subjectKind: "indicator",
-          claimType: claim.claimType,
-          claimValue: claim.claimSummary,
-          sourceId: input.sourceId,
-          sourceConfidence: claim.sourceConfidence,
-          observedAt: claim.observedAt,
-          assertedAt: claim.assertedAt,
-          isTransitive: false,
-          chainOfCustody: [{ at: now, by: input.sourceId, action: "ingested" }],
-          signal: claim.signal,
-        });
-        evByExternalId.add(evId);
-        evidenceCreated += 1;
+    set((state) => {
+      const indicators = [...state.indicators];
+      for (const indicator of applied.indicatorsToCreate) {
+        indicators.push(indicator);
       }
-
-      // 3. Sync event + integration counters.
-      const syncEvent = {
-        id: `iev_${Math.random().toString(36).slice(2, 10)}`,
-        integrationId: input.integrationId,
-        at: now,
-        direction: "pull" as const,
-        outcome: input.outcome,
-        durationMs: input.durationMs,
-        recordCount: input.recordCount ?? input.claims.length,
-        errorMessage: input.errorMessage,
-      };
-      const nextIntegrations = s.integrations.map((i) => {
-        if (i.id !== input.integrationId) return i;
-        return {
-          ...i,
-          lastPullAt: now,
-          pullCount24h: i.pullCount24h + input.claims.length,
-          errorCount24h:
-            input.outcome === "failure" ? i.errorCount24h + 1 : i.errorCount24h,
-          quotaUsedPct: input.quotaUsedPct ?? i.quotaUsedPct,
-          status:
-            input.outcome === "failure"
-              ? ("degraded" as const)
-              : input.outcome === "success"
-              ? ("healthy" as const)
-              : i.status,
-          updatedAt: now,
-        };
-      });
-
+      for (const indicator of applied.indicatorsToUpdate) {
+        const idx = indicators.findIndex((i) => i.id === indicator.id);
+        if (idx >= 0) indicators[idx] = indicator;
+      }
       return {
-        indicators: nextIndicators,
-        evidence: nextEvidence,
-        integrationSyncEvents: [syncEvent, ...s.integrationSyncEvents],
-        integrations: nextIntegrations,
-        audit: [
-          {
-            id: `a_${Math.random().toString(36).slice(2, 10)}`,
-            at: now,
-            actorId: s.currentUserId,
-            actorKind: "user" as const,
-            action: "evidence.add" as const,
-            resourceKind: "integration",
-            resourceId: input.integrationId,
-            justification: `Connector pull · ${indicatorsCreated} new + ${indicatorsUpdated} updated · ${evidenceCreated} claims`,
-          },
-          ...s.audit,
-        ],
+        indicators,
+        evidence: [...state.evidence, ...applied.evidenceToCreate],
+        integrationSyncEvents: [applied.syncEvent, ...state.integrationSyncEvents],
+        integrations: state.integrations.map((i) =>
+          i.id === input.integrationId ? applied.integration : i
+        ),
+        audit: [applied.auditEntry, ...state.audit],
       };
     });
 
-    return { indicatorsCreated, indicatorsUpdated, evidenceCreated };
+    void syncIngestNormalizedClaims({
+      actorId: s.currentUserId,
+      ...input,
+    });
+
+    return {
+      indicatorsCreated: applied.indicatorsCreated,
+      indicatorsUpdated: applied.indicatorsUpdated,
+      evidenceCreated: applied.evidenceCreated,
+    };
   },
 
   ingestWorkspaceObservations: (input) => {
@@ -640,36 +589,52 @@ export const useStore = create<StoreState>((set, get) => ({
       users: s.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
     })),
 
-  addCase: (c) =>
-    set((s) => ({
+  addCase: (c) => {
+    const s = get();
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "case.create",
+      resourceKind: "case",
+      resourceId: c.id,
+    };
+    const events = appendEvent(s.events, {
+      kind: "case.created",
+      actorId: s.currentUserId,
+      scope: { kind: "case", id: c.id },
+      payload: {
+        caseId: c.id,
+        indicatorIds: c.indicatorIds,
+        severity: c.severity,
+      },
+    });
+
+    set({
       cases: [c, ...s.cases],
-      audit: [
-        {
-          id: `a_${Math.random().toString(36).slice(2, 10)}`,
-          at: new Date().toISOString(),
-          actorId: s.currentUserId,
-          actorKind: "user",
-          action: "case.create",
-          resourceKind: "case",
-          resourceId: c.id,
-        },
-        ...s.audit,
-      ],
-      events: appendEvent(s.events, {
-        kind: "case.created",
-        actorId: s.currentUserId,
-        scope: { kind: "case", id: c.id },
-        payload: {
-          caseId: c.id,
-          indicatorIds: c.indicatorIds,
-          severity: c.severity,
-        },
-      }),
-    })),
-  updateCase: (id, patch) =>
+      audit: [auditEntry, ...s.audit],
+      events,
+    });
+
+    void syncCreateCase({
+      actorId: s.currentUserId,
+      case: c,
+      auditEntry,
+      platformEvent: events[0],
+    });
+  },
+  updateCase: (id, patch) => {
+    let syncPayload:
+      | { case: Case; auditEntry: AuditEntry; platformEvents: PlatformEvent[] }
+      | undefined;
+
     set((s) => {
       const previous = s.cases.find((c) => c.id === id);
-      const updatedCases = s.cases.map((c) => (c.id === id ? { ...c, ...patch } : c));
+      if (!previous) return s;
+
+      const updatedCase = { ...previous, ...patch };
+      const updatedCases = s.cases.map((c) => (c.id === id ? updatedCase : c));
       const auditEntry: AuditEntry = {
         id: `a_${Math.random().toString(36).slice(2, 10)}`,
         at: new Date().toISOString(),
@@ -679,46 +644,75 @@ export const useStore = create<StoreState>((set, get) => ({
         resourceKind: "case",
         resourceId: id,
       };
+      const platformEvents: PlatformEvent[] = [];
       let events = s.events;
-      if (patch.status && previous && previous.status !== patch.status) {
-        events = appendEvent(events, {
+
+      if (patch.status && previous.status !== patch.status) {
+        const stateEvent = appendEvent(events, {
           kind: "case.state_changed",
           actorId: s.currentUserId,
           scope: { kind: "case", id },
           payload: { caseId: id, from: previous.status, to: patch.status },
         });
+        events = stateEvent;
+        platformEvents.push(stateEvent[0]);
       }
       if (patch.notes && previous) {
         const previousNoteIds = new Set((previous.notes ?? []).map((n) => n.id));
         const newNote = patch.notes.find((n) => !previousNoteIds.has(n.id));
         if (newNote) {
-          events = appendEvent(events, {
+          const noteEvent = appendEvent(events, {
             kind: "case.note_added",
             actorId: newNote.authorId,
             scope: { kind: "case", id },
             payload: { caseId: id, noteId: newNote.id, mentions: newNote.mentions },
           });
+          events = noteEvent;
+          platformEvents.push(noteEvent[0]);
         }
       }
-      return { cases: updatedCases, audit: [auditEntry, ...s.audit], events };
-    }),
 
-  addIndicator: (i, e) =>
-    set((s) => ({
+      syncPayload = { case: updatedCase, auditEntry, platformEvents };
+      return { cases: updatedCases, audit: [auditEntry, ...s.audit], events };
+    });
+
+    if (syncPayload) {
+      void syncUpdateCase({
+        actorId: get().currentUserId,
+        case: syncPayload.case,
+        auditEntry: syncPayload.auditEntry,
+        platformEvents: syncPayload.platformEvents,
+      });
+    }
+  },
+
+  addIndicator: (i, e) => {
+    const s = get();
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "indicator.submit",
+      resourceKind: "indicator",
+      resourceId: i.id,
+    };
+    const platformEvent = appendEvent(s.events, {
+      kind: "indicator.submitted",
+      actorId: s.currentUserId,
+      scope: { kind: "indicator", id: i.id },
+      payload: {
+        indicatorId: i.id,
+        indicatorType: i.type,
+        valueRedacted: redactValue(i.value),
+        verdictScore: 50,
+      },
+    })[0];
+
+    set({
       indicators: [i, ...s.indicators],
       evidence: [...s.evidence, ...e],
-      audit: [
-        {
-          id: `a_${Math.random().toString(36).slice(2, 10)}`,
-          at: new Date().toISOString(),
-          actorId: s.currentUserId,
-          actorKind: "user",
-          action: "indicator.submit",
-          resourceKind: "indicator",
-          resourceId: i.id,
-        },
-        ...s.audit,
-      ],
+      audit: [auditEntry, ...s.audit],
       events: appendEvent(s.events, {
         kind: "indicator.submitted",
         actorId: s.currentUserId,
@@ -730,10 +724,25 @@ export const useStore = create<StoreState>((set, get) => ({
           verdictScore: 50,
         },
       }),
-    })),
+    });
+
+    void syncSubmitIndicator({
+      actorId: s.currentUserId,
+      indicator: i,
+      evidence: e,
+      auditEntry,
+      platformEvent,
+    });
+  },
 
   applyIndicatorEnrichment: (indicatorId, enrichment) => {
     let evidenceCreated = 0;
+    let syncPayload:
+      | {
+          auditEntry: AuditEntry;
+          platformEvent: PlatformEvent;
+        }
+      | undefined;
 
     set((s) => {
       const idx = s.indicators.findIndex((i) => i.id === indicatorId);
@@ -744,6 +753,29 @@ export const useStore = create<StoreState>((set, get) => ({
       const applied = applyEnrichmentToIndicator(indicator, subjectEvidence, enrichment);
       evidenceCreated = applied.evidenceCreated;
 
+      const auditEntry: AuditEntry = {
+        id: `a_${Math.random().toString(36).slice(2, 10)}`,
+        at: new Date().toISOString(),
+        actorId: s.currentUserId,
+        actorKind: "user",
+        action: "indicator.enrich",
+        resourceKind: "indicator",
+        resourceId: indicatorId,
+        justification: `Vendor refresh · ${evidenceCreated} new claim${evidenceCreated === 1 ? "" : "s"}`,
+      };
+      const platformEvent = appendEvent(s.events, {
+        kind: "indicator.enriched",
+        actorId: s.currentUserId,
+        scope: { kind: "indicator", id: indicatorId },
+        payload: {
+          indicatorId,
+          sourcesQueried: enrichment.sources.length,
+          claimsAttached: evidenceCreated,
+          durationMs: enrichment.durationMs,
+        },
+      })[0];
+      syncPayload = { auditEntry, platformEvent };
+
       const nextIndicators = [...s.indicators];
       nextIndicators[idx] = applied.indicator;
 
@@ -752,19 +784,7 @@ export const useStore = create<StoreState>((set, get) => ({
         evidence: applied.newEvidence.length
           ? [...s.evidence, ...applied.newEvidence]
           : s.evidence,
-        audit: [
-          {
-            id: `a_${Math.random().toString(36).slice(2, 10)}`,
-            at: new Date().toISOString(),
-            actorId: s.currentUserId,
-            actorKind: "user",
-            action: "indicator.enrich",
-            resourceKind: "indicator",
-            resourceId: indicatorId,
-            justification: `Vendor refresh · ${evidenceCreated} new claim${evidenceCreated === 1 ? "" : "s"}`,
-          },
-          ...s.audit,
-        ],
+        audit: [auditEntry, ...s.audit],
         events: appendEvent(s.events, {
           kind: "indicator.enriched",
           actorId: s.currentUserId,
@@ -779,41 +799,76 @@ export const useStore = create<StoreState>((set, get) => ({
       };
     });
 
+    if (syncPayload) {
+      void syncApplyIndicatorEnrichment({
+        actorId: get().currentUserId,
+        indicatorId,
+        enrichment,
+        auditEntry: syncPayload.auditEntry,
+        platformEvent: syncPayload.platformEvent,
+      });
+    }
+
     return { evidenceCreated };
   },
 
-  promoteIndicator: (id) =>
-    set((s) => {
-      const previous = s.indicators.find((i) => i.id === id);
-      return {
-        indicators: s.indicators.map((i) =>
-          i.id === id ? { ...i, state: "published" } : i
-        ),
-        audit: [
-          {
-            id: `a_${Math.random().toString(36).slice(2, 10)}`,
-            at: new Date().toISOString(),
-            actorId: s.currentUserId,
-            actorKind: "user",
-            action: "indicator.promote",
-            resourceKind: "indicator",
-            resourceId: id,
-          },
-          ...s.audit,
-        ],
-        events: previous
-          ? appendEvent(s.events, {
-              kind: "indicator.promoted",
-              actorId: s.currentUserId,
-              scope: { kind: "indicator", id },
-              payload: {
-                indicatorId: id,
-                fromState: previous.state,
-                toState: "published",
-              },
-            })
-          : s.events,
-      };
+  promoteIndicator: (id) => {
+    const s = get();
+    const previous = s.indicators.find((i) => i.id === id);
+    if (!previous) return;
+
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "indicator.promote",
+      resourceKind: "indicator",
+      resourceId: id,
+    };
+    const platformEvent = appendEvent(s.events, {
+      kind: "indicator.promoted",
+      actorId: s.currentUserId,
+      scope: { kind: "indicator", id },
+      payload: {
+        indicatorId: id,
+        fromState: previous.state,
+        toState: "published",
+      },
+    })[0];
+
+    set({
+      indicators: s.indicators.map((i) => (i.id === id ? { ...i, state: "published" } : i)),
+      audit: [auditEntry, ...s.audit],
+      events: appendEvent(s.events, {
+        kind: "indicator.promoted",
+        actorId: s.currentUserId,
+        scope: { kind: "indicator", id },
+        payload: {
+          indicatorId: id,
+          fromState: previous.state,
+          toState: "published",
+        },
+      }),
+    });
+
+    void syncPromoteIndicator({
+      actorId: s.currentUserId,
+      indicatorId: id,
+      auditEntry,
+      platformEvent,
+    });
+  },
+
+  hydratePersistenceCore: (snapshot) =>
+    set({
+      indicators: snapshot.indicators,
+      evidence: snapshot.evidence,
+      cases: snapshot.cases,
+      integrations: snapshot.integrations,
+      integrationSyncEvents: snapshot.integrationSyncEvents,
+      events: snapshot.events,
+      audit: snapshot.audit,
     }),
 
   appendAudit: (a) =>

@@ -1,0 +1,150 @@
+import { prisma } from "@/lib/db/client";
+import type { TenantDataBundle } from "@/lib/tenant-bootstrap";
+import { defaultTenantMeta } from "../config";
+import {
+  auditCreateData,
+  caseCreateData,
+  evidenceCreateData,
+  indicatorCreateData,
+  integrationCreateData,
+  integrationUpdateData,
+  platformEventCreateData,
+  syncEventsFromConfig,
+  toAuditEntry,
+  toCase,
+  toEvidence,
+  toIndicator,
+  toIntegration,
+  toPlatformEvent,
+  type IntegrationConfigPayload,
+} from "../mappers";
+import type { TenantCoreSnapshot } from "../types";
+
+export async function ensureTenant(meta = defaultTenantMeta()) {
+  return prisma.tenant.upsert({
+    where: { id: meta.id },
+    create: {
+      id: meta.id,
+      name: meta.name,
+      subscriptionId: meta.subscriptionId,
+      region: meta.region,
+      features: {},
+    },
+    update: {
+      name: meta.name,
+      subscriptionId: meta.subscriptionId,
+      region: meta.region,
+    },
+  });
+}
+
+export async function seedTenantUsers(tenantId: string, users: TenantDataBundle["users"]) {
+  for (const user of users) {
+    await prisma.user.upsert({
+      where: { tenantId_email: { tenantId, email: user.email } },
+      create: {
+        id: user.id,
+        tenantId,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        positionTitle: user.positionTitle ?? null,
+        workspaceId: user.workspaceId ?? null,
+      },
+      update: {
+        fullName: user.fullName,
+        role: user.role,
+        positionTitle: user.positionTitle ?? null,
+        workspaceId: user.workspaceId ?? null,
+      },
+    });
+  }
+}
+
+/** Replace persisted core entities from a tenant bundle (seed / reset). */
+export async function replaceTenantCore(tenantId: string, bundle: TenantDataBundle) {
+  await prisma.$transaction([
+    prisma.evidence.deleteMany({ where: { tenantId } }),
+    prisma.indicator.deleteMany({ where: { tenantId } }),
+    prisma.case.deleteMany({ where: { tenantId } }),
+    prisma.integration.deleteMany({ where: { tenantId } }),
+    prisma.platformEvent.deleteMany({ where: { tenantId } }),
+    prisma.auditEntry.deleteMany({ where: { tenantId } }),
+  ]);
+
+  if (bundle.indicators.length > 0) {
+    await prisma.indicator.createMany({
+      data: bundle.indicators.map((i) => indicatorCreateData(tenantId, i)),
+    });
+  }
+  if (bundle.evidence.length > 0) {
+    await prisma.evidence.createMany({
+      data: bundle.evidence.map((e) => evidenceCreateData(tenantId, e)),
+    });
+  }
+  if (bundle.cases.length > 0) {
+    await prisma.case.createMany({
+      data: bundle.cases.map((c) => caseCreateData(tenantId, c)),
+    });
+  }
+  if (bundle.integrations.length > 0) {
+    const groupedSync = bundle.integrationSyncEvents.reduce<
+      Record<string, typeof bundle.integrationSyncEvents>
+    >((acc, event) => {
+      (acc[event.integrationId] ??= []).push(event);
+      return acc;
+    }, {});
+
+    for (const integration of bundle.integrations) {
+      await prisma.integration.create({
+        data: integrationCreateData(tenantId, integration),
+      });
+      const events = (groupedSync[integration.id] ?? []).sort((a, b) =>
+        b.at.localeCompare(a.at)
+      );
+      if (events.length > 0) {
+        await prisma.integration.update({
+          where: { id: integration.id },
+          data: integrationUpdateData(integration, { syncEvents: events }),
+        });
+      }
+    }
+  }
+  if (bundle.events.length > 0) {
+    await prisma.platformEvent.createMany({
+      data: bundle.events.map((e) => platformEventCreateData(tenantId, e)),
+    });
+  }
+  if (bundle.audit.length > 0) {
+    await prisma.auditEntry.createMany({
+      data: bundle.audit.map((a) => auditCreateData(tenantId, a)),
+    });
+  }
+}
+
+export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
+  const [indicators, evidence, caseRows, integrationRows, events, audit] = await Promise.all([
+    prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.evidence.findMany({ where: { tenantId } }),
+    prisma.case.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.integration.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.platformEvent.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
+    prisma.auditEntry.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
+  ]);
+
+  const integrationSyncEvents = integrationRows
+    .flatMap((row) =>
+      syncEventsFromConfig(row.config as unknown as IntegrationConfigPayload)
+    )
+    .sort((a, b) => b.at.localeCompare(a.at));
+
+  return {
+    indicators: indicators.map(toIndicator),
+    evidence: evidence.map(toEvidence),
+    cases: caseRows.map(toCase),
+    integrations: integrationRows.map(toIntegration),
+    integrationSyncEvents,
+    events: events.map(toPlatformEvent),
+    audit: audit.map(toAuditEntry),
+  };
+}

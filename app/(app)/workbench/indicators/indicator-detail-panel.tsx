@@ -13,7 +13,10 @@ import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
 import { eventsAboutIndicator } from "@/lib/events";
 import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-system";
+import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
+import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
+import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
@@ -105,6 +108,11 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
     const all = computeClusters(indicators, allEvidence, sources, groups);
     return all.filter((c) => c.indicatorIds.includes(id));
   }, [indicators, allEvidence, sources, groups, id]);
+
+  const discoveredAssociations = useMemo(
+    () => discoveredAssociationsForIndicator(id, indicators, allEvidence, sources, groups),
+    [id, indicators, allEvidence, sources, groups]
+  );
 
   // Source agreement — distinct sources supporting vs contradicting vs neutral.
   // Tenant-scoped (evidence comes from the tenant's store).
@@ -284,6 +292,21 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
       >
         <IndicatorEnrichmentSection indicator={indicator} />
       </CollapsibleGroup>
+
+      {discoveredAssociations.length > 0 && (
+        <CollapsibleGroup
+          label="Discovered associations"
+          helper="Non-obvious links from vendor-shaped evidence — graph paths and weak-signal fusion."
+          defaultOpen
+          countSummary={`${discoveredAssociations.length} surfaced`}
+        >
+          <DiscoveredAssociationsSection
+            indicatorId={id}
+            discoveries={discoveredAssociations}
+            indicators={indicators}
+          />
+        </CollapsibleGroup>
+      )}
 
       {showPartnerSection && (
         <CollapsibleGroup

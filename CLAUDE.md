@@ -161,6 +161,12 @@ app/(app)/                  ← authenticated app surfaces
 
 lib/
 ├── types.ts                ← all data shapes (Indicator, Evidence, Verdict, etc.)
+├── persistence/            ← Phase B repositories (server-only via actions)
+│   ├── mappers.ts          ← Prisma row ↔ domain types
+│   ├── actions.ts          ← server actions
+│   ├── repositories/       ← tenant, indicators
+│   └── store-sync.ts       ← client mutation sync
+├── db/client.ts            ← Prisma singleton
 ├── seed.ts                 ← deterministic seeded data (no Math.random in render)
 ├── store.ts                ← Zustand store + mutations + memoized hooks
 ├── scoring.ts              ← three-layer verdict computation
@@ -315,10 +321,11 @@ describes the job; the role controls permissions. Don't conflate them.
 - **Contracts** — `vendor-api-responses.ts` + `vendor-contracts.ts` test the
   full pipeline without live HTTP.
 
-### Phase B (started)
-- **Prisma schema** — `prisma/schema.prisma` with `tenantId` on core tables.
-- **DB client** — `lib/db/client.ts` (not wired to UI yet).
-- **Tracking** — `docs/phase-b.md` migration plan.
+### Phase B (in progress)
+- **Production DB target:** Azure Database for PostgreSQL Flexible Server (see `docs/phase-b.md`).
+- **Repository layer:** `lib/persistence/` — mappers, tenant + indicator repos, server actions.
+- **Client sync:** `store-sync.ts` + `PersistenceHydrator` when `USE_PERSISTENCE=1`.
+- **Next:** cases, integrations, connector ingest; Entra SSO.
 
 ---
 

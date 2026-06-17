@@ -84,13 +84,14 @@ If a proposed feature can't clear these, it doesn't ship.
 
 | # | Workstream | Status |
 |---|------------|--------|
-| 1 | Per-tenant Postgres + Prisma schema | 🟡 Schema + client (`prisma/schema.prisma`, `lib/db/client.ts`) |
-| 2 | Repository layer + Zustand cutover | ❌ |
+| 1 | Per-tenant Azure PostgreSQL + Prisma schema | 🟡 Schema + client; prod target in `docs/phase-b.md` |
+| 2 | Repository layer + Zustand cutover | 🟡 Core indicator mutations + hydration |
 | 3 | Entra ID SSO + SCIM provisioning | ❌ |
-| 4 | Production connector runtime (Inngest, KMS secrets) | ❌ |
-| 5 | Read-only REST + GraphQL API | ❌ |
-| 6 | Two bidirectional integrations with real calls | ❌ |
-| 7 | Audit log backend + immutability enforcement | ❌ |
+| 4 | Azure Key Vault for integration secrets | ❌ |
+| 5 | Production connector runtime (Inngest, webhooks) | ❌ |
+| 6 | Read-only REST + GraphQL API | ❌ |
+| 7 | Two bidirectional integrations with real calls | ❌ |
+| 8 | Audit log backend + immutability enforcement | ❌ |
 
 *Phase A complete as of 2026-06-16. Phase B started with persistence schema.*
 

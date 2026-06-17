@@ -1,29 +1,68 @@
-// Computed groupings — §13.7. Infrastructure (threat-group bridge),
-// behavioral cohort (same activity class, 30-day window), source cluster
-// (shared collection pipeline). Bridge signal stated, no silent attribution.
+// Evidence-backed association clusters — infrastructure fingerprints, artifact
+// bridges, attribution overlap, behavioral cohorts, source pipelines.
 
 import { describe, it, expect } from "vitest";
 import { computeClusters } from "@/lib/clusters";
 import { makeEvidence, makeIndicator, makeSource } from "./fixtures";
 
 describe("computeClusters()", () => {
-  it("forms an infrastructure cluster when 2+ indicators share a threat group", () => {
+  it("forms an attribution cluster when 2+ indicators share a threat group", () => {
     const indicators = [
       makeIndicator({ id: "i1", threatGroupIds: ["tg_apt29"] }),
       makeIndicator({ id: "i2", threatGroupIds: ["tg_apt29"] }),
       makeIndicator({ id: "i3", threatGroupIds: ["tg_apt29"] }),
     ];
     const clusters = computeClusters(indicators, [], {});
-    const infra = clusters.find((c) => c.kind === "infrastructure");
-    expect(infra).toBeDefined();
-    expect(infra!.indicatorIds).toHaveLength(3);
-    expect(infra!.threatGroupId).toBe("tg_apt29");
+    const attr = clusters.find((c) => c.kind === "attribution");
+    expect(attr).toBeDefined();
+    expect(attr!.indicatorIds).toHaveLength(3);
+    expect(attr!.threatGroupId).toBe("tg_apt29");
+    expect(attr!.bridgeType).toBe("attribution_overlap");
   });
 
-  it("does not form an infrastructure cluster with a single member", () => {
+  it("forms an infrastructure fingerprint cluster from shared TLS evidence", () => {
+    const indicators = [makeIndicator({ id: "i1" }), makeIndicator({ id: "i2" })];
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "i1",
+        claimType: "tls_observation",
+        claimValue: "TLS cert CN matches NOBELIUM template, valid 90d.",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "i2",
+        claimType: "tls_observation",
+        claimValue: "TLS cert CN matches NOBELIUM template, valid 30d.",
+      }),
+    ];
+    const infra = computeClusters(indicators, evidence, {}).find((c) => c.kind === "infrastructure");
+    expect(infra).toBeDefined();
+    expect(infra!.bridgeType).toBe("infra_fingerprint");
+    expect(infra!.supportingEvidenceIds).toEqual(expect.arrayContaining(["e1", "e2"]));
+  });
+
+  it("forms an artifact cluster from transitive infrastructure_overlap", () => {
+    const indicators = [makeIndicator({ id: "i1" }), makeIndicator({ id: "i2" })];
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "i2",
+        claimType: "infrastructure_overlap",
+        isTransitive: true,
+        bridgingEntityId: "i1",
+        claimValue: "Bridges via shared C2.",
+      }),
+    ];
+    const artifact = computeClusters(indicators, evidence, {}).find((c) => c.kind === "artifact");
+    expect(artifact).toBeDefined();
+    expect(artifact!.indicatorIds.sort()).toEqual(["i1", "i2"]);
+  });
+
+  it("does not form an attribution cluster with a single member", () => {
     const indicators = [makeIndicator({ id: "i1", threatGroupIds: ["tg_solo"] })];
     const clusters = computeClusters(indicators, [], {});
-    expect(clusters.find((c) => c.kind === "infrastructure")).toBeUndefined();
+    expect(clusters.find((c) => c.kind === "attribution")).toBeUndefined();
   });
 
   it("forms a behavioral cohort with 3+ same-activity indicators in 30d", () => {
@@ -61,19 +100,27 @@ describe("computeClusters()", () => {
     expect(clusters[0].hasInternal).toBe(true);
   });
 
-  it("orders clusters by member count (largest first)", () => {
+  it("ranks infrastructure fingerprints before attribution overlap", () => {
     const indicators = [
-      makeIndicator({ id: "i1", threatGroupIds: ["small"] }),
-      makeIndicator({ id: "i2", threatGroupIds: ["small"] }),
-      makeIndicator({ id: "i3", threatGroupIds: ["big"] }),
-      makeIndicator({ id: "i4", threatGroupIds: ["big"] }),
-      makeIndicator({ id: "i5", threatGroupIds: ["big"] }),
+      makeIndicator({ id: "i1", threatGroupIds: ["tg"] }),
+      makeIndicator({ id: "i2", threatGroupIds: ["tg"] }),
     ];
-    const clusters = computeClusters(indicators, [], {});
-    // Largest infrastructure cluster (size 3) should appear before size 2
-    const infra = clusters.filter((c) => c.kind === "infrastructure");
-    expect(infra[0].indicatorIds.length).toBeGreaterThanOrEqual(
-      infra[infra.length - 1].indicatorIds.length
-    );
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "i1",
+        claimType: "tls_observation",
+        claimValue: "TLS cert CN matches SHARED template.",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "i2",
+        claimType: "tls_observation",
+        claimValue: "TLS cert CN matches SHARED template.",
+      }),
+    ];
+    const clusters = computeClusters(indicators, evidence, {});
+    expect(clusters[0].kind).toBe("infrastructure");
+    expect(clusters.some((c) => c.kind === "attribution")).toBe(true);
   });
 });

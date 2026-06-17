@@ -5,18 +5,64 @@
 
 The adapter contract (`lib/connectors/`), enrichment pipeline (`lib/enrichment/`), and event model (`lib/events.ts`) are locked. Phase B is wiring, not redesign.
 
+## Production persistence target
+
+**Database:** [Azure Database for PostgreSQL — Flexible Server](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/overview)  
+**ORM / migrations:** Prisma (`prisma/schema.prisma`) — tooling only; not a hosted data plane  
+**Secrets:** Azure Key Vault (integration credentials, `DATABASE_URL` via managed identity in prod)  
+**App runtime:** Next.js on Azure App Service or equivalent; connector scheduler via Inngest
+
+Prisma is **not** the database. It generates a typed client and runs migrations against whatever Postgres instance `DATABASE_URL` points at. Local Docker Postgres and Azure Flexible Server use the **same schema** — only the connection string changes.
+
+### Why Postgres on Azure (not a separate “cloud DB” category)
+
+The product model is relational and audit-heavy: indicators, append-only evidence, cases, platform events, immutable audit. That needs transactions, foreign keys, and unique constraints (`tenantId + type + value`, `ev_ext_*` idempotency). Managed Postgres on Azure matches the per-tenant isolation story (dedicated subscription, CMK, private endpoints) already told in the UI.
+
+Scale comes from **managed infrastructure + connection pooling**, not from swapping to document/键-value stores.
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Next.js (App Service / container)                          │
+│    lib/persistence/*  →  Prisma Client  →  lib/db/client.ts │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ DATABASE_URL (TLS, private link)
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│  Azure Database for PostgreSQL — Flexible Server            │
+│    · tenantId on every row + RLS policies                   │
+│    · customer-managed key (CMK) per enterprise tenant       │
+│    · optional read replica for reporting later              │
+└─────────────────────────────────────────────────────────────┘
+
+Integration secrets  →  Azure Key Vault  (not Postgres columns in v1)
+Connector schedule   →  Inngest
+Audit mirror         →  Azure Log Analytics (existing settings UI)
+```
+
+### Dev vs production
+
+| | **Local / CI** | **Production** |
+|---|---|---|
+| Postgres | Docker (`postgres:16`) or Neon free tier for personal dev | Azure Database for PostgreSQL Flexible Server |
+| Schema apply | `npm run db:push` (fast iteration) | `npm run db:migrate` in CI/CD — versioned migrations only |
+| `DATABASE_URL` | `postgresql://postgres:dev@localhost:5432/threat_intel` | Azure connection string; SSL required; prefer private endpoint |
+| Pooling | Direct connection OK | PgBouncer or [Prisma Accelerate](https://www.prisma.io/data-platform/accelerate) if serverless/edge needs it |
+| UI data | Zustand seed (default until repos land) | Server-fetched per tenant from Postgres |
+
+**Never run `db push` against production.** Migrations are the contract.
+
 ## Sequencing
 
 | # | Workstream | Size | Status |
 |---|------------|------|--------|
 | 1 | **Postgres + Prisma** — schema, migrations, `tenantId` on every row | L | 🟡 Schema landed (`prisma/schema.prisma`); UI still on Zustand |
-| 2 | **Repository layer** — `lib/persistence/` mirrors store mutations | L | ❌ Not started |
+| 2 | **Repository layer** — `lib/persistence/` mirrors store mutations | L | 🟡 Indicators, cases, integrations, ingest synced |
 | 3 | **Entra ID SSO + SCIM** — replace mock login | L | ❌ Not started |
-| 4 | **KMS secret storage** — move credentials out of localStorage | M | ❌ Not started |
+| 4 | **Azure Key Vault** — integration secrets; remove localStorage creds | M | ❌ Not started |
 | 5 | **Connector runtime** — Inngest scheduler, webhook receivers | M | ❌ Not started |
 | 6 | **Read-only REST + GraphQL** | M | ❌ Not started |
 | 7 | **Two live integrations** — pick from catalog per design partner | M each | ❌ Not started |
-| 8 | **Immutable audit backend** | M | ❌ Not started |
+| 8 | **Immutable audit backend** — append-only + Log Analytics mirror | M | ❌ Not started |
 
 ## Persistence migration plan
 
@@ -30,27 +76,62 @@ Core tables in `prisma/schema.prisma`:
 
 JSON columns hold nested shapes (chain of custody, case notes) until normalized in a follow-up migration.
 
+### Row-level isolation
+
+Every tenant-scoped table carries `tenantId`. Application queries always filter by tenant from the session. Production adds **Postgres RLS** policies as a second line of defense (defense in depth per §2.5 isolation commitment).
+
 ### Cutover strategy
 
-1. **Dual-write (optional)** — store mutations write Zustand + Postgres during transition.
-2. **Repository swap** — `useStore` selectors call `lib/persistence/*` when `DATABASE_URL` is set.
-3. **Seed command** — `prisma db seed` loads demo tenant from `lib/seed.ts` shapes.
-4. **Remove Zustand seed** — session becomes server-fetched per tenant.
+1. **Repository layer** — `lib/persistence/indicators.ts`, etc. mirror `lib/store.ts` mutations.
+2. **Dual-write (optional)** — mutations write Zustand + Postgres during transition.
+3. **Feature flag** — `USE_PERSISTENCE=1` + `DATABASE_URL` routes reads/writes to repositories.
+4. **Seed command** — `prisma db seed` loads demo tenant from `lib/seed.ts` shapes.
+5. **Remove client seed** — session loads from server components / API per tenant.
 
 ### Local development
 
 ```bash
-# Start Postgres (example)
-docker run --name tip-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=threat_intel -p 5432:5432 -d postgres:16
+# Dev-only — do not use in production
+docker run --name tip-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=threat_intel \
+  -p 5432:5432 -d postgres:16
 
 # .env.local
 DATABASE_URL="postgresql://postgres:dev@localhost:5432/threat_intel"
 
 npm run db:generate
-npm run db:push    # prototype — use db:migrate in prod
+npm run db:push
 ```
 
-Until `USE_PERSISTENCE=1` (or similar) is implemented, the app ignores the database and behaves as today.
+### Production deploy (Azure)
+
+1. Provision **Azure Database for PostgreSQL Flexible Server** in the customer’s subscription (or your hosted subscription for multi-tenant v1 with RLS).
+2. Enable TLS, private endpoint, and CMK if the contract requires it.
+3. Set `DATABASE_URL` in App Service configuration (or Key Vault reference).
+4. Run `npx prisma migrate deploy` in the release pipeline.
+5. Enable connection pooling if the app tier scales horizontally.
+
+Example connection string shape (app uses Prisma’s URL as-is):
+
+```
+postgresql://USER:PASSWORD@HOST.postgres.database.azure.com:5432/threat_intel?sslmode=require
+```
+
+Until the repository layer and `USE_PERSISTENCE` flag land, the app **ignores** the database and behaves as today.
+
+### Enable persistence locally
+
+```bash
+# .env.local
+DATABASE_URL="postgresql://postgres:dev@localhost:5432/threat_intel"
+USE_PERSISTENCE=1
+NEXT_PUBLIC_USE_PERSISTENCE=1
+
+npm run db:push
+npm run db:seed
+npm run dev:fast
+```
+
+On load, `PersistenceHydrator` fetches `/api/persistence/tenant` and replaces indicators, evidence, cases, integrations, events, and audit in Zustand. Submit, promote, enrich, case, integration, and connector-pull mutations dual-write to Postgres via server actions.
 
 ## What stays in the prototype layer
 
@@ -63,3 +144,4 @@ Until `USE_PERSISTENCE=1` (or similar) is implemented, the app ignores the datab
 - Roadmap: `docs/roadmap.md` § Phase B
 - Connector contract: `docs/decisions.md` §12
 - Enrichment: `docs/decisions.md` §13
+- Azure PostgreSQL: <https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/>
