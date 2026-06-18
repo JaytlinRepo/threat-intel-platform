@@ -14,6 +14,8 @@ import { groupTechniquesByTactic, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
 import { computeSourceAgreement } from "@/lib/source-agreement";
 import { computeRelatedIndicators } from "@/lib/indicator-relations";
 import { indicatorDescription } from "@/lib/indicator-description";
+import { buildIndicatorOpenContext } from "@/lib/indicator-open-context";
+import { IndicatorOpenContextCard } from "@/components/indicators/indicator-open-context-card";
 import {
   EditableIndicatorDescription,
   EditableIndicatorTags,
@@ -84,6 +86,7 @@ export function IndicatorDetailPanel({
   const workspaces = useStore((s) => s.workspaces);
   const integrations = useStore((s) => s.integrations);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
+  const intelligenceRequirements = useStore((s) => s.intelligenceRequirements);
   const updateIndicator = useStore((s) => s.updateIndicator);
 
   const indicator = useMemo(() => indicators.find((i) => i.id === id), [indicators, id]);
@@ -226,6 +229,20 @@ export function IndicatorDetailPanel({
   }
 
   const verdict = computeVerdict(indicator, evidence, sources);
+  const openContext = buildIndicatorOpenContext({
+    indicator,
+    verdict,
+    evidence,
+    sources,
+    threatGroups: groups,
+    campaigns,
+    cases,
+    memberClusters,
+    discoveredAssociations,
+    intelligenceRequirements,
+    related,
+    sourceAgreement,
+  });
   const submitter = users.find((u) => u.id === indicator.submittedBy);
   const descriptionFallback = indicatorDescription(indicator, groups, campaigns);
   const canCurate = can(user.role, "indicator.submit");
@@ -804,15 +821,14 @@ export function IndicatorDetailPanel({
 
   if (isOverlay) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="shrink-0 space-y-5 border-b border-white/10 px-5 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="space-y-5 px-5 pt-5">
           {headerBlock}
           <ScoreChip {...verdictChipProps(verdict)} variant="full" />
-          {tabsNav}
+          <IndicatorOpenContextCard context={openContext} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
-          {tabContent}
-        </div>
+        <div className="sticky top-0 z-10 bg-card px-5">{tabsNav}</div>
+        <div className="px-5 py-5">{tabContent}</div>
       </div>
     );
   }
@@ -821,6 +837,7 @@ export function IndicatorDetailPanel({
     <div className="space-y-5 p-5">
       {headerBlock}
       <ScoreChip {...verdictChipProps(verdict)} variant="full" />
+      <IndicatorOpenContextCard context={openContext} />
       {tabsNav}
       {tabContent}
     </div>

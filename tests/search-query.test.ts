@@ -128,6 +128,26 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.query).toEqual(EMPTY_QUERY);
     expect(r.bindings).toEqual([]);
   });
+
+  it("does not fold NL filler into text when structural filters bind", () => {
+    const r = interpret("c2 we saw in our network last week");
+    expect(r.query.activities).toContain("c2");
+    expect(r.query.internalOnly).toBe(true);
+    expect(r.query.observedWithinDays).toBe(7);
+    expect(r.query.text).toBeUndefined();
+  });
+
+  it("still keeps actor names as text alongside structural filters", () => {
+    const r = interpret("APT29 indicators last week");
+    expect(r.query.observedWithinDays).toBe(7);
+    expect(r.query.text).toBe("apt29");
+  });
+
+  it("binds 'scores higher than 900' to score:>=900", () => {
+    const r = interpret("indicators with scores higher than 900");
+    expect(r.query.scoreMin).toBe(900);
+    expect(r.query.text).toBeUndefined();
+  });
 });
 
 describe("renderQuery() — structured → field:value syntax", () => {
@@ -220,6 +240,16 @@ describe("executeQuery() — structured query → matching indicators", () => {
     expect(out.every((i) => i.internalObservation)).toBe(true);
   });
 
+  it("filters by scoreMin using computed verdict scores", () => {
+    const out = executeQuery(
+      { ...EMPTY_QUERY, scoreMin: 550 },
+      indicators,
+      evidence,
+      sources
+    );
+    expect(out.map((i) => i.id)).toEqual(["ind_internal_c2"]);
+  });
+
   it("substring-matches the text: filter", () => {
     const out = executeQuery(
       { ...EMPTY_QUERY, text: "evil" },
@@ -240,5 +270,17 @@ describe("executeQuery() — structured query → matching indicators", () => {
   it("returns all indicators on an empty (no-filter) query", () => {
     const out = executeQuery(EMPTY_QUERY, indicators, evidence, sources);
     expect(out).toHaveLength(indicators.length);
+  });
+
+  it("returns internal C2 indicators for conversational NL query", () => {
+    const r = interpret("c2 we saw in our network last week");
+    const recentInternalC2 = indicators.map((i) =>
+      i.id === "ind_internal_c2"
+        ? { ...i, createdAt: new Date().toISOString() }
+        : i
+    );
+    const out = executeQuery(r.query, recentInternalC2, evidence, sources);
+    expect(out).toHaveLength(1);
+    expect(out[0].id).toBe("ind_internal_c2");
   });
 });

@@ -18,6 +18,7 @@ import {
   SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
   SCORE_FLOOR_MEDIUM,
+  computeVerdict,
 } from "./scoring";
 
 export interface StructuredQuery {
@@ -76,8 +77,100 @@ const ACTIVITY_SYNONYMS: Record<string, ActivityClass> = {
   exfil: "exfiltration",
   exfiltration: "exfiltration",
   lateral: "lateral_movement",
-  movement: "lateral_movement",
+  malware: "malware_distribution",
+  distribution: "malware_distribution",
 };
+
+const NL_STOP_WORDS = new Set([
+  "a",
+  "an",
+  "all",
+  "and",
+  "any",
+  "are",
+  "day",
+  "days",
+  "environment",
+  "estate",
+  "for",
+  "from",
+  "get",
+  "have",
+  "in",
+  "indicators",
+  "iocs",
+  "is",
+  "last",
+  "list",
+  "me",
+  "month",
+  "network",
+  "of",
+  "or",
+  "our",
+  "my",
+  "past",
+  "recent",
+  "recently",
+  "saw",
+  "see",
+  "seen",
+  "show",
+  "that",
+  "the",
+  "this",
+  "these",
+  "those",
+  "to",
+  "traffic",
+  "we",
+  "week",
+  "weeks",
+  "what",
+  "with",
+  "find",
+  "give",
+  "been",
+  "were",
+  "was",
+]);
+
+/** Remove phrase regions already bound to structured fields before tokenizing. */
+function stripConsumedPhrases(normalized: string): string {
+  return normalized
+    .replace(/command\s+and\s+control/g, " ")
+    .replace(/c\s*&\s*c/g, " ")
+    .replace(/(last|past)\s+(24\s*h(ours?)?|day)|today|last\s+night/g, " ")
+    .replace(/(last|past|this)\s+(week|7\s*d(ays?)?)/g, " ")
+    .replace(/(last|past)\s+(month|30\s*d(ays?)?)/g, " ")
+    .replace(/\brecent(ly)?\b/g, " ")
+    .replace(/internally\s*(observed|seen|hit|hits)?/g, " ")
+    .replace(/in\s+(our|my)\s+(network|environment|estate)/g, " ")
+    .replace(/we('ve|\s+have)?\s+(seen|saw)/g, " ")
+    .replace(/seen\s+in\s+(our|my)(\s+(network|environment|estate))?/g, " ")
+    .replace(/(without|no|not|exclude)\s+(mass\s*)?(scanner|scan|noise)/g, " ")
+    .replace(/mass\s*scan\w*/g, " ")
+    .replace(/(?:scores?|confidence|risk)\s+(?:higher|greater|above|over|at\s+least)\s+than\s+\d{2,4}\b/g, " ")
+    .replace(/(?:scores?|confidence|risk)\s+(?:above|over|at\s+least)\s+\d{2,4}\b/g, " ")
+    .replace(/(?:above|over|at\s+least|>=?)\s*\d{2,4}\b/g, " ")
+    .replace(/high\s*(confidence|risk|score|severity)|high-risk|high-severity/g, " ")
+    .replace(/critical(\s+confidence|\s+severity)?/g, " ")
+    .replace(/medium(\s+confidence|\s+severity)?/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function hasStructuralFilters(query: StructuredQuery): boolean {
+  return (
+    query.types.length > 0 ||
+    query.activities.length > 0 ||
+    query.sourceCategories.length > 0 ||
+    query.internalOnly === true ||
+    query.massScanner !== undefined ||
+    query.scoreMin !== undefined ||
+    query.observedWithinDays !== undefined
+  );
+}
 
 const TYPE_SYNONYMS: Record<string, IndicatorType> = {
   ip: "ip",
@@ -275,13 +368,19 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   const bindings: InterpretationResult["bindings"] = [];
   const ambiguities: InterpretationResult["ambiguities"] = [];
 
-  const lower = raw.toLowerCase();
-  const tokens = lower.split(/[\s,]+/).filter(Boolean);
+  const lower = raw.toLowerCase().replace(/[’']/g, "'");
+
+  // Multi-word phrases before tokenization
+  if (/command\s+and\s+control|c\s*&\s*c/.test(lower)) {
+    query.activities.push("c2");
+    bindings.push({ token: "command and control", boundTo: "activity:c2" });
+  }
 
   // Bind relative time windows
-  const sevenDay = /(last\s+)?(week|7\s*d(ays?)?)/.exec(lower);
-  const twentyFourHour = /(last\s+)?(day|24\s*h(ours?)?|today)/.exec(lower);
-  const thirtyDay = /(last\s+)?(month|30\s*d(ays?)?)/.exec(lower);
+  const sevenDay = /(last|past|this)\s+(week|7\s*d(ays?)?)/.exec(lower);
+  const twentyFourHour = /(last|past)\s+(24\s*h(ours?)?|day)|today|last\s+night/.exec(lower);
+  const thirtyDay = /(last|past)\s+(month|30\s*d(ays?)?)/.exec(lower);
+  const recent = /\brecent(ly)?\b/.test(lower) && !sevenDay && !twentyFourHour;
   if (twentyFourHour) {
     query.observedWithinDays = 1;
     bindings.push({ token: twentyFourHour[0], boundTo: "observed:[now-1d TO now]" });
@@ -291,40 +390,104 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   } else if (thirtyDay) {
     query.observedWithinDays = 30;
     bindings.push({ token: thirtyDay[0], boundTo: "observed:[now-30d TO now]" });
+  } else if (recent) {
+    query.observedWithinDays = 7;
+    bindings.push({ token: "recently", boundTo: "observed:[now-7d TO now]" });
   }
 
-  // Score floors — align with 0..1000 bucket thresholds
-  if (/critical/.test(lower)) {
+  // Numeric score floors — "scores higher than 900", "above 700", "over 500"
+  const scoreHigherThan =
+    /(?:scores?|confidence|risk)\s+(?:higher|greater)\s+than\s+(\d{2,4})\b/.exec(lower);
+  const scoreAbovePhrase =
+    /(?:scores?|confidence|risk)\s+(?:above|over|at\s+least)\s+(\d{2,4})\b/.exec(lower);
+  const thanScore =
+    /(?:higher|greater|above|over|at\s+least)\s+than\s+(\d{2,4})\b/.exec(lower);
+  const numericScore = /(?:above|over|at\s+least|>=?)\s*(\d{2,4})\b/.exec(lower);
+  if (scoreHigherThan) {
+    query.scoreMin = Number(scoreHigherThan[1]);
+    bindings.push({ token: scoreHigherThan[0], boundTo: `score:>=${scoreHigherThan[1]}` });
+  } else if (scoreAbovePhrase) {
+    query.scoreMin = Number(scoreAbovePhrase[1]);
+    bindings.push({ token: scoreAbovePhrase[0], boundTo: `score:>=${scoreAbovePhrase[1]}` });
+  } else if (thanScore && /scores?|confidence|risk/.test(lower)) {
+    query.scoreMin = Number(thanScore[1]);
+    bindings.push({ token: thanScore[0], boundTo: `score:>=${thanScore[1]}` });
+  } else if (numericScore) {
+    query.scoreMin = Number(numericScore[1]);
+    bindings.push({ token: numericScore[0], boundTo: `score:>=${numericScore[1]}` });
+  } else if (/critical(\s+confidence|\s+severity)?/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_CRITICAL;
-    bindings.push({ token: "critical", boundTo: `score:>=${SCORE_FLOOR_CRITICAL}` });
-  } else if (/high\s*(confidence|score)/.test(lower)) {
+    bindings.push({ token: "critical severity", boundTo: `score:>=${SCORE_FLOOR_CRITICAL}` });
+  } else if (/high\s*(confidence|risk|score|severity)|high-risk|high-severity/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_HIGH;
-    bindings.push({ token: "high confidence", boundTo: `score:>=${SCORE_FLOOR_HIGH}` });
-  } else if (/medium/.test(lower)) {
+    bindings.push({ token: "high severity", boundTo: `score:>=${SCORE_FLOOR_HIGH}` });
+  } else if (/medium(\s+confidence|\s+severity)?/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_MEDIUM;
-    bindings.push({ token: "medium", boundTo: `score:>=${SCORE_FLOOR_MEDIUM}` });
+    bindings.push({ token: "medium severity", boundTo: `score:>=${SCORE_FLOOR_MEDIUM}` });
   }
 
   // Internal observation
-  if (/internal(ly)?\s*(observed|seen|hits?)?/.test(lower) || /in\s*environment/.test(lower)) {
+  if (
+    /internally\s*(observed|seen|hit|hits)?/.test(lower) ||
+    /in\s+(our|my)\s+(network|environment|estate)/.test(lower) ||
+    /we('ve|\s+have)?\s+seen/.test(lower) ||
+    /seen\s+in\s+(our|my)/.test(lower)
+  ) {
     query.internalOnly = true;
-    bindings.push({ token: "internally observed", boundTo: "internal:true" });
+    bindings.push({ token: "in your environment", boundTo: "internal:true" });
   }
 
-  // Mass scanner — "without scanners" / "no mass scanner" / "mass scanners"
-  if (/(without|no|not)\s+(mass\s*)?scan/.test(lower)) {
+  // Mass scanner
+  if (/(without|no|not|exclude)\s+(mass\s*)?(scanner|scan|noise)/.test(lower)) {
     query.massScanner = false;
-    bindings.push({ token: "no mass scanners", boundTo: "mass_scanner:false" });
+    bindings.push({ token: "excluding scanners", boundTo: "mass_scanner:false" });
   } else if (/mass\s*scan/.test(lower)) {
     query.massScanner = true;
     bindings.push({ token: "mass scanners", boundTo: "mass_scanner:true" });
   }
 
-  // Activities, types, source categories — token-by-token
-  for (const t of tokens) {
-    // Strip punctuation
+  // Source categories — phrasing
+  if (/\bpartner(\s+share)?\b/.test(lower)) {
+    if (!query.sourceCategories.includes("partner")) {
+      query.sourceCategories.push("partner");
+      bindings.push({ token: "partner", boundTo: "source.category:partner" });
+    }
+  }
+  if (/\b(feeds?|commercial)\b/.test(lower) && !/\bpartner/.test(lower)) {
+    if (!query.sourceCategories.includes("feed")) {
+      query.sourceCategories.push("feed");
+      bindings.push({ token: "feeds", boundTo: "source.category:feed" });
+    }
+  }
+
+  const tokens = stripConsumedPhrases(lower).split(/[\s,]+/).filter(Boolean);
+
+  const ipMatch = raw.match(/\b\d{1,3}(\.\d{1,3}){3}\b/);
+  const domainMatch = raw.match(/\b[a-z0-9-]+\.[a-z]{2,}\b/i);
+  const hashMatch = raw.match(/\b[a-f0-9]{32,}\b/i);
+  const trimmedRaw = raw.trim();
+  const bareIoc =
+    (ipMatch && ipMatch[0] === trimmedRaw) ||
+    (hashMatch && hashMatch[0].toLowerCase() === trimmedRaw.toLowerCase()) ||
+    (domainMatch && domainMatch[0].toLowerCase() === trimmedRaw.toLowerCase());
+
+  if (bareIoc) {
+    if (ipMatch) {
+      query.text = ipMatch[0];
+      bindings.push({ token: ipMatch[0], boundTo: `value:${ipMatch[0]}` });
+    } else if (hashMatch) {
+      query.text = hashMatch[0];
+      bindings.push({ token: hashMatch[0], boundTo: `value:${hashMatch[0]}` });
+    } else if (domainMatch) {
+      query.text = domainMatch[0];
+      bindings.push({ token: domainMatch[0], boundTo: `value:${domainMatch[0]}` });
+    }
+  } else {
+    // Activities, types, source categories — token-by-token
+    for (const t of tokens) {
+    if (NL_STOP_WORDS.has(t)) continue;
     const tok = t.replace(/[^a-z0-9_]/g, "");
-    if (!tok) continue;
+    if (!tok || NL_STOP_WORDS.has(tok)) continue;
     if (ACTIVITY_SYNONYMS[tok]) {
       const v = ACTIVITY_SYNONYMS[tok];
       if (!query.activities.includes(v)) {
@@ -357,36 +520,38 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
       });
       continue;
     }
-    // Otherwise — unbound token
-    if (tok.length > 2 && !["the", "and", "in", "is", "of", "to", "with", "from", "for", "a", "an", "all", "any"].includes(tok)) {
+    if (tok.length > 2) {
       query.unboundTerms.push(tok);
+    }
+    }
+
+    if (query.unboundTerms.length > 0) {
+      const meaningful = query.unboundTerms.filter((t) => !NL_STOP_WORDS.has(t));
+      const structural = hasStructuralFilters(query);
+      if (meaningful.length > 0 && (!structural || meaningful.length > 0)) {
+        const extra = meaningful.join(" ");
+        query.text = query.text ? `${query.text} ${extra}` : extra;
+        bindings.push({ token: extra, boundTo: `value:${extra}` });
+      }
+      query.unboundTerms = [];
     }
   }
 
-  // Heuristic: anything that looks like an IPv4 / domain / hash → text search
-  const ipMatch = raw.match(/\b\d{1,3}(\.\d{1,3}){3}\b/);
-  const domainMatch = raw.match(/\b[a-z0-9-]+\.[a-z]{2,}\b/);
-  const hashMatch = raw.match(/\b[a-f0-9]{32,}\b/);
-  if (ipMatch) {
-    query.text = ipMatch[0];
-    bindings.push({ token: ipMatch[0], boundTo: `value:${ipMatch[0]}` });
-  } else if (hashMatch) {
-    query.text = hashMatch[0];
-    bindings.push({ token: hashMatch[0], boundTo: `value:${hashMatch[0]}` });
-  } else if (domainMatch) {
-    query.text = domainMatch[0];
-    bindings.push({ token: domainMatch[0], boundTo: `value:${domainMatch[0]}` });
+  if (!query.text && !bareIoc) {
+    if (ipMatch) {
+      query.text = ipMatch[0];
+      bindings.push({ token: ipMatch[0], boundTo: `value:${ipMatch[0]}` });
+    } else if (hashMatch) {
+      query.text = hashMatch[0];
+      bindings.push({ token: hashMatch[0], boundTo: `value:${hashMatch[0]}` });
+    } else if (domainMatch) {
+      query.text = domainMatch[0];
+      bindings.push({ token: domainMatch[0], boundTo: `value:${domainMatch[0]}` });
+    }
   }
 
   // Live-filter fallback — partial values (e.g. "18", "185.1") filter as substring
-  const hasStructural =
-    query.types.length > 0 ||
-    query.activities.length > 0 ||
-    query.sourceCategories.length > 0 ||
-    query.internalOnly ||
-    query.massScanner !== undefined ||
-    query.scoreMin !== undefined ||
-    query.observedWithinDays !== undefined;
+  const hasStructural = hasStructuralFilters(query);
 
   if (!query.text && bindings.length === 0 && !hasStructural && ambiguities.length === 0) {
     const text = query.unboundTerms.length > 0 ? query.unboundTerms.join(" ") : raw;
@@ -484,6 +649,11 @@ export function executeQuery(
     if (q.activities.length > 0 && !q.activities.includes(i.activityClass)) return false;
     if (q.internalOnly && !i.internalObservation) return false;
     if (q.massScanner !== undefined && i.isMassScanner !== q.massScanner) return false;
+    if (q.scoreMin !== undefined) {
+      const ev = evidenceByIndicator.get(i.id) ?? [];
+      const verdict = computeVerdict(i, ev, sources);
+      if (verdict.score < q.scoreMin) return false;
+    }
     if (q.observedWithinDays !== undefined) {
       const cutoff = Date.now() - q.observedWithinDays * 24 * 3600 * 1000;
       if (new Date(i.createdAt).getTime() < cutoff) return false;

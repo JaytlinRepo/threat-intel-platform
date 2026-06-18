@@ -62,9 +62,9 @@ export default function ApiKeysPage() {
       <header>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">API keys</h2>
         <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Store vendor API keys for each integration we support, plus personal tokens for
-          scripting against the platform API. Secrets are masked by default — use the eye icon
-          to reveal a value when you need to verify it.
+          Bring your own vendor API keys for enrichment (VirusTotal, GreyNoise, etc.) plus personal
+          tokens for scripting against the platform API. You pay your vendors directly — the platform
+          does not fund enrichment at launch.
         </p>
       </header>
 

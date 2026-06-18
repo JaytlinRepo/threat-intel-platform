@@ -35,19 +35,19 @@ export function workbenchTabHref(path: WorkbenchTabRoot, q?: string): string {
 
 const PLACEHOLDERS: Record<WorkbenchTabRoot, string> = {
   "/workbench/indicators":
-    'Search — value, tag, “internally observed C2”, type:ip, domain …',
-  "/workbench/groups": "Search groups — group ID, label, bridge, indicator value …",
-  "/workbench/campaigns": "Search campaigns — name, summary, actor …",
-  "/workbench/events": "Search events — kind, actor, indicator, case …",
-  "/workbench/watchlists": "Search watchlists — name, description, IOC value …",
-  "/workbench/cases": "Search cases — title, summary …",
+    "High-severity C2 IPs we saw in our network last week…",
+  "/workbench/groups": "Infrastructure clusters with internal observations…",
+  "/workbench/campaigns": "Phishing campaigns tied to NOBELIUM…",
+  "/workbench/events": "Indicators enriched today…",
+  "/workbench/watchlists": "Finance sector watchlist…",
+  "/workbench/cases": "Open cases about credential harvesting…",
 };
 
 const EXAMPLES: Partial<Record<WorkbenchTabRoot, string[]>> = {
   "/workbench/indicators": [
-    "internally observed last 24h",
-    "phishing infrastructure",
-    "mass scanners",
+    "C2 we saw in our network last week",
+    "high severity phishing domains",
+    "critical IPs without mass scanners",
   ],
   "/workbench/groups": ["TLS", "internal", "APT29"],
   "/workbench/campaigns": ["phish", "NOBELIUM", "credential"],

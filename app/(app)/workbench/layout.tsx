@@ -4,7 +4,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { looksStructured } from "@/lib/search-query";
 import { useStore } from "@/lib/store";
 import { savedSearchHref } from "@/lib/saved-searches";
 import {
@@ -21,6 +20,7 @@ import {
   WorkbenchQueryProvider,
   useWorkbenchQuery,
 } from "@/components/workbench/workbench-query-context";
+import { WorkbenchSearchUnderstanding } from "@/components/workbench/workbench-search-understanding";
 
 export default function WorkbenchLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -34,7 +34,6 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { draft, setDraft, clearDraft, applyQuery } = useWorkbenchQuery();
-  const structured = looksStructured(draft);
   const savedSearches = useStore((s) => s.savedSearches);
   const tabPath = workbenchTabPath(pathname);
   const examples = workbenchExampleQueries(pathname);
@@ -60,12 +59,11 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
           </TooltipInfo>
         </div>
         <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Search
+          Ask the workbench
         </h1>
         <p className="text-[14px] text-[#D6D8D8]/70 max-w-2xl">
-          Results filter live on whichever tab you&apos;re viewing — natural language and{" "}
-          <code className="font-mono text-[13px]">field:value</code> syntax on Indicators;
-          substring search on everything else.
+          Describe what you want in plain language — the workbench figures out the filters.
+          Other tabs still match on names and titles as you type.
         </p>
       </header>
 
@@ -86,10 +84,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               }
             }}
             placeholder={workbenchSearchPlaceholder(pathname)}
-            className={cn(
-              "h-14 pl-12 pr-40 text-[15px] bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0",
-              structured && tabPath === "/workbench/indicators" && "font-mono"
-            )}
+            className="h-14 pl-12 pr-40 text-[15px] bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
           />
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
             {draft && (
@@ -112,11 +107,12 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
             )}
             {!draft && (
               <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">
-                filters live as you type
+                plain language
               </span>
             )}
           </div>
         </div>
+        <WorkbenchSearchUnderstanding />
         {(examples.length > 0 || savedSearches.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 px-3 pt-2 pb-1 text-[12px] text-[#D6D8D8]/65">
             {examples.length > 0 && (

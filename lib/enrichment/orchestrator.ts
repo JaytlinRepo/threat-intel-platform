@@ -24,7 +24,10 @@ export interface EnrichIndicatorInput {
   tenantId: string;
   indicatorType: IndicatorType;
   indicatorValue: string;
-  integrations: Integration[];
+  /** Used when resolveCredentials is omitted (client prototype / tests). */
+  integrations?: Integration[];
+  /** Server-side tenant vault — when set, overrides browser localStorage creds. */
+  resolveCredentials?: (kind: IntegrationKind) => Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -40,7 +43,8 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
         tenantId: input.tenantId,
         indicatorType: input.indicatorType,
         indicatorValue: value,
-        integrations: input.integrations,
+        integrations: input.integrations ?? [],
+        resolveCredentials: input.resolveCredentials,
         signal: input.signal,
       })
     );
@@ -66,6 +70,7 @@ async function enrichFromSource(
     indicatorType: IndicatorType;
     indicatorValue: string;
     integrations: Integration[];
+    resolveCredentials?: (kind: IntegrationKind) => Record<string, string>;
     signal?: AbortSignal;
   }
 ): Promise<EnrichmentSourceResult> {
@@ -84,7 +89,9 @@ async function enrichFromSource(
     };
   }
 
-  const config = enrichmentConfigForKind(kind, input.integrations);
+  const config = input.resolveCredentials
+    ? input.resolveCredentials(kind)
+    : enrichmentConfigForKind(kind, input.integrations ?? []);
   if (!hasAdapterCredentials(kind, config)) {
     return {
       kind,
@@ -92,7 +99,7 @@ async function enrichFromSource(
       vendor,
       status: "skipped",
       claims: [],
-      message: "No API credentials configured — add a key under API keys or Connectors.",
+      message: "No API credentials configured — add a key under Profile → API keys.",
     };
   }
 

@@ -54,6 +54,14 @@ import {
 } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { useWorkbenchQuery } from "@/components/workbench/workbench-query-context";
+import {
+  describeStructuredQuery,
+  activityFilterLabel,
+  scoreFilterLabel,
+  sourceFilterLabel,
+  typeFilterLabel,
+  windowFilterLabel,
+} from "@/lib/search-narrative";
 
 const INDICATORS_PATH = "/workbench/indicators";
 
@@ -93,15 +101,17 @@ export function WorkbenchIndicatorsView() {
 
   function commitQuery(updater: StructuredQuery | ((q: StructuredQuery) => StructuredQuery)) {
     setQuery((q) => {
-      const next = typeof updater === "function" ? updater(q) : updater;
-      syncQueryToUrl(next);
-      const rendered = renderQuery(next);
-      if (rendered) applyQuery(rendered);
-      else clearQueryDraft();
+      const base = typingQ ? interpret(typingQ).query : q;
+      const next = typeof updater === "function" ? updater({ ...base }) : updater;
       return next;
     });
     setInterpretation(null);
   }
+
+  useEffect(() => {
+    if (!typingQ) return;
+    setQuery(interpret(typingQ).query);
+  }, [typingQ]);
 
   useEffect(() => {
     if (!urlQ) {
@@ -196,10 +206,7 @@ export function WorkbenchIndicatorsView() {
     return looksStructured(typingQ) ? null : r;
   }, [typingQ]);
 
-  const effectiveQuery = useMemo(() => {
-    if (typingQ) return interpret(typingQ).query;
-    return query;
-  }, [typingQ, query]);
+  const effectiveQuery = query;
 
   const effectiveInterpretation = useMemo(() => {
     if (typingQ) {
@@ -263,15 +270,14 @@ export function WorkbenchIndicatorsView() {
         </div>
       </header>
 
-      <TeachingCard teachingKey={TEACHING_KEYS.indicatorsList} title="One search bar for everything">
+      <TeachingCard teachingKey={TEACHING_KEYS.indicatorsList} title="Describe what you need">
         <TeachingStep n={1}>
-          Type in the query bar above — values, tags, natural language, or{" "}
-          <code className="font-mono text-[13px]">field:value</code> syntax like{" "}
-          <code className="font-mono text-[13px]">type:ip, domain</code>.
+          Type in plain language above — e.g. &ldquo;C2 IPs we saw in our network last
+          week&rdquo;. The workbench shows what it understood before results narrow.
         </TeachingStep>
         <TeachingStep n={2}>
-          Toggle facets on the left to refine without typing. They update the query bar
-          automatically.
+          Use facets on the left to refine without learning query syntax. They stack on
+          top of what you typed.
         </TeachingStep>
         <TeachingStep n={3}>
           Pin frequent queries under saved searches, or{" "}
@@ -701,16 +707,17 @@ function InterpretationCallout({
   onAccept: () => void;
   onClear: () => void;
 }) {
+  const chips = describeStructuredQuery(result.query);
+
   if (result.confidence === "low") {
     return (
       <div className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/[0.04] p-3 text-[14px]">
         <div className="flex items-center gap-1.5 text-amber-300">
           <AlertTriangle className="h-3.5 w-3.5" />
-          <span className="font-medium">Couldn&apos;t bind that to a query</span>
+          <span className="font-medium">I couldn&apos;t map that clearly</span>
         </div>
         <p className="mt-1 text-[#D6D8D8]/70">
-          The platform fails honestly rather than guessing. Try a different phrasing or use the
-          facet panel on the left.
+          Try rephrasing in plain language, or use facets on the left to narrow the list.
         </p>
         <button
           onClick={onClear}
@@ -732,11 +739,11 @@ function InterpretationCallout({
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3 w-3 text-[#D6D8D8]/70" />
           <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
-            Interpretation
+            Here&apos;s what I heard
           </span>
           {result.confidence === "medium" && (
             <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
-              Verify
+              Double-check
             </span>
           )}
         </div>
@@ -748,33 +755,27 @@ function InterpretationCallout({
           <X className="h-3 w-3" />
         </button>
       </div>
-      <ul className="mt-2 space-y-1">
-        {result.bindings.map((b, idx) => (
-          <li key={idx} className="flex items-start gap-2">
-            <span className="text-[#D6D8D8]/70">·</span>
-            <span className="text-[#D6D8D8]/80">
-              <span className="font-mono text-[#D6D8D8]/70">&ldquo;{b.token}&rdquo;</span> →{" "}
-              <code className="font-mono text-[#D6D8D8]">{b.boundTo}</code>
-            </span>
-          </li>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {chips.map((chip) => (
+          <span
+            key={chip}
+            className="rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-0.5 text-[12px] text-[#D6D8D8]/85"
+          >
+            {chip}
+          </span>
         ))}
-      </ul>
+      </div>
       {result.ambiguities.length > 0 && (
         <div className="mt-2 rounded border border-amber-400/20 bg-amber-400/[0.04] p-2">
           <div className="text-[12px] uppercase tracking-widest text-amber-300">Ambiguous</div>
           <ul className="mt-1 space-y-1">
             {result.ambiguities.map((a, idx) => (
               <li key={idx} className="text-[13px] text-[#D6D8D8]/80">
-                &ldquo;{a.token}&rdquo; could mean: {a.options.join(" · ")}
+                &ldquo;{a.token}&rdquo; could mean {a.options.join(" · ")}
               </li>
             ))}
           </ul>
         </div>
-      )}
-      {result.query.unboundTerms.length > 0 && (
-        <p className="mt-2 text-[12px] text-[#D6D8D8]/70">
-          Unbound terms (ignored): {result.query.unboundTerms.join(", ")}
-        </p>
       )}
     </div>
   );
@@ -797,36 +798,42 @@ function renderActivePills(
   const Pill = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
     <button
       onClick={onRemove}
-      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[12px] font-mono text-[#D6D8D8] hover:border-white/30"
+      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[12px] text-[#D6D8D8] hover:border-white/30"
     >
       {label}
       <X className="h-2.5 w-2.5 text-[#D6D8D8]/70" />
     </button>
   );
-  if (q.text) pills.push(<Pill key="text" label={`value:${q.text}`} onRemove={on.clearText} />);
+  if (q.text) pills.push(<Pill key="text" label={`“${q.text}”`} onRemove={on.clearText} />);
   for (const t of q.types)
-    pills.push(<Pill key={`t-${t}`} label={`type:${t}`} onRemove={() => on.clearType(t)} />);
+    pills.push(<Pill key={`t-${t}`} label={typeFilterLabel(t)} onRemove={() => on.clearType(t)} />);
   for (const a of q.activities)
     pills.push(
-      <Pill key={`a-${a}`} label={`activity:${a}`} onRemove={() => on.clearActivity(a)} />
+      <Pill key={`a-${a}`} label={activityFilterLabel(a)} onRemove={() => on.clearActivity(a)} />
     );
   for (const c of q.sourceCategories)
     pills.push(
-      <Pill key={`s-${c}`} label={`source.category:${c}`} onRemove={() => on.clearSource(c)} />
+      <Pill key={`s-${c}`} label={sourceFilterLabel(c)} onRemove={() => on.clearSource(c)} />
     );
   if (q.internalOnly)
-    pills.push(<Pill key="i" label="internal:true" onRemove={on.clearInternal} />);
+    pills.push(<Pill key="i" label="In your environment" onRemove={on.clearInternal} />);
   if (q.massScanner !== undefined)
     pills.push(
-      <Pill key="m" label={`mass_scanner:${q.massScanner}`} onRemove={on.clearMass} />
+      <Pill
+        key="m"
+        label={q.massScanner ? "Mass scanners" : "No mass scanners"}
+        onRemove={on.clearMass}
+      />
     );
   if (q.scoreMin !== undefined)
-    pills.push(<Pill key="sc" label={`score:>=${q.scoreMin}`} onRemove={on.clearScore} />);
+    pills.push(
+      <Pill key="sc" label={scoreFilterLabel(q.scoreMin)} onRemove={on.clearScore} />
+    );
   if (q.observedWithinDays !== undefined)
     pills.push(
       <Pill
         key="w"
-        label={`observed:[now-${q.observedWithinDays}d TO now]`}
+        label={windowFilterLabel(q.observedWithinDays)}
         onRemove={on.clearWindow}
       />
     );

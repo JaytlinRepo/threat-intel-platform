@@ -53,6 +53,7 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/65">
           Query configured threat-intel sources for fresh vendor context on this record.
+          Add keys under Profile → API keys.
         </p>
         {canRefresh && (
           <Button
