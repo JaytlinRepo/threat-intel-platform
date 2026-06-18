@@ -39,7 +39,7 @@ export type ClusterBridgeType =
 
 export interface ComputedCluster {
   id: string;
-  /** ThreatConnect-style numeric group id — stable per cluster, shown on the Groups tab. */
+  /** ThreatConnect-style numeric group id — always set by `computeClusters()`. */
   groupId: number;
   kind: ClusterKind;
   bridgeType: ClusterBridgeType;
@@ -72,6 +72,9 @@ export interface ComputedCluster {
   customRuleName?: string;
   customDimensions?: ClusterDimension[];
 }
+
+type ClusterDraft = Omit<ComputedCluster, "groupId">;
+export type { ClusterDraft };
 
 export const CLUSTER_KIND_LABEL: Record<ClusterKind, string> = {
   infrastructure: "Infrastructure",
@@ -111,7 +114,7 @@ export function computeClusters(
   threatGroups: ThreatGroup[] = [],
   clusterDefinitions: ClusterDefinition[] = []
 ): ComputedCluster[] {
-  const out: ComputedCluster[] = [];
+  const out: ClusterDraft[] = [];
   const groupNameById = new Map(threatGroups.map((g) => [g.id, g.canonicalName]));
   const nameFor = (gid: string) => groupNameById.get(gid) ?? gid;
 

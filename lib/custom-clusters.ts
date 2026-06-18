@@ -6,7 +6,7 @@ import {
   hasMeaningfulClusterGrouping,
   substantiveDimensions,
 } from "./cluster-patterns";
-import type { ComputedCluster } from "./clusters";
+import type { ClusterDraft } from "./clusters";
 import type {
   ClusterDefinition,
   ClusterDimension,
@@ -245,7 +245,7 @@ export function evaluateClusterDefinition(
   indicators: Indicator[],
   evidence: Evidence[],
   sources: Record<string, Source>
-): ComputedCluster[] {
+): ClusterDraft[] {
   const error = validateClusterDefinition(def);
   if (error) return [];
   if (!hasMeaningfulClusterGrouping(def.dimensions)) return [];
@@ -263,7 +263,7 @@ export function evaluateClusterDefinition(
   const bridge = substantiveDimensions(def.dimensions)
     .map((d) => dimensionLabel(d))
     .join(" + ");
-  const out: ComputedCluster[] = [];
+  const out: ClusterDraft[] = [];
 
   for (const [sig, memberIds] of buckets) {
     if (memberIds.size < def.minMembers) continue;
@@ -299,7 +299,7 @@ export function evaluateCustomClusters(
   indicators: Indicator[],
   evidence: Evidence[],
   sources: Record<string, Source>
-): ComputedCluster[] {
+): ClusterDraft[] {
   return definitions.flatMap((def) =>
     evaluateClusterDefinition(def, indicators, evidence, sources)
   );

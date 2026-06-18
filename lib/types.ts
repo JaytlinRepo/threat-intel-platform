@@ -431,6 +431,7 @@ export type AuditAction =
   | "disposition.update"
   | "role.elevate"
   | "user.profile_update"
+  | "user.notification_preferences_update"
   | "validation.override"
   | "auth.login"
   | "ir.match_rule_updated"
