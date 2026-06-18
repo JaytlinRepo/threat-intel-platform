@@ -5,8 +5,8 @@ import type { WorkbenchEntityTab } from "./workbench-tabs";
 import type {
   Campaign,
   Case,
-  Event,
   Indicator,
+  PlatformEvent,
   ThreatGroup,
   Watchlist,
 } from "./types";
@@ -17,7 +17,7 @@ export function buildWorkbenchCopilotSummary(
     indicators: Indicator[];
     campaigns: Campaign[];
     cases: Case[];
-    events: Event[];
+    events: PlatformEvent[];
     watchlists: Watchlist[];
     threatGroups: ThreatGroup[];
     clusterCount?: number;
