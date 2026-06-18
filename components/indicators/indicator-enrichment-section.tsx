@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { Button } from "@/components/ui/button";
-import { enrichIndicator, applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
+import { enrichIndicatorAction } from "@/lib/enrichment/actions";
+import { applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { useStore } from "@/lib/store";
 import type { Indicator } from "@/lib/types";
@@ -12,8 +13,6 @@ import { RefreshCw } from "lucide-react";
 
 export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator }) {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
-  const integrations = useStore((s) => s.integrations);
-  const tenantName = useStore((s) => s.tenantName);
   const applyIndicatorEnrichment = useStore((s) => s.applyIndicatorEnrichment);
 
   const [loading, setLoading] = useState(false);
@@ -26,11 +25,10 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
   async function onRefresh() {
     setLoading(true);
     try {
-      const result = await enrichIndicator({
-        tenantId: tenantName,
+      const result = await enrichIndicatorAction({
+        role: user.role,
         indicatorType: indicator.type,
         indicatorValue: indicator.value,
-        integrations,
       });
       setLastResult(result);
       const { evidenceCreated } = applyIndicatorEnrichment(indicator.id, result);
@@ -53,7 +51,7 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/65">
           Query configured threat-intel sources for fresh vendor context on this record.
-          Add keys under Profile → API keys.
+          Credentials are resolved server-side.
         </p>
         {canRefresh && (
           <Button

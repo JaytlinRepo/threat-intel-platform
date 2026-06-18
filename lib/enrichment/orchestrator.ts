@@ -99,7 +99,7 @@ async function enrichFromSource(
       vendor,
       status: "skipped",
       claims: [],
-      message: "No API credentials configured — add a key under Profile → API keys.",
+      message: "No API credentials configured — ask an admin to set keys under Profile → Integrations or deployment env.",
     };
   }
 

@@ -2,14 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
+import { can } from "@/lib/rbac";
 import type { PersonalApiKey } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { VendorCredentialsSection } from "@/components/integrations/vendor-credential-fields";
+import { TenantEnrichmentStatus } from "@/components/integrations/tenant-enrichment-status";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
 import { CheckCircle2, Copy, PlusCircle, ShieldOff } from "lucide-react";
 
 export default function ApiKeysPage() {
   const currentUserId = useStore((s) => s.currentUserId);
+  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const integrations = useStore((s) => s.integrations);
   const keys = useStore((s) => s.personalApiKeys);
   const addPersonalApiKey = useStore((s) => s.addPersonalApiKey);
@@ -62,13 +65,24 @@ export default function ApiKeysPage() {
       <header>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">API keys</h2>
         <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Bring your own vendor API keys for enrichment (VirusTotal, GreyNoise, etc.) plus personal
-          tokens for scripting against the platform API. You pay your vendors directly — the platform
-          does not fund enrichment at launch.
+          Vendor integration credentials are stored server-side (deployment env or admin vault).
+          Personal tokens below are for scripting against the platform API.
         </p>
       </header>
 
-      <VendorCredentialsSection integrationIdsByKind={integrationIdsByKind} />
+      <section className="space-y-4">
+        <div>
+          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Tenant enrichment sources</h3>
+          <p className="mt-1 max-w-xl text-[14px] text-[#D6D8D8]/65">
+            Status of server-configured vendor keys used when enriching indicators.
+          </p>
+        </div>
+        <TenantEnrichmentStatus />
+      </section>
+
+      {can(user.role, "integration.configure") && (
+        <VendorCredentialsSection integrationIdsByKind={integrationIdsByKind} />
+      )}
 
       <section className="space-y-4 border-t border-white/[0.06] pt-8">
         <div className="flex flex-wrap items-end justify-between gap-4">

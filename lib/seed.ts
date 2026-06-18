@@ -19,6 +19,7 @@ import type {
   Watchlist,
 } from "./types";
 import { REF, redactIocValue } from "./reference-iocs";
+import { SEED_EXPANDED_EVIDENCE, SEED_EXPANDED_INDICATORS } from "./seed-expanded";
 
 const now = new Date();
 const daysAgo = (d: number): string => new Date(now.getTime() - d * 86400000).toISOString();
@@ -342,6 +343,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: false,
     isMassScanner: false,
   },
+  ...SEED_EXPANDED_INDICATORS,
 ];
 
 // ---------- Evidence ----------
@@ -405,6 +407,8 @@ export const seedEvidence: Evidence[] = [
 
   // ind_009 — deprecated false positive
   ev("ev_009a", "ind_009", "human_analyst_assertion", "src_analyst_priya", 0.95, daysAgo(15), "contradicting", false, "Priya: deprecated. Was 8.8.8.8 (Google DNS), submitted in error 30d ago."),
+
+  ...SEED_EXPANDED_EVIDENCE,
 ];
 
 function ev(
@@ -1293,6 +1297,7 @@ export const seedSavedSearches: SavedSearch[] = [
       types: [],
       activities: [],
       sourceCategories: [],
+      states: [],
       internalOnly: true,
       observedWithinDays: 1,
       unboundTerms: [],
@@ -1307,6 +1312,7 @@ export const seedSavedSearches: SavedSearch[] = [
       types: ["ip"],
       activities: ["c2"],
       sourceCategories: [],
+      states: [],
       scoreMin: 500,
       unboundTerms: [],
     },
@@ -1321,8 +1327,39 @@ export const seedSavedSearches: SavedSearch[] = [
       types: [],
       activities: ["phishing_infrastructure"],
       sourceCategories: [],
+      states: [],
       massScanner: false,
       unboundTerms: ["phishing", "infrastructure"],
+    },
+  },
+  {
+    id: "ss_provisional_c2",
+    name: "Provisional C2 under review",
+    createdBy: "u_priya",
+    createdAt: daysAgo(2),
+    naturalLanguage: "provisional C2 indicators",
+    query: {
+      types: [],
+      activities: ["c2"],
+      sourceCategories: [],
+      states: ["provisional"],
+      unboundTerms: [],
+    },
+  },
+  {
+    id: "ss_internal_week",
+    name: "Internal hits last week",
+    createdBy: "u_kira",
+    createdAt: daysAgo(1),
+    naturalLanguage: "C2 we saw in our network last week",
+    query: {
+      types: [],
+      activities: ["c2"],
+      sourceCategories: [],
+      states: [],
+      internalOnly: true,
+      observedWithinDays: 7,
+      unboundTerms: [],
     },
   },
 ];
@@ -1353,7 +1390,7 @@ export const seedWatchlists: Watchlist[] = [
     id: "wl_volt_typhoon",
     name: "Volt Typhoon infrastructure",
     description: "Partner ISAC share — track for internal observation gaps.",
-    values: [REF.voltStaging, "92.118.39.45", REF.provisionalDomain],
+    values: [REF.voltStaging, "92.118.39.45", REF.provisionalDomain, "198.51.100.44", "cozy-bear-cdn.net"],
     createdBy: "u_priya",
     createdAt: daysAgo(45),
   },

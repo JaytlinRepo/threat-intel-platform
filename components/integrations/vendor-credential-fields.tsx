@@ -9,10 +9,10 @@ import {
   type CatalogEntry,
 } from "@/lib/integration-catalog";
 import {
-  resolveCredentialsForKind,
-  saveVendorCredentials,
-  syncVendorCredentialsToIntegrations,
-} from "@/lib/integration-credentials";
+  loadVendorCredentialsAction,
+  saveVendorCredentialsAction,
+} from "@/lib/integrations/actions";
+import { useStore } from "@/lib/store";
 import type { IntegrationKind } from "@/lib/types";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
 import { CheckCircle2, X } from "lucide-react";
@@ -36,19 +36,32 @@ function VendorCredentialPanel({
   onClose: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
+  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const fields = credentialFieldsForEntry(entry);
   const [config, setConfig] = useState<Record<string, string>>({});
   const [savedSnapshot, setSavedSnapshot] = useState<Record<string, string>>({});
+  const [serverConfigured, setServerConfigured] = useState(false);
   const [saved, setSaved] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loaded = resolveCredentialsForKind(entry.kind, integrationIds);
-    setConfig(loaded);
-    setSavedSnapshot(loaded);
-    setSaved(false);
-    setConfirmClose(false);
-  }, [entry.kind, integrationIds]);
+    let cancelled = false;
+    setLoading(true);
+    void loadVendorCredentialsAction({ role: user.role, kind: entry.kind })
+      .then(({ config: loaded, configured }) => {
+        if (cancelled) return;
+        setConfig(loaded);
+        setSavedSnapshot(loaded);
+        setServerConfigured(configured);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entry.kind, user.role]);
 
   const isDirty = !configsEqual(config, savedSnapshot);
 
@@ -61,12 +74,17 @@ function VendorCredentialPanel({
     setSaved(false);
   }
 
-  function handleSave() {
-    saveVendorCredentials(entry.kind, config);
-    if (integrationIds.length > 0) {
-      syncVendorCredentialsToIntegrations(entry.kind, config, integrationIds);
-    }
-    setSavedSnapshot(config);
+  async function handleSave() {
+    await saveVendorCredentialsAction({
+      role: user.role,
+      kind: entry.kind,
+      config,
+      integrationIds,
+    });
+    const reloaded = await loadVendorCredentialsAction({ role: user.role, kind: entry.kind });
+    setConfig(reloaded.config);
+    setSavedSnapshot(reloaded.config);
+    setServerConfigured(reloaded.configured);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }
@@ -80,7 +98,7 @@ function VendorCredentialPanel({
     onClose();
   }
 
-  const hasValues = fields.some((f) => (config[f.key] ?? "").length > 0);
+  const hasNewValues = fields.some((f) => (config[f.key] ?? "").length > 0);
 
   return (
     <div className="relative w-full rounded-xl border border-white/10 bg-card">
@@ -97,7 +115,12 @@ function VendorCredentialPanel({
                 Connector settings
               </Link>
             )}
-            {!hasValues && <span className="text-[#D6D8D8]/40">Not configured</span>}
+            {serverConfigured && !hasNewValues && (
+              <span className="text-emerald-300/90">Configured on server</span>
+            )}
+            {!serverConfigured && !loading && (
+              <span className="text-[#D6D8D8]/40">Not configured</span>
+            )}
           </div>
         </div>
         <button
@@ -111,27 +134,41 @@ function VendorCredentialPanel({
       </div>
 
       <div className="px-5 py-5">
-        <div className="w-full space-y-3">
-          {fields.map((field) => (
-            <SecretCredentialField
-              key={field.key}
-              label={field.label}
-              value={config[field.key] ?? ""}
-              onChange={(v) => updateField(field.key, v)}
-              placeholder={field.helper}
-              kind={field.kind}
-              helper={field.helper && field.kind !== "secret" ? field.helper : undefined}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <p className="text-[13px] text-[#D6D8D8]/55">Loading…</p>
+        ) : (
+          <div className="w-full space-y-3">
+            {serverConfigured && (
+              <p className="text-[12px] text-[#D6D8D8]/55">
+                Leave fields blank to keep existing secrets. Enter a new value only to rotate.
+              </p>
+            )}
+            {fields.map((field) => (
+              <SecretCredentialField
+                key={field.key}
+                label={field.label}
+                value={config[field.key] ?? ""}
+                onChange={(v) => updateField(field.key, v)}
+                placeholder={
+                  serverConfigured && field.kind === "secret"
+                    ? "••••••••  (configured)"
+                    : field.helper
+                }
+                kind={field.kind}
+                helper={field.helper && field.kind !== "secret" ? field.helper : undefined}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="mt-4 flex items-center gap-3">
           <button
             type="button"
-            onClick={handleSave}
-            className="rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:bg-white/[0.04]"
+            onClick={() => void handleSave()}
+            disabled={loading}
+            className="rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:bg-white/[0.04] disabled:opacity-50"
           >
-            Save
+            Save to server
           </button>
           {saved && (
             <span className="inline-flex items-center gap-1 text-[12px] text-emerald-300">
@@ -240,7 +277,7 @@ export function VendorCredentialsSection({
           htmlFor="vendor-integration-select"
           className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70"
         >
-          Integration
+          Integration credentials (server-side)
         </label>
         <select
           id="vendor-integration-select"

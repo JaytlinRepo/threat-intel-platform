@@ -20,16 +20,18 @@ import { relativeTime } from "@/lib/utils";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
 import { getAdapter } from "@/lib/connectors/registry";
-import { runIntegrationPull, type IngestSummary } from "@/lib/connectors/ingest";
+import {
+  loadIntegrationAuthAction,
+  runIntegrationSyncAction,
+  saveIntegrationAuthAction,
+  type IntegrationSyncResult,
+} from "@/lib/integrations/actions";
 import {
   isWatchlistAwareKind,
   watchlistSyncSummary,
 } from "@/lib/watchlist-connectors";
 import { getParticipantWorkspaces } from "@/lib/consortium-hub";
-import {
-  integrationConfigKey,
-  sourceIdForKind,
-} from "@/lib/integration-catalog";
+import { sourceIdForKind } from "@/lib/integration-catalog";
 import {
   ArrowDown,
   ArrowLeft,
@@ -395,14 +397,7 @@ function formatInterval(seconds: number): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Run-sync card — paste auth fields, hit Run, see indicators land in the
-// inventory. Auth values are persisted to localStorage in the prototype so a
-// refresh keeps the form populated. Production swaps this for KMS-encrypted
-// per-tenant DB rows; nothing else changes.
-
-function configKey(integrationId: string) {
-  return integrationConfigKey(integrationId);
-}
+// Run-sync card — credentials live server-side; sync runs on the server.
 
 function RunSyncCard({
   integrationId,
@@ -416,6 +411,9 @@ function RunSyncCard({
   workspaceId?: string;
 }) {
   const adapter = getAdapter(kind as Parameters<typeof getAdapter>[0]);
+  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const indicators = useStore((s) => s.indicators);
+  const ingestNormalizedClaims = useStore((s) => s.ingestNormalizedClaims);
   const watchlists = useStore((s) => s.watchlists);
   const tenantFeatures = useStore((s) => s.tenantFeatures);
   const workspaces = useStore((s) => s.workspaces);
@@ -423,8 +421,9 @@ function RunSyncCard({
   const integrations = useStore((s) => s.integrations);
   const assignIntegrationWorkspace = useStore((s) => s.assignIntegrationWorkspace);
   const [config, setConfig] = useState<Record<string, string>>({});
+  const [serverConfigured, setServerConfigured] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [summary, setSummary] = useState<IngestSummary | null>(null);
+  const [summary, setSummary] = useState<IntegrationSyncResult | null>(null);
 
   const pullOutput = adapter?.descriptor.pullOutput ?? "claims";
   const pullsObservations = pullOutput === "workspace_observations" || pullOutput === "both";
@@ -435,25 +434,22 @@ function RunSyncCard({
     integrations,
   });
 
-  // Load persisted config on mount.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const raw = window.localStorage.getItem(configKey(integrationId));
-    if (raw) {
-      try {
-        setConfig(JSON.parse(raw));
-      } catch {
-        /* corrupt LS — ignore */
+    let cancelled = false;
+    void loadIntegrationAuthAction({
+      role: user.role,
+      integrationId,
+      kind: kind as Parameters<typeof getAdapter>[0],
+    }).then(({ config: loaded, configured }) => {
+      if (!cancelled) {
+        setConfig(loaded);
+        setServerConfigured(configured);
       }
-    }
-  }, [integrationId]);
-
-  // Persist on change so refresh keeps the form populated.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (Object.keys(config).length === 0) return;
-    window.localStorage.setItem(configKey(integrationId), JSON.stringify(config));
-  }, [config, integrationId]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [integrationId, kind, user.role]);
 
   if (!adapter) {
     return (
@@ -497,16 +493,50 @@ function RunSyncCard({
     setBusy(true);
     setSummary(null);
     try {
-      const { useStore } = await import("@/lib/store");
-      const result = await runIntegrationPull({
+      const hasNewValues = Object.values(config).some((v) => v.trim().length > 0);
+      if (hasNewValues) {
+        await saveIntegrationAuthAction({
+          role: user.role,
+          integrationId,
+          kind: kind as Parameters<typeof getAdapter>[0],
+          config,
+        });
+        setServerConfigured(true);
+      }
+
+      const integration = integrations.find((i) => i.id === integrationId);
+      const result = await runIntegrationSyncAction({
+        role: user.role,
+        actorId: user.id,
         integrationId,
-        tenantId: "tenant_prototype",
         kind: kind as Parameters<typeof getAdapter>[0],
-        config,
-        sourceId: sourceIdForKind(kind as Parameters<typeof getAdapter>[0]),
-        store: useStore,
+        workspaceId: integration?.workspaceId,
+        bypassCauseMapping: integration?.bypassCauseMapping,
+        watchlists,
+        inventoryIndicators: indicators.map((i) => ({ type: i.type, value: i.value })),
+        lastPullAt: integration?.lastPullAt,
       });
-      setSummary(result);
+
+      if (result.claims?.length) {
+        const persisted = ingestNormalizedClaims({
+          integrationId,
+          sourceId: sourceIdForKind(kind as Parameters<typeof getAdapter>[0]),
+          claims: result.claims,
+          outcome: result.outcome,
+          durationMs: result.durationMs,
+          quotaUsedPct: result.quotaUsedPct,
+          errorMessage: result.errorMessage,
+          recordCount: result.claims.length,
+        });
+        setSummary({
+          ...result,
+          indicatorsCreated: persisted.indicatorsCreated,
+          indicatorsUpdated: persisted.indicatorsUpdated,
+          evidenceCreated: persisted.evidenceCreated,
+        });
+      } else {
+        setSummary(result);
+      }
     } finally {
       setBusy(false);
     }
@@ -537,7 +567,7 @@ function RunSyncCard({
           </>
         ) : (
           <>
-            Paste auth values and click Run. Indicators land in{" "}
+            Paste auth values (saved server-side) and click Run. Indicators land in{" "}
             <Link href="/workbench/indicators" className="underline underline-offset-2">
               your inventory
             </Link>
@@ -569,7 +599,12 @@ function RunSyncCard({
       {!pullsObservations && (
         <WatchlistSyncNote kind={kind as Parameters<typeof getAdapter>[0]} watchlists={watchlists} />
       )}
-      <AuthFieldsForm adapter={adapter} config={config} onChange={setConfig} />
+      <AuthFieldsForm
+        adapter={adapter}
+        config={config}
+        onChange={setConfig}
+        serverConfigured={serverConfigured}
+      />
       {summary && <SummaryBlock summary={summary} />}
     </section>
   );
@@ -579,13 +614,20 @@ function AuthFieldsForm({
   adapter,
   config,
   onChange,
+  serverConfigured,
 }: {
   adapter: NonNullable<ReturnType<typeof getAdapter>>;
   config: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
+  serverConfigured?: boolean;
 }) {
   return (
     <div className="space-y-2">
+      {serverConfigured && (
+        <p className="text-[12px] text-[#D6D8D8]/55">
+          Credentials configured on server. Enter new values only to rotate.
+        </p>
+      )}
       {adapter.descriptor.authFields.map((field) => (
         <SecretCredentialField
           key={field.key}
@@ -642,7 +684,7 @@ function WatchlistSyncNote({
   );
 }
 
-function SummaryBlock({ summary }: { summary: IngestSummary }) {
+function SummaryBlock({ summary }: { summary: IntegrationSyncResult }) {
   const ok = summary.outcome === "success";
   return (
     <div

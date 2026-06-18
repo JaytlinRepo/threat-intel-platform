@@ -148,6 +148,25 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.query.scoreMin).toBe(900);
     expect(r.query.text).toBeUndefined();
   });
+
+  it("does not treat conversational filler as text for C2 queries", () => {
+    const r = interpret("I want all C2 indicators");
+    expect(r.query.activities).toContain("c2");
+    expect(r.query.text).toBeUndefined();
+  });
+
+  it("binds provisional state from natural language", () => {
+    const r = interpret("provisional C2 IPs");
+    expect(r.query.states).toContain("provisional");
+    expect(r.query.activities).toContain("c2");
+    expect(r.query.types).toContain("ip");
+  });
+
+  it("binds scores lower than N to scoreMax", () => {
+    const r = interpret("domains with scores lower than 400");
+    expect(r.query.scoreMax).toBe(400);
+    expect(r.query.types).toContain("domain");
+  });
 });
 
 describe("renderQuery() — structured → field:value syntax", () => {

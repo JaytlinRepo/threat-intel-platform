@@ -819,6 +819,8 @@ export interface SavedSearch {
     internalOnly?: boolean;
     massScanner?: boolean;
     scoreMin?: number;
+    scoreMax?: number;
+    states?: IndicatorState[];
     observedWithinDays?: number;
     unboundTerms: string[];
   };

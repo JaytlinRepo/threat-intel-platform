@@ -50,6 +50,16 @@ function windowLabel(days: number): string {
   return `Seen in the last ${days} days`;
 }
 
+function scoreMaxLabel(max: number): string {
+  return `Score ≤ ${max}`;
+}
+
+const STATE_LABEL: Record<string, string> = {
+  published: "Published",
+  provisional: "Provisional",
+  deprecated: "Deprecated",
+};
+
 /** Plain-language filter chips for a structured query. */
 export function describeStructuredQuery(q: StructuredQuery): string[] {
   const chips: string[] = [];
@@ -57,12 +67,21 @@ export function describeStructuredQuery(q: StructuredQuery): string[] {
   for (const t of q.types) chips.push(TYPE_LABEL[t] ?? t);
   for (const a of q.activities) chips.push(ACTIVITY_LABEL[a] ?? a.replace(/_/g, " "));
   for (const s of q.sourceCategories) chips.push(SOURCE_LABEL[s] ?? s);
+  for (const st of q.states) chips.push(STATE_LABEL[st] ?? st);
   if (q.internalOnly) chips.push("Observed in your environment");
   if (q.massScanner === true) chips.push("Mass scanners only");
   if (q.massScanner === false) chips.push("Excluding mass scanners");
   if (q.scoreMin !== undefined) chips.push(scoreLabel(q.scoreMin));
+  if (q.scoreMax !== undefined) chips.push(scoreMaxLabel(q.scoreMax));
   if (q.observedWithinDays !== undefined) chips.push(windowLabel(q.observedWithinDays));
   return chips;
+}
+
+/** Live result count line for search understanding UI. */
+export function searchMatchCountLine(count: number, loading?: boolean): string {
+  if (loading) return "Counting matches…";
+  if (count === 0) return "No indicators match yet";
+  return `${count} indicator${count === 1 ? "" : "s"} match`;
 }
 
 /** One-line summary for the search bar area. */
@@ -99,6 +118,12 @@ export function humanizeBinding(boundTo: string): string {
   if (boundTo === "mass_scanner:false") return "Excluding mass scanners";
   const score = /^score:>=(\d+)$/.exec(boundTo);
   if (score) return scoreLabel(Number(score[1]));
+  const scoreMax = /^score:<=(\d+)$/.exec(boundTo);
+  if (scoreMax) return scoreMaxLabel(Number(scoreMax[1]));
+  if (boundTo.startsWith("state:")) {
+    const st = boundTo.slice(6);
+    return STATE_LABEL[st] ?? st;
+  }
   const observed = /^observed:\[now-(\d+)d TO now\]$/.exec(boundTo);
   if (observed) return windowLabel(Number(observed[1]));
   return boundTo;
@@ -119,6 +144,14 @@ export function sourceFilterLabel(s: SourceCategory): string {
 
 export function scoreFilterLabel(min: number): string {
   return scoreLabel(min);
+}
+
+export function scoreMaxFilterLabel(max: number): string {
+  return scoreMaxLabel(max);
+}
+
+export function stateFilterLabel(st: string): string {
+  return STATE_LABEL[st] ?? st;
 }
 
 export function windowFilterLabel(days: number): string {
@@ -144,6 +177,11 @@ export function filterChipLabel(q: StructuredQuery, key: string): string {
   if (key === "mass:false") return "No mass scanners";
   if (key === "mass:true") return "Mass scanners";
   if (key === "score" && q.scoreMin !== undefined) return scoreLabel(q.scoreMin);
+  if (key === "scoreMax" && q.scoreMax !== undefined) return scoreMaxLabel(q.scoreMax);
+  if (key.startsWith("state:")) {
+    const st = key.slice(6);
+    return STATE_LABEL[st] ?? st;
+  }
   if (key === "window" && q.observedWithinDays !== undefined) return windowLabel(q.observedWithinDays);
   return key;
 }

@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { canSubmit } from "@/lib/rbac";
 import { validateSchema, validateContent, canProceed } from "@/lib/validation";
 import { detectGapsAfterEnrichment } from "@/lib/enrichment/gaps";
-import { enrichIndicator } from "@/lib/enrichment/orchestrator";
+import { enrichIndicatorAction } from "@/lib/enrichment/actions";
 import { claimsToEvidence, kindFromClaimExternalId } from "@/lib/enrichment/evidence";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { EnrichmentPanel } from "@/components/submit/enrichment-panel";
@@ -45,8 +45,6 @@ const DEFAULT_DRAFT: SubmissionDraft = {
 export default function SubmitPage() {
   const router = useRouter();
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
-  const integrations = useStore((s) => s.integrations);
-  const tenantName = useStore((s) => s.tenantName);
   const addIndicator = useStore((s) => s.addIndicator);
 
   const [draft, setDraft] = useState<SubmissionDraft>(DEFAULT_DRAFT);
@@ -96,11 +94,10 @@ export default function SubmitPage() {
     if (!canProceed(effective)) return;
     setPhase("enriching");
     setEnrichment(null);
-    const result = await enrichIndicator({
-      tenantId: tenantName,
+    const result = await enrichIndicatorAction({
+      role: user.role,
       indicatorType: draft.indicatorType,
       indicatorValue: draft.value.trim(),
-      integrations,
     });
     setEnrichment(result);
     setGaps(detectGapsAfterEnrichment(draft, result));

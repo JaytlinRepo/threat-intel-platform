@@ -31,6 +31,7 @@ import {
   EMPTY_QUERY,
   executeQuery,
   interpret,
+  isEmptyStructuredQuery,
   looksStructured,
   isTextOnlyQuery,
   renderQuery,
@@ -42,7 +43,7 @@ import { SavedSearchesPanel } from "@/components/search/saved-searches-panel";
 import { TEACHING_KEYS } from "@/lib/teaching-state";
 import { TeachingCard, TeachingLink, TeachingStep } from "@/components/teaching/teaching-card";
 import { EmptyState } from "@/components/onboarding/empty-state";
-import type { ActivityClass, IndicatorType, SourceCategory } from "@/lib/types";
+import type { ActivityClass, IndicatorState, IndicatorType, SourceCategory } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import {
   AlertTriangle,
@@ -58,10 +59,13 @@ import {
   describeStructuredQuery,
   activityFilterLabel,
   scoreFilterLabel,
+  scoreMaxFilterLabel,
   sourceFilterLabel,
+  stateFilterLabel,
   typeFilterLabel,
   windowFilterLabel,
 } from "@/lib/search-narrative";
+import { useSearchInterpretation } from "@/lib/use-search-interpretation";
 
 const INDICATORS_PATH = "/workbench/indicators";
 
@@ -73,6 +77,7 @@ export function WorkbenchIndicatorsView() {
 
   const { draft, clearDraft: clearQueryDraft, applyQuery } = useWorkbenchQuery();
   const typingQ = draft.trim();
+  const { result: hybridInterpretation } = useSearchInterpretation(typingQ);
 
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
@@ -101,7 +106,7 @@ export function WorkbenchIndicatorsView() {
 
   function commitQuery(updater: StructuredQuery | ((q: StructuredQuery) => StructuredQuery)) {
     setQuery((q) => {
-      const base = typingQ ? interpret(typingQ).query : q;
+      const base = typingQ ? hybridInterpretation.query : q;
       const next = typeof updater === "function" ? updater({ ...base }) : updater;
       return next;
     });
@@ -110,8 +115,8 @@ export function WorkbenchIndicatorsView() {
 
   useEffect(() => {
     if (!typingQ) return;
-    setQuery(interpret(typingQ).query);
-  }, [typingQ]);
+    setQuery(hybridInterpretation.query);
+  }, [typingQ, hybridInterpretation]);
 
   useEffect(() => {
     if (!urlQ) {
@@ -188,11 +193,20 @@ export function WorkbenchIndicatorsView() {
   function setScoreMin(v?: number) {
     commitQuery((q) => ({ ...q, scoreMin: v }));
   }
+  function clearScores() {
+    commitQuery((q) => ({ ...q, scoreMin: undefined, scoreMax: undefined }));
+  }
   function setMassScanner(v?: boolean) {
     commitQuery((q) => ({ ...q, massScanner: v }));
   }
   function setObservedWithinDays(v?: number) {
     commitQuery((q) => ({ ...q, observedWithinDays: v }));
+  }
+  function toggleState(st: IndicatorState) {
+    commitQuery((q) => ({
+      ...q,
+      states: q.states.includes(st) ? q.states.filter((x) => x !== st) : [...q.states, st],
+    }));
   }
   function clearAll() {
     setQuery(EMPTY_QUERY);
@@ -202,9 +216,8 @@ export function WorkbenchIndicatorsView() {
 
   const liveInterpretation = useMemo(() => {
     if (!typingQ) return null;
-    const r = interpret(typingQ);
-    return looksStructured(typingQ) ? null : r;
-  }, [typingQ]);
+    return looksStructured(typingQ) ? null : hybridInterpretation;
+  }, [typingQ, hybridInterpretation]);
 
   const effectiveQuery = query;
 
@@ -218,13 +231,13 @@ export function WorkbenchIndicatorsView() {
     return interpretation;
   }, [typingQ, liveInterpretation, effectiveQuery, interpretation]);
 
-  const searchMode = Boolean(typingQ) || !isEmptyQuery(query) || Boolean(urlQ) || Boolean(savedId);
+  const searchMode = Boolean(typingQ) || !isEmptyStructuredQuery(query) || Boolean(urlQ) || Boolean(savedId);
 
   const baseRows = useMemo(() => {
-    if (searchMode && !isEmptyQuery(effectiveQuery)) {
+    if (searchMode && !isEmptyStructuredQuery(effectiveQuery)) {
       return executeQuery(effectiveQuery, indicators, evidence, sources);
     }
-    if (searchMode && isEmptyQuery(effectiveQuery)) return [];
+    if (searchMode && isEmptyStructuredQuery(effectiveQuery)) return [];
     return indicators;
   }, [searchMode, effectiveQuery, indicators, evidence, sources]);
 
@@ -424,7 +437,8 @@ export function WorkbenchIndicatorsView() {
             onToggleSource={toggleSourceCat}
             onClearInternal={() => setInternalOnly(false)}
             onClearMass={() => setMassScanner(undefined)}
-            onClearScore={() => setScoreMin(undefined)}
+            onClearScore={clearScores}
+            onToggleState={toggleState}
             onClearWindow={() => setObservedWithinDays(undefined)}
           />
         </section>
@@ -456,6 +470,7 @@ function IndicatorResultsPanel({
   onClearInternal,
   onClearMass,
   onClearScore,
+  onToggleState,
   onClearWindow,
 }: {
   searchMode: boolean;
@@ -480,10 +495,11 @@ function IndicatorResultsPanel({
   onClearInternal: () => void;
   onClearMass: () => void;
   onClearScore: () => void;
+  onToggleState: (st: IndicatorState) => void;
   onClearWindow: () => void;
 }) {
   const structured = looksStructured(urlQ);
-  const queryFailed = searchMode && isEmptyQuery(query) && Boolean(urlQ);
+  const queryFailed = searchMode && isEmptyStructuredQuery(query) && Boolean(urlQ);
 
   return (
     <>
@@ -544,7 +560,7 @@ function IndicatorResultsPanel({
         />
       )}
 
-      {searchMode && !isEmptyQuery(query) && (
+      {searchMode && !isEmptyStructuredQuery(query) && (
         <div className="flex flex-wrap gap-1.5">
           {renderActivePills(query, {
             clearText: onClearText,
@@ -554,6 +570,7 @@ function IndicatorResultsPanel({
             clearInternal: onClearInternal,
             clearMass: onClearMass,
             clearScore: onClearScore,
+            toggleState: onToggleState,
             clearWindow: onClearWindow,
           })}
         </div>
@@ -635,19 +652,6 @@ const ACTIVITIES: ActivityClass[] = [
   "lateral_movement",
   "exfiltration",
 ];
-
-function isEmptyQuery(q: StructuredQuery): boolean {
-  return (
-    !q.text &&
-    q.types.length === 0 &&
-    q.activities.length === 0 &&
-    q.sourceCategories.length === 0 &&
-    !q.internalOnly &&
-    q.massScanner === undefined &&
-    q.scoreMin === undefined &&
-    q.observedWithinDays === undefined
-  );
-}
 
 function Facet({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(true);
@@ -791,6 +795,7 @@ function renderActivePills(
     clearInternal: () => void;
     clearMass: () => void;
     clearScore: () => void;
+    toggleState: (st: IndicatorState) => void;
     clearWindow: () => void;
   }
 ): React.ReactNode[] {
@@ -825,9 +830,17 @@ function renderActivePills(
         onRemove={on.clearMass}
       />
     );
+  for (const st of q.states)
+    pills.push(
+      <Pill key={`st-${st}`} label={stateFilterLabel(st)} onRemove={() => on.toggleState(st)} />
+    );
   if (q.scoreMin !== undefined)
     pills.push(
       <Pill key="sc" label={scoreFilterLabel(q.scoreMin)} onRemove={on.clearScore} />
+    );
+  if (q.scoreMax !== undefined)
+    pills.push(
+      <Pill key="scmax" label={scoreMaxFilterLabel(q.scoreMax)} onRemove={on.clearScore} />
     );
   if (q.observedWithinDays !== undefined)
     pills.push(

@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { getAdapter } from "@/lib/connectors/registry";
-import { runIntegrationPull, type IngestSummary } from "@/lib/connectors/ingest";
 import {
-  recommendedFirstConnector,
-  saveIntegrationConfig,
-  sourceIdForKind,
-} from "@/lib/integration-catalog";
+  runIntegrationSyncAction,
+  saveIntegrationAuthAction,
+  type IntegrationSyncResult,
+} from "@/lib/integrations/actions";
+import { recommendedFirstConnector, sourceIdForKind } from "@/lib/integration-catalog";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
@@ -18,7 +18,10 @@ type Step = "welcome" | "credentials" | "sync" | "done";
 
 export default function IntegrationSetupPage() {
   const router = useRouter();
+  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const addIntegration = useStore((s) => s.addIntegration);
+  const ingestNormalizedClaims = useStore((s) => s.ingestNormalizedClaims);
+  const indicators = useStore((s) => s.indicators);
   const entry = recommendedFirstConnector();
   const adapter = getAdapter(entry.kind)!;
 
@@ -26,21 +29,49 @@ export default function IntegrationSetupPage() {
   const [config, setConfig] = useState<Record<string, string>>({});
   const [integrationId, setIntegrationId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [summary, setSummary] = useState<IngestSummary | null>(null);
+  const [summary, setSummary] = useState<IntegrationSyncResult | null>(null);
 
-  async function runFirstSync(id: string, cfg: Record<string, string>) {
+  async function runFirstSync(id: string) {
     setBusy(true);
     try {
-      const { useStore } = await import("@/lib/store");
-      const result = await runIntegrationPull({
+      const hasCreds = Object.values(config).some((v) => v.trim());
+      if (hasCreds) {
+        await saveIntegrationAuthAction({
+          role: user.role,
+          integrationId: id,
+          kind: entry.kind,
+          config,
+        });
+      }
+
+      const result = await runIntegrationSyncAction({
+        role: user.role,
+        actorId: user.id,
         integrationId: id,
-        tenantId: "tenant_prototype",
         kind: entry.kind,
-        config: cfg,
-        sourceId: sourceIdForKind(entry.kind),
-        store: useStore,
+        inventoryIndicators: indicators.map((i) => ({ type: i.type, value: i.value })),
       });
-      setSummary(result);
+
+      if (result.claims?.length) {
+        const persisted = ingestNormalizedClaims({
+          integrationId: id,
+          sourceId: sourceIdForKind(entry.kind),
+          claims: result.claims,
+          outcome: result.outcome,
+          durationMs: result.durationMs,
+          quotaUsedPct: result.quotaUsedPct,
+          errorMessage: result.errorMessage,
+          recordCount: result.claims.length,
+        });
+        setSummary({
+          ...result,
+          indicatorsCreated: persisted.indicatorsCreated,
+          indicatorsUpdated: persisted.indicatorsUpdated,
+          evidenceCreated: persisted.evidenceCreated,
+        });
+      } else {
+        setSummary(result);
+      }
       setStep("done");
       markOnboardingComplete();
     } finally {
@@ -91,8 +122,8 @@ export default function IntegrationSetupPage() {
             key, first sync in minutes.
           </p>
           <p className="text-[14px] text-[#D6D8D8]/70">
-            You&apos;ll paste an API key from the vendor portal, run one sync, and see indicators
-            land in your inventory.
+            Credentials are stored server-side. You&apos;ll paste an API key from the vendor portal,
+            run one sync, and see indicators land in your inventory.
           </p>
           <button
             type="button"
@@ -138,7 +169,6 @@ export default function IntegrationSetupPage() {
                 kind: entry.kind,
                 authConfigured: hasCreds,
               });
-              if (hasCreds) saveIntegrationConfig(integration.id, config);
               setIntegrationId(integration.id);
               setStep("sync");
             }}
@@ -159,7 +189,7 @@ export default function IntegrationSetupPage() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => runFirstSync(integrationId, config)}
+            onClick={() => runFirstSync(integrationId)}
             className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0F1523] disabled:opacity-50"
           >
             <RefreshCw className={"h-4 w-4 " + (busy ? "animate-spin" : "")} />

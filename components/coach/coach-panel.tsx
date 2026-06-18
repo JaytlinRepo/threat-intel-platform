@@ -5,25 +5,26 @@
 // surfaces specific gaps. It never modifies the submission, never gates it,
 // and never generates analytical content for the analyst.
 
-import { useMemo } from "react";
 import { useStore } from "@/lib/store";
-import { assessNarrative, type CoachAssessment } from "@/lib/coach";
+import type { CoachAssessment } from "@/lib/coach";
 import type { SubmissionDraft } from "@/lib/types";
-import { CheckCircle2, CircleAlert, Info, MessageCircle, Sparkles } from "lucide-react";
+import { useCoachAssessment } from "@/lib/use-coach-assessment";
+import { CheckCircle2, CircleAlert, Info, Loader2, MessageCircle, Sparkles } from "lucide-react";
 
 export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
   const threatGroups = useStore((s) => s.threatGroups);
-  const assessment = useMemo(
-    () => assessNarrative(draft, threatGroups),
-    [draft, threatGroups]
-  );
+  const { assessment, source, loading } = useCoachAssessment(draft, threatGroups);
 
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-1.5">
-            <MessageCircle className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+            {loading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300/70" />
+            ) : (
+              <MessageCircle className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+            )}
             <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               Submission coach
             </span>
@@ -31,8 +32,11 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
           <p className="mt-1 text-[13px] text-[#D6D8D8]/70">
             §6.7 — the coach evaluates; the analyst decides.
           </p>
+          {source === "azure" && !loading && (
+            <p className="mt-1 text-[11px] text-sky-200/60">Refined with Azure OpenAI</p>
+          )}
         </div>
-        <ScoreDial score={assessment.score} insufficient={assessment.insufficient} />
+        <ScoreDial score={assessment.score} insufficient={assessment.insufficient} loading={loading} />
       </header>
 
       {assessment.insufficient ? (
@@ -42,6 +46,9 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
         </div>
       ) : (
         <>
+          {loading && (
+            <p className="mt-3 text-[13px] text-[#D6D8D8]/65">Reviewing your narrative…</p>
+          )}
           <CoverageList assessment={assessment} />
           <ObservationsList assessment={assessment} />
           <ReferenceResolution assessment={assessment} />
@@ -53,7 +60,15 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
   );
 }
 
-function ScoreDial({ score, insufficient }: { score: number; insufficient: boolean }) {
+function ScoreDial({
+  score,
+  insufficient,
+  loading,
+}: {
+  score: number;
+  insufficient: boolean;
+  loading: boolean;
+}) {
   if (insufficient) {
     return (
       <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[12px] text-[#D6D8D8]/65">
@@ -65,7 +80,9 @@ function ScoreDial({ score, insufficient }: { score: number; insufficient: boole
     score >= 75 ? "text-emerald-300" : score >= 50 ? "text-[#D6D8D8]" : "text-amber-300";
   return (
     <div className="text-right">
-      <div className={"font-mono tabular-nums text-[20px] leading-none " + tone}>{score}</div>
+      <div className={"font-mono tabular-nums text-[20px] leading-none " + tone}>
+        {loading ? "…" : score}
+      </div>
       <div className="mt-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
         narrative
       </div>

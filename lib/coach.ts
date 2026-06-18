@@ -15,8 +15,7 @@
 //   - never makes the submission decision (coach, not gatekeeper)
 //   - never modifies submitter input (preserved verbatim)
 //
-// The prototype mocks these with deterministic heuristics so the UI shape is
-// correct even without a live model.
+// Deterministic stand-in when Azure is unavailable. Azure path: lib/coach-llm.ts.
 
 import type { SubmissionDraft, ThreatGroup } from "./types";
 
@@ -44,7 +43,7 @@ export interface ResolvedReference {
 
 // Common malware families the coach knows about. In production this comes
 // from a maintained taxonomy; for the prototype it's a static set.
-const KNOWN_MALWARE = [
+export const KNOWN_MALWARE_FAMILIES = [
   "Cobalt Strike",
   "IcedID",
   "Emotet",
@@ -57,6 +56,8 @@ const KNOWN_MALWARE = [
   "Pikabot",
   "Snake",
 ];
+
+const KNOWN_MALWARE = KNOWN_MALWARE_FAMILIES;
 
 export function assessNarrative(
   draft: SubmissionDraft,

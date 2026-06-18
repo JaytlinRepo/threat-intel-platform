@@ -2,14 +2,14 @@
 // edit. NL input → structured query; facet toggles → structured query; structured
 // view → structured query. The structured query is the single source of truth.
 //
-// The "LLM translation" here is a deterministic pattern-match parser so the
-// prototype stays self-contained — the prod surface would call out to a small
-// model (gpt-4o-mini class per §12.5).
+// The deterministic parser handles most NL queries locally; ambiguous input
+// refines via Azure OpenAI when configured (see lib/search-interpret-llm.ts).
 
 import type {
   ActivityClass,
   Evidence,
   Indicator,
+  IndicatorState,
   IndicatorType,
   SourceCategory,
 } from "./types";
@@ -33,6 +33,10 @@ export interface StructuredQuery {
   massScanner?: boolean;
   /** "score:>=N" floor on the (provided) verdict score. */
   scoreMin?: number;
+  /** "score:<=N" ceiling on the verdict score. */
+  scoreMax?: number;
+  /** "state:published|provisional|deprecated" lifecycle filter. */
+  states: IndicatorState[];
   /** "observed:[now-Nd TO now]" relative window in days. */
   observedWithinDays?: number;
   /** Free-form attempted match terms the parser couldn't bind to a field. */
@@ -43,8 +47,24 @@ export const EMPTY_QUERY: StructuredQuery = {
   types: [],
   activities: [],
   sourceCategories: [],
+  states: [],
   unboundTerms: [],
 };
+
+export function isEmptyStructuredQuery(q: StructuredQuery): boolean {
+  return (
+    !q.text &&
+    q.types.length === 0 &&
+    q.activities.length === 0 &&
+    q.sourceCategories.length === 0 &&
+    q.states.length === 0 &&
+    !q.internalOnly &&
+    q.massScanner === undefined &&
+    q.scoreMin === undefined &&
+    q.scoreMax === undefined &&
+    q.observedWithinDays === undefined
+  );
+}
 
 export interface InterpretationResult {
   query: StructuredQuery;
@@ -86,6 +106,17 @@ const NL_STOP_WORDS = new Set([
   "an",
   "all",
   "and",
+  "want",
+  "wanted",
+  "need",
+  "needed",
+  "like",
+  "just",
+  "please",
+  "looking",
+  "everything",
+  "anything",
+  "some",
   "any",
   "are",
   "day",
@@ -138,6 +169,9 @@ const NL_STOP_WORDS = new Set([
 /** Remove phrase regions already bound to structured fields before tokenizing. */
 function stripConsumedPhrases(normalized: string): string {
   return normalized
+    .replace(/\bi\s+want(ed)?\s+(all\s+)?/g, " ")
+    .replace(/\b(show|list|find|get)\s+me\s+(all\s+)?/g, " ")
+    .replace(/\b(give|fetch)\s+me\s+(all\s+)?/g, " ")
     .replace(/command\s+and\s+control/g, " ")
     .replace(/c\s*&\s*c/g, " ")
     .replace(/(last|past)\s+(24\s*h(ours?)?|day)|today|last\s+night/g, " ")
@@ -150,7 +184,10 @@ function stripConsumedPhrases(normalized: string): string {
     .replace(/seen\s+in\s+(our|my)(\s+(network|environment|estate))?/g, " ")
     .replace(/(without|no|not|exclude)\s+(mass\s*)?(scanner|scan|noise)/g, " ")
     .replace(/mass\s*scan\w*/g, " ")
-    .replace(/(?:scores?|confidence|risk)\s+(?:higher|greater|above|over|at\s+least)\s+than\s+\d{2,4}\b/g, " ")
+    .replace(/(?:scores?|confidence|risk)\s+(?:lower|less)\s+than\s+\d{2,4}\b/g, " ")
+    .replace(/(?:scores?|confidence|risk)\s+(?:below|under)\s+\d{2,4}\b/g, " ")
+    .replace(/\b(provisional|published|deprecated)\b/g, " ")
+    .replace(/(?:scores?|confidence|risk)\s+(?:higher|greater)\s+than\s+\d{2,4}\b/g, " ")
     .replace(/(?:scores?|confidence|risk)\s+(?:above|over|at\s+least)\s+\d{2,4}\b/g, " ")
     .replace(/(?:above|over|at\s+least|>=?)\s*\d{2,4}\b/g, " ")
     .replace(/high\s*(confidence|risk|score|severity)|high-risk|high-severity/g, " ")
@@ -168,6 +205,8 @@ function hasStructuralFilters(query: StructuredQuery): boolean {
     query.internalOnly === true ||
     query.massScanner !== undefined ||
     query.scoreMin !== undefined ||
+    query.scoreMax !== undefined ||
+    query.states.length > 0 ||
     query.observedWithinDays !== undefined
   );
 }
@@ -199,7 +238,7 @@ const SOURCE_SYNONYMS: Record<string, SourceCategory> = {
 
 /** True when the input uses field:value / AND syntax rather than free-form NL. */
 export function looksStructured(input: string): boolean {
-  return /(?:^|\s)(type|activity|source\.category|value|internal|mass_scanner|score|observed):/.test(
+  return /(?:^|\s)(type|activity|source\.category|value|internal|mass_scanner|score|state|observed):/.test(
     input
   );
 }
@@ -229,11 +268,15 @@ function mergeStructuredQuery(into: StructuredQuery, from: StructuredQuery) {
   if (from.internalOnly) into.internalOnly = true;
   if (from.massScanner !== undefined) into.massScanner = from.massScanner;
   if (from.scoreMin !== undefined) into.scoreMin = from.scoreMin;
+  if (from.scoreMax !== undefined) into.scoreMax = from.scoreMax;
+  for (const st of from.states) {
+    if (!into.states.includes(st)) into.states.push(st);
+  }
   if (from.observedWithinDays !== undefined) into.observedWithinDays = from.observedWithinDays;
 }
 
 function isStructuredClause(clause: string): boolean {
-  return /^(value:|type:|activity:|source\.category:|internal:|mass_scanner:|score:|observed:)/i.test(
+  return /^(value:|type:|activity:|source\.category:|internal:|mass_scanner:|score:|state:|observed:)/i.test(
     clause
   );
 }
@@ -259,6 +302,7 @@ function parseStructuredClause(clause: string): StructuredQuery | null {
     types: [],
     activities: [],
     sourceCategories: [],
+    states: [],
     unboundTerms: [],
   };
 
@@ -300,6 +344,23 @@ function parseStructuredClause(clause: string): StructuredQuery | null {
     query.scoreMin = Number(scoreMatch[1]);
     return query;
   }
+  const scoreMaxMatch = /^score:<=(\d+)$/.exec(clause);
+  if (scoreMaxMatch) {
+    query.scoreMax = Number(scoreMaxMatch[1]);
+    return query;
+  }
+  if (clause.startsWith("state:")) {
+    for (const part of clause.slice("state:".length).split(/[\s,]+/).filter(Boolean)) {
+      const st = part as IndicatorState;
+      if (
+        (st === "published" || st === "provisional" || st === "deprecated") &&
+        !query.states.includes(st)
+      ) {
+        query.states.push(st);
+      }
+    }
+    return query.states.length > 0 ? query : null;
+  }
   const observedMatch = /^observed:\[now-(\d+)d TO now\]$/.exec(clause);
   if (observedMatch) {
     query.observedWithinDays = Number(observedMatch[1]);
@@ -314,6 +375,7 @@ export function parseStructuredQuery(input: string): StructuredQuery {
     types: [],
     activities: [],
     sourceCategories: [],
+    states: [],
     unboundTerms: [],
   };
 
@@ -330,6 +392,7 @@ function interpretStructured(input: string): InterpretationResult {
     types: [],
     activities: [],
     sourceCategories: [],
+    states: [],
     unboundTerms: [],
   };
   const bindings: InterpretationResult["bindings"] = [];
@@ -363,6 +426,7 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
     types: [],
     activities: [],
     sourceCategories: [],
+    states: [],
     unboundTerms: [],
   };
   const bindings: InterpretationResult["bindings"] = [];
@@ -424,6 +488,42 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   } else if (/medium(\s+confidence|\s+severity)?/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_MEDIUM;
     bindings.push({ token: "medium severity", boundTo: `score:>=${SCORE_FLOOR_MEDIUM}` });
+  }
+
+  const scoreLowerThan =
+    /(?:scores?|confidence|risk)\s+(?:lower|less)\s+than\s+(\d{2,4})\b/.exec(lower);
+  const scoreBelowPhrase =
+    /(?:scores?|confidence|risk)\s+(?:below|under)\s+(\d{2,4})\b/.exec(lower);
+  const belowScore =
+    /(?:lower|less)\s+than\s+(\d{2,4})\b/.exec(lower);
+  if (query.scoreMin === undefined && scoreLowerThan) {
+    query.scoreMax = Number(scoreLowerThan[1]);
+    bindings.push({ token: scoreLowerThan[0], boundTo: `score:<=${scoreLowerThan[1]}` });
+  } else if (query.scoreMin === undefined && scoreBelowPhrase) {
+    query.scoreMax = Number(scoreBelowPhrase[1]);
+    bindings.push({ token: scoreBelowPhrase[0], boundTo: `score:<=${scoreBelowPhrase[1]}` });
+  } else if (query.scoreMin === undefined && belowScore && /scores?|confidence|risk/.test(lower)) {
+    query.scoreMax = Number(belowScore[1]);
+    bindings.push({ token: belowScore[0], boundTo: `score:<=${belowScore[1]}` });
+  }
+
+  if (/\bdeprecated\b/.test(lower)) {
+    if (!query.states.includes("deprecated")) {
+      query.states.push("deprecated");
+      bindings.push({ token: "deprecated", boundTo: "state:deprecated" });
+    }
+  }
+  if (/\bprovisional\b/.test(lower) && !/\bnon-?provisional\b/.test(lower)) {
+    if (!query.states.includes("provisional")) {
+      query.states.push("provisional");
+      bindings.push({ token: "provisional", boundTo: "state:provisional" });
+    }
+  }
+  if (/\bpublished\b/.test(lower) && !/\bunpublished\b/.test(lower)) {
+    if (!query.states.includes("published")) {
+      query.states.push("published");
+      bindings.push({ token: "published", boundTo: "state:published" });
+    }
   }
 
   // Internal observation
@@ -527,8 +627,7 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
 
     if (query.unboundTerms.length > 0) {
       const meaningful = query.unboundTerms.filter((t) => !NL_STOP_WORDS.has(t));
-      const structural = hasStructuralFilters(query);
-      if (meaningful.length > 0 && (!structural || meaningful.length > 0)) {
+      if (meaningful.length > 0) {
         const extra = meaningful.join(" ");
         query.text = query.text ? `${query.text} ${extra}` : extra;
         bindings.push({ token: extra, boundTo: `value:${extra}` });
@@ -603,6 +702,8 @@ export function renderQuery(q: StructuredQuery): string {
   if (q.internalOnly) parts.push("internal:true");
   if (q.massScanner !== undefined) parts.push(`mass_scanner:${q.massScanner}`);
   if (q.scoreMin !== undefined) parts.push(`score:>=${q.scoreMin}`);
+  if (q.scoreMax !== undefined) parts.push(`score:<=${q.scoreMax}`);
+  for (const st of q.states) parts.push(`state:${st}`);
   if (q.observedWithinDays !== undefined) {
     parts.push(`observed:[now-${q.observedWithinDays}d TO now]`);
   }
@@ -619,6 +720,8 @@ export function isTextOnlyQuery(q: StructuredQuery): boolean {
     !q.internalOnly &&
     q.massScanner === undefined &&
     q.scoreMin === undefined &&
+    q.scoreMax === undefined &&
+    q.states.length === 0 &&
     q.observedWithinDays === undefined
   );
 }
@@ -649,10 +752,16 @@ export function executeQuery(
     if (q.activities.length > 0 && !q.activities.includes(i.activityClass)) return false;
     if (q.internalOnly && !i.internalObservation) return false;
     if (q.massScanner !== undefined && i.isMassScanner !== q.massScanner) return false;
+    if (q.states.length > 0 && !q.states.includes(i.state)) return false;
     if (q.scoreMin !== undefined) {
       const ev = evidenceByIndicator.get(i.id) ?? [];
       const verdict = computeVerdict(i, ev, sources);
       if (verdict.score < q.scoreMin) return false;
+    }
+    if (q.scoreMax !== undefined) {
+      const ev = evidenceByIndicator.get(i.id) ?? [];
+      const verdict = computeVerdict(i, ev, sources);
+      if (verdict.score > q.scoreMax) return false;
     }
     if (q.observedWithinDays !== undefined) {
       const cutoff = Date.now() - q.observedWithinDays * 24 * 3600 * 1000;

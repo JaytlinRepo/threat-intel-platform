@@ -11,6 +11,8 @@ export function cloneQuery(q: StructuredQuery): SavedSearch["query"] {
     internalOnly: q.internalOnly,
     massScanner: q.massScanner,
     scoreMin: q.scoreMin,
+    scoreMax: q.scoreMax,
+    states: [...q.states],
     observedWithinDays: q.observedWithinDays,
     unboundTerms: [...q.unboundTerms],
   };
@@ -25,6 +27,8 @@ export function toStructuredQuery(q: SavedSearch["query"]): StructuredQuery {
     internalOnly: q.internalOnly,
     massScanner: q.massScanner,
     scoreMin: q.scoreMin,
+    scoreMax: q.scoreMax,
+    states: [...(q.states ?? [])],
     observedWithinDays: q.observedWithinDays,
     unboundTerms: [...q.unboundTerms],
   };
@@ -82,6 +86,8 @@ export function isQueryEmpty(q: SavedSearch["query"]): boolean {
     !q.internalOnly &&
     q.massScanner === undefined &&
     q.scoreMin === undefined &&
+    q.scoreMax === undefined &&
+    (q.states?.length ?? 0) === 0 &&
     q.observedWithinDays === undefined
   );
 }
