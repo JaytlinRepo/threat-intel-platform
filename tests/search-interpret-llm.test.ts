@@ -54,6 +54,8 @@ describe("interpretationFromStructuredQuery", () => {
       activities: ["c2"],
       sourceCategories: [],
       states: [],
+      threatGroupIds: [],
+      tags: [],
       internalOnly: true,
       scoreMin: 900,
       observedWithinDays: 7,

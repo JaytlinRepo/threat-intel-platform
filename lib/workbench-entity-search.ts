@@ -1,8 +1,25 @@
 import type { ComputedCluster } from "./clusters";
 import { CLUSTER_KIND_LABEL } from "./clusters";
-import type { Campaign, Case, Indicator, PlatformEvent, ThreatGroup, Watchlist } from "./types";
+import type {
+  Campaign,
+  Case,
+  Indicator,
+  PlatformEvent,
+  ThreatGroup,
+  Watchlist,
+} from "./types";
 import { formatEventSummary } from "./events";
 import type { User } from "./types";
+import {
+  hasWorkbenchListFilters,
+  isActiveWithinDays,
+  parseWorkbenchListQuery,
+  type WorkbenchListQuery,
+} from "./workbench-list-query";
+
+function resolveListQuery(input: string | WorkbenchListQuery): WorkbenchListQuery {
+  return typeof input === "string" ? parseWorkbenchListQuery(input) : input;
+}
 
 export function normalizeWorkbenchQuery(q: string): string {
   return q.trim().toLowerCase();
@@ -13,16 +30,98 @@ export function haystackIncludes(haystack: string, query: string): boolean {
   return haystack.toLowerCase().includes(query);
 }
 
+function matchesThreatGroupIds(
+  ids: string[] | undefined,
+  threatGroupId: string | undefined
+): boolean {
+  if (!ids?.length) return true;
+  return Boolean(threatGroupId && ids.includes(threatGroupId));
+}
+
+function matchesClusterKinds(
+  kinds: WorkbenchListQuery["clusterKinds"],
+  kind: ComputedCluster["kind"]
+): boolean {
+  if (!kinds?.length) return true;
+  return kinds.includes(kind);
+}
+
+function matchesCaseStatuses(
+  statuses: WorkbenchListQuery["caseStatuses"],
+  status: Case["status"]
+): boolean {
+  if (!statuses?.length) return true;
+  return statuses.includes(status);
+}
+
+function matchesCaseSeverities(
+  severities: WorkbenchListQuery["caseSeverities"],
+  severity: Case["severity"]
+): boolean {
+  if (!severities?.length) return true;
+  return severities.includes(severity);
+}
+
+function matchesEventKinds(
+  kinds: WorkbenchListQuery["eventKinds"],
+  kind: PlatformEvent["kind"]
+): boolean {
+  if (!kinds?.length) return true;
+  return kinds.includes(kind);
+}
+
+function caseMatchesThreatGroups(
+  c: Case,
+  ids: string[] | undefined,
+  indicators: Indicator[]
+): boolean {
+  if (!ids?.length) return true;
+  for (const indId of c.indicatorIds) {
+    const ind = indicators.find((i) => i.id === indId);
+    if (ind && ids.some((id) => ind.threatGroupIds.includes(id))) return true;
+  }
+  return false;
+}
+
+function clusterMatchesTags(
+  c: ComputedCluster,
+  tags: string[] | undefined,
+  indicators: Indicator[]
+): boolean {
+  if (!tags?.length) return true;
+  for (const id of c.indicatorIds) {
+    const ind = indicators.find((i) => i.id === id);
+    if (!ind) continue;
+    if (tags.some((t) => ind.tags.map((x) => x.toLowerCase()).includes(t.toLowerCase()))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Substring filter for evidence-backed clusters shown on the Groups tab. */
 export function filterClusters(
   clusters: ComputedCluster[],
   indicators: Indicator[],
   threatGroups: ThreatGroup[],
-  rawQuery: string
+  listQuery: string | WorkbenchListQuery
 ): ComputedCluster[] {
-  const q = normalizeWorkbenchQuery(rawQuery);
-  if (!q) return clusters;
+  const parsed = resolveListQuery(listQuery);
+  if (!hasWorkbenchListFilters(parsed)) return clusters;
+
+  const q = normalizeWorkbenchQuery(parsed.text);
   return clusters.filter((c) => {
+    if (parsed.internalOnly && !c.hasInternal) return false;
+    if (
+      parsed.activeWithinDays !== undefined &&
+      !isActiveWithinDays(c.lastSeen, parsed.activeWithinDays)
+    ) {
+      return false;
+    }
+    if (!matchesThreatGroupIds(parsed.threatGroupIds, c.threatGroupId)) return false;
+    if (!matchesClusterKinds(parsed.clusterKinds, c.kind)) return false;
+    if (!clusterMatchesTags(c, parsed.tags, indicators)) return false;
+    if (!q) return true;
     if (haystackIncludes(String(c.groupId), q)) return true;
     if (haystackIncludes(c.label, q)) return true;
     if (haystackIncludes(c.bridge, q)) return true;
@@ -47,11 +146,21 @@ export function filterClusters(
 export function filterCampaigns(
   campaigns: Campaign[],
   groups: ThreatGroup[],
-  rawQuery: string
+  listQuery: string | WorkbenchListQuery
 ): Campaign[] {
-  const q = normalizeWorkbenchQuery(rawQuery);
-  if (!q) return campaigns;
+  const parsed = resolveListQuery(listQuery);
+  if (!hasWorkbenchListFilters(parsed)) return campaigns;
+
+  const q = normalizeWorkbenchQuery(parsed.text);
   return campaigns.filter((c) => {
+    if (
+      parsed.activeWithinDays !== undefined &&
+      !isActiveWithinDays(c.startedAt, parsed.activeWithinDays)
+    ) {
+      return false;
+    }
+    if (!matchesThreatGroupIds(parsed.threatGroupIds, c.threatGroupId)) return false;
+    if (!q) return true;
     if (haystackIncludes(c.name, q)) return true;
     if (haystackIncludes(c.summary, q)) return true;
     const group = groups.find((g) => g.id === c.threatGroupId);
@@ -60,18 +169,46 @@ export function filterCampaigns(
   });
 }
 
-export function filterCases(cases: Case[], rawQuery: string): Case[] {
-  const q = normalizeWorkbenchQuery(rawQuery);
-  if (!q) return cases;
-  return cases.filter(
-    (c) => haystackIncludes(c.title, q) || haystackIncludes(c.summary, q)
-  );
+export function filterCases(
+  cases: Case[],
+  listQuery: string | WorkbenchListQuery,
+  indicators: Indicator[] = []
+): Case[] {
+  const parsed = resolveListQuery(listQuery);
+  if (!hasWorkbenchListFilters(parsed)) return cases;
+
+  const q = normalizeWorkbenchQuery(parsed.text);
+  return cases.filter((c) => {
+    if (
+      parsed.activeWithinDays !== undefined &&
+      !isActiveWithinDays(c.createdAt, parsed.activeWithinDays)
+    ) {
+      return false;
+    }
+    if (!matchesCaseStatuses(parsed.caseStatuses, c.status)) return false;
+    if (!matchesCaseSeverities(parsed.caseSeverities, c.severity)) return false;
+    if (!caseMatchesThreatGroups(c, parsed.threatGroupIds, indicators)) return false;
+    if (!q) return true;
+    return haystackIncludes(c.title, q) || haystackIncludes(c.summary, q);
+  });
 }
 
-export function filterWatchlists(watchlists: Watchlist[], rawQuery: string): Watchlist[] {
-  const q = normalizeWorkbenchQuery(rawQuery);
-  if (!q) return watchlists;
+export function filterWatchlists(
+  watchlists: Watchlist[],
+  listQuery: string | WorkbenchListQuery
+): Watchlist[] {
+  const parsed = resolveListQuery(listQuery);
+  if (!hasWorkbenchListFilters(parsed)) return watchlists;
+
+  const q = normalizeWorkbenchQuery(parsed.text);
   return watchlists.filter((w) => {
+    if (
+      parsed.activeWithinDays !== undefined &&
+      !isActiveWithinDays(w.createdAt, parsed.activeWithinDays)
+    ) {
+      return false;
+    }
+    if (!q) return true;
     if (haystackIncludes(w.name, q)) return true;
     if (w.description && haystackIncludes(w.description, q)) return true;
     if (w.values.some((v) => haystackIncludes(v, q))) return true;
@@ -82,11 +219,21 @@ export function filterWatchlists(watchlists: Watchlist[], rawQuery: string): Wat
 export function filterPlatformEvents(
   events: PlatformEvent[],
   users: User[],
-  rawQuery: string
+  listQuery: string | WorkbenchListQuery
 ): PlatformEvent[] {
-  const q = normalizeWorkbenchQuery(rawQuery);
-  if (!q) return events;
+  const parsed = resolveListQuery(listQuery);
+  if (!hasWorkbenchListFilters(parsed)) return events;
+
+  const q = normalizeWorkbenchQuery(parsed.text);
   return events.filter((e) => {
+    if (
+      parsed.activeWithinDays !== undefined &&
+      !isActiveWithinDays(e.at, parsed.activeWithinDays)
+    ) {
+      return false;
+    }
+    if (!matchesEventKinds(parsed.eventKinds, e.kind)) return false;
+    if (!q) return true;
     if (haystackIncludes(e.kind, q)) return true;
     if (haystackIncludes(formatEventSummary(e), q)) return true;
     const actor = e.actorId ? users.find((u) => u.id === e.actorId) : undefined;

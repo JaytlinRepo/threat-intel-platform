@@ -14,6 +14,8 @@ export function cloneQuery(q: StructuredQuery): SavedSearch["query"] {
     scoreMax: q.scoreMax,
     states: [...q.states],
     observedWithinDays: q.observedWithinDays,
+    threatGroupIds: [...q.threatGroupIds],
+    tags: [...q.tags],
     unboundTerms: [...q.unboundTerms],
   };
 }
@@ -30,6 +32,8 @@ export function toStructuredQuery(q: SavedSearch["query"]): StructuredQuery {
     scoreMax: q.scoreMax,
     states: [...(q.states ?? [])],
     observedWithinDays: q.observedWithinDays,
+    threatGroupIds: [...(q.threatGroupIds ?? [])],
+    tags: [...(q.tags ?? [])],
     unboundTerms: [...q.unboundTerms],
   };
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterWatchlists } from "@/lib/workbench-entity-search";
+import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore } from "@/lib/store";
 import { parseWatchlistInput, watchlistMatches, normalizeWatchlistValue } from "@/lib/saved-searches";
 import type { Watchlist } from "@/lib/types";
@@ -24,11 +25,12 @@ export default function WatchlistsPage() {
   const [description, setDescription] = useState("");
   const [valuesRaw, setValuesRaw] = useState("");
   const listQuery = useWorkbenchListQuery();
+  const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/watchlists");
 
   const parsedPreview = useMemo(() => parseWatchlistInput(valuesRaw), [valuesRaw]);
   const filtered = useMemo(
-    () => filterWatchlists(watchlists, listQuery),
-    [watchlists, listQuery]
+    () => filterWatchlists(watchlists, parsedQuery),
+    [watchlists, parsedQuery]
   );
 
   function handleCreate() {

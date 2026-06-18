@@ -20,6 +20,7 @@ import {
   SCORE_FLOOR_MEDIUM,
   computeVerdict,
 } from "./scoring";
+import { bindVocabulary, stripIndicatorVocabularyPhrases } from "./search-vocabulary";
 
 export interface StructuredQuery {
   /** Substring match on indicator value. */
@@ -39,6 +40,10 @@ export interface StructuredQuery {
   states: IndicatorState[];
   /** "observed:[now-Nd TO now]" relative window in days. */
   observedWithinDays?: number;
+  /** Threat group attribution (resolved from actor names / aliases). */
+  threatGroupIds: string[];
+  /** Indicator tags (normalized slugs). */
+  tags: string[];
   /** Free-form attempted match terms the parser couldn't bind to a field. */
   unboundTerms: string[];
 }
@@ -48,6 +53,8 @@ export const EMPTY_QUERY: StructuredQuery = {
   activities: [],
   sourceCategories: [],
   states: [],
+  threatGroupIds: [],
+  tags: [],
   unboundTerms: [],
 };
 
@@ -62,7 +69,9 @@ export function isEmptyStructuredQuery(q: StructuredQuery): boolean {
     q.massScanner === undefined &&
     q.scoreMin === undefined &&
     q.scoreMax === undefined &&
-    q.observedWithinDays === undefined
+    q.observedWithinDays === undefined &&
+    q.threatGroupIds.length === 0 &&
+    q.tags.length === 0
   );
 }
 
@@ -207,7 +216,9 @@ function hasStructuralFilters(query: StructuredQuery): boolean {
     query.scoreMin !== undefined ||
     query.scoreMax !== undefined ||
     query.states.length > 0 ||
-    query.observedWithinDays !== undefined
+    query.observedWithinDays !== undefined ||
+    query.threatGroupIds.length > 0 ||
+    query.tags.length > 0
   );
 }
 
@@ -238,7 +249,7 @@ const SOURCE_SYNONYMS: Record<string, SourceCategory> = {
 
 /** True when the input uses field:value / AND syntax rather than free-form NL. */
 export function looksStructured(input: string): boolean {
-  return /(?:^|\s)(type|activity|source\.category|value|internal|mass_scanner|score|state|observed):/.test(
+  return /(?:^|\s)(type|activity|source\.category|value|internal|mass_scanner|score|state|observed|threat_group|tag):/.test(
     input
   );
 }
@@ -273,10 +284,16 @@ function mergeStructuredQuery(into: StructuredQuery, from: StructuredQuery) {
     if (!into.states.includes(st)) into.states.push(st);
   }
   if (from.observedWithinDays !== undefined) into.observedWithinDays = from.observedWithinDays;
+  for (const id of from.threatGroupIds) {
+    if (!into.threatGroupIds.includes(id)) into.threatGroupIds.push(id);
+  }
+  for (const tag of from.tags) {
+    if (!into.tags.includes(tag)) into.tags.push(tag);
+  }
 }
 
 function isStructuredClause(clause: string): boolean {
-  return /^(value:|type:|activity:|source\.category:|internal:|mass_scanner:|score:|state:|observed:)/i.test(
+  return /^(value:|type:|activity:|source\.category:|internal:|mass_scanner:|score:|state:|observed:|threat_group:|tag:)/i.test(
     clause
   );
 }
@@ -303,6 +320,8 @@ function parseStructuredClause(clause: string): StructuredQuery | null {
     activities: [],
     sourceCategories: [],
     states: [],
+    threatGroupIds: [],
+    tags: [],
     unboundTerms: [],
   };
 
@@ -366,6 +385,19 @@ function parseStructuredClause(clause: string): StructuredQuery | null {
     query.observedWithinDays = Number(observedMatch[1]);
     return query;
   }
+  if (clause.startsWith("threat_group:")) {
+    for (const part of clause.slice("threat_group:".length).split(/[\s,]+/).filter(Boolean)) {
+      if (!query.threatGroupIds.includes(part)) query.threatGroupIds.push(part);
+    }
+    return query.threatGroupIds.length > 0 ? query : null;
+  }
+  if (clause.startsWith("tag:")) {
+    for (const part of clause.slice("tag:".length).split(/[\s,]+/).filter(Boolean)) {
+      const tag = part.toLowerCase();
+      if (!query.tags.includes(tag)) query.tags.push(tag);
+    }
+    return query.tags.length > 0 ? query : null;
+  }
   return null;
 }
 
@@ -376,6 +408,8 @@ export function parseStructuredQuery(input: string): StructuredQuery {
     activities: [],
     sourceCategories: [],
     states: [],
+    threatGroupIds: [],
+    tags: [],
     unboundTerms: [],
   };
 
@@ -393,6 +427,8 @@ function interpretStructured(input: string): InterpretationResult {
     activities: [],
     sourceCategories: [],
     states: [],
+    threatGroupIds: [],
+    tags: [],
     unboundTerms: [],
   };
   const bindings: InterpretationResult["bindings"] = [];
@@ -427,6 +463,8 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
     activities: [],
     sourceCategories: [],
     states: [],
+    threatGroupIds: [],
+    tags: [],
     unboundTerms: [],
   };
   const bindings: InterpretationResult["bindings"] = [];
@@ -444,7 +482,10 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   const sevenDay = /(last|past|this)\s+(week|7\s*d(ays?)?)/.exec(lower);
   const twentyFourHour = /(last|past)\s+(24\s*h(ours?)?|day)|today|last\s+night/.exec(lower);
   const thirtyDay = /(last|past)\s+(month|30\s*d(ays?)?)/.exec(lower);
-  const recent = /\brecent(ly)?\b/.test(lower) && !sevenDay && !twentyFourHour;
+  const numericDays = /(last|past|within)\s+(\d+)\s*d(ays?)?\b/.exec(lower);
+  const daysAgo = /(\d+)\s*d(ays?)?\s+ago\b/.exec(lower);
+  const recent =
+    /\brecent(ly)?\b/.test(lower) && !sevenDay && !twentyFourHour && !thirtyDay && !numericDays && !daysAgo;
   if (twentyFourHour) {
     query.observedWithinDays = 1;
     bindings.push({ token: twentyFourHour[0], boundTo: "observed:[now-1d TO now]" });
@@ -454,6 +495,12 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   } else if (thirtyDay) {
     query.observedWithinDays = 30;
     bindings.push({ token: thirtyDay[0], boundTo: "observed:[now-30d TO now]" });
+  } else if (numericDays) {
+    query.observedWithinDays = Number(numericDays[2]);
+    bindings.push({ token: numericDays[0], boundTo: `observed:[now-${numericDays[2]}d TO now]` });
+  } else if (daysAgo) {
+    query.observedWithinDays = Number(daysAgo[1]);
+    bindings.push({ token: daysAgo[0], boundTo: `observed:[now-${daysAgo[1]}d TO now]` });
   } else if (recent) {
     query.observedWithinDays = 7;
     bindings.push({ token: "recently", boundTo: "observed:[now-7d TO now]" });
@@ -546,6 +593,20 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
     bindings.push({ token: "mass scanners", boundTo: "mass_scanner:true" });
   }
 
+  const vocab = bindVocabulary(lower);
+  for (const id of vocab.threatGroupIds) {
+    if (!query.threatGroupIds.includes(id)) {
+      query.threatGroupIds.push(id);
+      bindings.push({ token: id, boundTo: `threat_group:${id}` });
+    }
+  }
+  for (const tag of vocab.tags) {
+    if (!query.tags.includes(tag)) {
+      query.tags.push(tag);
+      bindings.push({ token: tag, boundTo: `tag:${tag}` });
+    }
+  }
+
   // Source categories — phrasing
   if (/\bpartner(\s+share)?\b/.test(lower)) {
     if (!query.sourceCategories.includes("partner")) {
@@ -560,7 +621,11 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
     }
   }
 
-  const tokens = stripConsumedPhrases(lower).split(/[\s,]+/).filter(Boolean);
+  const tokens = stripConsumedPhrases(
+    stripIndicatorVocabularyPhrases(lower, query.threatGroupIds, query.tags)
+  )
+    .split(/[\s,]+/)
+    .filter(Boolean);
 
   const ipMatch = raw.match(/\b\d{1,3}(\.\d{1,3}){3}\b/);
   const domainMatch = raw.match(/\b[a-z0-9-]+\.[a-z]{2,}\b/i);
@@ -707,6 +772,8 @@ export function renderQuery(q: StructuredQuery): string {
   if (q.observedWithinDays !== undefined) {
     parts.push(`observed:[now-${q.observedWithinDays}d TO now]`);
   }
+  for (const id of q.threatGroupIds) parts.push(`threat_group:${id}`);
+  for (const tag of q.tags) parts.push(`tag:${tag}`);
   return parts.join(" AND ");
 }
 
@@ -722,7 +789,9 @@ export function isTextOnlyQuery(q: StructuredQuery): boolean {
     q.scoreMin === undefined &&
     q.scoreMax === undefined &&
     q.states.length === 0 &&
-    q.observedWithinDays === undefined
+    q.observedWithinDays === undefined &&
+    q.threatGroupIds.length === 0 &&
+    q.tags.length === 0
   );
 }
 
@@ -745,7 +814,8 @@ export function executeQuery(
 
   return indicators.filter((i) => {
     if (q.text) {
-      const hay = `${i.value} ${i.activityClass} ${i.tags.join(" ")}`.toLowerCase();
+      const hay =
+        `${i.value} ${i.activityClass} ${i.tags.join(" ")} ${i.description ?? ""}`.toLowerCase();
       if (!hay.includes(q.text.toLowerCase())) return false;
     }
     if (q.types.length > 0 && !q.types.includes(i.type)) return false;
@@ -771,6 +841,13 @@ export function executeQuery(
       const ev = evidenceByIndicator.get(i.id) ?? [];
       const cats = new Set(ev.map((e) => sources[e.sourceId]?.category).filter(Boolean));
       if (!q.sourceCategories.some((c) => cats.has(c))) return false;
+    }
+    if (q.threatGroupIds.length > 0) {
+      if (!q.threatGroupIds.some((id) => i.threatGroupIds.includes(id))) return false;
+    }
+    if (q.tags.length > 0) {
+      const tagHay = i.tags.map((t) => t.toLowerCase());
+      if (!q.tags.some((t) => tagHay.includes(t.toLowerCase()))) return false;
     }
     return true;
   });

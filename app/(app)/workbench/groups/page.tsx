@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterClusters } from "@/lib/workbench-entity-search";
+import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import {
   CLUSTER_KIND_LABEL,
@@ -43,6 +44,7 @@ export default function WorkbenchGroupsPage() {
   const clusterDefinitions = useStore((s) => s.clusterDefinitions);
   const sources = useSourcesMap();
   const listQuery = useWorkbenchListQuery();
+  const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/groups");
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get("selected") ?? undefined;
@@ -53,8 +55,8 @@ export default function WorkbenchGroupsPage() {
   );
 
   const filtered = useMemo(
-    () => filterClusters(clusters, indicators, threatGroups, listQuery),
-    [clusters, indicators, threatGroups, listQuery]
+    () => filterClusters(clusters, indicators, threatGroups, parsedQuery),
+    [clusters, indicators, threatGroups, parsedQuery]
   );
 
   const selected = clusters.find((c) => c.id === selectedId);

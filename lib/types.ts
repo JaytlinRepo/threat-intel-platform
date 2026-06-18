@@ -822,6 +822,8 @@ export interface SavedSearch {
     scoreMax?: number;
     states?: IndicatorState[];
     observedWithinDays?: number;
+    threatGroupIds?: string[];
+    tags?: string[];
     unboundTerms: string[];
   };
 }

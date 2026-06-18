@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterCampaigns } from "@/lib/workbench-entity-search";
+import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
@@ -14,10 +15,11 @@ export default function WorkbenchCampaignsPage() {
   const groups = useStore((s) => s.threatGroups);
   const indicators = useStore((s) => s.indicators);
   const listQuery = useWorkbenchListQuery();
+  const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/campaigns");
 
   const filtered = useMemo(
-    () => filterCampaigns(campaigns, groups, listQuery),
-    [campaigns, groups, listQuery]
+    () => filterCampaigns(campaigns, groups, parsedQuery),
+    [campaigns, groups, parsedQuery]
   );
 
   return (

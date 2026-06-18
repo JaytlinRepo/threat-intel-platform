@@ -16,6 +16,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterCases } from "@/lib/workbench-entity-search";
+import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { EmptyState } from "@/components/onboarding/empty-state";
+import { CaseReportDraft } from "@/components/cases/case-report-draft";
 
 // Active vs resolved bucket — for sectioning the list
 const ACTIVE_STATUSES = new Set<CaseStatus>(["open", "in_progress", "suspended"]);
@@ -50,12 +52,14 @@ export default function WorkbenchCasesTab() {
   const selectedId = params.get("selected") ?? undefined;
   const selected = cases.find((c) => c.id === selectedId);
 
+  const indicators = useStore((s) => s.indicators);
   const listQuery = useWorkbenchListQuery();
+  const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/cases");
   const [showNew, setShowNew] = useState(false);
 
   const filtered = useMemo(
-    () => filterCases(cases, listQuery),
-    [cases, listQuery]
+    () => filterCases(cases, parsedQuery, indicators),
+    [cases, parsedQuery, indicators]
   );
 
   const grouped = useMemo(
@@ -439,6 +443,8 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
           </div>
         )}
       </div>
+
+      <CaseReportDraft c={c} caseIndicators={caseIndicators} />
 
       {/* Template hints */}
       {template && (

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { interpret } from "@/lib/search-query";
 import {
   describeStructuredQuery,
+  entityMatchCountLine,
   interpretationHeadline,
 } from "@/lib/search-narrative";
 
@@ -23,9 +24,9 @@ describe("search narrative", () => {
     expect(headline).not.toContain("activity:");
   });
 
-  it("folds actor names into text search alongside time filters", () => {
+  it("resolves actor names to threat group filters alongside time filters", () => {
     const r = interpret("APT29 indicators last week");
-    expect(r.query.text?.toLowerCase()).toContain("apt29");
+    expect(r.query.threatGroupIds).toContain("tg_apt29");
     expect(r.query.observedWithinDays).toBe(7);
   });
 
@@ -34,5 +35,11 @@ describe("search narrative", () => {
     const chips = describeStructuredQuery(r.query);
     expect(chips).toContain("Score ≥ 900");
     expect(chips.every((c) => !c.toLowerCase().includes("confidence"))).toBe(true);
+  });
+
+  it("formats entity tab match counts", () => {
+    expect(entityMatchCountLine("/workbench/groups", 1)).toBe("1 group match");
+    expect(entityMatchCountLine("/workbench/cases", 3)).toBe("3 cases match");
+    expect(entityMatchCountLine("/workbench/events", 0)).toBe("No events match yet");
   });
 });

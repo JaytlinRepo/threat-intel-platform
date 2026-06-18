@@ -61,3 +61,21 @@ export function workbenchSearchPlaceholder(pathname: string): string {
 export function workbenchExampleQueries(pathname: string): string[] {
   return EXAMPLES[workbenchTabPath(pathname)] ?? [];
 }
+
+export type WorkbenchEntityTab = Exclude<WorkbenchTabRoot, "/workbench/indicators">;
+
+export function isWorkbenchEntityTab(tab: WorkbenchTabRoot): tab is WorkbenchEntityTab {
+  return tab !== "/workbench/indicators";
+}
+
+const ENTITY_TAB_LABEL: Record<WorkbenchEntityTab, string> = {
+  "/workbench/groups": "indicator groups (clusters)",
+  "/workbench/campaigns": "threat campaigns",
+  "/workbench/events": "platform audit events",
+  "/workbench/watchlists": "watchlists",
+  "/workbench/cases": "investigation cases",
+};
+
+export function workbenchEntityTabLabel(tab: WorkbenchEntityTab): string {
+  return ENTITY_TAB_LABEL[tab];
+}

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { ActivityRow } from "@/components/activity/activity-row";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterPlatformEvents } from "@/lib/workbench-entity-search";
+import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore } from "@/lib/store";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 
@@ -11,10 +12,11 @@ export default function WorkbenchEventsPage() {
   const events = useStore((s) => s.events);
   const users = useStore((s) => s.users);
   const listQuery = useWorkbenchListQuery();
+  const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/events");
 
   const filtered = useMemo(
-    () => filterPlatformEvents(events, users, listQuery),
-    [events, users, listQuery]
+    () => filterPlatformEvents(events, users, parsedQuery),
+    [events, users, parsedQuery]
   );
 
   const sorted = useMemo(

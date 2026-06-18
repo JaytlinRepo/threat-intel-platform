@@ -51,7 +51,9 @@ Return ONLY valid JSON with these optional fields (omit fields that do not apply
 - scoreMin: number — minimum verdict score 0-1000 (e.g. "scores above 900" → 900)
 - scoreMax: number — maximum verdict score 0-1000 (e.g. "scores below 400" → 400)
 - states: array of "published" | "provisional" | "deprecated"
-- observedWithinDays: number — 1 for last 24h, 7 for last week, 30 for last month
+- observedWithinDays: number — exact days (1 for last 24h, 7 for last week, 30 for last month; use precise N for "last N days")
+- threatGroupIds: array of tg_apt29 | tg_volt | tg_ta505 | tg_fin7 — APT29/NOBELIUM, Volt Typhoon, TA505, FIN7
+- tags: array of tag slugs — e.g. c2, typosquat, beacon, phishing, volt-typhoon
 
 Never invent fields. Never include analytical conclusions. Map conversational phrasing to filters only.`;
 
@@ -66,6 +68,8 @@ interface LlmSearchPayload {
   scoreMax?: unknown;
   states?: unknown;
   observedWithinDays?: unknown;
+  threatGroupIds?: unknown;
+  tags?: unknown;
 }
 
 export function parseLlmSearchPayload(raw: unknown): StructuredQuery | null {
@@ -120,6 +124,18 @@ export function parseLlmSearchPayload(raw: unknown): StructuredQuery | null {
     query.observedWithinDays = Math.max(1, Math.min(365, Math.round(p.observedWithinDays)));
   }
 
+  if (Array.isArray(p.threatGroupIds)) {
+    query.threatGroupIds = p.threatGroupIds.filter(
+      (id): id is string => typeof id === "string" && id.startsWith("tg_")
+    );
+  }
+
+  if (Array.isArray(p.tags)) {
+    query.tags = p.tags
+      .filter((t): t is string => typeof t === "string" && t.trim().length > 0)
+      .map((t) => t.toLowerCase());
+  }
+
   const hasFilter =
     Boolean(query.text) ||
     query.types.length > 0 ||
@@ -130,7 +146,9 @@ export function parseLlmSearchPayload(raw: unknown): StructuredQuery | null {
     query.scoreMin !== undefined ||
     query.scoreMax !== undefined ||
     query.states.length > 0 ||
-    query.observedWithinDays !== undefined;
+    query.observedWithinDays !== undefined ||
+    query.threatGroupIds.length > 0 ||
+    query.tags.length > 0;
 
   return hasFilter ? query : null;
 }
@@ -165,6 +183,12 @@ export function interpretationFromStructuredQuery(
       token: `${query.observedWithinDays}d`,
       boundTo: `observed:[now-${query.observedWithinDays}d TO now]`,
     });
+  }
+  for (const id of query.threatGroupIds) {
+    bindings.push({ token: id, boundTo: `threat_group:${id}` });
+  }
+  for (const tag of query.tags) {
+    bindings.push({ token: tag, boundTo: `tag:${tag}` });
   }
   return { query, confidence, bindings, ambiguities: [] };
 }

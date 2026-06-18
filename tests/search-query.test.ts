@@ -57,6 +57,7 @@ describe("interpret() — natural language to structured query", () => {
   it("binds 'last week' to observed:[now-7d TO now]", () => {
     const r = interpret("APT29 indicators last week");
     expect(r.query.observedWithinDays).toBe(7);
+    expect(r.query.threatGroupIds).toContain("tg_apt29");
   });
 
   it("binds 'high confidence' to score:>=500", () => {
@@ -137,10 +138,11 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.query.text).toBeUndefined();
   });
 
-  it("still keeps actor names as text alongside structural filters", () => {
+  it("resolves actor names to threat group filters alongside time windows", () => {
     const r = interpret("APT29 indicators last week");
     expect(r.query.observedWithinDays).toBe(7);
-    expect(r.query.text).toBe("apt29");
+    expect(r.query.threatGroupIds).toContain("tg_apt29");
+    expect(r.query.text).toBeUndefined();
   });
 
   it("binds 'scores higher than 900' to score:>=900", () => {

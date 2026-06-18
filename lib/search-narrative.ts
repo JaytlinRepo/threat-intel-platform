@@ -4,6 +4,11 @@
 import type { ActivityClass, IndicatorType, SourceCategory } from "./types";
 import type { InterpretationResult, StructuredQuery } from "./search-query";
 import { SCORE_FLOOR_CRITICAL, SCORE_FLOOR_HIGH, SCORE_FLOOR_MEDIUM } from "./scoring";
+import { THREAT_GROUP_VOCAB } from "./search-vocabulary";
+
+const THREAT_GROUP_LABEL: Record<string, string> = Object.fromEntries(
+  THREAT_GROUP_VOCAB.map((g) => [g.id, g.phrases[0]?.toUpperCase() ?? g.id])
+);
 
 const TYPE_LABEL: Record<IndicatorType, string> = {
   ip: "IP addresses",
@@ -74,6 +79,10 @@ export function describeStructuredQuery(q: StructuredQuery): string[] {
   if (q.scoreMin !== undefined) chips.push(scoreLabel(q.scoreMin));
   if (q.scoreMax !== undefined) chips.push(scoreMaxLabel(q.scoreMax));
   if (q.observedWithinDays !== undefined) chips.push(windowLabel(q.observedWithinDays));
+  for (const id of q.threatGroupIds) {
+    chips.push(THREAT_GROUP_LABEL[id] ?? id);
+  }
+  for (const tag of q.tags) chips.push(`Tag: ${tag}`);
   return chips;
 }
 
@@ -82,6 +91,25 @@ export function searchMatchCountLine(count: number, loading?: boolean): string {
   if (loading) return "Counting matches…";
   if (count === 0) return "No indicators match yet";
   return `${count} indicator${count === 1 ? "" : "s"} match`;
+}
+
+const ENTITY_LABEL: Record<string, string> = {
+  "/workbench/groups": "group",
+  "/workbench/campaigns": "campaign",
+  "/workbench/cases": "case",
+  "/workbench/events": "event",
+  "/workbench/watchlists": "watchlist",
+};
+
+export function entityMatchCountLine(
+  tab: string,
+  count: number,
+  loading?: boolean
+): string {
+  const noun = ENTITY_LABEL[tab] ?? "result";
+  if (loading) return "Counting matches…";
+  if (count === 0) return `No ${noun}s match yet`;
+  return `${count} ${noun}${count === 1 ? "" : "s"} match`;
 }
 
 /** One-line summary for the search bar area. */

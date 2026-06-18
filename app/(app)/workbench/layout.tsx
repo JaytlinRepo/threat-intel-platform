@@ -4,11 +4,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { useStore } from "@/lib/store";
-import { savedSearchHref } from "@/lib/saved-searches";
 import {
   WORKBENCH_TABS,
-  workbenchExampleQueries,
   workbenchSearchPlaceholder,
   workbenchTabHref,
   workbenchTabPath,
@@ -21,6 +18,8 @@ import {
   useWorkbenchQuery,
 } from "@/components/workbench/workbench-query-context";
 import { WorkbenchSearchUnderstanding } from "@/components/workbench/workbench-search-understanding";
+import { AssociationAlertsBanner } from "@/components/workbench/association-alerts-banner";
+import { WorkbenchCopilot } from "@/components/workbench/workbench-copilot";
 
 export default function WorkbenchLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -34,9 +33,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { draft, setDraft, clearDraft, applyQuery } = useWorkbenchQuery();
-  const savedSearches = useStore((s) => s.savedSearches);
   const tabPath = workbenchTabPath(pathname);
-  const examples = workbenchExampleQueries(pathname);
 
   function submit() {
     const q = draft.trim();
@@ -62,8 +59,8 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
           Ask the workbench
         </h1>
         <p className="text-[14px] text-[#D6D8D8]/70 max-w-2xl">
-          Describe what you want in plain language — the workbench figures out the filters.
-          Other tabs still match on names and titles as you type.
+          Describe what you want in plain language — Azure refines the filters when configured.
+          Every tab shows instant chips, then applies structured filters to the list below.
         </p>
       </header>
 
@@ -113,41 +110,6 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <WorkbenchSearchUnderstanding />
-        {(examples.length > 0 || savedSearches.length > 0) && (
-          <div className="flex flex-wrap items-center gap-2 px-3 pt-2 pb-1 text-[12px] text-[#D6D8D8]/65">
-            {examples.length > 0 && (
-              <>
-                <span className="uppercase tracking-widest">Try</span>
-                {examples.map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => {
-                      applyQuery(q);
-                      router.push(workbenchTabHref(tabPath, q));
-                    }}
-                    className="rounded-full border border-white/10 px-2 py-0.5 text-[12px] text-[#D6D8D8]/70 hover:border-white/25 hover:text-[#D6D8D8]"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </>
-            )}
-            {savedSearches.length > 0 && tabPath === "/workbench/indicators" && (
-              <>
-                <span className="ml-1 uppercase tracking-widest">Saved</span>
-                {savedSearches.slice(0, 4).map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => router.push(savedSearchHref(s))}
-                    className="rounded-full border border-white/10 px-2 py-0.5 text-[12px] text-[#D6D8D8]/70 hover:border-white/25 hover:text-[#D6D8D8]"
-                  >
-                    {s.name}
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
-        )}
       </div>
 
       <nav role="tablist" className="flex flex-wrap items-center gap-1 border-b border-white/10 -mb-px">
@@ -172,7 +134,11 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
         })}
       </nav>
 
+      <AssociationAlertsBanner />
+
       <div>{children}</div>
+
+      <WorkbenchCopilot />
     </div>
   );
 }
