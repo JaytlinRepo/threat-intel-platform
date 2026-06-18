@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { entityHref } from "@/lib/entity-overlay-paths";
+import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import {
   ArrowRight,
   Briefcase,
@@ -20,6 +22,7 @@ interface Result {
   kind: ResultKind;
   label: string;
   sublabel?: string;
+  entityId?: string;
   href: string;
 }
 
@@ -27,6 +30,7 @@ const RECENTS_KEY = "tg:cmdk:recents";
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
+  const { open: openEntity } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
   const cases = useStore((s) => s.cases);
   const groups = useStore((s) => s.threatGroups);
@@ -77,7 +81,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           kind: "indicator",
           label: i.value,
           sublabel: `${i.type.toUpperCase()} · ${i.activityClass.replace(/_/g, " ")}`,
-          href: `/workbench/indicators/${i.id}`,
+          entityId: i.id,
+          href: entityHref("indicator", i.id),
         });
       }
     }
@@ -98,7 +103,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           kind: "threat_group",
           label: g.canonicalName,
           sublabel: g.aliases.join(" · "),
-          href: `/intelligence/threat-groups`,
+          entityId: g.id,
+          href: entityHref("threat_group", g.id),
         });
       }
     }
@@ -133,6 +139,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       /* ignore */
     }
     onClose();
+    if ((r.kind === "indicator" || r.kind === "threat_group") && r.entityId) {
+      openEntity(r.kind, r.entityId);
+      return;
+    }
     router.push(r.href);
   }
 

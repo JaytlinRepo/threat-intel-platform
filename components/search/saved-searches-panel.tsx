@@ -130,23 +130,3 @@ export function SavedSearchesPanel({ query, naturalLanguage, onLoad }: SavedSear
     </div>
   );
 }
-
-/** Inline chips for empty-search state — quick entry points. */
-export function SavedSearchChips() {
-  const savedSearches = useStore((s) => s.savedSearches);
-  if (savedSearches.length === 0) return null;
-
-  return (
-    <div className="mt-4 flex flex-wrap justify-center gap-2">
-      {savedSearches.slice(0, 4).map((s) => (
-        <Link
-          key={s.id}
-          href={savedSearchHref(s)}
-          className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-[#D6D8D8]/75 hover:border-white/25 hover:text-[#D6D8D8]"
-        >
-          {s.name}
-        </Link>
-      ))}
-    </div>
-  );
-}

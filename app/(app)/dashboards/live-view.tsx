@@ -20,7 +20,7 @@ import {
   countSourceReliabilityChanges,
   type ModelCalibration,
 } from "@/lib/demo-metrics";
-import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
+import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import type { Case, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -75,21 +75,12 @@ const LAST_LOOK_KEY = "tg:home:last-look";
 // downstream true-positive rate + completeness + override rate; seeded user
 // qualityScore seeds the endpoint of each curve.
 const ANALYST_QUALITY_SERIES: Record<string, number[]> = {
-  u_priya: [88, 89, 90, 91, 91, 92, 92], // senior, steady high
-  u_dani: [78, 77, 76, 75, 76, 76, 76],  // analyst, plateaued
-  u_sam: [82, 80, 77, 75, 73, 72, 71],   // analyst, override rate climbing
+  u_priya: [88, 89, 90, 91, 91, 92, 92],
+  u_kira: [90, 90, 91, 91, 92, 92, 93],
 };
 
-// Per-analyst lever — the bit of §2.7's "two analysts at the same customer
-// might see the same triage queue ordered differently." A short string the
-// "Why this ranking?" card uses to show what specifically this analyst's
-// queue is tuned for. Real platform learns this; here it's a static read.
 const ANALYST_LEVER: Record<string, string> = {
-  u_morgan: "Financial-sector exposure · prefers exfiltration evidence",
   u_priya: "APT-focused · favors C2 + lateral-movement over commodity",
-  u_dani: "Phishing infrastructure + initial access broker watch",
-  u_sam: "Generalist · still calibrating",
-  u_amir: "Read-only · viewing CTI team's queue",
   u_kira: "Admin · platform-wide visibility",
 };
 
@@ -309,7 +300,7 @@ export function LiveView() {
   }, [aboveFloor, lastLook]);
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="w-full min-w-0">
       {/* Headline + stat strip live in one block with a tighter internal gap.
           Larger between-section gaps (queue / right rail) are kept at space-y-12. */}
       <section className="space-y-8">
@@ -929,7 +920,7 @@ function FreshnessFooter() {
   const streamLagSeconds = 0.4;
   return (
     <footer className="mt-16 border-t border-white/[0.06] pt-5">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-[13px] text-[#D6D8D8]/70">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 text-[13px] text-[#D6D8D8]/70">
         <div className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="relative inline-flex h-1.5 w-1.5">
@@ -984,7 +975,7 @@ function ActivitySection({
   // saved state in an effect so SSR markup matches client first paint.
   const [collapsed, setCollapsed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [quickLookId, setQuickLookId] = useState<string | null>(null);
+  const { openIndicator } = useEntityOverlay();
   useEffect(() => {
     if (typeof window === "undefined") return;
     const saved = window.localStorage.getItem(ACTIVITY_COLLAPSE_KEY);
@@ -1052,7 +1043,7 @@ function ActivitySection({
               primary: i.value,
               secondary: `${i.type}`,
             }))}
-            onSelect={setQuickLookId}
+            onSelect={openIndicator}
           />
           <ActivityListCard
             label="Re-emerged from dormant"
@@ -1064,7 +1055,7 @@ function ActivitySection({
               primary: r.indicator.value,
               secondary: `quiet ${r.dormancyDays}d`,
             }))}
-            onSelect={setQuickLookId}
+            onSelect={openIndicator}
           />
           <ActivityListCard
             label="Deprecated, signal again"
@@ -1077,17 +1068,11 @@ function ActivitySection({
               secondary: "back",
               tone: "amber" as const,
             }))}
-            onSelect={setQuickLookId}
+            onSelect={openIndicator}
           />
         </div>
       )}
 
-      {quickLookId && (
-        <IndicatorQuickLook
-          indicatorId={quickLookId}
-          onClose={() => setQuickLookId(null)}
-        />
-      )}
     </section>
   );
 }

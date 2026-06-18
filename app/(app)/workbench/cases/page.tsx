@@ -13,12 +13,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { EntityLink } from "@/components/shell/entity-overlay";
+import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
+import { filterCases } from "@/lib/workbench-entity-search";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { CASE_TEMPLATES, getTemplate } from "@/lib/case-templates";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { cn, relativeTime } from "@/lib/utils";
 import type { Case, CaseStatus, CaseTemplateKind } from "@/lib/types";
 import {
@@ -48,17 +50,12 @@ export default function WorkbenchCasesTab() {
   const selectedId = params.get("selected") ?? undefined;
   const selected = cases.find((c) => c.id === selectedId);
 
-  const [q, setQ] = useState("");
+  const listQuery = useWorkbenchListQuery();
   const [showNew, setShowNew] = useState(false);
 
   const filtered = useMemo(
-    () =>
-      cases.filter(
-        (c) =>
-          c.title.toLowerCase().includes(q.toLowerCase()) ||
-          c.summary.toLowerCase().includes(q.toLowerCase())
-      ),
-    [cases, q]
+    () => filterCases(cases, listQuery),
+    [cases, listQuery]
   );
 
   const grouped = useMemo(
@@ -95,18 +92,17 @@ export default function WorkbenchCasesTab() {
           </div>
           <p className="text-[13px] text-[#D6D8D8]/70">
             Multiple indicators, one investigation.
+            {listQuery && (
+              <span className="text-[#D6D8D8]/65">
+                {" "}
+                · <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span>{" "}
+                matching &ldquo;{listQuery}&rdquo;
+              </span>
+            )}
           </p>
         </header>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Input
-              placeholder="Filter cases…"
-              className="h-10 text-[15px]"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
+        <div className="flex items-center justify-end">
           <button
             onClick={() => setShowNew((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 px-3 py-2 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
@@ -504,8 +500,9 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
             const v = computeVerdict(i, ev, sources);
             return (
               <li key={i.id}>
-                <Link
-                  href={`/workbench/indicators?selected=${i.id}`}
+                <EntityLink
+                  kind="indicator"
+                  id={i.id}
                   className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
                 >
                   <div className="min-w-0">
@@ -515,7 +512,7 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
                     </div>
                   </div>
                   <ScoreChip {...verdictChipProps(v)} variant="compact" />
-                </Link>
+                </EntityLink>
               </li>
             );
           })}

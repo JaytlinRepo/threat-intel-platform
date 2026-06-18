@@ -2,6 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { EntityLink } from "@/components/shell/entity-overlay";
+import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
+import { filterWatchlists } from "@/lib/workbench-entity-search";
 import { useStore } from "@/lib/store";
 import { parseWatchlistInput, watchlistMatches, normalizeWatchlistValue } from "@/lib/saved-searches";
 import type { Watchlist } from "@/lib/types";
@@ -20,8 +23,13 @@ export default function WatchlistsPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [valuesRaw, setValuesRaw] = useState("");
+  const listQuery = useWorkbenchListQuery();
 
   const parsedPreview = useMemo(() => parseWatchlistInput(valuesRaw), [valuesRaw]);
+  const filtered = useMemo(
+    () => filterWatchlists(watchlists, listQuery),
+    [watchlists, listQuery]
+  );
 
   function handleCreate() {
     const trimmedName = name.trim();
@@ -53,12 +61,21 @@ export default function WatchlistsPage() {
         </div>
         <p className="text-[13px] text-[#D6D8D8]/70">
           Paste values to track; we match against your indicator inventory.
+          {listQuery && (
+            <span className="text-[#D6D8D8]/65">
+              {" "}
+              · <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
+              <span className="font-mono tabular-nums text-[#D6D8D8]">{watchlists.length}</span>{" "}
+              matching &ldquo;{listQuery}&rdquo;
+            </span>
+          )}
         </p>
       </header>
 
       <div className="flex items-center justify-between">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          {watchlists.length} watchlist{watchlists.length === 1 ? "" : "s"}
+          {filtered.length} watchlist{filtered.length === 1 ? "" : "s"}
+          {listQuery ? " shown" : ""}
         </div>
         {!creating && (
           <button
@@ -114,7 +131,7 @@ export default function WatchlistsPage() {
       )}
 
       <div className="space-y-4">
-        {watchlists.map((wl) => (
+        {filtered.map((wl) => (
           <WatchlistCard
             key={wl.id}
             watchlist={wl}
@@ -122,6 +139,11 @@ export default function WatchlistsPage() {
             onRemove={() => removeWatchlist(wl.id)}
           />
         ))}
+        {filtered.length === 0 && watchlists.length > 0 && listQuery && (
+          <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+            No watchlists match &ldquo;{listQuery}&rdquo;. Try the search bar above.
+          </div>
+        )}
       </div>
     </div>
   );
@@ -166,8 +188,9 @@ function WatchlistCard({
         <ul className="divide-y divide-white/[0.06]">
           {matches.map((ind) => (
             <li key={ind.id}>
-              <Link
-                href={`/workbench/indicators?selected=${ind.id}`}
+              <EntityLink
+                kind="indicator"
+                id={ind.id}
                 className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.03]"
               >
                 <span className="font-mono text-[14px] text-[#D6D8D8] break-all">{ind.value}</span>
@@ -175,7 +198,7 @@ function WatchlistCard({
                   <Eye className="h-3 w-3" />
                   {ind.internalObservation ? "internal" : "no internal hit"}
                 </span>
-              </Link>
+              </EntityLink>
             </li>
           ))}
         </ul>

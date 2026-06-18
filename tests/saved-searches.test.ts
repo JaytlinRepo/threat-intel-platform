@@ -69,7 +69,7 @@ describe("saved search helpers", () => {
       naturalLanguage: "internally observed last 24h",
       query: { ...EMPTY_QUERY },
     });
-    expect(href).toBe("/workbench/search?q=internally%20observed%20last%2024h");
+    expect(href).toBe("/workbench/indicators?q=internally%20observed%20last%2024h");
   });
 });
 

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { PlatformEvent, User } from "@/lib/types";
+import { EntityLink } from "@/components/shell/entity-overlay";
+import type { EntityKind } from "@/lib/entity-overlay-paths";
 import { formatEventSummary } from "@/lib/events";
 import { relativeTime } from "@/lib/utils";
 import {
@@ -31,7 +33,8 @@ interface ActivityRowProps {
 export function ActivityRow({ event, users, hideActor }: ActivityRowProps) {
   const actor = event.actorId ? users.find((u) => u.id === event.actorId) : undefined;
   const Icon = ICON_BY_KIND[event.kind] ?? FileText;
-  const href = entityHrefFor(event);
+  const entity = entityTargetFor(event);
+  const href = pageHrefFor(event);
 
   const body = (
     <div className="flex items-start gap-3 rounded-md border border-white/10 bg-card/50 p-3 hover:bg-white/[0.03]">
@@ -61,6 +64,14 @@ export function ActivityRow({ event, users, hideActor }: ActivityRowProps) {
     </div>
   );
 
+  if (entity) {
+    return (
+      <EntityLink kind={entity.kind} id={entity.id} className="block">
+        {body}
+      </EntityLink>
+    );
+  }
+
   return href ? (
     <Link href={href} className="block">
       {body}
@@ -87,14 +98,8 @@ const ICON_BY_KIND: Partial<Record<PlatformEvent["kind"], typeof FileText>> = {
   "webhook.removed": AlertOctagon,
 };
 
-function entityHrefFor(event: PlatformEvent): string | undefined {
+function pageHrefFor(event: PlatformEvent): string | undefined {
   switch (event.kind) {
-    case "indicator.submitted":
-    case "indicator.promoted":
-    case "indicator.enriched":
-      return `/workbench/indicators/${event.payload.indicatorId}`;
-    case "disposition.received":
-      return `/workbench/indicators/${event.payload.indicatorId}`;
     case "case.created":
     case "case.state_changed":
     case "case.note_added":
@@ -110,6 +115,19 @@ function entityHrefFor(event: PlatformEvent): string | undefined {
       return `/profile/webhooks`;
     case "source.reliability_changed":
       return `/intelligence/sources`;
+    default:
+      return undefined;
+  }
+}
+
+function entityTargetFor(event: PlatformEvent): { kind: EntityKind; id: string } | undefined {
+  switch (event.kind) {
+    case "indicator.submitted":
+    case "indicator.promoted":
+    case "indicator.enriched":
+      return { kind: "indicator", id: event.payload.indicatorId };
+    case "disposition.received":
+      return { kind: "indicator", id: event.payload.indicatorId };
     default:
       return undefined;
   }

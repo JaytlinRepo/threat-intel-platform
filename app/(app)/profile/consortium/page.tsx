@@ -133,8 +133,8 @@ export default function ConsortiumHubSettings() {
             <div className="text-[15px] font-medium text-[#D6D8D8]">Demo walkthrough</div>
             <p className="mt-2 max-w-xl text-[14px] text-[#D6D8D8]/70">
               Seeds three partner workspaces and observation rows for indicators already in
-              your inventory. Switch to Morgan Chen or Kira Volkov (hub operators) on the
-              home queue, or Alex Rivera for a partner-scoped view.
+              your inventory. Switch to Analyst or Admin in the avatar menu for hub-operator
+              views.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {indicators.length === 0 && (

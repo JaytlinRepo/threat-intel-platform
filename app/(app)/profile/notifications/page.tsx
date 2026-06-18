@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useStore } from "@/lib/store";
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  loadNotificationPreferences,
+  saveNotificationPreferences,
+  type NotificationChannel,
+  type NotificationPreference,
+} from "@/lib/notification-preferences";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export default function NotificationsPage() {
+  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const appendAudit = useStore((s) => s.appendAudit);
+
+  const [prefs, setPrefs] = useState<NotificationPreference[]>(
+    DEFAULT_NOTIFICATION_PREFERENCES
+  );
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    setPrefs(loadNotificationPreferences());
+  }, [user.id]);
+
+  function toggle(id: string, channel: NotificationChannel) {
+    setPrefs((current) =>
+      current.map((p) => {
+        if (p.id !== id) return p;
+        return channel === "email" ? { ...p, email: !p.email } : { ...p, inApp: !p.inApp };
+      })
+    );
+    setSavedAt(null);
+  }
+
+  function save() {
+    saveNotificationPreferences(prefs);
+    appendAudit({
+      actorId: user.id,
+      actorKind: "user",
+      action: "user.notification_preferences_update",
+      resourceKind: "user",
+      resourceId: user.id,
+      justification: "Updated personal notification preferences",
+    });
+    setSavedAt(Date.now());
+  }
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          Notifications
+        </h2>
+        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
+          Choose what we notify you about and how. Email goes to{" "}
+          <span className="font-mono text-[14px] text-[#D6D8D8]/85">{user.email}</span>;
+          in-app alerts appear in the activity feed and header.
+        </p>
+      </header>
+
+      <section className="overflow-hidden rounded-xl border border-white/10 bg-card">
+        <div className="grid grid-cols-[1fr_88px_88px] gap-3 border-b border-white/10 bg-white/[0.02] px-5 py-3 text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div>Event</div>
+          <div className="text-center">Email</div>
+          <div className="text-center">In-app</div>
+        </div>
+        <ul className="divide-y divide-white/[0.06]">
+          {prefs.map((pref) => (
+            <li
+              key={pref.id}
+              className="grid grid-cols-[1fr_88px_88px] items-center gap-3 px-5 py-4"
+            >
+              <div className="min-w-0">
+                <div className="text-[15px] font-medium text-[#D6D8D8]">{pref.label}</div>
+                <p className="mt-0.5 text-[13px] text-[#D6D8D8]/65">{pref.description}</p>
+              </div>
+              <ChannelToggle
+                checked={pref.email}
+                label={`Email for ${pref.label}`}
+                onChange={() => toggle(pref.id, "email")}
+              />
+              <ChannelToggle
+                checked={pref.inApp}
+                label={`In-app for ${pref.label}`}
+                onChange={() => toggle(pref.id, "inApp")}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          onClick={save}
+          className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white"
+        >
+          Save preferences
+        </Button>
+        {savedAt && (
+          <span className="inline-flex items-center gap-1.5 text-[14px] text-emerald-300/90">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Saved
+          </span>
+        )}
+      </div>
+
+      <p className="text-[13px] text-[#D6D8D8]/55">
+        Prototype — preferences are stored in this browser only. Production will sync to your
+        user record and respect tenant email policy.
+      </p>
+    </div>
+  );
+}
+
+function ChannelToggle({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={onChange}
+        className={cn(
+          "relative h-6 w-11 rounded-full border transition-colors",
+          checked
+            ? "border-[#D6D8D8]/40 bg-[#D6D8D8]"
+            : "border-white/15 bg-white/[0.04]"
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 h-5 w-5 rounded-full bg-[#0F1523] transition-transform",
+            checked ? "left-[22px]" : "left-0.5"
+          )}
+        />
+      </button>
+    </div>
+  );
+}

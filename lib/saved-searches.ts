@@ -30,16 +30,16 @@ export function toStructuredQuery(q: SavedSearch["query"]): StructuredQuery {
   };
 }
 
-/** Build a /workbench/search URL that rehydrates this saved search. */
+/** Build a /workbench/indicators URL that rehydrates this saved search. */
 export function savedSearchHref(saved: SavedSearch): string {
   if (saved.naturalLanguage?.trim()) {
-    return `/workbench/search?q=${encodeURIComponent(saved.naturalLanguage.trim())}`;
+    return `/workbench/indicators?q=${encodeURIComponent(saved.naturalLanguage.trim())}`;
   }
   const rendered = renderQuery(toStructuredQuery(saved.query));
   if (rendered) {
-    return `/workbench/search?q=${encodeURIComponent(rendered)}`;
+    return `/workbench/indicators?q=${encodeURIComponent(rendered)}`;
   }
-  return "/workbench/search";
+  return "/workbench/indicators";
 }
 
 export function normalizeWatchlistValue(value: string): string {

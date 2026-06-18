@@ -3,6 +3,7 @@
 
 import { useMemo } from "react";
 import { create } from "zustand";
+import { DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
 import { normalizeIndicatorTag } from "@/lib/indicator-curation";
 import { sourceIdForKind } from "@/lib/integration-catalog";
 import type {
@@ -93,6 +94,7 @@ interface StoreState {
   // Identity / context
   currentUserId: string;
   setCurrentUser: (id: string) => void;
+  signOutDemo: () => void;
   setCurrentRole: (role: Role) => void;
 
   // Tenant identity (for the per-tenant isolation banner)
@@ -239,8 +241,9 @@ interface StoreState {
 }
 
 export const useStore = create<StoreState>((set, get) => ({
-  currentUserId: "u_priya",
+  currentUserId: DEFAULT_DEMO_USER_ID,
   setCurrentUser: (id) => set({ currentUserId: id }),
+  signOutDemo: () => set({ currentUserId: DEFAULT_DEMO_USER_ID }),
   setCurrentRole: (role) =>
     set((s) => ({
       users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, role } : u)),
@@ -942,7 +945,9 @@ export const useStore = create<StoreState>((set, get) => ({
       next.description = patch.description.trim() || undefined;
     }
     if (patch.tags !== undefined) {
-      next.tags = [...new Set(patch.tags.map(normalizeIndicatorTag).filter(Boolean))];
+      next.tags = [
+        ...new Set(patch.tags.map(normalizeIndicatorTag).filter((t): t is string => Boolean(t))),
+      ];
     }
 
     const auditEntry: AuditEntry = {

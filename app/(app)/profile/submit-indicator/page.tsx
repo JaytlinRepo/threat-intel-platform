@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
 import { useStore } from "@/lib/store";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -138,7 +139,7 @@ export default function SubmitPage() {
       subjectKind: "indicator",
       claimType: "human_analyst_assertion",
       claimValue: draft.contextOfObservation,
-      sourceId: user.id === "u_priya" ? "src_analyst_priya" : "src_analyst_dani",
+      sourceId: DEMO_ANALYST_SOURCE_ID,
       sourceConfidence: user.qualityScore ?? 0.7,
       observedAt: now,
       assertedAt: now,
@@ -163,7 +164,7 @@ export default function SubmitPage() {
               ? "victimology"
               : "human_analyst_assertion",
           claimValue: g.answer,
-          sourceId: user.id === "u_priya" ? "src_analyst_priya" : "src_analyst_dani",
+          sourceId: DEMO_ANALYST_SOURCE_ID,
           sourceConfidence: (user.qualityScore ?? 0.7) * 0.9,
           observedAt: now,
           assertedAt: now,
@@ -180,7 +181,7 @@ export default function SubmitPage() {
         subjectKind: "indicator",
         claimType: "human_analyst_assertion",
         claimValue: `Corroborating: ${draft.corroboratingEvidence}`,
-        sourceId: user.id === "u_priya" ? "src_analyst_priya" : "src_analyst_dani",
+        sourceId: DEMO_ANALYST_SOURCE_ID,
         sourceConfidence: user.qualityScore ?? 0.7,
         observedAt: now,
         assertedAt: now,

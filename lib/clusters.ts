@@ -39,6 +39,8 @@ export type ClusterBridgeType =
 
 export interface ComputedCluster {
   id: string;
+  /** ThreatConnect-style numeric group id — stable per cluster, shown on the Groups tab. */
+  groupId: number;
   kind: ClusterKind;
   bridgeType: ClusterBridgeType;
   /** Short human label that the bridging signal makes obvious. */
@@ -69,6 +71,26 @@ export interface ComputedCluster {
   customRuleId?: string;
   customRuleName?: string;
   customDimensions?: ClusterDimension[];
+}
+
+export const CLUSTER_KIND_LABEL: Record<ClusterKind, string> = {
+  infrastructure: "Infrastructure",
+  artifact: "Artifact bridge",
+  emergent: "Discovered",
+  custom: "Custom rule",
+  attribution: "Attribution",
+  behavioral: "Behavioral",
+  source: "Source",
+};
+
+/** Deterministic TC-style group id from the cluster's internal id. */
+export function clusterGroupId(clusterId: string): number {
+  const digest = parseInt(hashStr(clusterId), 36);
+  return 400_000 + (digest % 600_000);
+}
+
+export function formatClusterGroupId(groupId: number): string {
+  return String(groupId);
 }
 
 function clusterWindow(items: Indicator[]) {
@@ -282,14 +304,16 @@ export function computeClusters(
     attribution: 6,
   };
 
-  return out.sort((a, b) => {
-    const rank = kindRank[a.kind] - kindRank[b.kind];
-    if (rank !== 0) return rank;
-    const scoreA = a.discoveryScore ?? 0;
-    const scoreB = b.discoveryScore ?? 0;
-    if (scoreA !== scoreB) return scoreB - scoreA;
-    return b.indicatorIds.length - a.indicatorIds.length;
-  });
+  return out
+    .sort((a, b) => {
+      const rank = kindRank[a.kind] - kindRank[b.kind];
+      if (rank !== 0) return rank;
+      const scoreA = a.discoveryScore ?? 0;
+      const scoreB = b.discoveryScore ?? 0;
+      if (scoreA !== scoreB) return scoreB - scoreA;
+      return b.indicatorIds.length - a.indicatorIds.length;
+    })
+    .map((c) => ({ ...c, groupId: clusterGroupId(c.id) }));
 }
 
 function humanActivity(activityClass: string): string {

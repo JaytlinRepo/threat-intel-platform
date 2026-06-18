@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker: threatgrid → https://threatgrid.app-demo.workers.dev
+  // Account workers.dev subdomain is FIXED at app-demo (dashboard). Do not change it.
+  "name": "threatgrid",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "threatgrid"
+    }
+  ]
+}

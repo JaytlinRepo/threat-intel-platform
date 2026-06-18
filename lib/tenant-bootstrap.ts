@@ -159,7 +159,10 @@ export function createDemoTenantData(): TenantDataBundle {
 }
 
 export function shouldBootstrapDemoData(): boolean {
-  return process.env.NEXT_PUBLIC_DEMO_DATA === "1";
+  const flag = process.env.NEXT_PUBLIC_DEMO_DATA;
+  if (flag === "0") return false;
+  // Default on — public preview and local dev ship with sample intel unless opted out.
+  return true;
 }
 
 export function resolveInitialTenantData(): TenantDataBundle {

@@ -467,8 +467,8 @@ describe("Store mutations emit PlatformEvents", () => {
           id: "n_new",
           at: new Date().toISOString(),
           authorId: "u_priya",
-          body: "@u_morgan check this",
-          mentions: ["u_morgan"],
+          body: "@u_kira check this",
+          mentions: ["u_kira"],
         },
       ],
     });
@@ -477,7 +477,7 @@ describe("Store mutations emit PlatformEvents", () => {
     const noteEvents = events.filter((e) => e.kind === "case.note_added");
     expect(noteEvents).toHaveLength(1);
     if (noteEvents[0].kind === "case.note_added") {
-      expect(noteEvents[0].payload.mentions).toEqual(["u_morgan"]);
+      expect(noteEvents[0].payload.mentions).toEqual(["u_kira"]);
     }
   });
 

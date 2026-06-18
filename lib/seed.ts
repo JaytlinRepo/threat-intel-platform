@@ -25,14 +25,29 @@ const daysAgo = (d: number): string => new Date(now.getTime() - d * 86400000).to
 const hoursAgo = (h: number): string => new Date(now.getTime() - h * 3600000).toISOString();
 
 // ---------- Users ----------
+// Public demo: one analyst (user) and one platform admin.
 export const seedUsers: User[] = [
-  { id: "u_morgan", fullName: "Morgan Chen", email: "morgan.chen@acmefinancial.com", role: "user", positionTitle: "CTI Team Lead", team: "CTI", qualityScore: 0.92, overrideRate: 0.04, isHubOperator: true },
-  { id: "u_priya", fullName: "Priya Iyer", email: "priya.iyer@acmefinancial.com", role: "user", positionTitle: "Senior Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.88, overrideRate: 0.06 },
-  { id: "u_dani", fullName: "Daniel Okonkwo", email: "daniel.okonkwo@acmefinancial.com", role: "user", positionTitle: "Threat Intelligence Analyst", team: "CTI", canSubmitIndicators: true, qualityScore: 0.76, overrideRate: 0.14 },
-  { id: "u_sam", fullName: "Sam Reyes", email: "sam.reyes@acmefinancial.com", role: "user", positionTitle: "SOC Analyst II", team: "SOC", canSubmitIndicators: true, qualityScore: 0.71, overrideRate: 0.19 },
-  { id: "u_amir", fullName: "Amir Haddad", email: "amir.haddad@acmefinancial.com", role: "user", positionTitle: "Detection Engineer", team: "Detection Engineering" },
-  { id: "u_kira", fullName: "Kira Volkov", email: "kira.volkov@acmefinancial.com", role: "admin", positionTitle: "Director, Security Platform", team: "Security Platform", isHubOperator: true },
-  { id: "u_alex", fullName: "Alex Rivera", email: "alex.rivera@partner-alpha.com", role: "user", positionTitle: "SOC Analyst", team: "Partner Alpha SOC", workspaceId: "ws_partner_alpha", canSubmitIndicators: true },
+  {
+    id: "u_priya",
+    fullName: "Priya Iyer",
+    email: "priya.iyer@acmefinancial.com",
+    role: "user",
+    positionTitle: "Senior Threat Intelligence Analyst",
+    team: "CTI",
+    canSubmitIndicators: true,
+    qualityScore: 0.88,
+    overrideRate: 0.06,
+    isHubOperator: true,
+  },
+  {
+    id: "u_kira",
+    fullName: "Kira Volkov",
+    email: "kira.volkov@acmefinancial.com",
+    role: "admin",
+    positionTitle: "Director, Security Platform",
+    team: "Security Platform",
+    isHubOperator: true,
+  },
 ];
 
 // ---------- Sources ----------
@@ -113,7 +128,7 @@ export const seedIRs: IntelligenceRequirement[] = [
     description:
       "State-sponsored activity targeting financial services, with focus on espionage, pre-positioning, or destructive intent.",
     priority: "p0",
-    owner: "u_morgan",
+    owner: "u_kira",
     active: true,
     matchRule: {
       combinator: "OR",
@@ -126,7 +141,7 @@ export const seedIRs: IntelligenceRequirement[] = [
     description:
       "Initial access brokers selling access to financial services, including phishing kits, exploit kits, and credential markets.",
     priority: "p0",
-    owner: "u_morgan",
+    owner: "u_kira",
     active: true,
     matchRule: {
       combinator: "OR",
@@ -149,7 +164,7 @@ export const seedIRs: IntelligenceRequirement[] = [
     pir: "PIR-3: Supply chain compromise indicators",
     description: "Vendor and service-provider compromises with potential downstream impact.",
     priority: "p1",
-    owner: "u_morgan",
+    owner: "u_kira",
     active: true,
   },
   {
@@ -157,7 +172,7 @@ export const seedIRs: IntelligenceRequirement[] = [
     pir: "PIR-4: Insider recruitment / dark forum mentions",
     description: "Mentions of our brand, employees, or systems in cybercriminal forums.",
     priority: "p2",
-    owner: "u_morgan",
+    owner: "u_kira",
     active: true,
   },
 ];
@@ -208,7 +223,7 @@ export const seedIndicators: Indicator[] = [
     value: REF.censysScanner,
     state: "published",
     createdAt: daysAgo(2),
-    submittedBy: "u_dani",
+    submittedBy: "u_priya",
     sensitivity: "TLP:GREEN",
     activityClass: "scanning",
     description:
@@ -227,7 +242,7 @@ export const seedIndicators: Indicator[] = [
     value: REF.icedIdLoaderSha256,
     state: "published",
     createdAt: daysAgo(1),
-    submittedBy: "u_dani",
+    submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "malware_distribution",
     description:
@@ -245,7 +260,7 @@ export const seedIndicators: Indicator[] = [
     value: REF.fin7SmishGateway,
     state: "published",
     createdAt: daysAgo(5),
-    submittedBy: "u_dani",
+    submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "credential_harvesting",
     description:
@@ -263,7 +278,7 @@ export const seedIndicators: Indicator[] = [
     value: "update-tenant-prod[.]net",
     state: "provisional",
     createdAt: hoursAgo(1),
-    submittedBy: "u_sam",
+    submittedBy: "u_priya",
     sensitivity: "TLP:GREEN",
     activityClass: "unknown",
     description:
@@ -298,7 +313,7 @@ export const seedIndicators: Indicator[] = [
     value: "https://cdn-deliv[.]xyz/pay/lure.pdf",
     state: "published",
     createdAt: daysAgo(3),
-    submittedBy: "u_dani",
+    submittedBy: "u_priya",
     sensitivity: "TLP:GREEN",
     activityClass: "phishing_infrastructure",
     description:
@@ -316,7 +331,7 @@ export const seedIndicators: Indicator[] = [
     value: REF.falsePositiveDns,
     state: "deprecated",
     createdAt: daysAgo(30),
-    submittedBy: "u_sam",
+    submittedBy: "u_priya",
     sensitivity: "TLP:CLEAR",
     activityClass: "unknown",
     description:
@@ -367,14 +382,14 @@ export const seedEvidence: Evidence[] = [
   ev("ev_004e", "ind_004", "infrastructure_overlap", "src_recordedfuture", 0.75, daysAgo(2), "supporting", true, "Bridges via shared C2 with prior TA505 sample.", "ind_001"),
 
   // ind_005 — credential harvesting
-  ev("ev_005a", "ind_005", "human_analyst_assertion", "src_analyst_dani", 0.78, daysAgo(5), "supporting", false, "Daniel: Okta-lookalike phishing kit, sent to ~200 emails internally."),
+  ev("ev_005a", "ind_005", "human_analyst_assertion", "src_analyst_dani", 0.78, daysAgo(5), "supporting", false, "Priya: Okta-lookalike phishing kit, sent to ~200 emails internally."),
   ev("ev_005b", "ind_005", "reputation_assertion", "src_recordedfuture", 0.78, daysAgo(5), "supporting", false, "RF: tracked as FIN7 infrastructure cluster."),
   ev("ev_005c", "ind_005", "campaign_association", "src_mandiant", 0.82, daysAgo(5), "supporting", false, "Mandiant: matches FIN7 cred-harvesting cluster active in financial services."),
   ev("ev_005d", "ind_005", "network_telemetry", "src_internal_siem", 0.85, daysAgo(5), "neutral", false, "Email gateway: 200 deliveries, 0 clicks. Blocked by content rule."),
   ev("ev_005e", "ind_005", "passive_dns", "src_mandiant", 0.7, daysAgo(5), "supporting", false, "Passive DNS pool ff_fin7_kit_2025 — credential kit hostname rotation."),
 
   // ind_006 — provisional, low evidence
-  ev("ev_006a", "ind_006", "human_analyst_assertion", "src_analyst_dani", 0.6, hoursAgo(1), "supporting", false, "Sam: 'looks suspicious'. Low specificity submission, queued for peer review."),
+  ev("ev_006a", "ind_006", "human_analyst_assertion", "src_analyst_dani", 0.6, hoursAgo(1), "supporting", false, "Priya: 'looks suspicious'. Low specificity submission, queued for peer review."),
 
   // ind_007 — Volt Typhoon exfil IP
   ev("ev_007a", "ind_007", "campaign_association", "src_mandiant", 0.88, daysAgo(9), "supporting", false, "Mandiant: confirmed Volt Typhoon staging server, used Q3-Q4 2025."),
@@ -429,7 +444,7 @@ export const seedCases: Case[] = [
     status: "in_progress",
     severity: "critical",
     assignedTo: "u_priya",
-    collaboratorIds: ["u_morgan"],
+    collaboratorIds: ["u_kira"],
     templateKind: "nation_state_activity",
     createdAt: hoursAgo(6),
     intelligenceRequirementIds: ["ir_apt_targeting_us"],
@@ -441,13 +456,13 @@ export const seedCases: Case[] = [
         id: "n_001_1",
         at: hoursAgo(5),
         authorId: "u_priya",
-        body: "Initial enrichment confirms infrastructure overlap with attribution cluster cluster_attr_tg_apt29. @u_morgan can you pull EDR for the 14 endpoints?",
-        mentions: ["u_morgan"],
+        body: "Initial enrichment confirms infrastructure overlap with attribution cluster cluster_attr_tg_apt29. @u_kira can you pull EDR for the 14 endpoints?",
+        mentions: ["u_kira"],
       },
       {
         id: "n_001_2",
         at: hoursAgo(3),
-        authorId: "u_morgan",
+        authorId: "u_kira",
         body: "EDR pulled. No lateral movement after beacon. Auth events look clean. Reviewing scheduled tasks.",
         mentions: [],
       },
@@ -464,7 +479,7 @@ export const seedCases: Case[] = [
       {
         id: "a_001_2",
         at: hoursAgo(3.5),
-        actorId: "u_morgan",
+        actorId: "u_kira",
         kind: "hunt_query_deployed",
         description: "Sentinel KQL hunt for related beaconing patterns",
         outcome: "0 additional matches in 24h window",
@@ -490,7 +505,7 @@ export const seedCases: Case[] = [
         at: hoursAgo(5),
         kind: "note_added",
         actorId: "u_priya",
-        summary: "Note added · mentioned u_morgan",
+        summary: "Note added · mentioned u_kira",
       },
       {
         id: "t_001_4",
@@ -503,7 +518,7 @@ export const seedCases: Case[] = [
         id: "t_001_5",
         at: hoursAgo(3),
         kind: "note_added",
-        actorId: "u_morgan",
+        actorId: "u_kira",
         summary: "Note added · EDR pull complete",
       },
     ],
@@ -513,7 +528,7 @@ export const seedCases: Case[] = [
     title: "IcedID loader — Q4 phishing wave",
     status: "open",
     severity: "elevated",
-    assignedTo: "u_dani",
+    assignedTo: "u_priya",
     templateKind: "ransomware_indicator",
     createdAt: daysAgo(1),
     intelligenceRequirementIds: ["ir_ransomware_initial_access"],
@@ -524,7 +539,7 @@ export const seedCases: Case[] = [
       {
         id: "n_002_1",
         at: hoursAgo(20),
-        authorId: "u_dani",
+        authorId: "u_priya",
         body: "Hatching Triage detonation matches TA505 IcedID template. Pulling EDR for execution events.",
         mentions: [],
       },
@@ -535,7 +550,7 @@ export const seedCases: Case[] = [
         id: "t_002_1",
         at: daysAgo(1),
         kind: "case_created",
-        actorId: "u_dani",
+        actorId: "u_priya",
         summary: "Case created from search · template ransomware_indicator",
       },
     ],
@@ -593,7 +608,7 @@ export const seedCases: Case[] = [
     title: "Okta-lookalike phishing — blocked",
     status: "resolved_true_positive",
     severity: "elevated",
-    assignedTo: "u_dani",
+    assignedTo: "u_priya",
     templateKind: "phishing_infrastructure",
     createdAt: daysAgo(5),
     closedAt: daysAgo(4),
@@ -607,7 +622,7 @@ export const seedCases: Case[] = [
       {
         id: "a_004_1",
         at: daysAgo(5),
-        actorId: "u_dani",
+        actorId: "u_priya",
         kind: "indicator_pushed_blocklist",
         description: "Smishing gateway IP pushed to Proofpoint TAP block list",
         outcome: "All subsequent deliveries blocked",
@@ -618,14 +633,14 @@ export const seedCases: Case[] = [
         id: "t_004_1",
         at: daysAgo(5),
         kind: "case_created",
-        actorId: "u_dani",
+        actorId: "u_priya",
         summary: "Case created · template phishing_infrastructure",
       },
       {
         id: "t_004_2",
         at: daysAgo(4),
         kind: "case_state_change",
-        actorId: "u_dani",
+        actorId: "u_priya",
         summary: "Resolved · true positive",
       },
     ],
@@ -738,11 +753,11 @@ export const seedAudit: AuditEntry[] = [
   { id: "a_002", at: hoursAgo(6), actorId: "u_priya", actorKind: "user", action: "evidence.add", resourceKind: "evidence", resourceId: "ev_001a" },
   { id: "a_003", at: hoursAgo(20), actorId: "u_priya", actorKind: "user", action: "indicator.submit", resourceKind: "indicator", resourceId: "ind_002" },
   { id: "a_004", at: hoursAgo(2), actorId: "sp_splunk_export", actorKind: "service_principal", action: "indicator.read", resourceKind: "indicator", resourceId: "ind_001" },
-  { id: "a_005", at: daysAgo(1), actorId: "u_dani", actorKind: "user", action: "indicator.submit", resourceKind: "indicator", resourceId: "ind_004" },
-  { id: "a_006", at: daysAgo(2), actorId: "u_morgan", actorKind: "user", action: "role.elevate", resourceKind: "user", resourceId: "u_sam", justification: "Promoted SAM to Analyst, completed onboarding." },
-  { id: "a_007", at: daysAgo(4), actorId: "u_dani", actorKind: "user", action: "case.update", resourceKind: "case", resourceId: "case_004", justification: "Closed — confirmed FIN7, no follow-on, content rule blocked all deliveries." },
+  { id: "a_005", at: daysAgo(1), actorId: "u_priya", actorKind: "user", action: "indicator.submit", resourceKind: "indicator", resourceId: "ind_004" },
+  { id: "a_006", at: daysAgo(2), actorId: "u_kira", actorKind: "user", action: "role.elevate", resourceKind: "user", resourceId: "u_priya", justification: "Granted indicator submit access for CTI onboarding." },
+  { id: "a_007", at: daysAgo(4), actorId: "u_priya", actorKind: "user", action: "case.update", resourceKind: "case", resourceId: "case_004", justification: "Closed — confirmed FIN7, no follow-on, content rule blocked all deliveries." },
   { id: "a_008", at: daysAgo(15), actorId: "u_priya", actorKind: "user", action: "indicator.deprecate", resourceKind: "indicator", resourceId: "ind_009", justification: "Deprecated 8.8.8.8 — Google DNS, submitted in error." },
-  { id: "a_009", at: hoursAgo(1), actorId: "u_sam", actorKind: "user", action: "validation.override", resourceKind: "indicator", resourceId: "ind_006", justification: "Overrode content_too_short — will add detail when investigation matures." },
+  { id: "a_009", at: hoursAgo(1), actorId: "u_priya", actorKind: "user", action: "validation.override", resourceKind: "indicator", resourceId: "ind_006", justification: "Overrode content_too_short — will add detail when investigation matures." },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1187,7 +1202,7 @@ export const seedServicePrincipals: ServicePrincipal[] = [
     role: "user",
     status: "active",
     createdAt: daysAgo(45),
-    createdBy: "u_morgan",
+    createdBy: "u_kira",
     lastUsedAt: daysAgo(28),  // forgotten?
     lastUsedIp: "10.42.7.51",
     callsLast7d: 0,
@@ -1243,7 +1258,7 @@ export const seedWebhooks: WebhookSubscription[] = [
     events: ["indicator.promoted", "case.closed"],
     status: "active",
     createdAt: daysAgo(45),
-    createdBy: "u_morgan",
+    createdBy: "u_kira",
     lastDeliveredAt: hoursAgo(2),
     deliveriesLast24h: 18,
     failuresLast24h: 0,
@@ -1286,7 +1301,7 @@ export const seedSavedSearches: SavedSearch[] = [
   {
     id: "ss_c2_high",
     name: "High-confidence C2 IPs",
-    createdBy: "u_morgan",
+    createdBy: "u_kira",
     createdAt: daysAgo(30),
     query: {
       types: ["ip"],
@@ -1328,7 +1343,7 @@ export const seedClusterDefinitions: ClusterDefinition[] = [
     description: "C2 indicators seen inside the environment in the same monthly window.",
     dimensions: ["shared_activity_class", "internal_observation", "within_30_days"],
     minMembers: 2,
-    createdBy: "u_morgan",
+    createdBy: "u_kira",
     createdAt: daysAgo(7),
   },
 ];
@@ -1347,7 +1362,7 @@ export const seedWatchlists: Watchlist[] = [
     name: "Q2 partner ISAC watch",
     description: "Weekly ransomware bulletin IOCs.",
     values: [REF.censysScanner, REF.nobeliumPhishDomain, REF.pdfLureDomain],
-    createdBy: "u_morgan",
+    createdBy: "u_kira",
     createdAt: daysAgo(8),
   },
 ];
@@ -1440,7 +1455,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: hoursAgo(2),
     kind: "disposition.received",
-    actorId: "u_morgan",
+    actorId: "u_kira",
     scope: { kind: "indicator", id: "ind_001" },
     payload: { indicatorId: "ind_001", outcome: "blocked", verdictScoreAtTime: 910 },
   },
@@ -1461,7 +1476,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(1.5),
     kind: "disposition.received",
-    actorId: "u_dani",
+    actorId: "u_priya",
     scope: { kind: "indicator", id: "ind_009" },
     payload: { indicatorId: "ind_009", outcome: "false_positive", verdictScoreAtTime: 420 },
   },
@@ -1479,7 +1494,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: hoursAgo(0.5),
     kind: "indicator.submitted",
-    actorId: "u_sam",
+    actorId: "u_priya",
     scope: { kind: "indicator", id: "ind_006" },
     payload: {
       indicatorId: "ind_006",
@@ -1510,13 +1525,13 @@ export const seedEvents: PlatformEvent[] = [
     kind: "case.note_added",
     actorId: "u_priya",
     scope: { kind: "case", id: "case_001" },
-    payload: { caseId: "case_001", noteId: "n_001_1", mentions: ["u_morgan"] },
+    payload: { caseId: "case_001", noteId: "n_001_1", mentions: ["u_kira"] },
   },
   {
     id: eventId(),
     at: hoursAgo(3),
     kind: "case.note_added",
-    actorId: "u_morgan",
+    actorId: "u_kira",
     scope: { kind: "case", id: "case_001" },
     payload: { caseId: "case_001", noteId: "n_001_2", mentions: [] },
   },
@@ -1524,7 +1539,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(1),
     kind: "case.created",
-    actorId: "u_dani",
+    actorId: "u_priya",
     scope: { kind: "case", id: "case_002" },
     payload: { caseId: "case_002", indicatorIds: ["ind_004"], severity: "elevated" },
   },
@@ -1532,7 +1547,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(4),
     kind: "case.state_changed",
-    actorId: "u_dani",
+    actorId: "u_priya",
     scope: { kind: "case", id: "case_004" },
     payload: { caseId: "case_004", from: "in_progress", to: "resolved_true_positive" },
   },
@@ -1601,7 +1616,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(9),
     kind: "indicator.submitted",
-    actorId: "u_sam",
+    actorId: "u_priya",
     scope: { kind: "indicator", id: "ind_007" },
     payload: {
       indicatorId: "ind_007",
@@ -1622,7 +1637,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(15),
     kind: "case.created",
-    actorId: "u_dani",
+    actorId: "u_priya",
     scope: { kind: "case", id: "case_004" },
     payload: { caseId: "case_004", indicatorIds: ["ind_005"], severity: "elevated" },
   },
@@ -1630,7 +1645,7 @@ export const seedEvents: PlatformEvent[] = [
     id: eventId(),
     at: daysAgo(18),
     kind: "disposition.received",
-    actorId: "u_morgan",
+    actorId: "u_kira",
     scope: { kind: "indicator", id: "ind_007" },
     payload: { indicatorId: "ind_007", outcome: "no_encounter", verdictScoreAtTime: 710 },
   },

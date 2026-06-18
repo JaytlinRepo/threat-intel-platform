@@ -8,6 +8,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { EntityLink } from "@/components/shell/entity-overlay";
 import { useStore, useSourcesMap } from "@/lib/store";
 import {
   indicatorsContributedBySource,
@@ -131,8 +132,9 @@ export default function SourceRecord() {
                 const verdict = computeVerdict(i, ev, sourcesById);
                 return (
                   <li key={i.id}>
-                    <Link
-                      href={`/workbench/indicators?selected=${i.id}`}
+                    <EntityLink
+                      kind="indicator"
+                      id={i.id}
                       className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3 hover:bg-white/[0.03]"
                     >
                       <div className="min-w-0">
@@ -152,7 +154,7 @@ export default function SourceRecord() {
                         <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
                         <ArrowUpRight className="h-3 w-3 text-[#D6D8D8]/55" />
                       </div>
-                    </Link>
+                    </EntityLink>
                   </li>
                 );
               })}

@@ -6,11 +6,11 @@
 // over the prior seven days. Indicator-first only — team-management content
 // (per-analyst rows, workload bars, cases tiles) lives under /profile/team.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { StatTile, DailyVolumeChart, RankedBarChart, TypeMixChart, StackedDailyChart } from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
-import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
+import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import {
   computeWeekOverview,
   computeTopScoredInWindow,
@@ -50,7 +50,7 @@ export function PatternsView() {
     [indicators]
   );
 
-  const [quickLookId, setQuickLookId] = useState<string | null>(null);
+  const { openIndicator } = useEntityOverlay();
 
   // ── IR coverage — for each active IR, how many indicators matched this week
   const irCoverage = useMemo(() => {
@@ -185,7 +185,7 @@ export function PatternsView() {
           title="Standouts this week"
           subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
         />
-        <TopScoredIndicators rows={topScored} onSelect={setQuickLookId} windowDays={7} />
+        <TopScoredIndicators rows={topScored} onSelect={openIndicator} windowDays={7} />
       </section>
 
       {/* IR coverage */}
@@ -223,12 +223,6 @@ export function PatternsView() {
       </section>
 
     </div>
-    {quickLookId && (
-      <IndicatorQuickLook
-        indicatorId={quickLookId}
-        onClose={() => setQuickLookId(null)}
-      />
-    )}
     </>
   );
 }

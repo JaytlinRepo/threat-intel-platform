@@ -2,7 +2,7 @@
 // bridges, attribution overlap, behavioral cohorts, source pipelines.
 
 import { describe, it, expect } from "vitest";
-import { computeClusters } from "@/lib/clusters";
+import { computeClusters, clusterGroupId, formatClusterGroupId } from "@/lib/clusters";
 import { makeEvidence, makeIndicator, makeSource } from "./fixtures";
 
 describe("computeClusters()", () => {
@@ -18,6 +18,8 @@ describe("computeClusters()", () => {
     expect(attr!.indicatorIds).toHaveLength(3);
     expect(attr!.threatGroupId).toBe("tg_apt29");
     expect(attr!.bridgeType).toBe("attribution_overlap");
+    expect(attr!.groupId).toBeGreaterThanOrEqual(400_000);
+    expect(attr!.groupId).toBeLessThan(1_000_000);
   });
 
   it("forms an infrastructure fingerprint cluster from shared TLS evidence", () => {
@@ -147,5 +149,11 @@ describe("computeClusters()", () => {
     const clusters = computeClusters(indicators, evidence, {});
     expect(clusters[0].kind).toBe("infrastructure");
     expect(clusters.some((c) => c.kind === "attribution")).toBe(true);
+  });
+
+  it("assigns a stable numeric groupId per cluster", () => {
+    const id = "cluster_attr_tg_apt29";
+    expect(clusterGroupId(id)).toBe(clusterGroupId(id));
+    expect(formatClusterGroupId(clusterGroupId(id))).toMatch(/^\d+$/);
   });
 });

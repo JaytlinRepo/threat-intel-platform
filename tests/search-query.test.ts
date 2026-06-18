@@ -12,6 +12,41 @@ import {
 } from "@/lib/search-query";
 import { makeEvidence, makeIndicator, makeSource } from "./fixtures";
 
+describe("interpret() — structured field:value syntax", () => {
+  it("parses mixed field:value and shorthand tokens separated by commas", () => {
+    const r = interpret("type:ip, domain");
+    expect(r.query.types).toEqual(["ip", "domain"]);
+    expect(r.confidence).toBe("high");
+  });
+
+  it("parses multiple shorthand types after a structured clause", () => {
+    const r = interpret("type:ip, domain, url");
+    expect(r.query.types).toEqual(["ip", "domain", "url"]);
+  });
+
+  it("parses field:value clauses joined with AND", () => {
+    const r = interpret("type:ip AND activity:c2 AND internal:true");
+    expect(r.query.types).toEqual(["ip"]);
+    expect(r.query.activities).toEqual(["c2"]);
+    expect(r.query.internalOnly).toBe(true);
+    expect(r.confidence).toBe("high");
+  });
+
+  it("round-trips renderQuery output through interpret", () => {
+    const q = {
+      ...EMPTY_QUERY,
+      types: ["domain" as const],
+      activities: ["phishing_infrastructure" as const],
+      observedWithinDays: 7,
+    };
+    const rendered = renderQuery(q);
+    const r = interpret(rendered);
+    expect(r.query.types).toEqual(q.types);
+    expect(r.query.activities).toEqual(q.activities);
+    expect(r.query.observedWithinDays).toBe(7);
+  });
+});
+
 describe("interpret() — natural language to structured query", () => {
   it("binds 'last 24 hours' to observed:[now-1d TO now]", () => {
     const r = interpret("indicators from the last 24 hours");
@@ -65,9 +100,21 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.ambiguities[0].token).toBe("tor");
   });
 
-  it("returns low confidence when no token binds", () => {
+  it("treats short numeric prefixes as a live value filter", () => {
+    const r = interpret("18");
+    expect(r.query.text).toBe("18");
+    expect(r.confidence).toBe("high");
+  });
+
+  it("treats partial IP input as a substring filter while typing", () => {
+    const r = interpret("185");
+    expect(r.query.text).toBe("185");
+  });
+
+  it("promotes unbound tokens to a text substring search", () => {
     const r = interpret("xyzzy frobnitz quux");
-    expect(r.confidence).toBe("low");
+    expect(r.query.text).toBe("xyzzy frobnitz quux");
+    expect(r.confidence).toBe("high");
   });
 
   it("returns high confidence when every token binds cleanly", () => {
@@ -182,6 +229,12 @@ describe("executeQuery() — structured query → matching indicators", () => {
     );
     expect(out).toHaveLength(1);
     expect(out[0].id).toBe("ind_phish");
+  });
+
+  it("treats bare free-text input as a value substring search", () => {
+    const r = interpret("evil");
+    expect(r.query.text).toBe("evil");
+    expect(r.confidence).not.toBe("low");
   });
 
   it("returns all indicators on an empty (no-filter) query", () => {

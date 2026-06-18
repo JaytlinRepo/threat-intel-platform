@@ -104,17 +104,168 @@ const SOURCE_SYNONYMS: Record<string, SourceCategory> = {
   open: "open_source",
 };
 
-export function interpret(input: string): InterpretationResult {
-  const raw = input.trim();
-  if (!raw) {
-    return {
-      query: { ...EMPTY_QUERY },
-      confidence: "high",
-      bindings: [],
-      ambiguities: [],
-    };
+/** True when the input uses field:value / AND syntax rather than free-form NL. */
+export function looksStructured(input: string): boolean {
+  return /(?:^|\s)(type|activity|source\.category|value|internal|mass_scanner|score|observed):/.test(
+    input
+  );
+}
+
+/** Split a query into segments on commas or AND. */
+function splitQuerySegments(input: string): string[] {
+  return input
+    .split(/\s*,\s*|\s+AND\s+/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function mergeStructuredQuery(into: StructuredQuery, from: StructuredQuery) {
+  for (const t of from.types) {
+    if (!into.types.includes(t)) into.types.push(t);
+  }
+  for (const a of from.activities) {
+    if (!into.activities.includes(a)) into.activities.push(a);
+  }
+  for (const c of from.sourceCategories) {
+    if (!into.sourceCategories.includes(c)) into.sourceCategories.push(c);
+  }
+  for (const u of from.unboundTerms) {
+    if (!into.unboundTerms.includes(u)) into.unboundTerms.push(u);
+  }
+  if (from.text) into.text = from.text;
+  if (from.internalOnly) into.internalOnly = true;
+  if (from.massScanner !== undefined) into.massScanner = from.massScanner;
+  if (from.scoreMin !== undefined) into.scoreMin = from.scoreMin;
+  if (from.observedWithinDays !== undefined) into.observedWithinDays = from.observedWithinDays;
+}
+
+function isStructuredClause(clause: string): boolean {
+  return /^(value:|type:|activity:|source\.category:|internal:|mass_scanner:|score:|observed:)/i.test(
+    clause
+  );
+}
+
+function normalizeIndicatorType(raw: string): IndicatorType | undefined {
+  const key = raw.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  return TYPE_SYNONYMS[key] ?? (key as IndicatorType);
+}
+
+function normalizeActivity(raw: string): ActivityClass | undefined {
+  const key = raw.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  return ACTIVITY_SYNONYMS[key] ?? (key as ActivityClass);
+}
+
+function normalizeSourceCategory(raw: string): SourceCategory | undefined {
+  const key = raw.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  return SOURCE_SYNONYMS[key] ?? (key as SourceCategory);
+}
+
+/** Parse one field:value clause (or multi-value type:/activity: clause). */
+function parseStructuredClause(clause: string): StructuredQuery | null {
+  const query: StructuredQuery = {
+    types: [],
+    activities: [],
+    sourceCategories: [],
+    unboundTerms: [],
+  };
+
+  if (clause.startsWith("value:")) {
+    query.text = clause.slice("value:".length);
+    return query;
+  }
+  if (clause.startsWith("type:")) {
+    for (const part of clause.slice("type:".length).split(/[\s,]+/).filter(Boolean)) {
+      const t = normalizeIndicatorType(part);
+      if (t && !query.types.includes(t)) query.types.push(t);
+    }
+    return query.types.length > 0 ? query : null;
+  }
+  if (clause.startsWith("activity:")) {
+    for (const part of clause.slice("activity:".length).split(/[\s,]+/).filter(Boolean)) {
+      const a = normalizeActivity(part);
+      if (a && !query.activities.includes(a)) query.activities.push(a);
+    }
+    return query.activities.length > 0 ? query : null;
+  }
+  if (clause.startsWith("source.category:")) {
+    for (const part of clause.slice("source.category:".length).split(/[\s,]+/).filter(Boolean)) {
+      const c = normalizeSourceCategory(part);
+      if (c && !query.sourceCategories.includes(c)) query.sourceCategories.push(c);
+    }
+    return query.sourceCategories.length > 0 ? query : null;
+  }
+  if (clause === "internal:true") {
+    query.internalOnly = true;
+    return query;
+  }
+  if (clause.startsWith("mass_scanner:")) {
+    query.massScanner = clause.endsWith("true");
+    return query;
+  }
+  const scoreMatch = /^score:>=(\d+)$/.exec(clause);
+  if (scoreMatch) {
+    query.scoreMin = Number(scoreMatch[1]);
+    return query;
+  }
+  const observedMatch = /^observed:\[now-(\d+)d TO now\]$/.exec(clause);
+  if (observedMatch) {
+    query.observedWithinDays = Number(observedMatch[1]);
+    return query;
+  }
+  return null;
+}
+
+/** Parse the doc's field:value syntax into a structured query. */
+export function parseStructuredQuery(input: string): StructuredQuery {
+  const query: StructuredQuery = {
+    types: [],
+    activities: [],
+    sourceCategories: [],
+    unboundTerms: [],
+  };
+
+  for (const clause of splitQuerySegments(input)) {
+    const parsed = parseStructuredClause(clause);
+    if (parsed) mergeStructuredQuery(query, parsed);
   }
 
+  return query;
+}
+
+function interpretStructured(input: string): InterpretationResult {
+  const query: StructuredQuery = {
+    types: [],
+    activities: [],
+    sourceCategories: [],
+    unboundTerms: [],
+  };
+  const bindings: InterpretationResult["bindings"] = [];
+  const ambiguities: InterpretationResult["ambiguities"] = [];
+
+  for (const segment of splitQuerySegments(input)) {
+    if (isStructuredClause(segment)) {
+      const parsed = parseStructuredClause(segment);
+      if (!parsed) continue;
+      mergeStructuredQuery(query, parsed);
+      const rendered = renderQuery(parsed);
+      if (rendered) {
+        for (const clause of rendered.split(" AND ")) {
+          bindings.push({ token: segment, boundTo: clause });
+        }
+      }
+      continue;
+    }
+
+    const fragment = interpretNaturalLanguage(segment);
+    mergeStructuredQuery(query, fragment.query);
+    bindings.push(...fragment.bindings);
+    ambiguities.push(...fragment.ambiguities);
+  }
+
+  return { query, confidence: bindings.length > 0 ? "high" : "low", bindings, ambiguities };
+}
+
+function interpretNaturalLanguage(raw: string): InterpretationResult {
   const query: StructuredQuery = {
     types: [],
     activities: [],
@@ -227,17 +378,52 @@ export function interpret(input: string): InterpretationResult {
     bindings.push({ token: domainMatch[0], boundTo: `value:${domainMatch[0]}` });
   }
 
+  // Live-filter fallback — partial values (e.g. "18", "185.1") filter as substring
+  const hasStructural =
+    query.types.length > 0 ||
+    query.activities.length > 0 ||
+    query.sourceCategories.length > 0 ||
+    query.internalOnly ||
+    query.massScanner !== undefined ||
+    query.scoreMin !== undefined ||
+    query.observedWithinDays !== undefined;
+
+  if (!query.text && bindings.length === 0 && !hasStructural && ambiguities.length === 0) {
+    const text = query.unboundTerms.length > 0 ? query.unboundTerms.join(" ") : raw;
+    query.text = text;
+    query.unboundTerms = [];
+    bindings.push({ token: text, boundTo: `value:${text}` });
+  }
+
   // Confidence — high if we bound at least one structural field; low if all tokens were unbound
-  const boundCount = bindings.length;
-  const totalSignificant = boundCount + query.unboundTerms.length + ambiguities.length;
+  const boundCountFinal = bindings.length;
+  const totalSignificant = boundCountFinal + query.unboundTerms.length + ambiguities.length;
   const confidence: "high" | "medium" | "low" =
-    boundCount === 0
+    boundCountFinal === 0
       ? "low"
-      : boundCount / Math.max(1, totalSignificant) >= 0.6
+      : boundCountFinal / Math.max(1, totalSignificant) >= 0.6
       ? "high"
       : "medium";
 
   return { query, confidence, bindings, ambiguities };
+}
+
+export function interpret(input: string): InterpretationResult {
+  const raw = input.trim();
+  if (!raw) {
+    return {
+      query: { ...EMPTY_QUERY },
+      confidence: "high",
+      bindings: [],
+      ambiguities: [],
+    };
+  }
+
+  if (looksStructured(raw)) {
+    return interpretStructured(raw);
+  }
+
+  return interpretNaturalLanguage(raw);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -258,6 +444,20 @@ export function renderQuery(q: StructuredQuery): string {
   return parts.join(" AND ");
 }
 
+/** True when the query is only a value substring filter (live typing / quick lookup). */
+export function isTextOnlyQuery(q: StructuredQuery): boolean {
+  return (
+    Boolean(q.text) &&
+    q.types.length === 0 &&
+    q.activities.length === 0 &&
+    q.sourceCategories.length === 0 &&
+    !q.internalOnly &&
+    q.massScanner === undefined &&
+    q.scoreMin === undefined &&
+    q.observedWithinDays === undefined
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Execute structured query against the in-memory indicator set
 
@@ -276,7 +476,10 @@ export function executeQuery(
   }
 
   return indicators.filter((i) => {
-    if (q.text && !i.value.toLowerCase().includes(q.text.toLowerCase())) return false;
+    if (q.text) {
+      const hay = `${i.value} ${i.activityClass} ${i.tags.join(" ")}`.toLowerCase();
+      if (!hay.includes(q.text.toLowerCase())) return false;
+    }
     if (q.types.length > 0 && !q.types.includes(i.type)) return false;
     if (q.activities.length > 0 && !q.activities.includes(i.activityClass)) return false;
     if (q.internalOnly && !i.internalObservation) return false;

@@ -1,4 +1,5 @@
 "use client";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
@@ -29,6 +30,8 @@ import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries"
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
+import { EntityLink } from "@/components/shell/entity-overlay";
+import type { EntityKind } from "@/lib/entity-overlay-paths";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, relativeTime, pct } from "@/lib/utils";
@@ -57,7 +60,13 @@ const INDICATOR_TABS: { id: IndicatorTab; label: string }[] = [
   { id: "activity", label: "Activity" },
 ];
 
-export function IndicatorDetailPanel({ id }: { id: string }) {
+export function IndicatorDetailPanel({
+  id,
+  variant = "default",
+}: {
+  id: string;
+  variant?: "default" | "overlay";
+}) {
   // §store contract — selectors that compute fresh arrays/objects every call
   // would trigger infinite re-renders under Zustand's Object.is equality. Read
   // the base arrays from the store and derive in useMemo with the right deps.
@@ -234,104 +243,111 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
     indicatorEvents.length > 0 ||
     showPartnerSection;
 
-  return (
-    <div className="p-5 space-y-5">
-      <header className="space-y-3">
-        <div className="space-y-2">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            {indicator.type.toUpperCase()}
-          </div>
-          <h2 className="font-mono text-[20px] leading-tight font-semibold text-[#D6D8D8] break-all">
-            {indicator.value}
-          </h2>
+  const isOverlay = variant === "overlay";
+  const gridCols = isOverlay ? "md:grid-cols-2" : "lg:grid-cols-2";
+
+  const headerBlock = (
+    <header className="space-y-3">
+      <div className="space-y-2">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          {indicator.type.toUpperCase()}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <h2 className="font-mono text-[20px] leading-tight font-semibold text-[#D6D8D8] break-all">
+          {indicator.value}
+        </h2>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge
+          variant={indicator.state === "published" ? "secondary" : "outline"}
+          className="text-[12px] uppercase tracking-widest"
+        >
+          {indicator.state}
+        </Badge>
+        {indicator.isMassScanner && <MassScannerBadge />}
+        {indicator.internalObservation && (
           <Badge
-            variant={indicator.state === "published" ? "secondary" : "outline"}
-            className="text-[12px] uppercase tracking-widest"
+            variant="outline"
+            className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[12px] uppercase tracking-widest"
           >
-            {indicator.state}
+            Internal · {internalObsTotal > 0 ? internalObsTotal : (indicator.internalObservationCount ?? "—")}
+            {sourceObservationRollup.filter((r) => r.category === "internal").length > 1 && (
+              <span className="ml-1 normal-case tracking-normal text-[#0F1523]/70">
+                · {sourceObservationRollup.filter((r) => r.category === "internal").length} sources
+              </span>
+            )}
           </Badge>
-          {indicator.isMassScanner && <MassScannerBadge />}
-          {indicator.internalObservation && (
-            <Badge
-              variant="outline"
-              className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[12px] uppercase tracking-widest"
-            >
-              Internal · {internalObsTotal > 0 ? internalObsTotal : (indicator.internalObservationCount ?? "—")}
-              {sourceObservationRollup.filter((r) => r.category === "internal").length > 1 && (
-                <span className="ml-1 normal-case tracking-normal text-[#0F1523]/70">
-                  · {sourceObservationRollup.filter((r) => r.category === "internal").length} sources
-                </span>
-              )}
-            </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-3 text-[14px] text-[#D6D8D8]/70">
-          <span>{relativeTime(indicator.createdAt)}</span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span className="capitalize text-[#D6D8D8]/80">
-            {indicator.activityClass.replace(/_/g, " ")}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {indicator.state === "provisional" && can(user.role, "indicator.promote") && (
-            <Button
-              size="sm"
-              className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
-              onClick={() => {
-                promoteIndicator(indicator.id);
-                appendAudit({
-                  actorId: user.id,
-                  actorKind: "user",
-                  action: "indicator.promote",
-                  resourceKind: "indicator",
-                  resourceId: indicator.id,
-                  justification: "Peer review — promoted to published.",
-                });
-              }}
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Promote
-            </Button>
-          )}
-          {indicator.state !== "deprecated" && can(user.role, "indicator.deprecate") && (
-            <Button variant="outline" size="sm">
-              <ShieldOff className="h-3.5 w-3.5" />
-              Deprecate
-            </Button>
-          )}
+        )}
+      </div>
+      <div className="flex items-center gap-3 text-[14px] text-[#D6D8D8]/70">
+        <span>{relativeTime(indicator.createdAt)}</span>
+        <span className="text-[#D6D8D8]/55">·</span>
+        <span className="capitalize text-[#D6D8D8]/80">
+          {indicator.activityClass.replace(/_/g, " ")}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {indicator.state === "provisional" && can(user.role, "indicator.promote") && (
+          <Button
+            size="sm"
+            className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
+            onClick={() => {
+              promoteIndicator(indicator.id);
+              appendAudit({
+                actorId: user.id,
+                actorKind: "user",
+                action: "indicator.promote",
+                resourceKind: "indicator",
+                resourceId: indicator.id,
+                justification: "Peer review — promoted to published.",
+              });
+            }}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Promote
+          </Button>
+        )}
+        {indicator.state !== "deprecated" && can(user.role, "indicator.deprecate") && (
+          <Button variant="outline" size="sm">
+            <ShieldOff className="h-3.5 w-3.5" />
+            Deprecate
+          </Button>
+        )}
+        {!isOverlay && (
           <Link
             href={`/workbench/indicators/${indicator.id}`}
             className="inline-flex items-center gap-1 text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2 ml-auto"
           >
             Full view <ArrowUpRight className="h-3 w-3" />
           </Link>
-        </div>
-      </header>
+        )}
+      </div>
+    </header>
+  );
 
-      <ScoreChip {...verdictChipProps(verdict)} variant="full" />
+  const tabsNav = (
+    <nav role="tablist" className="flex items-center gap-1 border-b border-white/10">
+      {INDICATOR_TABS.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === tab.id}
+          onClick={() => setActiveTab(tab.id)}
+          className={cn(
+            "border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
+            activeTab === tab.id
+              ? "border-[#D6D8D8] text-[#D6D8D8]"
+              : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          )}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </nav>
+  );
 
-      <nav role="tablist" className="flex items-center gap-1 border-b border-white/10 -mb-px">
-        {INDICATOR_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
-              activeTab === tab.id
-                ? "border-[#D6D8D8] text-[#D6D8D8]"
-                : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
+  const tabContent = (
+    <>
       {activeTab === "overview" && (
         <div className="space-y-5 pt-1">
           <SectionCard title="Description">
@@ -353,7 +369,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
             />
           </SectionCard>
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className={cn("grid gap-5", gridCols)}>
             <SectionCard title="What we know" subtitle="Type, activity class, and submission context.">
               <IndicatorFacts
                 indicator={indicator}
@@ -440,7 +456,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
             <EmptyTab message="No threat actors, clusters, campaigns, or related indicators linked yet." />
           ) : (
             <>
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className={cn("grid gap-5", gridCols)}>
                 {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
                   <SectionCard title="Attribution">
                     {indicator.threatGroupIds.length > 0 && (
@@ -500,9 +516,9 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                         <RelatedCount
                           label="Same actor"
                           count={related.sameThreatGroup.length}
-                          href={
+                          entity={
                             indicator.threatGroupIds[0]
-                              ? `/intelligence/threat-groups/${indicator.threatGroupIds[0]}`
+                              ? { kind: "threat_group", id: indicator.threatGroupIds[0] }
                               : undefined
                           }
                         />
@@ -510,9 +526,9 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                         <RelatedCount
                           label="Same cluster"
                           count={related.sameCluster.length}
-                          href={
+                          entity={
                             memberClusters[0]
-                              ? `/intelligence/clusters/${memberClusters[0].id}`
+                              ? { kind: "cluster", id: memberClusters[0].id }
                               : undefined
                           }
                         />
@@ -526,12 +542,13 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
                             className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
                           >
                             <div className="min-w-0">
-                              <Link
-                                href={`/intelligence/clusters/${c.id}`}
+                              <EntityLink
+                                kind="cluster"
+                                id={c.id}
                                 className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
                               >
                                 {c.label}
-                              </Link>
+                              </EntityLink>
                               <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
                                 Linked by · {c.bridge}
                               </div>
@@ -595,7 +612,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
             <IndicatorEnrichmentSection indicator={indicator} />
           </SectionCard>
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className={cn("grid gap-5", gridCols)}>
             <SectionCard title={`Evidence · ${evidence.length}`}>
               {evidence.length > 0 ? (
                 <EvidenceList evidence={evidence} />
@@ -616,7 +633,7 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
             <EmptyTab message="No observations, dispositions, or events recorded for this indicator." />
           ) : (
             <>
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className={cn("grid gap-5", gridCols)}>
                 {(totalObservations > 0 || sourceObservationRollup.length > 0) && (
                   <SectionCard
                     title="Observations"
@@ -782,6 +799,30 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
           )}
         </div>
       )}
+    </>
+  );
+
+  if (isOverlay) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="shrink-0 space-y-5 border-b border-white/10 px-5 py-5">
+          {headerBlock}
+          <ScoreChip {...verdictChipProps(verdict)} variant="full" />
+          {tabsNav}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+          {tabContent}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5 p-5">
+      {headerBlock}
+      <ScoreChip {...verdictChipProps(verdict)} variant="full" />
+      {tabsNav}
+      {tabContent}
     </div>
   );
 }
@@ -792,11 +833,11 @@ export function IndicatorDetailPanel({ id }: { id: string }) {
 function RelatedCount({
   label,
   count,
-  href,
+  entity,
 }: {
   label: string;
   count: number;
-  href?: string;
+  entity?: { kind: EntityKind; id: string };
 }) {
   const body = (
     <div className="rounded-md border border-white/10 bg-white/[0.02] p-2.5">
@@ -806,11 +847,11 @@ function RelatedCount({
       </div>
     </div>
   );
-  if (!href || count === 0) return body;
+  if (!entity || count === 0) return body;
   return (
-    <Link href={href} className="block hover:opacity-90">
+    <EntityLink kind={entity.kind} id={entity.id} className="block hover:opacity-90">
       {body}
-    </Link>
+    </EntityLink>
   );
 }
 

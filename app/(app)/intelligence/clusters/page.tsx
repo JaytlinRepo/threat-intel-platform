@@ -7,7 +7,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { computeClusters, type ClusterKind, type ComputedCluster } from "@/lib/clusters";
+import { EntityLink } from "@/components/shell/entity-overlay";
+import { computeClusters, formatClusterGroupId, type ClusterKind, type ComputedCluster } from "@/lib/clusters";
 import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
@@ -182,14 +183,18 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
   const Icon = meta.icon;
   return (
     <li>
-      <Link
-        href={`/intelligence/clusters/${cluster.id}`}
+      <EntityLink
+        kind="cluster"
+        id={cluster.id}
         className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
       >
         <div className="flex flex-wrap items-start gap-3">
           <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[12px] text-[#D6D8D8]/65">
+                #{formatClusterGroupId(cluster.groupId)}
+              </span>
               <span className="text-[15px] font-medium text-[#D6D8D8]">{cluster.label}</span>
               <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
                 {meta.label}
@@ -229,7 +234,7 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
             </div>
           </div>
         </div>
-      </Link>
+      </EntityLink>
     </li>
   );
 }

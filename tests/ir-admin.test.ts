@@ -21,7 +21,7 @@ describe("addIntelligenceRequirement", () => {
       pir: "PIR-5: Test requirement",
       description: "Monitoring credential markets.",
       priority: "p1",
-      owner: "u_morgan",
+      owner: "u_kira",
       active: true,
     });
     expect(useStore.getState().intelligenceRequirements.length).toBe(before + 1);

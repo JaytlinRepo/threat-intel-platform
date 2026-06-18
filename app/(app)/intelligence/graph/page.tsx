@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { EntityLink, useEntityOverlay } from "@/components/shell/entity-overlay";
 import type { Campaign, Indicator, ThreatGroup } from "@/lib/types";
 import { ChevronDown, GitBranch, Network, Workflow } from "lucide-react";
 
@@ -47,6 +48,7 @@ interface Node {
   /** for time-scrub */
   createdAt?: string;
   href?: string;
+  entity?: { kind: "indicator"; id: string };
 }
 
 interface Edge {
@@ -283,13 +285,14 @@ export default function GraphTab() {
           <div>
             <div className="flex items-center gap-2">
               <GitBranch className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-              <Link
-                href={`/intelligence/threat-groups/${focal.id}`}
+              <EntityLink
+                kind="threat_group"
+                id={focal.id}
                 className="text-[15px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
                 title="Back to the readable record"
               >
                 {focal.canonicalName}
-              </Link>
+              </EntityLink>
               {focal.aliases.length > 0 && (
                 <span className="text-[12px] text-[#D6D8D8]/70">
                   {focal.aliases.slice(0, 3).join(" · ")}
@@ -306,12 +309,13 @@ export default function GraphTab() {
               <span className="font-mono tabular-nums text-[#D6D8D8]/80">{visibleEdges.length}</span>{" "}
               relationships
             </span>
-            <Link
-              href={`/intelligence/threat-groups/${focal.id}`}
+            <EntityLink
+              kind="threat_group"
+              id={focal.id}
               className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[12px] text-[#D6D8D8]/70 hover:border-white/25 hover:text-[#D6D8D8]"
             >
               ← Back to record
-            </Link>
+            </EntityLink>
           </div>
         </div>
 
@@ -384,7 +388,7 @@ function buildGraph(
       meta: i.type,
       cluster: i.activityClass,
       createdAt: i.createdAt,
-      href: `/workbench/indicators/${i.id}`,
+      entity: { kind: "indicator", id: i.id },
     });
     edges.push({ from: focal.id, to: i.id, kind: "direct", confidence: 0.85 });
     // Also attach indicator to any campaign of focal
@@ -570,6 +574,8 @@ function GraphCanvas({
   positions: Record<string, { x: number; y: number }>;
   focalId: string;
 }) {
+  const { open } = useEntityOverlay();
+
   return (
     <div className="relative">
       <svg
@@ -605,10 +611,24 @@ function GraphCanvas({
           const isFocal = n.id === focalId;
           const fill = nodeFill(n);
           const r = isFocal ? 14 : n.kind === "campaign" ? 8 : 6;
-          const inner = (
-            <g key={`n-${n.id}`} transform={`translate(${p.x}, ${p.y})`}>
+          return (
+            <g
+              key={`n-${n.id}`}
+              transform={`translate(${p.x}, ${p.y})`}
+              onClick={
+                n.entity
+                  ? () => open(n.entity!.kind, n.entity!.id)
+                  : undefined
+              }
+              style={n.entity ? { cursor: "pointer" } : undefined}
+            >
               <circle r={r + 4} fill="#0c0e12" />
-              <circle r={r} fill={fill} stroke={isFocal ? "#D6D8D8" : "rgba(255,255,255,0.2)"} strokeWidth={isFocal ? 2 : 1} />
+              <circle
+                r={r}
+                fill={fill}
+                stroke={isFocal ? "#D6D8D8" : "rgba(255,255,255,0.2)"}
+                strokeWidth={isFocal ? 2 : 1}
+              />
               <text
                 x={r + 6}
                 y={3}
@@ -619,13 +639,6 @@ function GraphCanvas({
                 {truncate(n.label, isFocal ? 32 : 24)}
               </text>
             </g>
-          );
-          return n.href ? (
-            <Link key={n.id} href={n.href}>
-              {inner}
-            </Link>
-          ) : (
-            inner
           );
         })}
       </svg>

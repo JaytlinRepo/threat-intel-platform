@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import type { ComputedCluster } from "@/lib/clusters";
 import { discoveredPeers } from "@/lib/indicator-discoveries";
 import type { Indicator } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { EntityLink } from "@/components/shell/entity-overlay";
 
 export function DiscoveredAssociationsSection({
   indicatorId,
@@ -37,12 +37,13 @@ export function DiscoveredAssociationsSection({
               className="rounded-md border border-violet-400/20 bg-violet-400/[0.04] p-3"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <Link
-                  href={`/intelligence/clusters/${disc.id}`}
+                <EntityLink
+                  kind="cluster"
+                  id={disc.id}
                   className="text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
                 >
                   {disc.label}
-                </Link>
+                </EntityLink>
                 {disc.discoveryScore != null && (
                   <Badge
                     variant="outline"
@@ -56,13 +57,14 @@ export function DiscoveredAssociationsSection({
               {peers.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {peers.map((p) => (
-                    <Link
+                    <EntityLink
                       key={p.id}
-                      href={`/workbench/indicators?selected=${p.id}`}
+                      kind="indicator"
+                      id={p.id}
                       className="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-[#D6D8D8]/80 hover:bg-white/[0.08]"
                     >
                       {p.value}
-                    </Link>
+                    </EntityLink>
                   ))}
                 </div>
               )}

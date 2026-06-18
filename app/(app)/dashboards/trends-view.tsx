@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { ForecastChart, StatTile, DailyVolumeChart, MultiMetricChart, PeriodDeltaChart, RankedBarChart, TypeMixChart, StackedDailyChart } from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
-import { IndicatorQuickLook } from "@/components/workbench/indicator-quick-look";
+import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { ExportMenu } from "@/components/export/export-menu";
 import {
   computeTopScoredInWindow,
@@ -53,7 +53,7 @@ export function TrendsView() {
     [indicators, evidence, sourcesById, windowDays]
   );
 
-  const [quickLookId, setQuickLookId] = useState<string | null>(null);
+  const { openIndicator } = useEntityOverlay();
 
   // Forecast — daily indicator volume over the window, extended by
   // FORECAST_PROJECT_DAYS. Pure indicator-intrinsic: how much is arriving and
@@ -252,7 +252,7 @@ export function TrendsView() {
         />
         <TopScoredIndicators
           rows={topScored}
-          onSelect={setQuickLookId}
+          onSelect={openIndicator}
           windowDays={windowDays}
         />
       </section>
@@ -305,12 +305,6 @@ export function TrendsView() {
         />
       </section>
     </div>
-    {quickLookId && (
-      <IndicatorQuickLook
-        indicatorId={quickLookId}
-        onClose={() => setQuickLookId(null)}
-      />
-    )}
     </>
   );
 }

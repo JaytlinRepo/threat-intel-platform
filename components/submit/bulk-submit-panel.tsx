@@ -2,6 +2,7 @@ import { REF } from "@/lib/reference-iocs";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -257,7 +258,7 @@ function buildSubmission(
 ): { indicator: Indicator; evidence: Evidence[] } {
   const id = `ind_${Math.random().toString(36).slice(2, 8)}`;
   const now = new Date().toISOString();
-  const sourceId = user.id === "u_priya" ? "src_analyst_priya" : "src_analyst_dani";
+  const sourceId = DEMO_ANALYST_SOURCE_ID;
   const internal = ["siem_alert", "edr_detection"].includes(draft.sourceOfObservation);
 
   const indicator: Indicator = {

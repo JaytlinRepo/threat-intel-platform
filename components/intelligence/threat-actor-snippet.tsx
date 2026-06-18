@@ -6,9 +6,9 @@
 // Threat-group profiles are SHARED catalog data (curated like MITRE);
 // per-tenant data (which indicators link to this group) lives elsewhere.
 
-import Link from "next/link";
 import type { ThreatGroup } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { EntityLink } from "@/components/shell/entity-overlay";
 import { lookupTechnique } from "@/lib/mitre";
 import { ArrowUpRight } from "lucide-react";
 
@@ -20,8 +20,9 @@ export interface ThreatActorSnippetProps {
 
 export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
   return (
-    <Link
-      href={`/intelligence/threat-groups/${group.id}`}
+    <EntityLink
+      kind="threat_group"
+      id={group.id}
       className="block rounded-md border border-white/10 bg-white/[0.03] p-3 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
     >
       <div className="flex items-start justify-between gap-3">
@@ -73,6 +74,6 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
         </div>
         <ArrowUpRight className="h-3 w-3 shrink-0 text-[#D6D8D8]/55" />
       </div>
-    </Link>
+    </EntityLink>
   );
 }

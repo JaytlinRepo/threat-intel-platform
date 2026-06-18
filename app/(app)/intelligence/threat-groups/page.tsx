@@ -9,6 +9,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import { EntityLink } from "@/components/shell/entity-overlay";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
@@ -72,8 +73,9 @@ export default function ThreatGroupsTab() {
           const groupIndicators = indicators.filter((i) => i.threatGroupIds.includes(g.id));
           return (
             <li key={g.id}>
-              <Link
-                href={`/intelligence/threat-groups/${g.id}`}
+              <EntityLink
+                kind="threat_group"
+                id={g.id}
                 className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
               >
                 <div className="flex flex-wrap items-start gap-3">
@@ -116,7 +118,7 @@ export default function ThreatGroupsTab() {
                   </div>
                   <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65" />
                 </div>
-              </Link>
+              </EntityLink>
             </li>
           );
         })}

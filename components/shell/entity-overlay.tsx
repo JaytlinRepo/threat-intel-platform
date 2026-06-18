@@ -1,0 +1,203 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { ArrowUpRight, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  ENTITY_OVERLAY_LABEL,
+  entityHref,
+  type EntityKind,
+} from "@/lib/entity-overlay-paths";
+import { IndicatorDetailPanel } from "@/app/(app)/workbench/indicators/indicator-detail-panel";
+import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
+import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
+
+interface EntityTarget {
+  kind: EntityKind;
+  id: string;
+}
+
+interface EntityOverlayContextValue {
+  open: (kind: EntityKind, id: string) => void;
+  openIndicator: (id: string) => void;
+  openThreatGroup: (id: string) => void;
+  openCluster: (id: string) => void;
+  close: () => void;
+  target: EntityTarget | null;
+}
+
+const EntityOverlayContext = createContext<EntityOverlayContextValue | null>(null);
+
+export function EntityOverlayProvider({ children }: { children: ReactNode }) {
+  const [target, setTarget] = useState<EntityTarget | null>(null);
+
+  const close = useCallback(() => setTarget(null), []);
+  const open = useCallback((kind: EntityKind, id: string) => setTarget({ kind, id }), []);
+  const openIndicator = useCallback((id: string) => open("indicator", id), [open]);
+  const openThreatGroup = useCallback((id: string) => open("threat_group", id), [open]);
+  const openCluster = useCallback((id: string) => open("cluster", id), [open]);
+
+  const value = useMemo(
+    () => ({ open, openIndicator, openThreatGroup, openCluster, close, target }),
+    [open, openIndicator, openThreatGroup, openCluster, close, target]
+  );
+
+  return (
+    <EntityOverlayContext.Provider value={value}>
+      {children}
+      <EntityQuickLook target={target} onClose={close} />
+    </EntityOverlayContext.Provider>
+  );
+}
+
+export function useEntityOverlay(): EntityOverlayContextValue {
+  const ctx = useContext(EntityOverlayContext);
+  if (!ctx) {
+    throw new Error("useEntityOverlay must be used within EntityOverlayProvider");
+  }
+  return ctx;
+}
+
+export function EntityLink({
+  kind,
+  id,
+  className,
+  children,
+  onClick,
+  ...props
+}: {
+  kind: EntityKind;
+  id: string;
+  className?: string;
+  children: ReactNode;
+} & Omit<React.ComponentProps<typeof Link>, "href" | "onClick"> & {
+    onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  }) {
+  const { open } = useEntityOverlay();
+  const href = entityHref(kind, id);
+
+  return (
+    <Link
+      href={href}
+      className={className}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        onClick?.(e);
+        open(kind, id);
+      }}
+      {...props}
+    >
+      {children}
+    </Link>
+  );
+}
+
+const OVERLAY_WIDTH: Record<EntityKind, string> = {
+  indicator: "max-w-[min(96vw,72rem)]",
+  threat_group: "max-w-4xl",
+  cluster: "max-w-4xl",
+};
+
+const OVERLAY_HEIGHT: Record<EntityKind, string> = {
+  indicator: "h-[min(96vh,1080px)]",
+  threat_group: "max-h-[min(92vh,960px)]",
+  cluster: "max-h-[min(92vh,960px)]",
+};
+
+function EntityQuickLook({
+  target,
+  onClose,
+}: {
+  target: EntityTarget | null;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!target) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [target, onClose]);
+
+  if (!target || typeof window === "undefined") return null;
+
+  const fullHref = entityHref(target.kind, target.id);
+  const showFullViewLink = target.kind !== "indicator";
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={ENTITY_OVERLAY_LABEL[target.kind]}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      onClick={onClose}
+    >
+      <div
+        className={cn(
+          "flex w-full flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl",
+          OVERLAY_WIDTH[target.kind],
+          OVERLAY_HEIGHT[target.kind]
+        )}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            {ENTITY_OVERLAY_LABEL[target.kind]}
+          </div>
+          <div className="flex items-center gap-3">
+            {showFullViewLink && (
+              <Link
+                href={fullHref}
+                className="inline-flex items-center gap-1 text-[13px] text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+              >
+                Open full view
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {target.kind === "indicator" && (
+            <IndicatorDetailPanel id={target.id} variant="overlay" />
+          )}
+          {target.kind === "threat_group" && (
+            <div className="h-full overflow-y-auto p-4 md:p-5">
+              <ThreatGroupDetailPanel id={target.id} />
+            </div>
+          )}
+          {target.kind === "cluster" && (
+            <div className="h-full overflow-y-auto p-4 md:p-5">
+              <ClusterDetailPanel id={target.id} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
