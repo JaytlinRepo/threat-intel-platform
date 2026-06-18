@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { X, GitBranch } from "lucide-react";
 import { buildAssociationAlerts, alertNoveltyLabel } from "@/lib/association-alerts";
+import type { AssociationAlert } from "@/lib/association-alerts";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { useWorkbenchQuery } from "@/components/workbench/workbench-query-context";
+import { AssociationLinkPopout } from "@/components/workbench/association-link-popout";
 
 const DISMISS_KEY = "threatgrid.association-alerts.dismissed";
 
@@ -30,6 +31,7 @@ export function AssociationAlertsBanner() {
   const evidence = useStore((s) => s.evidence);
   const sources = useSourcesMap();
   const [dismissed, setDismissed] = useState<Set<string>>(() => readDismissed());
+  const [openAlert, setOpenAlert] = useState<AssociationAlert | null>(null);
 
   const alerts = useMemo(() => {
     if (draft.trim()) return [];
@@ -47,43 +49,51 @@ export function AssociationAlertsBanner() {
       persistDismissed(next);
       return next;
     });
+    if (openAlert?.id === id) setOpenAlert(null);
   }
 
   return (
-    <div className="space-y-2">
-      {alerts.map((alert) => (
-        <div
-          key={alert.id}
-          className="flex items-start gap-3 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] px-4 py-3"
-        >
-          <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/80" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium text-violet-100/95">{alert.headline}</p>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-violet-100/70">{alert.bridge}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-violet-200/60">
-              <span>{alertNoveltyLabel(alert.novelty)}</span>
-              <span>·</span>
-              <span>{alert.indicatorIds.length} indicators</span>
-              <span>·</span>
-              <span>Score {Math.round(alert.discoveryScore * 100)}%</span>
-              <Link
-                href={alert.href}
-                className="text-violet-200/90 underline-offset-2 hover:underline"
-              >
-                Inspect link
-              </Link>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => dismiss(alert.id)}
-            aria-label="Dismiss alert"
-            className="shrink-0 rounded-md p-1 text-violet-200/50 hover:bg-white/[0.06] hover:text-violet-100"
+    <>
+      <div className="space-y-2">
+        {alerts.map((alert) => (
+          <div
+            key={alert.id}
+            className="flex items-start gap-3 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] px-4 py-3"
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ))}
-    </div>
+            <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/80" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-violet-100/95">{alert.headline}</p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-violet-100/70">{alert.bridge}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-violet-200/60">
+                <span>{alertNoveltyLabel(alert.novelty)}</span>
+                <span>·</span>
+                <span>{alert.indicatorIds.length} indicators</span>
+                <span>·</span>
+                <span>Score {Math.round(alert.discoveryScore * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setOpenAlert(alert)}
+                  className="text-violet-200/90 underline-offset-2 hover:underline"
+                >
+                  View link
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => dismiss(alert.id)}
+              aria-label="Dismiss alert"
+              className="shrink-0 rounded-md p-1 text-violet-200/50 hover:bg-white/[0.06] hover:text-violet-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {openAlert && (
+        <AssociationLinkPopout alert={openAlert} onClose={() => setOpenAlert(null)} />
+      )}
+    </>
   );
 }

@@ -1,0 +1,112 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { WORKBENCH_LIST_PAGE_SIZE } from "@/lib/workbench-list-columns";
+
+export function WorkbenchListPagination({
+  total,
+  pageStart,
+  pageEnd,
+  safePage,
+  totalPages,
+  onPageChange,
+}: {
+  total: number;
+  pageStart: number;
+  pageEnd: number;
+  safePage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) {
+  if (total <= WORKBENCH_LIST_PAGE_SIZE) return null;
+
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
+      <p className="text-[13px] text-[#D6D8D8]/65">
+        Showing{" "}
+        <span className="font-mono tabular-nums text-[#D6D8D8]">
+          {pageStart + 1}–{pageEnd}
+        </span>{" "}
+        of <span className="font-mono tabular-nums text-[#D6D8D8]">{total}</span>
+      </p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(Math.max(1, safePage - 1))}
+          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/20 disabled:opacity-40"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          Prev
+        </button>
+        <span className="font-mono text-[13px] tabular-nums text-[#D6D8D8]/70">
+          {safePage} / {totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/20 disabled:opacity-40"
+        >
+          Next
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function WorkbenchScrollTable({
+  children,
+  footer,
+}: {
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <div className="flex max-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-xl border border-white/10 bg-card">
+      <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+      {footer}
+    </div>
+  );
+}
+
+export function workbenchTableClass(visibleColumnCount: number): string {
+  return `w-full text-left text-[14px]`;
+}
+
+export function workbenchTableMinWidth(visibleColumnCount: number): string {
+  return `${Math.max(visibleColumnCount * 7, 36)}rem`;
+}
+
+export function WorkbenchTableHeader({
+  children,
+  alignRight,
+}: {
+  children: React.ReactNode;
+  alignRight?: boolean;
+}) {
+  return (
+    <th
+      className={`bg-card px-4 py-2.5 text-[11px] font-medium uppercase tracking-widest text-[#D6D8D8]/55 ${
+        alignRight ? "px-5 text-right" : ""
+      }`}
+    >
+      {children}
+    </th>
+  );
+}
+
+export function WorkbenchTableCell({
+  children,
+  alignRight,
+  className = "",
+}: {
+  children: React.ReactNode;
+  alignRight?: boolean;
+  className?: string;
+}) {
+  return (
+    <td className={`px-4 py-3 ${alignRight ? "px-5 text-right" : ""} ${className}`}>{children}</td>
+  );
+}

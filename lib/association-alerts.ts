@@ -10,8 +10,6 @@ export interface AssociationAlert {
   discoveryScore: number;
   indicatorIds: string[];
   novelty: DiscoveredAssociation["novelty"];
-  /** Workbench groups deep-link with first indicator selected. */
-  href: string;
 }
 
 export function buildAssociationAlerts(
@@ -33,7 +31,6 @@ export function buildAssociationAlerts(
       discoveryScore: d.discoveryScore,
       indicatorIds: d.indicatorIds,
       novelty: d.novelty,
-      href: `/workbench/indicators?selected=${encodeURIComponent(d.indicatorIds[0]!)}`,
     }));
 }
 

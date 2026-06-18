@@ -1,0 +1,64 @@
+"use client";
+
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { GitBranch, X } from "lucide-react";
+import type { AssociationAlert } from "@/lib/association-alerts";
+import { AssociationLinkContent } from "@/components/workbench/association-link-content";
+
+export function AssociationLinkPopout({
+  alert,
+  onClose,
+}: {
+  alert: AssociationAlert;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  if (typeof window === "undefined") return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Discovered association"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[min(92vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <GitBranch className="h-3.5 w-3.5 text-violet-300/80" />
+            Hidden link
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <AssociationLinkContent alert={alert} />
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}

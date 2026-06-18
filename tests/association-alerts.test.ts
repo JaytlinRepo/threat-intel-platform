@@ -19,7 +19,6 @@ describe("buildAssociationAlerts", () => {
       expect(a.headline).toBeTruthy();
       expect(a.bridge).toBeTruthy();
       expect(a.indicatorIds.length).toBeGreaterThanOrEqual(2);
-      expect(a.href).toMatch(/^\/workbench\/indicators\?selected=/);
     }
   });
 

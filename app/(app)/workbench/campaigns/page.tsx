@@ -1,14 +1,22 @@
 "use client";
 
 import { useMemo } from "react";
-import { EntityLink } from "@/components/shell/entity-overlay";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterCampaigns } from "@/lib/workbench-entity-search";
 import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore } from "@/lib/store";
-import { relativeTime } from "@/lib/utils";
-import { TooltipInfo } from "@/components/ui/tooltip-info";
-import { ChevronRight } from "lucide-react";
+import { CAMPAIGN_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
+import {
+  WorkbenchEntityHeader,
+  WorkbenchEntityToolbar,
+} from "@/components/workbench/workbench-entity-header";
+import { CampaignsListTable } from "@/components/workbench/workbench-entity-tables";
+import { usePersistedWorkbenchColumns } from "@/components/workbench/use-persisted-workbench-columns";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
 
 export default function WorkbenchCampaignsPage() {
   const campaigns = useStore((s) => s.campaigns);
@@ -16,92 +24,74 @@ export default function WorkbenchCampaignsPage() {
   const indicators = useStore((s) => s.indicators);
   const listQuery = useWorkbenchListQuery();
   const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/campaigns");
+  const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(CAMPAIGN_LIST_COLUMNS);
 
   const filtered = useMemo(
     () => filterCampaigns(campaigns, groups, parsedQuery),
     [campaigns, groups, parsedQuery]
   );
 
+  const threatGroupsById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
+  const indicatorCountByCampaign = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const i of indicators) {
+      for (const cid of i.campaignIds) {
+        counts.set(cid, (counts.get(cid) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [indicators]);
+
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    filtered,
+    `${listQuery}:${filtered.length}`
+  );
+
   return (
     <div className="space-y-5">
-      <header className="space-y-1.5 max-w-2xl">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Campaigns</h2>
-          <TooltipInfo>
-            Named attack waves and operations linked to threat groups and indicators. Filter with
-            the search bar above.
-          </TooltipInfo>
-        </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{campaigns.length}</span>{" "}
-          campaigns
-          {listQuery && (
-            <span className="text-[#D6D8D8]/65"> matching &ldquo;{listQuery}&rdquo;</span>
-          )}
-        </p>
-      </header>
+      <WorkbenchEntityHeader
+        title="Campaigns"
+        tooltip="Named attack waves and operations linked to threat groups and indicators. Filter with the search bar above."
+        filteredCount={filtered.length}
+        totalCount={campaigns.length}
+        noun="campaigns"
+        listQuery={listQuery || undefined}
+        toolbar={
+          <WorkbenchEntityToolbar
+            store={CAMPAIGN_LIST_COLUMNS}
+            visibleColumns={visibleColumns}
+            onColumnsChange={setVisibleColumns}
+          />
+        }
+      />
 
-      <ul className="space-y-2">
-        {filtered.map((c) => {
-          const group = groups.find((g) => g.id === c.threatGroupId);
-          const linkedIndicators = indicators.filter((i) => i.campaignIds.includes(c.id));
-          return (
-            <li key={c.id}>
-              <div className="rounded-xl border border-white/10 bg-card p-4">
-                <div className="flex flex-wrap items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-medium text-[#D6D8D8]">{c.name}</div>
-                    <p className="mt-1 text-[13px] text-[#D6D8D8]/70 line-clamp-2">{c.summary}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
-                      {group && (
-                        <>
-                          <EntityLink
-                            kind="threat_group"
-                            id={group.id}
-                            className="text-[#D6D8D8] hover:underline"
-                          >
-                            {group.canonicalName}
-                          </EntityLink>
-                          <span className="text-[#D6D8D8]/55">·</span>
-                        </>
-                      )}
-                      <span>
-                        Started {relativeTime(c.startedAt)}
-                        {c.endedAt ? ` · ended ${relativeTime(c.endedAt)}` : " · active"}
-                      </span>
-                      <span className="text-[#D6D8D8]/55">·</span>
-                      <span>
-                        <span className="font-mono tabular-nums text-[#D6D8D8]/80">
-                          {linkedIndicators.length}
-                        </span>{" "}
-                        linked indicator{linkedIndicators.length === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                  </div>
-                  {group && (
-                    <EntityLink
-                      kind="threat_group"
-                      id={group.id}
-                      className="mt-1 flex shrink-0 items-center text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
-                      aria-label={`Open ${group.canonicalName}`}
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </EntityLink>
-                  )}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-        {filtered.length === 0 && (
-          <li className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
-            {listQuery
-              ? `No campaigns match "${listQuery}". Try the search bar above.`
-              : "No campaigns in your tenant yet."}
-          </li>
-        )}
-      </ul>
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+          {listQuery
+            ? `No campaigns match "${listQuery}". Try the search bar above.`
+            : "No campaigns in your tenant yet."}
+        </div>
+      ) : (
+        <WorkbenchScrollTable
+          footer={
+            <WorkbenchListPagination
+              total={filtered.length}
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              safePage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <CampaignsListTable
+            rows={pageRows}
+            visibleColumns={visibleColumns}
+            threatGroupsById={threatGroupsById}
+            indicatorCountByCampaign={indicatorCountByCampaign}
+          />
+        </WorkbenchScrollTable>
+      )}
     </div>
   );
 }

@@ -1,0 +1,174 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { ScoreChip } from "@/components/design-system";
+import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { indicatorSourceLabel } from "@/lib/indicator-source-label";
+import {
+  INDICATOR_LIST_COLUMN_LABELS,
+  type IndicatorListColumnId,
+} from "@/lib/indicator-list-columns";
+import { relativeTime } from "@/lib/utils";
+import type { Evidence, Indicator, Source, ThreatGroup, Verdict } from "@/lib/types";
+
+export interface IndicatorListTableProps {
+  rows: Indicator[];
+  visibleColumns: IndicatorListColumnId[];
+  evidence: Evidence[];
+  sourcesById: Record<string, Source>;
+  threatGroupsById: Map<string, ThreatGroup>;
+  onOpenIndicator: (id: string) => void;
+}
+
+function headerClass(id: IndicatorListColumnId): string {
+  const base =
+    "bg-card px-4 py-2.5 text-[11px] font-medium uppercase tracking-widest text-[#D6D8D8]/55";
+  if (id === "value") return `${base} px-5`;
+  if (id === "score") return `${base} px-5 text-right`;
+  return base;
+}
+
+function cellClass(id: IndicatorListColumnId): string {
+  if (id === "value") return "px-5 py-3";
+  if (id === "score") return "px-5 py-3 text-right";
+  return "px-4 py-3";
+}
+
+function renderCell(
+  id: IndicatorListColumnId,
+  indicator: Indicator,
+  ctx: {
+    evidence: Evidence[];
+    verdict: Verdict;
+    sourcesById: Record<string, Source>;
+    threatGroupsById: Map<string, ThreatGroup>;
+    onOpenIndicator: (id: string) => void;
+  }
+) {
+  const ev = ctx.evidence;
+
+  switch (id) {
+    case "value":
+      return (
+        <button
+          type="button"
+          onClick={() => ctx.onOpenIndicator(indicator.id)}
+          className="max-w-[18rem] truncate text-left font-mono text-[15px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
+        >
+          {indicator.value}
+        </button>
+      );
+    case "type":
+      return (
+        <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
+          {indicator.type}
+        </Badge>
+      );
+    case "state":
+      return <span className="capitalize text-[#D6D8D8]/75">{indicator.state}</span>;
+    case "source": {
+      const label = indicatorSourceLabel(indicator.id, ev, ctx.sourcesById);
+      return (
+        <span className="block max-w-[12rem] truncate text-[#D6D8D8]/75" title={label}>
+          {label}
+        </span>
+      );
+    }
+    case "activity":
+      return (
+        <span className="capitalize whitespace-nowrap text-[#D6D8D8]/75">
+          {indicator.activityClass.replace(/_/g, " ")}
+        </span>
+      );
+    case "evidence":
+      return <span className="font-mono tabular-nums text-[#D6D8D8]/75">{ev.length}</span>;
+    case "observed":
+      return (
+        <span className="whitespace-nowrap text-[#D6D8D8]/70">
+          {relativeTime(indicator.createdAt)}
+        </span>
+      );
+    case "internal":
+      return (
+        <span className="text-[#D6D8D8]/75">{indicator.internalObservation ? "Yes" : "No"}</span>
+      );
+    case "threat_groups": {
+      const names = indicator.threatGroupIds
+        .map((gid) => ctx.threatGroupsById.get(gid)?.canonicalName ?? gid)
+        .join(", ");
+      return (
+        <span className="block max-w-[14rem] truncate text-[#D6D8D8]/75" title={names || undefined}>
+          {names || "—"}
+        </span>
+      );
+    }
+    case "tags": {
+      const tags = indicator.tags.join(", ");
+      return (
+        <span className="block max-w-[14rem] truncate text-[#D6D8D8]/75" title={tags || undefined}>
+          {tags || "—"}
+        </span>
+      );
+    }
+    case "score":
+      return (
+        <button
+          type="button"
+          onClick={() => ctx.onOpenIndicator(indicator.id)}
+          className="inline-flex"
+        >
+          <ScoreChip {...verdictChipProps(ctx.verdict)} variant="compact" />
+        </button>
+      );
+    default:
+      return null;
+  }
+}
+
+export function IndicatorListTable({
+  rows,
+  visibleColumns,
+  evidence,
+  sourcesById,
+  threatGroupsById,
+  onOpenIndicator,
+}: IndicatorListTableProps) {
+  const minWidth = `${Math.max(visibleColumns.length * 7, 36)}rem`;
+
+  return (
+    <table className="w-full text-left text-[14px]" style={{ minWidth }}>
+      <thead className="sticky top-0 z-10">
+        <tr className="border-b border-white/[0.06] bg-card">
+          {visibleColumns.map((id) => (
+            <th key={id} className={headerClass(id)}>
+              {INDICATOR_LIST_COLUMN_LABELS[id]}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-white/[0.06]">
+        {rows.map((indicator) => {
+          const ev = evidence.filter((e) => e.subjectId === indicator.id);
+          const verdict = computeVerdict(indicator, ev, sourcesById);
+          const ctx = {
+            evidence: ev,
+            verdict,
+            sourcesById,
+            threatGroupsById,
+            onOpenIndicator,
+          };
+
+          return (
+            <tr key={indicator.id} className="transition-colors hover:bg-white/[0.03]">
+              {visibleColumns.map((id) => (
+                <td key={id} className={cellClass(id)}>
+                  {renderCell(id, indicator, ctx)}
+                </td>
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

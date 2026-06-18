@@ -13,11 +13,19 @@ import {
   SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
   SCORE_FLOOR_MEDIUM,
-  computeVerdict,
-  verdictChipProps,
 } from "@/lib/scoring";
-import { ScoreChip } from "@/components/design-system";
-import { Badge } from "@/components/ui/badge";
+import {
+  INDICATOR_LIST_COLUMNS,
+  type IndicatorListColumnId,
+} from "@/lib/indicator-list-columns";
+import { WorkbenchColumnPicker } from "@/components/workbench/workbench-column-picker";
+import { IndicatorListTable } from "@/components/workbench/indicator-list-table";
+import { usePersistedWorkbenchColumns } from "@/components/workbench/use-persisted-workbench-columns";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
 import {
   Select,
   SelectContent,
@@ -43,12 +51,14 @@ import { SavedSearchesPanel } from "@/components/search/saved-searches-panel";
 import { TEACHING_KEYS } from "@/lib/teaching-state";
 import { TeachingCard, TeachingLink, TeachingStep } from "@/components/teaching/teaching-card";
 import { EmptyState } from "@/components/onboarding/empty-state";
-import type { ActivityClass, IndicatorState, IndicatorType, SourceCategory } from "@/lib/types";
-import { relativeTime } from "@/lib/utils";
+import type { ActivityClass, IndicatorState, IndicatorType, SourceCategory, ThreatGroup } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
   ChevronDown,
   Inbox,
+  PanelLeft,
+  PanelLeftClose,
   Plus,
   Sparkles,
   X,
@@ -68,6 +78,7 @@ import {
 import { useSearchInterpretation } from "@/lib/use-search-interpretation";
 
 const INDICATORS_PATH = "/workbench/indicators";
+const FACETS_COLLAPSE_KEY = "tg:workbench:facets-collapsed";
 
 export function WorkbenchIndicatorsView() {
   const router = useRouter();
@@ -93,6 +104,22 @@ export function WorkbenchIndicatorsView() {
   const [interpretation, setInterpretation] = useState<InterpretationResult | null>(null);
 
   const [state, setState] = useState<"all" | "published" | "provisional" | "deprecated">("all");
+  const [facetsCollapsed, setFacetsCollapsed] = useState(false);
+  const [facetsLoaded, setFacetsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem(FACETS_COLLAPSE_KEY);
+    if (saved === "1") setFacetsCollapsed(true);
+    setFacetsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!facetsLoaded || typeof window === "undefined") return;
+    window.localStorage.setItem(FACETS_COLLAPSE_KEY, facetsCollapsed ? "1" : "0");
+  }, [facetsCollapsed, facetsLoaded]);
+
+  const facetsOpen = !facetsCollapsed;
 
   function syncQueryToUrl(q: StructuredQuery) {
     const rendered = renderQuery(q);
@@ -298,20 +325,51 @@ export function WorkbenchIndicatorsView() {
         </TeachingStep>
       </TeachingCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
-        <aside className="space-y-4">
-          <div className="flex items-center justify-between">
+      <div
+        className={cn(
+          "grid gap-6",
+          facetsOpen ? "grid-cols-1 lg:grid-cols-[260px_1fr]" : "grid-cols-1 lg:grid-cols-[auto_1fr]"
+        )}
+      >
+        {!facetsOpen && (
+          <button
+            type="button"
+            onClick={() => setFacetsCollapsed(false)}
+            className="hidden lg:flex sticky top-4 self-start h-fit flex-col items-center gap-2 rounded-xl border border-white/10 bg-card px-2.5 py-3 text-[#D6D8D8]/70 hover:border-white/20 hover:text-[#D6D8D8]"
+            aria-label="Show filters"
+          >
+            <PanelLeft className="h-4 w-4" />
+            <span className="text-[10px] uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
+              Filters
+            </span>
+          </button>
+        )}
+
+        {facetsOpen && (
+        <aside className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-6rem)]">
+          <div className="flex shrink-0 items-center justify-between gap-2 pb-3">
             <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Facets</div>
-            {searchMode && (
+            <div className="flex items-center gap-2">
+              {searchMode && (
+                <button
+                  onClick={clearAll}
+                  className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                >
+                  Clear all
+                </button>
+              )}
               <button
-                onClick={clearAll}
-                className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                type="button"
+                onClick={() => setFacetsCollapsed(true)}
+                className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                aria-label="Collapse filters"
               >
-                Clear all
+                <PanelLeftClose className="h-4 w-4" />
               </button>
-            )}
+            </div>
           </div>
 
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <Facet label="Type">
             {TYPES.map((t) => (
               <FacetCheckbox
@@ -409,9 +467,21 @@ export function WorkbenchIndicatorsView() {
           </Facet>
 
           <SavedSearchesPanel query={effectiveQuery} naturalLanguage={typingQ || urlQ} onLoad={loadSavedSearch} />
+          </div>
         </aside>
+        )}
 
         <section className="space-y-5 min-w-0">
+          {!facetsOpen && (
+            <button
+              type="button"
+              onClick={() => setFacetsCollapsed(false)}
+              className="lg:hidden inline-flex items-center gap-2 rounded-lg border border-white/10 bg-card px-3 py-2 text-[13px] text-[#D6D8D8]/80 hover:border-white/20"
+            >
+              <PanelLeft className="h-4 w-4" />
+              Show filters
+            </button>
+          )}
           <IndicatorResultsPanel
             searchMode={searchMode}
             urlQ={typingQ || urlQ}
@@ -424,6 +494,7 @@ export function WorkbenchIndicatorsView() {
             submitAllowed={submitAllowed}
             evidence={evidence}
             sourcesById={sourcesById}
+            threatGroups={threatGroups}
             onStateChange={setState}
             onOpenIndicator={openIndicator}
             onDismissInterpretation={() => setInterpretation(null)}
@@ -459,6 +530,7 @@ function IndicatorResultsPanel({
   submitAllowed,
   evidence,
   sourcesById,
+  threatGroups,
   onStateChange,
   onOpenIndicator,
   onDismissInterpretation,
@@ -484,6 +556,7 @@ function IndicatorResultsPanel({
   submitAllowed: boolean;
   evidence: ReturnType<typeof useStore.getState>["evidence"];
   sourcesById: ReturnType<typeof useSourcesMap>;
+  threatGroups: ThreatGroup[];
   onStateChange: (v: "all" | "published" | "provisional" | "deprecated") => void;
   onOpenIndicator: (id: string) => void;
   onDismissInterpretation: () => void;
@@ -500,6 +573,16 @@ function IndicatorResultsPanel({
 }) {
   const structured = looksStructured(urlQ);
   const queryFailed = searchMode && isEmptyStructuredQuery(query) && Boolean(urlQ);
+  const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(INDICATOR_LIST_COLUMNS);
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    rows,
+    `${state}:${urlQ}:${rows.length}`
+  );
+
+  const threatGroupsById = useMemo(
+    () => new Map(threatGroups.map((g) => [g.id, g])),
+    [threatGroups]
+  );
 
   return (
     <>
@@ -539,6 +622,11 @@ function IndicatorResultsPanel({
             filenameStem={searchMode ? resultStem(urlQ) : "indicators"}
             sheetName={searchMode ? "Search results" : "Indicators"}
             auditResourceKind="indicator"
+          />
+          <WorkbenchColumnPicker
+            store={INDICATOR_LIST_COLUMNS}
+            visibleColumns={visibleColumns}
+            onChange={setVisibleColumns}
           />
           {submitAllowed && (
             <Link
@@ -598,44 +686,27 @@ function IndicatorResultsPanel({
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-          <ul className="divide-y divide-white/[0.06]">
-            {rows.map((i) => {
-              const ev = evidence.filter((e) => e.subjectId === i.id);
-              const verdict = computeVerdict(i, ev, sourcesById);
-              return (
-                <li key={i.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenIndicator(i.id)}
-                    className="w-full grid grid-cols-[1fr_auto] gap-3 items-center px-5 py-3 text-left transition-colors hover:bg-white/[0.03]"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[15px] font-medium text-[#D6D8D8] truncate">
-                          {i.value}
-                        </span>
-                        <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
-                          {i.type}
-                        </Badge>
-                        {i.state !== "published" && (
-                          <Badge variant="secondary" className="text-[12px] uppercase tracking-widest">
-                            {i.state}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="mt-1 text-[13px] text-[#D6D8D8]/70">
-                        {relativeTime(i.createdAt)} · {ev.length} evidence ·{" "}
-                        <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
-                      </div>
-                    </div>
-                    <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <WorkbenchScrollTable
+          footer={
+            <WorkbenchListPagination
+              total={rows.length}
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              safePage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <IndicatorListTable
+            rows={pageRows}
+            visibleColumns={visibleColumns}
+            evidence={evidence}
+            sourcesById={sourcesById}
+            threatGroupsById={threatGroupsById}
+            onOpenIndicator={onOpenIndicator}
+          />
+        </WorkbenchScrollTable>
       )}
     </>
   );

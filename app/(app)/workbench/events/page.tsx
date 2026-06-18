@@ -1,18 +1,29 @@
 "use client";
 
 import { useMemo } from "react";
-import { ActivityRow } from "@/components/activity/activity-row";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterPlatformEvents } from "@/lib/workbench-entity-search";
 import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore } from "@/lib/store";
-import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { EVENT_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
+import {
+  WorkbenchEntityHeader,
+  WorkbenchEntityToolbar,
+} from "@/components/workbench/workbench-entity-header";
+import { EventsListTable } from "@/components/workbench/workbench-entity-tables";
+import { usePersistedWorkbenchColumns } from "@/components/workbench/use-persisted-workbench-columns";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
 
 export default function WorkbenchEventsPage() {
   const events = useStore((s) => s.events);
   const users = useStore((s) => s.users);
   const listQuery = useWorkbenchListQuery();
   const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/events");
+  const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(EVENT_LIST_COLUMNS);
 
   const filtered = useMemo(
     () => filterPlatformEvents(events, users, parsedQuery),
@@ -24,39 +35,57 @@ export default function WorkbenchEventsPage() {
     [filtered]
   );
 
+  const usersById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    sorted,
+    `${listQuery}:${sorted.length}`
+  );
+
   return (
     <div className="space-y-5">
-      <header className="space-y-1.5 max-w-2xl">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Events</h2>
-          <TooltipInfo>
-            Platform activity — submissions, enrichments, case changes, and integration events.
-            Filter with the search bar above.
-          </TooltipInfo>
-        </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{sorted.length}</span> of{" "}
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{events.length}</span> events
-          {listQuery && (
-            <span className="text-[#D6D8D8]/65"> matching &ldquo;{listQuery}&rdquo;</span>
-          )}
-        </p>
-      </header>
+      <WorkbenchEntityHeader
+        title="Events"
+        tooltip="Platform activity — submissions, enrichments, case changes, and integration events. Filter with the search bar above."
+        filteredCount={sorted.length}
+        totalCount={events.length}
+        noun="events"
+        listQuery={listQuery || undefined}
+        toolbar={
+          <WorkbenchEntityToolbar
+            store={EVENT_LIST_COLUMNS}
+            visibleColumns={visibleColumns}
+            onColumnsChange={setVisibleColumns}
+          />
+        }
+      />
 
-      <ul className="space-y-2">
-        {sorted.map((e) => (
-          <li key={e.id}>
-            <ActivityRow event={e} users={users} />
-          </li>
-        ))}
-        {sorted.length === 0 && (
-          <li className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
-            {listQuery
-              ? `No events match "${listQuery}". Try the search bar above.`
-              : "No platform events yet."}
-          </li>
-        )}
-      </ul>
+      {sorted.length === 0 ? (
+        <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+          {listQuery
+            ? `No events match "${listQuery}". Try the search bar above.`
+            : "No platform events yet."}
+        </div>
+      ) : (
+        <WorkbenchScrollTable
+          footer={
+            <WorkbenchListPagination
+              total={sorted.length}
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              safePage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <EventsListTable
+            rows={pageRows}
+            visibleColumns={visibleColumns}
+            usersById={usersById}
+          />
+        </WorkbenchScrollTable>
+      )}
     </div>
   );
 }

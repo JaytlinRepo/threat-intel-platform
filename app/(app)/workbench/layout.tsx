@@ -19,7 +19,6 @@ import {
 } from "@/components/workbench/workbench-query-context";
 import { WorkbenchSearchUnderstanding } from "@/components/workbench/workbench-search-understanding";
 import { AssociationAlertsBanner } from "@/components/workbench/association-alerts-banner";
-import { WorkbenchCopilot } from "@/components/workbench/workbench-copilot";
 
 export default function WorkbenchLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -58,10 +57,6 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
         <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
           Ask the workbench
         </h1>
-        <p className="text-[14px] text-[#D6D8D8]/70 max-w-2xl">
-          Describe what you want in plain language — Azure refines the filters when configured.
-          Every tab shows instant chips, then applies structured filters to the list below.
-        </p>
       </header>
 
       <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
@@ -102,11 +97,6 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
                 </button>
               </>
             )}
-            {!draft && (
-              <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">
-                plain language
-              </span>
-            )}
           </div>
         </div>
         <WorkbenchSearchUnderstanding />
@@ -137,8 +127,6 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
       <AssociationAlertsBanner />
 
       <div>{children}</div>
-
-      <WorkbenchCopilot />
     </div>
   );
 }

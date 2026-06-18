@@ -1,17 +1,24 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { EntityLink } from "@/components/shell/entity-overlay";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterWatchlists } from "@/lib/workbench-entity-search";
 import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
 import { useStore } from "@/lib/store";
-import { parseWatchlistInput, watchlistMatches, normalizeWatchlistValue } from "@/lib/saved-searches";
-import type { Watchlist } from "@/lib/types";
-import { relativeTime } from "@/lib/utils";
-import { Eye, PlusCircle, Trash2 } from "lucide-react";
-import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { parseWatchlistInput, watchlistMatches } from "@/lib/saved-searches";
+import { WATCHLIST_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
+import {
+  WorkbenchEntityHeader,
+  WorkbenchEntityToolbar,
+} from "@/components/workbench/workbench-entity-header";
+import { WatchlistsListTable } from "@/components/workbench/workbench-entity-tables";
+import { usePersistedWorkbenchColumns } from "@/components/workbench/use-persisted-workbench-columns";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
+import { PlusCircle, Trash2 } from "lucide-react";
 
 export default function WatchlistsPage() {
   const watchlists = useStore((s) => s.watchlists);
@@ -26,11 +33,34 @@ export default function WatchlistsPage() {
   const [valuesRaw, setValuesRaw] = useState("");
   const listQuery = useWorkbenchListQuery();
   const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/watchlists");
+  const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(WATCHLIST_LIST_COLUMNS);
 
   const parsedPreview = useMemo(() => parseWatchlistInput(valuesRaw), [valuesRaw]);
   const filtered = useMemo(
     () => filterWatchlists(watchlists, parsedQuery),
     [watchlists, parsedQuery]
+  );
+
+  const matchCountByWatchlist = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const wl of filtered) {
+      counts.set(wl.id, watchlistMatches(wl, indicators).length);
+    }
+    return counts;
+  }, [filtered, indicators]);
+
+  const unmatchedCountByWatchlist = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const wl of filtered) {
+      const matches = matchCountByWatchlist.get(wl.id) ?? 0;
+      counts.set(wl.id, wl.values.length - matches);
+    }
+    return counts;
+  }, [filtered, matchCountByWatchlist]);
+
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    filtered,
+    `${listQuery}:${filtered.length}`
   );
 
   function handleCreate() {
@@ -51,47 +81,36 @@ export default function WatchlistsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1.5 max-w-2xl">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Watchlists</h2>
-          <TooltipInfo>
-            Curated IOC values you monitor across the inventory. A match means an indicator
-            with the same value already exists — useful for tracking partner shares and gap
-            analysis (watchlist hit with no internal observation).
-          </TooltipInfo>
-        </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          Paste values to track; we match against your indicator inventory.
-          {listQuery && (
-            <span className="text-[#D6D8D8]/65">
-              {" "}
-              · <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
-              <span className="font-mono tabular-nums text-[#D6D8D8]">{watchlists.length}</span>{" "}
-              matching &ldquo;{listQuery}&rdquo;
-            </span>
-          )}
-        </p>
-      </header>
-
-      <div className="flex items-center justify-between">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          {filtered.length} watchlist{filtered.length === 1 ? "" : "s"}
-          {listQuery ? " shown" : ""}
-        </div>
-        {!creating && (
-          <button
-            onClick={() => setCreating(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            New watchlist
-          </button>
-        )}
-      </div>
+    <div className="space-y-5">
+      <WorkbenchEntityHeader
+        title="Watchlists"
+        tooltip="Curated IOC values you monitor across the inventory. A match means an indicator with the same value already exists — useful for tracking partner shares and gap analysis (watchlist hit with no internal observation)."
+        filteredCount={filtered.length}
+        totalCount={watchlists.length}
+        noun="watchlists"
+        listQuery={listQuery || undefined}
+        toolbar={
+          <>
+            {!creating && (
+              <button
+                onClick={() => setCreating(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 bg-white/[0.03] px-3 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                New watchlist
+              </button>
+            )}
+            <WorkbenchEntityToolbar
+              store={WATCHLIST_LIST_COLUMNS}
+              visibleColumns={visibleColumns}
+              onColumnsChange={setVisibleColumns}
+            />
+          </>
+        }
+      />
 
       {creating && (
-        <div className="rounded-xl border border-white/10 bg-card p-4 space-y-3 max-w-xl">
+        <div className="max-w-xl space-y-3 rounded-xl border border-white/10 bg-card p-4">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -132,104 +151,33 @@ export default function WatchlistsPage() {
         </div>
       )}
 
-      <div className="space-y-4">
-        {filtered.map((wl) => (
-          <WatchlistCard
-            key={wl.id}
-            watchlist={wl}
-            matches={watchlistMatches(wl, indicators)}
-            onRemove={() => removeWatchlist(wl.id)}
-          />
-        ))}
-        {filtered.length === 0 && watchlists.length > 0 && listQuery && (
-          <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
-            No watchlists match &ldquo;{listQuery}&rdquo;. Try the search bar above.
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function WatchlistCard({
-  watchlist,
-  matches,
-  onRemove,
-}: {
-  watchlist: Watchlist;
-  matches: ReturnType<typeof watchlistMatches>;
-  onRemove: () => void;
-}) {
-  const unmatched = watchlist.values.length - matches.length;
-
-  return (
-    <div className="rounded-xl border border-white/10 bg-card overflow-hidden">
-      <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <div className="min-w-0">
-          <h3 className="text-[15px] font-medium text-[#D6D8D8]">{watchlist.name}</h3>
-          {watchlist.description && (
-            <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{watchlist.description}</p>
-          )}
-          <p className="mt-1 text-[12px] text-[#D6D8D8]/55">
-            {watchlist.values.length} values · {matches.length} in inventory
-            {unmatched > 0 && ` · ${unmatched} not yet observed`}
-            {" · "}
-            {relativeTime(watchlist.createdAt)}
-          </p>
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+          {watchlists.length > 0 && listQuery
+            ? `No watchlists match "${listQuery}". Try the search bar above.`
+            : "No watchlists yet. Create one to track IOC values across your inventory."}
         </div>
-        <button
-          onClick={onRemove}
-          className="shrink-0 text-[#D6D8D8]/45 hover:text-red-300/80"
-          title="Remove watchlist"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-      </div>
-
-      {matches.length > 0 ? (
-        <ul className="divide-y divide-white/[0.06]">
-          {matches.map((ind) => (
-            <li key={ind.id}>
-              <EntityLink
-                kind="indicator"
-                id={ind.id}
-                className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.03]"
-              >
-                <span className="font-mono text-[14px] text-[#D6D8D8] break-all">{ind.value}</span>
-                <span className="shrink-0 flex items-center gap-1 text-[12px] text-[#D6D8D8]/65">
-                  <Eye className="h-3 w-3" />
-                  {ind.internalObservation ? "internal" : "no internal hit"}
-                </span>
-              </EntityLink>
-            </li>
-          ))}
-        </ul>
       ) : (
-        <div className="px-4 py-6 text-center text-[13px] text-[#D6D8D8]/65">
-          No inventory matches yet — values are tracked for when they land.
-        </div>
-      )}
-
-      {unmatched > 0 && matches.length > 0 && (
-        <div className="border-t border-white/10 px-4 py-2.5">
-          <p className="text-[12px] text-[#D6D8D8]/55">
-            Unmatched:{" "}
-            {watchlist.values
-              .filter(
-                (v) =>
-                  !matches.some(
-                    (m) => normalizeWatchlistValue(m.value) === normalizeWatchlistValue(v)
-                  )
-              )
-              .slice(0, 5)
-              .map((v) => (
-                <span key={v} className="font-mono text-[#D6D8D8]/70">
-                  {v}{" "}
-                </span>
-              ))}
-            {unmatched > 5 && `+${unmatched - 5} more`}
-          </p>
-        </div>
+        <WorkbenchScrollTable
+          footer={
+            <WorkbenchListPagination
+              total={filtered.length}
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              safePage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <WatchlistsListTable
+            rows={pageRows}
+            visibleColumns={visibleColumns}
+            matchCountByWatchlist={matchCountByWatchlist}
+            unmatchedCountByWatchlist={unmatchedCountByWatchlist}
+            onRemove={removeWatchlist}
+          />
+        </WorkbenchScrollTable>
       )}
     </div>
   );

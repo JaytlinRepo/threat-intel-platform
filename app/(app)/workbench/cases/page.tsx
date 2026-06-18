@@ -21,9 +21,21 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { CASE_TEMPLATES, getTemplate } from "@/lib/case-templates";
+import { CASE_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { Badge } from "@/components/ui/badge";
 import { cn, relativeTime } from "@/lib/utils";
 import type { Case, CaseStatus, CaseTemplateKind } from "@/lib/types";
+import {
+  WorkbenchEntityHeader,
+  WorkbenchEntityToolbar,
+} from "@/components/workbench/workbench-entity-header";
+import { CasesListTable } from "@/components/workbench/workbench-entity-tables";
+import { usePersistedWorkbenchColumns } from "@/components/workbench/use-persisted-workbench-columns";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
 import {
   CheckCircle2,
   ChevronRight,
@@ -37,9 +49,8 @@ import {
   X,
   Briefcase,
 } from "lucide-react";
-import { TooltipInfo } from "@/components/ui/tooltip-info";
-import { EmptyState } from "@/components/onboarding/empty-state";
 import { CaseReportDraft } from "@/components/cases/case-report-draft";
+import { EmptyState } from "@/components/onboarding/empty-state";
 
 // Active vs resolved bucket — for sectioning the list
 const ACTIVE_STATUSES = new Set<CaseStatus>(["open", "in_progress", "suspended"]);
@@ -56,18 +67,24 @@ export default function WorkbenchCasesTab() {
   const listQuery = useWorkbenchListQuery();
   const { query: parsedQuery } = useEntitySearchInterpretation(listQuery, "/workbench/cases");
   const [showNew, setShowNew] = useState(false);
+  const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(CASE_LIST_COLUMNS);
 
   const filtered = useMemo(
     () => filterCases(cases, parsedQuery, indicators),
     [cases, parsedQuery, indicators]
   );
 
-  const grouped = useMemo(
-    () => ({
-      active: filtered.filter((c) => ACTIVE_STATUSES.has(c.status)),
-      resolved: filtered.filter((c) => !ACTIVE_STATUSES.has(c.status)),
-    }),
-    [filtered]
+  const sorted = useMemo(() => {
+    const active = filtered.filter((c) => ACTIVE_STATUSES.has(c.status));
+    const resolved = filtered.filter((c) => !ACTIVE_STATUSES.has(c.status));
+    return [...active, ...resolved];
+  }, [filtered]);
+
+  const usersById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    sorted,
+    `${listQuery}:${sorted.length}`
   );
 
   function select(id: string | undefined) {
@@ -82,41 +99,40 @@ export default function WorkbenchCasesTab() {
   return (
     <div className={cn("grid gap-6", selected ? "grid-cols-1 xl:grid-cols-[400px_1fr]" : "grid-cols-1")}>
       <section className="space-y-4 min-w-0">
-        <header className="space-y-1.5 max-w-2xl">
-          <div className="flex items-center gap-2">
-            <h2 className="text-[20px] font-medium text-[#D6D8D8]">Investigations in progress</h2>
-            <TooltipInfo>
-              A case groups multiple indicators into a single investigation — e.g.{" "}
-              <span className="italic">
-                &ldquo;Phishing campaign against finance team · 14 indicators.&rdquo;
-              </span>{" "}
-              Open one when an incident needs structured notes, evidence timeline, and a
-              resolution. Indicators on their own don&apos;t need a case.
-            </TooltipInfo>
-          </div>
-          <p className="text-[13px] text-[#D6D8D8]/70">
-            Multiple indicators, one investigation.
-            {listQuery && (
-              <span className="text-[#D6D8D8]/65">
-                {" "}
-                · <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span>{" "}
-                matching &ldquo;{listQuery}&rdquo;
-              </span>
-            )}
-          </p>
-        </header>
+        <WorkbenchEntityHeader
+          title="Investigations in progress"
+          tooltip='A case groups multiple indicators into a single investigation — e.g. "Phishing campaign against finance team · 14 indicators." Open one when an incident needs structured notes, evidence timeline, and a resolution. Indicators on their own do not need a case.'
+          filteredCount={filtered.length}
+          totalCount={cases.length}
+          noun="cases"
+          listQuery={listQuery || undefined}
+          toolbar={
+            <>
+              <button
+                onClick={() => setShowNew((v) => !v)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 px-3 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New case
+              </button>
+              <WorkbenchEntityToolbar
+                store={CASE_LIST_COLUMNS}
+                visibleColumns={visibleColumns}
+                onColumnsChange={setVisibleColumns}
+              />
+            </>
+          }
+        />
 
-        <div className="flex items-center justify-end">
-          <button
-            onClick={() => setShowNew((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 px-3 py-2 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            New case
-          </button>
-        </div>
-
-        {showNew && <NewCaseTemplateGrid onClose={() => setShowNew(false)} onCreate={(id) => { setShowNew(false); select(id); }} />}
+        {showNew && (
+          <NewCaseTemplateGrid
+            onClose={() => setShowNew(false)}
+            onCreate={(id) => {
+              setShowNew(false);
+              select(id);
+            }}
+          />
+        )}
 
         {cases.length === 0 ? (
           <EmptyState
@@ -126,47 +142,31 @@ export default function WorkbenchCasesTab() {
             action={{ label: "New case", href: "/workbench/cases" }}
             className="mt-2"
           />
-        ) : (
-        <>
-        {/* Active */}
-        <div>
-          <SectionLabel>Active · {grouped.active.length}</SectionLabel>
-          <ul className="mt-2 space-y-2">
-            {grouped.active.map((c) => (
-              <CaseRow
-                key={c.id}
-                c={c}
-                selected={selectedId === c.id}
-                onSelect={() => select(selectedId === c.id ? undefined : c.id)}
-                users={users}
-              />
-            ))}
-            {grouped.active.length === 0 && (
-              <li className="rounded-xl border border-dashed border-white/15 p-6 text-center text-[14px] text-[#D6D8D8]/70">
-                No active cases.
-              </li>
-            )}
-          </ul>
-        </div>
-
-        {/* Resolved */}
-        {grouped.resolved.length > 0 && (
-          <div>
-            <SectionLabel>Resolved · {grouped.resolved.length}</SectionLabel>
-            <ul className="mt-2 space-y-2">
-              {grouped.resolved.map((c) => (
-                <CaseRow
-                  key={c.id}
-                  c={c}
-                  selected={selectedId === c.id}
-                  onSelect={() => select(selectedId === c.id ? undefined : c.id)}
-                  users={users}
-                />
-              ))}
-            </ul>
+        ) : sorted.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-[14px] text-[#D6D8D8]/70">
+            No cases match your filter.
           </div>
-        )}
-        </>
+        ) : (
+          <WorkbenchScrollTable
+            footer={
+              <WorkbenchListPagination
+                total={sorted.length}
+                pageStart={pageStart}
+                pageEnd={pageEnd}
+                safePage={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            }
+          >
+            <CasesListTable
+              rows={pageRows}
+              visibleColumns={visibleColumns}
+              selectedId={selectedId}
+              usersById={usersById}
+              onSelect={(id) => select(selectedId === id ? undefined : id)}
+            />
+          </WorkbenchScrollTable>
         )}
       </section>
 
@@ -176,61 +176,13 @@ export default function WorkbenchCasesTab() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// List row
-
-function CaseRow({
-  c,
-  selected,
-  onSelect,
-  users,
-}: {
-  c: Case;
-  selected: boolean;
-  onSelect: () => void;
-  users: ReturnType<typeof useStore.getState>["users"];
-}) {
-  const owner = users.find((u) => u.id === c.assignedTo);
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onSelect}
-        className={cn(
-          "w-full text-left rounded-xl border bg-card p-4 transition-colors",
-          selected
-            ? "border-[#D6D8D8] ring-1 ring-[#D6D8D8]/10"
-            : "border-white/10 hover:border-white/15 hover:bg-white/[0.03]"
-        )}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[15px] font-medium text-[#D6D8D8]">{c.title}</h3>
-          <StatusBadge status={c.status} />
-        </div>
-        <p className="mt-1 text-[14px] text-[#D6D8D8]/70 line-clamp-2">{c.summary}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#D6D8D8]/70">
-          <SeverityChip sev={c.severity} />
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span>{owner?.fullName ?? c.assignedTo}</span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span>
-            {c.indicatorIds.length} ind{c.indicatorIds.length === 1 ? "" : "s"}
-          </span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span>{relativeTime(c.createdAt)}</span>
-        </div>
-      </button>
-    </li>
-  );
-}
+// Status + severity chips (detail panel)
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{children}</div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Status + severity chips
 
 function StatusBadge({ status }: { status: CaseStatus }) {
   const map: Record<CaseStatus, { cls: string; label: string }> = {
