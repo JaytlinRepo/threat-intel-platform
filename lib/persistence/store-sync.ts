@@ -141,7 +141,7 @@ export async function syncAppendEvent(input: {
 export async function syncUpdateUserProfile(input: {
   actorId: string;
   userId: string;
-  patch: Pick<User, "fullName" | "positionTitle">;
+  patch: Pick<Partial<User>, "fullName" | "positionTitle">;
 }) {
   if (!shouldSync()) return;
   await updateUserProfilePersistenceAction(input);

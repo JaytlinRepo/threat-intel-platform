@@ -258,7 +258,7 @@ export async function appendEventPersistenceAction(input: {
 export async function updateUserProfilePersistenceAction(input: {
   actorId: string;
   userId: string;
-  patch: Pick<User, "fullName" | "positionTitle">;
+  patch: Pick<Partial<User>, "fullName" | "positionTitle">;
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
   await ensureTenant();

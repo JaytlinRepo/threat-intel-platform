@@ -49,7 +49,7 @@ export async function getVendorEnrichmentCache(
   }
 
   return {
-    claims: row.claims as NormalizedClaim[],
+    claims: row.claims as unknown as NormalizedClaim[],
     quotaUsedPct: row.quotaUsedPct ?? undefined,
     fetchedAt: row.fetchedAt,
     fromCache: true,
