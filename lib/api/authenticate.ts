@@ -39,7 +39,7 @@ export async function authenticateApiRequest(
   const userRow = await prisma.user.findFirst({
     where: { id: row.userId, tenantId: row.tenantId },
   });
-  if (!userRow) return null;
+  if (!userRow) return { kind: "unauthorized" };
 
   const user = toUser(userRow);
 

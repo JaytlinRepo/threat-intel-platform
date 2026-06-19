@@ -147,7 +147,7 @@ export function buildCasePatch(input: {
     "closed_false_positive",
     "closed_no_action",
   ];
-  const nextStatus = input.body.status ?? input.existing.status;
+  const nextStatus = (input.body.status ?? input.existing.status) as CaseStatus;
   if (
     resolvedStatuses.includes(nextStatus) &&
     !(input.body.resolutionNote?.trim() || input.existing.resolutionNote)
@@ -159,8 +159,12 @@ export function buildCasePatch(input: {
   const updated: Case = {
     ...input.existing,
     ...(input.body.title !== undefined ? { title: input.body.title.trim() } : {}),
-    ...(input.body.status !== undefined ? { status: input.body.status } : {}),
-    ...(input.body.severity !== undefined ? { severity: input.body.severity } : {}),
+    ...(input.body.status !== undefined
+      ? { status: input.body.status as CaseStatus }
+      : {}),
+    ...(input.body.severity !== undefined
+      ? { severity: input.body.severity as CaseSeverity }
+      : {}),
     ...(input.body.summary !== undefined ? { summary: input.body.summary.trim() } : {}),
     ...(input.body.assignedTo !== undefined
       ? { assignedTo: input.body.assignedTo.trim() }
@@ -171,7 +175,7 @@ export function buildCasePatch(input: {
     ...(input.body.resolutionNote !== undefined
       ? { resolutionNote: input.body.resolutionNote.trim() }
       : {}),
-    ...(input.body.status && resolvedStatuses.includes(input.body.status)
+    ...(input.body.status && resolvedStatuses.includes(input.body.status as CaseStatus)
       ? { closedAt: now }
       : {}),
   };
@@ -196,7 +200,7 @@ export function buildCasePatch(input: {
         payload: {
           caseId: input.existing.id,
           from: input.existing.status,
-          to: input.body.status,
+          to: input.body.status as CaseStatus,
         },
       })[0]!
     );

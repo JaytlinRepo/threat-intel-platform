@@ -609,7 +609,7 @@ function entityPayload<T>(entity: T): Prisma.InputJsonValue {
 }
 
 export function toThreatGroup(row: PrismaThreatGroup): ThreatGroup {
-  const data = row.payload as ThreatGroup;
+  const data = row.payload as unknown as ThreatGroup;
   return { ...data, id: row.id };
 }
 
@@ -622,7 +622,7 @@ export function threatGroupCreateData(tenantId: string, group: ThreatGroup) {
 }
 
 export function toSource(row: PrismaSource): Source {
-  const data = row.payload as Source;
+  const data = row.payload as unknown as Source;
   return { ...data, id: row.id };
 }
 
@@ -641,7 +641,7 @@ export function sourceUpdateData(source: Source) {
 export function toIntelligenceRequirement(
   row: PrismaIntelligenceRequirement
 ): IntelligenceRequirement {
-  const data = row.payload as IntelligenceRequirement;
+  const data = row.payload as unknown as IntelligenceRequirement;
   return { ...data, id: row.id };
 }
 
