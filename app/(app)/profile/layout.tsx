@@ -23,10 +23,10 @@ const SECTIONS: Section[] = [
   { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
   { href: "/profile/api-keys", label: "Personal API tokens", admin: false, group: "personal" },
 
-  // Team management — admin-only, lifted out of the indicator surfaces
+  // Team management — admin-only
+  { href: "/profile/team/members", label: "Team members", admin: true, group: "team" },
+  { href: "/profile/team/cases", label: "Cases & workload", admin: true, group: "team" },
   { href: "/profile/team/quality", label: "Analyst quality", admin: true, group: "team" },
-  { href: "/profile/team/workload", label: "Workload", admin: true, group: "team" },
-  { href: "/profile/team/cases", label: "Cases", admin: true, group: "team" },
 
   // Plumbing — bidirectional integrations + identity + audit destination
   { href: "/profile/integrations", label: "Connectors", admin: true, group: "integrations" },
@@ -36,11 +36,9 @@ const SECTIONS: Section[] = [
   { href: "/profile/audit-destination", label: "Audit destination", admin: true, group: "integrations" },
 
   // Organization — tenant admin operational settings
-  { href: "/profile/roles", label: "Roles & permissions", admin: true, group: "organization" },
   { href: "/profile/tenant", label: "Tenant", admin: true, group: "organization" },
-  { href: "/profile/consortium", label: "Consortium hub", admin: true, group: "organization" },
-  { href: "/profile/sources", label: "Source reliability", admin: true, group: "organization" },
   { href: "/profile/audit", label: "Audit log", admin: true, group: "organization" },
+  { href: "/profile/consortium", label: "Consortium hub", admin: true, group: "organization" },
 ];
 
 const GROUP_LABEL: Record<Section["group"], string> = {

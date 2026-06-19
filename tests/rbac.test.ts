@@ -2,7 +2,7 @@
 // configuration + security on top. Don't let this drift.
 
 import { describe, it, expect } from "vitest";
-import { can, canSubmit, ROLE_LABEL, ROLE_ORDER, ROLE_SUMMARY } from "@/lib/rbac";
+import { can, canEdit, canRead, canSubmit, canUser, ROLE_LABEL, ROLE_ORDER, ROLE_SUMMARY } from "@/lib/rbac";
 import type { User } from "@/lib/types";
 
 const baseUser: User = {
@@ -115,5 +115,35 @@ describe("canSubmit per-user permission", () => {
   it("returns false for non-admin users without canSubmitIndicators", () => {
     expect(canSubmit(baseUser)).toBe(false);
     expect(canSubmit({ ...baseUser, canSubmitIndicators: false })).toBe(false);
+  });
+
+  it("requires edit permission to submit", () => {
+    expect(
+      canSubmit({ ...baseUser, canEdit: false, canSubmitIndicators: true })
+    ).toBe(false);
+  });
+});
+
+describe("canRead and canEdit per-user permissions", () => {
+  it("defaults read and edit to allowed for role user", () => {
+    expect(canRead(baseUser)).toBe(true);
+    expect(canEdit(baseUser)).toBe(true);
+  });
+
+  it("denies read when explicitly revoked", () => {
+    expect(canRead({ ...baseUser, canRead: false })).toBe(false);
+    expect(canEdit({ ...baseUser, canRead: false, canEdit: true })).toBe(false);
+  });
+
+  it("denies edit when explicitly revoked", () => {
+    expect(canEdit({ ...baseUser, canEdit: false })).toBe(false);
+    expect(canUser({ ...baseUser, canEdit: false }, "indicator.promote")).toBe(false);
+  });
+
+  it("allows read-only users to read but not promote", () => {
+    const viewer = { ...baseUser, canEdit: false, canSubmitIndicators: false };
+    expect(canUser(viewer, "indicator.read")).toBe(true);
+    expect(canUser(viewer, "indicator.promote")).toBe(false);
+    expect(canSubmit(viewer)).toBe(false);
   });
 });

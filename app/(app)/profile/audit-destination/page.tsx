@@ -23,24 +23,17 @@ export default function AuditDestinationPage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header>
         <div>
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Audit destination
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
             Where the platform mirrors every audit event in near real-time. The customer
-            owns their own copy — the platform's audit log is a redundant convenience.
+            owns their own copy — the platform&apos;s audit log is a redundant convenience.
             Retention beyond ours lives entirely in your destination.
           </p>
         </div>
-        <button
-          disabled
-          title="Available in production — requires customer-side workspace credentials."
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[14px] text-[#D6D8D8]/65"
-        >
-          Change destination
-        </button>
       </header>
 
       {/* Destination summary */}

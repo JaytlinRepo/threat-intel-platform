@@ -28,18 +28,24 @@ model Tenant {
   auditEntries AuditEntry[]
   personalApiKeys PersonalApiKey[]
   integrationSecrets IntegrationSecret[]
+  servicePrincipals ServicePrincipal[]
+  webhooks WebhookSubscription[]
 }
 
 model User {
-  id            String   @id @default(cuid())
-  tenantId      String
-  email         String
-  fullName      String
-  role          String
-  positionTitle String?
-  workspaceId   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  tenantId             String
+  email                String
+  fullName             String
+  role                 String
+  positionTitle        String?
+  workspaceId          String?
+  team                 String   @default("")
+  canRead              Boolean  @default(true)
+  canEdit              Boolean  @default(true)
+  canSubmitIndicators  Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -224,4 +230,46 @@ model IntegrationSecret {
 
   @@unique([tenantId, scope, fieldKey])
   @@index([tenantId, scope])
+}
+
+/// Non-human API access — SOAR / automation principals.
+model ServicePrincipal {
+  id              String    @id
+  tenantId        String
+  name            String
+  purpose         String
+  role            String
+  status          String    @default("active")
+  createdAt       DateTime  @default(now())
+  createdBy       String
+  expiresAt       DateTime?
+  lastUsedAt      DateTime?
+  lastUsedIp      String?
+  secretRotatedAt DateTime?
+  callsLast7d     Int       @default(0)
+  secretHash      String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+/// Outbound webhook subscriptions for platform events.
+model WebhookSubscription {
+  id                String    @id
+  tenantId          String
+  name              String
+  url               String
+  events            String[]  @default([])
+  status            String    @default("active")
+  createdAt         DateTime  @default(now())
+  createdBy         String
+  lastDeliveredAt   DateTime?
+  deliveriesLast24h Int       @default(0)
+  failuresLast24h   Int       @default(0)
+  signingSecretHash String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
 }

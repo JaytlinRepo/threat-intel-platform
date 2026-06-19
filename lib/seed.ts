@@ -35,6 +35,8 @@ export const seedUsers: User[] = [
     role: "user",
     positionTitle: "Senior Threat Intelligence Analyst",
     team: "CTI",
+    canRead: true,
+    canEdit: true,
     canSubmitIndicators: true,
     qualityScore: 0.88,
     overrideRate: 0.06,

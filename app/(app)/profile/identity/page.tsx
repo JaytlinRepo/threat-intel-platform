@@ -23,24 +23,17 @@ export default function IdentityPage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header>
         <div>
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Identity provider
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Single source of truth for who can sign in and what they're allowed to do.
-            Group membership in the IdP drives role assignment; users can't be elevated
+            Single source of truth for who can sign in and what they&apos;re allowed to do.
+            Group membership in the IdP drives role assignment; users can&apos;t be elevated
             inside the platform.
           </p>
         </div>
-        <button
-          disabled
-          title="Available in production — IdP re-registration required."
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[14px] text-[#D6D8D8]/65"
-        >
-          Reconfigure
-        </button>
       </header>
 
       {/* IdP summary */}

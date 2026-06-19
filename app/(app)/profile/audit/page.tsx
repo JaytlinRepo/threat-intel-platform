@@ -10,11 +10,18 @@ export default function ProfileAudit() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-[15px] text-[#D6D8D8]/70 max-w-2xl">
-          Every action that affects data state is logged immutably (§7.7). Logs write to your
-          tenant&apos;s own Log Analytics workspace.
+      <header>
+        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Audit log</h2>
+        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
+          Every action that affects data state is logged immutably. Events also mirror to your{" "}
+          <a href="/profile/audit-destination" className="text-[hsl(var(--brand-cyan))] hover:underline">
+            audit destination
+          </a>
+          .
         </p>
+      </header>
+
+      <div className="flex items-center justify-end">
         <span className="inline-flex items-center gap-1 text-[13px] text-emerald-700">
           <Lock className="h-3 w-3" /> Customer-owned · tamper-evident
         </span>

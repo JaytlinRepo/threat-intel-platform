@@ -78,11 +78,60 @@ export const ROLE_SUMMARY: Record<Role, string> = {
 
 export const ROLE_ORDER: Role[] = ["user", "admin"];
 
+const READ_ACTIONS: Action[] = [
+  "indicator.read",
+  "case.read",
+  "disposition.read",
+  "audit.read_own",
+  "settings.read",
+];
+
+const EDIT_ACTIONS: Action[] = [
+  "indicator.promote",
+  "indicator.deprecate",
+  "evidence.add",
+  "case.create",
+  "case.assign",
+  "case.dispose",
+  "disposition.update",
+  "validation.override",
+];
+
+const SUBMIT_ACTIONS: Action[] = ["indicator.submit", "indicator.bulk_submit"];
+
+export type UserPermissionSlice = Pick<
+  User,
+  "role" | "canRead" | "canEdit" | "canSubmitIndicators"
+>;
+
+/** View workbench, indicators, cases, and intelligence. Default on for role User. */
+export function canRead(user: UserPermissionSlice): boolean {
+  if (user.role === "admin") return true;
+  return user.canRead !== false;
+}
+
+/** Promote, deprecate, curate, refresh enrichment, and mutate cases. Default on for role User. */
+export function canEdit(user: UserPermissionSlice): boolean {
+  if (user.role === "admin") return true;
+  if (!canRead(user)) return false;
+  return user.canEdit !== false;
+}
+
 // Per-user submit gate. Admin role implies true; non-admins must have the
 // canSubmitIndicators flag set explicitly. Granted by admins in the team
-// management surface. The wider rbac action enum still has "indicator.submit"
-// for legacy callers, but new code should use canSubmit() directly.
+// management surface. Requires edit permission.
 export function canSubmit(user: User): boolean {
   if (user.role === "admin") return true;
+  if (!canEdit(user)) return false;
   return user.canSubmitIndicators === true;
+}
+
+/** Role + per-user flags — use instead of can(role, action) for operational checks. */
+export function canUser(user: User, action: Action): boolean {
+  if (!can(user.role, action)) return false;
+  if (user.role === "admin") return true;
+  if (READ_ACTIONS.includes(action) && !canRead(user)) return false;
+  if (EDIT_ACTIONS.includes(action) && !canEdit(user)) return false;
+  if (SUBMIT_ACTIONS.includes(action) && !canSubmit(user)) return false;
+  return true;
 }

@@ -56,11 +56,10 @@ export default function ServicePrincipalsPage() {
       createdBy: currentUserId,
       callsLast7d: 0,
     };
-    add(sp);
-    // Mock secret reveal — production would return a one-time JWT or token.
     const secret = `sk_live_${Math.random().toString(36).slice(2, 12)}${Math.random()
       .toString(36)
       .slice(2, 12)}`;
+    add(sp, secret);
     setJustCreated({ id, secret });
     setName("");
     setPurpose("");

@@ -22,7 +22,10 @@ import type {
   IntegrationSyncEvent,
   PlatformEvent,
   Sensitivity,
+  ServicePrincipal,
   User,
+  WebhookEventType,
+  WebhookSubscription,
 } from "@/lib/types";
 import type { Prisma } from "@prisma/client";
 import type {
@@ -32,7 +35,9 @@ import type {
   Indicator as PrismaIndicator,
   Integration as PrismaIntegration,
   PlatformEvent as PrismaEvent,
+  ServicePrincipal as PrismaServicePrincipal,
   User as PrismaUser,
+  WebhookSubscription as PrismaWebhook,
 } from "@prisma/client";
 
 const MAX_SYNC_EVENTS_PER_INTEGRATION = 100;
@@ -425,8 +430,114 @@ export function toUser(row: PrismaUser): User {
     email: row.email,
     role: row.role as User["role"],
     positionTitle: row.positionTitle ?? undefined,
-    team: "",
-    canSubmitIndicators: row.role === "admin",
+    team: row.team || "",
+    canRead: row.canRead,
+    canEdit: row.canEdit,
+    canSubmitIndicators: row.role === "admin" ? true : row.canSubmitIndicators,
+  };
+}
+
+export function userCreateData(tenantId: string, user: User) {
+  return {
+    id: user.id,
+    tenantId,
+    email: user.email,
+    fullName: user.fullName,
+    role: user.role,
+    positionTitle: user.positionTitle ?? null,
+    workspaceId: user.workspaceId ?? null,
+    team: user.team ?? "",
+    canRead: user.canRead !== false,
+    canEdit: user.canEdit !== false,
+    canSubmitIndicators:
+      user.role === "admin" ? true : user.canSubmitIndicators === true,
+  };
+}
+
+export function userPermissionsUpdateData(
+  patch: Partial<Pick<User, "canRead" | "canEdit" | "canSubmitIndicators">>
+) {
+  const data: Record<string, boolean> = {};
+  if (patch.canRead !== undefined) data.canRead = patch.canRead;
+  if (patch.canEdit !== undefined) data.canEdit = patch.canEdit;
+  if (patch.canSubmitIndicators !== undefined) {
+    data.canSubmitIndicators = patch.canSubmitIndicators;
+  }
+  return data;
+}
+
+export function toServicePrincipal(row: PrismaServicePrincipal): ServicePrincipal {
+  return {
+    id: row.id,
+    name: row.name,
+    purpose: row.purpose,
+    role: row.role as ServicePrincipal["role"],
+    status: row.status as ServicePrincipal["status"],
+    createdAt: row.createdAt.toISOString(),
+    createdBy: row.createdBy,
+    expiresAt: row.expiresAt?.toISOString(),
+    lastUsedAt: row.lastUsedAt?.toISOString(),
+    lastUsedIp: row.lastUsedIp ?? undefined,
+    secretRotatedAt: row.secretRotatedAt?.toISOString(),
+    callsLast7d: row.callsLast7d,
+  };
+}
+
+export function servicePrincipalCreateData(
+  tenantId: string,
+  sp: ServicePrincipal,
+  secretHash?: string
+) {
+  return {
+    id: sp.id,
+    tenantId,
+    name: sp.name,
+    purpose: sp.purpose,
+    role: sp.role,
+    status: sp.status,
+    createdBy: sp.createdBy,
+    expiresAt: sp.expiresAt ? new Date(sp.expiresAt) : null,
+    lastUsedAt: sp.lastUsedAt ? new Date(sp.lastUsedAt) : null,
+    lastUsedIp: sp.lastUsedIp ?? null,
+    secretRotatedAt: sp.secretRotatedAt ? new Date(sp.secretRotatedAt) : null,
+    callsLast7d: sp.callsLast7d,
+    secretHash: secretHash ?? null,
+  };
+}
+
+export function toWebhookSubscription(row: PrismaWebhook): WebhookSubscription {
+  return {
+    id: row.id,
+    name: row.name,
+    url: row.url,
+    events: row.events as WebhookEventType[],
+    status: row.status as WebhookSubscription["status"],
+    createdAt: row.createdAt.toISOString(),
+    createdBy: row.createdBy,
+    lastDeliveredAt: row.lastDeliveredAt?.toISOString(),
+    deliveriesLast24h: row.deliveriesLast24h,
+    failuresLast24h: row.failuresLast24h,
+    signingSecretSet: Boolean(row.signingSecretHash),
+  };
+}
+
+export function webhookCreateData(
+  tenantId: string,
+  hook: WebhookSubscription,
+  signingSecretHash: string
+) {
+  return {
+    id: hook.id,
+    tenantId,
+    name: hook.name,
+    url: hook.url,
+    events: hook.events,
+    status: hook.status,
+    createdBy: hook.createdBy,
+    lastDeliveredAt: hook.lastDeliveredAt ? new Date(hook.lastDeliveredAt) : null,
+    deliveriesLast24h: hook.deliveriesLast24h,
+    failuresLast24h: hook.failuresLast24h,
+    signingSecretHash,
   };
 }
 

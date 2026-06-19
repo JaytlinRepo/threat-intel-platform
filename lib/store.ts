@@ -50,6 +50,11 @@ import {
   syncUpdateCase,
   syncUpdateIndicator,
   syncUpdateUserProfile,
+  syncUpdateUserPermissions,
+  syncCreateServicePrincipal,
+  syncRevokeServicePrincipal,
+  syncCreateWebhook,
+  syncRemoveWebhook,
 } from "./persistence/store-sync";
 import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
@@ -154,8 +159,13 @@ interface StoreState {
   appendEvent: (e: Omit<PlatformEvent, "id" | "at"> & { at?: string }) => void;
 
   // User-editable profile fields (full name, position title) — role is NOT
-  // user-editable; admins assign that via /profile/roles.
+  // user-editable; admins grant submit permission via /profile/team/members.
   updateUserProfile: (id: string, patch: Pick<Partial<User>, "fullName" | "positionTitle">) => void;
+  /** Grant or revoke per-user read, edit, or submit permissions (non-admin only). */
+  setUserPermissions: (
+    userId: string,
+    patch: Partial<Pick<User, "canRead" | "canEdit" | "canSubmitIndicators">>
+  ) => void;
 
   // Case mutations (§9 — open / suspend / resolve / notes / timeline)
   addCase: (c: Case) => void;
@@ -223,14 +233,14 @@ interface StoreState {
     observationsCreated: number;
     observationsUpdated: number;
   };
-  addServicePrincipal: (sp: ServicePrincipal) => void;
+  addServicePrincipal: (sp: ServicePrincipal, secret?: string) => void;
   revokeServicePrincipal: (id: string) => void;
   addPersonalApiKey: (input: {
     name: string;
     key?: PersonalApiKey;
   }) => { key: PersonalApiKey; secret: string };
   revokePersonalApiKey: (id: string) => void;
-  addWebhook: (w: WebhookSubscription) => void;
+  addWebhook: (w: WebhookSubscription, signingSecret?: string) => void;
   removeWebhook: (id: string) => void;
   addSavedSearch: (s: SavedSearch) => void;
   removeSavedSearch: (id: string) => void;
@@ -547,8 +557,9 @@ export const useStore = create<StoreState>((set, get) => ({
     return { observationsCreated, observationsUpdated };
   },
 
-  addServicePrincipal: (sp) =>
-    set((s) => ({
+  addServicePrincipal: (sp, secret) => {
+    const s = get();
+    set({
       servicePrincipals: [sp, ...s.servicePrincipals],
       events: appendEvent(s.events, {
         kind: "service_principal.added",
@@ -556,9 +567,16 @@ export const useStore = create<StoreState>((set, get) => ({
         scope: { kind: "service_principal", id: sp.id },
         payload: { servicePrincipalId: sp.id },
       }),
-    })),
-  revokeServicePrincipal: (id) =>
-    set((s) => ({
+    });
+    void syncCreateServicePrincipal({
+      actorId: s.currentUserId,
+      principal: sp,
+      secret,
+    });
+  },
+  revokeServicePrincipal: (id) => {
+    const s = get();
+    set({
       servicePrincipals: s.servicePrincipals.map((sp) =>
         sp.id === id ? { ...sp, status: "revoked" as const } : sp
       ),
@@ -568,7 +586,9 @@ export const useStore = create<StoreState>((set, get) => ({
         scope: { kind: "service_principal", id },
         payload: { servicePrincipalId: id },
       }),
-    })),
+    });
+    void syncRevokeServicePrincipal({ actorId: s.currentUserId, principalId: id });
+  },
 
   addPersonalApiKey: (input) => {
     if (input.key) {
@@ -627,8 +647,11 @@ export const useStore = create<StoreState>((set, get) => ({
       ],
     })),
 
-  addWebhook: (w) =>
-    set((s) => ({
+  addWebhook: (w, signingSecret) => {
+    const s = get();
+    const secret =
+      signingSecret ?? `whsec_${Math.random().toString(36).slice(2, 18)}`;
+    set({
       webhooks: [w, ...s.webhooks],
       events: appendEvent(s.events, {
         kind: "webhook.added",
@@ -636,9 +659,16 @@ export const useStore = create<StoreState>((set, get) => ({
         scope: { kind: "webhook", id: w.id },
         payload: { webhookId: w.id },
       }),
-    })),
-  removeWebhook: (id) =>
-    set((s) => ({
+    });
+    void syncCreateWebhook({
+      actorId: s.currentUserId,
+      webhook: w,
+      signingSecret: secret,
+    });
+  },
+  removeWebhook: (id) => {
+    const s = get();
+    set({
       webhooks: s.webhooks.filter((w) => w.id !== id),
       events: appendEvent(s.events, {
         kind: "webhook.removed",
@@ -646,7 +676,9 @@ export const useStore = create<StoreState>((set, get) => ({
         scope: { kind: "webhook", id },
         payload: { webhookId: id },
       }),
-    })),
+    });
+    void syncRemoveWebhook({ actorId: s.currentUserId, webhookId: id });
+  },
 
   addSavedSearch: (search) =>
     set((s) => ({
@@ -679,6 +711,54 @@ export const useStore = create<StoreState>((set, get) => ({
       users: s.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
     });
     void syncUpdateUserProfile({ actorId: s.currentUserId, userId: id, patch });
+  },
+
+  setUserPermissions: (userId, patch) => {
+    const s = get();
+    const target = s.users.find((u) => u.id === userId);
+    if (!target || target.role === "admin") return;
+
+    const next = { ...target, ...patch };
+    if (patch.canRead === false) {
+      next.canEdit = false;
+      next.canSubmitIndicators = false;
+    }
+    if (patch.canEdit === false) {
+      next.canSubmitIndicators = false;
+    }
+
+    const labels: string[] = [];
+    if (patch.canRead !== undefined) {
+      labels.push(patch.canRead ? "read granted" : "read revoked");
+    }
+    if (patch.canEdit !== undefined) {
+      labels.push(patch.canEdit ? "edit granted" : "edit revoked");
+    }
+    if (patch.canSubmitIndicators !== undefined) {
+      labels.push(patch.canSubmitIndicators ? "submit granted" : "submit revoked");
+    }
+
+    set({
+      users: s.users.map((u) => (u.id === userId ? next : u)),
+      audit: [
+        {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: "user.profile_update",
+          resourceKind: "user",
+          resourceId: userId,
+          justification: `Updated permissions for ${target.fullName}: ${labels.join(", ")}`,
+        },
+        ...s.audit,
+      ],
+    });
+    void syncUpdateUserPermissions({
+      actorId: s.currentUserId,
+      userId,
+      patch,
+    });
   },
 
   addCase: (c) => {
@@ -1022,6 +1102,12 @@ export const useStore = create<StoreState>((set, get) => ({
         integrationSyncEvents: snapshot.integrationSyncEvents,
         events: snapshot.events,
         audit: snapshot.audit,
+        servicePrincipals:
+          snapshot.servicePrincipals.length > 0
+            ? snapshot.servicePrincipals
+            : s.servicePrincipals,
+        webhooks:
+          snapshot.webhooks.length > 0 ? snapshot.webhooks : s.webhooks,
       };
     }),
 

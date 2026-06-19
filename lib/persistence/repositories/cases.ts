@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import type { AuditEntry, Case, PlatformEvent } from "@/lib/types";
-import { auditCreateData, caseCreateData, caseUpdateData, platformEventCreateData } from "../mappers";
+import { auditCreateData, caseCreateData, caseUpdateData, platformEventCreateData, toCase } from "../mappers";
 import type { TenantContext } from "../types";
 
 export async function createCase(
@@ -41,4 +41,46 @@ export async function updateCase(
       });
     }
   });
+}
+
+export async function listCasesForApi(
+  tenantId: string,
+  opts: { limit: number; cursor?: string }
+): Promise<{
+  rows: { case: Case; updatedAt: string }[];
+  nextCursor?: string;
+  hasMore: boolean;
+}> {
+  const limit = opts.limit;
+  const rows = await prisma.case.findMany({
+    where: { tenantId },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(opts.cursor
+      ? { cursor: { id: opts.cursor }, skip: 1 }
+      : {}),
+  });
+
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+
+  return {
+    rows: page.map((row) => ({
+      case: toCase(row),
+      updatedAt: row.updatedAt.toISOString(),
+    })),
+    nextCursor: hasMore ? page[page.length - 1]!.id : undefined,
+    hasMore,
+  };
+}
+
+export async function getCaseForApi(
+  tenantId: string,
+  caseId: string
+): Promise<{ case: Case; updatedAt: string } | null> {
+  const row = await prisma.case.findFirst({
+    where: { id: caseId, tenantId },
+  });
+  if (!row) return null;
+  return { case: toCase(row), updatedAt: row.updatedAt.toISOString() };
 }

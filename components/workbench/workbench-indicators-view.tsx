@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { canSubmit } from "@/lib/rbac";
+import { canRead, canSubmit } from "@/lib/rbac";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import {
   SCORE_FLOOR_CRITICAL,
@@ -297,6 +297,17 @@ export function WorkbenchIndicatorsView() {
       ),
     };
   }, [indicators]);
+
+  if (!canRead(currentUser)) {
+    return (
+      <div className="rounded-xl border border-white/10 bg-card p-8 text-center">
+        <p className="text-[15px] font-medium text-[#D6D8D8]">Read access required</p>
+        <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+          Your account does not have permission to view indicators. Contact your tenant admin.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

@@ -22,7 +22,7 @@ import {
   isServerConfiguredForKind,
   resolveServerCredentialsForKind,
 } from "@/lib/server/tenant-credentials";
-import { can } from "@/lib/rbac";
+import { canEdit, type UserPermissionSlice } from "@/lib/rbac";
 import { getCatalogEntry } from "@/lib/integration-catalog";
 import type { IndicatorType, IntegrationKind, Role } from "@/lib/types";
 
@@ -38,8 +38,8 @@ export type EnrichIndicatorActionResult = EnrichmentResult & {
   lastManualEnrichmentAt?: string;
 };
 
-function assertEnrichmentPermission(role: Role): void {
-  if (!can(role, "evidence.add") && !can(role, "indicator.submit")) {
+function assertEnrichmentPermission(input: UserPermissionSlice): void {
+  if (!canEdit(input)) {
     throw new Error("Permission denied");
   }
 }
@@ -59,6 +59,9 @@ async function resolveLastManualEnrichmentAt(
 /** Server-side enrichment — credentials resolved on the server, never in the browser. */
 export async function enrichIndicatorAction(input: {
   role: Role;
+  canRead?: boolean;
+  canEdit?: boolean;
+  canSubmitIndicators?: boolean;
   indicatorId?: string;
   indicatorType: IndicatorType;
   indicatorValue: string;
@@ -66,7 +69,7 @@ export async function enrichIndicatorAction(input: {
   /** Client copy when persistence is off — server still enforces when DB is configured. */
   lastManualEnrichmentAt?: string;
 }): Promise<EnrichIndicatorActionResult> {
-  assertEnrichmentPermission(input.role);
+  assertEnrichmentPermission(input);
   const mode = input.mode ?? "auto";
   const tenantId = defaultTenantId();
   if (isDatabaseConfigured()) {
@@ -129,7 +132,7 @@ export async function getEnrichmentSourceStatusAction(input: {
   role: Role;
   indicatorType: IndicatorType;
 }): Promise<EnrichmentSourceStatus[]> {
-  assertEnrichmentPermission(input.role);
+  assertEnrichmentPermission(input);
   const tenantId = defaultTenantId();
   const kinds = applicableEnrichmentKinds(input.indicatorType);
 

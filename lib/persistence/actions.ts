@@ -19,6 +19,15 @@ import {
 } from "@/lib/persistence/repositories/audit-events";
 import { updateUserProfile as updateUserProfileRepo } from "@/lib/persistence/repositories/users";
 import {
+  createServicePrincipal,
+  revokeServicePrincipal,
+} from "@/lib/persistence/repositories/service-principals";
+import {
+  createWebhook,
+  removeWebhook,
+} from "@/lib/persistence/repositories/webhooks";
+import { updateUserPermissions as updateUserPermissionsRepo } from "@/lib/persistence/repositories/users";
+import {
   ensureTenant,
   loadTenantCore,
   replaceTenantCore,
@@ -30,7 +39,10 @@ import {
   createEmptyTenantData,
   type TenantDataBundle,
 } from "@/lib/tenant-bootstrap";
-import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent, User } from "@/lib/types";
+import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent, ServicePrincipal, User, WebhookSubscription } from "@/lib/types";
+import { mirrorAuditEntry } from "@/lib/audit/mirror";
+import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
+import { hashApiKeySecret } from "@/lib/api/api-key-crypto";
 import { platformEventCreateData } from "@/lib/persistence/mappers";
 import { prisma } from "@/lib/db/client";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -239,10 +251,9 @@ export async function appendAuditPersistenceAction(input: {
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
   await ensureTenant();
-  await appendAuditEntry(
-    { tenantId: tenantId(), actorId: input.actorId },
-    input.auditEntry
-  );
+  const tid = tenantId();
+  await appendAuditEntry({ tenantId: tid, actorId: input.actorId }, input.auditEntry);
+  void mirrorAuditEntry(input.auditEntry, tid);
 }
 
 export async function appendEventPersistenceAction(input: {
@@ -251,10 +262,9 @@ export async function appendEventPersistenceAction(input: {
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
   await ensureTenant();
-  await appendPlatformEvent(
-    { tenantId: tenantId(), actorId: input.actorId },
-    input.platformEvent
-  );
+  const tid = tenantId();
+  await appendPlatformEvent({ tenantId: tid, actorId: input.actorId }, input.platformEvent);
+  void dispatchPlatformEventWebhooks(input.platformEvent, tid);
 }
 
 export async function updateUserProfilePersistenceAction(input: {
@@ -269,4 +279,68 @@ export async function updateUserProfilePersistenceAction(input: {
     input.userId,
     input.patch
   );
+}
+
+export async function updateUserPermissionsPersistenceAction(input: {
+  actorId: string;
+  userId: string;
+  patch: Partial<Pick<User, "canRead" | "canEdit" | "canSubmitIndicators">>;
+}): Promise<User | null> {
+  if (!isPersistenceEnabled()) return null;
+  await ensureTenant();
+  return updateUserPermissionsRepo(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.userId,
+    input.patch
+  );
+}
+
+export async function createServicePrincipalPersistenceAction(input: {
+  actorId: string;
+  principal: ServicePrincipal;
+  secret?: string;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  const secretHash = input.secret ? hashApiKeySecret(input.secret) : undefined;
+  await createServicePrincipal(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.principal,
+    secretHash
+  );
+}
+
+export async function revokeServicePrincipalPersistenceAction(input: {
+  actorId: string;
+  principalId: string;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await revokeServicePrincipal(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.principalId
+  );
+}
+
+export async function createWebhookPersistenceAction(input: {
+  actorId: string;
+  webhook: WebhookSubscription;
+  signingSecret: string;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await createWebhook(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.webhook,
+    hashApiKeySecret(input.signingSecret)
+  );
+}
+
+export async function removeWebhookPersistenceAction(input: {
+  actorId: string;
+  webhookId: string;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await removeWebhook({ tenantId: tenantId(), actorId: input.actorId }, input.webhookId);
 }

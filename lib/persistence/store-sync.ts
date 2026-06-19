@@ -12,6 +12,11 @@ import {
   updateCasePersistenceAction,
   updateIndicatorPersistenceAction,
   updateUserProfilePersistenceAction,
+  updateUserPermissionsPersistenceAction,
+  createServicePrincipalPersistenceAction,
+  revokeServicePrincipalPersistenceAction,
+  createWebhookPersistenceAction,
+  removeWebhookPersistenceAction,
 } from "@/lib/persistence/actions";
 import type {
   AuditEntry,
@@ -145,4 +150,47 @@ export async function syncUpdateUserProfile(input: {
 }) {
   if (!shouldSync()) return;
   await updateUserProfilePersistenceAction(input);
+}
+
+export async function syncUpdateUserPermissions(input: {
+  actorId: string;
+  userId: string;
+  patch: Partial<Pick<User, "canRead" | "canEdit" | "canSubmitIndicators">>;
+}) {
+  if (!shouldSync()) return null;
+  return updateUserPermissionsPersistenceAction(input);
+}
+
+export async function syncCreateServicePrincipal(input: {
+  actorId: string;
+  principal: import("@/lib/types").ServicePrincipal;
+  secret?: string;
+}) {
+  if (!shouldSync()) return;
+  await createServicePrincipalPersistenceAction(input);
+}
+
+export async function syncRevokeServicePrincipal(input: {
+  actorId: string;
+  principalId: string;
+}) {
+  if (!shouldSync()) return;
+  await revokeServicePrincipalPersistenceAction(input);
+}
+
+export async function syncCreateWebhook(input: {
+  actorId: string;
+  webhook: import("@/lib/types").WebhookSubscription;
+  signingSecret: string;
+}) {
+  if (!shouldSync()) return;
+  await createWebhookPersistenceAction(input);
+}
+
+export async function syncRemoveWebhook(input: {
+  actorId: string;
+  webhookId: string;
+}) {
+  if (!shouldSync()) return;
+  await removeWebhookPersistenceAction(input);
 }

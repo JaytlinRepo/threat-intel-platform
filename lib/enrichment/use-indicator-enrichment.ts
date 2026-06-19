@@ -21,7 +21,7 @@ import {
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Indicator } from "@/lib/types";
-import { can } from "@/lib/rbac";
+import { canEdit } from "@/lib/rbac";
 
 /**
  * On indicator open: enrich when vendor data is missing or older than ~7 days.
@@ -41,8 +41,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const inFlight = useRef<string | null>(null);
 
   const kinds = indicator ? applicableEnrichmentKinds(indicator.type) : [];
-  const canEnrich =
-    can(user.role, "evidence.add") || can(user.role, "indicator.submit");
+  const canEnrich = canEdit(user);
   const manualRefreshAvailable = indicator
     ? canManualRefreshNow(indicator.lastManualEnrichmentAt)
     : false;
@@ -96,6 +95,9 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
       try {
         const result = await enrichIndicatorAction({
           role: user.role,
+          canRead: user.canRead,
+          canEdit: user.canEdit,
+          canSubmitIndicators: user.canSubmitIndicators,
           indicatorId: target.id,
           indicatorType: target.type,
           indicatorValue: target.value,
@@ -123,7 +125,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
         setLoading(false);
       }
     },
-    [applyIndicatorEnrichment, canEnrich, kinds.length, user.role]
+    [applyIndicatorEnrichment, canEnrich, kinds.length, user]
   );
 
   useEffect(() => {

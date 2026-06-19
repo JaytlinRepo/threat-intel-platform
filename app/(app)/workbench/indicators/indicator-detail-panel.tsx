@@ -49,7 +49,7 @@ import type { EntityKind } from "@/lib/entity-overlay-paths";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, relativeTime, pct } from "@/lib/utils";
-import { can } from "@/lib/rbac";
+import { canEdit, canSubmit, canUser } from "@/lib/rbac";
 import {
   canViewPartnerRollup,
   getParticipantWorkspaces,
@@ -276,7 +276,9 @@ export function IndicatorDetailPanel({
   });
   const submitter = users.find((u) => u.id === indicator.submittedBy);
   const descriptionFallback = indicatorDescription(indicator, groups, campaigns);
-  const canCurate = can(user.role, "indicator.submit");
+  const canCurate = canEdit(user);
+  const canPromote = canUser(user, "indicator.promote");
+  const canDeprecate = canUser(user, "indicator.deprecate");
   const hasPlatformIntelligence =
     memberClusters.length > 0 ||
     indicator.threatGroupIds.length > 0 ||
@@ -351,7 +353,7 @@ export function IndicatorDetailPanel({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {indicator.state === "provisional" && can(user.role, "indicator.promote") && (
+        {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"
             className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
@@ -371,7 +373,7 @@ export function IndicatorDetailPanel({
             Promote
           </Button>
         )}
-        {indicator.state !== "deprecated" && can(user.role, "indicator.deprecate") && (
+        {indicator.state !== "deprecated" && canDeprecate && (
           <Button variant="outline" size="sm">
             <ShieldOff className="h-3.5 w-3.5" />
             Deprecate

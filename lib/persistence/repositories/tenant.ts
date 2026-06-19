@@ -16,7 +16,10 @@ import {
   toIndicator,
   toIntegration,
   toPlatformEvent,
+  toServicePrincipal,
   toUser,
+  toWebhookSubscription,
+  userCreateData,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -43,20 +46,17 @@ export async function seedTenantUsers(tenantId: string, users: TenantDataBundle[
   for (const user of users) {
     await prisma.user.upsert({
       where: { tenantId_email: { tenantId, email: user.email } },
-      create: {
-        id: user.id,
-        tenantId,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        positionTitle: user.positionTitle ?? null,
-        workspaceId: user.workspaceId ?? null,
-      },
+      create: userCreateData(tenantId, user),
       update: {
         fullName: user.fullName,
         role: user.role,
         positionTitle: user.positionTitle ?? null,
         workspaceId: user.workspaceId ?? null,
+        team: user.team ?? "",
+        canRead: user.canRead !== false,
+        canEdit: user.canEdit !== false,
+        canSubmitIndicators:
+          user.role === "admin" ? true : user.canSubmitIndicators === true,
       },
     });
   }
@@ -71,6 +71,8 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     prisma.integration.deleteMany({ where: { tenantId } }),
     prisma.platformEvent.deleteMany({ where: { tenantId } }),
     prisma.auditEntry.deleteMany({ where: { tenantId } }),
+    prisma.servicePrincipal.deleteMany({ where: { tenantId } }),
+    prisma.webhookSubscription.deleteMany({ where: { tenantId } }),
   ]);
 
   if (bundle.indicators.length > 0) {
@@ -124,8 +126,17 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
-  const [userRows, indicators, evidence, caseRows, integrationRows, events, audit] =
-    await Promise.all([
+  const [
+    userRows,
+    indicators,
+    evidence,
+    caseRows,
+    integrationRows,
+    events,
+    audit,
+    servicePrincipalRows,
+    webhookRows,
+  ] = await Promise.all([
     prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     prisma.evidence.findMany({ where: { tenantId } }),
@@ -133,6 +144,8 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     prisma.integration.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     prisma.platformEvent.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
     prisma.auditEntry.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
+    prisma.servicePrincipal.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.webhookSubscription.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows
@@ -150,5 +163,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     integrationSyncEvents,
     events: events.map(toPlatformEvent),
     audit: audit.map(toAuditEntry),
+    servicePrincipals: servicePrincipalRows.map(toServicePrincipal),
+    webhooks: webhookRows.map(toWebhookSubscription),
   };
 }
