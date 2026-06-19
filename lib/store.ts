@@ -225,7 +225,10 @@ interface StoreState {
   };
   addServicePrincipal: (sp: ServicePrincipal) => void;
   revokeServicePrincipal: (id: string) => void;
-  addPersonalApiKey: (input: { name: string }) => { key: PersonalApiKey; secret: string };
+  addPersonalApiKey: (input: {
+    name: string;
+    key?: PersonalApiKey;
+  }) => { key: PersonalApiKey; secret: string };
   revokePersonalApiKey: (id: string) => void;
   addWebhook: (w: WebhookSubscription) => void;
   removeWebhook: (id: string) => void;
@@ -568,6 +571,12 @@ export const useStore = create<StoreState>((set, get) => ({
     })),
 
   addPersonalApiKey: (input) => {
+    if (input.key) {
+      set((s) => ({
+        personalApiKeys: [input.key!, ...s.personalApiKeys],
+      }));
+      return { key: input.key, secret: "" };
+    }
     const id = `pak_${Math.random().toString(36).slice(2, 10)}`;
     const suffix = Math.random().toString(36).slice(2, 6);
     const secret = `pk_live_${Math.random().toString(36).slice(2, 18)}${suffix}`;

@@ -1,6 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { isPersistenceEnabledClient } from "@/lib/persistence/config";
+import {
+  createPersonalApiKeyPersistenceAction,
+  revokePersonalApiKeyPersistenceAction,
+} from "@/lib/api/personal-api-key-actions";
 import { useStore } from "@/lib/store";
 import type { PersonalApiKey } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
@@ -9,9 +14,11 @@ import { CheckCircle2, Copy, PlusCircle, ShieldOff } from "lucide-react";
 
 export default function ApiKeysPage() {
   const currentUserId = useStore((s) => s.currentUserId);
+  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const keys = useStore((s) => s.personalApiKeys);
   const addPersonalApiKey = useStore((s) => s.addPersonalApiKey);
   const revokePersonalApiKey = useStore((s) => s.revokePersonalApiKey);
+  const persistenceOn = isPersistenceEnabledClient();
 
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
@@ -26,14 +33,39 @@ export default function ApiKeysPage() {
   const active = mine.filter((k) => k.status === "active");
   const revoked = mine.filter((k) => k.status === "revoked");
 
-  function handleCreate(e: React.FormEvent) {
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    const { key, secret } = addPersonalApiKey({ name: name.trim() });
-    setJustCreated({ id: key.id, secret });
+
+    if (persistenceOn) {
+      const created = await createPersonalApiKeyPersistenceAction({
+        actorId: currentUserId,
+        role: user.role,
+        name: name.trim(),
+      });
+      if (created) {
+        addPersonalApiKey({ name: name.trim(), key: created.key });
+        setJustCreated({ id: created.key.id, secret: created.secret });
+      }
+    } else {
+      const { key, secret } = addPersonalApiKey({ name: name.trim() });
+      setJustCreated({ id: key.id, secret });
+    }
+
     setName("");
     setShowForm(false);
     setCopied(false);
+  }
+
+  async function handleRevoke(id: string) {
+    if (persistenceOn) {
+      await revokePersonalApiKeyPersistenceAction({
+        actorId: currentUserId,
+        role: user.role,
+        keyId: id,
+      });
+    }
+    revokePersonalApiKey(id);
   }
 
   async function copySecret(secret: string) {
@@ -60,11 +92,34 @@ export default function ApiKeysPage() {
       </header>
 
       <div className="rounded-xl border border-amber-300/25 bg-amber-300/5 px-5 py-4">
-        <p className="text-[14px] font-medium text-amber-100/95">REST API — coming soon</p>
+        <p className="text-[14px] font-medium text-amber-100/95">
+          {persistenceOn ? "REST API — read-only" : "REST API — coming soon"}
+        </p>
         <p className="mt-1.5 max-w-2xl text-[13px] text-[#D6D8D8]/75">
-          You can create and revoke tokens here today. Programmatic access (Bearer auth on
-          <code className="mx-1 rounded bg-white/5 px-1 py-0.5 text-[12px]">/api/v1/*</code>)
-          ships in a later release — tokens you create now will work when the API goes live.
+          {persistenceOn ? (
+            <>
+              Use Bearer auth against{" "}
+              <code className="mx-1 rounded bg-white/5 px-1 py-0.5 text-[12px]">
+                GET /api/v1/indicators
+              </code>{" "}
+              and{" "}
+              <code className="mx-1 rounded bg-white/5 px-1 py-0.5 text-[12px]">
+                GET /api/v1/indicators/:id
+              </code>{" "}
+              and{" "}
+              <code className="mx-1 rounded bg-white/5 px-1 py-0.5 text-[12px]">
+                GET /api/v1/audit
+              </code>
+              . Keys inherit your user permissions.
+            </>
+          ) : (
+            <>
+              You can create and revoke tokens here today. Programmatic access ships when
+              persistence is enabled on the server (
+              <code className="mx-1 rounded bg-white/5 px-1 py-0.5 text-[12px]">DATABASE_URL</code>
+              ).
+            </>
+          )}
         </p>
       </div>
 
@@ -180,7 +235,7 @@ export default function ApiKeysPage() {
           ) : (
             <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-card">
               {active.map((k) => (
-                <KeyRow key={k.id} apiKey={k} onRevoke={() => revokePersonalApiKey(k.id)} />
+                <KeyRow key={k.id} apiKey={k} onRevoke={() => void handleRevoke(k.id)} />
               ))}
             </ul>
           )}

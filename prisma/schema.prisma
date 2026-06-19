@@ -26,6 +26,8 @@ model Tenant {
   integrations Integration[]
   events       PlatformEvent[]
   auditEntries AuditEntry[]
+  personalApiKeys PersonalApiKey[]
+  integrationSecrets IntegrationSecret[]
 }
 
 model User {
@@ -186,4 +188,40 @@ model VendorEnrichmentCache {
 
   @@unique([kind, indicatorType, indicatorValue, cacheKey])
   @@index([kind, expiresAt])
+}
+
+/// Per-user Bearer tokens for the read-only REST API (Phase B §6).
+model PersonalApiKey {
+  id         String   @id
+  tenantId   String
+  userId     String
+  name       String
+  prefix     String
+  secretHash String
+  status     String   @default("active")
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  lastUsedIp String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, status])
+  @@index([secretHash])
+}
+
+/// Encrypted connector credentials at rest (when SECRETS_ENCRYPTION_KEY is set).
+model IntegrationSecret {
+  id         String   @id @default(cuid())
+  tenantId   String
+  scope      String
+  fieldKey   String
+  ciphertext String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, scope, fieldKey])
+  @@index([tenantId, scope])
 }

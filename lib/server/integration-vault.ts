@@ -1,8 +1,14 @@
 // Server-side integration credential vault — never import from client code.
-// Prototype: in-process maps per tenant. With persistence: Integration.config.auth.
+// Resolution: encrypted Postgres → Azure Key Vault → legacy config.auth JSON.
 
 import { prisma } from "@/lib/db/client";
 import { defaultTenantId, isPersistenceEnabled } from "@/lib/persistence/config";
+import { activeSecretsBackend, getSecretVault } from "@/lib/secrets/factory";
+import {
+  integrationScope,
+  vendorScope,
+  type SecretVault,
+} from "@/lib/secrets/types";
 import type { IntegrationKind } from "@/lib/types";
 
 const vendorByKind = new Map<string, Record<string, string>>();
@@ -23,6 +29,54 @@ function readAuthFromConfig(config: unknown): Record<string, string> | undefined
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+async function readLegacyConfigAuth(
+  tenantId: string,
+  integrationId: string
+): Promise<Record<string, string>> {
+  const row = await prisma.integration.findFirst({
+    where: { id: integrationId, tenantId },
+    select: { config: true },
+  });
+  return readAuthFromConfig(row?.config) ?? {};
+}
+
+async function markAuthConfigured(
+  tenantId: string,
+  integrationId: string,
+  configured: boolean
+): Promise<void> {
+  await prisma.integration.updateMany({
+    where: { id: integrationId, tenantId },
+    data: { authConfigured: configured },
+  });
+}
+
+async function stripInlineAuth(tenantId: string, integrationId: string): Promise<void> {
+  const row = await prisma.integration.findFirst({
+    where: { id: integrationId, tenantId },
+    select: { config: true },
+  });
+  if (!row) return;
+  const config =
+    typeof row.config === "object" && row.config ? { ...(row.config as object) } : {};
+  const next = { ...config, auth: {}, authVault: activeSecretsBackend() };
+  await prisma.integration.update({
+    where: { id: integrationId },
+    data: { config: next as object },
+  });
+}
+
+async function readVaultScope(
+  vault: SecretVault,
+  tenantId: string,
+  scope: string,
+  legacy: Record<string, string>
+): Promise<Record<string, string>> {
+  const fromVault = await vault.readScope(tenantId, scope);
+  if (Object.keys(fromVault).length > 0) return fromVault;
+  return legacy;
+}
+
 export async function loadVendorCredentials(
   tenantId: string,
   kind: IntegrationKind
@@ -32,15 +86,25 @@ export async function loadVendorCredentials(
 
   if (!isPersistenceEnabled()) return {};
 
+  const vault = getSecretVault();
+  const scope = vendorScope(kind);
+  let legacy: Record<string, string> = {};
   const rows = await prisma.integration.findMany({
     where: { tenantId, kind },
     select: { config: true },
   });
   for (const row of rows) {
     const auth = readAuthFromConfig(row.config);
-    if (auth) return { ...auth };
+    if (auth) {
+      legacy = { ...legacy, ...auth };
+      break;
+    }
   }
-  return {};
+  const merged = await readVaultScope(vault, tenantId, scope, legacy);
+  if (Object.keys(merged).length > 0) {
+    vendorByKind.set(tenantKey(tenantId, kind), merged);
+  }
+  return { ...merged };
 }
 
 export async function saveVendorCredentials(
@@ -49,14 +113,22 @@ export async function saveVendorCredentials(
   config: Record<string, string>,
   integrationIds: string[]
 ): Promise<void> {
-  const existing = await loadVendorCredentials(tenantId, kind);
+  const existing = isPersistenceEnabled()
+    ? await loadVendorCredentials(tenantId, kind)
+    : vendorByKind.get(tenantKey(tenantId, kind)) ?? {};
   const merged = mergeAuthConfig(existing, config);
   vendorByKind.set(tenantKey(tenantId, kind), merged);
 
   if (!isPersistenceEnabled() || integrationIds.length === 0) return;
 
+  const vault = getSecretVault();
+  await vault.writeScope(tenantId, vendorScope(kind), merged);
+
   for (const id of integrationIds) {
-    await mergeIntegrationAuth(tenantId, id, merged);
+    if (activeSecretsBackend() !== "legacy") {
+      await stripInlineAuth(tenantId, id);
+    }
+    await markAuthConfigured(tenantId, id, Object.keys(merged).length > 0);
   }
 }
 
@@ -69,16 +141,27 @@ export async function loadIntegrationAuth(
 
   if (!isPersistenceEnabled()) return {};
 
+  const vault = getSecretVault();
+  const legacy = await readLegacyConfigAuth(tenantId, integrationId);
   const row = await prisma.integration.findFirst({
     where: { id: integrationId, tenantId },
-    select: { config: true, kind: true },
+    select: { kind: true },
   });
-  if (!row) return {};
+  const fromIntegration = await readVaultScope(
+    vault,
+    tenantId,
+    integrationScope(integrationId),
+    legacy
+  );
+  if (Object.keys(fromIntegration).length > 0) {
+    authByIntegration.set(tenantKey(tenantId, integrationId), fromIntegration);
+    return { ...fromIntegration };
+  }
 
-  const perRow = readAuthFromConfig(row.config);
-  if (perRow) return { ...perRow };
-
-  return loadVendorCredentials(tenantId, row.kind as IntegrationKind);
+  if (row?.kind) {
+    return loadVendorCredentials(tenantId, row.kind as IntegrationKind);
+  }
+  return {};
 }
 
 export async function saveIntegrationAuth(
@@ -86,38 +169,34 @@ export async function saveIntegrationAuth(
   integrationId: string,
   config: Record<string, string>
 ): Promise<void> {
-  const merged = await mergeIntegrationAuth(tenantId, integrationId, config);
-  authByIntegration.set(tenantKey(tenantId, integrationId), merged);
-}
-
-async function mergeIntegrationAuth(
-  tenantId: string,
-  integrationId: string,
-  config: Record<string, string>
-): Promise<Record<string, string>> {
   const existing = await loadIntegrationAuth(tenantId, integrationId);
   const merged = mergeAuthConfig(existing, config);
+  authByIntegration.set(tenantKey(tenantId, integrationId), merged);
 
-  if (!isPersistenceEnabled()) return merged;
+  if (!isPersistenceEnabled()) return;
 
-  const row = await prisma.integration.findFirst({
-    where: { id: integrationId, tenantId },
-    select: { config: true },
-  });
-  if (!row) return merged;
+  const vault = getSecretVault();
+  await vault.writeScope(tenantId, integrationScope(integrationId), merged);
 
-  const nextConfig = {
-    ...(typeof row.config === "object" && row.config ? row.config : {}),
-    auth: merged,
-  };
-  await prisma.integration.update({
-    where: { id: integrationId },
-    data: {
-      config: nextConfig as object,
-      authConfigured: Object.keys(merged).length > 0,
-    },
-  });
-  return merged;
+  if (activeSecretsBackend() !== "legacy") {
+    await stripInlineAuth(tenantId, integrationId);
+  } else {
+    const row = await prisma.integration.findFirst({
+      where: { id: integrationId, tenantId },
+      select: { config: true },
+    });
+    if (row) {
+      const nextConfig = {
+        ...(typeof row.config === "object" && row.config ? row.config : {}),
+        auth: merged,
+      };
+      await prisma.integration.update({
+        where: { id: integrationId },
+        data: { config: nextConfig as object },
+      });
+    }
+  }
+  await markAuthConfigured(tenantId, integrationId, Object.keys(merged).length > 0);
 }
 
 /** Blank secret fields in `next` keep existing values. */

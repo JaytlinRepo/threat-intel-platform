@@ -4,6 +4,7 @@ import { EntityOverlayProvider } from "@/components/shell/entity-overlay";
 import { ClientOnly } from "@/components/util/client-only";
 import { DemoDataHydrator } from "@/components/demo/demo-data-hydrator";
 import { PersistenceHydrator } from "@/components/persistence/persistence-hydrator";
+import { SessionHydrator } from "@/components/auth/session-hydrator";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="flex min-h-full flex-col">
               <div className="flex-1">
                 <PersistenceHydrator />
+                <SessionHydrator />
                 <DemoDataHydrator />
                 {children}
               </div>

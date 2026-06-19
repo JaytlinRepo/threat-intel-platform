@@ -1,0 +1,91 @@
+import { prisma } from "@/lib/db/client";
+import type { PersonalApiKey } from "@/lib/types";
+
+export async function findActiveApiKeyByHash(secretHash: string) {
+  return prisma.personalApiKey.findFirst({
+    where: { secretHash, status: "active" },
+  });
+}
+
+export async function touchApiKeyUsage(id: string, ip?: string): Promise<void> {
+  await prisma.personalApiKey.update({
+    where: { id },
+    data: {
+      lastUsedAt: new Date(),
+      ...(ip ? { lastUsedIp: ip } : {}),
+    },
+  });
+}
+
+export async function createPersonalApiKeyRow(input: {
+  tenantId: string;
+  userId: string;
+  id: string;
+  name: string;
+  prefix: string;
+  secretHash: string;
+}): Promise<PersonalApiKey> {
+  const row = await prisma.personalApiKey.create({
+    data: {
+      id: input.id,
+      tenantId: input.tenantId,
+      userId: input.userId,
+      name: input.name,
+      prefix: input.prefix,
+      secretHash: input.secretHash,
+      status: "active",
+    },
+  });
+  return toPersonalApiKey(row);
+}
+
+export async function revokePersonalApiKeyRow(
+  tenantId: string,
+  userId: string,
+  id: string
+): Promise<boolean> {
+  const row = await prisma.personalApiKey.findFirst({
+    where: { id, tenantId, userId, status: "active" },
+  });
+  if (!row) return false;
+  await prisma.personalApiKey.update({
+    where: { id },
+    data: { status: "revoked" },
+  });
+  return true;
+}
+
+export async function listPersonalApiKeysForUser(
+  tenantId: string,
+  userId: string
+): Promise<PersonalApiKey[]> {
+  const rows = await prisma.personalApiKey.findMany({
+    where: { tenantId, userId },
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map(toPersonalApiKey);
+}
+
+function toPersonalApiKey(row: {
+  id: string;
+  userId: string;
+  name: string;
+  prefix: string;
+  status: string;
+  createdAt: Date;
+  expiresAt: Date | null;
+  lastUsedAt: Date | null;
+  lastUsedIp: string | null;
+}): PersonalApiKey {
+  return {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    prefix: row.prefix,
+    status: row.status as PersonalApiKey["status"],
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt?.toISOString(),
+    lastUsedAt: row.lastUsedAt?.toISOString(),
+    lastUsedIp: row.lastUsedIp ?? undefined,
+  };
+}

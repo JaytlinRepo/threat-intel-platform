@@ -27,7 +27,7 @@ npm run cf:deploy
 
 ### Production Postgres (Phase B)
 
-Scheduled jobs (vendor library refresh, Splunk sync) and tenant persistence require `DATABASE_URL` on the Worker.
+Scheduled jobs (Splunk sync) and tenant persistence require `DATABASE_URL` on the Worker.
 
 1. Provision Azure Database for PostgreSQL (or compatible Postgres).
 2. Apply migrations: `DATABASE_URL=... npx prisma migrate deploy`
@@ -35,8 +35,13 @@ Scheduled jobs (vendor library refresh, Splunk sync) and tenant persistence requ
 
 ```bash
 npx wrangler secret put DATABASE_URL
-npx wrangler secret put CRON_SECRET          # optional — manual /api/cron/* triggers
-npx wrangler secret put VIRUSTOTAL_API_KEY   # platform enrichment (operator-held)
+npx wrangler secret put AUTH_SECRET              # Entra SSO session signing
+npx wrangler secret put ENTRA_TENANT_ID          # optional — enterprise sign-in
+npx wrangler secret put ENTRA_CLIENT_ID
+npx wrangler secret put ENTRA_CLIENT_SECRET
+npx wrangler secret put SECRETS_ENCRYPTION_KEY   # optional — encrypted connector secrets
+npx wrangler secret put CRON_SECRET              # optional — manual /api/cron/* triggers
+npx wrangler secret put VIRUSTOTAL_API_KEY       # platform enrichment (operator-held)
 npx wrangler secret put GREYNOISE_API_KEY
 npx wrangler secret put ABUSEIPDB_API_KEY
 ```

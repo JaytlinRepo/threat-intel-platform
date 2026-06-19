@@ -180,3 +180,60 @@ export function buildAppendedEvent(
 ): PlatformEvent {
   return appendEvent(events, input)[0];
 }
+
+import type { Indicator as PrismaIndicator } from "@prisma/client";
+
+export async function listIndicatorsForApi(
+  tenantId: string,
+  opts: { limit: number; cursor?: string }
+): Promise<{
+  rows: Array<{
+    indicator: PrismaIndicator;
+    evidenceCount: number;
+    updatedAt: string;
+  }>;
+  hasMore: boolean;
+  nextCursor?: string;
+}> {
+  const take = opts.limit + 1;
+  const rows = await prisma.indicator.findMany({
+    where: {
+      tenantId,
+      ...(opts.cursor ? { id: { lt: opts.cursor } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take,
+    include: { _count: { select: { evidence: true } } },
+  });
+
+  const hasMore = rows.length > opts.limit;
+  const page = hasMore ? rows.slice(0, opts.limit) : rows;
+
+  return {
+    rows: page.map((row) => ({
+      indicator: row,
+      evidenceCount: row._count.evidence,
+      updatedAt: row.updatedAt.toISOString(),
+    })),
+    hasMore,
+    nextCursor: hasMore ? page[page.length - 1]!.id : undefined,
+  };
+}
+
+export async function getIndicatorForApi(tenantId: string, indicatorId: string) {
+  const indicator = await prisma.indicator.findFirst({
+    where: { id: indicatorId, tenantId },
+  });
+  if (!indicator) return null;
+
+  const evidence = await prisma.evidence.findMany({
+    where: { tenantId, subjectId: indicatorId },
+    orderBy: { assertedAt: "desc" },
+  });
+
+  return {
+    indicator,
+    evidence,
+    updatedAt: indicator.updatedAt.toISOString(),
+  };
+}
