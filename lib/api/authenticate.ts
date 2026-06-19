@@ -7,7 +7,13 @@ import {
 import { toUser } from "@/lib/persistence/mappers";
 import { prisma } from "@/lib/db/client";
 import { hashApiKeySecret, isPersonalApiKeySecret } from "./api-key-crypto";
+import { checkApiRateLimit } from "./rate-limit";
 import type { ApiAuthContext } from "./types";
+
+export type ApiAuthResult =
+  | { kind: "ok"; auth: ApiAuthContext }
+  | { kind: "unauthorized" }
+  | { kind: "rate_limited" };
 
 function parseBearerToken(header: string | null): string | null {
   if (!header?.startsWith("Bearer ")) return null;
@@ -17,16 +23,18 @@ function parseBearerToken(header: string | null): string | null {
 
 export async function authenticateApiRequest(
   request: Request
-): Promise<ApiAuthContext | null> {
-  if (!isPersistenceEnabled()) return null;
+): Promise<ApiAuthResult> {
+  if (!isPersistenceEnabled()) return { kind: "unauthorized" };
 
   const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token || !isPersonalApiKeySecret(token)) return null;
+  if (!token || !isPersonalApiKeySecret(token)) return { kind: "unauthorized" };
 
   const row = await findActiveApiKeyByHash(hashApiKeySecret(token));
-  if (!row) return null;
+  if (!row) return { kind: "unauthorized" };
 
-  if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return null;
+  if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return { kind: "unauthorized" };
+
+  if (!checkApiRateLimit(row.id)) return { kind: "rate_limited" };
 
   const userRow = await prisma.user.findFirst({
     where: { id: row.userId, tenantId: row.tenantId },
@@ -42,13 +50,16 @@ export async function authenticateApiRequest(
   await touchApiKeyUsage(row.id, ip);
 
   return {
-    tenantId: row.tenantId,
-    userId: row.userId,
-    role: user.role,
-    keyId: row.id,
-    canRead: user.canRead !== false,
-    canEdit: user.canEdit !== false,
-    canSubmitIndicators: user.canSubmitIndicators === true,
+    kind: "ok",
+    auth: {
+      tenantId: row.tenantId,
+      userId: row.userId,
+      role: user.role,
+      keyId: row.id,
+      canRead: user.canRead !== false,
+      canEdit: user.canEdit !== false,
+      canSubmitIndicators: user.canSubmitIndicators === true,
+    },
   };
 }
 

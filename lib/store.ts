@@ -59,6 +59,8 @@ import {
   syncRemoveSavedSearch,
   syncCreateWatchlist,
   syncRemoveWatchlist,
+  syncCreateIntelligenceRequirement,
+  syncUpdateIntelligenceRequirement,
 } from "./persistence/store-sync";
 import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
@@ -1126,6 +1128,13 @@ export const useStore = create<StoreState>((set, get) => ({
             : s.savedSearches,
         watchlists:
           snapshot.watchlists.length > 0 ? snapshot.watchlists : s.watchlists,
+        threatGroups:
+          snapshot.threatGroups.length > 0 ? snapshot.threatGroups : s.threatGroups,
+        sources: snapshot.sources.length > 0 ? snapshot.sources : s.sources,
+        intelligenceRequirements:
+          snapshot.intelligenceRequirements.length > 0
+            ? snapshot.intelligenceRequirements
+            : s.intelligenceRequirements,
       };
     }),
 
@@ -1140,7 +1149,7 @@ export const useStore = create<StoreState>((set, get) => ({
     void syncAppendAudit({ actorId: s.currentUserId, auditEntry });
   },
 
-  updateIntelligenceRequirement: (irId, patch, justification) =>
+  updateIntelligenceRequirement: (irId, patch, justification) => {
     set((s) => {
       const target = s.intelligenceRequirements.find((ir) => ir.id === irId);
       if (!target) return s;
@@ -1162,7 +1171,15 @@ export const useStore = create<StoreState>((set, get) => ({
           ...s.audit,
         ],
       };
-    }),
+    });
+    const updated = get().intelligenceRequirements.find((ir) => ir.id === irId);
+    if (updated) {
+      void syncUpdateIntelligenceRequirement({
+        actorId: get().currentUserId,
+        requirement: updated,
+      });
+    }
+  },
 
   addIntelligenceRequirement: (input) => {
     const ir = buildIntelligenceRequirement(input);
@@ -1182,10 +1199,14 @@ export const useStore = create<StoreState>((set, get) => ({
         ...s.audit,
       ],
     }));
+    void syncCreateIntelligenceRequirement({
+      actorId: get().currentUserId,
+      requirement: ir,
+    });
     return ir;
   },
 
-  updateIRMatchRule: (irId, rule, justification) =>
+  updateIRMatchRule: (irId, rule, justification) => {
     set((s) => {
       const target = s.intelligenceRequirements.find((ir) => ir.id === irId);
       if (!target) return s;
@@ -1207,7 +1228,15 @@ export const useStore = create<StoreState>((set, get) => ({
           ...s.audit,
         ],
       };
-    }),
+    });
+    const updated = get().intelligenceRequirements.find((ir) => ir.id === irId);
+    if (updated) {
+      void syncUpdateIntelligenceRequirement({
+        actorId: get().currentUserId,
+        requirement: updated,
+      });
+    }
+  },
 
   appendEvent: (e) => {
     const s = get();

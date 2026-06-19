@@ -31,9 +31,9 @@ import {
   removeSavedSearch,
 } from "@/lib/persistence/repositories/saved-searches";
 import {
-  createWatchlist,
-  removeWatchlist,
-} from "@/lib/persistence/repositories/watchlists";
+  createIntelligenceRequirement,
+  updateIntelligenceRequirement,
+} from "@/lib/persistence/repositories/intelligence-requirements";
 import { updateUserPermissions as updateUserPermissionsRepo } from "@/lib/persistence/repositories/users";
 import {
   ensureTenant,
@@ -47,7 +47,24 @@ import {
   createEmptyTenantData,
   type TenantDataBundle,
 } from "@/lib/tenant-bootstrap";
-import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent, SavedSearch, ServicePrincipal, User, Watchlist, WebhookSubscription } from "@/lib/types";
+import {
+  createWatchlist,
+  removeWatchlist,
+} from "@/lib/persistence/repositories/watchlists";
+import type { IntelligenceRequirement } from "@/lib/types";
+import type {
+  AuditEntry,
+  Case,
+  Evidence,
+  Indicator,
+  Integration,
+  PlatformEvent,
+  SavedSearch,
+  ServicePrincipal,
+  User,
+  Watchlist,
+  WebhookSubscription,
+} from "@/lib/types";
 import { mirrorAuditEntry } from "@/lib/audit/mirror";
 import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
 import { hashApiKeySecret } from "@/lib/api/api-key-crypto";
@@ -398,5 +415,29 @@ export async function removeWatchlistPersistenceAction(input: {
   await removeWatchlist(
     { tenantId: tenantId(), actorId: input.actorId },
     input.watchlistId
+  );
+}
+
+export async function createIntelligenceRequirementPersistenceAction(input: {
+  actorId: string;
+  requirement: IntelligenceRequirement;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await createIntelligenceRequirement(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.requirement
+  );
+}
+
+export async function updateIntelligenceRequirementPersistenceAction(input: {
+  actorId: string;
+  requirement: IntelligenceRequirement;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await updateIntelligenceRequirement(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.requirement
   );
 }

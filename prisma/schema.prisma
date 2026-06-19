@@ -32,6 +32,9 @@ model Tenant {
   webhooks WebhookSubscription[]
   savedSearches SavedSearch[]
   watchlists Watchlist[]
+  threatGroups ThreatGroup[]
+  sources Source[]
+  intelligenceRequirements IntelligenceRequirement[]
 }
 
 model User {
@@ -304,4 +307,43 @@ model Watchlist {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, createdAt])
+}
+
+/// Tenant threat actor catalog (intelligence records).
+model ThreatGroup {
+  id        String   @id
+  tenantId  String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// Per-tenant source reliability catalog.
+model Source {
+  id        String   @id
+  tenantId  String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// Priority intelligence requirements with match rules.
+model IntelligenceRequirement {
+  id        String   @id
+  tenantId  String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }

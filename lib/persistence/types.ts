@@ -11,6 +11,9 @@ import type {
   WebhookSubscription,
   SavedSearch,
   Watchlist,
+  ThreatGroup,
+  Source,
+  IntelligenceRequirement,
 } from "@/lib/types";
 
 /** Subset of tenant state stored in Postgres (v1 repository scope). */
@@ -27,6 +30,9 @@ export interface TenantCoreSnapshot {
   webhooks: WebhookSubscription[];
   savedSearches: SavedSearch[];
   watchlists: Watchlist[];
+  threatGroups: ThreatGroup[];
+  sources: Source[];
+  intelligenceRequirements: IntelligenceRequirement[];
 }
 
 export interface TenantContext {

@@ -1,20 +1,15 @@
-import { authenticateApiRequest, requireApiPermission } from "@/lib/api/authenticate";
-import {
-  apiBadRequest,
-  apiConflict,
-  apiForbidden,
-  apiServiceUnavailable,
-  apiUnauthorized,
-} from "@/lib/api/errors";
+import { resolveApiAuth } from "@/lib/api/resolve-auth";
+import { apiBadRequest, apiConflict, apiUnauthorized } from "@/lib/api/errors";
 import { toApiIndicatorSummary } from "@/lib/api/indicator-dto";
 import {
   buildIndicatorSubmission,
   type ApiSubmitIndicatorBody,
 } from "@/lib/api/submit-indicator-from-body";
 import { mirrorAuditEntry } from "@/lib/audit/mirror";
-import { isPersistenceEnabled } from "@/lib/persistence/config";
-import { submitIndicator as submitIndicatorRepo } from "@/lib/persistence/repositories/indicators";
-import { listIndicatorsForApi } from "@/lib/persistence/repositories/indicators";
+import {
+  listIndicatorsForApi,
+  submitIndicator as submitIndicatorRepo,
+} from "@/lib/persistence/repositories/indicators";
 import { toIndicator, toUser } from "@/lib/persistence/mappers";
 import { prisma } from "@/lib/db/client";
 import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
@@ -25,15 +20,8 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 
 export async function GET(request: Request) {
-  if (!isPersistenceEnabled()) {
-    return apiServiceUnavailable(
-      "REST API requires DATABASE_URL on the server. Configure persistence to enable programmatic access."
-    );
-  }
-
-  const auth = await authenticateApiRequest(request);
-  if (!auth) return apiUnauthorized();
-  if (!requireApiPermission(auth, "indicator.read")) return apiForbidden();
+  const auth = await resolveApiAuth(request, "indicator.read");
+  if (auth instanceof NextResponse) return auth;
 
   const url = new URL(request.url);
   const limit = Math.min(
@@ -58,15 +46,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!isPersistenceEnabled()) {
-    return apiServiceUnavailable(
-      "REST API requires DATABASE_URL on the server. Configure persistence to enable programmatic access."
-    );
-  }
-
-  const auth = await authenticateApiRequest(request);
-  if (!auth) return apiUnauthorized();
-  if (!requireApiPermission(auth, "indicator.submit")) return apiForbidden();
+  const auth = await resolveApiAuth(request, "indicator.submit");
+  if (auth instanceof NextResponse) return auth;
 
   let body: ApiSubmitIndicatorBody;
   try {

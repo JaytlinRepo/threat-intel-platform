@@ -1,6 +1,6 @@
 import { authenticateApiRequest, requireApiPermission } from "@/lib/api/authenticate";
 import { toApiAuditEntry } from "@/lib/api/audit-dto";
-import { apiForbidden, apiServiceUnavailable, apiUnauthorized } from "@/lib/api/errors";
+import { apiForbidden, apiServiceUnavailable, apiTooManyRequests, apiUnauthorized } from "@/lib/api/errors";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { listAuditEntriesForApi } from "@/lib/persistence/repositories/audit-events";
 import { NextResponse } from "next/server";
@@ -15,8 +15,10 @@ export async function GET(request: Request) {
     );
   }
 
-  const auth = await authenticateApiRequest(request);
-  if (!auth) return apiUnauthorized();
+  const authResult = await authenticateApiRequest(request);
+  if (authResult.kind === "rate_limited") return apiTooManyRequests();
+  if (authResult.kind !== "ok") return apiUnauthorized();
+  const auth = authResult.auth;
 
   const canReadAll = requireApiPermission(auth, "audit.read_all");
   const canReadOwn = requireApiPermission(auth, "audit.read_own");

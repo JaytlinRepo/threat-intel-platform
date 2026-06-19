@@ -24,6 +24,9 @@ import type {
   Sensitivity,
   ServicePrincipal,
   SavedSearch,
+  Source,
+  ThreatGroup,
+  IntelligenceRequirement,
   User,
   Watchlist,
   WebhookEventType,
@@ -39,6 +42,9 @@ import type {
   PlatformEvent as PrismaEvent,
   ServicePrincipal as PrismaServicePrincipal,
   SavedSearch as PrismaSavedSearch,
+  Source as PrismaSource,
+  ThreatGroup as PrismaThreatGroup,
+  IntelligenceRequirement as PrismaIntelligenceRequirement,
   User as PrismaUser,
   Watchlist as PrismaWatchlist,
   WebhookSubscription as PrismaWebhook,
@@ -596,4 +602,60 @@ export function watchlistCreateData(tenantId: string, watchlist: Watchlist) {
     createdBy: watchlist.createdBy,
     createdAt: new Date(watchlist.createdAt),
   };
+}
+
+function entityPayload<T>(entity: T): Prisma.InputJsonValue {
+  return JSON.parse(JSON.stringify(entity)) as Prisma.InputJsonValue;
+}
+
+export function toThreatGroup(row: PrismaThreatGroup): ThreatGroup {
+  const data = row.payload as ThreatGroup;
+  return { ...data, id: row.id };
+}
+
+export function threatGroupCreateData(tenantId: string, group: ThreatGroup) {
+  return {
+    id: group.id,
+    tenantId,
+    payload: entityPayload(group),
+  };
+}
+
+export function toSource(row: PrismaSource): Source {
+  const data = row.payload as Source;
+  return { ...data, id: row.id };
+}
+
+export function sourceCreateData(tenantId: string, source: Source) {
+  return {
+    id: source.id,
+    tenantId,
+    payload: entityPayload(source),
+  };
+}
+
+export function sourceUpdateData(source: Source) {
+  return { payload: entityPayload(source) };
+}
+
+export function toIntelligenceRequirement(
+  row: PrismaIntelligenceRequirement
+): IntelligenceRequirement {
+  const data = row.payload as IntelligenceRequirement;
+  return { ...data, id: row.id };
+}
+
+export function intelligenceRequirementCreateData(
+  tenantId: string,
+  ir: IntelligenceRequirement
+) {
+  return {
+    id: ir.id,
+    tenantId,
+    payload: entityPayload(ir),
+  };
+}
+
+export function intelligenceRequirementUpdateData(ir: IntelligenceRequirement) {
+  return { payload: entityPayload(ir) };
 }

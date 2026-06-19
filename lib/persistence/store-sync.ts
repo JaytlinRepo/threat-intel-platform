@@ -21,6 +21,8 @@ import {
   removeSavedSearchPersistenceAction,
   createWatchlistPersistenceAction,
   removeWatchlistPersistenceAction,
+  createIntelligenceRequirementPersistenceAction,
+  updateIntelligenceRequirementPersistenceAction,
 } from "@/lib/persistence/actions";
 import type {
   AuditEntry,
@@ -229,4 +231,20 @@ export async function syncRemoveWatchlist(input: {
 }) {
   if (!shouldSync()) return;
   await removeWatchlistPersistenceAction(input);
+}
+
+export async function syncCreateIntelligenceRequirement(input: {
+  actorId: string;
+  requirement: import("@/lib/types").IntelligenceRequirement;
+}) {
+  if (!shouldSync()) return;
+  await createIntelligenceRequirementPersistenceAction(input);
+}
+
+export async function syncUpdateIntelligenceRequirement(input: {
+  actorId: string;
+  requirement: import("@/lib/types").IntelligenceRequirement;
+}) {
+  if (!shouldSync()) return;
+  await updateIntelligenceRequirementPersistenceAction(input);
 }

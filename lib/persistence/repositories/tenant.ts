@@ -18,12 +18,18 @@ import {
   toPlatformEvent,
   toServicePrincipal,
   toSavedSearch,
+  toSource,
+  toThreatGroup,
+  toIntelligenceRequirement,
   toUser,
   toWatchlist,
   toWebhookSubscription,
   userCreateData,
   savedSearchCreateData,
   watchlistCreateData,
+  threatGroupCreateData,
+  sourceCreateData,
+  intelligenceRequirementCreateData,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -79,6 +85,9 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     prisma.webhookSubscription.deleteMany({ where: { tenantId } }),
     prisma.savedSearch.deleteMany({ where: { tenantId } }),
     prisma.watchlist.deleteMany({ where: { tenantId } }),
+    prisma.threatGroup.deleteMany({ where: { tenantId } }),
+    prisma.source.deleteMany({ where: { tenantId } }),
+    prisma.intelligenceRequirement.deleteMany({ where: { tenantId } }),
   ]);
 
   if (bundle.indicators.length > 0) {
@@ -139,6 +148,23 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
       data: bundle.watchlists.map((w) => watchlistCreateData(tenantId, w)),
     });
   }
+  if (bundle.threatGroups.length > 0) {
+    await prisma.threatGroup.createMany({
+      data: bundle.threatGroups.map((g) => threatGroupCreateData(tenantId, g)),
+    });
+  }
+  if (bundle.sources.length > 0) {
+    await prisma.source.createMany({
+      data: bundle.sources.map((s) => sourceCreateData(tenantId, s)),
+    });
+  }
+  if (bundle.intelligenceRequirements.length > 0) {
+    await prisma.intelligenceRequirement.createMany({
+      data: bundle.intelligenceRequirements.map((ir) =>
+        intelligenceRequirementCreateData(tenantId, ir)
+      ),
+    });
+  }
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
@@ -154,6 +180,9 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     webhookRows,
     savedSearchRows,
     watchlistRows,
+    threatGroupRows,
+    sourceRows,
+    intelligenceRequirementRows,
   ] = await Promise.all([
     prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
@@ -166,6 +195,9 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     prisma.webhookSubscription.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     prisma.savedSearch.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     prisma.watchlist.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.threatGroup.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    prisma.source.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    prisma.intelligenceRequirement.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows
@@ -187,5 +219,8 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     webhooks: webhookRows.map(toWebhookSubscription),
     savedSearches: savedSearchRows.map(toSavedSearch),
     watchlists: watchlistRows.map(toWatchlist),
+    threatGroups: threatGroupRows.map(toThreatGroup),
+    sources: sourceRows.map(toSource),
+    intelligenceRequirements: intelligenceRequirementRows.map(toIntelligenceRequirement),
   };
 }

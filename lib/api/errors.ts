@@ -30,3 +30,9 @@ export function apiBadRequest(message: string, details?: unknown): NextResponse 
 export function apiConflict(message: string): NextResponse {
   return apiError(409, "conflict", message);
 }
+
+export function apiTooManyRequests(
+  message = "API rate limit exceeded. Retry after a minute."
+): NextResponse {
+  return apiError(429, "rate_limit_exceeded", message);
+}
