@@ -18,6 +18,9 @@ describe("vendorEnrichmentCacheKey", () => {
   });
 
   it("partitions AbuseIPDB by maxAgeInDays", () => {
+    expect(vendorEnrichmentCacheKey("abuseipdb", { maxAgeInDays: 90, verbose: true })).toBe(
+      "maxAge:90:verbose"
+    );
     expect(vendorEnrichmentCacheKey("abuseipdb", { maxAgeInDays: 90 })).toBe("maxAge:90");
     expect(vendorEnrichmentCacheKey("abuseipdb", {})).toBe("default");
   });

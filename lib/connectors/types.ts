@@ -62,6 +62,8 @@ export interface NormalizedClaim {
       value: string;
       relation?: string;
     }>;
+    /** AbuseIPDB verbose check payload (reputation / network / report claims). */
+    abuseipdb?: import("./abuseipdb-types").AbuseIPDBIndicatorContext;
   };
 }
 

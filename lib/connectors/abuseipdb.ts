@@ -1,4 +1,4 @@
-// AbuseIPDB adapter — IP reputation via API v2 check endpoint.
+// AbuseIPDB adapter — IP reputation via API v2 check endpoint (verbose).
 // Docs: https://docs.abuseipdb.com/
 //
 import type {
@@ -9,8 +9,14 @@ import type {
 } from "./types";
 import { AdapterError } from "./types";
 import { withVendorEnrichmentCache } from "../enrichment/cache";
+import {
+  abuseipdbCategoryName,
+  abuseipdbCategoryNames,
+} from "./abuseipdb-categories";
+import type { AbuseIPDBCheckData } from "./abuseipdb-types";
 
 const ABUSEIPDB_BASE = "https://api.abuseipdb.com/api/v2";
+const MAX_REPORT_CLAIMS = 10;
 
 interface AbuseIPDBConfig {
   apiKey?: string;
@@ -20,20 +26,7 @@ interface AbuseIPDBConfig {
 }
 
 interface AbuseIPDBCheckResponse {
-  data: {
-    ipAddress: string;
-    abuseConfidenceScore: number;
-    totalReports: number;
-    numDistinctUsers?: number;
-    lastReportedAt?: string;
-    countryCode?: string;
-    countryName?: string;
-    usageType?: string;
-    isp?: string;
-    domain?: string;
-    isWhitelisted?: boolean;
-    isPublic?: boolean;
-  };
+  data: AbuseIPDBCheckData;
 }
 
 export const abuseipdbAdapter: Adapter = {
@@ -75,7 +68,7 @@ export const abuseipdbAdapter: Adapter = {
         throw new AdapterError("transient", "pull cancelled by caller");
       }
 
-      const pullConfig = { maxAgeInDays };
+      const pullConfig = { maxAgeInDays, verbose: true };
 
       const cached = await withVendorEnrichmentCache({
         lastFetchedByTenantId: ctx.tenantId,
@@ -86,9 +79,7 @@ export const abuseipdbAdapter: Adapter = {
         bypassCache: ctx.bypassVendorCache,
         fetch: async () => {
           const result = await checkIp(ip, config.apiKey!.trim(), maxAgeInDays, http, ctx.signal);
-          return {
-            claims: result.claim ? [result.claim] : [],
-          };
+          return { claims: result.claims };
         },
       });
 
@@ -129,10 +120,11 @@ async function checkIp(
   maxAgeInDays: number,
   http: typeof fetch,
   signal: AbortSignal | undefined
-): Promise<{ claim: NormalizedClaim | null }> {
+): Promise<{ claims: NormalizedClaim[] }> {
   const url = new URL(`${ABUSEIPDB_BASE}/check`);
   url.searchParams.set("ipAddress", ip);
   url.searchParams.set("maxAgeInDays", String(maxAgeInDays));
+  url.searchParams.set("verbose", "");
 
   const res = await http(url.toString(), {
     headers: {
@@ -146,49 +138,167 @@ async function checkIp(
 
   const body = (await res.json()) as AbuseIPDBCheckResponse;
   const data = body.data;
-  if (!data?.ipAddress) return { claim: null };
+  if (!data?.ipAddress) return { claims: [] };
 
-  return { claim: claimFromCheck(data, maxAgeInDays) };
+  return { claims: claimsFromCheck(data, maxAgeInDays) };
 }
 
-function claimFromCheck(
-  data: AbuseIPDBCheckResponse["data"],
-  maxAgeInDays: number
-): NormalizedClaim {
+function aggregateCategories(
+  reports: NonNullable<AbuseIPDBCheckData["reports"]>
+): Array<{ id: number; name: string; count: number }> {
+  const counts = new Map<number, number>();
+  for (const report of reports) {
+    for (const id of report.categories ?? []) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([id, count]) => ({ id, name: abuseipdbCategoryName(id), count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+function buildAbuseIPDBContext(
+  data: AbuseIPDBCheckData
+): import("./abuseipdb-types").AbuseIPDBIndicatorContext {
+  const reports = (data.reports ?? []).slice(0, MAX_REPORT_CLAIMS).map((r) => ({
+    reportedAt: new Date(r.reportedAt).toISOString(),
+    comment: r.comment?.trim() ?? "",
+    categoryIds: r.categories ?? [],
+    categoryNames: abuseipdbCategoryNames(r.categories ?? []),
+    reporterCountryCode: r.reporterCountryCode,
+  }));
+
+  return {
+    abuseConfidenceScore: data.abuseConfidenceScore ?? 0,
+    totalReports: data.totalReports ?? 0,
+    numDistinctUsers: data.numDistinctUsers,
+    lastReportedAt: data.lastReportedAt
+      ? new Date(data.lastReportedAt).toISOString()
+      : undefined,
+    countryCode: data.countryCode,
+    countryName: data.countryName,
+    usageType: data.usageType,
+    isp: data.isp,
+    domain: data.domain,
+    isWhitelisted: data.isWhitelisted,
+    isTor: data.isTor,
+    hostnames: data.hostnames?.length ? data.hostnames : undefined,
+    categorySummary: aggregateCategories(data.reports ?? []),
+    reports,
+  };
+}
+
+function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): NormalizedClaim[] {
   const score = data.abuseConfidenceScore ?? 0;
-  const reports = data.totalReports ?? 0;
+  const reportCount = data.totalReports ?? 0;
   const observedAt = data.lastReportedAt
     ? new Date(data.lastReportedAt).toISOString()
     : new Date().toISOString();
+  const assertedAt = new Date().toISOString();
+  const context = buildAbuseIPDBContext(data);
 
-  const parts = [
+  const summaryParts = [
     `AbuseIPDB: ${score}% abuse confidence`,
-    reports > 0 ? `${reports} report${reports === 1 ? "" : "s"} (${maxAgeInDays}d)` : "no reports",
+    reportCount > 0
+      ? `${reportCount} report${reportCount === 1 ? "" : "s"} (${maxAgeInDays}d)`
+      : "no reports",
   ];
-  if (data.countryCode) parts.push(data.countryCode);
-  if (data.usageType) parts.push(data.usageType);
-  if (data.isp) parts.push(data.isp);
+  if (data.countryCode) summaryParts.push(data.countryCode);
+  if (data.usageType) summaryParts.push(data.usageType);
+  if (data.isp) summaryParts.push(data.isp);
 
   const tags: string[] = [];
   if (data.usageType) tags.push(data.usageType.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
   if (data.isWhitelisted) tags.push("whitelisted");
+  if (data.isTor) tags.push("tor-exit");
+  for (const row of context.categorySummary.slice(0, 5)) {
+    tags.push(row.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+  }
 
   let signal: NormalizedClaim["signal"] = "neutral";
   if (data.isWhitelisted) signal = "contradicting";
   else if (score >= 25) signal = "supporting";
 
-  return {
-    externalId: `abuseipdb:${data.ipAddress}:${observedAt.slice(0, 10)}`,
-    indicatorType: "ip",
-    indicatorValue: data.ipAddress,
-    claimType: "reputation_assertion",
-    claimSummary: parts.join(" · "),
-    sourceConfidence: Math.min(1, Math.max(0, score / 100)),
-    observedAt,
-    assertedAt: new Date().toISOString(),
-    signal,
-    hints: tags.length > 0 ? { tags } : undefined,
-  };
+  const claims: NormalizedClaim[] = [
+    {
+      externalId: `abuseipdb:${data.ipAddress}:reputation:${observedAt.slice(0, 10)}`,
+      indicatorType: "ip",
+      indicatorValue: data.ipAddress,
+      claimType: "reputation_assertion",
+      claimSummary: summaryParts.join(" · "),
+      sourceConfidence: Math.min(1, Math.max(0, score / 100)),
+      observedAt,
+      assertedAt,
+      signal,
+      hints: { tags, abuseipdb: context },
+    },
+  ];
+
+  const networkParts: string[] = [];
+  if (data.countryName || data.countryCode) {
+    networkParts.push([data.countryName, data.countryCode].filter(Boolean).join(" "));
+  }
+  if (data.usageType) networkParts.push(data.usageType);
+  if (data.isp) networkParts.push(data.isp);
+  if (data.domain) networkParts.push(`PTR ${data.domain}`);
+  if (data.hostnames?.length) networkParts.push(`hostnames: ${data.hostnames.join(", ")}`);
+  if (data.numDistinctUsers != null) {
+    networkParts.push(`${data.numDistinctUsers} distinct reporter${data.numDistinctUsers === 1 ? "" : "s"}`);
+  }
+  if (data.isTor) networkParts.push("Tor exit");
+  if (data.isWhitelisted) networkParts.push("whitelisted");
+  if (context.categorySummary.length > 0) {
+    const top = context.categorySummary
+      .slice(0, 6)
+      .map((c) => `${c.name} (${c.count})`)
+      .join(", ");
+    networkParts.push(`categories: ${top}`);
+  }
+
+  if (networkParts.length > 0) {
+    claims.push({
+      externalId: `abuseipdb:${data.ipAddress}:network:${observedAt.slice(0, 10)}`,
+      indicatorType: "ip",
+      indicatorValue: data.ipAddress,
+      claimType: "network_telemetry",
+      claimSummary: `AbuseIPDB network: ${networkParts.join(" · ")}`,
+      sourceConfidence: 0.85,
+      observedAt,
+      assertedAt,
+      signal: "neutral",
+      hints: { abuseipdb: context },
+    });
+  }
+
+  for (const [index, report] of context.reports.entries()) {
+    const reportDate = report.reportedAt.slice(0, 10);
+    const categoryLabel =
+      report.categoryNames.length > 0 ? report.categoryNames.join(", ") : "uncategorized";
+    const comment = report.comment
+      ? report.comment.length > 280
+        ? `${report.comment.slice(0, 277)}…`
+        : report.comment
+      : "";
+    const reporter = report.reporterCountryCode ? ` · reporter ${report.reporterCountryCode}` : "";
+    const summary = comment
+      ? `AbuseIPDB report: ${categoryLabel}${reporter} — ${comment}`
+      : `AbuseIPDB report: ${categoryLabel}${reporter}`;
+
+    claims.push({
+      externalId: `abuseipdb:${data.ipAddress}:report:${reportDate}:${index}`,
+      indicatorType: "ip",
+      indicatorValue: data.ipAddress,
+      claimType: "human_analyst_assertion",
+      claimSummary: summary,
+      sourceConfidence: 0.7,
+      observedAt: report.reportedAt,
+      assertedAt,
+      signal: "supporting",
+      hints: { abuseipdb: context },
+    });
+  }
+
+  return claims;
 }
 
 async function throwForAbuseIPDBStatus(res: Response): Promise<void> {
@@ -207,21 +317,29 @@ async function throwForAbuseIPDBStatus(res: Response): Promise<void> {
 
 function fixtureResult(): AdapterResult {
   const now = new Date().toISOString();
-  return {
-    claims: [
+  const fixtureData: AbuseIPDBCheckData = {
+    ipAddress: "185.220.101.42",
+    abuseConfidenceScore: 12,
+    totalReports: 3,
+    numDistinctUsers: 2,
+    lastReportedAt: now,
+    countryCode: "DE",
+    countryName: "Germany",
+    usageType: "Fixed Line ISP",
+    isp: "Example ISP",
+    domain: "tor-exit.example.net",
+    isTor: true,
+    reports: [
       {
-        externalId: "abuseipdb:fixture:185.220.101.42",
-        indicatorType: "ip",
-        indicatorValue: "185.220.101.42",
-        claimType: "reputation_assertion",
-        claimSummary:
-          "AbuseIPDB: 12% abuse confidence · 3 reports (90d) · DE · Fixed Line ISP",
-        sourceConfidence: 0.12,
-        observedAt: now,
-        assertedAt: now,
-        signal: "neutral",
+        reportedAt: now,
+        comment: "SSH brute force attempts observed.",
+        categories: [18, 22],
+        reporterCountryCode: "US",
       },
     ],
+  };
+  return {
+    claims: claimsFromCheck(fixtureData, 90),
     newestObservedAt: now,
   };
 }

@@ -2,9 +2,11 @@
 
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
+import { AbuseIPDBIndicatorContextSection } from "@/components/indicators/abuseipdb-indicator-context-section";
 import { Button } from "@/components/ui/button";
 import type { IndicatorEnrichmentState } from "@/lib/enrichment/use-indicator-enrichment";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
+import { abuseipdbContextFromEnrichment } from "@/lib/enrichment/abuseipdb-display";
 import type { Indicator } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { RefreshCw } from "lucide-react";
@@ -29,6 +31,8 @@ export function IndicatorEnrichmentSection({
   } = enrichment;
 
   const liveVtContext = virustotalContextFromEnrichment(lastResult, indicators);
+  const liveAbuseIPDBContext =
+    indicator.type === "ip" ? abuseipdbContextFromEnrichment(lastResult) : null;
 
   if (kinds.length === 0) {
     return (
@@ -89,6 +93,12 @@ export function IndicatorEnrichmentSection({
       {liveVtContext && (
         <div className="rounded-md border border-white/10 bg-white/[0.02] p-4">
           <VirusTotalIndicatorContextSection context={liveVtContext} variant="compact" />
+        </div>
+      )}
+
+      {liveAbuseIPDBContext && (
+        <div className="rounded-md border border-white/10 bg-white/[0.02] p-4">
+          <AbuseIPDBIndicatorContextSection context={liveAbuseIPDBContext} variant="compact" />
         </div>
       )}
     </div>

@@ -312,7 +312,8 @@ describe("abuseipdbAdapter — fixture fallback (no API key)", () => {
   it("returns deterministic fixture claims when no apiKey is configured", async () => {
     const res = await abuseipdbAdapter.pull({ tenantId: "t1", config: {} });
     expect(res.claims.length).toBeGreaterThan(0);
-    expect(res.claims[0].externalId).toMatch(/^abuseipdb:fixture:/);
+    expect(res.claims[0].externalId).toMatch(/^abuseipdb:185\.220\.101\.42:reputation:/);
+    expect(res.claims.some((c) => c.claimType === "human_analyst_assertion")).toBe(true);
     expect(res.claims[0].indicatorType).toBe("ip");
   });
 });
@@ -350,14 +351,14 @@ describe("abuseipdbAdapter — check API (mocked)", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("api.abuseipdb.com/api/v2/check"),
+      expect.stringMatching(/api\.abuseipdb\.com\/api\/v2\/check.*verbose/),
       expect.objectContaining({
         headers: expect.objectContaining({ Key: "fake-key" }),
       })
     );
   });
 
-  it("maps high abuse confidence to a supporting reputation claim", async () => {
+  it("maps high abuse confidence to supporting claims with verbose report rows", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -365,7 +366,22 @@ describe("abuseipdbAdapter — check API (mocked)", () => {
             ipAddress: "203.0.113.7",
             abuseConfidenceScore: 87,
             totalReports: 42,
+            numDistinctUsers: 12,
             lastReportedAt: "2026-05-15T12:00:00+00:00",
+            countryCode: "US",
+            countryName: "United States",
+            usageType: "Data Center/Web Hosting/Transit",
+            isp: "Example ISP",
+            domain: "bad.example.net",
+            isTor: false,
+            reports: [
+              {
+                reportedAt: "2026-05-15T12:00:00+00:00",
+                comment: "SSH brute force",
+                categories: [18, 22],
+                reporterCountryCode: "DE",
+              },
+            ],
           },
         }),
         { status: 200, headers: { "content-type": "application/json" } }
@@ -377,10 +393,13 @@ describe("abuseipdbAdapter — check API (mocked)", () => {
       config: { apiKey: "fake-key", watchlistIps: ["203.0.113.7"] },
     });
 
-    expect(res.claims).toHaveLength(1);
-    expect(res.claims[0].claimType).toBe("reputation_assertion");
-    expect(res.claims[0].signal).toBe("supporting");
-    expect(res.claims[0].claimSummary).toContain("87% abuse confidence");
+    expect(res.claims.length).toBeGreaterThanOrEqual(3);
+    const reputation = res.claims.find((c) => c.claimType === "reputation_assertion");
+    expect(reputation?.signal).toBe("supporting");
+    expect(reputation?.claimSummary).toContain("87% abuse confidence");
+    expect(reputation?.hints?.abuseipdb?.reports).toHaveLength(1);
+    expect(res.claims.some((c) => c.claimType === "network_telemetry")).toBe(true);
+    expect(res.claims.some((c) => c.claimType === "human_analyst_assertion")).toBe(true);
   });
 });
 

@@ -28,12 +28,17 @@ import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
 import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
+import { AbuseIPDBIndicatorContextSection } from "@/components/indicators/abuseipdb-indicator-context-section";
 import { SourceObservationBreakdown } from "@/components/indicators/source-observation-breakdown";
 import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
 import {
   virustotalContextFromEvidence,
   virustotalContextFromEnrichment,
 } from "@/lib/enrichment/virustotal-display";
+import {
+  abuseipdbContextFromEvidence,
+  abuseipdbContextFromEnrichment,
+} from "@/lib/enrichment/abuseipdb-display";
 import { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
@@ -171,6 +176,13 @@ export function IndicatorDetailPanel({
     return virustotalContextFromEnrichment(enrichment.lastResult, indicators);
   }, [id, indicator, evidence, indicators, enrichment.lastResult]);
 
+  const abuseipdbContext = useMemo(() => {
+    if (!indicator || indicator.type !== "ip") return null;
+    const fromEvidence = abuseipdbContextFromEvidence(id, evidence);
+    if (fromEvidence) return fromEvidence;
+    return abuseipdbContextFromEnrichment(enrichment.lastResult);
+  }, [id, indicator, evidence, enrichment.lastResult]);
+
   const promoteIndicator = useStore((s) => s.promoteIndicator);
   const appendAudit = useStore((s) => s.appendAudit);
 
@@ -273,7 +285,8 @@ export function IndicatorDetailPanel({
     cases.length > 0 ||
     discoveredAssociations.length > 0 ||
     (related?.totalDistinct ?? 0) > 0 ||
-    Boolean(virustotalContext);
+    Boolean(virustotalContext) ||
+    Boolean(abuseipdbContext);
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -629,6 +642,15 @@ export function IndicatorDetailPanel({
                 </SectionCard>
               )}
 
+              {abuseipdbContext && (
+                <SectionCard
+                  title="From AbuseIPDB"
+                  subtitle="Community abuse reports, categories, and network registration."
+                >
+                  <AbuseIPDBIndicatorContextSection context={abuseipdbContext} />
+                </SectionCard>
+              )}
+
               {cases.length > 0 && (
                 <SectionCard title="Referenced in cases">
                   <ul className="space-y-1.5 text-[14px]">
@@ -665,6 +687,15 @@ export function IndicatorDetailPanel({
               subtitle="Persisted network metadata and associated IOCs from the evidence trail."
             >
               <VirusTotalIndicatorContextSection context={virustotalContext} variant="compact" />
+            </SectionCard>
+          )}
+
+          {abuseipdbContext && (
+            <SectionCard
+              title="AbuseIPDB context"
+              subtitle="Verbose check data — categories, reporter comments, and network metadata."
+            >
+              <AbuseIPDBIndicatorContextSection context={abuseipdbContext} variant="compact" />
             </SectionCard>
           )}
 

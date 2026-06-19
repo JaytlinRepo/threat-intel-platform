@@ -65,7 +65,15 @@ async function main() {
   if (aipdb.status === "empty") {
     console.warn("WARN: AbuseIPDB returned no record for", TEST_IP, "—", aipdb.message);
   } else {
-    console.log(`  · ${aipdb.claims[0]?.claimSummary ?? "claim received"}`);
+    const reputation = aipdb.claims.find((c) => c.claimType === "reputation_assertion");
+    const reportClaims = aipdb.claims.filter((c) => c.claimType === "human_analyst_assertion");
+    const verbose = reputation?.hints?.abuseipdb;
+    console.log(`  · ${reputation?.claimSummary ?? aipdb.claims[0]?.claimSummary ?? "claim received"}`);
+    if (verbose) {
+      console.log(
+        `  · verbose: ${verbose.categorySummary.length} categories, ${verbose.reports.length} report rows (${reportClaims.length} claims)`
+      );
+    }
   }
 
   console.log("");
