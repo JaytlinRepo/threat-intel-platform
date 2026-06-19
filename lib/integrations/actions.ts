@@ -2,10 +2,11 @@
 
 import { runAdapterPull } from "@/lib/connectors/runner";
 import { mergeWatchlistConfig } from "@/lib/watchlist-connectors";
-import { sourceIdForKind } from "@/lib/integration-catalog";
 import {
   credentialFieldsForEntry,
   getCatalogEntry,
+  isPlatformEnrichmentKind,
+  sourceIdForKind,
 } from "@/lib/integration-catalog";
 import { can } from "@/lib/rbac";
 import { defaultTenantId } from "@/lib/persistence/config";
@@ -83,6 +84,9 @@ export async function saveVendorCredentialsAction(input: {
   integrationIds: string[];
 }): Promise<void> {
   assertIntegrationAdmin(input.role);
+  if (isPlatformEnrichmentKind(input.kind)) {
+    throw new Error("Vendor enrichment is included with the platform — no customer credentials.");
+  }
   await saveVendorCredentials(
     defaultTenant(),
     input.kind,
@@ -116,6 +120,9 @@ export async function saveIntegrationAuthAction(input: {
   config: Record<string, string>;
 }): Promise<void> {
   assertIntegrationAdmin(input.role);
+  if (isPlatformEnrichmentKind(input.kind)) {
+    throw new Error("Vendor enrichment is included with the platform — no customer credentials.");
+  }
   const tenantId = defaultTenant();
   const existing = await loadIntegrationAuth(tenantId, input.integrationId);
   const merged = { ...existing };

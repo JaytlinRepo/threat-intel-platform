@@ -10,8 +10,7 @@ import {
   saveIntegrationAuthAction,
   type IntegrationSyncResult,
 } from "@/lib/integrations/actions";
-import { recommendedFirstConnector, sourceIdForKind } from "@/lib/integration-catalog";
-import { syncInventoryForPull } from "@/lib/integration-bootstrap-iocs";
+import { recommendedFirstConnector } from "@/lib/integration-catalog";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
@@ -21,8 +20,6 @@ export default function IntegrationSetupPage() {
   const router = useRouter();
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const addIntegration = useStore((s) => s.addIntegration);
-  const ingestNormalizedClaims = useStore((s) => s.ingestNormalizedClaims);
-  const indicators = useStore((s) => s.indicators);
   const entry = recommendedFirstConnector();
   const adapter = getAdapter(entry.kind)!;
 
@@ -50,32 +47,9 @@ export default function IntegrationSetupPage() {
         actorId: user.id,
         integrationId: id,
         kind: entry.kind,
-        inventoryIndicators: syncInventoryForPull(
-          indicators.map((i) => ({ type: i.type, value: i.value })),
-          entry.kind
-        ),
       });
 
-      if (result.claims?.length) {
-        const persisted = ingestNormalizedClaims({
-          integrationId: id,
-          sourceId: sourceIdForKind(entry.kind),
-          claims: result.claims,
-          outcome: result.outcome,
-          durationMs: result.durationMs,
-          quotaUsedPct: result.quotaUsedPct,
-          errorMessage: result.errorMessage,
-          recordCount: result.claims.length,
-        });
-        setSummary({
-          ...result,
-          indicatorsCreated: persisted.indicatorsCreated,
-          indicatorsUpdated: persisted.indicatorsUpdated,
-          evidenceCreated: persisted.evidenceCreated,
-        });
-      } else {
-        setSummary(result);
-      }
+      setSummary(result);
       setStep("done");
       markOnboardingComplete();
     } finally {
@@ -94,9 +68,9 @@ export default function IntegrationSetupPage() {
       </Link>
 
       <header>
-        <p className="text-[12px] uppercase tracking-[0.2em] text-[#D6D8D8]/55">First integration</p>
+        <p className="text-[12px] uppercase tracking-[0.2em] text-[#D6D8D8]/55">Optional setup</p>
         <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
-          Get threat intel into your tenant
+          Connect your environment
         </h2>
       </header>
 
@@ -120,14 +94,13 @@ export default function IntegrationSetupPage() {
       {step === "welcome" && (
         <section className="space-y-4 rounded-xl border border-white/10 bg-card p-6">
           <p className="text-[15px] leading-relaxed text-[#D6D8D8]/85">
-            Your tenant starts empty — no indicators, cases, or feed data until you connect a
-            source. We recommend starting with{" "}
-            <strong className="font-medium text-[#D6D8D8]">{entry.displayName}</strong>: one API
-            key, first sync in minutes.
+            Vendor enrichment is already included — open any indicator to see VirusTotal, GreyNoise,
+            and AbuseIPDB context without setup.
           </p>
           <p className="text-[14px] text-[#D6D8D8]/70">
-            Credentials are stored server-side. You&apos;ll paste an API key from the vendor portal,
-            run one sync, and see indicators land in your inventory.
+            This wizard is optional: connect{" "}
+            <strong className="font-medium text-[#D6D8D8]">{entry.displayName}</strong> to pull
+            detection and block telemetry from your environment into the platform.
           </p>
           <button
             type="button"
@@ -137,6 +110,12 @@ export default function IntegrationSetupPage() {
             Continue
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
+          <Link
+            href="/workbench/indicators"
+            className="block text-[13px] text-[#D6D8D8]/60 underline underline-offset-2 hover:text-[#D6D8D8]"
+          >
+            Skip — go to indicators
+          </Link>
         </section>
       )}
 
@@ -144,7 +123,8 @@ export default function IntegrationSetupPage() {
         <section className="space-y-4 rounded-xl border border-white/10 bg-card p-6">
           <h3 className="text-[15px] font-medium text-[#D6D8D8]">{entry.displayName}</h3>
           <p className="text-[13px] text-[#D6D8D8]/70">
-            Get an API key from your {entry.vendor} account, then paste it below.
+            Paste credentials from your {entry.vendor} deployment. These stay in your tenant and
+            are never shared with other organizations.
           </p>
           <div className="space-y-3">
             {adapter.descriptor.authFields.map((field) => (
@@ -161,10 +141,6 @@ export default function IntegrationSetupPage() {
               </div>
             ))}
           </div>
-          <p className="text-[12px] text-[#D6D8D8]/55">
-            No key yet? You can still run a fixture sync to preview the pipeline — leave fields
-            blank.
-          </p>
           <button
             type="button"
             onClick={() => {
@@ -188,7 +164,7 @@ export default function IntegrationSetupPage() {
         <section className="space-y-4 rounded-xl border border-white/10 bg-card p-6">
           <h3 className="text-[15px] font-medium text-[#D6D8D8]">Run your first sync</h3>
           <p className="text-[13px] text-[#D6D8D8]/70">
-            Pulls reputation and context from {entry.displayName} into your indicator inventory.
+            Pull encounter telemetry from {entry.displayName} into your tenant.
           </p>
           <button
             type="button"
@@ -207,8 +183,11 @@ export default function IntegrationSetupPage() {
           <CheckCircle2 className="h-6 w-6 text-emerald-300" />
           <h3 className="text-[16px] font-medium text-[#D6D8D8]">First sync complete</h3>
           <p className="text-[14px] text-[#D6D8D8]/85">
-            {summary.claimsReceived} claims · {summary.indicatorsCreated} new indicators ·{" "}
-            {summary.indicatorsUpdated} updated
+            {summary.observationsReceived != null && summary.observationsReceived > 0
+              ? `${summary.observationsReceived} observations ingested`
+              : summary.claimsReceived > 0
+                ? `${summary.claimsReceived} claims ingested`
+                : "Sync finished — check connector detail for results"}
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
@@ -216,12 +195,6 @@ export default function IntegrationSetupPage() {
               className="inline-flex items-center rounded-full border border-[#D6D8D8]/30 px-4 py-2 text-[14px] font-medium text-[#D6D8D8]"
             >
               View inventory
-            </Link>
-            <Link
-              href="/dashboards"
-              className="inline-flex items-center rounded-full border border-white/10 px-4 py-2 text-[14px] text-[#D6D8D8]/80"
-            >
-              Open live dashboard
             </Link>
             <button
               type="button"

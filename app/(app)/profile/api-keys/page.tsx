@@ -2,18 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { can } from "@/lib/rbac";
 import type { PersonalApiKey } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
-import { VendorCredentialsSection } from "@/components/integrations/vendor-credential-fields";
-import { TenantEnrichmentStatus } from "@/components/integrations/tenant-enrichment-status";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
 import { CheckCircle2, Copy, PlusCircle, ShieldOff } from "lucide-react";
 
 export default function ApiKeysPage() {
   const currentUserId = useStore((s) => s.currentUserId);
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
-  const integrations = useStore((s) => s.integrations);
   const keys = useStore((s) => s.personalApiKeys);
   const addPersonalApiKey = useStore((s) => s.addPersonalApiKey);
   const revokePersonalApiKey = useStore((s) => s.revokePersonalApiKey);
@@ -22,15 +17,6 @@ export default function ApiKeysPage() {
   const [name, setName] = useState("");
   const [justCreated, setJustCreated] = useState<{ id: string; secret: string } | null>(null);
   const [copied, setCopied] = useState(false);
-
-  const integrationIdsByKind = useMemo(() => {
-    const map: Record<string, string[]> = {};
-    for (const int of integrations) {
-      if (!map[int.kind]) map[int.kind] = [];
-      map[int.kind].push(int.id);
-    }
-    return map;
-  }, [integrations]);
 
   const mine = useMemo(
     () => keys.filter((k) => k.userId === currentUserId),
@@ -61,35 +47,21 @@ export default function ApiKeysPage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <header>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">API keys</h2>
         <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Vendor integration credentials are stored server-side (deployment env or admin vault).
-          Personal tokens below are for scripting against the platform API.
+          Personal tokens for scripting against the platform API — submitting indicators,
+          querying inventory, or automating triage. Vendor enrichment does not require keys here;
+          connect environment sources like Splunk under Connectors instead.
         </p>
       </header>
 
       <section className="space-y-4">
-        <div>
-          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Tenant enrichment sources</h3>
-          <p className="mt-1 max-w-xl text-[14px] text-[#D6D8D8]/65">
-            Status of server-configured vendor keys used when enriching indicators.
-          </p>
-        </div>
-        <TenantEnrichmentStatus />
-      </section>
-
-      {can(user.role, "integration.configure") && (
-        <VendorCredentialsSection integrationIdsByKind={integrationIdsByKind} />
-      )}
-
-      <section className="space-y-4 border-t border-white/[0.06] pt-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h3 className="text-[15px] font-medium text-[#D6D8D8]">Platform API keys</h3>
+            <h3 className="text-[15px] font-medium text-[#D6D8D8]">Your API keys</h3>
             <p className="mt-1 max-w-xl text-[14px] text-[#D6D8D8]/65">
-              Personal tokens for querying indicators, submitting IOCs, or automating triage.
               Keys inherit your user permissions and are audit-logged under your identity.
             </p>
           </div>
@@ -192,8 +164,7 @@ export default function ApiKeysPage() {
           </h4>
           {active.length === 0 ? (
             <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center text-[14px] text-[#D6D8D8]/70">
-              No platform API keys yet. Create one for scripts that call the platform on your
-              behalf.
+              No API keys yet. Create one for scripts that call the platform on your behalf.
             </div>
           ) : (
             <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-card">

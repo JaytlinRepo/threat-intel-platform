@@ -5,7 +5,7 @@
 import { getAdapter } from "../connectors/registry";
 import type { NormalizedClaim } from "../connectors/types";
 import { AdapterError } from "../connectors/types";
-import { isKindOfferedInUi } from "../integration-catalog";
+import { isPlatformEnrichmentKind } from "../integration-catalog";
 import type { ClaimType, IndicatorType, IntegrationKind } from "../types";
 import { enrichmentConfigForKind, hasAdapterCredentials } from "./credentials";
 import { buildEnrichmentPullConfig } from "./pull-config";
@@ -23,7 +23,7 @@ const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
 };
 
 function enrichmentKindsForType(type: IndicatorType): IntegrationKind[] {
-  return (ENRICHMENT_BY_TYPE[type] ?? []).filter(isKindOfferedInUi);
+  return (ENRICHMENT_BY_TYPE[type] ?? []).filter(isPlatformEnrichmentKind);
 }
 
 export interface EnrichIndicatorInput {
@@ -117,8 +117,8 @@ async function enrichFromSource(
       claims: [],
       message:
         kind === "greynoise"
-          ? "Add GREYNOISE_API_KEY to .env.local (restart dev server) or Profile → API keys → Save to server."
-          : "No API credentials configured — ask an admin to set keys under Profile → API keys or deployment env.",
+          ? "GreyNoise enrichment is not available for this lookup."
+          : "Vendor enrichment is not available for this indicator right now.",
     };
   }
 
@@ -185,7 +185,7 @@ async function enrichFromSource(
       claims,
       quotaUsedPct: result.quotaUsedPct,
       message: greynoiseUnauthenticated
-        ? "Community API (unauthenticated · ~10 lookups/day). Add GREYNOISE_API_KEY for 50/week with a free account."
+        ? "GreyNoise Community lookup (limited)."
         : undefined,
     };
   } catch (err) {

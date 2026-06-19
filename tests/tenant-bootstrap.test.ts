@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { createEmptyTenantData, createDemoTenantData } from "@/lib/tenant-bootstrap";
 import {
   createIntegrationFromCatalog,
+  customerConnectorCatalogEntries,
   getCatalogEntry,
   isKindAdapterWired,
-  offeredCatalogEntries,
+  PLATFORM_ENRICHMENT_KINDS,
   sourceIdForKind,
 } from "@/lib/integration-catalog";
 import { useStore } from "@/lib/store";
@@ -42,12 +43,16 @@ describe("integration catalog", () => {
     expect(isKindAdapterWired("splunk_es")).toBe(true);
   });
 
-  it("offers only launched integrations in the UI catalog", () => {
-    expect(offeredCatalogEntries().map((e) => e.kind)).toEqual([
-      "virustotal",
-      "greynoise",
-      "abuseipdb",
+  it("lists customer environment connectors in the UI catalog", () => {
+    expect(customerConnectorCatalogEntries().map((e) => e.kind)).toEqual([
+      "splunk_es",
+      "defender_xdr",
+      "crowdstrike_falcon",
     ]);
+  });
+
+  it("keeps platform enrichment kinds separate from customer connectors", () => {
+    expect(PLATFORM_ENRICHMENT_KINDS).toEqual(["virustotal", "greynoise", "abuseipdb"]);
   });
 });
 

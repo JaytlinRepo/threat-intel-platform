@@ -6,9 +6,10 @@ import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { getAdapter } from "@/lib/connectors/registry";
 import {
+  customerConnectorCatalogEntries,
   getCatalogEntry,
+  isCustomerConnectorKind,
   isKindAdapterWired,
-  offeredCatalogEntries,
   saveIntegrationConfig,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
@@ -24,8 +25,9 @@ export default function AddConnectorPage() {
   const addIntegration = useStore((s) => s.addIntegration);
   const existingKinds = useMemo(() => new Set(existing.map((i) => i.kind)), [existing]);
 
+  const catalog = customerConnectorCatalogEntries();
   const initial =
-    (preselect ? getCatalogEntry(preselect) : null) ?? null;
+    preselect && isCustomerConnectorKind(preselect) ? getCatalogEntry(preselect) ?? null : null;
   const [selected, setSelected] = useState<CatalogEntry | null>(initial);
 
   return (
@@ -41,16 +43,16 @@ export default function AddConnectorPage() {
       <header>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Add connector</h2>
         <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Pick a connector, enter credentials, and we&apos;ll add it to your tenant. Run your
-          first sync from the connector detail page.
+          Connect an environment data source from your SIEM or EDR stack. Vendor enrichment
+          (VirusTotal, GreyNoise, AbuseIPDB) is included with the platform — not configured here.
         </p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
         <div className="space-y-6">
           <CatalogSection
-            title="Threat intel feeds"
-            entries={offeredCatalogEntries().filter((c) => c.category === "threat_intel")}
+            title="Detection & response"
+            entries={catalog.filter((c) => c.category === "detection_response")}
             existingKinds={existingKinds}
             selected={selected}
             onSelect={setSelected}
@@ -61,13 +63,16 @@ export default function AddConnectorPage() {
           {!selected ? (
             <div className="flex h-64 flex-col items-center justify-center text-center">
               <Plug className="h-5 w-5 text-[#D6D8D8]/65" />
-              <p className="mt-3 text-[14px] text-[#D6D8D8]/70">Pick a connector to configure it.</p>
+              <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+                Pick a connector to configure credentials for your environment.
+              </p>
             </div>
           ) : !isKindAdapterWired(selected.kind) ? (
             <div className="space-y-3">
               <h3 className="text-[14px] font-medium text-[#D6D8D8]">{selected.displayName}</h3>
               <p className="text-[13px] text-[#D6D8D8]/70">
-                This connector is not available yet. Pick VirusTotal, GreyNoise, or AbuseIPDB.
+                This connector is not available yet. Choose Splunk ES, Microsoft Defender, or
+                CrowdStrike Falcon.
               </p>
             </div>
           ) : (
@@ -211,8 +216,7 @@ function ConfigDrawer({
       </div>
 
       <div className="rounded-md border border-white/5 bg-black/20 p-3 text-[13px] text-[#D6D8D8]/70">
-        Credentials are stored in this browser for the prototype. Production uses a per-tenant
-        encrypted secret store.
+        Credentials are stored encrypted per tenant and used only to reach your environment.
       </div>
 
       <button

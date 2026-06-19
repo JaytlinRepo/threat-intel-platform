@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import {
-  isKindOfferedInUi,
-  offeredCatalogEntries,
+  customerConnectorCatalogEntries,
+  isCustomerConnectorKind,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
 import type { Integration, IntegrationCategory } from "@/lib/types";
@@ -21,6 +21,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { StatusPill } from "@/components/integrations/status-pill";
+import { IncludedEnrichmentCard } from "@/components/integrations/included-enrichment-card";
 
 export default function ConnectorsHub() {
   const integrations = useStore((s) => s.integrations);
@@ -33,12 +34,12 @@ export default function ConnectorsHub() {
   );
 
   const available = useMemo(
-    () => offeredCatalogEntries().filter((e) => !connectedKinds.has(e.kind)),
+    () => customerConnectorCatalogEntries().filter((e) => !connectedKinds.has(e.kind)),
     [connectedKinds]
   );
 
   const visibleIntegrations = useMemo(
-    () => integrations.filter((i) => isKindOfferedInUi(i.kind)),
+    () => integrations.filter((i) => isCustomerConnectorKind(i.kind)),
     [integrations]
   );
 
@@ -70,11 +71,11 @@ export default function ConnectorsHub() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
-            Connectors
+            Environment connectors
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Connect VirusTotal, GreyNoise, and AbuseIPDB to enrich indicators automatically.
-            Only connectors you configure appear as connected.
+            Connect your SIEM, EDR, or other internal data sources to pull encounter telemetry
+            into the platform. Vendor enrichment is included separately — no API keys needed.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -97,12 +98,15 @@ export default function ConnectorsHub() {
         </div>
       </header>
 
+      <IncludedEnrichmentCard />
+
       {visibleIntegrations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center">
-          <p className="text-[15px] font-medium text-[#D6D8D8]">No connectors connected yet</p>
+          <p className="text-[15px] font-medium text-[#D6D8D8]">No environment connectors yet</p>
           <p className="mx-auto mt-2 max-w-lg text-[14px] text-[#D6D8D8]/70">
-            Start with VirusTotal, GreyNoise, or AbuseIPDB to enrich IP and domain indicators
-            on open.
+            Optional: connect Splunk ES, Microsoft Defender, or CrowdStrike to index detections
+            and block telemetry from your environment. Indicators still enrich automatically from
+            the platform library.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -139,13 +143,8 @@ export default function ConnectorsHub() {
 
           <CategorySection
             title="Connected · Detection & response"
-            subtitle="Push indicators outbound; pull encounter telemetry back."
+            subtitle="Push indicators outbound; pull encounter telemetry from your environment."
             integrations={byCategory.detection_response}
-          />
-          <CategorySection
-            title="Connected · Threat intel feeds"
-            subtitle="Inbound claim ingestion from configured feeds."
-            integrations={byCategory.threat_intel}
           />
         </>
       )}
@@ -189,7 +188,6 @@ function CategorySection({
 }
 
 function AvailableCatalogSection({ entries }: { entries: CatalogEntry[] }) {
-  const ti = entries.filter((e) => e.category === "threat_intel");
   if (entries.length === 0) return null;
 
   return (
@@ -197,10 +195,10 @@ function AvailableCatalogSection({ entries }: { entries: CatalogEntry[] }) {
       <div>
         <h3 className="text-[14px] font-medium text-[#D6D8D8]">Available connectors</h3>
         <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-          Add a feed you have not connected yet.
+          Connect an environment data source you have not added yet.
         </p>
       </div>
-      {ti.length > 0 && <CatalogGrid title="Threat intel feeds" entries={ti} />}
+      <CatalogGrid title="Detection & response" entries={entries} />
     </section>
   );
 }
@@ -273,14 +271,11 @@ function ConnectorRow({ integration }: { integration: Integration }) {
           </div>
         </div>
         <div className="flex items-center gap-5 text-[13px] text-[#D6D8D8]/70">
-          {i.category === "detection_response" && hasActivity && (
+          {hasActivity && (
             <>
               <Counter icon={ArrowUp} label="push" value={i.pushCount24h} />
               <Counter icon={ArrowDown} label="pull" value={i.pullCount24h} />
             </>
-          )}
-          {i.category === "threat_intel" && i.pullCount24h > 0 && (
-            <Counter icon={ArrowDown} label="ingested" value={i.pullCount24h} />
           )}
         </div>
       </div>

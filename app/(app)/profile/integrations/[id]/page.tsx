@@ -571,21 +571,11 @@ function RunSyncCard({
           </>
         ) : serverConfigured ? (
           <>
-            Credentials loaded from deployment env or saved server-side. Click Run — we query
-            your inventory and watchlists (demo seed IOCs when both are empty for VirusTotal).
-            Indicators land in{" "}
-            <Link href="/workbench/indicators" className="underline underline-offset-2">
-              your inventory
-            </Link>
-            .
+            Credentials saved for your environment. Click Run to pull telemetry into your tenant.
           </>
         ) : (
           <>
-            Paste auth values (saved server-side) and click Run. Indicators land in{" "}
-            <Link href="/workbench/indicators" className="underline underline-offset-2">
-              your inventory
-            </Link>
-            . Without credentials we use a fixture so you can see the pipeline.
+            Enter your environment credentials and click Run. Data stays in your tenant only.
           </>
         )}
       </p>

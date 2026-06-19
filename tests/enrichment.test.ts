@@ -267,7 +267,7 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
     const gn = result.sources.find((s) => s.kind === "greynoise")!;
     expect(gn.status).toBe("success");
     expect(gn.claims[0].claimSummary).toContain("malicious");
-    expect(gn.message).toContain("unauthenticated");
+    expect(gn.message).toContain("Community");
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("greynoise.io/v3/community"))).toBe(
       true
     );

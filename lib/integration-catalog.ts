@@ -26,6 +26,7 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     vendor: "Splunk",
     blurb: "HEC for pushing indicators; Search API for pulling block telemetry.",
     envVars: ["SPLUNK_HEC_URL", "SPLUNK_HEC_TOKEN", "SPLUNK_SEARCH_API_URL"],
+    recommendedFirst: true,
   },
   {
     kind: "defender_xdr",
@@ -130,7 +131,6 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     vendor: "Google",
     blurb: "File/URL/IP reputation; public tier has hard daily quota.",
     envVars: ["VIRUSTOTAL_API_KEY"],
-    recommendedFirst: true,
   },
   {
     kind: "greynoise",
@@ -182,19 +182,45 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
   },
 ];
 
-/** Integrations shown in catalog, add-connector, and API keys UI. */
-export const OFFERED_INTEGRATION_KINDS: readonly IntegrationKind[] = [
+/** External vendor feeds enriched by the platform — not customer self-serve connectors. */
+export const PLATFORM_ENRICHMENT_KINDS: readonly IntegrationKind[] = [
   "virustotal",
   "greynoise",
   "abuseipdb",
 ];
 
-export function isKindOfferedInUi(kind: IntegrationKind): boolean {
-  return OFFERED_INTEGRATION_KINDS.includes(kind);
+export function isPlatformEnrichmentKind(kind: IntegrationKind): boolean {
+  return PLATFORM_ENRICHMENT_KINDS.includes(kind);
 }
 
+/** Environment connectors customers configure (SIEM, EDR, etc.) — not vendor enrichment feeds. */
+export const CUSTOMER_CONNECTOR_KINDS: readonly IntegrationKind[] = [
+  "splunk_es",
+  "defender_xdr",
+  "crowdstrike_falcon",
+];
+
+export function isCustomerConnectorKind(kind: IntegrationKind): boolean {
+  return CUSTOMER_CONNECTOR_KINDS.includes(kind);
+}
+
+export function customerConnectorCatalogEntries(): CatalogEntry[] {
+  return INTEGRATION_CATALOG.filter(
+    (e) => isCustomerConnectorKind(e.kind) && isKindAdapterWired(e.kind)
+  );
+}
+
+/** @deprecated Use isPlatformEnrichmentKind — enrichment orchestrator filter only. */
+export const OFFERED_INTEGRATION_KINDS = PLATFORM_ENRICHMENT_KINDS;
+
+/** @deprecated Use isPlatformEnrichmentKind */
+export function isKindOfferedInUi(kind: IntegrationKind): boolean {
+  return isPlatformEnrichmentKind(kind);
+}
+
+/** @deprecated Use customerConnectorCatalogEntries for connector UI. */
 export function offeredCatalogEntries(): CatalogEntry[] {
-  return INTEGRATION_CATALOG.filter((e) => isKindOfferedInUi(e.kind));
+  return INTEGRATION_CATALOG.filter((e) => isPlatformEnrichmentKind(e.kind));
 }
 
 export function getCatalogEntry(kind: IntegrationKind): CatalogEntry | undefined {
@@ -207,8 +233,11 @@ export function isKindAdapterWired(kind: IntegrationKind): boolean {
 
 export function recommendedFirstConnector(): CatalogEntry {
   return (
-    INTEGRATION_CATALOG.find((e) => e.recommendedFirst && isKindAdapterWired(e.kind)) ??
-    INTEGRATION_CATALOG.find((e) => e.kind === "greynoise")!
+    INTEGRATION_CATALOG.find(
+      (e) => e.recommendedFirst && isCustomerConnectorKind(e.kind) && isKindAdapterWired(e.kind)
+    ) ??
+    customerConnectorCatalogEntries()[0] ??
+    INTEGRATION_CATALOG.find((e) => e.kind === "splunk_es")!
   );
 }
 
@@ -290,7 +319,7 @@ export function loadIntegrationConfig(integrationId: string): Record<string, str
   }
 }
 
-/** Auth fields for the API keys page — adapter descriptor when wired, else env vars. */
+/** Auth fields for environment connector setup — adapter descriptor when wired, else env vars. */
 export function credentialFieldsForEntry(entry: CatalogEntry): AdapterAuthField[] {
   const adapter = getAdapter(entry.kind);
   if (adapter) return adapter.descriptor.authFields;
@@ -303,7 +332,7 @@ export function credentialFieldsForEntry(entry: CatalogEntry): AdapterAuthField[
 }
 
 export function catalogByCategory(category: CatalogEntry["category"]): CatalogEntry[] {
-  return offeredCatalogEntries().filter((e) => e.category === category);
+  return customerConnectorCatalogEntries().filter((e) => e.category === category);
 }
 
 /** Maps integration kind → seeded Source.id for evidence attribution. */
