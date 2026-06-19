@@ -15,7 +15,10 @@ import { computeSourceAgreement } from "@/lib/source-agreement";
 import { computeRelatedIndicators } from "@/lib/indicator-relations";
 import { indicatorDescription } from "@/lib/indicator-description";
 import { buildIndicatorOpenContext } from "@/lib/indicator-open-context";
-import { IndicatorOpenContextCard } from "@/components/indicators/indicator-open-context-card";
+import { buildIndicatorIntelProfile } from "@/lib/indicator-intel-profile";
+import { INDICATOR_TABS, type IndicatorTab } from "@/lib/indicator-detail-tabs";
+import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
+import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
 import {
   EditableIndicatorDescription,
   EditableIndicatorTags,
@@ -27,8 +30,6 @@ import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-syst
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
-import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
-import { AbuseIPDBIndicatorContextSection } from "@/components/indicators/abuseipdb-indicator-context-section";
 import { SourceObservationBreakdown } from "@/components/indicators/source-observation-breakdown";
 import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
 import {
@@ -41,7 +42,6 @@ import {
 } from "@/lib/enrichment/abuseipdb-display";
 import { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
-import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import type { EntityKind } from "@/lib/entity-overlay-paths";
@@ -63,15 +63,6 @@ import {
   ShieldAlert,
   ShieldOff,
 } from "lucide-react";
-
-type IndicatorTab = "overview" | "context" | "sources" | "activity";
-
-const INDICATOR_TABS: { id: IndicatorTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "context", label: "Context" },
-  { id: "sources", label: "Sources" },
-  { id: "activity", label: "Activity" },
-];
 
 export function IndicatorDetailPanel({
   id,
@@ -275,18 +266,28 @@ export function IndicatorDetailPanel({
     related,
     sourceAgreement,
   });
+  const intelProfile = buildIndicatorIntelProfile({
+    openContext,
+    enrichment: enrichment.lastResult,
+    enrichmentLoading: enrichment.loading,
+    virustotalContext,
+    abuseipdbContext,
+  });
   const submitter = users.find((u) => u.id === indicator.submittedBy);
   const descriptionFallback = indicatorDescription(indicator, groups, campaigns);
   const canCurate = can(user.role, "indicator.submit");
-  const hasContext =
+  const hasPlatformIntelligence =
     memberClusters.length > 0 ||
     indicator.threatGroupIds.length > 0 ||
     indicator.campaignIds.length > 0 ||
     cases.length > 0 ||
     discoveredAssociations.length > 0 ||
-    (related?.totalDistinct ?? 0) > 0 ||
-    Boolean(virustotalContext) ||
-    Boolean(abuseipdbContext);
+    (related?.totalDistinct ?? 0) > 0;
+  const hasIntelligenceTab =
+    hasPlatformIntelligence ||
+    enrichment.kinds.length > 0 ||
+    evidence.length > 0 ||
+    enrichment.loading;
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -465,49 +466,56 @@ export function IndicatorDetailPanel({
           {(totalObservations > 0 || sourceObservationRollup.length > 0) && (
             <SectionCard
               title="Observations"
-              subtitle="Trailing 60-day volume and per-source encounter counts."
+              subtitle="Telemetry volume lives on the Activity tab."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("activity")}
+                  className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+                >
+                  Activity tab →
+                </button>
+              }
             >
-              <div className="space-y-4">
-                {totalObservations > 0 && (
-                  <div className="flex items-end justify-between gap-4">
-                    <Sparkline
-                      values={observationTimeline}
-                      width={400}
-                      height={40}
-                      color="rgb(125 211 252)"
-                      fill
-                    />
-                    <div className="shrink-0 text-right">
-                      <div className="font-mono text-[20px] font-semibold tabular-nums text-[#D6D8D8]">
-                        {totalObservations}
-                      </div>
-                      <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                        telemetry events
-                      </div>
-                    </div>
-                  </div>
-                )}
+              <p className="text-[13px] text-[#D6D8D8]/70">
+                <span className="font-mono tabular-nums text-[#D6D8D8]">{totalObservations}</span>{" "}
+                telemetry events in the trailing 60 days
                 {sourceObservationRollup.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                      By source
-                    </div>
-                    <SourceObservationBreakdown rows={sourceObservationRollup} />
-                  </div>
+                  <>
+                    {" "}
+                    · {sourceObservationRollup.length} contributing source
+                    {sourceObservationRollup.length === 1 ? "" : "s"}
+                  </>
                 )}
-              </div>
+              </p>
             </SectionCard>
           )}
         </div>
       )}
 
-      {activeTab === "context" && (
+      {activeTab === "intelligence" && (
         <div className="space-y-5 pt-1">
-          {!hasContext ? (
-            <EmptyTab message="No threat actors, clusters, campaigns, or related indicators linked yet." />
+          {!hasIntelligenceTab ? (
+            <EmptyTab message="No platform links or external sources yet. Configure vendor integrations to enrich this indicator automatically." />
           ) : (
             <>
-              <div className={cn("grid gap-5", gridCols)}>
+              {enrichment.kinds.length > 0 && (
+                <SectionCard
+                  title="External sources"
+                  subtitle="Per-vendor enrichment — structured panels replace duplicate claim lists."
+                >
+                  <IndicatorEnrichmentSection
+                    indicator={indicator}
+                    enrichment={enrichment}
+                    virustotalContext={virustotalContext}
+                    abuseipdbContext={abuseipdbContext}
+                  />
+                </SectionCard>
+              )}
+
+              {hasPlatformIntelligence && (
+                <>
+                  <div className={cn("grid gap-5", gridCols)}>
                 {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
                   <SectionCard title="Attribution">
                     {indicator.threatGroupIds.length > 0 && (
@@ -633,24 +641,6 @@ export function IndicatorDetailPanel({
                 </SectionCard>
               )}
 
-              {virustotalContext && (
-                <SectionCard
-                  title="From VirusTotal"
-                  subtitle="Network context and DNS resolutions from vendor enrichment."
-                >
-                  <VirusTotalIndicatorContextSection context={virustotalContext} />
-                </SectionCard>
-              )}
-
-              {abuseipdbContext && (
-                <SectionCard
-                  title="From AbuseIPDB"
-                  subtitle="Community abuse reports, categories, and network registration."
-                >
-                  <AbuseIPDBIndicatorContextSection context={abuseipdbContext} />
-                </SectionCard>
-              )}
-
               {cases.length > 0 && (
                 <SectionCard title="Referenced in cases">
                   <ul className="space-y-1.5 text-[14px]">
@@ -667,50 +657,22 @@ export function IndicatorDetailPanel({
                   </ul>
                 </SectionCard>
               )}
+                </>
+              )}
+
+              <div className={cn("grid gap-5", gridCols)}>
+                <SectionCard
+                  title={`Evidence trail · ${evidence.length}`}
+                  subtitle="Analyst contributions expanded; vendor enrichment collapsed by source."
+                >
+                  <GroupedEvidenceList evidence={evidence} />
+                </SectionCard>
+                <SectionCard title="Score decomposition">
+                  <VerdictDecomposition verdict={verdict} />
+                </SectionCard>
+              </div>
             </>
           )}
-        </div>
-      )}
-
-      {activeTab === "sources" && (
-        <div className="space-y-5 pt-1">
-          <SectionCard
-            title="Source resources"
-            subtitle="Live vendor context — refresh configured APIs without changing the verdict yourself."
-          >
-            <IndicatorEnrichmentSection indicator={indicator} enrichment={enrichment} />
-          </SectionCard>
-
-          {virustotalContext && (
-            <SectionCard
-              title="VirusTotal context"
-              subtitle="Persisted network metadata and associated IOCs from the evidence trail."
-            >
-              <VirusTotalIndicatorContextSection context={virustotalContext} variant="compact" />
-            </SectionCard>
-          )}
-
-          {abuseipdbContext && (
-            <SectionCard
-              title="AbuseIPDB context"
-              subtitle="Verbose check data — categories, reporter comments, and network metadata."
-            >
-              <AbuseIPDBIndicatorContextSection context={abuseipdbContext} variant="compact" />
-            </SectionCard>
-          )}
-
-          <div className={cn("grid gap-5", gridCols)}>
-            <SectionCard title={`Evidence · ${evidence.length}`}>
-              {evidence.length > 0 ? (
-                <EvidenceList evidence={evidence} />
-              ) : (
-                <p className="text-[13px] text-[#D6D8D8]/60">No evidence claims recorded.</p>
-              )}
-            </SectionCard>
-            <SectionCard title="Score decomposition">
-              <VerdictDecomposition verdict={verdict} />
-            </SectionCard>
-          </div>
         </div>
       )}
 
@@ -895,7 +857,7 @@ export function IndicatorDetailPanel({
         <div className="space-y-5 px-5 pt-5">
           {headerBlock}
           <ScoreChip {...verdictChipProps(verdict)} variant="full" />
-          <IndicatorOpenContextCard context={openContext} />
+          <IndicatorIntelBrief profile={intelProfile} onNavigateTab={setActiveTab} />
         </div>
         <div className="sticky top-0 z-10 bg-card px-5">{tabsNav}</div>
         <div className="px-5 py-5">{tabContent}</div>
@@ -907,7 +869,7 @@ export function IndicatorDetailPanel({
     <div className="space-y-5 p-5">
       {headerBlock}
       <ScoreChip {...verdictChipProps(verdict)} variant="full" />
-      <IndicatorOpenContextCard context={openContext} />
+      <IndicatorIntelBrief profile={intelProfile} onNavigateTab={setActiveTab} />
       {tabsNav}
       {tabContent}
     </div>

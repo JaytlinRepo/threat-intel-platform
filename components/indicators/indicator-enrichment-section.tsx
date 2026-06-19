@@ -1,8 +1,6 @@
 "use client";
 
-import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
-import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
-import { AbuseIPDBIndicatorContextSection } from "@/components/indicators/abuseipdb-indicator-context-section";
+import { IndicatorVendorIntelligence } from "@/components/indicators/indicator-vendor-intelligence";
 import { Button } from "@/components/ui/button";
 import type { IndicatorEnrichmentState } from "@/lib/enrichment/use-indicator-enrichment";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
@@ -14,9 +12,13 @@ import { RefreshCw } from "lucide-react";
 export function IndicatorEnrichmentSection({
   indicator,
   enrichment,
+  virustotalContext,
+  abuseipdbContext,
 }: {
   indicator: Indicator;
   enrichment: IndicatorEnrichmentState;
+  virustotalContext?: ReturnType<typeof virustotalContextFromEnrichment>;
+  abuseipdbContext?: ReturnType<typeof abuseipdbContextFromEnrichment>;
 }) {
   const indicators = useStore((s) => s.indicators);
   const {
@@ -27,12 +29,15 @@ export function IndicatorEnrichmentSection({
     canRefresh,
     nextRefreshAt,
     refreshError,
+    autoLoadError,
     refresh,
   } = enrichment;
 
-  const liveVtContext = virustotalContextFromEnrichment(lastResult, indicators);
+  const liveVtContext =
+    virustotalContext ?? virustotalContextFromEnrichment(lastResult, indicators);
   const liveAbuseIPDBContext =
-    indicator.type === "ip" ? abuseipdbContextFromEnrichment(lastResult) : null;
+    abuseipdbContext ??
+    (indicator.type === "ip" ? abuseipdbContextFromEnrichment(lastResult) : null);
 
   if (kinds.length === 0) {
     return (
@@ -46,8 +51,7 @@ export function IndicatorEnrichmentSection({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/65">
-          Vendor context loads automatically when you open this indicator. Manual refresh
-          pulls live vendor APIs once per day.
+          Vendor APIs load on open. Manual refresh pulls live data once per day.
         </p>
         <Button
           type="button"
@@ -76,9 +80,12 @@ export function IndicatorEnrichmentSection({
         <p className="text-[12px] text-amber-200/80">{refreshError}</p>
       )}
 
-      <SourceResourcesView
+      <IndicatorVendorIntelligence
         enrichment={lastResult}
         loading={loading}
+        loadError={autoLoadError}
+        virustotalContext={liveVtContext}
+        abuseipdbContext={liveAbuseIPDBContext}
         footer={
           lastResult
             ? `Enrichment took ${lastResult.durationMs}ms · ${
@@ -86,21 +93,9 @@ export function IndicatorEnrichmentSection({
                   ? `${lastAttached} new claim${lastAttached === 1 ? "" : "s"} added to evidence trail`
                   : `${lastResult.claims.length} claim${lastResult.claims.length === 1 ? "" : "s"} returned`
               }`
-            : "Loading vendor context…"
+            : undefined
         }
       />
-
-      {liveVtContext && (
-        <div className="rounded-md border border-white/10 bg-white/[0.02] p-4">
-          <VirusTotalIndicatorContextSection context={liveVtContext} variant="compact" />
-        </div>
-      )}
-
-      {liveAbuseIPDBContext && (
-        <div className="rounded-md border border-white/10 bg-white/[0.02] p-4">
-          <AbuseIPDBIndicatorContextSection context={liveAbuseIPDBContext} variant="compact" />
-        </div>
-      )}
     </div>
   );
 }

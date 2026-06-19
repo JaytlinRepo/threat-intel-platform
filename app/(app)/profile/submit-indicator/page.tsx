@@ -1,6 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
 import { useStore } from "@/lib/store";
 import { Input } from "@/components/ui/input";
@@ -42,8 +42,22 @@ const DEFAULT_DRAFT: SubmissionDraft = {
   sensitivity: "TLP:AMBER",
 };
 
+const INDICATOR_TYPES: IndicatorType[] = [
+  "ip",
+  "domain",
+  "url",
+  "hash_sha256",
+  "hash_md5",
+  "email",
+];
+
+function isIndicatorType(value: string): value is IndicatorType {
+  return INDICATOR_TYPES.includes(value as IndicatorType);
+}
+
 export default function SubmitPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const addIndicator = useStore((s) => s.addIndicator);
 
@@ -54,6 +68,17 @@ export default function SubmitPage() {
   const [gaps, setGaps] = useState<GapQuestion[]>([]);
   const [enrichment, setEnrichment] = useState<EnrichmentResult | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const type = searchParams.get("type");
+    const value = searchParams.get("value")?.trim();
+    if (!value || !type || !isIndicatorType(type)) return;
+    setDraft((current) => ({
+      ...current,
+      indicatorType: type,
+      value,
+    }));
+  }, [searchParams]);
 
   const allowed = canSubmit(user);
 

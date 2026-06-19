@@ -27,6 +27,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const [lastResult, setLastResult] = useState<EnrichmentResult | null>(null);
   const [lastAttached, setLastAttached] = useState<number | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [autoLoadError, setAutoLoadError] = useState<string | null>(null);
   const inFlight = useRef<string | null>(null);
 
   const kinds = indicator ? applicableEnrichmentKinds(indicator.type) : [];
@@ -50,6 +51,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
       inFlight.current = flightKey;
       setLoading(true);
       if (mode === "manual") setRefreshError(null);
+      if (mode === "auto") setAutoLoadError(null);
       try {
         const result = await enrichIndicatorAction({
           role: user.role,
@@ -72,6 +74,8 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
           );
         } else if (mode === "manual") {
           setRefreshError(err instanceof Error ? err.message : String(err));
+        } else {
+          setAutoLoadError(err instanceof Error ? err.message : String(err));
         }
       } finally {
         if (inFlight.current === flightKey) inFlight.current = null;
@@ -101,6 +105,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
     manualRefreshAvailable,
     nextRefreshAt,
     refreshError,
+    autoLoadError,
     refresh,
   };
 }

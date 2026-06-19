@@ -62,7 +62,7 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
     return (
       <li>
         <Link
-          href="/workbench/campaigns"
+          href={`/workbench/campaigns?q=${encodeURIComponent(link.label)}`}
           className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
         >
           {body}

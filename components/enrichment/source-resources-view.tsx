@@ -9,11 +9,13 @@ export function SourceResourcesView({
   loading,
   footer,
   unfilledClaims,
+  loadError,
 }: {
   enrichment: EnrichmentResult | null;
   loading?: boolean;
   footer?: string;
   unfilledClaims?: string[];
+  loadError?: string | null;
 }) {
   if (loading) {
     return (
@@ -29,7 +31,22 @@ export function SourceResourcesView({
     );
   }
 
-  if (!enrichment) return null;
+  if (!enrichment) {
+    if (loadError) {
+      return (
+        <div className="rounded-md border border-dashed border-amber-400/25 bg-amber-500/[0.04] px-3 py-3 text-[13px] text-amber-100/85">
+          Couldn&apos;t load vendor context automatically — {loadError}. Try{" "}
+          <span className="text-[#D6D8D8]/90">Refresh from sources</span>.
+        </div>
+      );
+    }
+    return (
+      <div className="rounded-md border border-dashed border-white/15 px-3 py-3 text-[13px] text-[#D6D8D8]/55">
+        Vendor context hasn&apos;t loaded yet. It appears here when enrichment completes, or use
+        Refresh from sources.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -139,8 +156,10 @@ function StatusIcon({ status }: { status: EnrichmentResult["sources"][0]["status
       return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400/90" />;
     case "error":
       return <CircleAlert className="h-4 w-4 shrink-0 text-red-300/90" />;
+    case "skipped":
+      return <MinusCircle className="h-4 w-4 shrink-0 text-amber-300/80" />;
     case "empty":
-      return <MinusCircle className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />;
+      return <Info className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />;
     default:
       return <Info className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />;
   }
