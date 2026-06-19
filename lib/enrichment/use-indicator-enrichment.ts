@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   enrichIndicatorAction,
   EnrichmentRefreshCooldownError,
@@ -10,18 +10,24 @@ import {
   canManualRefreshNow,
   nextManualRefreshAt,
 } from "@/lib/enrichment/refresh-cooldown";
+import {
+  enrichmentResultFromStoredEvidence,
+  indicatorHasStoredVendorEnrichment,
+} from "@/lib/enrichment/stored-vendor-data";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap } from "@/lib/store";
 import type { Indicator } from "@/lib/types";
 import { can } from "@/lib/rbac";
 
 /**
- * On indicator open: enrich from shared cache (auto). Manual refresh is limited
- * to once per day and bypasses cache for live vendor APIs.
+ * On indicator open: enrich once when no vendor evidence exists yet. Re-opens
+ * reuse stored enrichment. Manual refresh bypasses cache (once per day).
  */
 export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const evidence = useStore((s) => s.evidence);
   const applyIndicatorEnrichment = useStore((s) => s.applyIndicatorEnrichment);
+  const sources = useSourcesMap();
 
   const [loading, setLoading] = useState(false);
   const [lastResult, setLastResult] = useState<EnrichmentResult | null>(null);
@@ -39,6 +45,25 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const nextRefreshAt = indicator
     ? nextManualRefreshAt(indicator.lastManualEnrichmentAt)
     : null;
+
+  const hasStoredEnrichment = useMemo(
+    () =>
+      Boolean(indicator && indicatorHasStoredVendorEnrichment(indicator.id, evidence)),
+    [indicator, evidence]
+  );
+
+  const storedResult = useMemo(
+    () =>
+      indicator && hasStoredEnrichment
+        ? enrichmentResultFromStoredEvidence(indicator, evidence, sources)
+        : null,
+    [indicator, hasStoredEnrichment, evidence, sources]
+  );
+
+  useEffect(() => {
+    if (!storedResult) return;
+    setLastResult(storedResult);
+  }, [storedResult]);
 
   const runEnrichment = useCallback(
     async (target: Indicator, mode: "auto" | "manual") => {
@@ -87,8 +112,17 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
 
   useEffect(() => {
     if (!indicator || !canEnrich || kinds.length === 0) return;
+    if (hasStoredEnrichment) return;
     void runEnrichment(indicator, "auto");
-  }, [indicator?.id, indicator?.type, indicator?.value, canEnrich, kinds.length, runEnrichment]);
+  }, [
+    indicator?.id,
+    indicator?.type,
+    indicator?.value,
+    canEnrich,
+    kinds.length,
+    hasStoredEnrichment,
+    runEnrichment,
+  ]);
 
   const refresh = useCallback(() => {
     if (!indicator || !manualRefreshAvailable) return;
@@ -101,6 +135,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
     loading,
     lastResult,
     lastAttached,
+    hasStoredEnrichment,
     canRefresh: canEnrich && manualRefreshAvailable,
     manualRefreshAvailable,
     nextRefreshAt,

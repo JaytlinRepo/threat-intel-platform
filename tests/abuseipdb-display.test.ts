@@ -20,7 +20,7 @@ describe("abuseipdbContextFromEnrichment", () => {
       sources: [
         {
           kind: "abuseipdb",
-          status: "ok",
+          status: "success",
           claims: [
             {
               externalId: "abuseipdb:203.0.113.7:reputation",

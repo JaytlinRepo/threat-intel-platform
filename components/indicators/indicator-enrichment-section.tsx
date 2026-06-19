@@ -3,6 +3,7 @@
 import { IndicatorVendorIntelligence } from "@/components/indicators/indicator-vendor-intelligence";
 import { Button } from "@/components/ui/button";
 import type { IndicatorEnrichmentState } from "@/lib/enrichment/use-indicator-enrichment";
+import { hasVendorDisplayData } from "@/lib/enrichment/vendor-display";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
 import { abuseipdbContextFromEnrichment } from "@/lib/enrichment/abuseipdb-display";
 import type { Indicator } from "@/lib/types";
@@ -29,7 +30,6 @@ export function IndicatorEnrichmentSection({
     canRefresh,
     nextRefreshAt,
     refreshError,
-    autoLoadError,
     refresh,
   } = enrichment;
 
@@ -38,6 +38,12 @@ export function IndicatorEnrichmentSection({
   const liveAbuseIPDBContext =
     abuseipdbContext ??
     (indicator.type === "ip" ? abuseipdbContextFromEnrichment(lastResult) : null);
+
+  const hasVendorData = hasVendorDisplayData({
+    enrichment: lastResult,
+    virustotalContext: liveVtContext,
+    abuseipdbContext: liveAbuseIPDBContext,
+  });
 
   if (kinds.length === 0) {
     return (
@@ -51,7 +57,9 @@ export function IndicatorEnrichmentSection({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/65">
-          Vendor APIs load on open. Manual refresh pulls live data once per day.
+          {enrichment.hasStoredEnrichment
+            ? "Vendor data loaded from enrichment on file. Refresh pulls live APIs once per day."
+            : "Vendor intelligence is served from the shared enrichment library when available. Refresh pulls live APIs once per day."}
         </p>
         <Button
           type="button"
@@ -83,16 +91,19 @@ export function IndicatorEnrichmentSection({
       <IndicatorVendorIntelligence
         enrichment={lastResult}
         loading={loading}
-        loadError={autoLoadError}
         virustotalContext={liveVtContext}
         abuseipdbContext={liveAbuseIPDBContext}
         footer={
-          lastResult
-            ? `Enrichment took ${lastResult.durationMs}ms · ${
-                lastAttached != null
-                  ? `${lastAttached} new claim${lastAttached === 1 ? "" : "s"} added to evidence trail`
-                  : `${lastResult.claims.length} claim${lastResult.claims.length === 1 ? "" : "s"} returned`
-              }`
+          hasVendorData && lastResult
+            ? lastResult.fromVendorLibrary
+              ? "Vendor intelligence from the shared enrichment library — use Refresh for a live update."
+              : enrichment.hasStoredEnrichment && lastResult.durationMs === 0
+                ? "Vendor enrichment on file — use Refresh from sources for a live update."
+                : `Enrichment took ${lastResult.durationMs}ms · ${
+                    lastAttached != null
+                      ? `${lastAttached} new claim${lastAttached === 1 ? "" : "s"} added to evidence trail`
+                      : `${lastResult.claims.length} claim${lastResult.claims.length === 1 ? "" : "s"} returned`
+                  }`
             : undefined
         }
       />

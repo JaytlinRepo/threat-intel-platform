@@ -60,9 +60,7 @@ function snapshotFromAbuseipdb(ctx: AbuseIPDBIndicatorContext): string {
 function snapshotFromEnrichmentSource(
   source: EnrichmentResult["sources"][number]
 ): string | null {
-  if (source.status !== "success" || source.claims.length === 0) {
-    return source.message ?? null;
-  }
+  if (source.status !== "success" || source.claims.length === 0) return null;
   const reputation = source.claims.find((c) => c.claimType === "reputation_assertion");
   if (reputation) return reputation.claimSummary;
   return source.claims[0]?.claimSummary ?? null;
@@ -104,6 +102,7 @@ export function buildIndicatorIntelProfile(input: {
   for (const source of enrichment?.sources ?? []) {
     if (seen.has(source.kind)) continue;
     if (STRUCTURED_VENDOR_KINDS.has(source.kind)) continue;
+    if (source.status !== "success" || source.claims.length === 0) continue;
     const summary = snapshotFromEnrichmentSource(source);
     if (!summary) continue;
     seen.add(source.kind);
@@ -140,7 +139,7 @@ export function buildIndicatorIntelProfile(input: {
     },
     external: {
       snapshots,
-      loading: Boolean(enrichmentLoading),
+      loading: Boolean(enrichmentLoading) && snapshots.length === 0,
       hasStructuredDetail: Boolean(virustotalContext || abuseipdbContext),
     },
     actions: openContext.suggestedActions,

@@ -109,7 +109,7 @@ export function virustotalContextFromEnrichment(
   if (!enrichment) return null;
 
   const vtSource = enrichment.sources.find((s) => s.kind === "virustotal");
-  if (!vtSource || vtSource.claims.length === 0) return null;
+  if (!vtSource || vtSource.status !== "success" || vtSource.claims.length === 0) return null;
 
   let metadataSummary: string | undefined;
   const peerRows: Array<{ type: IndicatorType; value: string; observedAt?: string }> = [];

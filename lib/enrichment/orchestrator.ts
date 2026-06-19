@@ -5,8 +5,10 @@
 import { getAdapter } from "../connectors/registry";
 import type { NormalizedClaim } from "../connectors/types";
 import { AdapterError } from "../connectors/types";
+import { isKindOfferedInUi } from "../integration-catalog";
 import type { ClaimType, IndicatorType, IntegrationKind } from "../types";
 import { enrichmentConfigForKind, hasAdapterCredentials } from "./credentials";
+import { buildEnrichmentPullConfig } from "./pull-config";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
 import type { Integration } from "../types";
 
@@ -19,6 +21,10 @@ const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
   hash_md5: ["virustotal", "mandiant"],
   email: [],
 };
+
+function enrichmentKindsForType(type: IndicatorType): IntegrationKind[] {
+  return (ENRICHMENT_BY_TYPE[type] ?? []).filter(isKindOfferedInUi);
+}
 
 export interface EnrichIndicatorInput {
   tenantId: string;
@@ -36,7 +42,7 @@ export interface EnrichIndicatorInput {
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
   const startedAt = Date.now();
   const value = input.indicatorValue.trim();
-  const kinds = ENRICHMENT_BY_TYPE[input.indicatorType] ?? [];
+  const kinds = enrichmentKindsForType(input.indicatorType);
   const sources: EnrichmentSourceResult[] = [];
 
   for (const kind of kinds) {
@@ -116,15 +122,13 @@ async function enrichFromSource(
     };
   }
 
-  const pullConfig = buildPullConfig(
+  const pullConfig = buildEnrichmentPullConfig(
     kind,
     input.indicatorType,
     input.indicatorValue,
-    greynoiseUnauthenticated ? {} : config
+    greynoiseUnauthenticated ? {} : config,
+    { greynoiseUnauthenticated }
   );
-  if (greynoiseUnauthenticated) {
-    (pullConfig as Record<string, unknown>).allowUnauthenticated = true;
-  }
   if (kind === "greynoise" && input.indicatorType !== "ip") {
     return {
       kind,
@@ -202,36 +206,6 @@ async function enrichFromSource(
   }
 }
 
-function buildPullConfig(
-  kind: IntegrationKind,
-  type: IndicatorType,
-  value: string,
-  base: Record<string, string>
-): Record<string, unknown> {
-  switch (kind) {
-    case "greynoise":
-      return {
-        ...base,
-        watchlistIps: type === "ip" ? [value] : [],
-        ...(process.env.GREYNOISE_API_TIER?.trim() === "enterprise"
-          ? { apiTier: "enterprise" as const }
-          : {}),
-      };
-    case "abuseipdb":
-      return {
-        ...base,
-        watchlistIps: type === "ip" ? [value] : [],
-        maxAgeInDays: 90,
-      };
-    case "virustotal":
-      return { ...base, watchlist: [value], enrichmentDepth: "full" };
-    case "abuse_ch":
-      return { ...base, limit: 200 };
-    default:
-      return { ...base };
-  }
-}
-
 function normalizeClaimForKind(kind: IntegrationKind, claim: NormalizedClaim): NormalizedClaim {
   if (kind === "greynoise" && claim.claimType === "reputation_assertion") {
     return { ...claim, claimType: "greynoise_classification" };
@@ -255,5 +229,5 @@ function claimTypesFromClaims(claims: NormalizedClaim[], type: IndicatorType): C
 }
 
 export function applicableEnrichmentKinds(type: IndicatorType): IntegrationKind[] {
-  return ENRICHMENT_BY_TYPE[type] ?? [];
+  return enrichmentKindsForType(type);
 }

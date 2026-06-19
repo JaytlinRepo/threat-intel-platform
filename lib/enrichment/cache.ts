@@ -1,5 +1,5 @@
-// Vendor enrichment cache — Postgres (Azure Database for PostgreSQL in prod).
-// Platform-wide: any tenant or app instance sharing DATABASE_URL reuses recent pulls.
+// Vendor enrichment library — Postgres (Azure Database for PostgreSQL in prod).
+// Platform-wide public store of external vendor API pulls. Tenant-private data never enters here.
 
 import type { NormalizedClaim } from "../connectors/types";
 import { isDatabaseConfigured } from "@/lib/db/client";

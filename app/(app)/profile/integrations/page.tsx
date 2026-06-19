@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import {
-  INTEGRATION_CATALOG,
-  isKindAdapterWired,
+  isKindOfferedInUi,
+  offeredCatalogEntries,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
 import type { Integration, IntegrationCategory } from "@/lib/types";
@@ -33,19 +33,24 @@ export default function ConnectorsHub() {
   );
 
   const available = useMemo(
-    () => INTEGRATION_CATALOG.filter((e) => !connectedKinds.has(e.kind)),
+    () => offeredCatalogEntries().filter((e) => !connectedKinds.has(e.kind)),
     [connectedKinds]
+  );
+
+  const visibleIntegrations = useMemo(
+    () => integrations.filter((i) => isKindOfferedInUi(i.kind)),
+    [integrations]
   );
 
   const summary = useMemo(() => {
     return {
-      total: integrations.length,
-      healthy: integrations.filter((i) => i.status === "healthy").length,
-      degraded: integrations.filter((i) => i.status === "degraded").length,
-      disconnected: integrations.filter((i) => i.status === "disconnected").length,
-      paused: integrations.filter((i) => i.status === "paused").length,
+      total: visibleIntegrations.length,
+      healthy: visibleIntegrations.filter((i) => i.status === "healthy").length,
+      degraded: visibleIntegrations.filter((i) => i.status === "degraded").length,
+      disconnected: visibleIntegrations.filter((i) => i.status === "disconnected").length,
+      paused: visibleIntegrations.filter((i) => i.status === "paused").length,
     };
-  }, [integrations]);
+  }, [visibleIntegrations]);
 
   const byCategory = useMemo(() => {
     const groups: Record<IntegrationCategory, Integration[]> = {
@@ -54,11 +59,11 @@ export default function ConnectorsHub() {
       identity: [],
       audit_destination: [],
     };
-    for (const i of integrations) groups[i.category].push(i);
+    for (const i of visibleIntegrations) groups[i.category].push(i);
     return groups;
-  }, [integrations]);
+  }, [visibleIntegrations]);
 
-  const showDemoLoader = integrations.length === 0 && currentUser.role === "admin";
+  const showDemoLoader = visibleIntegrations.length === 0 && currentUser.role === "admin";
 
   return (
     <div className="space-y-8">
@@ -68,13 +73,12 @@ export default function ConnectorsHub() {
             Connectors
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Connect external systems to ingest threat intel and push indicators to your
-            controls. Only connectors you configure appear as connected — nothing is
-            pre-wired.
+            Connect VirusTotal, GreyNoise, and AbuseIPDB to enrich indicators automatically.
+            Only connectors you configure appear as connected.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {integrations.length === 0 && (
+          {visibleIntegrations.length === 0 && (
             <Link
               href="/profile/integrations/setup"
               className="inline-flex items-center gap-2 rounded-full border border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 px-4 py-1.5 text-[14px] font-medium text-[hsl(var(--brand-cyan))] transition-colors hover:bg-[hsl(var(--brand-cyan))]/15"
@@ -93,12 +97,12 @@ export default function ConnectorsHub() {
         </div>
       </header>
 
-      {integrations.length === 0 ? (
+      {visibleIntegrations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center">
           <p className="text-[15px] font-medium text-[#D6D8D8]">No connectors connected yet</p>
           <p className="mx-auto mt-2 max-w-lg text-[14px] text-[#D6D8D8]/70">
-            Start with a threat intel feed (we recommend VirusTotal) to pull your first
-            indicators, or add a detection &amp; response connector to close the loop.
+            Start with VirusTotal, GreyNoise, or AbuseIPDB to enrich IP and domain indicators
+            on open.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -185,7 +189,6 @@ function CategorySection({
 }
 
 function AvailableCatalogSection({ entries }: { entries: CatalogEntry[] }) {
-  const dr = entries.filter((e) => e.category === "detection_response");
   const ti = entries.filter((e) => e.category === "threat_intel");
   if (entries.length === 0) return null;
 
@@ -194,56 +197,38 @@ function AvailableCatalogSection({ entries }: { entries: CatalogEntry[] }) {
       <div>
         <h3 className="text-[14px] font-medium text-[#D6D8D8]">Available connectors</h3>
         <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-          Add from the catalog. &quot;Coming soon&quot; kinds are on the roadmap — adapter not
-          wired yet.
+          Add a feed you have not connected yet.
         </p>
       </div>
-      {dr.length > 0 && <CatalogGrid title="Detection & response" entries={dr} />}
       {ti.length > 0 && <CatalogGrid title="Threat intel feeds" entries={ti} />}
     </section>
   );
 }
 
 function CatalogGrid({ title, entries }: { title: string; entries: CatalogEntry[] }) {
+  if (entries.length === 0) return null;
   return (
     <div>
       <h4 className="text-[13px] uppercase tracking-widest text-[#D6D8D8]/65">{title}</h4>
       <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-        {entries.map((e) => {
-          const wired = isKindAdapterWired(e.kind);
-          return (
-            <li key={e.kind}>
-              <Link
-                href={wired ? `/profile/integrations/new?kind=${e.kind}` : "#"}
-                onClick={(ev) => {
-                  if (!wired) ev.preventDefault();
-                }}
-                className={cn(
-                  "block rounded-lg border p-3 transition-colors",
-                  wired
-                    ? "border-white/10 bg-card hover:border-white/20 hover:bg-white/[0.03]"
-                    : "border-white/5 bg-card/40 opacity-75 cursor-default"
+        {entries.map((e) => (
+          <li key={e.kind}>
+            <Link
+              href={`/profile/integrations/new?kind=${e.kind}`}
+              className="block rounded-lg border border-white/10 bg-card p-3 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-medium text-[#D6D8D8]">{e.displayName}</span>
+                {e.recommendedFirst && (
+                  <span className="rounded-full border border-[hsl(var(--brand-cyan))]/30 bg-[hsl(var(--brand-cyan))]/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[hsl(var(--brand-cyan))]">
+                    Recommended
+                  </span>
                 )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[14px] font-medium text-[#D6D8D8]">{e.displayName}</span>
-                  {wired ? (
-                    e.recommendedFirst && (
-                      <span className="rounded-full border border-[hsl(var(--brand-cyan))]/30 bg-[hsl(var(--brand-cyan))]/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[hsl(var(--brand-cyan))]">
-                        Recommended
-                      </span>
-                    )
-                  ) : (
-                    <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
-                      Coming soon
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-[12px] text-[#D6D8D8]/65">{e.vendor}</p>
-              </Link>
-            </li>
-          );
-        })}
+              </div>
+              <p className="mt-0.5 text-[12px] text-[#D6D8D8]/65">{e.vendor}</p>
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   );

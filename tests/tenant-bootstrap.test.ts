@@ -4,6 +4,7 @@ import {
   createIntegrationFromCatalog,
   getCatalogEntry,
   isKindAdapterWired,
+  offeredCatalogEntries,
   sourceIdForKind,
 } from "@/lib/integration-catalog";
 import { useStore } from "@/lib/store";
@@ -39,6 +40,14 @@ describe("integration catalog", () => {
 
   it("marks splunk as wired", () => {
     expect(isKindAdapterWired("splunk_es")).toBe(true);
+  });
+
+  it("offers only launched integrations in the UI catalog", () => {
+    expect(offeredCatalogEntries().map((e) => e.kind)).toEqual([
+      "virustotal",
+      "greynoise",
+      "abuseipdb",
+    ]);
   });
 });
 

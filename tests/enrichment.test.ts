@@ -52,15 +52,14 @@ describe("hasAdapterCredentials", () => {
 });
 
 describe("applicableEnrichmentKinds", () => {
-  it("includes all wired TI sources per indicator type", () => {
+  it("includes only UI-offered TI sources per indicator type", () => {
     expect(applicableEnrichmentKinds("ip")).toEqual([
       "greynoise",
       "abuseipdb",
       "virustotal",
-      "mandiant",
-      "recorded_future",
     ]);
-    expect(applicableEnrichmentKinds("url")).toContain("abuse_ch");
+    expect(applicableEnrichmentKinds("domain")).toEqual(["virustotal"]);
+    expect(applicableEnrichmentKinds("url")).toEqual(["virustotal"]);
     expect(applicableEnrichmentKinds("email")).toEqual([]);
   });
 });
@@ -293,9 +292,8 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
       integrations: [],
     });
 
-    expect(result.sources.filter((s) => s.kind === "mandiant" || s.kind === "recorded_future").every(
-      (s) => s.status === "skipped"
-    )).toBe(true);
+    expect(result.sources.some((s) => s.kind === "mandiant")).toBe(false);
+    expect(result.sources.some((s) => s.kind === "recorded_future")).toBe(false);
     expect(result.sources.find((s) => s.kind === "greynoise")?.status).not.toBe("skipped");
   });
 

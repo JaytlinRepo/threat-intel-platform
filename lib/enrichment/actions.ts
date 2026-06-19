@@ -2,6 +2,10 @@
 
 import { enrichIndicator, applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
 import {
+  readVendorEnrichmentLibrary,
+  vendorLibraryHasDisplayableData,
+} from "@/lib/enrichment/vendor-library";
+import {
   assertManualRefreshAllowed,
   EnrichmentRefreshCooldownError,
 } from "@/lib/enrichment/refresh-cooldown";
@@ -66,6 +70,17 @@ export async function enrichIndicatorAction(input: {
   const tenantId = defaultTenantId();
   if (isDatabaseConfigured()) {
     await ensureTenant();
+  }
+
+  if (mode === "auto" && isDatabaseConfigured()) {
+    const library = await readVendorEnrichmentLibrary({
+      indicatorType: input.indicatorType,
+      indicatorValue: input.indicatorValue,
+      kinds: applicableEnrichmentKinds(input.indicatorType),
+    });
+    if (vendorLibraryHasDisplayableData(library)) {
+      return library;
+    }
   }
 
   if (mode === "manual") {

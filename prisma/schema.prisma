@@ -167,8 +167,9 @@ model AuditEntry {
   @@index([tenantId, at])
 }
 
-// Platform-wide vendor enrichment cache — shared across all tenants and app
-// instances connected to the same DATABASE_URL. TTL via expiresAt.
+// Platform-wide public vendor enrichment library — external API pulls only.
+// Shared across all tenants and instances on the same DATABASE_URL. TTL via expiresAt.
+// Tenant analyst submissions and internal telemetry are never stored here.
 model VendorEnrichmentCache {
   id             String   @id @default(cuid())
   kind           String

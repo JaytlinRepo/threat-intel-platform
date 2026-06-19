@@ -293,13 +293,15 @@ export function VendorCredentialsSection({
               </option>
             ))}
           </optgroup>
-          <optgroup label="Detection & response">
-            {detection.map((entry) => (
-              <option key={entry.kind} value={entry.kind}>
-                {entry.displayName}
-              </option>
-            ))}
-          </optgroup>
+          {detection.length > 0 && (
+            <optgroup label="Detection & response">
+              {detection.map((entry) => (
+                <option key={entry.kind} value={entry.kind}>
+                  {entry.displayName}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </div>
 

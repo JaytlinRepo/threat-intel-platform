@@ -1,0 +1,54 @@
+import type { IndicatorType, IntegrationKind } from "../types";
+
+/** Pull config for on-demand indicator enrichment — must match adapter cache partitions. */
+export function buildEnrichmentPullConfig(
+  kind: IntegrationKind,
+  type: IndicatorType,
+  value: string,
+  base: Record<string, string>,
+  options?: { greynoiseUnauthenticated?: boolean }
+): Record<string, unknown> {
+  switch (kind) {
+    case "greynoise":
+      return {
+        ...base,
+        watchlistIps: type === "ip" ? [value] : [],
+        ...(options?.greynoiseUnauthenticated ? { allowUnauthenticated: true } : {}),
+        ...(process.env.GREYNOISE_API_TIER?.trim() === "enterprise"
+          ? { apiTier: "enterprise" as const }
+          : {}),
+      };
+    case "abuseipdb":
+      return {
+        ...base,
+        watchlistIps: type === "ip" ? [value] : [],
+        maxAgeInDays: 90,
+        verbose: true,
+      };
+    case "virustotal":
+      return { ...base, watchlist: [value], enrichmentDepth: "full" };
+    case "abuse_ch":
+      return { ...base, limit: 200 };
+    default:
+      return { ...base };
+  }
+}
+
+/** Cache partitions to consult when reading the shared library (e.g. GreyNoise auth modes). */
+export function libraryPullConfigCandidates(
+  kind: IntegrationKind,
+  type: IndicatorType,
+  value: string
+): Record<string, unknown>[] {
+  switch (kind) {
+    case "greynoise":
+      if (type !== "ip") return [];
+      return [
+        { watchlistIps: [value], apiTier: "enterprise" as const },
+        buildEnrichmentPullConfig(kind, type, value, {}, { greynoiseUnauthenticated: true }),
+        buildEnrichmentPullConfig(kind, type, value, {}),
+      ];
+    default:
+      return [buildEnrichmentPullConfig(kind, type, value, {})];
+  }
+}

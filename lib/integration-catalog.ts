@@ -182,6 +182,21 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
   },
 ];
 
+/** Integrations shown in catalog, add-connector, and API keys UI. */
+export const OFFERED_INTEGRATION_KINDS: readonly IntegrationKind[] = [
+  "virustotal",
+  "greynoise",
+  "abuseipdb",
+];
+
+export function isKindOfferedInUi(kind: IntegrationKind): boolean {
+  return OFFERED_INTEGRATION_KINDS.includes(kind);
+}
+
+export function offeredCatalogEntries(): CatalogEntry[] {
+  return INTEGRATION_CATALOG.filter((e) => isKindOfferedInUi(e.kind));
+}
+
 export function getCatalogEntry(kind: IntegrationKind): CatalogEntry | undefined {
   return INTEGRATION_CATALOG.find((e) => e.kind === kind);
 }
@@ -288,7 +303,7 @@ export function credentialFieldsForEntry(entry: CatalogEntry): AdapterAuthField[
 }
 
 export function catalogByCategory(category: CatalogEntry["category"]): CatalogEntry[] {
-  return INTEGRATION_CATALOG.filter((e) => e.category === category);
+  return offeredCatalogEntries().filter((e) => e.category === category);
 }
 
 /** Maps integration kind → seeded Source.id for evidence attribution. */
@@ -308,4 +323,14 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
 
 export function sourceIdForKind(kind: IntegrationKind): string {
   return KIND_SOURCE_ID[kind] ?? `src_${kind}`;
+}
+
+export function kindForSourceId(sourceId: string): IntegrationKind | null {
+  for (const [kind, id] of Object.entries(KIND_SOURCE_ID) as [IntegrationKind, string][]) {
+    if (id === sourceId) return kind;
+  }
+  if (sourceId.startsWith("src_")) {
+    return sourceId.slice(4) as IntegrationKind;
+  }
+  return null;
 }

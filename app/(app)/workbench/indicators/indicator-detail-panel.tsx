@@ -41,6 +41,7 @@ import {
   abuseipdbContextFromEnrichment,
 } from "@/lib/enrichment/abuseipdb-display";
 import { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
+import { hasVendorDisplayData } from "@/lib/enrichment/vendor-display";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { ActivityRow } from "@/components/activity/activity-row";
 import { EntityLink } from "@/components/shell/entity-overlay";
@@ -285,9 +286,21 @@ export function IndicatorDetailPanel({
     (related?.totalDistinct ?? 0) > 0;
   const hasIntelligenceTab =
     hasPlatformIntelligence ||
-    enrichment.kinds.length > 0 ||
     evidence.length > 0 ||
+    hasVendorDisplayData({
+      enrichment: enrichment.lastResult,
+      virustotalContext,
+      abuseipdbContext,
+    }) ||
     enrichment.loading;
+  const showExternalSources =
+    enrichment.kinds.length > 0 &&
+    (hasVendorDisplayData({
+      enrichment: enrichment.lastResult,
+      virustotalContext,
+      abuseipdbContext,
+    }) ||
+      enrichment.loading);
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -499,7 +512,7 @@ export function IndicatorDetailPanel({
             <EmptyTab message="No platform links or external sources yet. Configure vendor integrations to enrich this indicator automatically." />
           ) : (
             <>
-              {enrichment.kinds.length > 0 && (
+              {showExternalSources && (
                 <SectionCard
                   title="External sources"
                   subtitle="Per-vendor enrichment — structured panels replace duplicate claim lists."

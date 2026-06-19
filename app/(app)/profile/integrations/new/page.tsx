@@ -6,8 +6,9 @@ import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { getAdapter } from "@/lib/connectors/registry";
 import {
-  INTEGRATION_CATALOG,
+  getCatalogEntry,
   isKindAdapterWired,
+  offeredCatalogEntries,
   saveIntegrationConfig,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
@@ -24,7 +25,7 @@ export default function AddConnectorPage() {
   const existingKinds = useMemo(() => new Set(existing.map((i) => i.kind)), [existing]);
 
   const initial =
-    (preselect ? INTEGRATION_CATALOG.find((e) => e.kind === preselect) : null) ?? null;
+    (preselect ? getCatalogEntry(preselect) : null) ?? null;
   const [selected, setSelected] = useState<CatalogEntry | null>(initial);
 
   return (
@@ -48,15 +49,8 @@ export default function AddConnectorPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
         <div className="space-y-6">
           <CatalogSection
-            title="Detection & response"
-            entries={INTEGRATION_CATALOG.filter((c) => c.category === "detection_response")}
-            existingKinds={existingKinds}
-            selected={selected}
-            onSelect={setSelected}
-          />
-          <CatalogSection
             title="Threat intel feeds"
-            entries={INTEGRATION_CATALOG.filter((c) => c.category === "threat_intel")}
+            entries={offeredCatalogEntries().filter((c) => c.category === "threat_intel")}
             existingKinds={existingKinds}
             selected={selected}
             onSelect={setSelected}
@@ -73,8 +67,7 @@ export default function AddConnectorPage() {
             <div className="space-y-3">
               <h3 className="text-[14px] font-medium text-[#D6D8D8]">{selected.displayName}</h3>
               <p className="text-[13px] text-[#D6D8D8]/70">
-                This connector is on the roadmap — the adapter isn&apos;t wired yet. Pick
-                VirusTotal, GreyNoise, Mandiant, or another live feed to get started.
+                This connector is not available yet. Pick VirusTotal, GreyNoise, or AbuseIPDB.
               </p>
             </div>
           ) : (
@@ -111,38 +104,31 @@ function CatalogSection({
   selected: CatalogEntry | null;
   onSelect: (e: CatalogEntry) => void;
 }) {
+  if (entries.length === 0) return null;
   return (
     <section>
       <h3 className="text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
       <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
         {entries.map((e) => {
-          const wired = isKindAdapterWired(e.kind);
           const isExisting = existingKinds.has(e.kind);
           const isSelected = selected?.kind === e.kind;
           return (
             <li key={e.kind}>
               <button
                 type="button"
-                disabled={!wired}
-                onClick={() => wired && onSelect(e)}
+                onClick={() => onSelect(e)}
                 className={
                   "w-full text-left rounded-lg border p-3 transition-colors " +
                   (isSelected
                     ? "border-[#D6D8D8]/40 bg-white/[0.04]"
-                    : !wired
-                      ? "border-white/5 bg-card/30 text-[#D6D8D8]/55 cursor-not-allowed"
-                      : isExisting
-                        ? "border-white/5 bg-card/40 text-[#D6D8D8]/70 hover:border-white/15"
-                        : "border-white/10 bg-card hover:border-white/20 hover:bg-white/[0.03]")
+                    : isExisting
+                      ? "border-white/5 bg-card/40 text-[#D6D8D8]/70 hover:border-white/15"
+                      : "border-white/10 bg-card hover:border-white/20 hover:bg-white/[0.03]")
                 }
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-medium text-[#D6D8D8]">{e.displayName}</span>
-                  {!wired ? (
-                    <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
-                      Soon
-                    </span>
-                  ) : isExisting ? (
+                  {isExisting ? (
                     <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-emerald-300/80">
                       Connected
                     </span>

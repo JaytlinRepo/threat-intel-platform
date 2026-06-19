@@ -152,7 +152,7 @@ export function abuseipdbContextFromEnrichment(
   if (!enrichment) return null;
 
   const source = enrichment.sources.find((s) => s.kind === "abuseipdb");
-  if (!source || source.claims.length === 0) return null;
+  if (!source || source.status !== "success" || source.claims.length === 0) return null;
 
   const fromHints = source.claims.find((c) => c.hints?.abuseipdb)?.hints?.abuseipdb;
   if (fromHints) return fromHints;

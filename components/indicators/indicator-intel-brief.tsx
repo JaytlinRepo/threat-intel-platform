@@ -149,6 +149,7 @@ export function IndicatorIntelBrief({
         </div>
 
         <div className="space-y-5 p-4 md:p-5 border-t border-white/10 md:border-t-0">
+          {(profile.external.snapshots.length > 0 || profile.external.loading) && (
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
@@ -186,12 +187,9 @@ export function IndicatorIntelBrief({
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-[13px] text-[#D6D8D8]/55">
-                No external intelligence yet — configure vendors in profile integrations.
-              </p>
-            )}
+            ) : null}
           </div>
+          )}
 
           {profile.platform.linkCount > 0 && (
             <div>

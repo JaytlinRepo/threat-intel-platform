@@ -101,6 +101,24 @@ export async function getIndicatorLastManualEnrichmentAt(
   return row?.lastManualEnrichmentAt ?? null;
 }
 
+export async function indicatorHasStoredEnrichmentEvidence(
+  tenantId: string,
+  indicatorId: string
+): Promise<boolean> {
+  const rows = await prisma.evidence.findMany({
+    where: { tenantId, subjectId: indicatorId },
+    select: { chainOfCustody: true },
+    take: 100,
+  });
+
+  return rows.some((row) => {
+    if (!Array.isArray(row.chainOfCustody)) return false;
+    return (row.chainOfCustody as { action?: string }[]).some(
+      (entry) => entry.action === "enriched"
+    );
+  });
+}
+
 export async function recordManualEnrichmentRefresh(
   tenantId: string,
   indicatorId: string,

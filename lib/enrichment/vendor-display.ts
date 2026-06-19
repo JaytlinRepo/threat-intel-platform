@@ -1,0 +1,78 @@
+// Which vendor enrichment rows have real data worth showing in the UI.
+
+import type { AbuseIPDBIndicatorContext } from "../connectors/abuseipdb-types";
+import type { VirusTotalIndicatorContext } from "./virustotal-display";
+import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
+import type { IntegrationKind } from "../types";
+
+export interface VendorDisplayContexts {
+  virustotal?: VirusTotalIndicatorContext | null;
+  abuseipdb?: AbuseIPDBIndicatorContext | null;
+}
+
+export function enrichmentSourceHasDisplayableData(
+  source: EnrichmentSourceResult,
+  contexts: VendorDisplayContexts = {}
+): boolean {
+  if (source.kind === "virustotal" && contexts.virustotal) return true;
+  if (source.kind === "abuseipdb" && contexts.abuseipdb) return true;
+  if (source.status !== "success") return false;
+  return source.claims.length > 0;
+}
+
+export function filterEnrichmentSourcesForDisplay(
+  enrichment: EnrichmentResult | null,
+  contexts: VendorDisplayContexts = {}
+): EnrichmentSourceResult[] {
+  if (!enrichment) return [];
+  return enrichment.sources.filter((s) => enrichmentSourceHasDisplayableData(s, contexts));
+}
+
+export function hasVendorDisplayData(input: {
+  enrichment: EnrichmentResult | null;
+  virustotalContext?: VirusTotalIndicatorContext | null;
+  abuseipdbContext?: AbuseIPDBIndicatorContext | null;
+}): boolean {
+  const contexts: VendorDisplayContexts = {
+    virustotal: input.virustotalContext,
+    abuseipdb: input.abuseipdbContext,
+  };
+  if (input.virustotalContext || input.abuseipdbContext) return true;
+  return filterEnrichmentSourcesForDisplay(input.enrichment, contexts).length > 0;
+}
+
+export type VendorDisplayPanel =
+  | { type: "virustotal"; context: VirusTotalIndicatorContext }
+  | { type: "abuseipdb"; context: AbuseIPDBIndicatorContext }
+  | { type: "source"; source: EnrichmentSourceResult };
+
+/** Ordered panels for indicator UI — evidence context first, then other successful sources. */
+export function buildVendorDisplayPanels(input: {
+  enrichment: EnrichmentResult | null;
+  virustotalContext?: VirusTotalIndicatorContext | null;
+  abuseipdbContext?: AbuseIPDBIndicatorContext | null;
+}): VendorDisplayPanel[] {
+  const contexts: VendorDisplayContexts = {
+    virustotal: input.virustotalContext,
+    abuseipdb: input.abuseipdbContext,
+  };
+  const panels: VendorDisplayPanel[] = [];
+  const seen = new Set<IntegrationKind>();
+
+  if (input.virustotalContext) {
+    panels.push({ type: "virustotal", context: input.virustotalContext });
+    seen.add("virustotal");
+  }
+  if (input.abuseipdbContext) {
+    panels.push({ type: "abuseipdb", context: input.abuseipdbContext });
+    seen.add("abuseipdb");
+  }
+
+  for (const source of filterEnrichmentSourcesForDisplay(input.enrichment, contexts)) {
+    if (seen.has(source.kind)) continue;
+    panels.push({ type: "source", source });
+    seen.add(source.kind);
+  }
+
+  return panels;
+}

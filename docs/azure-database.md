@@ -8,7 +8,7 @@ Production persistence uses **[Azure Database for PostgreSQL — Flexible Server
 |-------|---------|
 | `Tenant`, `User`, `Indicator`, `Evidence`, `Case`, `Integration` | Core platform data (Phase B) |
 | `PlatformEvent`, `AuditEntry` | Activity and audit trail |
-| `VendorEnrichmentCache` | **Platform-wide** cached VirusTotal / GreyNoise pulls (shared across tenants) |
+| `VendorEnrichmentCache` | **Platform-wide public library** of external vendor API pulls (shared across tenants) |
 
 Integration API keys stay in **Azure Key Vault** (not Postgres columns in v1).
 
@@ -47,23 +47,25 @@ npx prisma migrate deploy
 
 Do **not** run `db push` against production.
 
-## Vendor enrichment cache (no repeat API calls)
+## Vendor enrichment library (shared external API intelligence)
 
-With `DATABASE_URL` set, enrichment and integration sync cache vendor pulls **platform-wide** — not per tenant. If Tenant A on one app instance refreshes `8.8.8.8` from VirusTotal, Tenant B (or the same tenant later) serves that result from Postgres until TTL expires.
+With `DATABASE_URL` set, vendor pulls are stored in a **platform-wide public library** (`VendorEnrichmentCache`). This layer holds only normalized claims from external APIs (VirusTotal, GreyNoise, AbuseIPDB, etc.) — never tenant analyst submissions, cases, or internal telemetry.
 
-1. **First lookup** (any tenant) → calls VirusTotal / GreyNoise → stores normalized claims in `VendorEnrichmentCache`
-2. **Later lookups** (any tenant or instance sharing `DATABASE_URL`) → served from Postgres until TTL expires (no UI indication).
+Any tenant or personal instance connected to the same `DATABASE_URL` can read library entries without calling vendor APIs again until TTL expires.
+
+1. **First lookup** (any tenant) → calls vendor API → writes to the shared library
+2. **Later lookups** (any tenant) → served from the library until TTL expires
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `VENDOR_ENRICHMENT_CACHE` | on when `DATABASE_URL` set | Set `0` to disable |
+| `VENDOR_ENRICHMENT_CACHE` | on when `DATABASE_URL` set | Set `0` to disable the library |
 | `VENDOR_ENRICHMENT_CACHE_BYPASS` | off | Set `1` to force a live API call |
-| `VENDOR_CACHE_TTL_HOURS` | 168 | Cache duration when claims returned |
-| `VENDOR_CACHE_EMPTY_TTL_HOURS` | 6 | Cache duration for empty vendor responses |
+| `VENDOR_CACHE_TTL_HOURS` | 168 | Library retention when claims returned |
+| `VENDOR_CACHE_EMPTY_TTL_HOURS` | 6 | Library retention for empty vendor responses |
 
 Optional full UI persistence (indicators, evidence, etc.) — auto-enabled when `DATABASE_URL` is set; see [phase-b.md](./phase-b.md).
 
-## Inspect cache rows
+## Inspect library rows
 
 ```bash
 npm run db:studio

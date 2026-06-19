@@ -23,4 +23,6 @@ export interface EnrichmentResult {
   /** Claim types satisfied by enrichment (for gap detection). */
   filledClaimTypes: ClaimType[];
   durationMs: number;
+  /** Served from the platform-wide vendor library (no live API call). */
+  fromVendorLibrary?: boolean;
 }
