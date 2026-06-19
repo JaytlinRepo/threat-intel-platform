@@ -98,7 +98,7 @@ export function IndicatorEnrichmentSection({
         footer={
           hasVendorData && lastResult
             ? lastResult.fromVendorLibrary
-              ? "Vendor intelligence from the shared enrichment library — use Refresh for a live update."
+              ? "Vendor intelligence on file — use Refresh for a live update."
               : enrichment.hasStoredEnrichment && lastResult.durationMs === 0
                 ? "Vendor enrichment on file — use Refresh from sources for a live update."
                 : `Enrichment took ${lastResult.durationMs}ms · ${

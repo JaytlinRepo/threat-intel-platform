@@ -10,6 +10,7 @@ import {
 } from "@/lib/persistence/repositories/vendor-cache";
 import type { IndicatorType, IntegrationKind } from "../types";
 import { vendorEnrichmentCacheKey } from "./vendor-cache-keys";
+import { coalesceInFlight, inFlightCoalesceKey } from "./in-flight-coalesce";
 
 const DEFAULT_SUCCESS_TTL_HOURS = 168; // 7 days
 const DEFAULT_EMPTY_TTL_HOURS = 6;
@@ -106,19 +107,30 @@ export async function withVendorEnrichmentCache(input: {
     }
   }
 
-  const result = await input.fetch();
+  const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
+  const coalesceKey = inFlightCoalesceKey({
+    kind: input.kind,
+    indicatorType: input.indicatorType,
+    indicatorValue: input.indicatorValue,
+    cacheKey,
+    bypassCache,
+  });
 
-  if (isVendorEnrichmentCacheEnabled()) {
-    await writeVendorEnrichmentCache({
-      lastFetchedByTenantId: input.lastFetchedByTenantId,
-      kind: input.kind,
-      indicatorType: input.indicatorType,
-      indicatorValue: input.indicatorValue,
-      pullConfig: input.pullConfig,
-      claims: result.claims,
-      quotaUsedPct: result.quotaUsedPct,
-    });
-  }
+  return coalesceInFlight(coalesceKey, async () => {
+    const result = await input.fetch();
 
-  return { ...result, fromCache: false };
+    if (isVendorEnrichmentCacheEnabled()) {
+      await writeVendorEnrichmentCache({
+        lastFetchedByTenantId: input.lastFetchedByTenantId,
+        kind: input.kind,
+        indicatorType: input.indicatorType,
+        indicatorValue: input.indicatorValue,
+        pullConfig: input.pullConfig,
+        claims: result.claims,
+        quotaUsedPct: result.quotaUsedPct,
+      });
+    }
+
+    return { ...result, fromCache: false };
+  });
 }

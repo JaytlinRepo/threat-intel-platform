@@ -4,15 +4,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
+import { isPlatformOperatorAction } from "@/lib/enrichment/health-actions";
 
 interface Section {
   href: string;
   label: string;
   admin: boolean;
-  group: "personal" | "team" | "integrations" | "platform";
+  group: "personal" | "team" | "integrations" | "organization";
 }
 
 const SECTIONS: Section[] = [
@@ -33,25 +35,32 @@ const SECTIONS: Section[] = [
   { href: "/profile/identity", label: "Identity provider", admin: true, group: "integrations" },
   { href: "/profile/audit-destination", label: "Audit destination", admin: true, group: "integrations" },
 
-  // Platform-level config
-  { href: "/profile/roles", label: "Roles & permissions", admin: true, group: "platform" },
-  { href: "/profile/tenant", label: "Tenant", admin: true, group: "platform" },
-  { href: "/profile/consortium", label: "Consortium hub", admin: true, group: "platform" },
-  { href: "/profile/sources", label: "Source reliability", admin: true, group: "platform" },
-  { href: "/profile/audit", label: "Audit log", admin: true, group: "platform" },
+  // Organization — tenant admin operational settings
+  { href: "/profile/roles", label: "Roles & permissions", admin: true, group: "organization" },
+  { href: "/profile/tenant", label: "Tenant", admin: true, group: "organization" },
+  { href: "/profile/consortium", label: "Consortium hub", admin: true, group: "organization" },
+  { href: "/profile/sources", label: "Source reliability", admin: true, group: "organization" },
+  { href: "/profile/audit", label: "Audit log", admin: true, group: "organization" },
 ];
 
 const GROUP_LABEL: Record<Section["group"], string> = {
   personal: "Personal",
   team: "Team",
   integrations: "Integrations",
-  platform: "Platform",
+  organization: "Organization",
 };
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const isAdmin = user.role === "admin";
+  const [isOperator, setIsOperator] = useState(false);
+
+  useEffect(() => {
+    void isPlatformOperatorAction({ userId: user.id })
+      .then(setIsOperator)
+      .catch(() => setIsOperator(false));
+  }, [user.id]);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -76,7 +85,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10">
         <nav className="space-y-5">
-          {(["personal", "team", "integrations", "platform"] as const).map((g) => {
+          {(["personal", "team", "integrations", "organization"] as const).map((g) => {
             const items = SECTIONS.filter(
               (s) => s.group === g && (isAdmin || !s.admin)
             );
@@ -106,6 +115,16 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
               </div>
             );
           })}
+          {isOperator && (
+            <div className="border-t border-white/[0.06] pt-4">
+              <Link
+                href="/ops/enrichment-health"
+                className="block rounded-md px-3 py-1.5 text-[14px] text-[#D6D8D8]/60 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+              >
+                Platform operations
+              </Link>
+            </div>
+          )}
         </nav>
         <section className="min-w-0">{children}</section>
       </div>

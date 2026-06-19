@@ -105,8 +105,8 @@ export default function ConnectorsHub() {
           <p className="text-[15px] font-medium text-[#D6D8D8]">No environment connectors yet</p>
           <p className="mx-auto mt-2 max-w-lg text-[14px] text-[#D6D8D8]/70">
             Optional: connect Splunk ES, Microsoft Defender, or CrowdStrike to index detections
-            and block telemetry from your environment. Indicators still enrich automatically from
-            the platform library.
+            and block telemetry from your environment. Indicators still enrich automatically without
+            connectors.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link

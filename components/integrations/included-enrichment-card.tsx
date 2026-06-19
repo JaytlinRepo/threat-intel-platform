@@ -14,9 +14,9 @@ export function IncludedEnrichmentCard() {
         <div>
           <h3 className="text-[15px] font-medium text-[#D6D8D8]">Vendor enrichment included</h3>
           <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/75">
-            External threat intelligence ({vendors.join(", ")}) is provided by the platform.
+            External threat intelligence ({vendors.join(", ")}) is included with your subscription.
             Open any indicator to see vendor context — no API keys or connector setup required.
-            Results are drawn from the shared enrichment library when available.
+            Data refreshes automatically when you view an indicator.
           </p>
         </div>
       </div>

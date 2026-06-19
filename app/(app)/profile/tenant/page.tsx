@@ -24,10 +24,8 @@ export default function ProfileTenant() {
         </dl>
         <p className="mt-5 border-t border-white/[0.06] pt-4 text-[13px] text-[#D6D8D8]/70">
           Your indicators, cases, analyst notes, and internal telemetry stay in this tenant only.
-          Vendor enrichment from external APIs (VirusTotal, GreyNoise, AbuseIPDB, etc.) is stored in a
-          shared platform library so any organization on the platform can reuse those lookups — not
-          your private submissions. No cross-tenant ML training. No CAL-style community signal layer
-          (§2.5).
+          Included vendor enrichment does not expose your private submissions to other organizations.
+          No cross-tenant ML training. No CAL-style community signal layer (§2.5).
         </p>
       </div>
 
