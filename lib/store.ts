@@ -39,6 +39,8 @@ import { applyEnrichmentToIndicator } from "./enrichment/apply";
 import type { TenantCoreSnapshot } from "./persistence/types";
 import {
   syncApplyIndicatorEnrichment,
+  syncAppendAudit,
+  syncAppendEvent,
   syncCreateCase,
   syncCreateIntegration,
   syncIngestNormalizedClaims,
@@ -46,6 +48,8 @@ import {
   syncReplaceIntegration,
   syncSubmitIndicator,
   syncUpdateCase,
+  syncUpdateIndicator,
+  syncUpdateUserProfile,
 } from "./persistence/store-sync";
 import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
@@ -138,7 +142,8 @@ interface StoreState {
   addIndicator: (i: Indicator, e: Evidence[]) => void;
   applyIndicatorEnrichment: (
     indicatorId: string,
-    enrichment: import("./enrichment/types").EnrichmentResult
+    enrichment: import("./enrichment/types").EnrichmentResult,
+    opts?: { manual?: boolean; lastManualEnrichmentAt?: string }
   ) => { evidenceCreated: number };
   promoteIndicator: (id: string) => void;
   updateIndicator: (
@@ -659,10 +664,13 @@ export const useStore = create<StoreState>((set, get) => ({
       watchlists: s.watchlists.filter((w) => w.id !== id),
     })),
 
-  updateUserProfile: (id, patch) =>
-    set((s) => ({
+  updateUserProfile: (id, patch) => {
+    const s = get();
+    set({
       users: s.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
-    })),
+    });
+    void syncUpdateUserProfile({ actorId: s.currentUserId, userId: id, patch });
+  },
 
   addCase: (c) => {
     const s = get();
@@ -810,7 +818,8 @@ export const useStore = create<StoreState>((set, get) => ({
     });
   },
 
-  applyIndicatorEnrichment: (indicatorId, enrichment) => {
+  applyIndicatorEnrichment: (indicatorId, enrichment, opts) => {
+    const manual = opts?.manual ?? false;
     let evidenceCreated = 0;
     let syncPayload:
       | {
@@ -828,39 +837,20 @@ export const useStore = create<StoreState>((set, get) => ({
       const applied = applyEnrichmentToIndicator(indicator, subjectEvidence, enrichment);
       evidenceCreated = applied.evidenceCreated;
 
-      const auditEntry: AuditEntry = {
-        id: `a_${Math.random().toString(36).slice(2, 10)}`,
-        at: new Date().toISOString(),
-        actorId: s.currentUserId,
-        actorKind: "user",
-        action: "indicator.enrich",
-        resourceKind: "indicator",
-        resourceId: indicatorId,
-        justification: `Vendor refresh · ${evidenceCreated} new claim${evidenceCreated === 1 ? "" : "s"}`,
-      };
-      const platformEvent = appendEvent(s.events, {
-        kind: "indicator.enriched",
-        actorId: s.currentUserId,
-        scope: { kind: "indicator", id: indicatorId },
-        payload: {
-          indicatorId,
-          sourcesQueried: enrichment.sources.length,
-          claimsAttached: evidenceCreated,
-          durationMs: enrichment.durationMs,
-        },
-      })[0];
-      syncPayload = { auditEntry, platformEvent };
-
-      const nextIndicators = [...s.indicators];
-      nextIndicators[idx] = applied.indicator;
-
-      return {
-        indicators: nextIndicators,
-        evidence: applied.newEvidence.length
-          ? [...s.evidence, ...applied.newEvidence]
-          : s.evidence,
-        audit: [auditEntry, ...s.audit],
-        events: appendEvent(s.events, {
+      let auditEntry: AuditEntry | undefined;
+      let platformEvent: PlatformEvent | undefined;
+      if (manual) {
+        auditEntry = {
+          id: `a_${Math.random().toString(36).slice(2, 10)}`,
+          at: new Date().toISOString(),
+          actorId: s.currentUserId,
+          actorKind: "user",
+          action: "indicator.enrich",
+          resourceKind: "indicator",
+          resourceId: indicatorId,
+          justification: `Vendor refresh · ${evidenceCreated} new claim${evidenceCreated === 1 ? "" : "s"}`,
+        };
+        platformEvent = appendEvent(s.events, {
           kind: "indicator.enriched",
           actorId: s.currentUserId,
           scope: { kind: "indicator", id: indicatorId },
@@ -870,7 +860,40 @@ export const useStore = create<StoreState>((set, get) => ({
             claimsAttached: evidenceCreated,
             durationMs: enrichment.durationMs,
           },
-        }),
+        })[0];
+        syncPayload = { auditEntry, platformEvent };
+      }
+
+      const nextIndicators = [...s.indicators];
+      nextIndicators[idx] = {
+        ...applied.indicator,
+        ...(manual
+          ? {
+              lastManualEnrichmentAt:
+                opts?.lastManualEnrichmentAt ?? new Date().toISOString(),
+            }
+          : {}),
+      };
+
+      return {
+        indicators: nextIndicators,
+        evidence: applied.newEvidence.length
+          ? [...s.evidence, ...applied.newEvidence]
+          : s.evidence,
+        audit: auditEntry ? [auditEntry, ...s.audit] : s.audit,
+        events: manual
+          ? appendEvent(s.events, {
+              kind: "indicator.enriched",
+              actorId: s.currentUserId,
+              scope: { kind: "indicator", id: indicatorId },
+              payload: {
+                indicatorId,
+                sourcesQueried: enrichment.sources.length,
+                claimsAttached: evidenceCreated,
+                durationMs: enrichment.durationMs,
+              },
+            })
+          : s.events,
       };
     });
 
@@ -964,30 +987,45 @@ export const useStore = create<StoreState>((set, get) => ({
       indicators: s.indicators.map((i) => (i.id === id ? next : i)),
       audit: [auditEntry, ...s.audit],
     });
+
+    void syncUpdateIndicator({
+      actorId: s.currentUserId,
+      indicator: next,
+      auditEntry,
+    });
   },
 
   hydratePersistenceCore: (snapshot) =>
-    set({
-      indicators: snapshot.indicators,
-      evidence: snapshot.evidence,
-      cases: snapshot.cases,
-      integrations: snapshot.integrations,
-      integrationSyncEvents: snapshot.integrationSyncEvents,
-      events: snapshot.events,
-      audit: snapshot.audit,
+    set((s) => {
+      const users =
+        snapshot.users.length > 0
+          ? snapshot.users.map((u) => {
+              const seed = s.users.find((x) => x.id === u.id);
+              return seed ? { ...seed, ...u } : u;
+            })
+          : s.users;
+      return {
+        users,
+        indicators: snapshot.indicators,
+        evidence: snapshot.evidence,
+        cases: snapshot.cases,
+        integrations: snapshot.integrations,
+        integrationSyncEvents: snapshot.integrationSyncEvents,
+        events: snapshot.events,
+        audit: snapshot.audit,
+      };
     }),
 
-  appendAudit: (a) =>
-    set((s) => ({
-      audit: [
-        {
-          ...a,
-          id: `a_${Math.random().toString(36).slice(2, 10)}`,
-          at: new Date().toISOString(),
-        },
-        ...s.audit,
-      ],
-    })),
+  appendAudit: (a) => {
+    const s = get();
+    const auditEntry: AuditEntry = {
+      ...a,
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+    };
+    set({ audit: [auditEntry, ...s.audit] });
+    void syncAppendAudit({ actorId: s.currentUserId, auditEntry });
+  },
 
   updateIntelligenceRequirement: (irId, patch, justification) =>
     set((s) => {
@@ -1058,10 +1096,12 @@ export const useStore = create<StoreState>((set, get) => ({
       };
     }),
 
-  appendEvent: (e) =>
-    set((s) => ({
-      events: appendEvent(s.events, e),
-    })),
+  appendEvent: (e) => {
+    const s = get();
+    const events = appendEvent(s.events, e);
+    void syncAppendEvent({ actorId: s.currentUserId, platformEvent: events[0] });
+    set({ events });
+  },
 
   currentUser: () => {
     const id = get().currentUserId;

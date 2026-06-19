@@ -103,6 +103,8 @@ export interface AdapterContext {
   bypassCauseMapping?: Record<string, BypassCause>;
   /** Injectable HTTP client — used by contract tests with mocked vendor payloads. */
   fetch?: typeof fetch;
+  /** Skip shared vendor cache and call live APIs (manual refresh). */
+  bypassVendorCache?: boolean;
 }
 
 export interface AdapterResult {

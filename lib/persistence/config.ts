@@ -1,13 +1,14 @@
 import { isDatabaseConfigured } from "@/lib/db/client";
 
-/** Server-side: persistence reads/writes Postgres when both flags are set. */
+/** Server-side: persistence reads/writes Postgres when DATABASE_URL is set (unless disabled). */
 export function isPersistenceEnabled(): boolean {
-  return process.env.USE_PERSISTENCE === "1" && isDatabaseConfigured();
+  if (process.env.USE_PERSISTENCE === "0") return false;
+  return isDatabaseConfigured();
 }
 
-/** Client-side: UI attempts hydration + mutation sync when set. */
+/** Client-side: UI hydrates and syncs mutations unless explicitly disabled. */
 export function isPersistenceEnabledClient(): boolean {
-  return process.env.NEXT_PUBLIC_USE_PERSISTENCE === "1";
+  return process.env.NEXT_PUBLIC_USE_PERSISTENCE !== "0";
 }
 
 /** Stable tenant row id — maps to the demo / empty tenant in seed scripts. */

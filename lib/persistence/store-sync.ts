@@ -1,6 +1,8 @@
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import {
   applyIndicatorEnrichmentPersistenceAction,
+  appendAuditPersistenceAction,
+  appendEventPersistenceAction,
   createCasePersistenceAction,
   createIntegrationPersistenceAction,
   ingestNormalizedClaimsPersistenceAction,
@@ -8,6 +10,8 @@ import {
   replaceIntegrationPersistenceAction,
   submitIndicatorPersistenceAction,
   updateCasePersistenceAction,
+  updateIndicatorPersistenceAction,
+  updateUserProfilePersistenceAction,
 } from "@/lib/persistence/actions";
 import type {
   AuditEntry,
@@ -16,6 +20,7 @@ import type {
   Indicator,
   Integration,
   PlatformEvent,
+  User,
 } from "@/lib/types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { NormalizedClaim } from "@/lib/connectors/types";
@@ -106,4 +111,38 @@ export async function syncIngestNormalizedClaims(input: {
 }) {
   if (!shouldSync()) return null;
   return ingestNormalizedClaimsPersistenceAction(input);
+}
+
+export async function syncUpdateIndicator(input: {
+  actorId: string;
+  indicator: Indicator;
+  auditEntry: AuditEntry;
+}) {
+  if (!shouldSync()) return;
+  await updateIndicatorPersistenceAction(input);
+}
+
+export async function syncAppendAudit(input: {
+  actorId: string;
+  auditEntry: AuditEntry;
+}) {
+  if (!shouldSync()) return;
+  await appendAuditPersistenceAction(input);
+}
+
+export async function syncAppendEvent(input: {
+  actorId: string;
+  platformEvent: PlatformEvent;
+}) {
+  if (!shouldSync()) return;
+  await appendEventPersistenceAction(input);
+}
+
+export async function syncUpdateUserProfile(input: {
+  actorId: string;
+  userId: string;
+  patch: Pick<User, "fullName" | "positionTitle">;
+}) {
+  if (!shouldSync()) return;
+  await updateUserProfilePersistenceAction(input);
 }

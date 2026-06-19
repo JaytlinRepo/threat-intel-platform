@@ -81,9 +81,9 @@ describe("applyIndicatorEnrichment store", () => {
     const before = useStore.getState().events.length;
     const indicator = useStore.getState().indicators[0];
 
-    const { evidenceCreated } = useStore
+    const { evidenceCreated } =     useStore
       .getState()
-      .applyIndicatorEnrichment(indicator.id, enrichmentResult);
+      .applyIndicatorEnrichment(indicator.id, enrichmentResult, { manual: true });
 
     expect(evidenceCreated).toBeGreaterThanOrEqual(0);
 

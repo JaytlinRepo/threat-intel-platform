@@ -29,6 +29,8 @@ export interface EnrichIndicatorInput {
   /** Server-side tenant vault — when set, overrides browser localStorage creds. */
   resolveCredentials?: (kind: IntegrationKind) => Record<string, string>;
   signal?: AbortSignal;
+  /** When true, skip the shared vendor cache and call live APIs. */
+  bypassCache?: boolean;
 }
 
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
@@ -46,6 +48,7 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
         integrations: input.integrations ?? [],
         resolveCredentials: input.resolveCredentials,
         signal: input.signal,
+        bypassCache: input.bypassCache,
       })
     );
   }
@@ -72,6 +75,7 @@ async function enrichFromSource(
     integrations: Integration[];
     resolveCredentials?: (kind: IntegrationKind) => Record<string, string>;
     signal?: AbortSignal;
+    bypassCache?: boolean;
   }
 ): Promise<EnrichmentSourceResult> {
   const adapter = getAdapter(kind);
@@ -137,6 +141,7 @@ async function enrichFromSource(
       tenantId: input.tenantId,
       config: pullConfig,
       signal: input.signal,
+      bypassVendorCache: input.bypassCache,
     });
 
     const claims = result.claims

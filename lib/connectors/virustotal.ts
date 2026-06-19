@@ -14,9 +14,11 @@ import type {
   AdapterResult,
 } from "./types";
 import { AdapterError } from "./types";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 import {
   entityRoute,
   fetchVirusTotalEnrichment,
+  indicatorTypeForValue,
 } from "./virustotal-enrichment";
 
 interface VirusTotalConfig {
@@ -67,18 +69,32 @@ export const virustotalAdapter: Adapter = {
 
       if (!entityRoute(value)) continue;
 
+      const enrichmentDepth = config.enrichmentDepth ?? "reputation";
+      const pullConfig = { enrichmentDepth };
+
       try {
-        const bundle = await fetchVirusTotalEnrichment(value, {
-          apiKey: config.apiKey,
-          enrichmentDepth: config.enrichmentDepth ?? "reputation",
-          lastPullAt: ctx.lastPullAt,
-          fetch: http,
-          signal: ctx.signal,
+        const cached = await withVendorEnrichmentCache({
+          lastFetchedByTenantId: ctx.tenantId,
+          kind: "virustotal",
+          indicatorType: indicatorTypeForValue(value),
+          indicatorValue: value,
+          pullConfig,
+          bypassCache: ctx.bypassVendorCache,
+          fetch: async () => {
+            const bundle = await fetchVirusTotalEnrichment(value, {
+              apiKey: config.apiKey!,
+              enrichmentDepth,
+              lastPullAt: ctx.lastPullAt,
+              fetch: http,
+              signal: ctx.signal,
+            });
+            return { claims: bundle.claims, quotaUsedPct: bundle.quotaUsedPct };
+          },
         });
 
-        if (bundle.quotaUsedPct != null) quotaUsedPct = bundle.quotaUsedPct;
+        if (cached.quotaUsedPct != null) quotaUsedPct = cached.quotaUsedPct;
 
-        for (const claim of bundle.claims) {
+        for (const claim of cached.claims) {
           claims.push(claim);
           const t = new Date(claim.observedAt).getTime();
           if (t > newest) newest = t;

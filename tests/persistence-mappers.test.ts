@@ -45,8 +45,9 @@ const sampleEvidence: Evidence = {
 };
 
 describe("persistence mappers", () => {
-  it("round-trips indicator fields", () => {
-    const create = indicatorCreateData("tenant_acme_prod", sampleIndicator);
+  it("round-trips indicator fields including description", () => {
+    const withDescription = { ...sampleIndicator, description: "C2 node observed in SIEM." };
+    const create = indicatorCreateData("tenant_acme_prod", withDescription);
     const row = {
       ...create,
       updatedAt: new Date("2026-06-01T12:00:00.000Z"),
@@ -54,6 +55,7 @@ describe("persistence mappers", () => {
     };
     const back = toIndicator(row);
     expect(back.id).toBe(sampleIndicator.id);
+    expect(back.description).toBe("C2 node observed in SIEM.");
     expect(back.mitreTechniques).toEqual(["T1071.001"]);
     expect(back.createdAt).toBe(sampleIndicator.createdAt);
   });

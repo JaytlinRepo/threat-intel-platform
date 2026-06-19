@@ -22,6 +22,7 @@ import type {
   IntegrationSyncEvent,
   PlatformEvent,
   Sensitivity,
+  User,
 } from "@/lib/types";
 import type { Prisma } from "@prisma/client";
 import type {
@@ -31,6 +32,7 @@ import type {
   Indicator as PrismaIndicator,
   Integration as PrismaIntegration,
   PlatformEvent as PrismaEvent,
+  User as PrismaUser,
 } from "@prisma/client";
 
 const MAX_SYNC_EVENTS_PER_INTEGRATION = 100;
@@ -83,6 +85,7 @@ export function toIndicator(row: PrismaIndicator): Indicator {
     sensitivity: row.sensitivity as Sensitivity,
     activityClass: row.activityClass as ActivityClass,
     tags: row.tags,
+    description: row.description ?? undefined,
     threatGroupIds: row.threatGroupIds,
     campaignIds: row.campaignIds,
     mitreTechniques: row.mitreTechniques.length > 0 ? row.mitreTechniques : undefined,
@@ -90,6 +93,7 @@ export function toIndicator(row: PrismaIndicator): Indicator {
     internalObservationCount: row.internalObservationCount ?? undefined,
     isMassScanner: row.isMassScanner,
     expiresAt: row.expiresAt?.toISOString(),
+    lastManualEnrichmentAt: row.lastManualEnrichmentAt?.toISOString(),
   };
 }
 
@@ -103,6 +107,7 @@ export function indicatorCreateData(tenantId: string, indicator: Indicator) {
     sensitivity: indicator.sensitivity,
     activityClass: indicator.activityClass,
     tags: indicator.tags,
+    description: indicator.description ?? null,
     threatGroupIds: indicator.threatGroupIds,
     campaignIds: indicator.campaignIds,
     mitreTechniques: indicator.mitreTechniques ?? [],
@@ -111,6 +116,9 @@ export function indicatorCreateData(tenantId: string, indicator: Indicator) {
     isMassScanner: indicator.isMassScanner,
     submittedBy: indicator.submittedBy,
     expiresAt: indicator.expiresAt ? new Date(indicator.expiresAt) : null,
+    lastManualEnrichmentAt: indicator.lastManualEnrichmentAt
+      ? new Date(indicator.lastManualEnrichmentAt)
+      : null,
     createdAt: new Date(indicator.createdAt),
   };
 }
@@ -119,6 +127,7 @@ export function indicatorUpdateData(indicator: Indicator) {
   return {
     state: indicator.state,
     tags: indicator.tags,
+    description: indicator.description ?? null,
     threatGroupIds: indicator.threatGroupIds,
     campaignIds: indicator.campaignIds,
     mitreTechniques: indicator.mitreTechniques ?? [],
@@ -126,6 +135,9 @@ export function indicatorUpdateData(indicator: Indicator) {
     internalObservationCount: indicator.internalObservationCount ?? null,
     isMassScanner: indicator.isMassScanner,
     expiresAt: indicator.expiresAt ? new Date(indicator.expiresAt) : null,
+    lastManualEnrichmentAt: indicator.lastManualEnrichmentAt
+      ? new Date(indicator.lastManualEnrichmentAt)
+      : null,
   };
 }
 
@@ -404,4 +416,23 @@ export function mergeSyncEvents(
   event: IntegrationSyncEvent
 ): IntegrationSyncEvent[] {
   return [event, ...(existing ?? [])].slice(0, MAX_SYNC_EVENTS_PER_INTEGRATION);
+}
+
+export function toUser(row: PrismaUser): User {
+  return {
+    id: row.id,
+    fullName: row.fullName,
+    email: row.email,
+    role: row.role as User["role"],
+    positionTitle: row.positionTitle ?? undefined,
+    team: "",
+    canSubmitIndicators: row.role === "admin",
+  };
+}
+
+export function userUpdateData(patch: Pick<User, "fullName" | "positionTitle">) {
+  return {
+    fullName: patch.fullName,
+    positionTitle: patch.positionTitle ?? null,
+  };
 }

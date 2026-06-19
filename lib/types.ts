@@ -53,6 +53,8 @@ export interface Indicator {
   internalObservationCount?: number;
   isMassScanner: boolean; // §4.6 — confirmed mass scanner classification
   expiresAt?: string;
+  /** Last manual “Refresh from sources” for this indicator (tenant-scoped). */
+  lastManualEnrichmentAt?: string;
   /** Analyst- or ingest-authored summary of what this indicator is and why it matters. */
   description?: string;
   /** MITRE ATT&CK technique IDs observed on this indicator (e.g.

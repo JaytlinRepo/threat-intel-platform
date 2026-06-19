@@ -1,8 +1,18 @@
 "use server";
 
 import { enrichIndicator, applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
+import {
+  assertManualRefreshAllowed,
+  EnrichmentRefreshCooldownError,
+} from "@/lib/enrichment/refresh-cooldown";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { defaultTenantId } from "@/lib/persistence/config";
+import { ensureTenant } from "@/lib/persistence/repositories/tenant";
+import {
+  getIndicatorLastManualEnrichmentAt,
+  recordManualEnrichmentRefresh,
+} from "@/lib/persistence/repositories/indicators";
+import { isDatabaseConfigured } from "@/lib/db/client";
 import {
   isServerConfiguredForKind,
   resolveServerCredentialsForKind,
@@ -17,20 +27,56 @@ export type EnrichmentSourceStatus = {
   configured: boolean;
 };
 
+export type EnrichIndicatorMode = "auto" | "manual";
+
+export type EnrichIndicatorActionResult = EnrichmentResult & {
+  lastManualEnrichmentAt?: string;
+};
+
 function assertEnrichmentPermission(role: Role): void {
   if (!can(role, "evidence.add") && !can(role, "indicator.submit")) {
     throw new Error("Permission denied");
   }
 }
 
+async function resolveLastManualEnrichmentAt(
+  tenantId: string,
+  indicatorId: string | undefined,
+  clientLastAt: string | undefined
+): Promise<string | undefined> {
+  if (isDatabaseConfigured() && indicatorId) {
+    const row = await getIndicatorLastManualEnrichmentAt(tenantId, indicatorId);
+    return row?.toISOString() ?? clientLastAt;
+  }
+  return clientLastAt;
+}
+
 /** Server-side enrichment — credentials resolved on the server, never in the browser. */
 export async function enrichIndicatorAction(input: {
   role: Role;
+  indicatorId?: string;
   indicatorType: IndicatorType;
   indicatorValue: string;
-}): Promise<EnrichmentResult> {
+  mode?: EnrichIndicatorMode;
+  /** Client copy when persistence is off — server still enforces when DB is configured. */
+  lastManualEnrichmentAt?: string;
+}): Promise<EnrichIndicatorActionResult> {
   assertEnrichmentPermission(input.role);
+  const mode = input.mode ?? "auto";
   const tenantId = defaultTenantId();
+  if (isDatabaseConfigured()) {
+    await ensureTenant();
+  }
+
+  if (mode === "manual") {
+    const lastAt = await resolveLastManualEnrichmentAt(
+      tenantId,
+      input.indicatorId,
+      input.lastManualEnrichmentAt
+    );
+    assertManualRefreshAllowed(lastAt);
+  }
+
   const kinds = applicableEnrichmentKinds(input.indicatorType);
   const credsByKind = new Map<IntegrationKind, Record<string, string>>();
   await Promise.all(
@@ -39,13 +85,26 @@ export async function enrichIndicatorAction(input: {
     })
   );
 
-  return enrichIndicator({
+  const result = await enrichIndicator({
     tenantId,
     indicatorType: input.indicatorType,
     indicatorValue: input.indicatorValue,
     resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
+    bypassCache: mode === "manual",
   });
+
+  if (mode === "manual" && input.indicatorId) {
+    const at = new Date();
+    if (isDatabaseConfigured()) {
+      await recordManualEnrichmentRefresh(tenantId, input.indicatorId, at);
+    }
+    return { ...result, lastManualEnrichmentAt: at.toISOString() };
+  }
+
+  return result;
 }
+
+export { EnrichmentRefreshCooldownError };
 
 export async function getEnrichmentSourceStatusAction(input: {
   role: Role;

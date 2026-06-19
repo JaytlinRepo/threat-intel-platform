@@ -55,8 +55,8 @@ Audit mirror         →  Azure Log Analytics (existing settings UI)
 
 | # | Workstream | Size | Status |
 |---|------------|------|--------|
-| 1 | **Postgres + Prisma** — schema, migrations, `tenantId` on every row | L | 🟡 Schema landed (`prisma/schema.prisma`); UI still on Zustand |
-| 2 | **Repository layer** — `lib/persistence/` mirrors store mutations | L | 🟡 Indicators, cases, integrations, ingest synced |
+| 1 | **Postgres + Prisma** — schema, migrations, `tenantId` on every row | L | 🟢 Schema + migrations landed |
+| 2 | **Repository layer** — `lib/persistence/` mirrors store mutations | L | 🟢 Core entities + vendor cache wired |
 | 3 | **Entra ID SSO + SCIM** — replace mock login | L | ❌ Not started |
 | 4 | **Azure Key Vault** — integration secrets; remove localStorage creds | M | ❌ Not started |
 | 5 | **Connector runtime** — Inngest scheduler, webhook receivers | M | ❌ Not started |
@@ -73,8 +73,23 @@ Core tables in `prisma/schema.prisma`:
 - `Tenant` — isolation boundary
 - `User`, `Indicator`, `Evidence`, `Case`, `Integration`
 - `PlatformEvent`, `AuditEntry`
+- `VendorEnrichmentCache` — cached VirusTotal / GreyNoise pull results (TTL) to avoid repeat API calls during dev and testing
 
 JSON columns hold nested shapes (chain of custody, case notes) until normalized in a follow-up migration.
+
+### Vendor enrichment cache
+
+When `DATABASE_URL` is set, **Refresh from sources**, submit-time enrichment, and integration sync read/write `VendorEnrichmentCache` before calling vendor APIs. Entries are **shared across all tenants** connected to the same database — one company's pull benefits every other company looking at the same indicator (same vendor, type, value, and cache partition).
+
+| Env | Purpose |
+|-----|---------|
+| `DATABASE_URL` | Required — Azure Postgres or local Docker |
+| `VENDOR_ENRICHMENT_CACHE=0` | Disable cache (always call vendors) |
+| `VENDOR_ENRICHMENT_CACHE_BYPASS=1` | One-off live pull; still writes cache after |
+| `VENDOR_CACHE_TTL_HOURS` | Success TTL (default 168h) |
+| `VENDOR_CACHE_EMPTY_TTL_HOURS` | Empty-result TTL (default 6h) |
+
+Cache is independent of `USE_PERSISTENCE` — you can cache vendor pulls without full UI hydration.
 
 ### Row-level isolation
 
@@ -84,7 +99,7 @@ Every tenant-scoped table carries `tenantId`. Application queries always filter 
 
 1. **Repository layer** — `lib/persistence/indicators.ts`, etc. mirror `lib/store.ts` mutations.
 2. **Dual-write (optional)** — mutations write Zustand + Postgres during transition.
-3. **Feature flag** — `USE_PERSISTENCE=1` + `DATABASE_URL` routes reads/writes to repositories.
+3. **Feature flag** — `DATABASE_URL` enables persistence automatically; set `USE_PERSISTENCE=0` to disable.
 4. **Seed command** — `prisma db seed` loads demo tenant from `lib/seed.ts` shapes.
 5. **Remove client seed** — session loads from server components / API per tenant.
 
@@ -92,8 +107,9 @@ Every tenant-scoped table carries `tenantId`. Application queries always filter 
 
 ```bash
 # Dev-only — do not use in production
-docker run --name tip-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=threat_intel \
-  -p 5432:5432 -d postgres:16
+docker compose up -d
+# or: docker run --name tip-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=threat_intel \
+#   -p 5432:5432 -d postgres:16
 
 # .env.local
 DATABASE_URL="postgresql://postgres:dev@localhost:5432/threat_intel"
@@ -116,22 +132,24 @@ Example connection string shape (app uses Prisma’s URL as-is):
 postgresql://USER:PASSWORD@HOST.postgres.database.azure.com:5432/threat_intel?sslmode=require
 ```
 
-Until the repository layer and `USE_PERSISTENCE` flag land, the app **ignores** the database and behaves as today.
+Until `DATABASE_URL` is set, the app **ignores** the database and behaves as today.
 
 ### Enable persistence locally
 
 ```bash
-# .env.local
+# .env.local — only DATABASE_URL is required; persistence auto-enables
 DATABASE_URL="postgresql://postgres:dev@localhost:5432/threat_intel"
-USE_PERSISTENCE=1
-NEXT_PUBLIC_USE_PERSISTENCE=1
 
+npm run db:up          # or: docker compose up -d
 npm run db:push
-npm run db:seed
 npm run dev:fast
 ```
 
-On load, `PersistenceHydrator` fetches `/api/persistence/tenant` and replaces indicators, evidence, cases, integrations, events, and audit in Zustand. Submit, promote, enrich, case, integration, and connector-pull mutations dual-write to Postgres via server actions.
+On load, `PersistenceHydrator` fetches `/api/persistence/tenant` and hydrates indicators, evidence, cases, integrations, users, events, and audit in Zustand. An empty database is auto-seeded with the empty tenant bundle (users + catalog sources, no demo IOCs).
+
+Mutations dual-write to Postgres: submit, promote, enrich, update indicator (description/tags), cases, integrations, connector ingest, audit append, platform events, and profile updates. Vendor enrichment cache (VirusTotal / GreyNoise) writes independently when `DATABASE_URL` is set.
+
+To disable: `USE_PERSISTENCE=0` (server) and/or `NEXT_PUBLIC_USE_PERSISTENCE=0` (client sync/hydration).
 
 ## What stays in the prototype layer
 

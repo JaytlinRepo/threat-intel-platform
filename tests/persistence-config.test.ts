@@ -12,20 +12,25 @@ describe("persistence config", () => {
     process.env = env;
   });
 
-  it("requires USE_PERSISTENCE and DATABASE_URL on server", () => {
+  it("enables server persistence when DATABASE_URL is set", () => {
     delete process.env.USE_PERSISTENCE;
     delete process.env.DATABASE_URL;
     expect(isPersistenceEnabled()).toBe(false);
 
-    process.env.USE_PERSISTENCE = "1";
     process.env.DATABASE_URL = "postgresql://localhost/test";
     expect(isPersistenceEnabled()).toBe(true);
   });
 
-  it("reads client flag independently", () => {
+  it("disables server persistence when USE_PERSISTENCE=0", () => {
+    process.env.DATABASE_URL = "postgresql://localhost/test";
+    process.env.USE_PERSISTENCE = "0";
+    expect(isPersistenceEnabled()).toBe(false);
+  });
+
+  it("enables client sync unless explicitly disabled", () => {
     delete process.env.NEXT_PUBLIC_USE_PERSISTENCE;
-    expect(isPersistenceEnabledClient()).toBe(false);
-    process.env.NEXT_PUBLIC_USE_PERSISTENCE = "1";
     expect(isPersistenceEnabledClient()).toBe(true);
+    process.env.NEXT_PUBLIC_USE_PERSISTENCE = "0";
+    expect(isPersistenceEnabledClient()).toBe(false);
   });
 });

@@ -54,6 +54,7 @@ model Indicator {
   sensitivity               String
   activityClass             String
   tags                      String[] @default([])
+  description               String?
   threatGroupIds            String[] @default([])
   campaignIds               String[] @default([])
   mitreTechniques           String[] @default([])
@@ -62,6 +63,7 @@ model Indicator {
   isMassScanner             Boolean  @default(false)
   submittedBy               String
   expiresAt                 DateTime?
+  lastManualEnrichmentAt    DateTime?
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
 
@@ -163,4 +165,24 @@ model AuditEntry {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, at])
+}
+
+// Platform-wide vendor enrichment cache — shared across all tenants and app
+// instances connected to the same DATABASE_URL. TTL via expiresAt.
+model VendorEnrichmentCache {
+  id             String   @id @default(cuid())
+  kind           String
+  indicatorType  String
+  indicatorValue String
+  /// Distinguishes VT full vs reputation-only, GreyNoise community vs enterprise, etc.
+  cacheKey       String   @default("default")
+  claims         Json     @default("[]")
+  quotaUsedPct   Float?
+  fetchedAt      DateTime @default(now())
+  expiresAt      DateTime
+  /// Tenant that last refreshed this entry (audit only — lookup is not tenant-scoped).
+  lastFetchedByTenantId String?
+
+  @@unique([kind, indicatorType, indicatorValue, cacheKey])
+  @@index([kind, expiresAt])
 }

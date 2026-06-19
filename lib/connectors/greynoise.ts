@@ -13,6 +13,7 @@ import type {
   NormalizedClaim,
 } from "./types";
 import { AdapterError } from "./types";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 
 const GREYNOISE_BASE = "https://api.greynoise.io";
 const QUOTA_HEADER = "x-quota-used-pct";
@@ -95,14 +96,33 @@ export const greynoiseAdapter: Adapter = {
         throw new AdapterError("transient", "pull cancelled by caller");
       }
 
-      const result = useEnterprise
-        ? await pullEnterpriseIp(ip, apiKey!, http, ctx.signal, ctx.lastPullAt)
-        : await pullCommunityIp(ip, apiKey, http, ctx.signal, ctx.lastPullAt);
+      const pullConfig: Record<string, unknown> = {
+        apiTier: useEnterprise ? "enterprise" : undefined,
+        allowUnauthenticated: !apiKey?.trim(),
+      };
 
-      if (result.quotaUsedPct != null) quotaUsedPct = result.quotaUsedPct;
-      if (result.claim) {
-        claims.push(result.claim);
-        const t = new Date(result.claim.observedAt).getTime();
+      const cached = await withVendorEnrichmentCache({
+        lastFetchedByTenantId: ctx.tenantId,
+        kind: "greynoise",
+        indicatorType: "ip",
+        indicatorValue: ip,
+        pullConfig,
+        bypassCache: ctx.bypassVendorCache,
+        fetch: async () => {
+          const result = useEnterprise
+            ? await pullEnterpriseIp(ip, apiKey!, http, ctx.signal, ctx.lastPullAt)
+            : await pullCommunityIp(ip, apiKey, http, ctx.signal, ctx.lastPullAt);
+          return {
+            claims: result.claim ? [result.claim] : [],
+            quotaUsedPct: result.quotaUsedPct,
+          };
+        },
+      });
+
+      if (cached.quotaUsedPct != null) quotaUsedPct = cached.quotaUsedPct;
+      for (const claim of cached.claims) {
+        claims.push(claim);
+        const t = new Date(claim.observedAt).getTime();
         if (t > newest) newest = t;
       }
     }

@@ -16,6 +16,7 @@ import {
   toIndicator,
   toIntegration,
   toPlatformEvent,
+  toUser,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -123,7 +124,9 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
-  const [indicators, evidence, caseRows, integrationRows, events, audit] = await Promise.all([
+  const [userRows, indicators, evidence, caseRows, integrationRows, events, audit] =
+    await Promise.all([
+    prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     prisma.evidence.findMany({ where: { tenantId } }),
     prisma.case.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
@@ -139,6 +142,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     .sort((a, b) => b.at.localeCompare(a.at));
 
   return {
+    users: userRows.map(toUser),
     indicators: indicators.map(toIndicator),
     evidence: evidence.map(toEvidence),
     cases: caseRows.map(toCase),

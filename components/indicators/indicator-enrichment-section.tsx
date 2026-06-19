@@ -1,46 +1,34 @@
 "use client";
 
-import { useState } from "react";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
 import { Button } from "@/components/ui/button";
-import { enrichIndicatorAction } from "@/lib/enrichment/actions";
-import { applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
-import type { EnrichmentResult } from "@/lib/enrichment/types";
-import { useStore } from "@/lib/store";
+import type { IndicatorEnrichmentState } from "@/lib/enrichment/use-indicator-enrichment";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
 import type { Indicator } from "@/lib/types";
-import { can } from "@/lib/rbac";
+import { useStore } from "@/lib/store";
 import { RefreshCw } from "lucide-react";
 
-export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator }) {
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+export function IndicatorEnrichmentSection({
+  indicator,
+  enrichment,
+}: {
+  indicator: Indicator;
+  enrichment: IndicatorEnrichmentState;
+}) {
   const indicators = useStore((s) => s.indicators);
-  const applyIndicatorEnrichment = useStore((s) => s.applyIndicatorEnrichment);
+  const {
+    kinds,
+    loading,
+    lastResult,
+    lastAttached,
+    canRefresh,
+    nextRefreshAt,
+    refreshError,
+    refresh,
+  } = enrichment;
 
-  const [loading, setLoading] = useState(false);
-  const [lastResult, setLastResult] = useState<EnrichmentResult | null>(null);
-  const [lastAttached, setLastAttached] = useState<number | null>(null);
-
-  const kinds = applicableEnrichmentKinds(indicator.type);
-  const canRefresh = can(user.role, "evidence.add");
   const liveVtContext = virustotalContextFromEnrichment(lastResult, indicators);
-
-  async function onRefresh() {
-    setLoading(true);
-    try {
-      const result = await enrichIndicatorAction({
-        role: user.role,
-        indicatorType: indicator.type,
-        indicatorValue: indicator.value,
-      });
-      setLastResult(result);
-      const { evidenceCreated } = applyIndicatorEnrichment(indicator.id, result);
-      setLastAttached(evidenceCreated);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   if (kinds.length === 0) {
     return (
@@ -54,27 +42,34 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/65">
-          Query configured threat-intel sources for fresh vendor context on this record.
-          Credentials are resolved server-side.
+          Vendor context loads automatically when you open this indicator. Manual refresh
+          pulls live vendor APIs once per day.
         </p>
-        {canRefresh && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={loading}
-            onClick={() => void onRefresh()}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh from sources
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={loading || !canRefresh}
+          onClick={refresh}
+          title={
+            !canRefresh && nextRefreshAt
+              ? `Available again ${nextRefreshAt.toLocaleString()}`
+              : undefined
+          }
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh from sources
+        </Button>
       </div>
 
-      {!canRefresh && (
+      {!canRefresh && nextRefreshAt && (
         <p className="text-[12px] text-[#D6D8D8]/50">
-          You need evidence.add permission to refresh vendor sources.
+          Manual refresh available again {nextRefreshAt.toLocaleString()}.
         </p>
+      )}
+
+      {refreshError && (
+        <p className="text-[12px] text-amber-200/80">{refreshError}</p>
       )}
 
       <SourceResourcesView
@@ -87,9 +82,7 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
                   ? `${lastAttached} new claim${lastAttached === 1 ? "" : "s"} added to evidence trail`
                   : `${lastResult.claims.length} claim${lastResult.claims.length === 1 ? "" : "s"} returned`
               }`
-            : canRefresh
-              ? "Press refresh to query configured vendor APIs. Existing claims are not duplicated."
-              : undefined
+            : "Loading vendor context…"
         }
       />
 

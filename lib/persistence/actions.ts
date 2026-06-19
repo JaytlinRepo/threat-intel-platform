@@ -5,6 +5,7 @@ import {
   applyIndicatorEnrichment as applyIndicatorEnrichmentRepo,
   promoteIndicator as promoteIndicatorRepo,
   submitIndicator as submitIndicatorRepo,
+  updateIndicatorCuration as updateIndicatorCurationRepo,
 } from "@/lib/persistence/repositories/indicators";
 import { createCase, updateCase } from "@/lib/persistence/repositories/cases";
 import {
@@ -12,6 +13,11 @@ import {
   replaceIntegration,
 } from "@/lib/persistence/repositories/integrations";
 import { ingestNormalizedClaims as ingestNormalizedClaimsRepo } from "@/lib/persistence/repositories/ingest";
+import {
+  appendAuditEntry,
+  appendPlatformEvent,
+} from "@/lib/persistence/repositories/audit-events";
+import { updateUserProfile as updateUserProfileRepo } from "@/lib/persistence/repositories/users";
 import {
   ensureTenant,
   loadTenantCore,
@@ -24,7 +30,7 @@ import {
   createEmptyTenantData,
   type TenantDataBundle,
 } from "@/lib/tenant-bootstrap";
-import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent } from "@/lib/types";
+import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent, User } from "@/lib/types";
 import { platformEventCreateData } from "@/lib/persistence/mappers";
 import { prisma } from "@/lib/db/client";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -37,7 +43,16 @@ function tenantId(): string {
 export async function getTenantCoreSnapshotAction(): Promise<TenantCoreSnapshot | null> {
   if (!isPersistenceEnabled()) return null;
   await ensureTenant();
-  return loadTenantCore(tenantId());
+  let snapshot = await loadTenantCore(tenantId());
+  const isEmpty =
+    snapshot.indicators.length === 0 &&
+    snapshot.cases.length === 0 &&
+    snapshot.integrations.length === 0;
+  if (isEmpty) {
+    await seedPersistenceTenantAction("empty");
+    snapshot = await loadTenantCore(tenantId());
+  }
+  return snapshot;
 }
 
 export async function seedPersistenceTenantAction(
@@ -200,5 +215,56 @@ export async function ingestNormalizedClaimsPersistenceAction(input: {
   return ingestNormalizedClaimsRepo(
     { tenantId: tenantId(), actorId: input.actorId },
     input
+  );
+}
+
+export async function updateIndicatorPersistenceAction(input: {
+  actorId: string;
+  indicator: Indicator;
+  auditEntry: AuditEntry;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await updateIndicatorCurationRepo(
+    { tenantId: tenantId(), actorId: input.actorId },
+    { indicator: input.indicator, auditEntry: input.auditEntry }
+  );
+}
+
+export async function appendAuditPersistenceAction(input: {
+  actorId: string;
+  auditEntry: AuditEntry;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await appendAuditEntry(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.auditEntry
+  );
+}
+
+export async function appendEventPersistenceAction(input: {
+  actorId: string;
+  platformEvent: PlatformEvent;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await appendPlatformEvent(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.platformEvent
+  );
+}
+
+export async function updateUserProfilePersistenceAction(input: {
+  actorId: string;
+  userId: string;
+  patch: Pick<User, "fullName" | "positionTitle">;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await updateUserProfileRepo(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.userId,
+    input.patch
   );
 }

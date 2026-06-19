@@ -1,0 +1,124 @@
+// Vendor enrichment cache — Postgres (Azure Database for PostgreSQL in prod).
+// Platform-wide: any tenant or app instance sharing DATABASE_URL reuses recent pulls.
+
+import type { NormalizedClaim } from "../connectors/types";
+import { isDatabaseConfigured } from "@/lib/db/client";
+import {
+  getVendorEnrichmentCache,
+  upsertVendorEnrichmentCache,
+  type VendorEnrichmentCacheHit,
+} from "@/lib/persistence/repositories/vendor-cache";
+import type { IndicatorType, IntegrationKind } from "../types";
+import { vendorEnrichmentCacheKey } from "./vendor-cache-keys";
+
+const DEFAULT_SUCCESS_TTL_HOURS = 168; // 7 days
+const DEFAULT_EMPTY_TTL_HOURS = 6;
+
+export function isVendorEnrichmentCacheEnabled(): boolean {
+  if (process.env.VENDOR_ENRICHMENT_CACHE === "0") return false;
+  return isDatabaseConfigured();
+}
+
+function ttlHoursForResult(claims: NormalizedClaim[]): number {
+  const emptyHours = Number(process.env.VENDOR_CACHE_EMPTY_TTL_HOURS ?? DEFAULT_EMPTY_TTL_HOURS);
+  const successHours = Number(process.env.VENDOR_CACHE_TTL_HOURS ?? DEFAULT_SUCCESS_TTL_HOURS);
+  return claims.length > 0 ? successHours : emptyHours;
+}
+
+export function vendorCacheExpiresAt(claims: NormalizedClaim[]): Date {
+  const hours = ttlHoursForResult(claims);
+  return new Date(Date.now() + hours * 60 * 60 * 1000);
+}
+
+export async function readVendorEnrichmentCache(input: {
+  kind: IntegrationKind;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  pullConfig: Record<string, unknown>;
+}): Promise<VendorEnrichmentCacheHit | null> {
+  if (!isVendorEnrichmentCacheEnabled()) return null;
+  const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
+  return getVendorEnrichmentCache(
+    input.kind,
+    input.indicatorType,
+    input.indicatorValue,
+    cacheKey
+  );
+}
+
+export async function writeVendorEnrichmentCache(input: {
+  lastFetchedByTenantId?: string;
+  kind: IntegrationKind;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  pullConfig: Record<string, unknown>;
+  claims: NormalizedClaim[];
+  quotaUsedPct?: number;
+}): Promise<void> {
+  if (!isVendorEnrichmentCacheEnabled()) return;
+  const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
+  await upsertVendorEnrichmentCache({
+    kind: input.kind,
+    indicatorType: input.indicatorType,
+    indicatorValue: input.indicatorValue,
+    cacheKey,
+    claims: input.claims,
+    quotaUsedPct: input.quotaUsedPct,
+    expiresAt: vendorCacheExpiresAt(input.claims),
+    lastFetchedByTenantId: input.lastFetchedByTenantId,
+  });
+}
+
+export interface VendorCacheFetchResult {
+  claims: NormalizedClaim[];
+  quotaUsedPct?: number;
+  fromCache: boolean;
+  fetchedAt?: Date;
+}
+
+/** Read shared cache before calling a vendor; write back after a live pull. */
+export async function withVendorEnrichmentCache(input: {
+  lastFetchedByTenantId?: string;
+  kind: IntegrationKind;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  pullConfig: Record<string, unknown>;
+  bypassCache?: boolean;
+  fetch: () => Promise<{ claims: NormalizedClaim[]; quotaUsedPct?: number }>;
+}): Promise<VendorCacheFetchResult> {
+  const bypassCache =
+    input.bypassCache ?? process.env.VENDOR_ENRICHMENT_CACHE_BYPASS === "1";
+
+  if (!bypassCache && isVendorEnrichmentCacheEnabled()) {
+    const cached = await readVendorEnrichmentCache({
+      kind: input.kind,
+      indicatorType: input.indicatorType,
+      indicatorValue: input.indicatorValue,
+      pullConfig: input.pullConfig,
+    });
+    if (cached) {
+      return {
+        claims: cached.claims,
+        quotaUsedPct: cached.quotaUsedPct,
+        fromCache: true,
+        fetchedAt: cached.fetchedAt,
+      };
+    }
+  }
+
+  const result = await input.fetch();
+
+  if (!bypassCache && isVendorEnrichmentCacheEnabled()) {
+    await writeVendorEnrichmentCache({
+      lastFetchedByTenantId: input.lastFetchedByTenantId,
+      kind: input.kind,
+      indicatorType: input.indicatorType,
+      indicatorValue: input.indicatorValue,
+      pullConfig: input.pullConfig,
+      claims: result.claims,
+      quotaUsedPct: result.quotaUsedPct,
+    });
+  }
+
+  return { ...result, fromCache: false };
+}

@@ -68,6 +68,50 @@ export async function promoteIndicator(
   });
 }
 
+export async function updateIndicatorCuration(
+  ctx: TenantContext,
+  input: {
+    indicator: Indicator;
+    auditEntry: AuditEntry;
+  }
+): Promise<Indicator | null> {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.indicator.findFirst({
+      where: { id: input.indicator.id, tenantId: ctx.tenantId },
+    });
+    if (!existing) return null;
+
+    const updated = await tx.indicator.update({
+      where: { id: input.indicator.id },
+      data: indicatorUpdateData(input.indicator),
+    });
+    await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
+    return toIndicator(updated);
+  });
+}
+
+export async function getIndicatorLastManualEnrichmentAt(
+  tenantId: string,
+  indicatorId: string
+): Promise<Date | null> {
+  const row = await prisma.indicator.findFirst({
+    where: { id: indicatorId, tenantId },
+    select: { lastManualEnrichmentAt: true },
+  });
+  return row?.lastManualEnrichmentAt ?? null;
+}
+
+export async function recordManualEnrichmentRefresh(
+  tenantId: string,
+  indicatorId: string,
+  at: Date = new Date()
+): Promise<void> {
+  await prisma.indicator.updateMany({
+    where: { id: indicatorId, tenantId },
+    data: { lastManualEnrichmentAt: at },
+  });
+}
+
 export async function applyIndicatorEnrichment(
   ctx: TenantContext,
   input: {

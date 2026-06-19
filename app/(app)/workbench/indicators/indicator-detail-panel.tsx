@@ -32,7 +32,9 @@ import { SourceObservationBreakdown } from "@/components/indicators/source-obser
 import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
 import {
   virustotalContextFromEvidence,
+  virustotalContextFromEnrichment,
 } from "@/lib/enrichment/virustotal-display";
+import { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
@@ -155,13 +157,19 @@ export function IndicatorDetailPanel({
     return computeRelatedIndicators(ref, indicators, allEvidence, sources, groups, clusterDefinitions);
   }, [id, indicators, allEvidence, sources, groups, clusterDefinitions]);
 
-  const virustotalContext = useMemo(
-    () =>
-      indicator
-        ? virustotalContextFromEvidence(id, indicator.value, evidence, indicators)
-        : null,
-    [id, indicator, evidence, indicators]
-  );
+  const enrichment = useIndicatorEnrichment(indicator);
+
+  const virustotalContext = useMemo(() => {
+    if (!indicator) return null;
+    const fromEvidence = virustotalContextFromEvidence(
+      id,
+      indicator.value,
+      evidence,
+      indicators
+    );
+    if (fromEvidence) return fromEvidence;
+    return virustotalContextFromEnrichment(enrichment.lastResult, indicators);
+  }, [id, indicator, evidence, indicators, enrichment.lastResult]);
 
   const promoteIndicator = useStore((s) => s.promoteIndicator);
   const appendAudit = useStore((s) => s.appendAudit);
@@ -648,7 +656,7 @@ export function IndicatorDetailPanel({
             title="Source resources"
             subtitle="Live vendor context — refresh configured APIs without changing the verdict yourself."
           >
-            <IndicatorEnrichmentSection indicator={indicator} />
+            <IndicatorEnrichmentSection indicator={indicator} enrichment={enrichment} />
           </SectionCard>
 
           {virustotalContext && (

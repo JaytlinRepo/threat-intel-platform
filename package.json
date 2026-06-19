@@ -24,6 +24,7 @@
     "cf:deploy": "node scripts/guard-cloudflare-subdomain.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
+    "db:up": "docker compose up -d",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts"
