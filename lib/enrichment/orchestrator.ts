@@ -92,18 +92,35 @@ async function enrichFromSource(
   const config = input.resolveCredentials
     ? input.resolveCredentials(kind)
     : enrichmentConfigForKind(kind, input.integrations ?? []);
-  if (!hasAdapterCredentials(kind, config)) {
+
+  const greynoiseUnauthenticated =
+    kind === "greynoise" &&
+    input.indicatorType === "ip" &&
+    !hasAdapterCredentials(kind, config);
+
+  if (!hasAdapterCredentials(kind, config) && !greynoiseUnauthenticated) {
     return {
       kind,
       displayName,
       vendor,
       status: "skipped",
       claims: [],
-      message: "No API credentials configured — ask an admin to set keys under Profile → Integrations or deployment env.",
+      message:
+        kind === "greynoise"
+          ? "Add GREYNOISE_API_KEY to .env.local (restart dev server) or Profile → API keys → Save to server."
+          : "No API credentials configured — ask an admin to set keys under Profile → API keys or deployment env.",
     };
   }
 
-  const pullConfig = buildPullConfig(kind, input.indicatorType, input.indicatorValue, config);
+  const pullConfig = buildPullConfig(
+    kind,
+    input.indicatorType,
+    input.indicatorValue,
+    greynoiseUnauthenticated ? {} : config
+  );
+  if (greynoiseUnauthenticated) {
+    (pullConfig as Record<string, unknown>).allowUnauthenticated = true;
+  }
   if (kind === "greynoise" && input.indicatorType !== "ip") {
     return {
       kind,
@@ -133,7 +150,10 @@ async function enrichFromSource(
         vendor,
         status: "empty",
         claims: [],
-        message: "Source returned no records for this indicator.",
+        message:
+          kind === "greynoise"
+            ? "GreyNoise Community has no internet noise or RIOT record for this IP. Common DNS/resolver IPs often return empty — try an IP with scanning activity."
+            : "Source returned no records for this indicator.",
         quotaUsedPct: result.quotaUsedPct,
       };
     }
@@ -145,6 +165,9 @@ async function enrichFromSource(
       status: "success",
       claims,
       quotaUsedPct: result.quotaUsedPct,
+      message: greynoiseUnauthenticated
+        ? "Community API (unauthenticated · ~10 lookups/day). Add GREYNOISE_API_KEY for 50/week with a free account."
+        : undefined,
     };
   } catch (err) {
     const message =
@@ -172,9 +195,15 @@ function buildPullConfig(
 ): Record<string, unknown> {
   switch (kind) {
     case "greynoise":
-      return { ...base, watchlistIps: type === "ip" ? [value] : [] };
+      return {
+        ...base,
+        watchlistIps: type === "ip" ? [value] : [],
+        ...(process.env.GREYNOISE_API_TIER?.trim() === "enterprise"
+          ? { apiTier: "enterprise" as const }
+          : {}),
+      };
     case "virustotal":
-      return { ...base, watchlist: [value] };
+      return { ...base, watchlist: [value], enrichmentDepth: "full" };
     case "abuse_ch":
       return { ...base, limit: 200 };
     default:

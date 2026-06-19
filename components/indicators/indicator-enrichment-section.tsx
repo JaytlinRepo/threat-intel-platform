@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
+import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
 import { Button } from "@/components/ui/button";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { useStore } from "@/lib/store";
+import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
 import type { Indicator } from "@/lib/types";
 import { can } from "@/lib/rbac";
 import { RefreshCw } from "lucide-react";
 
 export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator }) {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const indicators = useStore((s) => s.indicators);
   const applyIndicatorEnrichment = useStore((s) => s.applyIndicatorEnrichment);
 
   const [loading, setLoading] = useState(false);
@@ -21,6 +24,7 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
 
   const kinds = applicableEnrichmentKinds(indicator.type);
   const canRefresh = can(user.role, "evidence.add");
+  const liveVtContext = virustotalContextFromEnrichment(lastResult, indicators);
 
   async function onRefresh() {
     setLoading(true);
@@ -88,6 +92,12 @@ export function IndicatorEnrichmentSection({ indicator }: { indicator: Indicator
               : undefined
         }
       />
+
+      {liveVtContext && (
+        <div className="rounded-md border border-white/10 bg-white/[0.02] p-4">
+          <VirusTotalIndicatorContextSection context={liveVtContext} variant="compact" />
+        </div>
+      )}
     </div>
   );
 }

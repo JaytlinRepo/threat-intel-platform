@@ -27,8 +27,12 @@ import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-syst
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
+import { VirusTotalIndicatorContextSection } from "@/components/indicators/virustotal-indicator-context-section";
 import { SourceObservationBreakdown } from "@/components/indicators/source-observation-breakdown";
 import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
+import {
+  virustotalContextFromEvidence,
+} from "@/lib/enrichment/virustotal-display";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ActivityRow } from "@/components/activity/activity-row";
@@ -151,6 +155,14 @@ export function IndicatorDetailPanel({
     return computeRelatedIndicators(ref, indicators, allEvidence, sources, groups, clusterDefinitions);
   }, [id, indicators, allEvidence, sources, groups, clusterDefinitions]);
 
+  const virustotalContext = useMemo(
+    () =>
+      indicator
+        ? virustotalContextFromEvidence(id, indicator.value, evidence, indicators)
+        : null,
+    [id, indicator, evidence, indicators]
+  );
+
   const promoteIndicator = useStore((s) => s.promoteIndicator);
   const appendAudit = useStore((s) => s.appendAudit);
 
@@ -252,7 +264,8 @@ export function IndicatorDetailPanel({
     indicator.campaignIds.length > 0 ||
     cases.length > 0 ||
     discoveredAssociations.length > 0 ||
-    (related?.totalDistinct ?? 0) > 0;
+    (related?.totalDistinct ?? 0) > 0 ||
+    Boolean(virustotalContext);
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -599,6 +612,15 @@ export function IndicatorDetailPanel({
                 </SectionCard>
               )}
 
+              {virustotalContext && (
+                <SectionCard
+                  title="From VirusTotal"
+                  subtitle="Network context and DNS resolutions from vendor enrichment."
+                >
+                  <VirusTotalIndicatorContextSection context={virustotalContext} />
+                </SectionCard>
+              )}
+
               {cases.length > 0 && (
                 <SectionCard title="Referenced in cases">
                   <ul className="space-y-1.5 text-[14px]">
@@ -628,6 +650,15 @@ export function IndicatorDetailPanel({
           >
             <IndicatorEnrichmentSection indicator={indicator} />
           </SectionCard>
+
+          {virustotalContext && (
+            <SectionCard
+              title="VirusTotal context"
+              subtitle="Persisted network metadata and associated IOCs from the evidence trail."
+            >
+              <VirusTotalIndicatorContextSection context={virustotalContext} variant="compact" />
+            </SectionCard>
+          )}
 
           <div className={cn("grid gap-5", gridCols)}>
             <SectionCard title={`Evidence · ${evidence.length}`}>

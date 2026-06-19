@@ -4,6 +4,7 @@
 import {
   abuseChApiResponses,
   FIXTURE_OBSERVED_AT,
+  greynoiseCommunityResponses,
   greynoiseApiResponses,
   mandiantApiResponses,
   recordedFutureApiResponses,
@@ -48,19 +49,33 @@ const INDICATOR_ID = "ind_contract_test";
 function gnContract(
   scenario: string,
   ip: string,
-  responseBody: (typeof greynoiseApiResponses)[keyof typeof greynoiseApiResponses],
-  expected: VendorPipelineExpectation
+  responseBody:
+    | (typeof greynoiseCommunityResponses)[keyof typeof greynoiseCommunityResponses]
+    | (typeof greynoiseApiResponses)[keyof typeof greynoiseApiResponses],
+  expected: VendorPipelineExpectation,
+  options?: { apiTier?: "community" | "enterprise"; urlMatch?: string | RegExp }
 ): VendorEnrichmentContract {
+  const apiTier = options?.apiTier ?? "community";
+  const urlMatch =
+    options?.urlMatch ??
+    (apiTier === "enterprise"
+      ? `/v2/noise/context/${encodeURIComponent(ip)}`
+      : `/v3/community/${encodeURIComponent(ip)}`);
+
   return {
     kind: "greynoise",
     scenario,
     indicatorType: "ip",
     indicatorValue: ip,
-    config: { apiKey: "gn_test_key", watchlistIps: [ip] },
+    config: {
+      apiKey: "gn_test_key",
+      watchlistIps: [ip],
+      ...(apiTier === "enterprise" ? { apiTier: "enterprise" } : {}),
+    },
     httpSteps: [
       {
         method: "GET",
-        urlMatch: `/v2/noise/context/${encodeURIComponent(ip)}`,
+        urlMatch,
         status: 200,
         responseBody,
         responseHeaders: { "x-quota-used-pct": "18" },
@@ -103,39 +118,61 @@ function vtContract(
 
 /** Active on-submit enrichment vendors (GreyNoise + VirusTotal). */
 export const ENRICHMENT_VENDOR_CONTRACTS: VendorEnrichmentContract[] = [
-  gnContract("malicious IP with actor", "203.0.113.50", greynoiseApiResponses.maliciousWithActor, {
+  gnContract(
+    "malicious internet noise",
+    "203.0.113.50",
+    greynoiseCommunityResponses.maliciousNoise,
+    {
     claim: {
       indicatorType: "ip",
       indicatorValue: "203.0.113.50",
-      claimSummary: "GreyNoise: malicious (Gafgyt)",
+      claimSummary: "GreyNoise: malicious · internet noise · last seen 2026-06-01",
       signal: "supporting",
       sourceConfidence: 0.85,
-      hints: { isMassScanner: false, tags: ["botnet", "scanner"] },
+      hints: { isMassScanner: false, tags: ["internet-noise"] },
     },
     display: {
-      summary: "GreyNoise: malicious (Gafgyt)",
+      summary: "GreyNoise: malicious · internet noise · last seen 2026-06-01",
       claimTypeLabel: "greynoise classification",
       confidencePct: 85,
-      tags: ["botnet", "scanner"],
+      tags: ["internet-noise"],
     },
     storage: {
       sourceId: "src_greynoise",
-      claimValue: "GreyNoise: malicious (Gafgyt)",
+      claimValue: "GreyNoise: malicious · internet noise · last seen 2026-06-01",
     },
-  }),
-  gnContract("benign mass scanner", "104.131.10.5", greynoiseApiResponses.benignMassScanner, {
+  }
+  ),
+  gnContract("RIOT benign service", "8.8.8.8", greynoiseCommunityResponses.riotBenign, {
     claim: {
       indicatorType: "ip",
-      indicatorValue: "104.131.10.5",
-      claimSummary: "GreyNoise: benign",
+      indicatorValue: "8.8.8.8",
+      claimSummary: "GreyNoise: benign (Google) · RIOT known service · last seen 2026-06-01",
       signal: "contradicting",
       sourceConfidence: 0.9,
-      hints: { isMassScanner: true, tags: ["research-scanner"] },
+      hints: { isMassScanner: false, tags: ["riot"] },
     },
     display: {
       signal: "contradicting",
-      isMassScanner: true,
+      summary: "GreyNoise: benign (Google) · RIOT known service · last seen 2026-06-01",
       confidencePct: 90,
+      tags: ["riot"],
+    },
+    storage: { sourceId: "src_greynoise" },
+  }),
+  gnContract("unknown internet noise", "104.131.10.5", greynoiseCommunityResponses.unknownNoise, {
+    claim: {
+      indicatorType: "ip",
+      indicatorValue: "104.131.10.5",
+      claimSummary: "GreyNoise: unknown · internet noise · last seen 2026-06-01",
+      signal: "neutral",
+      sourceConfidence: 0.5,
+      hints: { isMassScanner: false, tags: ["internet-noise"] },
+    },
+    display: {
+      signal: "neutral",
+      confidencePct: 50,
+      tags: ["internet-noise"],
     },
     storage: { sourceId: "src_greynoise" },
   }),

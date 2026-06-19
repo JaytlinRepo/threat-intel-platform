@@ -102,8 +102,18 @@ export function SourceResourcesView({
                 );
               })}
 
-            {source.message && source.status !== "success" && (
-              <p className="mt-2 text-[12px] text-[#D6D8D8]/55">{source.message}</p>
+            {source.message && (
+              <p
+                className={`mt-2 text-[12px] leading-relaxed ${
+                  source.status === "success"
+                    ? "text-amber-200/75"
+                    : source.status === "skipped"
+                      ? "text-amber-200/80"
+                      : "text-[#D6D8D8]/55"
+                }`}
+              >
+                {source.message}
+              </p>
             )}
           </li>
         ))}

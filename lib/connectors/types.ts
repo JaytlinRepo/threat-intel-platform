@@ -54,6 +54,14 @@ export interface NormalizedClaim {
     tags?: string[];
     threatGroupIds?: string[];
     mitreTechniques?: string[];
+    /** VirusTotal entity metadata (network_telemetry claims). */
+    vtMetadata?: import("./virustotal-enrichment").VirusTotalEntityMetadata;
+    /** Linked IOCs from vendor relationships (passive_dns claims). */
+    associatedIndicators?: Array<{
+      type: IndicatorType;
+      value: string;
+      relation?: string;
+    }>;
   };
 }
 

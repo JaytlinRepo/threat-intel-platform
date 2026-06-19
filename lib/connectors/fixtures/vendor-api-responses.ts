@@ -9,7 +9,61 @@ export const FIXTURE_OBSERVED_AT_UNIX = Math.floor(
   new Date(FIXTURE_OBSERVED_AT).getTime() / 1000
 );
 
-// ── GreyNoise GET /v2/noise/context/{ip} ─────────────────────────────────────
+// ── GreyNoise GET /v3/community/{ip} ────────────────────────────────────────
+
+export interface GreyNoiseCommunityResponse {
+  ip: string;
+  noise?: boolean;
+  riot?: boolean;
+  classification?: "benign" | "unknown" | "malicious";
+  name?: string;
+  link?: string;
+  last_seen?: string;
+  message?: string;
+}
+
+export const greynoiseCommunityResponses = {
+  maliciousNoise: {
+    ip: "203.0.113.50",
+    noise: true,
+    riot: false,
+    classification: "malicious",
+    name: "unknown",
+    link: "https://viz.greynoise.io/ip/203.0.113.50",
+    last_seen: "2026-06-01",
+    message: "Success",
+  } satisfies GreyNoiseCommunityResponse,
+
+  riotBenign: {
+    ip: "8.8.8.8",
+    noise: false,
+    riot: true,
+    classification: "benign",
+    name: "Google",
+    link: "https://viz.greynoise.io/riot/8.8.8.8",
+    last_seen: "2026-06-01",
+    message: "Success",
+  } satisfies GreyNoiseCommunityResponse,
+
+  unknownNoise: {
+    ip: "104.131.10.5",
+    noise: true,
+    riot: false,
+    classification: "unknown",
+    name: "unknown",
+    last_seen: "2026-06-01",
+    message: "Success",
+  } satisfies GreyNoiseCommunityResponse,
+
+  notObserved: {
+    ip: "196.188.245.219",
+    noise: false,
+    riot: false,
+    message: "IP not observed scanning the internet or contained in RIOT data set.",
+  } satisfies GreyNoiseCommunityResponse,
+} as const;
+
+// ── GreyNoise Enterprise GET /v2/noise/context/{ip} (legacy) ───────────────
 
 export interface GreyNoiseContextResponse {
   ip: string;

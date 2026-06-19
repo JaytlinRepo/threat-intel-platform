@@ -46,6 +46,35 @@ describe("virustotalAdapter", () => {
     expect(res.claims[0].signal).toBe("supporting");
     expect(res.claims[0].hints?.tags).toContain("c2");
   });
+
+  it("pulls from tenant inventory when watchlist is empty", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: "185.220.101.42",
+            type: "ip_address",
+            attributes: {
+              last_analysis_date: 1715774400,
+              last_analysis_stats: { malicious: 2, suspicious: 0, harmless: 10, undetected: 5 },
+            },
+          },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const res = await virustotalAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "k" },
+      inventoryIndicators: [{ type: "ip", value: "185.220.101.42" }],
+    });
+
+    expect(res.claims).toHaveLength(1);
+    expect(res.claims[0].indicatorValue).toBe("185.220.101.42");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("recordedFutureAdapter", () => {

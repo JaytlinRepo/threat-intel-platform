@@ -1,0 +1,13 @@
+# Cloudflare Workers secrets for local `npm run cf:deploy` / wrangler dev.
+# Copy to `.dev.vars` (gitignored) and fill in values.
+#
+# VirusTotal — https://www.virustotal.com/gui/my-apikey
+VIRUSTOTAL_API_KEY=
+
+# GreyNoise Community — https://viz.greynoise.io/account (~50 lookups/week)
+GREYNOISE_API_KEY=
+
+# Azure OpenAI — NL search + submission coach
+AZURE_OPENAI_ENDPOINT=
+AZURE_OPENAI_API_KEY=
+AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini

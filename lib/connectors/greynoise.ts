@@ -1,14 +1,11 @@
-// GreyNoise Community/Enterprise adapter — pulls per-IP classifications
-// (benign / unknown / malicious + mass-scanner flag) for IPs the tenant has
-// flagged for monitoring. GreyNoise charges the indicator volume against the
-// tenant's quota; this adapter respects the documented 50 req/sec limit and
-// surfaces remaining quota when GreyNoise reports it.
+// GreyNoise adapter — Community API v3 by default (free tier: ~50 lookups/week
+// with a community account). Optional Enterprise v2 noise/context when
+// config.apiTier === "enterprise".
 //
-// API docs: https://docs.greynoise.io/reference/get_v2-noise-context-ip
+// Community API: GET https://api.greynoise.io/v3/community/{ip}
+// Header: key: {apiKey}  (optional without auth — 10/day unauthenticated)
+// Docs: https://docs.greynoise.io/docs/using-the-greynoise-community-api
 //
-// When no API key is configured the adapter returns a deterministic fixture
-// so the prototype can demo the end-to-end pipeline without a real account.
-
 import type {
   Adapter,
   AdapterContext,
@@ -22,13 +19,26 @@ const QUOTA_HEADER = "x-quota-used-pct";
 
 interface GreyNoiseConfig {
   apiKey?: string;
-  /** IPs the tenant has flagged for GreyNoise enrichment. The prototype seeds
-   *  this from the existing indicator inventory; production reads it from the
-   *  per-tenant watchlist. */
   watchlistIps?: string[];
+  /** community (default) | enterprise */
+  apiTier?: "community" | "enterprise";
+  /** On-demand enrichment without a key — Community API allows ~10/day unauthenticated. */
+  allowUnauthenticated?: boolean;
 }
 
-// GreyNoise's noise-context response shape (subset we consume).
+/** Community API v3 response — https://docs.greynoise.io/docs/using-the-greynoise-community-api */
+interface GreyNoiseCommunityResponse {
+  ip: string;
+  noise?: boolean;
+  riot?: boolean;
+  classification?: "benign" | "unknown" | "malicious";
+  name?: string;
+  link?: string;
+  last_seen?: string;
+  message?: string;
+}
+
+/** Enterprise v2 noise/context response (legacy paid tier). */
 interface GreyNoiseContextResponse {
   ip: string;
   seen: boolean;
@@ -37,7 +47,6 @@ interface GreyNoiseContextResponse {
   last_seen?: string;
   actor?: string;
   tags?: string[];
-  // 'category' field on the metadata block carries the mass-scanner tell.
   metadata?: { category?: string };
 }
 
@@ -53,71 +62,49 @@ export const greynoiseAdapter: Adapter = {
         label: "API key",
         kind: "secret",
         helper:
-          "GreyNoise Enterprise API key. Community-tier keys also work but lower the quota ceiling.",
+          "Free Community API key from greynoise.io/account (~50 IP lookups/week). Enterprise keys can set apiTier=enterprise for v2 noise/context.",
       },
     ],
   },
 
   async pull(ctx: AdapterContext): Promise<AdapterResult> {
     const config = ctx.config as GreyNoiseConfig;
+    const ips = resolvePullTargets(config, ctx);
 
-    // No-key fallback: return a deterministic fixture so the prototype can
-    // demo the pipeline without a live account.
-    if (!config.apiKey) {
-      return fixtureResult();
+    if (!config.apiKey?.trim()) {
+      if (config.allowUnauthenticated && ips.length > 0) {
+        // Community API works without a key (strict daily quota).
+      } else {
+        return fixtureResult();
+      }
     }
 
-    const ips = config.watchlistIps ?? [];
     if (ips.length === 0) {
       return { claims: [], newestObservedAt: undefined };
     }
 
     const http = ctx.fetch ?? fetch;
+    const useEnterprise = config.apiTier === "enterprise" && Boolean(config.apiKey?.trim());
+    const apiKey = config.apiKey?.trim();
     const claims: NormalizedClaim[] = [];
     let quotaUsedPct: number | undefined;
     let newest = 0;
 
-    // GreyNoise's bulk endpoint takes one IP per request; we chunk to stay
-    // under the 50 req/sec ceiling. Production wraps this with a real rate
-    // limiter (bottleneck / p-throttle).
     for (const ip of ips) {
       if (ctx.signal?.aborted) {
         throw new AdapterError("transient", "pull cancelled by caller");
       }
-      const res = await http(
-        `${GREYNOISE_BASE}/v2/noise/context/${encodeURIComponent(ip)}`,
-        {
-          headers: { key: config.apiKey, accept: "application/json" },
-          signal: ctx.signal,
-        }
-      );
 
-      if (res.status === 401 || res.status === 403) {
-        throw new AdapterError("auth", "GreyNoise rejected the API key");
+      const result = useEnterprise
+        ? await pullEnterpriseIp(ip, apiKey!, http, ctx.signal, ctx.lastPullAt)
+        : await pullCommunityIp(ip, apiKey, http, ctx.signal, ctx.lastPullAt);
+
+      if (result.quotaUsedPct != null) quotaUsedPct = result.quotaUsedPct;
+      if (result.claim) {
+        claims.push(result.claim);
+        const t = new Date(result.claim.observedAt).getTime();
+        if (t > newest) newest = t;
       }
-      if (res.status === 429) {
-        const retry = Number(res.headers.get("retry-after") ?? "60");
-        throw new AdapterError("rate_limit", "GreyNoise rate limit hit", retry);
-      }
-      if (res.status >= 500) {
-        throw new AdapterError("transient", `GreyNoise returned ${res.status}`);
-      }
-      if (!res.ok) {
-        throw new AdapterError("permanent", `GreyNoise returned ${res.status}`);
-      }
-
-      const body = (await res.json()) as GreyNoiseContextResponse;
-      const headerQuota = res.headers.get(QUOTA_HEADER);
-      if (headerQuota) quotaUsedPct = Number(headerQuota) / 100;
-
-      if (!body.seen) continue; // GreyNoise has nothing on this IP
-
-      const claim = normalize(body, ctx.lastPullAt);
-      if (!claim) continue;
-      claims.push(claim);
-
-      const t = new Date(claim.observedAt).getTime();
-      if (t > newest) newest = t;
     }
 
     return {
@@ -128,12 +115,166 @@ export const greynoiseAdapter: Adapter = {
   },
 };
 
-/**
- * Map a GreyNoise context response to a NormalizedClaim. Returns null when
- * the record is older than the last pull (incremental sync) — the runner
- * still records the sync; we just don't emit a stale claim.
- */
-function normalize(
+function resolvePullTargets(config: GreyNoiseConfig, ctx: AdapterContext): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of [
+    ...(config.watchlistIps ?? []),
+    ...(ctx.inventoryIndicators?.map((i) => i.value) ?? []),
+  ]) {
+    const value = raw.trim();
+    if (!value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(value);
+  }
+  return out;
+}
+
+async function pullCommunityIp(
+  ip: string,
+  apiKey: string | undefined,
+  http: typeof fetch,
+  signal: AbortSignal | undefined,
+  lastPullAt: string | undefined
+): Promise<{ claim: NormalizedClaim | null; quotaUsedPct?: number }> {
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (apiKey?.trim()) headers.key = apiKey.trim();
+
+  const res = await http(`${GREYNOISE_BASE}/v3/community/${encodeURIComponent(ip)}`, {
+    headers,
+    signal,
+  });
+
+  throwForGreyNoiseStatus(res);
+
+  const headerQuota = res.headers.get(QUOTA_HEADER);
+  const quotaUsedPct = headerQuota ? Number(headerQuota) / 100 : undefined;
+
+  if (res.status === 404) {
+    return { claim: null, quotaUsedPct };
+  }
+
+  const body = (await res.json()) as GreyNoiseCommunityResponse;
+  return {
+    claim: normalizeCommunity(body, lastPullAt),
+    quotaUsedPct,
+  };
+}
+
+async function pullEnterpriseIp(
+  ip: string,
+  apiKey: string,
+  http: typeof fetch,
+  signal: AbortSignal | undefined,
+  lastPullAt: string | undefined
+): Promise<{ claim: NormalizedClaim | null; quotaUsedPct?: number }> {
+  const res = await http(`${GREYNOISE_BASE}/v2/noise/context/${encodeURIComponent(ip)}`, {
+    headers: { key: apiKey, accept: "application/json" },
+    signal,
+  });
+
+  throwForGreyNoiseStatus(res);
+
+  const headerQuota = res.headers.get(QUOTA_HEADER);
+  const quotaUsedPct = headerQuota ? Number(headerQuota) / 100 : undefined;
+  const body = (await res.json()) as GreyNoiseContextResponse;
+
+  if (!body.seen) return { claim: null, quotaUsedPct };
+
+  return {
+    claim: normalizeEnterprise(body, lastPullAt),
+    quotaUsedPct,
+  };
+}
+
+function throwForGreyNoiseStatus(res: Response) {
+  if (res.status === 401 || res.status === 403) {
+    throw new AdapterError("auth", "GreyNoise rejected the API key");
+  }
+  if (res.status === 429) {
+    const retry = Number(res.headers.get("retry-after") ?? "60");
+    throw new AdapterError("rate_limit", "GreyNoise rate limit hit", retry);
+  }
+  if (res.status >= 500) {
+    throw new AdapterError("transient", `GreyNoise returned ${res.status}`);
+  }
+  if (res.status === 404) {
+    return;
+  }
+  if (!res.ok) {
+    throw new AdapterError("permanent", `GreyNoise returned ${res.status}`);
+  }
+}
+
+function communityObservedAt(lastSeen?: string): string {
+  if (!lastSeen) return new Date().toISOString();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(lastSeen)) {
+    return `${lastSeen}T12:00:00.000Z`;
+  }
+  return lastSeen;
+}
+
+function communityHasSignal(body: GreyNoiseCommunityResponse): boolean {
+  return Boolean(body.noise || body.riot);
+}
+
+function normalizeCommunity(
+  body: GreyNoiseCommunityResponse,
+  lastPullAt: string | undefined
+): NormalizedClaim | null {
+  if (!communityHasSignal(body)) return null;
+
+  const classification =
+    body.classification ?? (body.riot ? "benign" : body.noise ? "unknown" : undefined);
+  if (!classification) return null;
+
+  const observedAt = communityObservedAt(body.last_seen);
+  if (lastPullAt && new Date(observedAt).getTime() <= new Date(lastPullAt).getTime()) {
+    return null;
+  }
+
+  const signal: NormalizedClaim["signal"] =
+    classification === "malicious"
+      ? "supporting"
+      : classification === "benign"
+        ? "contradicting"
+        : "neutral";
+
+  const tags: string[] = [];
+  if (body.riot) tags.push("riot");
+  if (body.noise) tags.push("internet-noise");
+
+  const isMassScanner = Boolean(body.noise && classification === "benign" && !body.riot);
+
+  const summaryParts = [`GreyNoise: ${classification}`];
+  if (body.name && body.name !== "unknown") {
+    summaryParts[0] = `GreyNoise: ${classification} (${body.name})`;
+  }
+  if (body.riot) summaryParts.push("· RIOT known service");
+  else if (body.noise) summaryParts.push("· internet noise");
+  if (body.last_seen) summaryParts.push(`· last seen ${body.last_seen}`);
+
+  return {
+    externalId: `greynoise:community:${body.ip}:${observedAt}`,
+    indicatorType: "ip",
+    indicatorValue: body.ip,
+    claimType: "reputation_assertion",
+    claimSummary: summaryParts.join(" "),
+    sourceConfidence:
+      classification === "malicious" ? 0.85 : classification === "benign" ? 0.9 : 0.5,
+    observedAt,
+    assertedAt: observedAt,
+    signal,
+    hints: {
+      isMassScanner,
+      tags,
+    },
+  };
+}
+
+function normalizeEnterprise(
   body: GreyNoiseContextResponse,
   lastPullAt: string | undefined
 ): NormalizedClaim | null {
@@ -143,32 +284,23 @@ function normalize(
     return null;
   }
 
-  // GreyNoise's classification maps to our claim signal:
-  //   malicious  → supporting (this IP is bad)
-  //   benign     → contradicting (vendor says this is fine — useful for
-  //                                an indicator we'd otherwise flag)
-  //   unknown    → neutral (descriptive — they've seen the IP but make no
-  //                          maliciousness call)
   const signal: NormalizedClaim["signal"] =
     body.classification === "malicious"
       ? "supporting"
       : body.classification === "benign"
-      ? "contradicting"
-      : "neutral";
+        ? "contradicting"
+        : "neutral";
 
   const isMassScanner = body.metadata?.category === "mass_scanner";
 
   return {
-    externalId: `greynoise:${body.ip}:${observedAt}`,
+    externalId: `greynoise:enterprise:${body.ip}:${observedAt}`,
     indicatorType: "ip",
     indicatorValue: body.ip,
     claimType: "reputation_assertion",
     claimSummary: `GreyNoise: ${body.classification}${
       body.actor ? ` (${body.actor})` : ""
     }`,
-    // GreyNoise doesn't expose a per-claim confidence number; we encode their
-    // classification certainty as a fixed mapping. Production can override
-    // per-tenant once reliability is learned from outcomes.
     sourceConfidence:
       body.classification === "malicious" ? 0.85 : body.classification === "benign" ? 0.9 : 0.5,
     observedAt,
@@ -181,11 +313,6 @@ function normalize(
   };
 }
 
-/**
- * Deterministic fixture used when no API key is configured. Lets the
- * prototype demonstrate the pipeline (sync event lands, claims appear) with
- * no live account. Not used in production.
- */
 function fixtureResult(): AdapterResult {
   const now = new Date().toISOString();
   return {
@@ -195,24 +322,24 @@ function fixtureResult(): AdapterResult {
         indicatorType: "ip",
         indicatorValue: "185.220.101.42",
         claimType: "reputation_assertion",
-        claimSummary: "GreyNoise: malicious (Tor exit node, C2 beaconing)",
+        claimSummary: "GreyNoise: malicious · internet noise · last seen 2026-06-01",
         sourceConfidence: 0.85,
         observedAt: now,
         assertedAt: now,
         signal: "supporting",
-        hints: { isMassScanner: false, tags: ["tor-exit", "beacon"] },
+        hints: { isMassScanner: false, tags: ["internet-noise"] },
       },
       {
-        externalId: "greynoise:fixture:104.131.10.5",
+        externalId: "greynoise:fixture:8.8.8.8",
         indicatorType: "ip",
-        indicatorValue: "104.131.10.5",
+        indicatorValue: "8.8.8.8",
         claimType: "reputation_assertion",
-        claimSummary: "GreyNoise: unknown (research scanner, no malicious activity)",
-        sourceConfidence: 0.5,
+        claimSummary: "GreyNoise: benign (Google) · RIOT known service · last seen 2026-06-01",
+        sourceConfidence: 0.9,
         observedAt: now,
         assertedAt: now,
-        signal: "neutral",
-        hints: { isMassScanner: true, tags: ["research-scanner"] },
+        signal: "contradicting",
+        hints: { isMassScanner: false, tags: ["riot"] },
       },
     ],
     newestObservedAt: now,

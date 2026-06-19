@@ -161,18 +161,20 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("calls GreyNoise noise/context for IPs and maps the response", async () => {
+  it("calls GreyNoise Community API for IPs and maps the response", async () => {
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     fetchMock.mockImplementation(async (url: string) => {
       if (url.includes("greynoise.io")) {
-        expect(url).toBe("https://api.greynoise.io/v2/noise/context/203.0.113.50");
+        expect(url).toBe("https://api.greynoise.io/v3/community/203.0.113.50");
         return new Response(
           JSON.stringify({
             ip: "203.0.113.50",
-            seen: true,
+            noise: true,
+            riot: false,
             classification: "malicious",
-            last_seen: "2026-05-15T08:00:00.000Z",
-            actor: "Scanner",
+            name: "unknown",
+            last_seen: "2026-05-15",
+            message: "Success",
           }),
           { status: 200, headers: { "content-type": "application/json" } }
         );
@@ -198,12 +200,14 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
   it("calls VirusTotal ip_addresses endpoint with x-apikey header", async () => {
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (String(url).includes("virustotal.com")) {
-        expect(String(url)).toBe(
-          "https://www.virustotal.com/api/v3/ip_addresses/203.0.113.50"
-        );
+      const u = String(url);
+      if (u.includes("virustotal.com")) {
         const headers = init?.headers as Record<string, string>;
         expect(headers["x-apikey"]).toBe("vt_test_key");
+        if (u.includes("/resolutions")) {
+          return new Response(JSON.stringify({ data: [] }), { status: 200 });
+        }
+        expect(u).toBe("https://www.virustotal.com/api/v3/ip_addresses/203.0.113.50");
         return new Response(
           JSON.stringify({
             data: {
@@ -233,9 +237,53 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
     expect(vt.claims[0].claimSummary).toContain("4 malicious");
   });
 
-  it("skips vendors without credentials instead of using fixtures", async () => {
+  it("uses GreyNoise Community API without credentials (unauthenticated quota)", async () => {
     stubVendorVault({});
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("greynoise.io/v3/community/185.220.101.42")) {
+        return new Response(
+          JSON.stringify({
+            ip: "185.220.101.42",
+            noise: true,
+            riot: false,
+            classification: "malicious",
+            last_seen: "2026-06-18",
+            message: "Success",
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response("", { status: 404 });
+    });
+
+    const result = await enrichIndicator({
+      tenantId: "t1",
+      indicatorType: "ip",
+      indicatorValue: "185.220.101.42",
+      integrations: [],
+    });
+
+    const gn = result.sources.find((s) => s.kind === "greynoise")!;
+    expect(gn.status).toBe("success");
+    expect(gn.claims[0].claimSummary).toContain("malicious");
+    expect(gn.message).toContain("unauthenticated");
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("greynoise.io/v3/community"))).toBe(
+      true
+    );
+  });
+
+  it("skips non-GreyNoise vendors without credentials instead of using fixtures", async () => {
+    stubVendorVault({});
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("greynoise.io")) {
+        return new Response(JSON.stringify({ ip: "203.0.113.50", noise: false, riot: false }), {
+          status: 404,
+        });
+      }
+      return new Response("", { status: 404 });
+    });
 
     const result = await enrichIndicator({
       tenantId: "t1",
@@ -244,9 +292,10 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
       integrations: [],
     });
 
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(result.sources.every((s) => s.status === "skipped")).toBe(true);
-    expect(result.claims).toHaveLength(0);
+    expect(result.sources.filter((s) => s.kind === "mandiant" || s.kind === "recorded_future").every(
+      (s) => s.status === "skipped"
+    )).toBe(true);
+    expect(result.sources.find((s) => s.kind === "greynoise")?.status).not.toBe("skipped");
   });
 
   it("surfaces auth errors as source errors without throwing", async () => {

@@ -32,6 +32,7 @@ import {
 } from "@/lib/watchlist-connectors";
 import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import { sourceIdForKind } from "@/lib/integration-catalog";
+import { syncInventoryForPull } from "@/lib/integration-bootstrap-iocs";
 import {
   ArrowDown,
   ArrowLeft,
@@ -513,7 +514,10 @@ function RunSyncCard({
         workspaceId: integration?.workspaceId,
         bypassCauseMapping: integration?.bypassCauseMapping,
         watchlists,
-        inventoryIndicators: indicators.map((i) => ({ type: i.type, value: i.value })),
+        inventoryIndicators: syncInventoryForPull(
+          indicators.map((i) => ({ type: i.type, value: i.value })),
+          kind as Parameters<typeof getAdapter>[0]
+        ),
         lastPullAt: integration?.lastPullAt,
       });
 
@@ -564,6 +568,16 @@ function RunSyncCard({
             Pulls encounter rows from this partner&apos;s Splunk and normalizes them into
             workspace observations for consortium rollups. Requires consortium hub and a
             assigned partner workspace.
+          </>
+        ) : serverConfigured ? (
+          <>
+            Credentials loaded from deployment env or saved server-side. Click Run — we query
+            your inventory and watchlists (demo seed IOCs when both are empty for VirusTotal).
+            Indicators land in{" "}
+            <Link href="/workbench/indicators" className="underline underline-offset-2">
+              your inventory
+            </Link>
+            .
           </>
         ) : (
           <>

@@ -1,0 +1,235 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  fetchVirusTotalEnrichment,
+  indicatorTypeForValue,
+} from "@/lib/connectors/virustotal-enrichment";
+import {
+  virustotalContextFromEnrichment,
+  virustotalContextFromEvidence,
+} from "@/lib/enrichment/virustotal-display";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
+import type { Evidence, Indicator } from "@/lib/types";
+
+describe("fetchVirusTotalEnrichment — full depth", () => {
+  it("returns reputation, network telemetry, and passive DNS claims", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "185.220.101.42",
+              type: "ip_address",
+              attributes: {
+                last_analysis_date: 1715774400,
+                last_modification_date: 1715774400,
+                last_analysis_stats: {
+                  malicious: 15,
+                  suspicious: 3,
+                  harmless: 45,
+                  undetected: 28,
+                },
+                tags: ["tor", "suspicious-udp"],
+                country: "DE",
+                continent: "EU",
+                asn: 60729,
+                as_owner: "Zwiebelfreunde e.V.",
+                network: "185.220.101.0/24",
+                reputation: -12,
+                total_votes: { harmless: 2, malicious: 8 },
+              },
+            },
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [
+              {
+                id: "185.220.101.42relay.tor.example",
+                attributes: {
+                  date: 1715700000,
+                  host_name: "relay.tor.example",
+                  ip_address: "185.220.101.42",
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    const bundle = await fetchVirusTotalEnrichment("185.220.101.42", {
+      apiKey: "test-key",
+      enrichmentDepth: "full",
+      fetch: fetchMock,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toContain("/resolutions?limit=5");
+    expect(bundle.claims.map((c) => c.claimType)).toEqual([
+      "reputation_assertion",
+      "network_telemetry",
+      "passive_dns",
+    ]);
+    expect(bundle.claims[1].claimSummary).toContain("DE");
+    expect(bundle.claims[1].claimSummary).toContain("AS60729");
+    expect(bundle.associatedIndicators).toEqual([
+      expect.objectContaining({ type: "domain", value: "relay.tor.example" }),
+    ]);
+  });
+
+  it("stays reputation-only when enrichmentDepth is omitted", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: "8.8.8.8",
+            type: "ip_address",
+            attributes: {
+              last_analysis_date: 1715774400,
+              last_analysis_stats: { malicious: 0, suspicious: 0, harmless: 55, undetected: 36 },
+            },
+          },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const bundle = await fetchVirusTotalEnrichment("8.8.8.8", {
+      apiKey: "test-key",
+      fetch: fetchMock,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(bundle.claims).toHaveLength(1);
+    expect(bundle.claims[0].claimType).toBe("reputation_assertion");
+  });
+});
+
+describe("virustotalContextFromEvidence", () => {
+  const indicators: Indicator[] = [
+    {
+      id: "ind_peer",
+      type: "domain",
+      value: "relay.tor.example",
+      state: "published",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      submittedBy: "u1",
+      sensitivity: "TLP:GREEN",
+      activityClass: "c2",
+      tags: [],
+      threatGroupIds: [],
+      campaignIds: [],
+    },
+  ];
+
+  it("parses network telemetry and passive DNS evidence", () => {
+    const evidence: Evidence[] = [
+      {
+        id: "ev_net",
+        subjectId: "ind_main",
+        subjectKind: "indicator",
+        claimType: "network_telemetry",
+        claimValue:
+          "VirusTotal network: DE (EU) · AS60729 Zwiebelfreunde e.V. · community score -12",
+        sourceId: "src_vt",
+        sourceConfidence: 0.7,
+        observedAt: "2026-06-01T12:00:00.000Z",
+        assertedAt: "2026-06-01T12:00:00.000Z",
+        isTransitive: false,
+        chainOfCustody: [],
+        signal: "neutral",
+      },
+      {
+        id: "ev_pd",
+        subjectId: "ind_main",
+        subjectKind: "indicator",
+        claimType: "passive_dns",
+        claimValue: "VirusTotal resolution: relay.tor.example ↔ 185.220.101.42",
+        sourceId: "src_vt",
+        sourceConfidence: 0.65,
+        observedAt: "2026-06-01T11:00:00.000Z",
+        assertedAt: "2026-06-01T11:00:00.000Z",
+        isTransitive: false,
+        chainOfCustody: [],
+        signal: "neutral",
+      },
+    ];
+
+    const ctx = virustotalContextFromEvidence(
+      "ind_main",
+      "185.220.101.42",
+      evidence,
+      indicators
+    );
+
+    expect(ctx?.metadataSummary).toContain("DE");
+    expect(ctx?.peers).toHaveLength(1);
+    expect(ctx?.peers[0]).toMatchObject({
+      value: "relay.tor.example",
+      inInventory: true,
+      inventoryId: "ind_peer",
+    });
+  });
+});
+
+describe("indicatorTypeForValue", () => {
+  it("maps common IOC shapes", () => {
+    expect(indicatorTypeForValue("185.220.101.42")).toBe("ip");
+    expect(indicatorTypeForValue("evil.example.com")).toBe("domain");
+  });
+});
+
+describe("virustotalContextFromEnrichment", () => {
+  it("derives live context from enrichment claims", () => {
+    const enrichment: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "185.220.101.42",
+      durationMs: 10,
+      filledClaimTypes: [],
+      claims: [],
+      sources: [
+        {
+          kind: "virustotal",
+          displayName: "VirusTotal",
+          vendor: "Google",
+          status: "success",
+          claims: [
+            {
+              externalId: "virustotal:network:ip_address:185.220.101.42:1",
+              indicatorType: "ip",
+              indicatorValue: "185.220.101.42",
+              claimType: "network_telemetry",
+              claimSummary: "VirusTotal network: DE (EU) · AS60729 Zwiebelfreunde e.V.",
+              sourceConfidence: 0.7,
+              observedAt: "2026-06-01T12:00:00.000Z",
+              assertedAt: "2026-06-01T12:00:00.000Z",
+              signal: "neutral",
+              hints: { vtMetadata: { entityType: "ip_address", country: "DE" } },
+            },
+            {
+              externalId: "virustotal:passive_dns:relay.tor.example:185.220.101.42:1",
+              indicatorType: "ip",
+              indicatorValue: "185.220.101.42",
+              claimType: "passive_dns",
+              claimSummary: "VirusTotal resolution: relay.tor.example ↔ 185.220.101.42",
+              sourceConfidence: 0.65,
+              observedAt: "2026-06-01T11:00:00.000Z",
+              assertedAt: "2026-06-01T11:00:00.000Z",
+              signal: "neutral",
+              hints: {
+                associatedIndicators: [{ type: "domain", value: "relay.tor.example" }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const ctx = virustotalContextFromEnrichment(enrichment, []);
+    expect(ctx?.metadataSummary).toContain("DE");
+    expect(ctx?.peers[0].value).toBe("relay.tor.example");
+  });
+});

@@ -11,6 +11,7 @@ import {
   type IntegrationSyncResult,
 } from "@/lib/integrations/actions";
 import { recommendedFirstConnector, sourceIdForKind } from "@/lib/integration-catalog";
+import { syncInventoryForPull } from "@/lib/integration-bootstrap-iocs";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
@@ -49,7 +50,10 @@ export default function IntegrationSetupPage() {
         actorId: user.id,
         integrationId: id,
         kind: entry.kind,
-        inventoryIndicators: indicators.map((i) => ({ type: i.type, value: i.value })),
+        inventoryIndicators: syncInventoryForPull(
+          indicators.map((i) => ({ type: i.type, value: i.value })),
+          entry.kind
+        ),
       });
 
       if (result.claims?.length) {

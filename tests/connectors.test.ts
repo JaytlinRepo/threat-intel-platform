@@ -49,7 +49,7 @@ describe("greynoiseAdapter — fixture fallback (no API key)", () => {
   });
 });
 
-describe("greynoiseAdapter — live pull with mocked fetch", () => {
+describe("greynoiseAdapter — Community API v3 (mocked)", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
   });
@@ -57,18 +57,46 @@ describe("greynoiseAdapter — live pull with mocked fetch", () => {
     vi.unstubAllGlobals();
   });
 
-  it("maps a malicious classification to a supporting claim", async () => {
+  it("calls /v3/community/{ip} with key header", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ip: "203.0.113.7",
+          noise: true,
+          riot: false,
+          classification: "malicious",
+          name: "unknown",
+          last_seen: "2026-05-15",
+          message: "Success",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    await greynoiseAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "fake-key", watchlistIps: ["203.0.113.7"] },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.greynoise.io/v3/community/203.0.113.7",
+      expect.objectContaining({
+        headers: expect.objectContaining({ key: "fake-key" }),
+      })
+    );
+  });
+
+  it("maps malicious internet noise to a supporting claim", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           ip: "203.0.113.7",
-          seen: true,
+          noise: true,
+          riot: false,
           classification: "malicious",
-          first_seen: "2026-05-14T08:00:00.000Z",
-          last_seen: "2026-05-15T08:00:00.000Z",
-          actor: "Tor",
-          tags: ["tor-exit"],
-          metadata: { category: "tor" },
+          last_seen: "2026-05-15",
+          message: "Success",
         }),
         { status: 200, headers: { "content-type": "application/json" } }
       )
@@ -81,51 +109,53 @@ describe("greynoiseAdapter — live pull with mocked fetch", () => {
 
     expect(res.claims).toHaveLength(1);
     expect(res.claims[0].signal).toBe("supporting");
-    expect(res.claims[0].indicatorValue).toBe("203.0.113.7");
-    expect(res.claims[0].hints?.isMassScanner).toBe(false);
+    expect(res.claims[0].claimSummary).toContain("internet noise");
+    expect(res.claims[0].hints?.tags).toContain("internet-noise");
   });
 
-  it("maps a benign classification to a contradicting claim", async () => {
+  it("maps RIOT benign services to contradicting claims", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          ip: "8.8.8.8",
-          seen: true,
+          ip: "1.1.1.1",
+          noise: false,
+          riot: true,
           classification: "benign",
-          first_seen: "2026-05-10T08:00:00.000Z",
-          last_seen: "2026-05-15T08:00:00.000Z",
+          name: "Cloudflare",
+          last_seen: "2026-05-15",
+          message: "Success",
         }),
-        { status: 200, headers: { "content-type": "application/json" } }
+        { status: 200 }
       )
     );
 
     const res = await greynoiseAdapter.pull({
       tenantId: "t1",
-      config: { apiKey: "fake-key", watchlistIps: ["8.8.8.8"] },
+      config: { apiKey: "fake-key", watchlistIps: ["1.1.1.1"] },
     });
     expect(res.claims[0].signal).toBe("contradicting");
+    expect(res.claims[0].claimSummary).toContain("RIOT");
+    expect(res.claims[0].hints?.tags).toContain("riot");
   });
 
-  it("flags mass-scanner classification on hint.isMassScanner", async () => {
+  it("skips IPs with no noise or RIOT signal", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          ip: "104.131.10.5",
-          seen: true,
-          classification: "unknown",
-          last_seen: "2026-05-15T08:00:00.000Z",
-          metadata: { category: "mass_scanner" },
+          ip: "196.188.245.219",
+          noise: false,
+          riot: false,
+          message: "IP not observed scanning the internet or contained in RIOT data set.",
         }),
-        { status: 200, headers: { "content-type": "application/json" } }
+        { status: 404 }
       )
     );
 
     const res = await greynoiseAdapter.pull({
       tenantId: "t1",
-      config: { apiKey: "k", watchlistIps: ["104.131.10.5"] },
+      config: { apiKey: "k", watchlistIps: ["196.188.245.219"] },
     });
-    expect(res.claims[0].hints?.isMassScanner).toBe(true);
-    expect(res.claims[0].signal).toBe("neutral");
+    expect(res.claims).toEqual([]);
   });
 
   it("skips records older than lastPullAt", async () => {
@@ -133,9 +163,11 @@ describe("greynoiseAdapter — live pull with mocked fetch", () => {
       new Response(
         JSON.stringify({
           ip: "203.0.113.7",
-          seen: true,
+          noise: true,
+          riot: false,
           classification: "malicious",
-          last_seen: "2026-05-01T00:00:00.000Z",
+          last_seen: "2026-05-01",
+          message: "Success",
         }),
         { status: 200 }
       )
@@ -151,7 +183,7 @@ describe("greynoiseAdapter — live pull with mocked fetch", () => {
 
   it("throws AdapterError(auth) on 401", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-      new Response("", { status: 401 })
+      new Response(JSON.stringify({ message: "Authentication Error" }), { status: 401 })
     );
     await expect(
       greynoiseAdapter.pull({
@@ -175,6 +207,45 @@ describe("greynoiseAdapter — live pull with mocked fetch", () => {
       kind: "rate_limit",
       retryAfterSeconds: 30,
     });
+  });
+});
+
+describe("greynoiseAdapter — Enterprise v2 fallback (mocked)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("uses /v2/noise/context when apiTier is enterprise", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ip: "104.131.10.5",
+          seen: true,
+          classification: "unknown",
+          last_seen: "2026-05-15T08:00:00.000Z",
+          metadata: { category: "mass_scanner" },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const res = await greynoiseAdapter.pull({
+      tenantId: "t1",
+      config: {
+        apiKey: "k",
+        watchlistIps: ["104.131.10.5"],
+        apiTier: "enterprise",
+      },
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.greynoise.io/v2/noise/context/104.131.10.5"
+    );
+    expect(res.claims[0].hints?.isMassScanner).toBe(true);
   });
 });
 
@@ -232,7 +303,6 @@ describe("runAdapterPull", () => {
   });
 });
 
-// AdapterError class smoke test — make sure instanceof + name agree.
 describe("AdapterError", () => {
   it("sets name and kind", () => {
     const e = new AdapterError("auth", "bad key");

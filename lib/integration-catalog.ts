@@ -137,7 +137,7 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     category: "threat_intel",
     displayName: "GreyNoise",
     vendor: "GreyNoise Intelligence",
-    blurb: "Direct-observation classification — heavy mass-scanner suppression (§4.6).",
+    blurb: "Community API v3 — internet noise + RIOT classification (~50 free lookups/week).",
     envVars: ["GREYNOISE_API_KEY"],
   },
   {

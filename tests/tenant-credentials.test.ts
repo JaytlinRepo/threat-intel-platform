@@ -27,6 +27,13 @@ describe("tenant-credentials (server)", () => {
     expect(await isServerConfiguredForKind(TENANT, "greynoise")).toBe(true);
   });
 
+  it("reads virustotal from VIRUSTOTAL_API_KEY env", async () => {
+    process.env.VIRUSTOTAL_API_KEY = "vt_test_key";
+    const creds = await resolveServerCredentialsForKind(TENANT, "virustotal", []);
+    expect(creds.apiKey).toBe("vt_test_key");
+    expect(await isServerConfiguredForKind(TENANT, "virustotal")).toBe(true);
+  });
+
   it("maps mandiant env vars to clientId/clientSecret", async () => {
     process.env.MANDIANT_API_KEY = "mid";
     process.env.MANDIANT_API_SECRET = "msecret";
