@@ -4,6 +4,7 @@
 // audit event so the customer owns their own copy. Default is Azure Log
 // Analytics; switching is mocked.
 
+import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { relativeTime } from "@/lib/utils";
@@ -18,7 +19,8 @@ const KIND_LABEL: Record<string, { name: string; vendor: string }> = {
 
 export default function AuditDestinationPage() {
   const ad = useStore((s) => s.auditDestination);
-  const recentAudit = useStore((s) => s.audit.slice(0, 8));
+  const audit = useStore((s) => s.audit);
+  const recentAudit = useMemo(() => audit.slice(0, 8), [audit]);
   const meta = KIND_LABEL[ad.kind];
 
   return (
