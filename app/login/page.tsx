@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, Loader2 } from "lucide-react";
+import { AppFooter } from "@/components/shell/app-footer";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
@@ -81,6 +82,9 @@ export default function LoginPage() {
           </div>
         </div>
       </main>
+      <div className="px-6 pb-8 md:px-10">
+        <AppFooter />
+      </div>
     </div>
   );
 }

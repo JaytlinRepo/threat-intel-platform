@@ -82,7 +82,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }, [open, onClose]);
 
   const trimmed = q.trim();
-  const { result: interpretationResult, loading: interpretLoading, source: interpretSource } =
+  const { result: interpretationResult, loading: interpretLoading } =
     useSearchInterpretation(trimmed);
   const interpretation = trimmed ? interpretationResult : null;
 
@@ -295,9 +295,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   </span>
                 ))}
               </div>
-              {interpretSource === "azure" && !interpretLoading && (
-                <p className="mt-1.5 text-[11px] text-sky-200/60">Refined with Azure OpenAI</p>
-              )}
             </div>
           )}
         </div>

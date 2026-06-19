@@ -13,7 +13,7 @@ import { CheckCircle2, CircleAlert, Info, Loader2, MessageCircle, Sparkles } fro
 
 export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
   const threatGroups = useStore((s) => s.threatGroups);
-  const { assessment, source, loading } = useCoachAssessment(draft, threatGroups);
+  const { assessment, loading } = useCoachAssessment(draft, threatGroups);
 
   return (
     <div className="rounded-xl border border-white/10 bg-card p-5">
@@ -32,9 +32,6 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
           <p className="mt-1 text-[13px] text-[#D6D8D8]/70">
             §6.7 — the coach evaluates; the analyst decides.
           </p>
-          {source === "azure" && !loading && (
-            <p className="mt-1 text-[11px] text-sky-200/60">Refined with Azure OpenAI</p>
-          )}
         </div>
         <ScoreDial score={assessment.score} insufficient={assessment.insufficient} loading={loading} />
       </header>

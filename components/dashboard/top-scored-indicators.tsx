@@ -26,8 +26,8 @@ export interface TopScoredIndicatorsProps {
 
 export function TopScoredIndicators({ rows, onSelect, windowDays }: TopScoredIndicatorsProps) {
   return (
-    <div className="rounded-xl border border-white/10 bg-card">
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+    <div className="flex max-h-[min(32rem,calc(100vh-18rem))] flex-col overflow-hidden rounded-xl border border-white/10 bg-card">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
         <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <TrendingUp className="h-3 w-3" />
           Highest-scoring indicators · last {windowDays} days
@@ -39,7 +39,7 @@ export function TopScoredIndicators({ rows, onSelect, windowDays }: TopScoredInd
           No indicators arrived in the last {windowDays} days.
         </div>
       ) : (
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto">
           {rows.map(({ indicator, verdict }) => (
             <li key={indicator.id}>
               <button

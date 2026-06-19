@@ -9,6 +9,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { IndicatorDetailPanel } from "@/app/(app)/workbench/indicators/indicator-detail-panel";
 
@@ -18,6 +19,9 @@ export interface IndicatorQuickLookProps {
 }
 
 export function IndicatorQuickLook({ indicatorId, onClose }: IndicatorQuickLookProps) {
+  const router = useRouter();
+  const fullHref = `/workbench/indicators/${indicatorId}`;
+
   // ESC to dismiss + body scroll lock while open. Both lifted into one effect
   // so the cleanup pairs naturally on unmount.
   useEffect(() => {
@@ -53,7 +57,16 @@ export function IndicatorQuickLook({ indicatorId, onClose }: IndicatorQuickLookP
           </div>
           <div className="flex items-center gap-3">
             <Link
-              href={`/workbench/indicators/${indicatorId}`}
+              href={fullHref}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                  onClose();
+                  return;
+                }
+                e.preventDefault();
+                onClose();
+                router.push(fullHref);
+              }}
               className="inline-flex items-center gap-1 text-[13px] text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
             >
               Open full view

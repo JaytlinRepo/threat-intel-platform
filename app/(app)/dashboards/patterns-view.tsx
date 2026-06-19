@@ -191,8 +191,8 @@ export function PatternsView() {
       {/* IR coverage */}
       <section>
         <SectionHeader title="Intelligence requirement coverage" subtitle="Past 7 days · matches per active IR" />
-        <div className="rounded-xl border border-white/10 bg-card overflow-hidden">
-          <ul className="divide-y divide-white/[0.06]">
+        <div className="flex max-h-[min(28rem,calc(100vh-18rem))] flex-col overflow-hidden rounded-xl border border-white/10 bg-card">
+          <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto">
             {irCoverage.map(({ ir, matches }) => (
               <li key={ir.id} className="flex items-center justify-between px-4 py-3">
                 <div className="min-w-0">

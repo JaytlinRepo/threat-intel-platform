@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { WORKBENCH_LIST_PAGE_SIZE } from "@/lib/workbench-list-columns";
+import { cn } from "@/lib/utils";
 
 export function WorkbenchListPagination({
   total,
@@ -59,13 +60,22 @@ export function WorkbenchListPagination({
 export function WorkbenchScrollTable({
   children,
   footer,
+  className,
+  innerClassName,
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
+  className?: string;
+  innerClassName?: string;
 }) {
   return (
-    <div className="flex max-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-xl border border-white/10 bg-card">
-      <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+    <div
+      className={cn(
+        "flex max-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-xl border border-white/10 bg-card",
+        className
+      )}
+    >
+      <div className={cn("min-h-0 flex-1 overflow-auto", innerClassName)}>{children}</div>
       {footer}
     </div>
   );

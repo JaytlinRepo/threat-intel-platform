@@ -20,7 +20,7 @@ import {
   countSourceReliabilityChanges,
   type ModelCalibration,
 } from "@/lib/demo-metrics";
-import { useEntityOverlay } from "@/components/shell/entity-overlay";
+import { useEntityOverlay, EntityLink } from "@/components/shell/entity-overlay";
 import type { Case, Indicator, IntelligenceRequirement, ThreatGroup, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
@@ -67,6 +67,7 @@ import {
   TeachingLink,
   TeachingStep,
 } from "@/components/teaching/teaching-card";
+import { WorkbenchScrollTable } from "@/components/workbench/workbench-list-table";
 
 const RELEVANCE_FLOOR = 0.35;
 const LAST_LOOK_KEY = "tg:home:last-look";
@@ -498,12 +499,13 @@ export function LiveView() {
               {activeGroups.map((g, idx) => (
                 <span key={g.id} className="inline-flex items-center gap-2">
                   {idx > 0 && <span className="text-[#D6D8D8]/55">·</span>}
-                  <Link
-                    href="/intelligence/threat-groups"
+                  <EntityLink
+                    kind="threat_group"
+                    id={g.id}
                     className="text-[#D6D8D8] hover:underline underline-offset-2"
                   >
                     {g.name}
-                  </Link>
+                  </EntityLink>
                   <span className="font-mono tabular-nums text-[#D6D8D8]/70">
                     ({g.count})
                   </span>
@@ -536,31 +538,36 @@ export function LiveView() {
             </div>
           )}
 
-          <div className="mt-6 space-y-2">
-            {visible.map(({ i }) => (
-              <TriageRow key={i.id} indicator={i} />
-            ))}
-            {aboveFloor.length === 0 && !showSuppressed && indicators.length === 0 && (
-              <EmptyState
-                icon={Inbox}
-                title="No indicators yet"
-                description="Connect a threat intel feed or submit indicators manually. Until data arrives, there's nothing to triage."
-                action={{
-                  label: "Connect VirusTotal",
-                  href: "/profile/integrations/setup",
-                }}
-              />
-            )}
-            {aboveFloor.length === 0 && !showSuppressed && indicators.length > 0 && (
-              <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
-                <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing relevant today.</div>
-                <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
-                  No indicators cleared the relevance floor for this analyst. Volume is shown but
-                  never weighted — see Workbench for the full inventory.
-                </p>
-              </div>
-            )}
-          </div>
+          <WorkbenchScrollTable
+            className="mt-6 max-h-[min(36rem,calc(100vh-22rem))]"
+            innerClassName="p-2"
+          >
+            <div className="space-y-2">
+              {visible.map(({ i }) => (
+                <TriageRow key={i.id} indicator={i} />
+              ))}
+              {aboveFloor.length === 0 && !showSuppressed && indicators.length === 0 && (
+                <EmptyState
+                  icon={Inbox}
+                  title="No indicators yet"
+                  description="Connect a threat intel feed or submit indicators manually. Until data arrives, there's nothing to triage."
+                  action={{
+                    label: "Connect VirusTotal",
+                    href: "/profile/integrations/setup",
+                  }}
+                />
+              )}
+              {aboveFloor.length === 0 && !showSuppressed && indicators.length > 0 && (
+                <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
+                  <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing relevant today.</div>
+                  <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
+                    No indicators cleared the relevance floor for this analyst. Volume is shown but
+                    never weighted — see Workbench for the full inventory.
+                  </p>
+                </div>
+              )}
+            </div>
+          </WorkbenchScrollTable>
 
           {belowFloor.length > 0 && (
             <button
@@ -584,7 +591,7 @@ export function LiveView() {
           )}
         </div>
 
-        <aside className="space-y-6">
+        <aside className="space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           {/* Active IRs */}
           <div className="rounded-xl border border-white/10 bg-card p-5">
             <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
@@ -659,11 +666,6 @@ export function LiveView() {
              data, not principle. */}
         </aside>
       </section>
-
-      {/* Freshness footer — terminates the page and signals liveness.
-         Products feel half-built when nothing tells you whether the data
-         is live. Mocked timestamps for now. */}
-      <FreshnessFooter />
     </div>
   );
 }
@@ -900,62 +902,6 @@ function CalibrationCard({ calibration }: { calibration: ModelCalibration }) {
         </span>
       </div>
     </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Freshness footer — terminates the page and signals liveness.
-
-function FreshnessFooter() {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    setNow(new Date());
-    // No interval — we don't want this to re-render the whole page.
-    // A real platform would use a server-sent-event tick; this is decorative.
-  }, []);
-  // Mock-only signals; in production these come from the platform health
-  // service. Hardcoded for the prototype but the shape matches the eventual API.
-  const connectorsHealthy = 6;
-  const connectorsTotal = 6;
-  const streamLagSeconds = 0.4;
-  return (
-    <footer className="mt-16 border-t border-white/[0.06] pt-5">
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 text-[13px] text-[#D6D8D8]/70">
-        <div className="inline-flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="relative inline-flex h-1.5 w-1.5">
-              <span className="absolute inset-0 rounded-full bg-emerald-400" />
-              <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-40" />
-            </span>
-            <span>Live</span>
-          </span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span>
-            Last refreshed{" "}
-            <span className="font-mono tabular-nums text-[#D6D8D8]/80">
-              {now ? formatClock(now) : "—"}
-            </span>
-          </span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]/80">
-              {connectorsHealthy}/{connectorsTotal}
-            </span>{" "}
-            connectors healthy
-          </span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span>
-            stream lag{" "}
-            <span className="font-mono tabular-nums text-[#D6D8D8]/80">
-              {streamLagSeconds < 1 ? `<1s` : `${streamLagSeconds.toFixed(1)}s`}
-            </span>
-          </span>
-        </div>
-        <div className="text-[12px] text-[#D6D8D8]/65">
-          Model v0.1.0 · Tenant Acme Financial — Production
-        </div>
-      </div>
-    </footer>
   );
 }
 

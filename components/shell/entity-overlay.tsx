@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -122,6 +123,8 @@ function EntityQuickLook({
   target: EntityTarget | null;
   onClose: () => void;
 }) {
+  const router = useRouter();
+
   useEffect(() => {
     if (!target) return;
     function onKey(e: KeyboardEvent) {
@@ -140,6 +143,16 @@ function EntityQuickLook({
 
   const fullHref = entityHref(target.kind, target.id);
   const showFullViewLink = target.kind !== "indicator";
+
+  function openFullView(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      onClose();
+      return;
+    }
+    e.preventDefault();
+    onClose();
+    router.push(fullHref);
+  }
 
   return createPortal(
     <div
@@ -165,6 +178,7 @@ function EntityQuickLook({
             {showFullViewLink && (
               <Link
                 href={fullHref}
+                onClick={openFullView}
                 className="inline-flex items-center gap-1 text-[13px] text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
               >
                 Open full view

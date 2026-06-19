@@ -1,4 +1,5 @@
 import { TopNav } from "@/components/shell/top-nav";
+import { AppFooter } from "@/components/shell/app-footer";
 import { EntityOverlayProvider } from "@/components/shell/entity-overlay";
 import { ClientOnly } from "@/components/util/client-only";
 import { DemoDataHydrator } from "@/components/demo/demo-data-hydrator";
@@ -7,13 +8,18 @@ import { PersistenceHydrator } from "@/components/persistence/persistence-hydrat
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <EntityOverlayProvider>
-      <div className="min-h-screen flex flex-col bg-card">
+      <div className="flex h-screen flex-col overflow-hidden bg-card">
         <TopNav />
-        <main className="flex-1 px-6 py-10 md:px-10 md:py-12">
+        <main className="min-h-0 flex-1 overflow-y-auto px-6 py-10 md:px-10 md:py-12">
           <ClientOnly>
-            <PersistenceHydrator />
-            <DemoDataHydrator />
-            {children}
+            <div className="flex min-h-full flex-col">
+              <div className="flex-1">
+                <PersistenceHydrator />
+                <DemoDataHydrator />
+                {children}
+              </div>
+              <AppFooter />
+            </div>
           </ClientOnly>
         </main>
       </div>

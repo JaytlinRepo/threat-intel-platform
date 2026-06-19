@@ -106,9 +106,6 @@ export function WorkbenchSearchUnderstanding() {
                 </span>
               ))}
             </div>
-            {entityUnderstanding.source === "azure" && !entityUnderstanding.loading && (
-              <p className="text-[11px] text-sky-200/60">Refined with Azure OpenAI</p>
-            )}
           </div>
         </div>
       </div>
@@ -154,9 +151,6 @@ export function WorkbenchSearchUnderstanding() {
               “{understanding.ambiguities[0].token}” could mean{" "}
               {understanding.ambiguities[0].options.join(" or ")} — refine if needed.
             </p>
-          )}
-          {understanding.source === "azure" && !understanding.loading && (
-            <p className="text-[11px] text-sky-200/60">Refined with Azure OpenAI</p>
           )}
         </div>
       </div>
