@@ -1,17 +1,13 @@
 "use server";
 
-import { runAdapterPull } from "@/lib/connectors/runner";
-import { mergeWatchlistConfig } from "@/lib/watchlist-connectors";
 import {
   credentialFieldsForEntry,
   getCatalogEntry,
   isPlatformEnrichmentKind,
-  sourceIdForKind,
 } from "@/lib/integration-catalog";
+import { runIntegrationSyncJob } from "@/lib/jobs/run-integration-sync";
 import { can } from "@/lib/rbac";
 import { defaultTenantId } from "@/lib/persistence/config";
-import { ingestNormalizedClaimsPersistenceAction } from "@/lib/persistence/actions";
-import { isPersistenceEnabled } from "@/lib/persistence/config";
 import {
   defaultTenant,
   loadIntegrationAuth,
@@ -160,62 +156,17 @@ export async function runIntegrationSyncAction(input: {
 }): Promise<IntegrationSyncResult> {
   assertIntegrationRun(input.role);
   const tenantId = input.tenantId ?? defaultTenantId();
-  const config = await resolveServerCredentialsForKind(tenantId, input.kind, [
-    input.integrationId,
-  ]);
-  const mergedConfig = mergeWatchlistConfig(
-    input.kind,
-    config,
-    input.watchlists ?? []
-  );
-
-  const outcome = await runAdapterPull({
-    integrationId: input.integrationId,
+  const result = await runIntegrationSyncJob({
     tenantId,
+    actorId: input.actorId,
+    integrationId: input.integrationId,
     kind: input.kind,
-    config: mergedConfig,
     workspaceId: input.workspaceId,
     bypassCauseMapping: input.bypassCauseMapping,
+    watchlists: input.watchlists,
     inventoryIndicators: input.inventoryIndicators,
     lastPullAt: input.lastPullAt,
   });
 
-  const sourceId = sourceIdForKind(input.kind);
-  let indicatorsCreated = 0;
-  let indicatorsUpdated = 0;
-  let evidenceCreated = 0;
-
-  if (isPersistenceEnabled()) {
-    const persisted = await ingestNormalizedClaimsPersistenceAction({
-      actorId: input.actorId,
-      integrationId: input.integrationId,
-      sourceId,
-      claims: outcome.claims,
-      outcome: outcome.outcome,
-      durationMs: outcome.durationMs,
-      quotaUsedPct: outcome.quotaUsedPct,
-      errorMessage: outcome.errorMessage,
-      recordCount: outcome.claims.length + outcome.workspaceObservations.length,
-    });
-    indicatorsCreated = persisted.indicatorsCreated;
-    indicatorsUpdated = persisted.indicatorsUpdated;
-    evidenceCreated = persisted.evidenceCreated;
-  }
-
-  return {
-    outcome: outcome.outcome,
-    durationMs: outcome.durationMs,
-    claimsReceived: outcome.claims.length,
-    indicatorsCreated,
-    indicatorsUpdated,
-    evidenceCreated,
-    observationsReceived: outcome.workspaceObservations.length,
-    quotaUsedPct: outcome.quotaUsedPct,
-    errorMessage: outcome.errorMessage,
-    errorKind: outcome.errorKind,
-    claims: isPersistenceEnabled() ? undefined : outcome.claims,
-    workspaceObservations: isPersistenceEnabled()
-      ? undefined
-      : outcome.workspaceObservations,
-  };
+  return result;
 }

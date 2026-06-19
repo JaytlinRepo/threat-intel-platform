@@ -25,6 +25,42 @@ npm run cf:deploy
 
 `cf:deploy` runs `scripts/guard-cloudflare-subdomain.mjs` first and aborts if the account subdomain is not `app-demo`.
 
+### Production Postgres (Phase B)
+
+Scheduled jobs (vendor library refresh, Splunk sync) and tenant persistence require `DATABASE_URL` on the Worker.
+
+1. Provision Azure Database for PostgreSQL (or compatible Postgres).
+2. Apply migrations: `DATABASE_URL=... npx prisma migrate deploy`
+3. Set Worker secrets (dashboard or `wrangler secret put`):
+
+```bash
+npx wrangler secret put DATABASE_URL
+npx wrangler secret put CRON_SECRET          # optional — manual /api/cron/* triggers
+npx wrangler secret put VIRUSTOTAL_API_KEY   # platform enrichment (operator-held)
+npx wrangler secret put GREYNOISE_API_KEY
+npx wrangler secret put ABUSEIPDB_API_KEY
+```
+
+For local `wrangler dev` / deploy builds, copy `.dev.vars.example` → `.dev.vars` and fill in the same values.
+
+### Scheduled jobs (cron)
+
+`worker.ts` wraps the OpenNext worker and registers Cloudflare cron triggers:
+
+| Schedule (UTC) | Job | Purpose |
+|----------------|-----|---------|
+| `0 * * * *` | `connector-sync` | Pull Splunk ES for active, authenticated connectors |
+
+Vendor enrichment is **view-driven**: indicators refresh when an analyst opens them and vendor data is older than `ENRICHMENT_AUTO_REFRESH_DAYS` (default 7). Unviewed IOCs are not proactively re-enriched.
+
+Manual trigger (requires `CRON_SECRET`):
+
+```bash
+curl -X POST "https://threatgrid.app-demo.workers.dev/api/cron/connector-sync" \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+
 ## Deploy AthleteWell
 
 From `PersonalProjects/athletewell-guardian`:

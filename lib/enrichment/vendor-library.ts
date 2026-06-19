@@ -62,6 +62,7 @@ async function readLibrarySource(
       claims: [],
       message: "No vendor record in the public enrichment library for this indicator.",
       quotaUsedPct: cached.quotaUsedPct,
+      libraryFetchedAt: cached.fetchedAt.toISOString(),
     };
   }
 
@@ -72,6 +73,7 @@ async function readLibrarySource(
     status: "success",
     claims,
     quotaUsedPct: cached.quotaUsedPct,
+    libraryFetchedAt: cached.fetchedAt.toISOString(),
   };
 }
 

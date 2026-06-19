@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/db/client";
 import type { NormalizedClaim } from "@/lib/connectors/types";
 import { normalizeIndicatorValue } from "@/lib/enrichment/vendor-cache-normalize";
+import {
+  groupVendorCacheRowsForRefresh,
+  type VendorCacheRefreshCandidate,
+} from "@/lib/jobs/schedule";
 import type { IndicatorType, IntegrationKind } from "@/lib/types";
 
 export interface VendorEnrichmentCacheHit {
@@ -54,6 +58,21 @@ export async function getVendorEnrichmentCache(
     fetchedAt: row.fetchedAt,
     fromCache: true,
   };
+}
+
+/** Indicators with cache entries expiring within the refresh window (or already expired). */
+export async function listVendorCacheIndicatorsDueForRefresh(opts: {
+  withinHours: number;
+  limit: number;
+}): Promise<VendorCacheRefreshCandidate[]> {
+  const cutoff = new Date(Date.now() + opts.withinHours * 60 * 60 * 1000);
+  const rows = await prisma.vendorEnrichmentCache.findMany({
+    where: { expiresAt: { lte: cutoff } },
+    select: { indicatorType: true, indicatorValue: true, expiresAt: true },
+    orderBy: { expiresAt: "asc" },
+    take: Math.max(opts.limit * 8, opts.limit),
+  });
+  return groupVendorCacheRowsForRefresh(rows, opts.limit);
 }
 
 export async function upsertVendorEnrichmentCache(

@@ -33,6 +33,7 @@ import {
 import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import { sourceIdForKind } from "@/lib/integration-catalog";
 import { syncInventoryForPull } from "@/lib/integration-bootstrap-iocs";
+import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import {
   ArrowDown,
   ArrowLeft,
@@ -428,6 +429,9 @@ function RunSyncCard({
 
   const pullOutput = adapter?.descriptor.pullOutput ?? "claims";
   const pullsObservations = pullOutput === "workspace_observations" || pullOutput === "both";
+  const persistenceOn = isPersistenceEnabledClient();
+  const scheduledSync =
+    persistenceOn && kind === "splunk_es" && !pullsObservations;
   const isDr = category === "detection_response";
   const participantList = getParticipantWorkspaces({
     workspaces,
@@ -579,6 +583,12 @@ function RunSyncCard({
           </>
         )}
       </p>
+      {scheduledSync && serverConfigured && (
+        <p className="text-[12px] text-[#D6D8D8]/55">
+          Scheduled sync runs hourly when this connector is active and credentials are saved.
+          Manual runs are still available anytime.
+        </p>
+      )}
       {pullsObservations && tenantFeatures.consortiumHub && participantList.length > 0 && (
         <div className="space-y-1">
           <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">

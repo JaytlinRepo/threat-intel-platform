@@ -108,7 +108,7 @@ export async function withVendorEnrichmentCache(input: {
 
   const result = await input.fetch();
 
-  if (!bypassCache && isVendorEnrichmentCacheEnabled()) {
+  if (isVendorEnrichmentCacheEnabled()) {
     await writeVendorEnrichmentCache({
       lastFetchedByTenantId: input.lastFetchedByTenantId,
       kind: input.kind,

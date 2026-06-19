@@ -57,9 +57,11 @@ export function IndicatorEnrichmentSection({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/65">
-          {enrichment.hasStoredEnrichment
-            ? "Vendor data loaded from enrichment on file. Refresh pulls live APIs once per day."
-            : "Vendor intelligence is served from the shared enrichment library when available. Refresh pulls live APIs once per day."}
+          {enrichment.skipAutoEnrichment
+            ? "Vendor enrichment on file is current — it refreshes automatically when older than a week on open."
+            : enrichment.hasStoredEnrichment
+              ? "Vendor data is stale — refreshing from sources. Manual refresh pulls live APIs once per day."
+              : "Vendor intelligence loads when you open an indicator. Stale data (older than a week) refreshes automatically."}
         </p>
         <Button
           type="button"

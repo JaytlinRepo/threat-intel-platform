@@ -18,6 +18,11 @@ const ENV_FIELD_OVERRIDES: Partial<Record<IntegrationKind, Record<string, string
   },
 };
 
+/** Platform operator keys from deployment env — used by enrichment orchestrator and cron refresh. */
+export function platformEnvCredentialsForKind(kind: IntegrationKind): Record<string, string> {
+  return envCredentialsForKind(kind);
+}
+
 /** Map catalog envVars → adapter auth field keys for one integration kind. */
 function envCredentialsForKind(kind: IntegrationKind): Record<string, string> {
   const entry = getCatalogEntry(kind);

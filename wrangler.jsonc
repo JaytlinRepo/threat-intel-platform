@@ -3,9 +3,12 @@
   // Worker: threatgrid → https://threatgrid.app-demo.workers.dev
   // Account workers.dev subdomain is FIXED at app-demo (dashboard). Do not change it.
   "name": "threatgrid",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2025-04-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

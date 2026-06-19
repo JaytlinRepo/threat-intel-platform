@@ -12,6 +12,8 @@ export interface EnrichmentSourceResult {
   /** Why the source was skipped or failed — never a verdict, just facts. */
   message?: string;
   quotaUsedPct?: number;
+  /** When served from VendorEnrichmentCache — used for staleness checks. */
+  libraryFetchedAt?: string;
 }
 
 export interface EnrichmentResult {

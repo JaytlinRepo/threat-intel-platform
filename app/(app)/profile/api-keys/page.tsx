@@ -49,13 +49,24 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">API keys</h2>
+        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          Personal API tokens
+        </h2>
         <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
           Personal tokens for scripting against the platform API — submitting indicators,
           querying inventory, or automating triage. Vendor enrichment does not require keys here;
           connect environment sources like Splunk under Connectors instead.
         </p>
       </header>
+
+      <div className="rounded-xl border border-amber-300/25 bg-amber-300/5 px-5 py-4">
+        <p className="text-[14px] font-medium text-amber-100/95">REST API — coming soon</p>
+        <p className="mt-1.5 max-w-2xl text-[13px] text-[#D6D8D8]/75">
+          You can create and revoke tokens here today. Programmatic access (Bearer auth on
+          <code className="mx-1 rounded bg-white/5 px-1 py-0.5 text-[12px]">/api/v1/*</code>)
+          ships in a later release — tokens you create now will work when the API goes live.
+        </p>
+      </div>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">

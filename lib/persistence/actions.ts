@@ -203,6 +203,7 @@ export async function ingestNormalizedClaimsPersistenceAction(input: {
   quotaUsedPct?: number;
   errorMessage?: string;
   recordCount?: number;
+  tenantId?: string;
 }): Promise<{
   indicatorsCreated: number;
   indicatorsUpdated: number;
@@ -212,8 +213,9 @@ export async function ingestNormalizedClaimsPersistenceAction(input: {
     return { indicatorsCreated: 0, indicatorsUpdated: 0, evidenceCreated: 0 };
   }
   await ensureTenant();
+  const tid = input.tenantId ?? tenantId();
   return ingestNormalizedClaimsRepo(
-    { tenantId: tenantId(), actorId: input.actorId },
+    { tenantId: tid, actorId: input.actorId },
     input
   );
 }

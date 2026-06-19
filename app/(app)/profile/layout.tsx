@@ -19,7 +19,7 @@ const SECTIONS: Section[] = [
   { href: "/profile/account", label: "Profile", admin: false, group: "personal" },
   { href: "/profile/activity", label: "Activity", admin: false, group: "personal" },
   { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
-  { href: "/profile/api-keys", label: "API keys", admin: false, group: "personal" },
+  { href: "/profile/api-keys", label: "Personal API tokens", admin: false, group: "personal" },
 
   // Team management — admin-only, lifted out of the indicator surfaces
   { href: "/profile/team/quality", label: "Analyst quality", admin: true, group: "team" },
@@ -70,7 +70,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
           My account
         </h1>
         <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
-          Profile, notifications, API keys{isAdmin && ", and tenant settings"}.
+          Profile, notifications, personal API tokens{isAdmin && ", and tenant settings"}.
         </p>
       </header>
 

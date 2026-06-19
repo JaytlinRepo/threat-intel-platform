@@ -9,6 +9,7 @@ import {
   assertManualRefreshAllowed,
   EnrichmentRefreshCooldownError,
 } from "@/lib/enrichment/refresh-cooldown";
+import { isVendorLibraryEnrichmentStale } from "@/lib/enrichment/enrichment-staleness";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { defaultTenantId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
@@ -78,7 +79,10 @@ export async function enrichIndicatorAction(input: {
       indicatorValue: input.indicatorValue,
       kinds: applicableEnrichmentKinds(input.indicatorType),
     });
-    if (vendorLibraryHasDisplayableData(library)) {
+    if (
+      vendorLibraryHasDisplayableData(library) &&
+      !isVendorLibraryEnrichmentStale(library)
+    ) {
       return library;
     }
   }

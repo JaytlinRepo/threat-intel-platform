@@ -14,14 +14,18 @@ import {
   enrichmentResultFromStoredEvidence,
   indicatorHasStoredVendorEnrichment,
 } from "@/lib/enrichment/stored-vendor-data";
+import {
+  latestStoredVendorEnrichmentAt,
+  shouldSkipAutoEnrichment,
+} from "@/lib/enrichment/enrichment-staleness";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Indicator } from "@/lib/types";
 import { can } from "@/lib/rbac";
 
 /**
- * On indicator open: enrich once when no vendor evidence exists yet. Re-opens
- * reuse stored enrichment. Manual refresh bypasses cache (once per day).
+ * On indicator open: enrich when vendor data is missing or older than ~7 days.
+ * Fresh enrichment on file is reused without calling vendor APIs.
  */
 export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
@@ -49,6 +53,18 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const hasStoredEnrichment = useMemo(
     () =>
       Boolean(indicator && indicatorHasStoredVendorEnrichment(indicator.id, evidence)),
+    [indicator, evidence]
+  );
+
+  const skipAutoEnrichment = useMemo(
+    () =>
+      Boolean(indicator && shouldSkipAutoEnrichment(indicator.id, evidence)),
+    [indicator, evidence]
+  );
+
+  const lastEnrichmentAt = useMemo(
+    () =>
+      indicator ? latestStoredVendorEnrichmentAt(indicator.id, evidence) : undefined,
     [indicator, evidence]
   );
 
@@ -112,7 +128,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
 
   useEffect(() => {
     if (!indicator || !canEnrich || kinds.length === 0) return;
-    if (hasStoredEnrichment) return;
+    if (skipAutoEnrichment) return;
     void runEnrichment(indicator, "auto");
   }, [
     indicator?.id,
@@ -120,7 +136,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
     indicator?.value,
     canEnrich,
     kinds.length,
-    hasStoredEnrichment,
+    skipAutoEnrichment,
     runEnrichment,
   ]);
 
@@ -136,6 +152,8 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
     lastResult,
     lastAttached,
     hasStoredEnrichment,
+    skipAutoEnrichment,
+    lastEnrichmentAt,
     canRefresh: canEnrich && manualRefreshAvailable,
     manualRefreshAvailable,
     nextRefreshAt,

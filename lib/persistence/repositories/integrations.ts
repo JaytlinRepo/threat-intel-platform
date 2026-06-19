@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db/client";
-import type { Integration } from "@/lib/types";
+import type { Integration, IntegrationKind } from "@/lib/types";
 import {
   integrationCreateData,
   integrationUpdateData,
@@ -41,6 +41,30 @@ export async function getIntegration(
     where: { id: integrationId, tenantId: ctx.tenantId },
   });
   return row ? toIntegration(row) : null;
+}
+
+export interface ScheduledIntegrationRow {
+  tenantId: string;
+  integration: Integration;
+}
+
+/** Active, authenticated connectors eligible for platform-scheduled pull. */
+export async function listIntegrationsEligibleForScheduledSync(
+  kinds: IntegrationKind[]
+): Promise<ScheduledIntegrationRow[]> {
+  if (kinds.length === 0) return [];
+  const rows = await prisma.integration.findMany({
+    where: {
+      kind: { in: kinds },
+      authConfigured: true,
+      paused: false,
+    },
+    orderBy: [{ tenantId: "asc" }, { updatedAt: "asc" }],
+  });
+  return rows.map((row) => ({
+    tenantId: row.tenantId,
+    integration: toIntegration(row),
+  }));
 }
 
 export async function getIntegrationSyncEvents(
