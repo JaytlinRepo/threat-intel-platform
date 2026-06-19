@@ -141,6 +141,14 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     envVars: ["GREYNOISE_API_KEY"],
   },
   {
+    kind: "abuseipdb",
+    category: "threat_intel",
+    displayName: "AbuseIPDB",
+    vendor: "AbuseIPDB",
+    blurb: "Community-reported IP abuse confidence scores and report counts.",
+    envVars: ["ABUSEIPDB_API_KEY"],
+  },
+  {
     kind: "hatching_triage",
     category: "threat_intel",
     displayName: "Hatching Triage",
@@ -290,6 +298,7 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   alienvault_otx: "src_alienvault_otx",
   mandiant: "src_mandiant",
   greynoise: "src_greynoise",
+  abuseipdb: "src_abuseipdb",
   misp: "src_misp",
   abuse_ch: "src_abuse_ch",
   defender_xdr: "src_internal_edr",

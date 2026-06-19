@@ -34,6 +34,13 @@ describe("tenant-credentials (server)", () => {
     expect(await isServerConfiguredForKind(TENANT, "virustotal")).toBe(true);
   });
 
+  it("reads abuseipdb from ABUSEIPDB_API_KEY env", async () => {
+    process.env.ABUSEIPDB_API_KEY = "aipdb_test_key";
+    const creds = await resolveServerCredentialsForKind(TENANT, "abuseipdb", []);
+    expect(creds.apiKey).toBe("aipdb_test_key");
+    expect(await isServerConfiguredForKind(TENANT, "abuseipdb")).toBe(true);
+  });
+
   it("maps mandiant env vars to clientId/clientSecret", async () => {
     process.env.MANDIANT_API_KEY = "mid";
     process.env.MANDIANT_API_SECRET = "msecret";

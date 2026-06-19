@@ -18,6 +18,7 @@
     "verify:quick": "npm test",
     "test:virustotal": "node --env-file=.env.local --import tsx scripts/test-virustotal.ts",
     "test:greynoise": "node --env-file=.env.local --import tsx scripts/test-greynoise.ts",
+    "test:abuseipdb": "node --env-file=.env.local --import tsx scripts/test-abuseipdb.ts",
     "test:azure-openai": "node --env-file=.env.local --import tsx scripts/test-azure-openai.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "node scripts/guard-cloudflare-subdomain.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",

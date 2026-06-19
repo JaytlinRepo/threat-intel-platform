@@ -55,6 +55,7 @@ describe("applicableEnrichmentKinds", () => {
   it("includes all wired TI sources per indicator type", () => {
     expect(applicableEnrichmentKinds("ip")).toEqual([
       "greynoise",
+      "abuseipdb",
       "virustotal",
       "mandiant",
       "recorded_future",

@@ -41,6 +41,7 @@ export function kindFromClaimExternalId(externalId: string): IntegrationKind | n
   const prefix = externalId.split(":")[0];
   const map: Record<string, IntegrationKind> = {
     greynoise: "greynoise",
+    abuseipdb: "abuseipdb",
     virustotal: "virustotal",
     mandiant: "mandiant",
     recordedfuture: "recorded_future",

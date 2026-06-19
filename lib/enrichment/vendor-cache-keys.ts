@@ -12,6 +12,8 @@ export function vendorEnrichmentCacheKey(
       if (pullConfig.allowUnauthenticated) return "community:unauthenticated";
       if (pullConfig.apiTier === "enterprise") return "enterprise";
       return "community";
+    case "abuseipdb":
+      return pullConfig.maxAgeInDays ? `maxAge:${pullConfig.maxAgeInDays}` : "default";
     default:
       return "default";
   }

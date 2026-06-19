@@ -12,7 +12,7 @@ import type { Integration } from "../types";
 
 /** Threat-intel adapters that support single-indicator lookup via pull config. */
 const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
-  ip: ["greynoise", "virustotal", "mandiant", "recorded_future"],
+  ip: ["greynoise", "abuseipdb", "virustotal", "mandiant", "recorded_future"],
   domain: ["virustotal", "mandiant", "recorded_future"],
   url: ["virustotal", "mandiant", "recorded_future", "abuse_ch"],
   hash_sha256: ["virustotal", "mandiant", "recorded_future"],
@@ -135,6 +135,16 @@ async function enrichFromSource(
       message: "GreyNoise enriches IP addresses only.",
     };
   }
+  if (kind === "abuseipdb" && input.indicatorType !== "ip") {
+    return {
+      kind,
+      displayName,
+      vendor,
+      status: "skipped",
+      claims: [],
+      message: "AbuseIPDB enriches IP addresses only.",
+    };
+  }
 
   try {
     const result = await adapter.pull({
@@ -206,6 +216,12 @@ function buildPullConfig(
         ...(process.env.GREYNOISE_API_TIER?.trim() === "enterprise"
           ? { apiTier: "enterprise" as const }
           : {}),
+      };
+    case "abuseipdb":
+      return {
+        ...base,
+        watchlistIps: type === "ip" ? [value] : [],
+        maxAgeInDays: 90,
       };
     case "virustotal":
       return { ...base, watchlist: [value], enrichmentDepth: "full" };

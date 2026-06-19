@@ -655,6 +655,7 @@ export type IntegrationKind =
   | "alienvault_otx"
   | "virustotal"
   | "greynoise"
+  | "abuseipdb"
   | "hatching_triage"
   | "sector_isac"
   | "abuse_ch"

@@ -4,6 +4,7 @@
 
 import type { IntegrationKind } from "../types";
 import type { Adapter } from "./types";
+import { abuseipdbAdapter } from "./abuseipdb";
 import { greynoiseAdapter } from "./greynoise";
 import { mandiantAdapter } from "./mandiant";
 import { alienvaultOtxAdapter } from "./alienvault-otx";
@@ -18,6 +19,7 @@ import { splunkEsAdapter } from "./splunk-es";
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
   greynoise: greynoiseAdapter,
+  abuseipdb: abuseipdbAdapter,
   mandiant: mandiantAdapter,
   alienvault_otx: alienvaultOtxAdapter,
   misp: mispAdapter,

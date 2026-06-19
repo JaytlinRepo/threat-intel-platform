@@ -17,6 +17,11 @@ describe("vendorEnrichmentCacheKey", () => {
     expect(vendorEnrichmentCacheKey("virustotal", {})).toBe("reputation");
   });
 
+  it("partitions AbuseIPDB by maxAgeInDays", () => {
+    expect(vendorEnrichmentCacheKey("abuseipdb", { maxAgeInDays: 90 })).toBe("maxAge:90");
+    expect(vendorEnrichmentCacheKey("abuseipdb", {})).toBe("default");
+  });
+
   it("partitions GreyNoise by tier and auth mode", () => {
     expect(vendorEnrichmentCacheKey("greynoise", { allowUnauthenticated: true })).toBe(
       "community:unauthenticated"

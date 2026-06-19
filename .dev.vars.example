@@ -7,6 +7,9 @@ VIRUSTOTAL_API_KEY=
 # GreyNoise Community — https://viz.greynoise.io/account (~50 lookups/week)
 GREYNOISE_API_KEY=
 
+# AbuseIPDB — https://www.abuseipdb.com/account/api
+ABUSEIPDB_API_KEY=
+
 # Azure OpenAI — NL search + submission coach
 AZURE_OPENAI_ENDPOINT=
 AZURE_OPENAI_API_KEY=

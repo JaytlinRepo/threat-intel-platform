@@ -6,11 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runAdapterPull } from "@/lib/connectors/runner";
 import { getAdapter, registeredKinds } from "@/lib/connectors/registry";
 import { greynoiseAdapter } from "@/lib/connectors/greynoise";
+import { abuseipdbAdapter } from "@/lib/connectors/abuseipdb";
 import { AdapterError } from "@/lib/connectors/types";
 
 describe("registry", () => {
   it("returns the GreyNoise adapter by kind", () => {
     expect(getAdapter("greynoise")).toBe(greynoiseAdapter);
+  });
+
+  it("returns the AbuseIPDB adapter by kind", () => {
+    expect(getAdapter("abuseipdb")).toBe(abuseipdbAdapter);
   });
 
   it("returns the Splunk adapter by kind", () => {
@@ -300,6 +305,82 @@ describe("runAdapterPull", () => {
     vi.unstubAllGlobals();
     expect(out.outcome).toBe("failure");
     expect(out.errorKind).toBe("transient");
+  });
+});
+
+describe("abuseipdbAdapter — fixture fallback (no API key)", () => {
+  it("returns deterministic fixture claims when no apiKey is configured", async () => {
+    const res = await abuseipdbAdapter.pull({ tenantId: "t1", config: {} });
+    expect(res.claims.length).toBeGreaterThan(0);
+    expect(res.claims[0].externalId).toMatch(/^abuseipdb:fixture:/);
+    expect(res.claims[0].indicatorType).toBe("ip");
+  });
+});
+
+describe("abuseipdbAdapter — check API (mocked)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("calls /api/v2/check with Key header", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            ipAddress: "203.0.113.7",
+            abuseConfidenceScore: 87,
+            totalReports: 42,
+            lastReportedAt: "2026-05-15T12:00:00+00:00",
+            countryCode: "US",
+            usageType: "Data Center/Web Hosting/Transit",
+            isp: "Example ISP",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    await abuseipdbAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "fake-key", watchlistIps: ["203.0.113.7"] },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("api.abuseipdb.com/api/v2/check"),
+      expect.objectContaining({
+        headers: expect.objectContaining({ Key: "fake-key" }),
+      })
+    );
+  });
+
+  it("maps high abuse confidence to a supporting reputation claim", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            ipAddress: "203.0.113.7",
+            abuseConfidenceScore: 87,
+            totalReports: 42,
+            lastReportedAt: "2026-05-15T12:00:00+00:00",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    const res = await abuseipdbAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "fake-key", watchlistIps: ["203.0.113.7"] },
+    });
+
+    expect(res.claims).toHaveLength(1);
+    expect(res.claims[0].claimType).toBe("reputation_assertion");
+    expect(res.claims[0].signal).toBe("supporting");
+    expect(res.claims[0].claimSummary).toContain("87% abuse confidence");
   });
 });
 
