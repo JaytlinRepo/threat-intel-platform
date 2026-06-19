@@ -9,6 +9,8 @@ import type {
   ServicePrincipal,
   User,
   WebhookSubscription,
+  SavedSearch,
+  Watchlist,
 } from "@/lib/types";
 
 /** Subset of tenant state stored in Postgres (v1 repository scope). */
@@ -23,6 +25,8 @@ export interface TenantCoreSnapshot {
   audit: AuditEntry[];
   servicePrincipals: ServicePrincipal[];
   webhooks: WebhookSubscription[];
+  savedSearches: SavedSearch[];
+  watchlists: Watchlist[];
 }
 
 export interface TenantContext {

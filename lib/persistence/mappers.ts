@@ -23,7 +23,9 @@ import type {
   PlatformEvent,
   Sensitivity,
   ServicePrincipal,
+  SavedSearch,
   User,
+  Watchlist,
   WebhookEventType,
   WebhookSubscription,
 } from "@/lib/types";
@@ -36,7 +38,9 @@ import type {
   Integration as PrismaIntegration,
   PlatformEvent as PrismaEvent,
   ServicePrincipal as PrismaServicePrincipal,
+  SavedSearch as PrismaSavedSearch,
   User as PrismaUser,
+  Watchlist as PrismaWatchlist,
   WebhookSubscription as PrismaWebhook,
 } from "@prisma/client";
 
@@ -545,5 +549,51 @@ export function userUpdateData(patch: Pick<User, "fullName" | "positionTitle">) 
   return {
     fullName: patch.fullName,
     positionTitle: patch.positionTitle ?? null,
+  };
+}
+
+export function toSavedSearch(row: PrismaSavedSearch): SavedSearch {
+  return {
+    id: row.id,
+    name: row.name,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt.toISOString(),
+    naturalLanguage: row.naturalLanguage ?? undefined,
+    query: row.query as SavedSearch["query"],
+  };
+}
+
+export function savedSearchCreateData(tenantId: string, search: SavedSearch) {
+  return {
+    id: search.id,
+    tenantId,
+    name: search.name,
+    createdBy: search.createdBy,
+    naturalLanguage: search.naturalLanguage ?? null,
+    query: search.query as Prisma.InputJsonValue,
+    createdAt: new Date(search.createdAt),
+  };
+}
+
+export function toWatchlist(row: PrismaWatchlist): Watchlist {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description ?? undefined,
+    values: row.values,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function watchlistCreateData(tenantId: string, watchlist: Watchlist) {
+  return {
+    id: watchlist.id,
+    tenantId,
+    name: watchlist.name,
+    description: watchlist.description ?? null,
+    values: watchlist.values,
+    createdBy: watchlist.createdBy,
+    createdAt: new Date(watchlist.createdAt),
   };
 }

@@ -26,6 +26,14 @@ import {
   createWebhook,
   removeWebhook,
 } from "@/lib/persistence/repositories/webhooks";
+import {
+  createSavedSearch,
+  removeSavedSearch,
+} from "@/lib/persistence/repositories/saved-searches";
+import {
+  createWatchlist,
+  removeWatchlist,
+} from "@/lib/persistence/repositories/watchlists";
 import { updateUserPermissions as updateUserPermissionsRepo } from "@/lib/persistence/repositories/users";
 import {
   ensureTenant,
@@ -39,7 +47,7 @@ import {
   createEmptyTenantData,
   type TenantDataBundle,
 } from "@/lib/tenant-bootstrap";
-import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent, ServicePrincipal, User, WebhookSubscription } from "@/lib/types";
+import type { AuditEntry, Case, Evidence, Indicator, Integration, PlatformEvent, SavedSearch, ServicePrincipal, User, Watchlist, WebhookSubscription } from "@/lib/types";
 import { mirrorAuditEntry } from "@/lib/audit/mirror";
 import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
 import { hashApiKeySecret } from "@/lib/api/api-key-crypto";
@@ -343,4 +351,52 @@ export async function removeWebhookPersistenceAction(input: {
   if (!isPersistenceEnabled()) return;
   await ensureTenant();
   await removeWebhook({ tenantId: tenantId(), actorId: input.actorId }, input.webhookId);
+}
+
+export async function createSavedSearchPersistenceAction(input: {
+  actorId: string;
+  search: SavedSearch;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await createSavedSearch(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.search
+  );
+}
+
+export async function removeSavedSearchPersistenceAction(input: {
+  actorId: string;
+  searchId: string;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await removeSavedSearch(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.searchId
+  );
+}
+
+export async function createWatchlistPersistenceAction(input: {
+  actorId: string;
+  watchlist: Watchlist;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await createWatchlist(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.watchlist
+  );
+}
+
+export async function removeWatchlistPersistenceAction(input: {
+  actorId: string;
+  watchlistId: string;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await ensureTenant();
+  await removeWatchlist(
+    { tenantId: tenantId(), actorId: input.actorId },
+    input.watchlistId
+  );
 }

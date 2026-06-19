@@ -55,6 +55,10 @@ import {
   syncRevokeServicePrincipal,
   syncCreateWebhook,
   syncRemoveWebhook,
+  syncCreateSavedSearch,
+  syncRemoveSavedSearch,
+  syncCreateWatchlist,
+  syncRemoveWatchlist,
 } from "./persistence/store-sync";
 import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
@@ -680,14 +684,18 @@ export const useStore = create<StoreState>((set, get) => ({
     void syncRemoveWebhook({ actorId: s.currentUserId, webhookId: id });
   },
 
-  addSavedSearch: (search) =>
+  addSavedSearch: (search) => {
     set((s) => ({
       savedSearches: [search, ...s.savedSearches],
-    })),
-  removeSavedSearch: (id) =>
+    }));
+    void syncCreateSavedSearch({ actorId: get().currentUserId, search });
+  },
+  removeSavedSearch: (id) => {
     set((s) => ({
       savedSearches: s.savedSearches.filter((x) => x.id !== id),
-    })),
+    }));
+    void syncRemoveSavedSearch({ actorId: get().currentUserId, searchId: id });
+  },
   addClusterDefinition: (def) =>
     set((s) => ({
       clusterDefinitions: [def, ...s.clusterDefinitions],
@@ -696,14 +704,18 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => ({
       clusterDefinitions: s.clusterDefinitions.filter((d) => d.id !== id),
     })),
-  addWatchlist: (watchlist) =>
+  addWatchlist: (watchlist) => {
     set((s) => ({
       watchlists: [watchlist, ...s.watchlists],
-    })),
-  removeWatchlist: (id) =>
+    }));
+    void syncCreateWatchlist({ actorId: get().currentUserId, watchlist });
+  },
+  removeWatchlist: (id) => {
     set((s) => ({
       watchlists: s.watchlists.filter((w) => w.id !== id),
-    })),
+    }));
+    void syncRemoveWatchlist({ actorId: get().currentUserId, watchlistId: id });
+  },
 
   updateUserProfile: (id, patch) => {
     const s = get();
@@ -1108,6 +1120,12 @@ export const useStore = create<StoreState>((set, get) => ({
             : s.servicePrincipals,
         webhooks:
           snapshot.webhooks.length > 0 ? snapshot.webhooks : s.webhooks,
+        savedSearches:
+          snapshot.savedSearches.length > 0
+            ? snapshot.savedSearches
+            : s.savedSearches,
+        watchlists:
+          snapshot.watchlists.length > 0 ? snapshot.watchlists : s.watchlists,
       };
     }),
 

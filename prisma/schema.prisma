@@ -30,6 +30,8 @@ model Tenant {
   integrationSecrets IntegrationSecret[]
   servicePrincipals ServicePrincipal[]
   webhooks WebhookSubscription[]
+  savedSearches SavedSearch[]
+  watchlists Watchlist[]
 }
 
 model User {
@@ -272,4 +274,34 @@ model WebhookSubscription {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, status])
+}
+
+/// Analyst-pinned structured search snapshots.
+model SavedSearch {
+  id              String   @id
+  tenantId        String
+  name            String
+  createdBy       String
+  naturalLanguage String?
+  query           Json     @default("{}")
+  createdAt       DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+/// Curated IOC values the analyst monitors.
+model Watchlist {
+  id          String   @id
+  tenantId    String
+  name        String
+  description String?
+  values      String[] @default([])
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }

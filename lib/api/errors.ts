@@ -19,3 +19,14 @@ export function apiNotFound(message = "Not found"): NextResponse {
 export function apiServiceUnavailable(message: string): NextResponse {
   return apiError(503, "service_unavailable", message);
 }
+
+export function apiBadRequest(message: string, details?: unknown): NextResponse {
+  return NextResponse.json(
+    { error: { code: "bad_request", message, details } },
+    { status: 400 }
+  );
+}
+
+export function apiConflict(message: string): NextResponse {
+  return apiError(409, "conflict", message);
+}

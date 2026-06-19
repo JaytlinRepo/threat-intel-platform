@@ -17,6 +17,10 @@ import {
   revokeServicePrincipalPersistenceAction,
   createWebhookPersistenceAction,
   removeWebhookPersistenceAction,
+  createSavedSearchPersistenceAction,
+  removeSavedSearchPersistenceAction,
+  createWatchlistPersistenceAction,
+  removeWatchlistPersistenceAction,
 } from "@/lib/persistence/actions";
 import type {
   AuditEntry,
@@ -193,4 +197,36 @@ export async function syncRemoveWebhook(input: {
 }) {
   if (!shouldSync()) return;
   await removeWebhookPersistenceAction(input);
+}
+
+export async function syncCreateSavedSearch(input: {
+  actorId: string;
+  search: import("@/lib/types").SavedSearch;
+}) {
+  if (!shouldSync()) return;
+  await createSavedSearchPersistenceAction(input);
+}
+
+export async function syncRemoveSavedSearch(input: {
+  actorId: string;
+  searchId: string;
+}) {
+  if (!shouldSync()) return;
+  await removeSavedSearchPersistenceAction(input);
+}
+
+export async function syncCreateWatchlist(input: {
+  actorId: string;
+  watchlist: import("@/lib/types").Watchlist;
+}) {
+  if (!shouldSync()) return;
+  await createWatchlistPersistenceAction(input);
+}
+
+export async function syncRemoveWatchlist(input: {
+  actorId: string;
+  watchlistId: string;
+}) {
+  if (!shouldSync()) return;
+  await removeWatchlistPersistenceAction(input);
 }

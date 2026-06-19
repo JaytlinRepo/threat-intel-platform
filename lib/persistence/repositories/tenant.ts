@@ -17,9 +17,13 @@ import {
   toIntegration,
   toPlatformEvent,
   toServicePrincipal,
+  toSavedSearch,
   toUser,
+  toWatchlist,
   toWebhookSubscription,
   userCreateData,
+  savedSearchCreateData,
+  watchlistCreateData,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -73,6 +77,8 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     prisma.auditEntry.deleteMany({ where: { tenantId } }),
     prisma.servicePrincipal.deleteMany({ where: { tenantId } }),
     prisma.webhookSubscription.deleteMany({ where: { tenantId } }),
+    prisma.savedSearch.deleteMany({ where: { tenantId } }),
+    prisma.watchlist.deleteMany({ where: { tenantId } }),
   ]);
 
   if (bundle.indicators.length > 0) {
@@ -123,6 +129,16 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
       data: bundle.audit.map((a) => auditCreateData(tenantId, a)),
     });
   }
+  if (bundle.savedSearches.length > 0) {
+    await prisma.savedSearch.createMany({
+      data: bundle.savedSearches.map((s) => savedSearchCreateData(tenantId, s)),
+    });
+  }
+  if (bundle.watchlists.length > 0) {
+    await prisma.watchlist.createMany({
+      data: bundle.watchlists.map((w) => watchlistCreateData(tenantId, w)),
+    });
+  }
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
@@ -136,6 +152,8 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     audit,
     servicePrincipalRows,
     webhookRows,
+    savedSearchRows,
+    watchlistRows,
   ] = await Promise.all([
     prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
@@ -146,6 +164,8 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     prisma.auditEntry.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
     prisma.servicePrincipal.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     prisma.webhookSubscription.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.savedSearch.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    prisma.watchlist.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows
@@ -165,5 +185,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     audit: audit.map(toAuditEntry),
     servicePrincipals: servicePrincipalRows.map(toServicePrincipal),
     webhooks: webhookRows.map(toWebhookSubscription),
+    savedSearches: savedSearchRows.map(toSavedSearch),
+    watchlists: watchlistRows.map(toWatchlist),
   };
 }
