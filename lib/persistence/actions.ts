@@ -110,11 +110,12 @@ async function loadTenantPayload(tenantId: string): Promise<TenantHydrationPaylo
     const meta = tenantMetaForId(tenantId);
     await ensureTenant(meta);
     let snapshot = await loadTenantCore(tenantId);
-    const isEmpty =
+    if (
+      process.env.PERSISTENCE_HYDRATION_AUTO_SEED === "1" &&
       snapshot.indicators.length === 0 &&
       snapshot.cases.length === 0 &&
-      snapshot.integrations.length === 0;
-    if (isEmpty) {
+      snapshot.integrations.length === 0
+    ) {
       await seedTenantCore(tenantId, "empty");
       snapshot = await loadTenantCore(tenantId);
     }

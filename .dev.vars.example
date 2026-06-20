@@ -21,6 +21,14 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini
 # Encrypt connector credentials at rest (auto-selected when DATABASE_URL is also set).
 # SECRETS_ENCRYPTION_KEY=64-char-hex-or-passphrase
 #
+# Session signing — required for signed demo/Entra sessions (openssl rand -hex 32).
+# AUTH_SECRET=
+#
+# Tenant isolation (see docs/tenant-isolation.md)
+# STRICT_TENANT_RLS=1
+# TENANT_ISOLATION_MODE=shared
+# TENANT_RATE_LIMIT_PER_MINUTE=300
+#
 # Hide demo persona login when Entra is configured (production default).
 # DEMO_LOGIN_ENABLED=0
 

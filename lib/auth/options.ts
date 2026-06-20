@@ -22,9 +22,10 @@ async function resolveUserByEmail(email: string): Promise<User | null> {
     });
     if (rows.length === 0) return null;
     if (rows.length > 1) {
-      console.warn(
-        `Multiple tenants share email ${email}; using ${rows[0]!.tenantId}. Configure distinct emails per tenant.`
+      console.error(
+        `Multiple tenants share email ${email}; login refused. Use distinct emails per tenant.`
       );
+      return null;
     }
     return toUser(rows[0]!);
   });
