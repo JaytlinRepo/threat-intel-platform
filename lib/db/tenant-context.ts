@@ -1,21 +1,27 @@
-import { Prisma, type PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "./client";
-
-type Tx = Omit<
-  PrismaClient,
-  "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
->;
+import {
+  getActiveDbClient,
+  withTransactionClient,
+} from "./transaction-context";
 
 /** Run queries with Postgres RLS tenant context (app.tenant_id). */
 export async function withTenantContext<T>(
   tenantId: string,
-  fn: (tx: Tx) => Promise<T>
+  fn: () => Promise<T>
 ): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.tenant_id', ${tenantId}, true)`
+    );
+    return fn();
+  }
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw(
       Prisma.sql`SELECT set_config('app.tenant_id', ${tenantId}, true)`
     );
-    return fn(tx);
+    return withTransactionClient(tx, fn);
   });
 }
 
@@ -24,10 +30,57 @@ export async function withAuthLookupContext<T>(
   userId: string,
   fn: () => Promise<T>
 ): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_user_id', ${userId}, true)`
+    );
+    return fn();
+  }
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw(
       Prisma.sql`SELECT set_config('app.auth_user_id', ${userId}, true)`
     );
+    return withTransactionClient(tx, fn);
+  });
+}
+
+/** Entra / email login before tenant is known (strict RLS on User). */
+export async function withAuthEmailContext<T>(
+  email: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_email', ${email}, true)`
+    );
     return fn();
+  }
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_email', ${email}, true)`
+    );
+    return withTransactionClient(tx, fn);
+  });
+}
+
+/** Bearer API key lookup before tenant is known (strict RLS on PersonalApiKey). */
+export async function withAuthApiKeyHashContext<T>(
+  secretHash: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_api_key_hash', ${secretHash}, true)`
+    );
+    return fn();
+  }
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_api_key_hash', ${secretHash}, true)`
+    );
+    return withTransactionClient(tx, fn);
   });
 }

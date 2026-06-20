@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { Integration, IntegrationKind } from "@/lib/types";
 import {
   integrationCreateData,
@@ -12,7 +12,7 @@ export async function createIntegration(
   ctx: TenantContext,
   integration: Integration
 ): Promise<void> {
-  await prisma.integration.create({
+  await getDb().integration.create({
     data: integrationCreateData(ctx.tenantId, integration),
   });
 }
@@ -22,12 +22,12 @@ export async function replaceIntegration(
   integration: Integration,
   opts?: { syncEvents?: import("@/lib/types").IntegrationSyncEvent[] }
 ): Promise<void> {
-  const existing = await prisma.integration.findFirst({
+  const existing = await getDb().integration.findFirst({
     where: { id: integration.id, tenantId: ctx.tenantId },
   });
   if (!existing) return;
 
-  await prisma.integration.update({
+  await getDb().integration.update({
     where: { id: integration.id },
     data: integrationUpdateData(integration, opts),
   });
@@ -37,7 +37,7 @@ export async function getIntegration(
   ctx: TenantContext,
   integrationId: string
 ): Promise<Integration | null> {
-  const row = await prisma.integration.findFirst({
+  const row = await getDb().integration.findFirst({
     where: { id: integrationId, tenantId: ctx.tenantId },
   });
   return row ? toIntegration(row) : null;
@@ -53,7 +53,7 @@ export async function listIntegrationsEligibleForScheduledSync(
   kinds: IntegrationKind[]
 ): Promise<ScheduledIntegrationRow[]> {
   if (kinds.length === 0) return [];
-  const rows = await prisma.integration.findMany({
+  const rows = await getDb().integration.findMany({
     where: {
       kind: { in: kinds },
       authConfigured: true,
@@ -71,7 +71,7 @@ export async function getIntegrationSyncEvents(
   ctx: TenantContext,
   integrationId: string
 ): Promise<import("@/lib/types").IntegrationSyncEvent[]> {
-  const row = await prisma.integration.findFirst({
+  const row = await getDb().integration.findFirst({
     where: { id: integrationId, tenantId: ctx.tenantId },
   });
   if (!row) return [];

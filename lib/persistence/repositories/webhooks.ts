@@ -1,10 +1,10 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { WebhookSubscription } from "@/lib/types";
 import { toWebhookSubscription, webhookCreateData } from "../mappers";
 import type { TenantContext } from "../types";
 
 export async function listWebhooks(tenantId: string): Promise<WebhookSubscription[]> {
-  const rows = await prisma.webhookSubscription.findMany({
+  const rows = await getDb().webhookSubscription.findMany({
     where: { tenantId },
     orderBy: { createdAt: "desc" },
   });
@@ -16,14 +16,14 @@ export async function createWebhook(
   hook: WebhookSubscription,
   signingSecretHash: string
 ): Promise<WebhookSubscription> {
-  const row = await prisma.webhookSubscription.create({
+  const row = await getDb().webhookSubscription.create({
     data: webhookCreateData(ctx.tenantId, hook, signingSecretHash),
   });
   return toWebhookSubscription(row);
 }
 
 export async function removeWebhook(ctx: TenantContext, id: string): Promise<void> {
-  await prisma.webhookSubscription.deleteMany({
+  await getDb().webhookSubscription.deleteMany({
     where: { id, tenantId: ctx.tenantId },
   });
 }
@@ -33,11 +33,11 @@ export async function recordWebhookDelivery(
   id: string,
   ok: boolean
 ): Promise<void> {
-  const row = await prisma.webhookSubscription.findFirst({
+  const row = await getDb().webhookSubscription.findFirst({
     where: { id, tenantId },
   });
   if (!row) return;
-  await prisma.webhookSubscription.update({
+  await getDb().webhookSubscription.update({
     where: { id },
     data: {
       lastDeliveredAt: new Date(),

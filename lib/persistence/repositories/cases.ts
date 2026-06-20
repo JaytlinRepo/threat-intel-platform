@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { AuditEntry, Case, PlatformEvent } from "@/lib/types";
 import { auditCreateData, caseCreateData, caseUpdateData, platformEventCreateData, toCase } from "../mappers";
 import type { TenantContext } from "../types";
@@ -7,7 +7,7 @@ export async function createCase(
   ctx: TenantContext,
   input: { case: Case; auditEntry: AuditEntry; platformEvent: PlatformEvent }
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await runInTransaction(async (tx) => {
     await tx.case.create({ data: caseCreateData(ctx.tenantId, input.case) });
     await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
     await tx.platformEvent.create({
@@ -24,7 +24,7 @@ export async function updateCase(
     platformEvents: PlatformEvent[];
   }
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await runInTransaction(async (tx) => {
     const existing = await tx.case.findFirst({
       where: { id: input.case.id, tenantId: ctx.tenantId },
     });
@@ -52,7 +52,7 @@ export async function listCasesForApi(
   hasMore: boolean;
 }> {
   const limit = opts.limit;
-  const rows = await prisma.case.findMany({
+  const rows = await getDb().case.findMany({
     where: { tenantId },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: limit + 1,
@@ -78,7 +78,7 @@ export async function getCaseForApi(
   tenantId: string,
   caseId: string
 ): Promise<{ case: Case; updatedAt: string } | null> {
-  const row = await prisma.case.findFirst({
+  const row = await getDb().case.findFirst({
     where: { id: caseId, tenantId },
   });
   if (!row) return null;

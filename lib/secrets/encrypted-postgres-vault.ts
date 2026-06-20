@@ -1,10 +1,10 @@
-import { prisma } from "@/lib/db/client";
 import { decryptSecret, encryptSecret } from "./crypto";
+import { getDb } from "@/lib/db/transaction-context";
 import type { SecretVault } from "./types";
 
 export const encryptedPostgresVault: SecretVault = {
   async readScope(tenantId, scope) {
-    const rows = await prisma.integrationSecret.findMany({
+    const rows = await getDb().integrationSecret.findMany({
       where: { tenantId, scope },
     });
     const out: Record<string, string> = {};
@@ -22,7 +22,7 @@ export const encryptedPostgresVault: SecretVault = {
       if (!trimmed) continue;
       merged[fieldKey] = trimmed;
       const ciphertext = encryptSecret(trimmed);
-      await prisma.integrationSecret.upsert({
+      await getDb().integrationSecret.upsert({
         where: { tenantId_scope_fieldKey: { tenantId, scope, fieldKey } },
         create: { tenantId, scope, fieldKey, ciphertext },
         update: { ciphertext },
@@ -32,6 +32,6 @@ export const encryptedPostgresVault: SecretVault = {
   },
 
   async deleteScope(tenantId, scope) {
-    await prisma.integrationSecret.deleteMany({ where: { tenantId, scope } });
+    await getDb().integrationSecret.deleteMany({ where: { tenantId, scope } });
   },
 };

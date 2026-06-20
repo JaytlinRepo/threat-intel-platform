@@ -1,7 +1,7 @@
 // Server-side integration credential vault — never import from client code.
 // Resolution: encrypted Postgres → Azure Key Vault → legacy config.auth JSON.
 
-import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
 import { defaultTenantId, isPersistenceEnabled } from "@/lib/persistence/config";
 import { activeSecretsBackend, getSecretVault } from "@/lib/secrets/factory";
 import {
@@ -33,7 +33,7 @@ async function readLegacyConfigAuth(
   tenantId: string,
   integrationId: string
 ): Promise<Record<string, string>> {
-  const row = await prisma.integration.findFirst({
+  const row = await getDb().integration.findFirst({
     where: { id: integrationId, tenantId },
     select: { config: true },
   });
@@ -45,14 +45,14 @@ async function markAuthConfigured(
   integrationId: string,
   configured: boolean
 ): Promise<void> {
-  await prisma.integration.updateMany({
+  await getDb().integration.updateMany({
     where: { id: integrationId, tenantId },
     data: { authConfigured: configured },
   });
 }
 
 async function stripInlineAuth(tenantId: string, integrationId: string): Promise<void> {
-  const row = await prisma.integration.findFirst({
+  const row = await getDb().integration.findFirst({
     where: { id: integrationId, tenantId },
     select: { config: true },
   });
@@ -60,7 +60,7 @@ async function stripInlineAuth(tenantId: string, integrationId: string): Promise
   const config =
     typeof row.config === "object" && row.config ? { ...(row.config as object) } : {};
   const next = { ...config, auth: {}, authVault: activeSecretsBackend() };
-  await prisma.integration.update({
+  await getDb().integration.update({
     where: { id: integrationId },
     data: { config: next as object },
   });
@@ -89,7 +89,7 @@ export async function loadVendorCredentials(
   const vault = getSecretVault();
   const scope = vendorScope(kind);
   let legacy: Record<string, string> = {};
-  const rows = await prisma.integration.findMany({
+  const rows = await getDb().integration.findMany({
     where: { tenantId, kind },
     select: { config: true },
   });
@@ -143,7 +143,7 @@ export async function loadIntegrationAuth(
 
   const vault = getSecretVault();
   const legacy = await readLegacyConfigAuth(tenantId, integrationId);
-  const row = await prisma.integration.findFirst({
+  const row = await getDb().integration.findFirst({
     where: { id: integrationId, tenantId },
     select: { kind: true },
   });
@@ -181,7 +181,7 @@ export async function saveIntegrationAuth(
   if (activeSecretsBackend() !== "legacy") {
     await stripInlineAuth(tenantId, integrationId);
   } else {
-    const row = await prisma.integration.findFirst({
+    const row = await getDb().integration.findFirst({
       where: { id: integrationId, tenantId },
       select: { config: true },
     });
@@ -190,7 +190,7 @@ export async function saveIntegrationAuth(
         ...(typeof row.config === "object" && row.config ? row.config : {}),
         auth: merged,
       };
-      await prisma.integration.update({
+      await getDb().integration.update({
         where: { id: integrationId },
         data: { config: nextConfig as object },
       });

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { TenantDataBundle } from "@/lib/tenant-bootstrap";
 import { defaultTenantMeta } from "../config";
 import {
@@ -37,7 +37,7 @@ import {
 import type { TenantCoreSnapshot } from "../types";
 
 export async function ensureTenant(meta = defaultTenantMeta()) {
-  return prisma.tenant.upsert({
+  return getDb().tenant.upsert({
     where: { id: meta.id },
     create: {
       id: meta.id,
@@ -56,7 +56,7 @@ export async function ensureTenant(meta = defaultTenantMeta()) {
 
 export async function seedTenantUsers(tenantId: string, users: TenantDataBundle["users"]) {
   for (const user of users) {
-    await prisma.user.upsert({
+    await getDb().user.upsert({
       where: { tenantId_email: { tenantId, email: user.email } },
       create: userCreateData(tenantId, user),
       update: {
@@ -76,35 +76,35 @@ export async function seedTenantUsers(tenantId: string, users: TenantDataBundle[
 
 /** Replace persisted core entities from a tenant bundle (seed / reset). */
 export async function replaceTenantCore(tenantId: string, bundle: TenantDataBundle) {
-  await prisma.$transaction([
-    prisma.evidence.deleteMany({ where: { tenantId } }),
-    prisma.indicator.deleteMany({ where: { tenantId } }),
-    prisma.case.deleteMany({ where: { tenantId } }),
-    prisma.integration.deleteMany({ where: { tenantId } }),
-    prisma.platformEvent.deleteMany({ where: { tenantId } }),
-    prisma.auditEntry.deleteMany({ where: { tenantId } }),
-    prisma.servicePrincipal.deleteMany({ where: { tenantId } }),
-    prisma.webhookSubscription.deleteMany({ where: { tenantId } }),
-    prisma.savedSearch.deleteMany({ where: { tenantId } }),
-    prisma.watchlist.deleteMany({ where: { tenantId } }),
-    prisma.threatGroup.deleteMany({ where: { tenantId } }),
-    prisma.source.deleteMany({ where: { tenantId } }),
-    prisma.intelligenceRequirement.deleteMany({ where: { tenantId } }),
-    prisma.disposition.deleteMany({ where: { tenantId } }),
-  ]);
+  await runInTransaction(async (db) => {
+    await db.evidence.deleteMany({ where: { tenantId } });
+    await db.indicator.deleteMany({ where: { tenantId } });
+    await db.case.deleteMany({ where: { tenantId } });
+    await db.integration.deleteMany({ where: { tenantId } });
+    await db.platformEvent.deleteMany({ where: { tenantId } });
+    await db.auditEntry.deleteMany({ where: { tenantId } });
+    await db.servicePrincipal.deleteMany({ where: { tenantId } });
+    await db.webhookSubscription.deleteMany({ where: { tenantId } });
+    await db.savedSearch.deleteMany({ where: { tenantId } });
+    await db.watchlist.deleteMany({ where: { tenantId } });
+    await db.threatGroup.deleteMany({ where: { tenantId } });
+    await db.source.deleteMany({ where: { tenantId } });
+    await db.intelligenceRequirement.deleteMany({ where: { tenantId } });
+    await db.disposition.deleteMany({ where: { tenantId } });
+  });
 
   if (bundle.indicators.length > 0) {
-    await prisma.indicator.createMany({
+    await getDb().indicator.createMany({
       data: bundle.indicators.map((i) => indicatorCreateData(tenantId, i)),
     });
   }
   if (bundle.evidence.length > 0) {
-    await prisma.evidence.createMany({
+    await getDb().evidence.createMany({
       data: bundle.evidence.map((e) => evidenceCreateData(tenantId, e)),
     });
   }
   if (bundle.cases.length > 0) {
-    await prisma.case.createMany({
+    await getDb().case.createMany({
       data: bundle.cases.map((c) => caseCreateData(tenantId, c)),
     });
   }
@@ -117,14 +117,14 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     }, {});
 
     for (const integration of bundle.integrations) {
-      await prisma.integration.create({
+      await getDb().integration.create({
         data: integrationCreateData(tenantId, integration),
       });
       const events = (groupedSync[integration.id] ?? []).sort((a, b) =>
         b.at.localeCompare(a.at)
       );
       if (events.length > 0) {
-        await prisma.integration.update({
+        await getDb().integration.update({
           where: { id: integration.id },
           data: integrationUpdateData(integration, { syncEvents: events }),
         });
@@ -132,44 +132,44 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     }
   }
   if (bundle.events.length > 0) {
-    await prisma.platformEvent.createMany({
+    await getDb().platformEvent.createMany({
       data: bundle.events.map((e) => platformEventCreateData(tenantId, e)),
     });
   }
   if (bundle.audit.length > 0) {
-    await prisma.auditEntry.createMany({
+    await getDb().auditEntry.createMany({
       data: bundle.audit.map((a) => auditCreateData(tenantId, a)),
     });
   }
   if (bundle.savedSearches.length > 0) {
-    await prisma.savedSearch.createMany({
+    await getDb().savedSearch.createMany({
       data: bundle.savedSearches.map((s) => savedSearchCreateData(tenantId, s)),
     });
   }
   if (bundle.watchlists.length > 0) {
-    await prisma.watchlist.createMany({
+    await getDb().watchlist.createMany({
       data: bundle.watchlists.map((w) => watchlistCreateData(tenantId, w)),
     });
   }
   if (bundle.threatGroups.length > 0) {
-    await prisma.threatGroup.createMany({
+    await getDb().threatGroup.createMany({
       data: bundle.threatGroups.map((g) => threatGroupCreateData(tenantId, g)),
     });
   }
   if (bundle.sources.length > 0) {
-    await prisma.source.createMany({
+    await getDb().source.createMany({
       data: bundle.sources.map((s) => sourceCreateData(tenantId, s)),
     });
   }
   if (bundle.intelligenceRequirements.length > 0) {
-    await prisma.intelligenceRequirement.createMany({
+    await getDb().intelligenceRequirement.createMany({
       data: bundle.intelligenceRequirements.map((ir) =>
         intelligenceRequirementCreateData(tenantId, ir)
       ),
     });
   }
   if (bundle.dispositions.length > 0) {
-    await prisma.disposition.createMany({
+    await getDb().disposition.createMany({
       data: bundle.dispositions.map((d) => dispositionCreateData(tenantId, d)),
     });
   }
@@ -193,21 +193,21 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     intelligenceRequirementRows,
     dispositionRows,
   ] = await Promise.all([
-    prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
-    prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.evidence.findMany({ where: { tenantId } }),
-    prisma.case.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.integration.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.platformEvent.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
-    prisma.auditEntry.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
-    prisma.servicePrincipal.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.webhookSubscription.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.savedSearch.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.watchlist.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    prisma.threatGroup.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
-    prisma.source.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
-    prisma.intelligenceRequirement.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
-    prisma.disposition.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
+    getDb().indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().evidence.findMany({ where: { tenantId } }),
+    getDb().case.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().integration.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().platformEvent.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
+    getDb().auditEntry.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
+    getDb().servicePrincipal.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().webhookSubscription.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().savedSearch.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().watchlist.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
+    getDb().threatGroup.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().source.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().intelligenceRequirement.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().disposition.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows

@@ -2,8 +2,10 @@
 
 import { generatePersonalApiKeyMaterial } from "@/lib/api/api-key-crypto";
 import { resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
+import { withTenantContext } from "@/lib/db/tenant-context";
 import { can } from "@/lib/rbac";
 import { isPersistenceEnabled, tenantMetaForId } from "@/lib/persistence/config";
+import { checkTenantRateLimit } from "@/lib/persistence/tenant-rate-limit";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import {
   createPersonalApiKeyRow,
@@ -27,30 +29,36 @@ export async function createPersonalApiKeyPersistenceAction(input: {
   if (!isPersistenceEnabled()) return null;
   assertSelfService(input.role);
   const ctx = await resolvePersistenceContext(input);
-  await ensureTenant(tenantMetaForId(ctx.tenantId));
+  if (!checkTenantRateLimit(ctx.tenantId, "write")) {
+    throw new Error("Tenant rate limit exceeded");
+  }
 
-  const material = generatePersonalApiKeyMaterial();
-  const key = await createPersonalApiKeyRow({
-    tenantId: ctx.tenantId,
-    userId: ctx.actorId,
-    id: material.id,
-    name: input.name.trim(),
-    prefix: material.prefix,
-    secretHash: material.secretHash,
+  return withTenantContext(ctx.tenantId, async () => {
+    await ensureTenant(tenantMetaForId(ctx.tenantId));
+
+    const material = generatePersonalApiKeyMaterial();
+    const key = await createPersonalApiKeyRow({
+      tenantId: ctx.tenantId,
+      userId: ctx.actorId,
+      id: material.id,
+      name: input.name.trim(),
+      prefix: material.prefix,
+      secretHash: material.secretHash,
+    });
+
+    await appendAuditEntry(ctx, {
+      id: `a_${material.id}`,
+      at: new Date().toISOString(),
+      actorId: ctx.actorId,
+      actorKind: "user",
+      action: "user.profile_update",
+      resourceKind: "personal_api_key",
+      resourceId: key.id,
+      justification: `Created API key ${key.name}`,
+    });
+
+    return { key, secret: material.secret };
   });
-
-  await appendAuditEntry(ctx, {
-    id: `a_${material.id}`,
-    at: new Date().toISOString(),
-    actorId: ctx.actorId,
-    actorKind: "user",
-    action: "user.profile_update",
-    resourceKind: "personal_api_key",
-    resourceId: key.id,
-    justification: `Created API key ${key.name}`,
-  });
-
-  return { key, secret: material.secret };
 }
 
 export async function revokePersonalApiKeyPersistenceAction(input: {
@@ -61,23 +69,29 @@ export async function revokePersonalApiKeyPersistenceAction(input: {
   if (!isPersistenceEnabled()) return false;
   assertSelfService(input.role);
   const ctx = await resolvePersistenceContext(input);
-  await ensureTenant(tenantMetaForId(ctx.tenantId));
+  if (!checkTenantRateLimit(ctx.tenantId, "write")) {
+    throw new Error("Tenant rate limit exceeded");
+  }
 
-  const ok = await revokePersonalApiKeyRow(ctx.tenantId, ctx.actorId, input.keyId);
-  if (!ok) return false;
+  return withTenantContext(ctx.tenantId, async () => {
+    await ensureTenant(tenantMetaForId(ctx.tenantId));
 
-  await appendAuditEntry(ctx, {
-    id: `a_revoke_${input.keyId}`,
-    at: new Date().toISOString(),
-    actorId: ctx.actorId,
-    actorKind: "user",
-    action: "user.profile_update",
-    resourceKind: "personal_api_key",
-    resourceId: input.keyId,
-    justification: "Revoked API key",
+    const ok = await revokePersonalApiKeyRow(ctx.tenantId, ctx.actorId, input.keyId);
+    if (!ok) return false;
+
+    await appendAuditEntry(ctx, {
+      id: `a_revoke_${input.keyId}`,
+      at: new Date().toISOString(),
+      actorId: ctx.actorId,
+      actorKind: "user",
+      action: "user.profile_update",
+      resourceKind: "personal_api_key",
+      resourceId: input.keyId,
+      justification: "Revoked API key",
+    });
+
+    return true;
   });
-
-  return true;
 }
 
 export async function listPersonalApiKeysPersistenceAction(input: {
@@ -87,6 +101,12 @@ export async function listPersonalApiKeysPersistenceAction(input: {
   if (!isPersistenceEnabled()) return null;
   assertSelfService(input.role);
   const ctx = await resolvePersistenceContext(input);
-  await ensureTenant(tenantMetaForId(ctx.tenantId));
-  return listPersonalApiKeysForUser(ctx.tenantId, ctx.actorId);
+  if (!checkTenantRateLimit(ctx.tenantId, "read")) {
+    throw new Error("Tenant rate limit exceeded");
+  }
+
+  return withTenantContext(ctx.tenantId, async () => {
+    await ensureTenant(tenantMetaForId(ctx.tenantId));
+    return listPersonalApiKeysForUser(ctx.tenantId, ctx.actorId);
+  });
 }

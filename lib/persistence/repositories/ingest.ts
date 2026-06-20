@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import {
   applyNormalizedClaims,
   type ApplyNormalizedClaimsInput,
@@ -26,7 +26,7 @@ export async function ingestNormalizedClaims(
   indicatorsUpdated: number;
   evidenceCreated: number;
 }> {
-  return prisma.$transaction(async (tx) => {
+  return runInTransaction(async (tx) => {
     const integrationRow = await tx.integration.findFirst({
       where: { id: input.integrationId, tenantId: ctx.tenantId },
     });

@@ -1,4 +1,9 @@
-import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
+import {
+  withAuthEmailContext,
+  withAuthLookupContext,
+  withTenantContext,
+} from "@/lib/db/tenant-context";
 import { toUser } from "@/lib/persistence/mappers";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
@@ -10,22 +15,26 @@ import { entraAuthConfigured } from "./entra-configured";
 import { demoLoginEnabled } from "./demo-login-enabled";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
-  const rows = await prisma.user.findMany({
-    where: { email: { equals: email, mode: "insensitive" } },
-    orderBy: { tenantId: "asc" },
+  return withAuthEmailContext(email, async () => {
+    const rows = await getDb().user.findMany({
+      where: { email: { equals: email, mode: "insensitive" } },
+      orderBy: { tenantId: "asc" },
+    });
+    if (rows.length === 0) return null;
+    if (rows.length > 1) {
+      console.warn(
+        `Multiple tenants share email ${email}; using ${rows[0]!.tenantId}. Configure distinct emails per tenant.`
+      );
+    }
+    return toUser(rows[0]!);
   });
-  if (rows.length === 0) return null;
-  if (rows.length > 1) {
-    console.warn(
-      `Multiple tenants share email ${email}; using ${rows[0]!.tenantId}. Configure distinct emails per tenant.`
-    );
-  }
-  return toUser(rows[0]!);
 }
 
 async function resolveUserById(userId: string): Promise<User | null> {
-  const row = await prisma.user.findFirst({ where: { id: userId } });
-  return row ? toUser(row) : null;
+  return withAuthLookupContext(userId, async () => {
+    const row = await getDb().user.findFirst({ where: { id: userId } });
+    return row ? toUser(row) : null;
+  });
 }
 
 export const authOptions: NextAuthOptions = {
@@ -52,7 +61,10 @@ export const authOptions: NextAuthOptions = {
               if (!userId) return null;
               const user = await resolveUserById(userId);
               if (!user?.tenantId) return null;
-              await ensureTenant(tenantMetaForId(user.tenantId));
+              const tenantId = user.tenantId;
+              await withTenantContext(tenantId, () =>
+                ensureTenant(tenantMetaForId(tenantId))
+              );
               return {
                 id: user.id,
                 email: user.email,

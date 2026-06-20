@@ -5,7 +5,11 @@ import {
   touchApiKeyUsage,
 } from "@/lib/persistence/repositories/personal-api-keys";
 import { toUser } from "@/lib/persistence/mappers";
-import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
+import {
+  withAuthApiKeyHashContext,
+  withTenantContext,
+} from "@/lib/db/tenant-context";
 import { hashApiKeySecret, isPersonalApiKeySecret } from "./api-key-crypto";
 import { checkApiRateLimit } from "./rate-limit";
 import type { ApiAuthContext } from "./types";
@@ -29,38 +33,46 @@ export async function authenticateApiRequest(
   const token = parseBearerToken(request.headers.get("authorization"));
   if (!token || !isPersonalApiKeySecret(token)) return { kind: "unauthorized" };
 
-  const row = await findActiveApiKeyByHash(hashApiKeySecret(token));
-  if (!row) return { kind: "unauthorized" };
+  const secretHash = hashApiKeySecret(token);
 
-  if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return { kind: "unauthorized" };
+  return withAuthApiKeyHashContext(secretHash, async () => {
+    const row = await findActiveApiKeyByHash(secretHash);
+    if (!row) return { kind: "unauthorized" as const };
 
-  if (!checkApiRateLimit(row.id)) return { kind: "rate_limited" };
+    if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) {
+      return { kind: "unauthorized" as const };
+    }
 
-  const userRow = await prisma.user.findFirst({
-    where: { id: row.userId, tenantId: row.tenantId },
+    if (!checkApiRateLimit(row.id)) return { kind: "rate_limited" as const };
+
+    return withTenantContext(row.tenantId, async () => {
+      const userRow = await getDb().user.findFirst({
+        where: { id: row.userId, tenantId: row.tenantId },
+      });
+      if (!userRow) return { kind: "unauthorized" as const };
+
+      const user = toUser(userRow);
+
+      const ip =
+        request.headers.get("cf-connecting-ip") ??
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+
+      await touchApiKeyUsage(row.id, ip);
+
+      return {
+        kind: "ok" as const,
+        auth: {
+          tenantId: row.tenantId,
+          userId: row.userId,
+          role: user.role,
+          keyId: row.id,
+          canRead: user.canRead !== false,
+          canEdit: user.canEdit !== false,
+          canSubmitIndicators: user.canSubmitIndicators === true,
+        },
+      };
+    });
   });
-  if (!userRow) return { kind: "unauthorized" };
-
-  const user = toUser(userRow);
-
-  const ip =
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-
-  await touchApiKeyUsage(row.id, ip);
-
-  return {
-    kind: "ok",
-    auth: {
-      tenantId: row.tenantId,
-      userId: row.userId,
-      role: user.role,
-      keyId: row.id,
-      canRead: user.canRead !== false,
-      canEdit: user.canEdit !== false,
-      canSubmitIndicators: user.canSubmitIndicators === true,
-    },
-  };
 }
 
 export function requireApiPermission(

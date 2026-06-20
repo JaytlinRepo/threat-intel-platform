@@ -1,14 +1,14 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { PersonalApiKey } from "@/lib/types";
 
 export async function findActiveApiKeyByHash(secretHash: string) {
-  return prisma.personalApiKey.findFirst({
+  return getDb().personalApiKey.findFirst({
     where: { secretHash, status: "active" },
   });
 }
 
 export async function touchApiKeyUsage(id: string, ip?: string): Promise<void> {
-  await prisma.personalApiKey.update({
+  await getDb().personalApiKey.update({
     where: { id },
     data: {
       lastUsedAt: new Date(),
@@ -25,7 +25,7 @@ export async function createPersonalApiKeyRow(input: {
   prefix: string;
   secretHash: string;
 }): Promise<PersonalApiKey> {
-  const row = await prisma.personalApiKey.create({
+  const row = await getDb().personalApiKey.create({
     data: {
       id: input.id,
       tenantId: input.tenantId,
@@ -44,11 +44,11 @@ export async function revokePersonalApiKeyRow(
   userId: string,
   id: string
 ): Promise<boolean> {
-  const row = await prisma.personalApiKey.findFirst({
+  const row = await getDb().personalApiKey.findFirst({
     where: { id, tenantId, userId, status: "active" },
   });
   if (!row) return false;
-  await prisma.personalApiKey.update({
+  await getDb().personalApiKey.update({
     where: { id },
     data: { status: "revoked" },
   });
@@ -59,7 +59,7 @@ export async function listPersonalApiKeysForUser(
   tenantId: string,
   userId: string
 ): Promise<PersonalApiKey[]> {
-  const rows = await prisma.personalApiKey.findMany({
+  const rows = await getDb().personalApiKey.findMany({
     where: { tenantId, userId },
     orderBy: { createdAt: "desc" },
   });

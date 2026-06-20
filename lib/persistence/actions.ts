@@ -81,7 +81,7 @@ import { mirrorAuditEntry } from "@/lib/audit/mirror";
 import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
 import { hashApiKeySecret } from "@/lib/api/api-key-crypto";
 import { platformEventCreateData } from "@/lib/persistence/mappers";
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { NormalizedClaim } from "@/lib/connectors/types";
 
@@ -296,13 +296,13 @@ export async function replaceIntegrationPersistenceAction(input: {
   await persist(input, async (ctx) => {
     await replaceIntegration(ctx, input.integration);
     if (input.platformEvents?.length) {
-      await prisma.$transaction(
-        input.platformEvents.map((event) =>
-          prisma.platformEvent.create({
+      await runInTransaction(async (db) => {
+        for (const event of input.platformEvents!) {
+          await db.platformEvent.create({
             data: platformEventCreateData(ctx.tenantId, event),
-          })
-        )
-      );
+          });
+        }
+      });
     }
   });
 }

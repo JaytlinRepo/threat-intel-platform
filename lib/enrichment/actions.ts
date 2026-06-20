@@ -12,7 +12,9 @@ import {
 import { isVendorLibraryEnrichmentStale } from "@/lib/enrichment/enrichment-staleness";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
+import { withTenantContext } from "@/lib/db/tenant-context";
 import { tenantMetaForId } from "@/lib/persistence/config";
+import { checkTenantRateLimit } from "@/lib/persistence/tenant-rate-limit";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import {
   getIndicatorLastManualEnrichmentAt,
@@ -74,59 +76,68 @@ export async function enrichIndicatorAction(input: {
 }): Promise<EnrichIndicatorActionResult> {
   assertEnrichmentPermission(input);
   const mode = input.mode ?? "auto";
-  const tenantId = (await resolvePersistenceContext(input)).tenantId;
-  if (isDatabaseConfigured()) {
-    await ensureTenant(tenantMetaForId(tenantId));
+  const ctx = await resolvePersistenceContext(input);
+  if (isDatabaseConfigured() && !checkTenantRateLimit(ctx.tenantId, "write")) {
+    throw new Error("Tenant rate limit exceeded");
   }
 
-  if (mode === "auto" && isDatabaseConfigured()) {
-    const library = await readVendorEnrichmentLibrary({
+  return withTenantContext(ctx.tenantId, async () => {
+    if (isDatabaseConfigured()) {
+      await ensureTenant(tenantMetaForId(ctx.tenantId));
+    }
+
+    if (mode === "auto" && isDatabaseConfigured()) {
+      const library = await readVendorEnrichmentLibrary({
+        indicatorType: input.indicatorType,
+        indicatorValue: input.indicatorValue,
+        kinds: applicableEnrichmentKinds(input.indicatorType),
+      });
+      if (
+        vendorLibraryHasDisplayableData(library) &&
+        !isVendorLibraryEnrichmentStale(library)
+      ) {
+        return library;
+      }
+    }
+
+    if (mode === "manual") {
+      const lastAt = await resolveLastManualEnrichmentAt(
+        ctx.tenantId,
+        input.indicatorId,
+        input.lastManualEnrichmentAt
+      );
+      assertManualRefreshAllowed(lastAt);
+    }
+
+    const kinds = applicableEnrichmentKinds(input.indicatorType);
+    const credsByKind = new Map<IntegrationKind, Record<string, string>>();
+    await Promise.all(
+      kinds.map(async (kind) => {
+        credsByKind.set(
+          kind,
+          await resolveServerCredentialsForKind(ctx.tenantId, kind, [])
+        );
+      })
+    );
+
+    const result = await enrichIndicator({
+      tenantId: ctx.tenantId,
       indicatorType: input.indicatorType,
       indicatorValue: input.indicatorValue,
-      kinds: applicableEnrichmentKinds(input.indicatorType),
+      resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
+      bypassCache: mode === "manual",
     });
-    if (
-      vendorLibraryHasDisplayableData(library) &&
-      !isVendorLibraryEnrichmentStale(library)
-    ) {
-      return library;
+
+    if (mode === "manual" && input.indicatorId) {
+      const at = new Date();
+      if (isDatabaseConfigured()) {
+        await recordManualEnrichmentRefresh(ctx.tenantId, input.indicatorId, at);
+      }
+      return { ...result, lastManualEnrichmentAt: at.toISOString() };
     }
-  }
 
-  if (mode === "manual") {
-    const lastAt = await resolveLastManualEnrichmentAt(
-      tenantId,
-      input.indicatorId,
-      input.lastManualEnrichmentAt
-    );
-    assertManualRefreshAllowed(lastAt);
-  }
-
-  const kinds = applicableEnrichmentKinds(input.indicatorType);
-  const credsByKind = new Map<IntegrationKind, Record<string, string>>();
-  await Promise.all(
-    kinds.map(async (kind) => {
-      credsByKind.set(kind, await resolveServerCredentialsForKind(tenantId, kind, []));
-    })
-  );
-
-  const result = await enrichIndicator({
-    tenantId,
-    indicatorType: input.indicatorType,
-    indicatorValue: input.indicatorValue,
-    resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
-    bypassCache: mode === "manual",
+    return result;
   });
-
-  if (mode === "manual" && input.indicatorId) {
-    const at = new Date();
-    if (isDatabaseConfigured()) {
-      await recordManualEnrichmentRefresh(tenantId, input.indicatorId, at);
-    }
-    return { ...result, lastManualEnrichmentAt: at.toISOString() };
-  }
-
-  return result;
 }
 
 export { EnrichmentRefreshCooldownError };
@@ -138,18 +149,20 @@ export async function getEnrichmentSourceStatusAction(input: {
   indicatorType: IndicatorType;
 }): Promise<EnrichmentSourceStatus[]> {
   assertEnrichmentPermission(input);
-  const tenantId = (await resolvePersistenceContext(input)).tenantId;
-  const kinds = applicableEnrichmentKinds(input.indicatorType);
+  const ctx = await resolvePersistenceContext(input);
 
-  const statuses = await Promise.all(
-    kinds.map(async (kind) => {
-      const entry = getCatalogEntry(kind);
-      return {
-        kind,
-        displayName: entry?.displayName ?? kind,
-        configured: await isServerConfiguredForKind(tenantId, kind),
-      };
-    })
-  );
-  return statuses;
+  return withTenantContext(ctx.tenantId, async () => {
+    const kinds = applicableEnrichmentKinds(input.indicatorType);
+
+    return Promise.all(
+      kinds.map(async (kind) => {
+        const entry = getCatalogEntry(kind);
+        return {
+          kind,
+          displayName: entry?.displayName ?? kind,
+          configured: await isServerConfiguredForKind(ctx.tenantId, kind),
+        };
+      })
+    );
+  });
 }

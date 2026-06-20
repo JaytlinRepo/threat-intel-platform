@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
-import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext } from "@/lib/db/tenant-context";
 import { assertTenantAllowed } from "@/lib/tenants/isolation";
 import type { Role } from "@/lib/types";
@@ -25,7 +25,7 @@ export async function getSessionAuth(): Promise<SessionAuth | null> {
 
 export async function lookupTenantIdForUser(userId: string): Promise<string | null> {
   return withAuthLookupContext(userId, async () => {
-    const row = await prisma.user.findFirst({
+    const row = await getDb().user.findFirst({
       where: { id: userId },
       select: { tenantId: true },
     });
@@ -36,7 +36,7 @@ export async function lookupTenantIdForUser(userId: string): Promise<string | nu
 export async function assertUserInTenant(userId: string, tenantId: string): Promise<void> {
   assertTenantAllowed(tenantId);
   await withAuthLookupContext(userId, async () => {
-    const row = await prisma.user.findFirst({
+    const row = await getDb().user.findFirst({
       where: { id: userId, tenantId },
       select: { id: true },
     });

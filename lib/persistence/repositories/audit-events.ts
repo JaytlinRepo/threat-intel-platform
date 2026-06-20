@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { AuditEntry, PlatformEvent } from "@/lib/types";
 import { auditCreateData, platformEventCreateData, toAuditEntry } from "../mappers";
 import type { TenantContext } from "../types";
@@ -7,7 +7,7 @@ export async function appendAuditEntry(
   ctx: TenantContext,
   entry: AuditEntry
 ): Promise<void> {
-  await prisma.auditEntry.create({ data: auditCreateData(ctx.tenantId, entry) });
+  await getDb().auditEntry.create({ data: auditCreateData(ctx.tenantId, entry) });
 }
 
 export async function listAuditEntriesForApi(
@@ -23,7 +23,7 @@ export async function listAuditEntriesForApi(
   nextCursor?: string;
 }> {
   const take = opts.limit + 1;
-  const rows = await prisma.auditEntry.findMany({
+  const rows = await getDb().auditEntry.findMany({
     where: {
       tenantId,
       ...(opts.actorId ? { actorId: opts.actorId } : {}),
@@ -46,5 +46,5 @@ export async function appendPlatformEvent(
   ctx: TenantContext,
   event: PlatformEvent
 ): Promise<void> {
-  await prisma.platformEvent.create({ data: platformEventCreateData(ctx.tenantId, event) });
+  await getDb().platformEvent.create({ data: platformEventCreateData(ctx.tenantId, event) });
 }

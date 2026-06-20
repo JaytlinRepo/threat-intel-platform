@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import { appendEvent } from "@/lib/events";
 import { applyEnrichmentToIndicator } from "@/lib/enrichment/apply";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -27,7 +27,7 @@ export async function submitIndicator(
   ctx: TenantContext,
   input: SubmitIndicatorInput
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await runInTransaction(async (tx) => {
     await tx.indicator.create({ data: indicatorCreateData(ctx.tenantId, input.indicator) });
     if (input.evidence.length > 0) {
       await tx.evidence.createMany({
@@ -50,7 +50,7 @@ export async function promoteIndicator(
     platformEvent: PlatformEvent;
   }
 ): Promise<Indicator | null> {
-  return prisma.$transaction(async (tx) => {
+  return runInTransaction(async (tx) => {
     const existing = await tx.indicator.findFirst({
       where: { id: input.indicatorId, tenantId: ctx.tenantId },
     });
@@ -75,7 +75,7 @@ export async function updateIndicatorCuration(
     auditEntry: AuditEntry;
   }
 ): Promise<Indicator | null> {
-  return prisma.$transaction(async (tx) => {
+  return runInTransaction(async (tx) => {
     const existing = await tx.indicator.findFirst({
       where: { id: input.indicator.id, tenantId: ctx.tenantId },
     });
@@ -94,7 +94,7 @@ export async function getIndicatorLastManualEnrichmentAt(
   tenantId: string,
   indicatorId: string
 ): Promise<Date | null> {
-  const row = await prisma.indicator.findFirst({
+  const row = await getDb().indicator.findFirst({
     where: { id: indicatorId, tenantId },
     select: { lastManualEnrichmentAt: true },
   });
@@ -105,7 +105,7 @@ export async function indicatorHasStoredEnrichmentEvidence(
   tenantId: string,
   indicatorId: string
 ): Promise<boolean> {
-  const rows = await prisma.evidence.findMany({
+  const rows = await getDb().evidence.findMany({
     where: { tenantId, subjectId: indicatorId },
     select: { chainOfCustody: true },
     take: 100,
@@ -124,7 +124,7 @@ export async function recordManualEnrichmentRefresh(
   indicatorId: string,
   at: Date = new Date()
 ): Promise<void> {
-  await prisma.indicator.updateMany({
+  await getDb().indicator.updateMany({
     where: { id: indicatorId, tenantId },
     data: { lastManualEnrichmentAt: at },
   });
@@ -139,7 +139,7 @@ export async function applyIndicatorEnrichment(
     platformEvent: PlatformEvent;
   }
 ): Promise<{ evidenceCreated: number; indicator: Indicator | null }> {
-  return prisma.$transaction(async (tx) => {
+  return runInTransaction(async (tx) => {
     const row = await tx.indicator.findFirst({
       where: { id: input.indicatorId, tenantId: ctx.tenantId },
     });
@@ -196,7 +196,7 @@ export async function listIndicatorsForApi(
   nextCursor?: string;
 }> {
   const take = opts.limit + 1;
-  const rows = await prisma.indicator.findMany({
+  const rows = await getDb().indicator.findMany({
     where: {
       tenantId,
       ...(opts.cursor ? { id: { lt: opts.cursor } } : {}),
@@ -221,12 +221,12 @@ export async function listIndicatorsForApi(
 }
 
 export async function getIndicatorForApi(tenantId: string, indicatorId: string) {
-  const indicator = await prisma.indicator.findFirst({
+  const indicator = await getDb().indicator.findFirst({
     where: { id: indicatorId, tenantId },
   });
   if (!indicator) return null;
 
-  const evidence = await prisma.evidence.findMany({
+  const evidence = await getDb().evidence.findMany({
     where: { tenantId, subjectId: indicatorId },
     orderBy: { assertedAt: "desc" },
   });
