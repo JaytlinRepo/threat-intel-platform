@@ -30,21 +30,24 @@ npm run cf:deploy
 Scheduled jobs (Splunk sync) and tenant persistence require `DATABASE_URL` on the Worker.
 
 1. Provision Azure Database for PostgreSQL (or compatible Postgres).
-2. Apply migrations: `DATABASE_URL=... npx prisma migrate deploy`
+2. Apply migrations: `DATABASE_URL=... npm run db:migrate:deploy`
 3. Set Worker secrets (dashboard or `wrangler secret put`):
 
 ```bash
 npx wrangler secret put DATABASE_URL
+npx wrangler secret put SECRETS_ENCRYPTION_KEY   # encrypted connector secrets (with DATABASE_URL)
 npx wrangler secret put AUTH_SECRET              # Entra SSO session signing
 npx wrangler secret put ENTRA_TENANT_ID          # optional — enterprise sign-in
 npx wrangler secret put ENTRA_CLIENT_ID
 npx wrangler secret put ENTRA_CLIENT_SECRET
-npx wrangler secret put SECRETS_ENCRYPTION_KEY   # optional — encrypted connector secrets
+npx wrangler secret put DEMO_LOGIN_ENABLED         # set to 0 on production (hide demo personas)
 npx wrangler secret put CRON_SECRET              # optional — manual /api/cron/* triggers
 npx wrangler secret put VIRUSTOTAL_API_KEY       # platform enrichment (operator-held)
 npx wrangler secret put GREYNOISE_API_KEY
 npx wrangler secret put ABUSEIPDB_API_KEY
 ```
+
+Validate local `.dev.vars` before deploy: `npm run cf:persistence:check`
 
 For local `wrangler dev` / deploy builds, copy `.dev.vars.example` → `.dev.vars` and fill in the same values.
 
@@ -54,7 +57,7 @@ For local `wrangler dev` / deploy builds, copy `.dev.vars.example` → `.dev.var
 
 | Schedule (UTC) | Job | Purpose |
 |----------------|-----|---------|
-| `0 * * * *` | `connector-sync` | Pull Splunk ES for active, authenticated connectors |
+| `0 * * * *` | `connector-sync` | Pull Splunk ES, Microsoft Defender, and CrowdStrike Falcon for active, authenticated connectors |
 
 Vendor enrichment is **view-driven**: indicators refresh when an analyst opens them and vendor data is older than `ENRICHMENT_AUTO_REFRESH_DAYS` (default 7). Unviewed IOCs are not proactively re-enriched.
 

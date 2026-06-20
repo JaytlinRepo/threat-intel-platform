@@ -1135,6 +1135,8 @@ export const useStore = create<StoreState>((set, get) => ({
           snapshot.intelligenceRequirements.length > 0
             ? snapshot.intelligenceRequirements
             : s.intelligenceRequirements,
+        dispositions:
+          snapshot.dispositions.length > 0 ? snapshot.dispositions : s.dispositions,
       };
     }),
 

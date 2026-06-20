@@ -10,9 +10,9 @@ import {
   getCatalogEntry,
   isCustomerConnectorKind,
   isKindAdapterWired,
-  saveIntegrationConfig,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
+import { saveIntegrationAuthAction } from "@/lib/integrations/actions";
 import type { IntegrationKind } from "@/lib/types";
 import { ArrowLeft, CheckCircle2, Plug } from "lucide-react";
 
@@ -23,7 +23,9 @@ export default function AddConnectorPage() {
 
   const existing = useStore((s) => s.integrations);
   const addIntegration = useStore((s) => s.addIntegration);
+  const currentUser = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
   const existingKinds = useMemo(() => new Set(existing.map((i) => i.kind)), [existing]);
+  const [connectError, setConnectError] = useState<string | null>(null);
 
   const catalog = customerConnectorCatalogEntries();
   const initial =
@@ -79,14 +81,34 @@ export default function AddConnectorPage() {
             <ConfigDrawer
               entry={selected}
               alreadyConfigured={existingKinds.has(selected.kind)}
-              onSubmit={(config) => {
+              connectError={connectError}
+              onSubmit={async (config) => {
+                if (!currentUser) {
+                  setConnectError("Sign in to configure connectors.");
+                  return;
+                }
+                setConnectError(null);
                 const hasCreds = Object.values(config).some((v) => v.trim().length > 0);
                 const integration = addIntegration({
                   kind: selected.kind,
                   authConfigured: hasCreds,
                 });
-                if (hasCreds) saveIntegrationConfig(integration.id, config);
-                router.push(`/profile/integrations/${integration.id}`);
+                try {
+                  if (hasCreds) {
+                    await saveIntegrationAuthAction({
+                      role: currentUser.role,
+                      integrationId: integration.id,
+                      kind: selected.kind,
+                      config,
+                    });
+                  }
+                  router.push(`/profile/integrations/${integration.id}`);
+                } catch (err) {
+                  setConnectError(
+                    err instanceof Error ? err.message : "Failed to save connector credentials."
+                  );
+                  throw err;
+                }
               }}
             />
           )}
@@ -157,15 +179,19 @@ function CatalogSection({
 function ConfigDrawer({
   entry,
   alreadyConfigured,
+  connectError,
   onSubmit,
 }: {
   entry: CatalogEntry;
   alreadyConfigured: boolean;
-  onSubmit: (config: Record<string, string>) => void;
+  connectError: string | null;
+  onSubmit: (config: Record<string, string>) => Promise<void>;
 }) {
   const adapter = getAdapter(entry.kind)!;
   const [config, setConfig] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   if (done) {
     return (
@@ -176,12 +202,24 @@ function ConfigDrawer({
     );
   }
 
+  const errorMessage = localError ?? connectError;
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        setDone(true);
-        onSubmit(config);
+        setBusy(true);
+        setLocalError(null);
+        void onSubmit(config)
+          .then(() => {
+            setDone(true);
+          })
+          .catch((err) => {
+            setLocalError(
+              err instanceof Error ? err.message : "Failed to save connector credentials."
+            );
+            setBusy(false);
+          });
       }}
       className="space-y-4"
     >
@@ -216,15 +254,20 @@ function ConfigDrawer({
       </div>
 
       <div className="rounded-md border border-white/5 bg-black/20 p-3 text-[13px] text-[#D6D8D8]/70">
-        Credentials are stored encrypted per tenant and used only to reach your environment.
+        Credentials are encrypted per tenant on the server and used only to reach your environment.
       </div>
+
+      {errorMessage && (
+        <p className="text-[13px] text-rose-300">{errorMessage}</p>
+      )}
 
       <button
         type="submit"
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+        disabled={busy}
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-70"
       >
         <Plug className="h-3 w-3" />
-        Connect
+        {busy ? "Saving…" : "Connect"}
       </button>
     </form>
   );

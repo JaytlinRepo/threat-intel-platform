@@ -23,10 +23,12 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "node scripts/guard-cloudflare-subdomain.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "node scripts/guard-cloudflare-subdomain.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:persistence:check": "node scripts/cloudflare-persistence-setup.mjs",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:up": "docker compose up -d",
     "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts"
   },

@@ -1,7 +1,11 @@
 import type { IntegrationKind } from "@/lib/types";
 
 /** Customer connectors eligible for platform-scheduled pull (Tier 1 golden path). */
-export const SCHEDULED_CONNECTOR_KINDS: readonly IntegrationKind[] = ["splunk_es"];
+export const SCHEDULED_CONNECTOR_KINDS: readonly IntegrationKind[] = [
+  "splunk_es",
+  "defender_xdr",
+  "crowdstrike_falcon",
+];
 
 export const DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS = 3600;
 

@@ -17,6 +17,12 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini
 
 # Production Postgres — required for scheduled jobs and tenant persistence on Workers.
 # DATABASE_URL=postgresql://user:pass@host:5432/threat_intel?sslmode=require
+#
+# Encrypt connector credentials at rest (auto-selected when DATABASE_URL is also set).
+# SECRETS_ENCRYPTION_KEY=64-char-hex-or-passphrase
+#
+# Hide demo persona login when Entra is configured (production default).
+# DEMO_LOGIN_ENABLED=0
 
 # Optional — protect POST /api/cron/* for manual job triggers.
 # CRON_SECRET=

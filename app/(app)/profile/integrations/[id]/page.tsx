@@ -654,8 +654,7 @@ function AuthFieldsForm({
         />
       ))}
       <p className="text-[11px] text-[#D6D8D8]/45">
-        Prototype stores values in localStorage. Production swaps in
-        KMS-encrypted per-tenant DB rows — same field shape.
+        Credentials are stored encrypted per tenant on the server. Enter new values only to rotate.
       </p>
     </div>
   );

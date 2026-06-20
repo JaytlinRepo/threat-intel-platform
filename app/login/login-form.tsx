@@ -12,7 +12,13 @@ import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session"
 
 const DEMO_USER_IDS = new Set([DEFAULT_DEMO_USER_ID, DEFAULT_DEMO_ADMIN_ID]);
 
-export function LoginForm({ entraEnabled }: { entraEnabled: boolean }) {
+export function LoginForm({
+  entraEnabled,
+  demoLoginEnabled,
+}: {
+  entraEnabled: boolean;
+  demoLoginEnabled: boolean;
+}) {
   const router = useRouter();
   const users = useStore((s) => s.users);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
@@ -74,6 +80,7 @@ export function LoginForm({ entraEnabled }: { entraEnabled: boolean }) {
             </div>
           )}
 
+          {demoLoginEnabled && (
           <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-6 md:p-8">
             <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
               <KeyRound className="h-3 w-3" />
@@ -115,6 +122,13 @@ export function LoginForm({ entraEnabled }: { entraEnabled: boolean }) {
               ))}
             </div>
           </div>
+          )}
+
+          {entraEnabled && !demoLoginEnabled && (
+            <p className="text-center text-[13px] text-[#D6D8D8]/55">
+              Demo persona login is disabled for this deployment.
+            </p>
+          )}
         </div>
       </main>
       <div className="px-6 pb-8 md:px-10">

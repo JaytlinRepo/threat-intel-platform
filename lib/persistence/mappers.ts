@@ -11,6 +11,7 @@ import type {
   CaseTimelineEntry,
   ChainOfCustodyEntry,
   ClaimType,
+  Disposition,
   Evidence,
   Indicator,
   IndicatorState,
@@ -45,6 +46,7 @@ import type {
   Source as PrismaSource,
   ThreatGroup as PrismaThreatGroup,
   IntelligenceRequirement as PrismaIntelligenceRequirement,
+  Disposition as PrismaDisposition,
   User as PrismaUser,
   Watchlist as PrismaWatchlist,
   WebhookSubscription as PrismaWebhook,
@@ -658,4 +660,17 @@ export function intelligenceRequirementCreateData(
 
 export function intelligenceRequirementUpdateData(ir: IntelligenceRequirement) {
   return { payload: entityPayload(ir) };
+}
+
+export function toDisposition(row: PrismaDisposition): Disposition {
+  const data = row.payload as unknown as Disposition;
+  return { ...data, id: row.id };
+}
+
+export function dispositionCreateData(tenantId: string, disposition: Disposition) {
+  return {
+    id: disposition.id,
+    tenantId,
+    payload: entityPayload(disposition),
+  };
 }

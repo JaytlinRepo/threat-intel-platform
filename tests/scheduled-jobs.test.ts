@@ -4,7 +4,18 @@ import {
   groupVendorCacheRowsForRefresh,
   isIntegrationDueForScheduledPull,
   resolvePullIntervalSeconds,
+  SCHEDULED_CONNECTOR_KINDS,
 } from "@/lib/jobs/schedule";
+
+describe("SCHEDULED_CONNECTOR_KINDS", () => {
+  it("includes all wired customer detection connectors", () => {
+    expect(SCHEDULED_CONNECTOR_KINDS).toEqual([
+      "splunk_es",
+      "defender_xdr",
+      "crowdstrike_falcon",
+    ]);
+  });
+});
 
 describe("cronJobForSchedule", () => {
   it("maps wrangler cron expressions to job names", () => {

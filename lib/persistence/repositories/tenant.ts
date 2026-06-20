@@ -21,6 +21,7 @@ import {
   toSource,
   toThreatGroup,
   toIntelligenceRequirement,
+  toDisposition,
   toUser,
   toWatchlist,
   toWebhookSubscription,
@@ -30,6 +31,7 @@ import {
   threatGroupCreateData,
   sourceCreateData,
   intelligenceRequirementCreateData,
+  dispositionCreateData,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -88,6 +90,7 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     prisma.threatGroup.deleteMany({ where: { tenantId } }),
     prisma.source.deleteMany({ where: { tenantId } }),
     prisma.intelligenceRequirement.deleteMany({ where: { tenantId } }),
+    prisma.disposition.deleteMany({ where: { tenantId } }),
   ]);
 
   if (bundle.indicators.length > 0) {
@@ -165,6 +168,11 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
       ),
     });
   }
+  if (bundle.dispositions.length > 0) {
+    await prisma.disposition.createMany({
+      data: bundle.dispositions.map((d) => dispositionCreateData(tenantId, d)),
+    });
+  }
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
@@ -183,6 +191,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     threatGroupRows,
     sourceRows,
     intelligenceRequirementRows,
+    dispositionRows,
   ] = await Promise.all([
     prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     prisma.indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
@@ -198,6 +207,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     prisma.threatGroup.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     prisma.source.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     prisma.intelligenceRequirement.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    prisma.disposition.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows
@@ -222,5 +232,6 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     threatGroups: threatGroupRows.map(toThreatGroup),
     sources: sourceRows.map(toSource),
     intelligenceRequirements: intelligenceRequirementRows.map(toIntelligenceRequirement),
+    dispositions: dispositionRows.map(toDisposition),
   };
 }
