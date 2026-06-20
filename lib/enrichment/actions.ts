@@ -11,7 +11,8 @@ import {
 } from "@/lib/enrichment/refresh-cooldown";
 import { isVendorLibraryEnrichmentStale } from "@/lib/enrichment/enrichment-staleness";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
-import { defaultTenantId } from "@/lib/persistence/config";
+import { resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
+import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import {
   getIndicatorLastManualEnrichmentAt,
@@ -59,6 +60,8 @@ async function resolveLastManualEnrichmentAt(
 /** Server-side enrichment — credentials resolved on the server, never in the browser. */
 export async function enrichIndicatorAction(input: {
   role: Role;
+  actorId: string;
+  tenantId?: string;
   canRead?: boolean;
   canEdit?: boolean;
   canSubmitIndicators?: boolean;
@@ -71,9 +74,9 @@ export async function enrichIndicatorAction(input: {
 }): Promise<EnrichIndicatorActionResult> {
   assertEnrichmentPermission(input);
   const mode = input.mode ?? "auto";
-  const tenantId = defaultTenantId();
+  const tenantId = (await resolvePersistenceContext(input)).tenantId;
   if (isDatabaseConfigured()) {
-    await ensureTenant();
+    await ensureTenant(tenantMetaForId(tenantId));
   }
 
   if (mode === "auto" && isDatabaseConfigured()) {
@@ -130,10 +133,12 @@ export { EnrichmentRefreshCooldownError };
 
 export async function getEnrichmentSourceStatusAction(input: {
   role: Role;
+  actorId: string;
+  tenantId?: string;
   indicatorType: IndicatorType;
 }): Promise<EnrichmentSourceStatus[]> {
   assertEnrichmentPermission(input);
-  const tenantId = defaultTenantId();
+  const tenantId = (await resolvePersistenceContext(input)).tenantId;
   const kinds = applicableEnrichmentKinds(input.indicatorType);
 
   const statuses = await Promise.all(

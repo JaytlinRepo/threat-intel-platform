@@ -383,6 +383,8 @@ export interface User {
    *  participant users are scoped to this workspace only. */
   workspaceId?: string;
   isHubOperator?: boolean;
+  /** Postgres tenant row — set when hydrated from persistence. */
+  tenantId?: string;
 }
 
 // ── Optional consortium hub (multi-partner / ISAC operator mode) ──

@@ -36,6 +36,7 @@ export default function IntegrationSetupPage() {
       if (hasCreds) {
         await saveIntegrationAuthAction({
           role: user.role,
+          actorId: user.id,
           integrationId: id,
           kind: entry.kind,
           config,

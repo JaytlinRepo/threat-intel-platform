@@ -37,6 +37,14 @@ export interface TenantCoreSnapshot {
   dispositions: Disposition[];
 }
 
+export interface TenantHydrationPayload {
+  tenantId: string;
+  tenantName: string;
+  tenantSubscriptionId: string;
+  tenantRegion: string;
+  snapshot: TenantCoreSnapshot;
+}
+
 export interface TenantContext {
   tenantId: string;
   actorId: string;

@@ -1,4 +1,5 @@
 import { isDatabaseConfigured } from "@/lib/db/client";
+import { TENANT_ACME, tenantMetaById, type TenantBootstrapMeta } from "@/lib/tenants/registry";
 
 /** Server-side: persistence reads/writes Postgres when DATABASE_URL is set (unless disabled). */
 export function isPersistenceEnabled(): boolean {
@@ -11,17 +12,36 @@ export function isPersistenceEnabledClient(): boolean {
   return process.env.NEXT_PUBLIC_USE_PERSISTENCE !== "0";
 }
 
-/** Stable tenant row id — maps to the demo / empty tenant in seed scripts. */
-export function defaultTenantId(): string {
-  return process.env.PERSISTENCE_TENANT_ID?.trim() || "tenant_acme_prod";
+/** Dev/seed fallback when no session tenant is available. */
+export function bootstrapTenantId(): string {
+  return process.env.PERSISTENCE_TENANT_ID?.trim() || TENANT_ACME.id;
 }
 
-export function defaultTenantMeta() {
-  return {
-    id: defaultTenantId(),
-    name: process.env.PERSISTENCE_TENANT_NAME?.trim() || "Acme Financial — Production",
-    subscriptionId:
-      process.env.PERSISTENCE_TENANT_SUBSCRIPTION_ID?.trim() || "sub-acme-fin-prod-7f8e",
-    region: process.env.PERSISTENCE_TENANT_REGION?.trim() || "East US 2",
-  };
+/** @deprecated Prefer session `tenantId` — kept for seeds and legacy tests. */
+export function defaultTenantId(): string {
+  return bootstrapTenantId();
+}
+
+export function defaultTenantMeta(): TenantBootstrapMeta {
+  const id = bootstrapTenantId();
+  return (
+    tenantMetaById(id) ?? {
+      id,
+      name: process.env.PERSISTENCE_TENANT_NAME?.trim() || TENANT_ACME.name,
+      subscriptionId:
+        process.env.PERSISTENCE_TENANT_SUBSCRIPTION_ID?.trim() || TENANT_ACME.subscriptionId,
+      region: process.env.PERSISTENCE_TENANT_REGION?.trim() || TENANT_ACME.region,
+    }
+  );
+}
+
+export function tenantMetaForId(tenantId: string): TenantBootstrapMeta {
+  return (
+    tenantMetaById(tenantId) ?? {
+      id: tenantId,
+      name: tenantId,
+      subscriptionId: `sub-${tenantId}`,
+      region: "East US 2",
+    }
+  );
 }

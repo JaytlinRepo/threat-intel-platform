@@ -1,8 +1,9 @@
 "use server";
 
 import { generatePersonalApiKeyMaterial } from "@/lib/api/api-key-crypto";
+import { resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
 import { can } from "@/lib/rbac";
-import { defaultTenantId, isPersistenceEnabled } from "@/lib/persistence/config";
+import { isPersistenceEnabled, tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import {
   createPersonalApiKeyRow,
@@ -25,32 +26,29 @@ export async function createPersonalApiKeyPersistenceAction(input: {
 }): Promise<{ key: PersonalApiKey; secret: string } | null> {
   if (!isPersistenceEnabled()) return null;
   assertSelfService(input.role);
-  await ensureTenant();
+  const ctx = await resolvePersistenceContext(input);
+  await ensureTenant(tenantMetaForId(ctx.tenantId));
 
-  const tenantId = defaultTenantId();
   const material = generatePersonalApiKeyMaterial();
   const key = await createPersonalApiKeyRow({
-    tenantId,
-    userId: input.actorId,
+    tenantId: ctx.tenantId,
+    userId: ctx.actorId,
     id: material.id,
     name: input.name.trim(),
     prefix: material.prefix,
     secretHash: material.secretHash,
   });
 
-  await appendAuditEntry(
-    { tenantId, actorId: input.actorId },
-    {
-      id: `a_${material.id}`,
-      at: new Date().toISOString(),
-      actorId: input.actorId,
-      actorKind: "user",
-      action: "user.profile_update",
-      resourceKind: "personal_api_key",
-      resourceId: key.id,
-      justification: `Created API key ${key.name}`,
-    }
-  );
+  await appendAuditEntry(ctx, {
+    id: `a_${material.id}`,
+    at: new Date().toISOString(),
+    actorId: ctx.actorId,
+    actorKind: "user",
+    action: "user.profile_update",
+    resourceKind: "personal_api_key",
+    resourceId: key.id,
+    justification: `Created API key ${key.name}`,
+  });
 
   return { key, secret: material.secret };
 }
@@ -62,25 +60,22 @@ export async function revokePersonalApiKeyPersistenceAction(input: {
 }): Promise<boolean> {
   if (!isPersistenceEnabled()) return false;
   assertSelfService(input.role);
-  await ensureTenant();
+  const ctx = await resolvePersistenceContext(input);
+  await ensureTenant(tenantMetaForId(ctx.tenantId));
 
-  const tenantId = defaultTenantId();
-  const ok = await revokePersonalApiKeyRow(tenantId, input.actorId, input.keyId);
+  const ok = await revokePersonalApiKeyRow(ctx.tenantId, ctx.actorId, input.keyId);
   if (!ok) return false;
 
-  await appendAuditEntry(
-    { tenantId, actorId: input.actorId },
-    {
-      id: `a_revoke_${input.keyId}`,
-      at: new Date().toISOString(),
-      actorId: input.actorId,
-      actorKind: "user",
-      action: "user.profile_update",
-      resourceKind: "personal_api_key",
-      resourceId: input.keyId,
-      justification: "Revoked API key",
-    }
-  );
+  await appendAuditEntry(ctx, {
+    id: `a_revoke_${input.keyId}`,
+    at: new Date().toISOString(),
+    actorId: ctx.actorId,
+    actorKind: "user",
+    action: "user.profile_update",
+    resourceKind: "personal_api_key",
+    resourceId: input.keyId,
+    justification: "Revoked API key",
+  });
 
   return true;
 }
@@ -91,6 +86,7 @@ export async function listPersonalApiKeysPersistenceAction(input: {
 }): Promise<PersonalApiKey[] | null> {
   if (!isPersistenceEnabled()) return null;
   assertSelfService(input.role);
-  await ensureTenant();
-  return listPersonalApiKeysForUser(defaultTenantId(), input.actorId);
+  const ctx = await resolvePersistenceContext(input);
+  await ensureTenant(tenantMetaForId(ctx.tenantId));
+  return listPersonalApiKeysForUser(ctx.tenantId, ctx.actorId);
 }

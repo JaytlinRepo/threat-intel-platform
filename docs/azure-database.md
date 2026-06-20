@@ -39,10 +39,29 @@ After provisioning Postgres in your Azure subscription:
 DATABASE_URL="postgresql://USER:PASSWORD@HOST.postgres.database.azure.com:5432/threat_intel?sslmode=require"
 ```
 
-Deploy schema in CI/CD:
+Apply schema in CI/CD or on a fresh database:
 
 ```bash
-npx prisma migrate deploy
+npm run db:migrate:deploy
+```
+
+If the database already has the schema (e.g. after an earlier `db push`), mark the squashed migrations as applied without re-running DDL:
+
+```bash
+npm run db:baseline-existing
+npm run db:migrate:deploy   # should report no pending migrations
+```
+
+Seed a production-shaped empty tenant (users + source catalog only):
+
+```bash
+npm run db:seed:empty
+```
+
+Seed the full demo walkthrough dataset:
+
+```bash
+npm run db:seed:demo
 ```
 
 Do **not** run `db push` against production.

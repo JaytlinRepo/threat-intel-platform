@@ -95,6 +95,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
       try {
         const result = await enrichIndicatorAction({
           role: user.role,
+          actorId: user.id,
           canRead: user.canRead,
           canEdit: user.canEdit,
           canSubmitIndicators: user.canSubmitIndicators,

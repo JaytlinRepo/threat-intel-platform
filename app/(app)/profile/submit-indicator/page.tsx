@@ -121,6 +121,7 @@ export default function SubmitPage() {
     setEnrichment(null);
     const result = await enrichIndicatorAction({
       role: user.role,
+      actorId: user.id,
       indicatorType: draft.indicatorType,
       indicatorValue: draft.value.trim(),
     });

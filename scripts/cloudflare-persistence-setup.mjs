@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 
-function readDevVars(): Record<string, string> {
+function readDevVars() {
   const path = resolve(root, ".dev.vars");
   if (!existsSync(path)) return {};
   const out = {};
@@ -82,7 +82,8 @@ for (const { key } of checks) {
 }
 
 console.log("\nOptional — seed tenant after migrations:");
-console.log("  DATABASE_URL=... npm run db:seed");
+console.log("  DATABASE_URL=... npm run db:seed:empty    # production-shaped");
+console.log("  DATABASE_URL=... npm run db:seed:demo     # full walkthrough data");
 
 if (missingRequired > 0) {
   console.error(`\n${missingRequired} required value(s) missing. Copy .dev.vars.example → .dev.vars and fill in.`);

@@ -35,9 +35,14 @@ import type {
 } from "@/lib/types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { NormalizedClaim } from "@/lib/connectors/types";
+import { useStore } from "@/lib/store";
 
 function shouldSync(): boolean {
   return typeof window !== "undefined" && isPersistenceEnabledClient();
+}
+
+function persistActor(actorId: string) {
+  return { actorId, tenantId: useStore.getState().currentTenantId };
 }
 
 export async function syncSubmitIndicator(input: {
@@ -48,7 +53,7 @@ export async function syncSubmitIndicator(input: {
   platformEvent: PlatformEvent;
 }) {
   if (!shouldSync()) return;
-  await submitIndicatorPersistenceAction(input);
+  await submitIndicatorPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncPromoteIndicator(input: {
@@ -58,7 +63,7 @@ export async function syncPromoteIndicator(input: {
   platformEvent: PlatformEvent;
 }) {
   if (!shouldSync()) return;
-  await promoteIndicatorPersistenceAction(input);
+  await promoteIndicatorPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncApplyIndicatorEnrichment(input: {
@@ -69,7 +74,7 @@ export async function syncApplyIndicatorEnrichment(input: {
   platformEvent: PlatformEvent;
 }) {
   if (!shouldSync()) return;
-  await applyIndicatorEnrichmentPersistenceAction(input);
+  await applyIndicatorEnrichmentPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateCase(input: {
@@ -79,7 +84,7 @@ export async function syncCreateCase(input: {
   platformEvent: PlatformEvent;
 }) {
   if (!shouldSync()) return;
-  await createCasePersistenceAction(input);
+  await createCasePersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncUpdateCase(input: {
@@ -89,7 +94,7 @@ export async function syncUpdateCase(input: {
   platformEvents: PlatformEvent[];
 }) {
   if (!shouldSync()) return;
-  await updateCasePersistenceAction(input);
+  await updateCasePersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateIntegration(input: {
@@ -97,7 +102,7 @@ export async function syncCreateIntegration(input: {
   integration: Integration;
 }) {
   if (!shouldSync()) return;
-  await createIntegrationPersistenceAction(input);
+  await createIntegrationPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncReplaceIntegration(input: {
@@ -106,7 +111,7 @@ export async function syncReplaceIntegration(input: {
   platformEvents?: PlatformEvent[];
 }) {
   if (!shouldSync()) return;
-  await replaceIntegrationPersistenceAction(input);
+  await replaceIntegrationPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncIngestNormalizedClaims(input: {
@@ -121,7 +126,7 @@ export async function syncIngestNormalizedClaims(input: {
   recordCount?: number;
 }) {
   if (!shouldSync()) return null;
-  return ingestNormalizedClaimsPersistenceAction(input);
+  return ingestNormalizedClaimsPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncUpdateIndicator(input: {
@@ -130,7 +135,7 @@ export async function syncUpdateIndicator(input: {
   auditEntry: AuditEntry;
 }) {
   if (!shouldSync()) return;
-  await updateIndicatorPersistenceAction(input);
+  await updateIndicatorPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncAppendAudit(input: {
@@ -138,7 +143,7 @@ export async function syncAppendAudit(input: {
   auditEntry: AuditEntry;
 }) {
   if (!shouldSync()) return;
-  await appendAuditPersistenceAction(input);
+  await appendAuditPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncAppendEvent(input: {
@@ -146,7 +151,7 @@ export async function syncAppendEvent(input: {
   platformEvent: PlatformEvent;
 }) {
   if (!shouldSync()) return;
-  await appendEventPersistenceAction(input);
+  await appendEventPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncUpdateUserProfile(input: {
@@ -155,7 +160,7 @@ export async function syncUpdateUserProfile(input: {
   patch: Pick<Partial<User>, "fullName" | "positionTitle">;
 }) {
   if (!shouldSync()) return;
-  await updateUserProfilePersistenceAction(input);
+  await updateUserProfilePersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncUpdateUserPermissions(input: {
@@ -164,7 +169,7 @@ export async function syncUpdateUserPermissions(input: {
   patch: Partial<Pick<User, "canRead" | "canEdit" | "canSubmitIndicators">>;
 }) {
   if (!shouldSync()) return null;
-  return updateUserPermissionsPersistenceAction(input);
+  return updateUserPermissionsPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateServicePrincipal(input: {
@@ -173,7 +178,7 @@ export async function syncCreateServicePrincipal(input: {
   secret?: string;
 }) {
   if (!shouldSync()) return;
-  await createServicePrincipalPersistenceAction(input);
+  await createServicePrincipalPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncRevokeServicePrincipal(input: {
@@ -181,7 +186,7 @@ export async function syncRevokeServicePrincipal(input: {
   principalId: string;
 }) {
   if (!shouldSync()) return;
-  await revokeServicePrincipalPersistenceAction(input);
+  await revokeServicePrincipalPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateWebhook(input: {
@@ -190,7 +195,7 @@ export async function syncCreateWebhook(input: {
   signingSecret: string;
 }) {
   if (!shouldSync()) return;
-  await createWebhookPersistenceAction(input);
+  await createWebhookPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncRemoveWebhook(input: {
@@ -198,7 +203,7 @@ export async function syncRemoveWebhook(input: {
   webhookId: string;
 }) {
   if (!shouldSync()) return;
-  await removeWebhookPersistenceAction(input);
+  await removeWebhookPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateSavedSearch(input: {
@@ -206,7 +211,7 @@ export async function syncCreateSavedSearch(input: {
   search: import("@/lib/types").SavedSearch;
 }) {
   if (!shouldSync()) return;
-  await createSavedSearchPersistenceAction(input);
+  await createSavedSearchPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncRemoveSavedSearch(input: {
@@ -214,7 +219,7 @@ export async function syncRemoveSavedSearch(input: {
   searchId: string;
 }) {
   if (!shouldSync()) return;
-  await removeSavedSearchPersistenceAction(input);
+  await removeSavedSearchPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateWatchlist(input: {
@@ -222,7 +227,7 @@ export async function syncCreateWatchlist(input: {
   watchlist: import("@/lib/types").Watchlist;
 }) {
   if (!shouldSync()) return;
-  await createWatchlistPersistenceAction(input);
+  await createWatchlistPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncRemoveWatchlist(input: {
@@ -230,7 +235,7 @@ export async function syncRemoveWatchlist(input: {
   watchlistId: string;
 }) {
   if (!shouldSync()) return;
-  await removeWatchlistPersistenceAction(input);
+  await removeWatchlistPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncCreateIntelligenceRequirement(input: {
@@ -238,7 +243,7 @@ export async function syncCreateIntelligenceRequirement(input: {
   requirement: import("@/lib/types").IntelligenceRequirement;
 }) {
   if (!shouldSync()) return;
-  await createIntelligenceRequirementPersistenceAction(input);
+  await createIntelligenceRequirementPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncUpdateIntelligenceRequirement(input: {
@@ -246,5 +251,5 @@ export async function syncUpdateIntelligenceRequirement(input: {
   requirement: import("@/lib/types").IntelligenceRequirement;
 }) {
   if (!shouldSync()) return;
-  await updateIntelligenceRequirementPersistenceAction(input);
+  await updateIntelligenceRequirementPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }

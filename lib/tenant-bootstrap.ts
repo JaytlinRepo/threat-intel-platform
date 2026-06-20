@@ -23,6 +23,7 @@ import {
   seedClusterDefinitions,
   seedWatchlists,
 } from "./seed";
+import { globexSeedUsers } from "./seed-globex";
 import type {
   AuditDestination,
   AuditEntry,
@@ -166,5 +167,9 @@ export function shouldBootstrapDemoData(): boolean {
 }
 
 export function resolveInitialTenantData(): TenantDataBundle {
-  return shouldBootstrapDemoData() ? createDemoTenantData() : createEmptyTenantData();
+  const base = shouldBootstrapDemoData() ? createDemoTenantData() : createEmptyTenantData();
+  const extraDemoUsers = globexSeedUsers.filter(
+    (g) => !base.users.some((u) => u.id === g.id)
+  );
+  return { ...base, users: [...base.users, ...extraDemoUsers] };
 }

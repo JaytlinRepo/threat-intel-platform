@@ -443,6 +443,7 @@ function RunSyncCard({
     let cancelled = false;
     void loadIntegrationAuthAction({
       role: user.role,
+      actorId: user.id,
       integrationId,
       kind: kind as Parameters<typeof getAdapter>[0],
     }).then(({ config: loaded, configured }) => {
@@ -502,6 +503,7 @@ function RunSyncCard({
       if (hasNewValues) {
         await saveIntegrationAuthAction({
           role: user.role,
+          actorId: user.id,
           integrationId,
           kind: kind as Parameters<typeof getAdapter>[0],
           config,

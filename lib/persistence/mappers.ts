@@ -438,6 +438,7 @@ export function mergeSyncEvents(
 export function toUser(row: PrismaUser): User {
   return {
     id: row.id,
+    tenantId: row.tenantId,
     fullName: row.fullName,
     email: row.email,
     role: row.role as User["role"],

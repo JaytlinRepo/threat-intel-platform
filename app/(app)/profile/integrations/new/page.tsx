@@ -97,6 +97,7 @@ export default function AddConnectorPage() {
                   if (hasCreds) {
                     await saveIntegrationAuthAction({
                       role: currentUser.role,
+                      actorId: currentUser.id,
                       integrationId: integration.id,
                       kind: selected.kind,
                       config,

@@ -8,9 +8,14 @@ import { ArrowRight, KeyRound, Loader2, Shield } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
-import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
+import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID, GLOBEX_DEMO_ADMIN_ID, GLOBEX_DEMO_USER_ID } from "@/lib/demo-session";
 
-const DEMO_USER_IDS = new Set([DEFAULT_DEMO_USER_ID, DEFAULT_DEMO_ADMIN_ID]);
+const DEMO_USER_IDS = new Set([
+  DEFAULT_DEMO_USER_ID,
+  DEFAULT_DEMO_ADMIN_ID,
+  GLOBEX_DEMO_USER_ID,
+  GLOBEX_DEMO_ADMIN_ID,
+]);
 
 export function LoginForm({
   entraEnabled,
@@ -28,9 +33,18 @@ export function LoginForm({
     [users]
   );
 
-  function signInAs(userId: string) {
+  async function signInAs(userId: string) {
     setBusy(true);
     setCurrentUser(userId);
+    try {
+      const result = await signIn("demo", { userId, redirect: false });
+      if (result?.ok) {
+        router.push("/home");
+        return;
+      }
+    } catch {
+      // Demo credentials unavailable without AUTH_SECRET — Zustand + DB actor lookup still works.
+    }
     setTimeout(() => router.push("/home"), 350);
   }
 
@@ -111,6 +125,7 @@ export function LoginForm({
                     <div className="text-[15px] font-medium text-[#D6D8D8]">{u.fullName}</div>
                     <div className="text-[13px] text-[#D6D8D8]/70">
                       {u.team} · {ROLE_LABEL[u.role]}
+                      {u.id.startsWith("u_globex") ? " · Globex" : " · Acme"}
                     </div>
                   </div>
                   {busy ? (

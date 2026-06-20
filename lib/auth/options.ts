@@ -1,41 +1,87 @@
 import { prisma } from "@/lib/db/client";
-import { defaultTenantId } from "@/lib/persistence/config";
-import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import { toUser } from "@/lib/persistence/mappers";
+import { tenantMetaForId } from "@/lib/persistence/config";
+import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import type { Role, User } from "@/lib/types";
 import type { NextAuthOptions } from "next-auth";
 import AzureADProvider from "next-auth/providers/azure-ad";
+import CredentialsProvider from "next-auth/providers/credentials";
 import { entraAuthConfigured } from "./entra-configured";
+import { demoLoginEnabled } from "./demo-login-enabled";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
-  await ensureTenant();
-  const tenantId = defaultTenantId();
-  const row = await prisma.user.findFirst({
-    where: { tenantId, email: { equals: email, mode: "insensitive" } },
+  const rows = await prisma.user.findMany({
+    where: { email: { equals: email, mode: "insensitive" } },
+    orderBy: { tenantId: "asc" },
   });
+  if (rows.length === 0) return null;
+  if (rows.length > 1) {
+    console.warn(
+      `Multiple tenants share email ${email}; using ${rows[0]!.tenantId}. Configure distinct emails per tenant.`
+    );
+  }
+  return toUser(rows[0]!);
+}
+
+async function resolveUserById(userId: string): Promise<User | null> {
+  const row = await prisma.user.findFirst({ where: { id: userId } });
   return row ? toUser(row) : null;
 }
 
 export const authOptions: NextAuthOptions = {
-  providers: entraAuthConfigured()
-    ? [
-        AzureADProvider({
-          clientId: process.env.ENTRA_CLIENT_ID!,
-          clientSecret: process.env.ENTRA_CLIENT_SECRET!,
-          tenantId: process.env.ENTRA_TENANT_ID!,
-        }),
-      ]
-    : [],
+  providers: [
+    ...(entraAuthConfigured()
+      ? [
+          AzureADProvider({
+            clientId: process.env.ENTRA_CLIENT_ID!,
+            clientSecret: process.env.ENTRA_CLIENT_SECRET!,
+            tenantId: process.env.ENTRA_TENANT_ID!,
+          }),
+        ]
+      : []),
+    ...(demoLoginEnabled()
+      ? [
+          CredentialsProvider({
+            id: "demo",
+            name: "Demo persona",
+            credentials: {
+              userId: { label: "User ID", type: "text" },
+            },
+            async authorize(credentials) {
+              const userId = credentials?.userId?.trim();
+              if (!userId) return null;
+              const user = await resolveUserById(userId);
+              if (!user?.tenantId) return null;
+              await ensureTenant(tenantMetaForId(user.tenantId));
+              return {
+                id: user.id,
+                email: user.email,
+                name: user.fullName,
+                tenantId: user.tenantId,
+                role: user.role,
+              };
+            },
+          }),
+        ]
+      : []),
+  ],
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   callbacks: {
     async jwt({ token, user, account }) {
+      if (account?.provider === "demo" && user) {
+        const demoUser = user as { tenantId?: string; role?: Role; id?: string };
+        token.userId = demoUser.id;
+        token.role = demoUser.role;
+        token.tenantId = demoUser.tenantId;
+        return token;
+      }
       if (account && user?.email) {
         const platformUser = await resolveUserByEmail(user.email);
-        if (platformUser) {
+        if (platformUser?.tenantId) {
           token.userId = platformUser.id;
           token.role = platformUser.role;
-          token.tenantId = defaultTenantId();
+          token.tenantId = platformUser.tenantId;
         }
       }
       return token;

@@ -7,9 +7,8 @@ import {
 } from "@/lib/integration-catalog";
 import { runIntegrationSyncJob } from "@/lib/jobs/run-integration-sync";
 import { can } from "@/lib/rbac";
-import { defaultTenantId } from "@/lib/persistence/config";
+import { getSessionAuth, resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
 import {
-  defaultTenant,
   loadIntegrationAuth,
   maskAuthConfig,
   saveIntegrationAuth,
@@ -20,8 +19,7 @@ import {
   resolveServerCredentialsForKind,
 } from "@/lib/server/tenant-credentials";
 import type { BypassCause, IntegrationKind, Role, Watchlist } from "@/lib/types";
-import type { NormalizedClaim } from "@/lib/connectors/types";
-import type { NormalizedWorkspaceObservation } from "@/lib/connectors/types";
+import type { NormalizedClaim, NormalizedWorkspaceObservation } from "@/lib/connectors/types";
 
 export type IntegrationAuthView = {
   config: Record<string, string>;
@@ -41,7 +39,6 @@ export type IntegrationSyncResult = {
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
-  /** Returned when persistence is off — client applies via Zustand. */
   claims?: NormalizedClaim[];
   workspaceObservations?: NormalizedWorkspaceObservation[];
 };
@@ -58,23 +55,37 @@ function assertIntegrationRun(role: Role): void {
   }
 }
 
+async function resolveTenantId(input: {
+  actorId?: string;
+  tenantId?: string;
+}): Promise<string> {
+  if (input.actorId) {
+    const actorId = input.actorId;
+    return (await resolvePersistenceContext({ actorId, tenantId: input.tenantId })).tenantId;
+  }
+  const session = await getSessionAuth();
+  if (!session) throw new Error("Unauthorized");
+  return session.tenantId;
+}
+
 export async function loadVendorCredentialsAction(input: {
   role: Role;
+  actorId: string;
   kind: IntegrationKind;
 }): Promise<IntegrationAuthView> {
   assertIntegrationAdmin(input.role);
   const entry = getCatalogEntry(input.kind);
   if (!entry) return { config: {}, configured: false };
 
-  const tenantId = defaultTenant();
+  const tenantId = await resolveTenantId({ actorId: input.actorId });
   const resolved = await resolveServerCredentialsForKind(tenantId, input.kind, []);
   const fields = credentialFieldsForEntry(entry).map((f) => f.key);
-  const { config, configured } = maskAuthConfig(resolved, fields);
-  return { config, configured };
+  return maskAuthConfig(resolved, fields);
 }
 
 export async function saveVendorCredentialsAction(input: {
   role: Role;
+  actorId: string;
   kind: IntegrationKind;
   config: Record<string, string>;
   integrationIds: string[];
@@ -83,16 +94,13 @@ export async function saveVendorCredentialsAction(input: {
   if (isPlatformEnrichmentKind(input.kind)) {
     throw new Error("Vendor enrichment is included with the platform — no customer credentials.");
   }
-  await saveVendorCredentials(
-    defaultTenant(),
-    input.kind,
-    input.config,
-    input.integrationIds
-  );
+  const tenantId = await resolveTenantId({ actorId: input.actorId });
+  await saveVendorCredentials(tenantId, input.kind, input.config, input.integrationIds);
 }
 
 export async function loadIntegrationAuthAction(input: {
   role: Role;
+  actorId: string;
   integrationId: string;
   kind: IntegrationKind;
 }): Promise<IntegrationAuthView> {
@@ -100,26 +108,30 @@ export async function loadIntegrationAuthAction(input: {
   const entry = getCatalogEntry(input.kind);
   if (!entry) return { config: {}, configured: false };
 
-  const tenantId = defaultTenant();
+  const tenantId = await resolveTenantId({ actorId: input.actorId });
   const resolved = await resolveServerCredentialsForKind(tenantId, input.kind, [
     input.integrationId,
   ]);
   const fields = credentialFieldsForEntry(entry).map((f) => f.key);
-  const { config, configured } = maskAuthConfig(resolved, fields);
-  return { config, configured };
+  return maskAuthConfig(resolved, fields);
 }
 
 export async function saveIntegrationAuthAction(input: {
   role: Role;
+  actorId: string;
   integrationId: string;
   kind: IntegrationKind;
   config: Record<string, string>;
+  tenantId?: string;
 }): Promise<void> {
   assertIntegrationAdmin(input.role);
   if (isPlatformEnrichmentKind(input.kind)) {
     throw new Error("Vendor enrichment is included with the platform — no customer credentials.");
   }
-  const tenantId = defaultTenant();
+  const tenantId = await resolveTenantId({
+    actorId: input.actorId,
+    tenantId: input.tenantId,
+  });
   const existing = await loadIntegrationAuth(tenantId, input.integrationId);
   const merged = { ...existing };
   for (const [k, v] of Object.entries(input.config)) {
@@ -130,11 +142,12 @@ export async function saveIntegrationAuthAction(input: {
 
 export async function getIntegrationConfiguredAction(input: {
   role: Role;
+  actorId: string;
   kind: IntegrationKind;
   integrationId?: string;
 }): Promise<boolean> {
   assertIntegrationRun(input.role);
-  const tenantId = defaultTenant();
+  const tenantId = await resolveTenantId({ actorId: input.actorId });
   return isServerConfiguredForKind(
     tenantId,
     input.kind,
@@ -155,8 +168,11 @@ export async function runIntegrationSyncAction(input: {
   lastPullAt?: string;
 }): Promise<IntegrationSyncResult> {
   assertIntegrationRun(input.role);
-  const tenantId = input.tenantId ?? defaultTenantId();
-  const result = await runIntegrationSyncJob({
+  const tenantId = await resolveTenantId({
+    actorId: input.actorId,
+    tenantId: input.tenantId,
+  });
+  return runIntegrationSyncJob({
     tenantId,
     actorId: input.actorId,
     integrationId: input.integrationId,
@@ -167,6 +183,4 @@ export async function runIntegrationSyncAction(input: {
     inventoryIndicators: input.inventoryIndicators,
     lastPullAt: input.lastPullAt,
   });
-
-  return result;
 }

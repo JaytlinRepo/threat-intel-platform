@@ -1,20 +1,42 @@
-import { resolveInitialTenantData } from "../lib/tenant-bootstrap";
-import { ensureTenant, replaceTenantCore, seedTenantUsers } from "../lib/persistence/repositories/tenant";
-import { defaultTenantId } from "../lib/persistence/config";
+import {
+  createDemoTenantData,
+  createEmptyTenantData,
+} from "../lib/tenant-bootstrap";
+import { globexSeedUsers } from "../lib/seed-globex";
+import { seedUsers } from "../lib/seed";
+import {
+  ensureTenant,
+  replaceTenantCore,
+  seedTenantUsers,
+} from "../lib/persistence/repositories/tenant";
+import { PLATFORM_TENANTS } from "../lib/tenants/registry";
+
+async function seedTenant(
+  meta: (typeof PLATFORM_TENANTS)[number],
+  mode: "empty" | "demo",
+  users: typeof seedUsers
+) {
+  let bundle = mode === "demo" ? createDemoTenantData() : createEmptyTenantData();
+  if (meta.id !== PLATFORM_TENANTS[0]!.id) {
+    bundle = {
+      ...bundle,
+      sources: bundle.sources.map((s) => ({ ...s, id: `${meta.id}__${s.id}` })),
+    };
+  }
+  await ensureTenant(meta);
+  await seedTenantUsers(meta.id, users);
+  await replaceTenantCore(meta.id, bundle);
+  console.log(
+    `Seeded ${meta.id} (${mode}): ${bundle.indicators.length} indicators, ${users.length} users`
+  );
+}
 
 async function main() {
   const demo = process.env.NEXT_PUBLIC_DEMO_DATA === "1";
-  const bundle = resolveInitialTenantData();
-  const tenantId = defaultTenantId();
+  const mode = demo ? "demo" : "empty";
 
-  await ensureTenant();
-  await seedTenantUsers(tenantId, bundle.users);
-  await replaceTenantCore(tenantId, bundle);
-
-  console.log(
-    `Seeded tenant ${tenantId} (${demo ? "demo" : "empty"}): ` +
-      `${bundle.indicators.length} indicators, ${bundle.evidence.length} evidence`
-  );
+  await seedTenant(PLATFORM_TENANTS[0]!, mode, seedUsers);
+  await seedTenant(PLATFORM_TENANTS[1]!, "empty", globexSeedUsers);
 }
 
 main()

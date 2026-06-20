@@ -8,7 +8,8 @@ BEGIN
   FOREACH tbl IN ARRAY ARRAY[
     'User', 'Indicator', 'Evidence', 'Case', 'Integration',
     'PlatformEvent', 'AuditEntry', 'PersonalApiKey', 'IntegrationSecret',
-    'ServicePrincipal', 'WebhookSubscription'
+    'ServicePrincipal', 'WebhookSubscription', 'SavedSearch', 'Watchlist',
+    'ThreatGroup', 'Source', 'IntelligenceRequirement', 'Disposition'
   ]
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', tbl);

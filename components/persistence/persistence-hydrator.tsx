@@ -1,29 +1,48 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useSession } from "next-auth/react";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import { useStore } from "@/lib/store";
 
-/** On mount, hydrate persisted tenant state from Postgres when persistence is enabled. */
+/** On mount, hydrate persisted tenant state from Postgres for the signed-in user/tenant. */
 export function PersistenceHydrator() {
-  const hydrated = useRef(false);
+  const hydratedFor = useRef<string | null>(null);
   const hydratePersistenceCore = useStore((s) => s.hydratePersistenceCore);
+  const currentUserId = useStore((s) => s.currentUserId);
+  const currentTenantId = useStore((s) => s.currentTenantId);
+  const { data: session, status } = useSession();
+
+  const tenantKey =
+    session?.tenantId ?? currentTenantId ?? "unknown";
+  const actorId = session?.userId ?? currentUserId;
 
   useEffect(() => {
-    if (!isPersistenceEnabledClient() || hydrated.current) return;
-    hydrated.current = true;
+    if (!isPersistenceEnabledClient() || !actorId) return;
+    const key = `${tenantKey}:${actorId}`;
+    if (hydratedFor.current === key) return;
+    hydratedFor.current = key;
 
-    void fetch("/api/persistence/tenant")
-      .then((res) => res.json())
-      .then((body: { enabled?: boolean; snapshot?: Parameters<typeof hydratePersistenceCore>[0] }) => {
-        if (body.enabled && body.snapshot) {
-          hydratePersistenceCore(body.snapshot);
+    void fetch("/api/persistence/tenant", {
+      headers: { "x-tip-user-id": actorId },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          body: {
+            enabled?: boolean;
+            payload?: Parameters<typeof hydratePersistenceCore>[0];
+          } | null
+        ) => {
+          if (body?.enabled && body.payload) {
+            hydratePersistenceCore(body.payload);
+          }
         }
-      })
+      )
       .catch((err) => {
         console.error("Persistence hydration failed", err);
       });
-  }, [hydratePersistenceCore]);
+  }, [actorId, tenantKey, hydratePersistenceCore, status, session?.tenantId]);
 
   return null;
 }

@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+describe("prisma migrations", () => {
+  const dir = join(process.cwd(), "prisma/migrations");
+  const folders = readdirSync(dir).filter((f) => f !== "migration_lock.toml");
+
+  it("uses a squashed baseline + RLS pair + strict RLS", () => {
+    expect(folders.sort()).toEqual([
+      "20260618000000_baseline",
+      "20260618000001_rls",
+      "20260627000001_rls_strict",
+    ]);
+  });
+
+  it("baseline creates core tenant tables", () => {
+    const sql = readFileSync(join(dir, "20260618000000_baseline/migration.sql"), "utf8");
+    expect(sql).toContain('CREATE TABLE "Tenant"');
+    expect(sql).toContain('CREATE TABLE "Indicator"');
+    expect(sql).toContain('CREATE TABLE "Disposition"');
+  });
+
+  it("RLS migration covers tenant-scoped tables", () => {
+    const sql = readFileSync(join(dir, "20260618000001_rls/migration.sql"), "utf8");
+    expect(sql).toContain("Disposition");
+    expect(sql).toContain("SavedSearch");
+    expect(sql).toContain("tenant_isolation");
+  });
+
+  it("strict RLS migration removes NULL bypass and forces policies", () => {
+    const sql = readFileSync(join(dir, "20260627000001_rls_strict/migration.sql"), "utf8");
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).toContain("user_tenant_isolation");
+    expect(sql).not.toContain("IS NULL");
+  });
+});

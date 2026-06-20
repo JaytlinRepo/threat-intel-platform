@@ -2,13 +2,13 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { isPlatformOperatorEmail } from "@/lib/platform-operator";
 import { prisma } from "@/lib/db/client";
-import { defaultTenantId, isPersistenceEnabled } from "@/lib/persistence/config";
+import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { seedUsers } from "@/lib/seed";
 
 async function emailForUserId(userId: string): Promise<string | null> {
   if (isPersistenceEnabled()) {
     const row = await prisma.user.findFirst({
-      where: { id: userId, tenantId: defaultTenantId() },
+      where: { id: userId },
       select: { email: true },
     });
     return row?.email ?? null;

@@ -18,3 +18,16 @@ export async function withTenantContext<T>(
     return fn(tx);
   });
 }
+
+/** Resolve a user's tenant before app.tenant_id is known (strict RLS on User). */
+export async function withAuthLookupContext<T>(
+  userId: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_user_id', ${userId}, true)`
+    );
+    return fn();
+  });
+}

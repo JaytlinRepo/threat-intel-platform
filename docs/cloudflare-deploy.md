@@ -30,8 +30,10 @@ npm run cf:deploy
 Scheduled jobs (Splunk sync) and tenant persistence require `DATABASE_URL` on the Worker.
 
 1. Provision Azure Database for PostgreSQL (or compatible Postgres).
-2. Apply migrations: `DATABASE_URL=... npm run db:migrate:deploy`
-3. Set Worker secrets (dashboard or `wrangler secret put`):
+2. Apply migrations: `DATABASE_URL=... npm run db:migrate:deploy`  
+   If the server was initialized with `db push`, run `npm run db:baseline-existing` first.
+3. Seed empty tenant: `DATABASE_URL=... npm run db:seed:empty`
+4. Set Worker secrets (dashboard or `wrangler secret put`):
 
 ```bash
 npx wrangler secret put DATABASE_URL
@@ -48,6 +50,8 @@ npx wrangler secret put ABUSEIPDB_API_KEY
 ```
 
 Validate local `.dev.vars` before deploy: `npm run cf:persistence:check`
+
+**Multi-tenant / blast radius:** shared demo uses one Postgres with RLS; enterprise customers can use dedicated DB + Worker — see [tenant-isolation.md](./tenant-isolation.md). Apply strict RLS in prod: `npm run db:migrate:deploy` (includes `20260627000001_rls_strict`).
 
 For local `wrangler dev` / deploy builds, copy `.dev.vars.example` → `.dev.vars` and fill in the same values.
 

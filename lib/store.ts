@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
+import { TENANT_ACME } from "@/lib/tenants/registry";
 import { normalizeIndicatorTag } from "@/lib/indicator-curation";
 import { sourceIdForKind } from "@/lib/integration-catalog";
 import type {
@@ -36,7 +37,7 @@ import type {
 } from "./types";
 import { appendEvent } from "./events";
 import { applyEnrichmentToIndicator } from "./enrichment/apply";
-import type { TenantCoreSnapshot } from "./persistence/types";
+import type { TenantHydrationPayload } from "./persistence/types";
 import {
   syncApplyIndicatorEnrichment,
   syncAppendAudit,
@@ -108,6 +109,7 @@ function redactValue(value: string): string {
 interface StoreState {
   // Identity / context
   currentUserId: string;
+  currentTenantId: string;
   setCurrentUser: (id: string) => void;
   signOutDemo: () => void;
   setCurrentRole: (role: Role) => void;
@@ -256,7 +258,7 @@ interface StoreState {
   removeWatchlist: (id: string) => void;
 
   /** Replace core entities from Postgres hydration (persistence mode). */
-  hydratePersistenceCore: (snapshot: TenantCoreSnapshot) => void;
+  hydratePersistenceCore: (payload: TenantHydrationPayload) => void;
 
   // Helpers
   currentUser: () => User;
@@ -266,8 +268,17 @@ interface StoreState {
 
 export const useStore = create<StoreState>((set, get) => ({
   currentUserId: DEFAULT_DEMO_USER_ID,
-  setCurrentUser: (id) => set({ currentUserId: id }),
-  signOutDemo: () => set({ currentUserId: DEFAULT_DEMO_USER_ID }),
+  currentTenantId: TENANT_ACME.id,
+  setCurrentUser: (id) =>
+    set((s) => {
+      const user = s.users.find((u) => u.id === id);
+      return {
+        currentUserId: id,
+        currentTenantId: user?.tenantId ?? s.currentTenantId ?? TENANT_ACME.id,
+      };
+    }),
+  signOutDemo: () =>
+    set({ currentUserId: DEFAULT_DEMO_USER_ID, currentTenantId: TENANT_ACME.id }),
   setCurrentRole: (role) =>
     set((s) => ({
       users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, role } : u)),
@@ -1098,8 +1109,9 @@ export const useStore = create<StoreState>((set, get) => ({
     });
   },
 
-  hydratePersistenceCore: (snapshot) =>
+  hydratePersistenceCore: (payload) =>
     set((s) => {
+      const snapshot = payload.snapshot;
       const users =
         snapshot.users.length > 0
           ? snapshot.users.map((u) => {
@@ -1108,6 +1120,10 @@ export const useStore = create<StoreState>((set, get) => ({
             })
           : s.users;
       return {
+        currentTenantId: payload.tenantId,
+        tenantName: payload.tenantName,
+        tenantSubscriptionId: payload.tenantSubscriptionId,
+        tenantRegion: payload.tenantRegion,
         users,
         indicators: snapshot.indicators,
         evidence: snapshot.evidence,
