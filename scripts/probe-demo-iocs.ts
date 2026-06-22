@@ -45,7 +45,7 @@ async function main() {
           ? (["virustotal"] as const)
           : (["virustotal"] as const);
 
-    const credsByKind = new Map(
+    const credsByKind = new Map<IntegrationKind, Record<string, string>>(
       await Promise.all(
         kinds.map(async (kind) => [kind, await resolveServerCredentialsForKind(TENANT, kind, [])] as const)
       )
