@@ -23,7 +23,7 @@ const TABS = [
 export default function IntelligenceLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <div className="w-full min-w-0 space-y-8">
       <header className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <span>Intelligence</span>

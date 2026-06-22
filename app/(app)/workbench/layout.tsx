@@ -45,7 +45,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <header className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <span>Workbench</span>
@@ -126,7 +126,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
 
       <AssociationAlertsBanner />
 
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

@@ -1,10 +1,24 @@
 // Connector catalog — every IntegrationKind the product knows about.
 // Connected rows live in the store; this module is the "available" universe.
 
-import { getAdapter } from "./connectors/registry";
 import type { AdapterAuthField } from "./connectors/types";
 import { envVarToFieldKey } from "./integration-catalog-env";
 import type { Integration, IntegrationCategory, IntegrationKind } from "./types";
+
+/** Kinds with a server-side adapter in lib/connectors/registry.ts (no registry import here — keeps client bundles lean). */
+const WIRED_ADAPTER_KINDS = new Set<IntegrationKind>([
+  "greynoise",
+  "abuseipdb",
+  "mandiant",
+  "alienvault_otx",
+  "misp",
+  "virustotal",
+  "recorded_future",
+  "abuse_ch",
+  "splunk_es",
+  "defender_xdr",
+  "crowdstrike_falcon",
+]);
 
 export interface CatalogEntry {
   kind: IntegrationKind;
@@ -228,7 +242,7 @@ export function getCatalogEntry(kind: IntegrationKind): CatalogEntry | undefined
 }
 
 export function isKindAdapterWired(kind: IntegrationKind): boolean {
-  return getAdapter(kind) !== null;
+  return WIRED_ADAPTER_KINDS.has(kind);
 }
 
 export function recommendedFirstConnector(): CatalogEntry {
@@ -319,10 +333,8 @@ export function loadIntegrationConfig(integrationId: string): Record<string, str
   }
 }
 
-/** Auth fields for environment connector setup — adapter descriptor when wired, else env vars. */
+/** Auth fields for environment connector setup — derived from catalog env vars (no adapter import). */
 export function credentialFieldsForEntry(entry: CatalogEntry): AdapterAuthField[] {
-  const adapter = getAdapter(entry.kind);
-  if (adapter) return adapter.descriptor.authFields;
   return entry.envVars.map((env) => ({
     key: envVarToFieldKey(env),
     label: env.replace(/_/g, " "),

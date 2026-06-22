@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { getAdapter } from "@/lib/connectors/registry";
 import {
   customerConnectorCatalogEntries,
+  credentialFieldsForEntry,
   getCatalogEntry,
   isCustomerConnectorKind,
   isKindAdapterWired,
@@ -188,7 +188,7 @@ function ConfigDrawer({
   connectError: string | null;
   onSubmit: (config: Record<string, string>) => Promise<void>;
 }) {
-  const adapter = getAdapter(entry.kind)!;
+  const authFields = credentialFieldsForEntry(entry);
   const [config, setConfig] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -235,7 +235,7 @@ function ConfigDrawer({
       </div>
 
       <div className="space-y-2">
-        {adapter.descriptor.authFields.map((field) => (
+        {authFields.map((field) => (
           <div key={field.key}>
             <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
               {field.label}

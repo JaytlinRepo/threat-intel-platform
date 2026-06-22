@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "async_hooks";
 import type { PrismaClient } from "@prisma/client";
-import { prisma } from "./client";
+import { getPrismaClient } from "./client";
 
 /** Prisma client or interactive transaction handle — used for RLS-scoped queries. */
 export type DbClient = Omit<
@@ -16,7 +16,7 @@ export function getActiveDbClient(): DbClient | undefined {
 
 /** Prefer the active transaction client so Postgres session vars apply to every query. */
 export function getDb(): DbClient {
-  return txStore.getStore() ?? prisma;
+  return txStore.getStore() ?? getPrismaClient();
 }
 
 export async function withTransactionClient<T>(
@@ -32,5 +32,5 @@ export async function runInTransaction<T>(
 ): Promise<T> {
   const existing = txStore.getStore();
   if (existing) return fn(existing);
-  return prisma.$transaction((tx) => fn(tx));
+  return getPrismaClient().$transaction((tx) => fn(tx));
 }

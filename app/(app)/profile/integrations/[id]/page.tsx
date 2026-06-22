@@ -19,7 +19,7 @@ import { useStore, useSyncEventsFor } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
-import { getAdapter } from "@/lib/connectors/registry";
+import type { AdapterAuthField } from "@/lib/connectors/types";
 import {
   loadIntegrationAuthAction,
   runIntegrationSyncAction,
@@ -27,12 +27,18 @@ import {
   type IntegrationSyncResult,
 } from "@/lib/integrations/actions";
 import {
+  credentialFieldsForEntry,
+  getCatalogEntry,
+  isKindAdapterWired,
+  sourceIdForKind,
+} from "@/lib/integration-catalog";
+import {
   isWatchlistAwareKind,
   watchlistSyncSummary,
 } from "@/lib/watchlist-connectors";
 import { getParticipantWorkspaces } from "@/lib/consortium-hub";
-import { sourceIdForKind } from "@/lib/integration-catalog";
 import { syncInventoryForPull } from "@/lib/integration-bootstrap-iocs";
+import type { IntegrationKind } from "@/lib/types";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import {
   ArrowDown,
@@ -412,7 +418,9 @@ function RunSyncCard({
   category: string;
   workspaceId?: string;
 }) {
-  const adapter = getAdapter(kind as Parameters<typeof getAdapter>[0]);
+  const integrationKind = kind as IntegrationKind;
+  const entry = getCatalogEntry(integrationKind);
+  const authFields = entry ? credentialFieldsForEntry(entry) : [];
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const indicators = useStore((s) => s.indicators);
   const ingestNormalizedClaims = useStore((s) => s.ingestNormalizedClaims);
@@ -427,8 +435,7 @@ function RunSyncCard({
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<IntegrationSyncResult | null>(null);
 
-  const pullOutput = adapter?.descriptor.pullOutput ?? "claims";
-  const pullsObservations = pullOutput === "workspace_observations" || pullOutput === "both";
+  const pullsObservations = integrationKind === "splunk_es";
   const persistenceOn = isPersistenceEnabledClient();
   const scheduledSync =
     persistenceOn && kind === "splunk_es" && !pullsObservations;
@@ -445,7 +452,7 @@ function RunSyncCard({
       role: user.role,
       actorId: user.id,
       integrationId,
-      kind: kind as Parameters<typeof getAdapter>[0],
+      kind: integrationKind,
     }).then(({ config: loaded, configured }) => {
       if (!cancelled) {
         setConfig(loaded);
@@ -457,7 +464,7 @@ function RunSyncCard({
     };
   }, [integrationId, kind, user.role]);
 
-  if (!adapter) {
+  if (!entry || !isKindAdapterWired(integrationKind)) {
     return (
       <section className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-4">
         <div className="text-[12px] uppercase tracking-[0.18em] text-amber-300/85">
@@ -481,13 +488,13 @@ function RunSyncCard({
           Outbound (push)
         </div>
         <p className="text-[13px] text-[#D6D8D8]/85">
-          {adapter.descriptor.displayName} accepts indicator-block commands the
+          {entry.displayName} accepts indicator-block commands the
           platform sends when a verdict crosses your configured threshold. The
           push flow runs automatically — no manual sync button. Configure
           credentials below.
         </p>
         <AuthFieldsForm
-          adapter={adapter}
+          authFields={authFields}
           config={config}
           onChange={setConfig}
         />
@@ -505,7 +512,7 @@ function RunSyncCard({
           role: user.role,
           actorId: user.id,
           integrationId,
-          kind: kind as Parameters<typeof getAdapter>[0],
+          kind: integrationKind,
           config,
         });
         setServerConfigured(true);
@@ -516,13 +523,13 @@ function RunSyncCard({
         role: user.role,
         actorId: user.id,
         integrationId,
-        kind: kind as Parameters<typeof getAdapter>[0],
+        kind: integrationKind,
         workspaceId: integration?.workspaceId,
         bypassCauseMapping: integration?.bypassCauseMapping,
         watchlists,
         inventoryIndicators: syncInventoryForPull(
           indicators.map((i) => ({ type: i.type, value: i.value })),
-          kind as Parameters<typeof getAdapter>[0]
+          integrationKind
         ),
         lastPullAt: integration?.lastPullAt,
       });
@@ -530,7 +537,7 @@ function RunSyncCard({
       if (result.claims?.length) {
         const persisted = ingestNormalizedClaims({
           integrationId,
-          sourceId: sourceIdForKind(kind as Parameters<typeof getAdapter>[0]),
+          sourceId: sourceIdForKind(integrationKind),
           claims: result.claims,
           outcome: result.outcome,
           durationMs: result.durationMs,
@@ -613,10 +620,10 @@ function RunSyncCard({
         </div>
       )}
       {!pullsObservations && (
-        <WatchlistSyncNote kind={kind as Parameters<typeof getAdapter>[0]} watchlists={watchlists} />
+        <WatchlistSyncNote kind={integrationKind} watchlists={watchlists} />
       )}
       <AuthFieldsForm
-        adapter={adapter}
+        authFields={authFields}
         config={config}
         onChange={setConfig}
         serverConfigured={serverConfigured}
@@ -627,12 +634,12 @@ function RunSyncCard({
 }
 
 function AuthFieldsForm({
-  adapter,
+  authFields,
   config,
   onChange,
   serverConfigured,
 }: {
-  adapter: NonNullable<ReturnType<typeof getAdapter>>;
+  authFields: AdapterAuthField[];
   config: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
   serverConfigured?: boolean;
@@ -644,7 +651,7 @@ function AuthFieldsForm({
           Credentials configured on server. Enter new values only to rotate.
         </p>
       )}
-      {adapter.descriptor.authFields.map((field) => (
+      {authFields.map((field) => (
         <SecretCredentialField
           key={field.key}
           label={field.label}
@@ -666,7 +673,7 @@ function WatchlistSyncNote({
   kind,
   watchlists,
 }: {
-  kind: Parameters<typeof getAdapter>[0];
+  kind: IntegrationKind;
   watchlists: ReturnType<typeof useStore.getState>["watchlists"];
 }) {
   if (!isWatchlistAwareKind(kind)) return null;

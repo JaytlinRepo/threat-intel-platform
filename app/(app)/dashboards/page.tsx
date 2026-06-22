@@ -61,7 +61,7 @@ function DashboardsBody() {
   }
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>

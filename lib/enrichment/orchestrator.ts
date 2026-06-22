@@ -5,26 +5,14 @@
 import { getAdapter } from "../connectors/registry";
 import type { NormalizedClaim } from "../connectors/types";
 import { AdapterError } from "../connectors/types";
-import { isPlatformEnrichmentKind } from "../integration-catalog";
 import type { ClaimType, IndicatorType, IntegrationKind } from "../types";
+import { applicableEnrichmentKinds } from "./applicable-kinds";
 import { enrichmentConfigForKind, hasAdapterCredentials } from "./credentials";
 import { buildEnrichmentPullConfig } from "./pull-config";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
 import type { Integration } from "../types";
 
-/** Threat-intel adapters that support single-indicator lookup via pull config. */
-const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
-  ip: ["greynoise", "abuseipdb", "virustotal", "mandiant", "recorded_future"],
-  domain: ["virustotal", "mandiant", "recorded_future"],
-  url: ["virustotal", "mandiant", "recorded_future", "abuse_ch"],
-  hash_sha256: ["virustotal", "mandiant", "recorded_future"],
-  hash_md5: ["virustotal", "mandiant"],
-  email: [],
-};
-
-function enrichmentKindsForType(type: IndicatorType): IntegrationKind[] {
-  return (ENRICHMENT_BY_TYPE[type] ?? []).filter(isPlatformEnrichmentKind);
-}
+export { applicableEnrichmentKinds } from "./applicable-kinds";
 
 export interface EnrichIndicatorInput {
   tenantId: string;
@@ -42,7 +30,7 @@ export interface EnrichIndicatorInput {
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
   const startedAt = Date.now();
   const value = input.indicatorValue.trim();
-  const kinds = enrichmentKindsForType(input.indicatorType);
+  const kinds = applicableEnrichmentKinds(input.indicatorType);
   const sources: EnrichmentSourceResult[] = [];
 
   for (const kind of kinds) {
@@ -226,8 +214,4 @@ function claimTypesFromClaims(claims: NormalizedClaim[], type: IndicatorType): C
     set.add("greynoise_classification");
   }
   return [...set];
-}
-
-export function applicableEnrichmentKinds(type: IndicatorType): IntegrationKind[] {
-  return enrichmentKindsForType(type);
 }

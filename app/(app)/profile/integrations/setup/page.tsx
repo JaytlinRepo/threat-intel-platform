@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { getAdapter } from "@/lib/connectors/registry";
 import {
   runIntegrationSyncAction,
   saveIntegrationAuthAction,
   type IntegrationSyncResult,
 } from "@/lib/integrations/actions";
-import { recommendedFirstConnector } from "@/lib/integration-catalog";
+import {
+  recommendedFirstConnector,
+  credentialFieldsForEntry,
+} from "@/lib/integration-catalog";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
@@ -21,7 +23,7 @@ export default function IntegrationSetupPage() {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const addIntegration = useStore((s) => s.addIntegration);
   const entry = recommendedFirstConnector();
-  const adapter = getAdapter(entry.kind)!;
+  const authFields = credentialFieldsForEntry(entry);
 
   const [step, setStep] = useState<Step>("welcome");
   const [config, setConfig] = useState<Record<string, string>>({});
@@ -128,7 +130,7 @@ export default function IntegrationSetupPage() {
             are never shared with other organizations.
           </p>
           <div className="space-y-3">
-            {adapter.descriptor.authFields.map((field) => (
+            {authFields.map((field) => (
               <div key={field.key}>
                 <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
                   {field.label}

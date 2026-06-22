@@ -20,7 +20,7 @@ import {
   getIndicatorLastManualEnrichmentAt,
   recordManualEnrichmentRefresh,
 } from "@/lib/persistence/repositories/indicators";
-import { isDatabaseConfigured } from "@/lib/db/client";
+import { isDatabaseConfigured } from "@/lib/db/config";
 import {
   isServerConfiguredForKind,
   resolveServerCredentialsForKind,

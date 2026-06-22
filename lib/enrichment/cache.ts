@@ -2,7 +2,7 @@
 // Platform-wide public store of external vendor API pulls. Tenant-private data never enters here.
 
 import type { NormalizedClaim } from "../connectors/types";
-import { isDatabaseConfigured } from "@/lib/db/client";
+import { isDatabaseConfigured } from "@/lib/db/config";
 import {
   getVendorEnrichmentCache,
   upsertVendorEnrichmentCache,

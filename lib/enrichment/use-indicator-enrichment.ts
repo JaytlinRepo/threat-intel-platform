@@ -5,7 +5,7 @@ import {
   enrichIndicatorAction,
   EnrichmentRefreshCooldownError,
 } from "@/lib/enrichment/actions";
-import { applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
+import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
 import {
   canManualRefreshNow,
   nextManualRefreshAt,

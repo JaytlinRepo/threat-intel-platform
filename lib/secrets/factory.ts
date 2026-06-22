@@ -1,4 +1,4 @@
-import { isDatabaseConfigured } from "@/lib/db/client";
+import { isDatabaseConfigured } from "@/lib/db/config";
 import { azureKeyVault, azureKeyVaultConfigured } from "./azure-key-vault";
 import { encryptedPostgresVault } from "./encrypted-postgres-vault";
 import { legacyConfigVault } from "./legacy-config-vault";

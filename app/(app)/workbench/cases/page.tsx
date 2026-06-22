@@ -97,7 +97,7 @@ export default function WorkbenchCasesTab() {
   }
 
   return (
-    <div className={cn("grid gap-6", selected ? "grid-cols-1 xl:grid-cols-[400px_1fr]" : "grid-cols-1")}>
+    <div className={cn("grid min-w-0 gap-6", selected ? "grid-cols-1 xl:grid-cols-[400px_minmax(0,1fr)]" : "grid-cols-1")}>
       <section className="space-y-4 min-w-0">
         <WorkbenchEntityHeader
           title="Investigations in progress"

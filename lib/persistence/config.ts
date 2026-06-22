@@ -1,4 +1,4 @@
-import { isDatabaseConfigured } from "@/lib/db/client";
+import { isDatabaseConfigured } from "@/lib/db/config";
 import { TENANT_ACME, tenantMetaById, type TenantBootstrapMeta } from "@/lib/tenants/registry";
 
 /** Server-side: persistence reads/writes Postgres when DATABASE_URL is set (unless disabled). */

@@ -47,7 +47,7 @@ export function TopNav() {
             Centering the nav keeps it visually anchored regardless of how
             many destinations there are or how wide the wordmark/actions side
             grows. */}
-        <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-6 px-6">
+        <div className="grid h-[72px] w-full grid-cols-[1fr_auto_1fr] items-center gap-6 px-6 md:px-10">
           {/* Workspace identity (left cell) */}
           <Link href="/home" className="flex items-center gap-2.5 shrink-0 justify-self-start">
             <span className="relative inline-flex h-7 w-7 items-center justify-center">

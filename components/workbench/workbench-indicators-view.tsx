@@ -310,7 +310,7 @@ export function WorkbenchIndicatorsView() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       <header className="space-y-1.5 max-w-2xl">
         <div className="flex items-center gap-2">
           <h2 className="text-[20px] font-medium text-[#D6D8D8]">Results</h2>
@@ -338,8 +338,8 @@ export function WorkbenchIndicatorsView() {
 
       <div
         className={cn(
-          "grid gap-6",
-          facetsOpen ? "grid-cols-1 lg:grid-cols-[260px_1fr]" : "grid-cols-1 lg:grid-cols-[auto_1fr]"
+          "grid min-w-0 gap-6",
+          facetsOpen ? "grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)]" : "grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)]"
         )}
       >
         {!facetsOpen && (

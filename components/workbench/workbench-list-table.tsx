@@ -71,7 +71,7 @@ export function WorkbenchScrollTable({
   return (
     <div
       className={cn(
-        "flex max-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-xl border border-white/10 bg-card",
+        "flex min-w-0 w-full max-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-xl border border-white/10 bg-card",
         className
       )}
     >
