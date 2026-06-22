@@ -4,7 +4,7 @@
  */
 import { enrichIndicator } from "../lib/enrichment/orchestrator";
 import { resolveServerCredentialsForKind } from "../lib/server/tenant-credentials";
-import type { IndicatorType } from "../lib/types";
+import type { IndicatorType, IntegrationKind } from "../lib/types";
 
 const TENANT = "tenant_acme_prod";
 
