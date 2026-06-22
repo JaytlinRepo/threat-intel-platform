@@ -78,7 +78,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
           onToggle={() => setOpen((v) => !v)}
         />
         {open && (
-          <div className="border-t border-white/[0.06] px-3 pb-3 pt-2">
+          <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
             <VirusTotalIndicatorContextSection context={panel.context} variant="compact" />
           </div>
         )}
@@ -96,7 +96,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
           onToggle={() => setOpen((v) => !v)}
         />
         {open && (
-          <div className="border-t border-white/[0.06] px-3 pb-3 pt-2">
+          <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
             <AbuseIPDBIndicatorContextSection context={panel.context} variant="compact" />
           </div>
         )}
@@ -115,7 +115,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
         onToggle={() => setOpen((v) => !v)}
       />
       {open && (
-        <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 space-y-2">
+        <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 space-y-2 max-h-48 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
           {source.claims.map((claim) => {
             const row = formatClaimForDisplay(claim, {
               kind: source.kind,

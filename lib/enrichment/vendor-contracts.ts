@@ -10,6 +10,7 @@ import {
   recordedFutureApiResponses,
   virustotalApiResponses,
 } from "../connectors/fixtures/vendor-api-responses";
+import { REF } from "../reference-iocs";
 import { getAdapter } from "../connectors/registry";
 import type { AdapterResult, NormalizedClaim } from "../connectors/types";
 import type { IndicatorType, IntegrationKind } from "../types";
@@ -206,13 +207,13 @@ export const ENRICHMENT_VENDOR_CONTRACTS: VendorEnrichmentContract[] = [
   vtContract(
     "domain reputation",
     "domain",
-    "update-tenant-prod.net",
-    "domains/update-tenant-prod.net",
+    REF.provisionalDomain,
+    `domains/${REF.provisionalDomain}`,
     virustotalApiResponses.domain,
     {
       claim: {
         indicatorType: "domain",
-        indicatorValue: "update-tenant-prod.net",
+        indicatorValue: REF.provisionalDomain,
         claimSummary: "VirusTotal: 0 malicious · 1 suspicious · 12 harmless (13 engines)",
         signal: "neutral",
         sourceConfidence: 0.35,
@@ -296,7 +297,7 @@ export const POLLING_VENDOR_CONTRACTS: VendorEnrichmentContract[] = [
     kind: "abuse_ch",
     scenario: "URLhaus recent malware URL",
     indicatorType: "url",
-    indicatorValue: "https://cdn-deliv.xyz/payload.exe",
+    indicatorValue: REF.pdfLureUrl,
     config: { apiKey: "abusech_test_key", limit: 10 },
     httpSteps: [
       {
@@ -309,8 +310,8 @@ export const POLLING_VENDOR_CONTRACTS: VendorEnrichmentContract[] = [
     expected: {
       claim: {
         indicatorType: "url",
-        indicatorValue: "https://cdn-deliv.xyz/payload.exe",
-        claimSummary: "URLhaus: malware_download (online) — cdn-deliv.xyz",
+        indicatorValue: REF.pdfLureUrl,
+        claimSummary: `URLhaus: malware_download (online) — ${REF.pdfLureDomain}`,
         signal: "supporting",
         sourceConfidence: 0.8,
         hints: { tags: ["phishing", "malware_download", "urlhaus"] },

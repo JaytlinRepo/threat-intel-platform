@@ -45,17 +45,53 @@ const analystEvidence: Evidence = {
 };
 
 describe("stored vendor enrichment", () => {
+  const sources = {
+    src_greynoise: {
+      id: "src_greynoise",
+      name: "GreyNoise",
+      category: "vendor" as const,
+      reliability: 0.9,
+      independentDimension: "internet_scanning",
+      agreementWith: {},
+      description: "",
+    },
+    src_vt: {
+      id: "src_vt",
+      name: "VirusTotal",
+      category: "vendor" as const,
+      reliability: 0.7,
+      independentDimension: "av_aggregator",
+      agreementWith: {},
+      description: "",
+    },
+  };
+
   it("detects vendor enrichment evidence on the indicator", () => {
     expect(indicatorHasStoredVendorEnrichment("ind_1", [])).toBe(false);
-    expect(indicatorHasStoredVendorEnrichment("ind_1", [analystEvidence])).toBe(false);
-    expect(indicatorHasStoredVendorEnrichment("ind_1", [greynoiseEvidence])).toBe(true);
+    expect(indicatorHasStoredVendorEnrichment("ind_1", [analystEvidence], sources)).toBe(false);
+    expect(indicatorHasStoredVendorEnrichment("ind_1", [greynoiseEvidence], sources)).toBe(true);
+  });
+
+  it("detects seeded vendor evidence ingested from connectors", () => {
+    const seededVt: Evidence = {
+      ...greynoiseEvidence,
+      id: "ev_004c",
+      subjectId: "ind_1",
+      sourceId: "src_vt",
+      claimType: "reputation_assertion",
+      claimValue: "VT: 47/72 AV detections, family IcedID.",
+      chainOfCustody: [{ at: "2026-06-01T12:00:00.000Z", by: "src_vt", action: "ingested" }],
+    };
+    expect(indicatorHasStoredVendorEnrichment("ind_1", [seededVt], sources)).toBe(true);
+    const result = enrichmentResultFromStoredEvidence(indicator, [seededVt], sources);
+    expect(result?.sources[0]?.kind).toBe("virustotal");
   });
 
   it("rebuilds enrichment display from stored evidence", () => {
     const result = enrichmentResultFromStoredEvidence(
       indicator,
       [greynoiseEvidence],
-      { src_greynoise: { id: "src_greynoise", name: "GreyNoise", category: "vendor", reliability: 0.9, independentDimension: "internet_scanning", agreementWith: {} } }
+      sources
     );
 
     expect(result?.sources).toHaveLength(1);

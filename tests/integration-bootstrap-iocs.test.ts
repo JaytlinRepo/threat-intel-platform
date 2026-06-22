@@ -5,7 +5,7 @@ import { REF } from "@/lib/reference-iocs";
 describe("syncInventoryForPull", () => {
   it("returns bootstrap IOCs for empty virustotal inventory", () => {
     const targets = syncInventoryForPull([], "virustotal");
-    expect(targets.map((t) => t.value)).toEqual([REF.falsePositiveDns, "google.com"]);
+    expect(targets.map((t) => t.value)).toEqual([REF.apt29C2, REF.nobeliumPhishDomain]);
   });
 
   it("keeps existing inventory for virustotal", () => {

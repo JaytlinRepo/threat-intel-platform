@@ -28,6 +28,18 @@ const vendorEvidence = (assertedAt: string): Evidence => ({
   signal: "contradicting",
 });
 
+const sources = {
+  src_greynoise: {
+    id: "src_greynoise",
+    name: "GreyNoise",
+    category: "vendor" as const,
+    reliability: 0.9,
+    independentDimension: "internet_scanning",
+    agreementWith: {},
+    description: "",
+  },
+};
+
 describe("enrichment staleness", () => {
   it("defaults to a seven-day refresh window", () => {
     expect(enrichmentAutoRefreshDays()).toBe(7);
@@ -46,14 +58,14 @@ describe("enrichment staleness", () => {
     const at = latestStoredVendorEnrichmentAt("ind_x", [
       vendorEvidence(STALE),
       vendorEvidence(FRESH),
-    ]);
+    ], sources);
     expect(at).toBe(new Date(FRESH).toISOString());
   });
 
   it("skips auto-enrich only when stored vendor data is fresh", () => {
-    expect(shouldSkipAutoEnrichment("ind_x", [], NOW)).toBe(false);
-    expect(shouldSkipAutoEnrichment("ind_x", [vendorEvidence(STALE)], NOW)).toBe(false);
-    expect(shouldSkipAutoEnrichment("ind_x", [vendorEvidence(FRESH)], NOW)).toBe(true);
+    expect(shouldSkipAutoEnrichment("ind_x", [], NOW, sources)).toBe(false);
+    expect(shouldSkipAutoEnrichment("ind_x", [vendorEvidence(STALE)], NOW, sources)).toBe(false);
+    expect(shouldSkipAutoEnrichment("ind_x", [vendorEvidence(FRESH)], NOW, sources)).toBe(true);
   });
 
   it("treats stale vendor library results as expired", () => {

@@ -205,15 +205,15 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_002",
     type: "domain",
-    value: "msft-onedrive-share[.]com",
+    value: REF.nobeliumPhishDomain,
     state: "published",
     createdAt: hoursAgo(20),
     submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "phishing_infrastructure",
     description:
-      "Typosquat domain impersonating Microsoft OneDrive, used in the Q4 2025 NOBELIUM phishing wave. Delivers credential-harvesting lures attributed to APT29; observed in three internal click-through events.",
-    tags: ["typosquat", "lookalike", "lure"],
+      "OAuth phishing lure redirecting to Microsoft identity (login.microsoftonline.com) in the Q4 2025 NOBELIUM wave. Observed in three internal click-through events before block.",
+    tags: ["oauth-phish", "microsoft-identity", "lure"],
     threatGroupIds: ["tg_apt29"],
     campaignIds: ["camp_2025_q4_nobelium_phish"],
     internalObservation: true,
@@ -243,15 +243,15 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_004",
     type: "hash_sha256",
-    value: REF.icedIdLoaderSha256,
+    value: REF.eicarSha256,
     state: "published",
     createdAt: daysAgo(1),
     submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "malware_distribution",
     description:
-      "IcedID loader delivered via macro-enabled document. Sandbox detonation matches TA505 templates; hash not yet observed executing in the environment.",
-    tags: ["loader", "icedid", "macro"],
+      "EICAR anti-malware test file (standard AV validation artifact). Used for connector and enrichment demos; sandbox detonation narrative maps to TA505-style loader campaigns.",
+    tags: ["eicar", "test-file", "loader-demo"],
     threatGroupIds: ["tg_ta505"],
     campaignIds: [],
     internalObservation: false,
@@ -279,7 +279,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_006",
     type: "domain",
-    value: "update-tenant-prod[.]net",
+    value: REF.provisionalDomain,
     state: "provisional",
     createdAt: hoursAgo(1),
     submittedBy: "u_priya",
@@ -314,7 +314,7 @@ export const seedIndicators: Indicator[] = [
   {
     id: "ind_008",
     type: "url",
-    value: "https://cdn-deliv[.]xyz/pay/lure.pdf",
+    value: REF.pdfLureUrl,
     state: "published",
     createdAt: daysAgo(3),
     submittedBy: "u_priya",
@@ -366,7 +366,7 @@ export const seedEvidence: Evidence[] = [
   ev("ev_001g", "ind_001", "passive_dns", "src_recordedfuture", 0.7, daysAgo(7), "supporting", false, "Passive DNS pool ff_nobelium_q4 — fast-flux, 14 hostnames in 7d."),
 
   // ind_002 — phishing domain
-  ev("ev_002a", "ind_002", "human_analyst_assertion", "src_analyst_priya", 0.9, hoursAgo(20), "supporting", false, "Priya: typosquat on msft-onedrive, lure delivered to 11 finance employees."),
+  ev("ev_002a", "ind_002", "human_analyst_assertion", "src_analyst_priya", 0.9, hoursAgo(20), "supporting", false, "Priya: OAuth lure to login.microsoftonline.com, delivered to 11 finance employees."),
   ev("ev_002b", "ind_002", "network_telemetry", "src_internal_siem", 0.92, hoursAgo(20), "supporting", false, "Email gateway captured 11 deliveries, 3 clicks before block."),
   ev("ev_002c", "ind_002", "whois_record", "src_recordedfuture", 0.7, hoursAgo(22), "supporting", false, "Registered 36h ago via Namecheap, privacy WHOIS."),
   ev("ev_002d", "ind_002", "reputation_assertion", "src_alienvault_otx", 0.5, hoursAgo(18), "supporting", false, "Community: tagged as MSFT-phish by 3 contributors."),
@@ -382,7 +382,7 @@ export const seedEvidence: Evidence[] = [
   // ind_004 — IcedID loader hash
   ev("ev_004a", "ind_004", "sandbox_detonation", "src_sandbox", 0.91, daysAgo(1), "supporting", false, "Triage: Office macro → curl → IcedID loader. Family: IcedID."),
   ev("ev_004b", "ind_004", "yara_match", "src_internal_edr", 0.93, daysAgo(1), "supporting", false, "YARA rule yara_icedid_loader_v3 matched 4 sections."),
-  ev("ev_004c", "ind_004", "reputation_assertion", "src_vt", 0.7, daysAgo(1), "supporting", false, "VT: 47/72 AV detections, family IcedID."),
+  ev("ev_004c", "ind_004", "reputation_assertion", "src_vt", 0.7, daysAgo(1), "supporting", false, "VT: EICAR test file — standard AV validation artifact."),
   ev("ev_004d", "ind_004", "malware_association", "src_mandiant", 0.84, daysAgo(2), "supporting", false, "Mandiant: TA505 IcedID variant active across financial services."),
   ev("ev_004e", "ind_004", "infrastructure_overlap", "src_recordedfuture", 0.75, daysAgo(2), "supporting", true, "Bridges via shared C2 with prior TA505 sample.", "ind_001"),
 
@@ -405,7 +405,7 @@ export const seedEvidence: Evidence[] = [
   // ind_008 — pdf lure
   ev("ev_008a", "ind_008", "sandbox_detonation", "src_sandbox", 0.78, daysAgo(3), "supporting", false, "Triage: PDF redirects to credential harvester, no payload."),
   ev("ev_008b", "ind_008", "reputation_assertion", "src_vt", 0.65, daysAgo(3), "supporting", false, "VT: 12/72 detections, phishing category."),
-  ev("ev_008c", "ind_008", "infrastructure_overlap", "src_recordedfuture", 0.7, daysAgo(3), "supporting", true, "PDF lure CDN shares TLS fronting AS396356 with msft-onedrive-share lure domain.", "ind_002"),
+  ev("ev_008c", "ind_008", "infrastructure_overlap", "src_recordedfuture", 0.7, daysAgo(3), "supporting", true, "PDF lure host shares CDN fingerprint with login.microsoftonline.com lure chain.", "ind_002"),
   ev("ev_008d", "ind_008", "passive_dns", "src_mandiant", 0.66, daysAgo(3), "supporting", false, "Passive DNS pool ff_fin7_kit_2025 — overlaps credential-kit indicators in sector."),
 
   // ind_009 — deprecated false positive
@@ -1393,7 +1393,7 @@ export const seedWatchlists: Watchlist[] = [
     id: "wl_volt_typhoon",
     name: "Volt Typhoon infrastructure",
     description: "Partner ISAC share — track for internal observation gaps.",
-    values: [REF.voltStaging, "92.118.39.45", REF.provisionalDomain, "198.51.100.44", "cozy-bear-cdn.net"],
+    values: [REF.voltStaging, "92.118.39.45", REF.provisionalDomain, "198.51.100.44", REF.nobeliumPhishDomain],
     createdBy: "u_priya",
     createdAt: daysAgo(45),
   },

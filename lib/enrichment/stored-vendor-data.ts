@@ -1,10 +1,24 @@
 // Reuse persisted vendor enrichment evidence — skip live API calls when data exists.
+// Includes demo/seed vendor claims (ingested) and on-demand enrichment rows (enriched).
 
 import type { NormalizedClaim } from "../connectors/types";
 import { getCatalogEntry, kindForSourceId } from "../integration-catalog";
 import { isEnrichmentEvidence } from "../source-contributions";
 import type { ClaimType, Evidence, Indicator, IntegrationKind, Source } from "../types";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
+
+/** Vendor claims on an indicator — live enrichment rows or seeded connector evidence. */
+export function vendorIndicatorEvidence(
+  indicatorId: string,
+  evidence: Evidence[],
+  sources: Record<string, Source> = {}
+): Evidence[] {
+  return evidence.filter((row) => {
+    if (row.subjectId !== indicatorId) return false;
+    if (isEnrichmentEvidence(row)) return true;
+    return sources[row.sourceId]?.category === "vendor";
+  });
+}
 
 export function enrichmentEvidenceForIndicator(
   indicatorId: string,
@@ -15,12 +29,13 @@ export function enrichmentEvidenceForIndicator(
   );
 }
 
-/** True when vendor enrichment claims are already on the indicator evidence trail. */
+/** True when vendor intelligence claims are already on the indicator evidence trail. */
 export function indicatorHasStoredVendorEnrichment(
   indicatorId: string,
-  evidence: Evidence[]
+  evidence: Evidence[],
+  sources: Record<string, Source> = {}
 ): boolean {
-  return enrichmentEvidenceForIndicator(indicatorId, evidence).length > 0;
+  return vendorIndicatorEvidence(indicatorId, evidence, sources).length > 0;
 }
 
 function evidenceToClaim(indicator: Indicator, ev: Evidence): NormalizedClaim {
@@ -42,7 +57,7 @@ function sourcesFromStoredEvidence(
   evidence: Evidence[],
   sources: Record<string, Source>
 ): EnrichmentSourceResult[] {
-  const rows = enrichmentEvidenceForIndicator(indicator.id, evidence);
+  const rows = vendorIndicatorEvidence(indicator.id, evidence, sources);
   if (rows.length === 0) return [];
 
   const byKind = new Map<IntegrationKind, Evidence[]>();

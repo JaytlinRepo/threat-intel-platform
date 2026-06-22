@@ -21,7 +21,19 @@ export const TENANT_GLOBEX: TenantBootstrapMeta = {
   region: "West US 2",
 };
 
-export const PLATFORM_TENANTS: TenantBootstrapMeta[] = [TENANT_ACME, TENANT_GLOBEX];
+/** Internal tenant for ThreatGrid platform admin login (not a customer org). */
+export const TENANT_THREATGRID_INTERNAL: TenantBootstrapMeta = {
+  id: "tenant_threatgrid_internal",
+  name: "ThreatGrid — Platform",
+  subscriptionId: "sub-threatgrid-platform",
+  region: "East US 2",
+};
+
+export const PLATFORM_TENANTS: TenantBootstrapMeta[] = [
+  TENANT_ACME,
+  TENANT_GLOBEX,
+  TENANT_THREATGRID_INTERNAL,
+];
 
 export function tenantMetaById(id: string): TenantBootstrapMeta | undefined {
   return PLATFORM_TENANTS.find((t) => t.id === id);

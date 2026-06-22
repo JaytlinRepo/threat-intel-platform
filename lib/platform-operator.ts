@@ -1,6 +1,6 @@
-// Platform operator UI — enrichment health, vendor keys, shared library ops.
-// Customer tenant admins never see these surfaces unless their email is on the
-// operator allowlist (PLATFORM_OPERATOR_EMAILS or ADMIN_EMAILS).
+// ThreatGrid platform admin — application owner only (enrichment health, customer enrollment).
+// Customer users with tenant admin role inside their org are NOT platform administrators.
+// Allowlist: PLATFORM_OPERATOR_EMAILS or ADMIN_EMAILS.
 
 function parseOperatorEmails(): string[] {
   const raw =
@@ -11,7 +11,7 @@ function parseOperatorEmails(): string[] {
     .filter(Boolean);
 }
 
-/** True when this signed-in user may access /ops and operator server actions. */
+/** True when this signed-in user is a ThreatGrid platform admin (application owner). */
 export function isPlatformOperatorEmail(email: string | undefined | null): boolean {
   if (!email?.trim()) return false;
   const allowlist = parseOperatorEmails();

@@ -19,7 +19,7 @@ export default function TeamMembersPage() {
       <header>
         <h2 className="text-[20px] font-medium text-[#D6D8D8]">Team members</h2>
         <p className="mt-1 max-w-2xl text-[14px] text-[#D6D8D8]/70">
-          Platform role (User vs Admin) is assigned by your identity provider at sign-in — see{" "}
+          Tenant role (User vs Tenant admin) is assigned by your identity provider at sign-in — see{" "}
           <Link href="/profile/identity" className="text-[hsl(var(--brand-cyan))] hover:underline">
             Identity provider
           </Link>
@@ -160,7 +160,7 @@ function PermissionDenied() {
         </span>
         <div>
           <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Admin only
+            Tenant admin only
           </div>
           <p className="mt-1 text-[14px] text-[#D6D8D8]/85">
             Team management is admin-only. Contact your admin if you need access.

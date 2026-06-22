@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
-import { isPlatformOperatorAction } from "@/lib/enrichment/health-actions";
+import { getOpsAccessAction } from "@/lib/ops/access-actions";
+import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
 
 interface Section {
   href: string;
@@ -52,12 +53,12 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname();
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const isAdmin = user.role === "admin";
-  const [isOperator, setIsOperator] = useState(false);
+  const [canAccessOps, setCanAccessOps] = useState(false);
 
   useEffect(() => {
-    void isPlatformOperatorAction({ userId: user.id })
-      .then(setIsOperator)
-      .catch(() => setIsOperator(false));
+    void getOpsAccessAction({ userId: user.id })
+      .then((access) => setCanAccessOps(access.canAccessOps))
+      .catch(() => setCanAccessOps(false));
   }, [user.id]);
 
   return (
@@ -77,7 +78,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
           My account
         </h1>
         <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
-          Profile, notifications, personal API tokens{isAdmin && ", and tenant settings"}.
+          Profile, notifications, personal API tokens{isAdmin && ", and tenant admin settings"}.
         </p>
       </header>
 
@@ -113,13 +114,13 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
               </div>
             );
           })}
-          {isOperator && (
+          {canAccessOps && (
             <div className="border-t border-white/[0.06] pt-4">
               <Link
                 href="/ops/enrichment-health"
                 className="block rounded-md px-3 py-1.5 text-[14px] text-[#D6D8D8]/60 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
               >
-                Platform operations
+                {THREATGRID_PLATFORM_ADMIN_TITLE}
               </Link>
             </div>
           )}

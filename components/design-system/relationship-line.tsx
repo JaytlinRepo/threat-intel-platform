@@ -119,13 +119,13 @@ export function RelationshipLine({
     return (
       <div
         className={cn(
-          "grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md border border-white/10 bg-card px-3 py-2",
+          "space-y-2 rounded-md border border-white/10 bg-card px-3 py-2.5",
           className
         )}
       >
-        <EntityCell entity={source} align="left" />
+        <EntityCell entity={source} align="left" wrap />
         <Connector kind={kind} stroke={stroke} opacity={opacity} layout="stacked" />
-        <EntityCell entity={target} align="right" />
+        <EntityCell entity={target} align="left" wrap iconOnTarget />
       </div>
     );
   }
@@ -149,23 +149,36 @@ function EntityCell({
   entity,
   align,
   inline,
+  wrap,
+  iconOnTarget,
 }: {
   entity: RelationshipEntity;
   align: "left" | "right";
   inline?: boolean;
+  wrap?: boolean;
+  iconOnTarget?: boolean;
 }) {
   const Icon = ENTITY_ICON[entity.kind];
+  const showLeftIcon = align === "left" || iconOnTarget;
+  const showRightIcon = align === "right" && !wrap && !iconOnTarget;
   const content = (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5",
-        align === "right" && "justify-end",
+        "inline-flex items-start gap-1.5",
+        align === "right" && !wrap && "justify-end",
         inline ? "text-[14px]" : "text-[15px]"
       )}
     >
-      {align === "left" && <Icon className="h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
-      <span className="truncate font-medium text-[#D6D8D8]">{entity.label}</span>
-      {align === "right" && <Icon className="h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
+      {showLeftIcon && <Icon className="mt-0.5 h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
+      <span
+        className={cn(
+          "font-medium text-[#D6D8D8]",
+          wrap ? "break-words leading-snug" : "truncate"
+        )}
+      >
+        {entity.label}
+      </span>
+      {showRightIcon && <Icon className="mt-0.5 h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
     </span>
   );
   if (entity.href) {
@@ -190,13 +203,20 @@ function Connector({
   layout: "inline" | "stacked";
 }) {
   // SVG connector with the kind label centered above the line.
-  const width = layout === "inline" ? 64 : 100;
+  const numericWidth = layout === "inline" ? 64 : 120;
   return (
-    <svg width={width} height={18} aria-hidden className="shrink-0">
+    <svg
+      width={layout === "inline" ? numericWidth : "100%"}
+      height={18}
+      viewBox={layout === "inline" ? `0 0 ${numericWidth} 18` : "0 0 120 18"}
+      preserveAspectRatio="none"
+      aria-hidden
+      className={cn("shrink-0", layout === "stacked" && "w-full max-w-[8rem]")}
+    >
       <line
         x1="0"
         y1="14"
-        x2={width - 6}
+        x2={layout === "inline" ? numericWidth - 6 : 114}
         y2="14"
         stroke="currentColor"
         strokeWidth={stroke}
@@ -205,13 +225,17 @@ function Connector({
       />
       {/* Arrowhead */}
       <polygon
-        points={`${width - 8},10 ${width},14 ${width - 8},18`}
+        points={
+          layout === "inline"
+            ? `${numericWidth - 8},10 ${numericWidth},14 ${numericWidth - 8},18`
+            : "112,10 120,14 112,18"
+        }
         fill="currentColor"
         opacity={opacity}
         className="text-[#D6D8D8]/70"
       />
       <text
-        x={width / 2}
+        x={layout === "inline" ? numericWidth / 2 : 60}
         y="8"
         textAnchor="middle"
         fontSize="9"

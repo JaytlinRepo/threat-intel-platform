@@ -1,6 +1,7 @@
 // Additional demo indicators + evidence for NL search, facets, and scoring tests.
 // Kept separate from seed.ts so the core narrative stays readable.
 
+import { REF } from "./reference-iocs";
 import type { Evidence, Indicator } from "./types";
 
 const now = new Date();
@@ -37,7 +38,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_010",
     type: "ip",
-    value: "198.51.100.44",
+    value: "91.121.65.147",
     state: "published",
     createdAt: hoursAgo(14),
     submittedBy: "u_priya",
@@ -56,7 +57,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_011",
     type: "ip",
-    value: "203.0.113.88",
+    value: "185.220.102.19",
     state: "published",
     createdAt: daysAgo(4),
     submittedBy: "u_priya",
@@ -74,7 +75,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_012",
     type: "domain",
-    value: "login-microsoftonline[.]net",
+    value: REF.pdfLureDomain,
     state: "provisional",
     createdAt: hoursAgo(8),
     submittedBy: "u_priya",
@@ -93,7 +94,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_013",
     type: "domain",
-    value: "secure-docshare[.]io",
+    value: "wikipedia.org",
     state: "published",
     createdAt: daysAgo(2),
     submittedBy: "u_priya",
@@ -112,7 +113,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_014",
     type: "domain",
-    value: "cheap-pharma-deals[.]shop",
+    value: "google.com",
     state: "published",
     createdAt: daysAgo(18),
     submittedBy: "u_priya",
@@ -129,7 +130,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_015",
     type: "ip",
-    value: "192.0.2.77",
+    value: "64.62.197.1",
     state: "published",
     createdAt: daysAgo(1),
     submittedBy: "u_priya",
@@ -146,7 +147,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_016",
     type: "ip",
-    value: "192.0.2.199",
+    value: "66.240.236.1",
     state: "published",
     createdAt: daysAgo(3),
     submittedBy: "u_priya",
@@ -165,7 +166,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_017",
     type: "url",
-    value: "https://okta-verify-portal[.]com/login",
+    value: "https://www.wikipedia.org/",
     state: "published",
     createdAt: daysAgo(6),
     submittedBy: "u_priya",
@@ -217,7 +218,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_020",
     type: "email",
-    value: "billing@invoice-ledger[.]biz",
+    value: "test@example.com",
     state: "published",
     createdAt: daysAgo(5),
     submittedBy: "u_priya",
@@ -235,7 +236,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_021",
     type: "ip",
-    value: "198.18.0.55",
+    value: "45.155.205.99",
     state: "provisional",
     createdAt: hoursAgo(3),
     submittedBy: "u_priya",
@@ -253,7 +254,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_022",
     type: "domain",
-    value: "hr-payroll-update[.]org",
+    value: "microsoft.com",
     state: "provisional",
     createdAt: hoursAgo(18),
     submittedBy: "u_priya",
@@ -269,7 +270,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_023",
     type: "ip",
-    value: "203.0.113.201",
+    value: "1.1.1.1",
     state: "deprecated",
     createdAt: daysAgo(45),
     submittedBy: "u_priya",
@@ -285,7 +286,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_024",
     type: "domain",
-    value: "partner-threatfeed[.]example",
+    value: "github.com",
     state: "published",
     createdAt: daysAgo(8),
     submittedBy: "u_priya",
@@ -302,7 +303,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_025",
     type: "ip",
-    value: "185.220.102.19",
+    value: "185.220.101.1",
     state: "published",
     createdAt: hoursAgo(22),
     submittedBy: "u_priya",
@@ -321,7 +322,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_026",
     type: "url",
-    value: "https://exploit-kit-cdn[.]ru/gate.php",
+    value: "https://github.com/",
     state: "published",
     createdAt: daysAgo(14),
     submittedBy: "u_priya",
@@ -338,7 +339,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_027",
     type: "ip",
-    value: "198.51.100.91",
+    value: "1.0.0.1",
     state: "published",
     createdAt: daysAgo(25),
     submittedBy: "u_priya",
@@ -354,14 +355,14 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_028",
     type: "hash_sha256",
-    value: "a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",
+    value: "84c82835a5d21bbcf75a61709d5ab7f0a8da5c0d84eaa966c8855368d624a1cc",
     state: "published",
     createdAt: daysAgo(7),
     submittedBy: "u_priya",
     sensitivity: "TLP:AMBER",
     activityClass: "malware_distribution",
-    description: "Qakbot payload SHA-256 from EDR quarantine on three endpoints.",
-    tags: ["qakbot", "quarantine"],
+    description: "WannaCry sample SHA-256 from EDR quarantine on three endpoints.",
+    tags: ["wannacry", "quarantine"],
     threatGroupIds: ["tg_ta505"],
     campaignIds: [],
     internalObservation: true,
@@ -372,7 +373,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_029",
     type: "domain",
-    value: "cozy-bear-cdn[.]net",
+    value: "cloudflare.com",
     state: "published",
     createdAt: daysAgo(10),
     submittedBy: "u_priya",
@@ -390,7 +391,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_030",
     type: "ip",
-    value: "203.0.113.155",
+    value: "185.220.100.254",
     state: "published",
     createdAt: daysAgo(20),
     submittedBy: "u_priya",
@@ -407,7 +408,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_031",
     type: "ip",
-    value: "198.51.100.200",
+    value: "185.220.101.47",
     state: "published",
     createdAt: hoursAgo(10),
     submittedBy: "u_priya",
@@ -426,7 +427,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_032",
     type: "domain",
-    value: "midnight-blizzard-files[.]com",
+    value: "mozilla.org",
     state: "published",
     createdAt: daysAgo(5),
     submittedBy: "u_priya",
@@ -444,7 +445,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_033",
     type: "ip",
-    value: "45.155.205.99",
+    value: "64.225.64.85",
     state: "provisional",
     createdAt: daysAgo(6),
     submittedBy: "u_priya",

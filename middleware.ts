@@ -15,11 +15,16 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/ops") && process.env.OPS_CONSOLE_ENABLED !== "1") {
+    return NextResponse.redirect(new URL("/home", request.url));
+  }
+
   if (!entraAuthConfigured()) {
     return NextResponse.next();
   }
 
-  const { pathname } = request.nextUrl;
   if (isPublicPath(pathname)) {
     return NextResponse.next();
   }

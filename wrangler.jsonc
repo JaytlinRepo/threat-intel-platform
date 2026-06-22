@@ -22,6 +22,9 @@
   "vars": {
     "STRICT_TENANT_RLS": "1",
     "TENANT_RATE_LIMIT_PER_MINUTE": "300",
-    "TENANT_ISOLATION_MODE": "shared"
+    "TENANT_ISOLATION_MODE": "shared",
+    "DEMO_LOGIN_ENABLED": "1",
+    "NEXT_PUBLIC_DEMO_DATA": "1",
+    "VENDOR_ENRICHMENT_CACHE": "1"
   }
 }

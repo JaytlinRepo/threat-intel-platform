@@ -89,7 +89,7 @@ describe("Role metadata", () => {
 
   it("ROLE_LABEL renders human names", () => {
     expect(ROLE_LABEL.user).toBe("User");
-    expect(ROLE_LABEL.admin).toBe("Admin");
+    expect(ROLE_LABEL.admin).toBe("Tenant admin");
   });
 
   it("ROLE_SUMMARY has copy for every role", () => {

@@ -108,7 +108,7 @@ function PermissionDenied() {
         </span>
         <div>
           <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Admin only
+            Tenant admin only
           </div>
           <p className="mt-1 text-[14px] text-[#D6D8D8]/85">
             Team management is admin-only. Contact your admin if you need access.

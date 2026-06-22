@@ -68,12 +68,12 @@ export function can(role: Role, action: Action): boolean {
 
 export const ROLE_LABEL: Record<Role, string> = {
   user: "User",
-  admin: "Admin",
+  admin: "Tenant admin",
 };
 
 export const ROLE_SUMMARY: Record<Role, string> = {
-  user: "Full operational access. Submit indicators, work cases, mark dispositions, review peers, override warnings.",
-  admin: "Everything a User can do, plus identity, integrations, service principals, audit destination, and platform settings.",
+  user: "Full operational access within your tenant. Submit indicators, work cases, mark dispositions, review peers, override warnings.",
+  admin: "Tenant-wide settings for your organization — connectors, team permissions, audit destination, and identity. Does not grant ThreatGrid platform admin access.",
 };
 
 export const ROLE_ORDER: Role[] = ["user", "admin"];

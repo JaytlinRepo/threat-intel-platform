@@ -74,6 +74,12 @@ export function virustotalContextFromEvidence(
   const subjectKey = indicatorValue.trim().toLowerCase();
 
   for (const ev of vtEvidence) {
+    if (ev.claimType === "reputation_assertion") {
+      const summary = ev.claimValue.replace(/^VT:\s*/i, "").trim();
+      if (summary) {
+        metadataSummary = metadataSummary ? `${metadataSummary}; ${summary}` : summary;
+      }
+    }
     if (ev.claimType === "network_telemetry") {
       metadataSummary = ev.claimValue.replace(/^VirusTotal network:\s*/i, "");
     }
@@ -115,6 +121,12 @@ export function virustotalContextFromEnrichment(
   const peerRows: Array<{ type: IndicatorType; value: string; observedAt?: string }> = [];
 
   for (const claim of vtSource.claims) {
+    if (claim.claimType === "reputation_assertion") {
+      const summary = claim.claimSummary.replace(/^VT:\s*/i, "").trim();
+      if (summary) {
+        metadataSummary = metadataSummary ? `${metadataSummary}; ${summary}` : summary;
+      }
+    }
     if (claim.claimType === "network_telemetry") {
       metadataSummary = claim.claimSummary.replace(/^VirusTotal network:\s*/i, "");
     }

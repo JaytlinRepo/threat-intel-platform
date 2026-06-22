@@ -17,6 +17,7 @@ import type {
   NormalizedClaim,
 } from "./types";
 import { AdapterError } from "./types";
+import { REF } from "../reference-iocs";
 
 const OTX_BASE = "https://otx.alienvault.com/api/v1";
 
@@ -164,7 +165,7 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "otx:fixture:pulse-1:ind-1",
         indicatorType: "domain",
-        indicatorValue: "msft-onedrive-share[.]com",
+        indicatorValue: REF.nobeliumPhishDomain,
         claimType: "reputation_assertion",
         claimSummary: "OTX: Q4 NOBELIUM phishing infrastructure (by community)",
         sourceConfidence: 0.65,

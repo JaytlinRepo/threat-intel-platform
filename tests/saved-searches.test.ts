@@ -9,6 +9,7 @@ import {
   watchlistMatches,
 } from "@/lib/saved-searches";
 import { EMPTY_QUERY } from "@/lib/search-query";
+import { REF } from "@/lib/reference-iocs";
 import type { Indicator, Watchlist } from "@/lib/types";
 
 const INDICATORS: Indicator[] = [
@@ -30,7 +31,7 @@ const INDICATORS: Indicator[] = [
   {
     id: "ind_2",
     type: "domain",
-    value: "msft-onedrive-share[.]com",
+    value: REF.nobeliumPhishDomain,
     state: "published",
     createdAt: "2026-01-02T00:00:00.000Z",
     submittedBy: "u_priya",
@@ -89,7 +90,7 @@ describe("watchlist helpers", () => {
     const wl: Watchlist = {
       id: "wl_1",
       name: "Test",
-      values: ["203.0.113.77", "msft-onedrive-share.com"],
+      values: ["203.0.113.77", REF.nobeliumPhishDomain],
       createdBy: "u_priya",
       createdAt: "2026-01-01T00:00:00.000Z",
     };

@@ -69,6 +69,32 @@ Provisioning checklist:
 
 The shared demo at `threatgrid.app-demo.workers.dev` stays in **shared** mode with Acme + Globex tenants for walkthroughs.
 
+## Roles: platform owner vs tenant admin
+
+| Role | Who | Access |
+|------|-----|--------|
+| **ThreatGrid platform admin** | Application owner (you) | `/ops` — customer enrollment, vendor enrichment health. Allowlisted via `PLATFORM_OPERATOR_EMAILS`. |
+| **Tenant admin** | Customer org administrator | Their tenant only — connectors, team, audit. `role: admin` in Postgres. **Cannot** access `/ops`. |
+| **User** | Customer analyst | Operational work inside their tenant. |
+
+## Enroll customer tenants (platform admin UI)
+
+**Hidden by default** — customer tenants cannot see or reach `/ops` unless you explicitly enable it.
+
+1. Set on the Worker (or `.env.local`):
+
+```bash
+OPS_CONSOLE_ENABLED=1
+CUSTOMER_ENROLLMENT_UI=1
+PLATFORM_OPERATOR_EMAILS=you@yourcompany.com
+PLATFORM_OPERATOR_ALLOW_DEMO=1   # local demo login only — omit in production
+```
+
+2. Sign in with an allowlisted email (or a demo admin whose email matches the allowlist).
+3. **My account → ThreatGrid admin** (link appears only for you), or go to `/ops/customers`.
+
+Without those flags, `/ops` redirects to home. Customer tenant admins never see ThreatGrid platform admin UI.
+
 ## What stays shared even in multi-tenant mode
 
 `VendorEnrichmentCache` is platform-wide (public vendor API pulls). Tenant intel (indicators, cases, secrets, integrations) never crosses `tenantId`.

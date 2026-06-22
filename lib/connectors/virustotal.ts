@@ -140,7 +140,7 @@ function fixtureResult(): AdapterResult {
       {
         externalId: "virustotal:fixture:sha256",
         indicatorType: "hash_sha256",
-        indicatorValue: REF.icedIdLoaderSha256,
+        indicatorValue: REF.eicarSha256,
         claimType: "reputation_assertion",
         claimSummary: "VirusTotal: 47/72 malicious · 4 suspicious · 2 harmless (72 engines)",
         sourceConfidence: 0.82,

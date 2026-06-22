@@ -51,20 +51,20 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
 
   const hasStoredEnrichment = useMemo(
     () =>
-      Boolean(indicator && indicatorHasStoredVendorEnrichment(indicator.id, evidence)),
-    [indicator, evidence]
+      Boolean(indicator && indicatorHasStoredVendorEnrichment(indicator.id, evidence, sources)),
+    [indicator, evidence, sources]
   );
 
   const skipAutoEnrichment = useMemo(
     () =>
-      Boolean(indicator && shouldSkipAutoEnrichment(indicator.id, evidence)),
-    [indicator, evidence]
+      Boolean(indicator && shouldSkipAutoEnrichment(indicator.id, evidence, undefined, sources)),
+    [indicator, evidence, sources]
   );
 
   const lastEnrichmentAt = useMemo(
     () =>
-      indicator ? latestStoredVendorEnrichmentAt(indicator.id, evidence) : undefined,
-    [indicator, evidence]
+      indicator ? latestStoredVendorEnrichmentAt(indicator.id, evidence, sources) : undefined,
+    [indicator, evidence, sources]
   );
 
   const storedResult = useMemo(

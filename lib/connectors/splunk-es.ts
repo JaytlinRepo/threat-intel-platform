@@ -221,7 +221,7 @@ function fixtureResult(
           action: "blocked",
         },
         {
-          indicator: "msft-onedrive-share[.]com",
+          indicator: REF.nobeliumPhishDomain,
           indicator_type: "domain",
           count: "2",
           _time: new Date(Date.now() - 3600000).toISOString(),

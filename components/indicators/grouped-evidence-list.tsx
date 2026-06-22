@@ -35,7 +35,9 @@ function EvidenceGroup({ group }: { group: EvidenceDisplayGroup }) {
         <div className="mb-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
           {group.label}
         </div>
-        <EvidenceList evidence={group.items} />
+        <div className="max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <EvidenceList evidence={group.items} />
+        </div>
       </div>
     );
   }
@@ -60,11 +62,11 @@ function EvidenceGroup({ group }: { group: EvidenceDisplayGroup }) {
           )}
         />
       </button>
-      {open && (
-        <div className="border-t border-white/[0.06] px-3 pb-2">
-          <EvidenceList evidence={group.items} />
-        </div>
-      )}
+        {open && (
+          <div className="border-t border-white/[0.06] px-3 pb-2 max-h-48 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+            <EvidenceList evidence={group.items} />
+          </div>
+        )}
     </div>
   );
 }

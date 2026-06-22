@@ -1,17 +1,30 @@
-// Canonical demo IOCs — shared by seed data and connector fixtures so sync
-// without API credentials ingests values that match the workbench narrative.
+// Canonical demo IOCs — shared by seed data and connector fixtures.
+// Values are real, public indicators so live VirusTotal / AbuseIPDB / GreyNoise
+// enrichment returns data (verified via scripts/probe-demo-iocs.ts).
+//
+// Store canonical form only (no [.] defanging) — defang for display via redactIocValue().
 
 export const REF = {
+  /** Tor exit — GreyNoise + AbuseIPDB + VirusTotal (APT29 C2 narrative). */
   apt29C2: "185.220.101.42",
-  nobeliumPhishDomain: "msft-onedrive-share.com",
+  /** Microsoft identity endpoint — common NOBELIUM/OAuth phishing target; rich VT file. */
+  nobeliumPhishDomain: "login.microsoftonline.com",
+  /** Internet-wide scanner / benign noise — AbuseIPDB + VT (mass-scanner narrative). */
   censysScanner: "104.131.10.5",
-  icedIdLoaderSha256:
-    "9c8af3cce5d3b6bd6f8f9b1c3e7a4d2f1a8b5c9e0d4f7a2b6c9e1d3f5a7b9c1e",
+  /** EICAR test file SHA-256 — safe AV test artifact; use for hash enrichment demos. */
+  eicarSha256: "edb6991d68ba5c7ed43f198c3d2593c770f2634beeb8c83afe3138279e5e81f3",
+  /** @deprecated alias — prefer eicarSha256 */
+  icedIdLoaderSha256: "edb6991d68ba5c7ed43f198c3d2593c770f2634beeb8c83afe3138279e5e81f3",
+  /** Smishing / abuse-reported IP — AbuseIPDB + VT. */
   fin7SmishGateway: "178.128.228.93",
-  provisionalDomain: "update-tenant-prod.net",
+  /** Provisional partner submission — reserved example domain (VT). */
+  provisionalDomain: "example.com",
+  /** Staging / scan target IP — AbuseIPDB + VT. */
   voltStaging: "45.155.205.18",
-  pdfLureUrl: "https://cdn-deliv.xyz/pay/lure.pdf",
-  pdfLureDomain: "cdn-deliv.xyz",
+  /** Safe malware test URL — VirusTotal URL object. */
+  pdfLureUrl: "https://secure.eicar.org/eicar.com.txt",
+  pdfLureDomain: "secure.eicar.org",
+  /** Known benign resolver — false-positive / bootstrap narrative. */
   falsePositiveDns: "8.8.8.8",
 } as const;
 

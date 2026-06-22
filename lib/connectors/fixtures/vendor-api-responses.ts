@@ -2,6 +2,8 @@
 // Used by contract tests and documentation; not returned on live enrichment
 // (orchestrator requires real credentials and mocked fetch in tests only).
 
+import { REF } from "../../reference-iocs";
+
 /** Fixed timestamp so fixtures and expected claims stay deterministic. */
 export const FIXTURE_OBSERVED_AT = "2026-06-01T12:00:00.000Z";
 
@@ -153,7 +155,7 @@ export const virustotalApiResponses = {
 
   domain: {
     data: {
-      id: "update-tenant-prod.net",
+      id: REF.provisionalDomain,
       type: "domain",
       attributes: {
         last_analysis_date: FIXTURE_OBSERVED_AT_UNIX,
@@ -170,7 +172,7 @@ export const virustotalApiResponses = {
 
   fileSha256: {
     data: {
-      id: "a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",
+      id: REF.eicarSha256,
       type: "file",
       attributes: {
         last_analysis_date: FIXTURE_OBSERVED_AT_UNIX,
@@ -180,7 +182,7 @@ export const virustotalApiResponses = {
           harmless: 2,
           undetected: 19,
         },
-        tags: ["icedid", "loader", "trojan"],
+        tags: ["eicar", "test-file"],
       },
     },
   } satisfies VTEntityResponse,
@@ -292,9 +294,9 @@ export const abuseChApiResponses = {
     urls: [
       {
         id: "1234567",
-        url: "https://cdn-deliv.xyz/payload.exe",
+        url: REF.pdfLureUrl,
         url_status: "online",
-        host: "cdn-deliv.xyz",
+        host: REF.pdfLureDomain,
         dateadded: FIXTURE_OBSERVED_AT,
         threat: "malware_download",
         tags: ["phishing"],

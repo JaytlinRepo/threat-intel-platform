@@ -109,6 +109,18 @@ async function loadTenantPayload(tenantId: string): Promise<TenantHydrationPaylo
   return withTenantContext(tenantId, async () => {
     const meta = tenantMetaForId(tenantId);
     await ensureTenant(meta);
+    const tenantRow = await getDb().tenant.findUnique({
+      where: { id: tenantId },
+      select: { id: true, name: true, subscriptionId: true, region: true },
+    });
+    const displayMeta = tenantRow
+      ? {
+          id: tenantRow.id,
+          name: tenantRow.name,
+          subscriptionId: tenantRow.subscriptionId ?? meta.subscriptionId,
+          region: tenantRow.region ?? meta.region,
+        }
+      : meta;
     let snapshot = await loadTenantCore(tenantId);
     if (
       process.env.PERSISTENCE_HYDRATION_AUTO_SEED === "1" &&
@@ -120,10 +132,10 @@ async function loadTenantPayload(tenantId: string): Promise<TenantHydrationPaylo
       snapshot = await loadTenantCore(tenantId);
     }
     return {
-      tenantId: meta.id,
-      tenantName: meta.name,
-      tenantSubscriptionId: meta.subscriptionId,
-      tenantRegion: meta.region,
+      tenantId: displayMeta.id,
+      tenantName: displayMeta.name,
+      tenantSubscriptionId: displayMeta.subscriptionId,
+      tenantRegion: displayMeta.region,
       snapshot,
     };
   });

@@ -30,6 +30,7 @@ export function IndicatorEnrichmentSection({
     canRefresh,
     nextRefreshAt,
     refreshError,
+    autoLoadError,
     refresh,
   } = enrichment;
 
@@ -83,6 +84,12 @@ export function IndicatorEnrichmentSection({
       {!canRefresh && nextRefreshAt && (
         <p className="text-[12px] text-[#D6D8D8]/50">
           Manual refresh available again {nextRefreshAt.toLocaleString()}.
+        </p>
+      )}
+
+      {autoLoadError && (
+        <p className="text-[12px] text-amber-200/80">
+          Live refresh failed — showing vendor data on file. {autoLoadError}
         </p>
       )}
 

@@ -11,23 +11,30 @@ export function DiscoveredAssociationsSection({
   indicatorId,
   discoveries,
   indicators,
+  embedded = false,
 }: {
   indicatorId: string;
   discoveries: ComputedCluster[];
   indicators: Indicator[];
+  /** When true, omit section chrome — parent SectionCard supplies the title. */
+  embedded?: boolean;
 }) {
   if (discoveries.length === 0) return null;
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
-        <Sparkles className="h-3.5 w-3.5" />
-        Discovered associations · {discoveries.length}
-      </div>
-      <p className="text-[13px] text-[#D6D8D8]/65">
-        Links surfaced from mock vendor evidence — graph paths and weak-signal fusion you would not
-        see in a flat IOC list.
-      </p>
+      {!embedded && (
+        <>
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
+            <Sparkles className="h-3.5 w-3.5" />
+            Discovered associations · {discoveries.length}
+          </div>
+          <p className="text-[13px] text-[#D6D8D8]/65">
+            Links surfaced from mock vendor evidence — graph paths and weak-signal fusion you would
+            not see in a flat IOC list.
+          </p>
+        </>
+      )}
       <ul className="space-y-2">
         {discoveries.map((disc) => {
           const peers = discoveredPeers(disc, indicatorId, indicators);

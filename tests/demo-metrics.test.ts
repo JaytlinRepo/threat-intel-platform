@@ -7,13 +7,13 @@ import {
 import { seedEvents } from "@/lib/seed";
 
 describe("reference-iocs", () => {
-  it("uses valid SHA-256 length for IcedID loader", () => {
-    expect(REF.icedIdLoaderSha256).toMatch(/^[a-f0-9]{64}$/);
+  it("uses valid SHA-256 length for EICAR demo hash", () => {
+    expect(REF.eicarSha256).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("redacts IPs and hashes for activity feed", () => {
     expect(redactIocValue("ip", REF.apt29C2)).toBe("185.x.x.42");
-    expect(redactIocValue("hash_sha256", REF.icedIdLoaderSha256)).toMatch(/^9c8af3cc/);
+    expect(redactIocValue("hash_sha256", REF.eicarSha256)).toMatch(/^edb6991d/);
   });
 });
 

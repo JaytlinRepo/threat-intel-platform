@@ -35,7 +35,7 @@ const OBS_MATRIX: ObsSeed[] = [
     ],
   },
   {
-    value: "msft-onedrive-share[.]com",
+    value: REF.nobeliumPhishDomain,
     type: "domain",
     partners: [
       { workspaceId: "ws_partner_alpha", observed: true, encounterCount: 11, dispositionOutcome: "blocked", daysAgo: 0.8 },
@@ -62,7 +62,7 @@ const OBS_MATRIX: ObsSeed[] = [
     ],
   },
   {
-    value: REF.icedIdLoaderSha256,
+    value: REF.eicarSha256,
     type: "hash_sha256",
     partners: [
       { workspaceId: "ws_partner_alpha", observed: true, encounterCount: 0, dispositionOutcome: "no_encounter", daysAgo: 1 },

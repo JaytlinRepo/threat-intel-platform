@@ -5,8 +5,8 @@ import { REF } from "./reference-iocs";
 import type { IndicatorType, IntegrationKind } from "./types";
 
 export const INTEGRATION_BOOTSTRAP_IOCS: Array<{ type: IndicatorType; value: string }> = [
-  { type: "ip", value: REF.falsePositiveDns },
-  { type: "domain", value: "google.com" },
+  { type: "ip", value: REF.apt29C2 },
+  { type: "domain", value: REF.nobeliumPhishDomain },
 ];
 
 /** Inventory targets for connector pull — uses bootstrap demo IOCs only when allowed and empty. */

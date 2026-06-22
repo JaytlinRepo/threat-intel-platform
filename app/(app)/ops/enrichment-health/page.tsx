@@ -25,8 +25,8 @@ export default function EnrichmentHealthPage() {
           Enrichment health
         </h2>
         <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Platform-owned vendor enrichment — API key presence, shared library size, and recent quota
-          signals.
+          ThreatGrid-owned vendor enrichment — API keys, shared library, and quota signals. Visible
+          only to the application owner, not customer tenant admins.
         </p>
       </header>
 

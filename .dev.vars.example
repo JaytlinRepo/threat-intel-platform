@@ -29,6 +29,12 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini
 # TENANT_ISOLATION_MODE=shared
 # TENANT_RATE_LIMIT_PER_MINUTE=300
 #
+# ThreatGrid platform admin (application owner — not customer tenant admins)
+# PLATFORM_OPERATOR_EMAILS=you@yourcompany.com
+# OPS_CONSOLE_ENABLED=1
+# CUSTOMER_ENROLLMENT_UI=1
+# PLATFORM_OPERATOR_ALLOW_DEMO=1   # local demo login only
+#
 # Hide demo persona login when Entra is configured (production default).
 # DEMO_LOGIN_ENABLED=0
 

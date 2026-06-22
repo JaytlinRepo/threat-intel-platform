@@ -739,7 +739,7 @@ function Layer({
 function placeholderForType(t: IndicatorType): string {
   return {
     ip: "203.0.113.42",
-    domain: "msft-onedrive-share.com",
+    domain: REF.nobeliumPhishDomain,
     url: "https://example.com/path",
     hash_sha256: "64 hex characters",
     hash_md5: "32 hex characters",

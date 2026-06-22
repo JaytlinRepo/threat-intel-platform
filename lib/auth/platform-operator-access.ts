@@ -50,6 +50,8 @@ export async function isAuthenticatedPlatformOperator(
 
 export async function requirePlatformOperator(userId?: string): Promise<void> {
   if (!(await isAuthenticatedPlatformOperator(userId))) {
-    throw new Error("Permission denied");
+    throw new Error(
+      "ThreatGrid platform administrators only — customer tenant admins cannot access this area."
+    );
   }
 }

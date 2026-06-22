@@ -188,7 +188,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
 
         <Textarea
           rows={10}
-          placeholder={`${REF.fin7SmishGateway}\n${REF.nobeliumPhishDomain}\n${REF.pdfLureUrl}\nsha256, ${REF.icedIdLoaderSha256}`}
+          placeholder={`${REF.fin7SmishGateway}\n${REF.nobeliumPhishDomain}\n${REF.pdfLureUrl}\nsha256, ${REF.eicarSha256}`}
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
           className="font-mono text-[13px]"

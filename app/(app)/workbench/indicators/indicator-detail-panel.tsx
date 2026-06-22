@@ -312,6 +312,8 @@ export function IndicatorDetailPanel({
 
   const isOverlay = variant === "overlay";
   const gridCols = isOverlay ? "md:grid-cols-2" : "lg:grid-cols-2";
+  const intelScrollMd = isOverlay ? "max-h-[min(16rem,38vh)]" : "max-h-80";
+  const intelScrollLg = isOverlay ? "max-h-[min(20rem,44vh)]" : "max-h-96";
 
   const headerBlock = (
     <header className="space-y-3">
@@ -509,15 +511,17 @@ export function IndicatorDetailPanel({
       )}
 
       {activeTab === "intelligence" && (
-        <div className="space-y-5 pt-1">
+        <div className="space-y-4 pt-1">
           {!hasIntelligenceTab ? (
             <EmptyTab message="No platform links or external sources yet. Configure vendor integrations to enrich this indicator automatically." />
           ) : (
-            <>
+            <div className="space-y-4">
               {showExternalSources && (
                 <SectionCard
                   title="External sources"
-                  subtitle="Per-vendor enrichment — structured panels replace duplicate claim lists."
+                  subtitle="Per-vendor enrichment — expand a source for full detail."
+                  scrollable
+                  scrollMaxHeight={intelScrollLg}
                 >
                   <IndicatorEnrichmentSection
                     indicator={indicator}
@@ -529,135 +533,159 @@ export function IndicatorDetailPanel({
               )}
 
               {hasPlatformIntelligence && (
-                <>
-                  <div className={cn("grid gap-5", gridCols)}>
-                {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
-                  <SectionCard title="Attribution">
-                    {indicator.threatGroupIds.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                          Threat actor{indicator.threatGroupIds.length === 1 ? "" : "s"}
+                <div className={cn("grid items-start gap-4", gridCols)}>
+                  {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
+                    <SectionCard title="Attribution">
+                      {indicator.threatGroupIds.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                            Threat actor{indicator.threatGroupIds.length === 1 ? "" : "s"}
+                          </div>
+                          <div className="space-y-1.5">
+                            {indicator.threatGroupIds
+                              .map((gid) => groups.find((g) => g.id === gid))
+                              .filter((g): g is NonNullable<typeof g> => Boolean(g))
+                              .map((g) => (
+                                <ThreatActorSnippet key={g.id} group={g} />
+                              ))}
+                          </div>
                         </div>
-                        <div className="space-y-1.5">
-                          {indicator.threatGroupIds
-                            .map((gid) => groups.find((g) => g.id === gid))
-                            .filter((g): g is NonNullable<typeof g> => Boolean(g))
-                            .map((g) => (
-                              <ThreatActorSnippet key={g.id} group={g} />
-                            ))}
+                      )}
+                      {indicator.campaignIds.length > 0 && (
+                        <div
+                          className={
+                            indicator.threatGroupIds.length > 0 ? "mt-4 space-y-2" : "space-y-2"
+                          }
+                        >
+                          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                            Campaigns
+                          </div>
+                          <div className="space-y-1.5">
+                            {indicator.campaignIds.map((cid) => {
+                              const c = campaigns.find((x) => x.id === cid);
+                              if (!c) return null;
+                              return (
+                                <RelationshipLine
+                                  key={cid}
+                                  variant="stacked"
+                                  source={{ label: indicator.value, kind: "indicator" }}
+                                  target={{ label: c.name, kind: "campaign" }}
+                                  kind="part_of_campaign"
+                                  confidence={0.8}
+                                />
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                    {indicator.campaignIds.length > 0 && (
-                      <div className={indicator.threatGroupIds.length > 0 ? "mt-4 space-y-2" : "space-y-2"}>
-                        <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                          Campaigns
-                        </div>
-                        <div className="space-y-1.5">
-                          {indicator.campaignIds.map((cid) => {
-                            const c = campaigns.find((x) => x.id === cid);
-                            if (!c) return null;
-                            return (
-                              <RelationshipLine
-                                key={cid}
-                                variant="stacked"
-                                source={{ label: indicator.value, kind: "indicator" }}
-                                target={{ label: c.name, kind: "campaign" }}
-                                kind="part_of_campaign"
-                                confidence={0.8}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                    {indicator.threatGroupIds.length > 0 && (
-                      <Link
-                        href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
-                        className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
-                      >
-                        <Network className="h-3 w-3" />
-                        See connections in graph view →
-                      </Link>
-                    )}
-                  </SectionCard>
-                )}
+                      )}
+                      {indicator.threatGroupIds.length > 0 && (
+                        <Link
+                          href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
+                          className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+                        >
+                          <Network className="h-3 w-3" />
+                          See connections in graph view →
+                        </Link>
+                      )}
+                    </SectionCard>
+                  )}
 
-                {(memberClusters.length > 0 || (related && related.totalDistinct > 0)) && (
-                  <SectionCard title="Patterns">
-                    {related && related.totalDistinct > 0 && (
-                      <div className="grid grid-cols-3 gap-2">
-                        <RelatedCount
-                          label="Same actor"
-                          count={related.sameThreatGroup.length}
-                          entity={
-                            indicator.threatGroupIds[0]
-                              ? { kind: "threat_group", id: indicator.threatGroupIds[0] }
-                              : undefined
+                  {(memberClusters.length > 0 || (related && related.totalDistinct > 0)) && (
+                    <SectionCard
+                      title="Patterns"
+                      scrollable={memberClusters.length > 2}
+                      scrollMaxHeight={intelScrollMd}
+                    >
+                      {related && related.totalDistinct > 0 && (
+                        <div className="grid grid-cols-3 gap-2">
+                          <RelatedCount
+                            label="Same actor"
+                            count={related.sameThreatGroup.length}
+                            entity={
+                              indicator.threatGroupIds[0]
+                                ? { kind: "threat_group", id: indicator.threatGroupIds[0] }
+                                : undefined
+                            }
+                          />
+                          <RelatedCount label="Same campaign" count={related.sameCampaign.length} />
+                          <RelatedCount
+                            label="Same cluster"
+                            count={related.sameCluster.length}
+                            entity={
+                              memberClusters[0]
+                                ? { kind: "cluster", id: memberClusters[0].id }
+                                : undefined
+                            }
+                          />
+                        </div>
+                      )}
+                      {memberClusters.length > 0 && (
+                        <ul
+                          className={
+                            related && related.totalDistinct > 0
+                              ? "mt-4 space-y-1.5"
+                              : "space-y-1.5"
                           }
-                        />
-                        <RelatedCount label="Same campaign" count={related.sameCampaign.length} />
-                        <RelatedCount
-                          label="Same cluster"
-                          count={related.sameCluster.length}
-                          entity={
-                            memberClusters[0]
-                              ? { kind: "cluster", id: memberClusters[0].id }
-                              : undefined
-                          }
-                        />
-                      </div>
-                    )}
-                    {memberClusters.length > 0 && (
-                      <ul className={related && related.totalDistinct > 0 ? "mt-4 space-y-1.5" : "space-y-1.5"}>
-                        {memberClusters.map((c) => (
-                          <li
-                            key={c.id}
-                            className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
-                          >
-                            <div className="min-w-0">
-                              <EntityLink
-                                kind="cluster"
-                                id={c.id}
-                                className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
-                              >
-                                {c.label}
-                              </EntityLink>
-                              <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
-                                Linked by · {c.bridge}
+                        >
+                          {memberClusters.map((c) => (
+                            <li
+                              key={c.id}
+                              className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
+                            >
+                              <div className="min-w-0">
+                                <EntityLink
+                                  kind="cluster"
+                                  id={c.id}
+                                  className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
+                                >
+                                  {c.label}
+                                </EntityLink>
+                                <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
+                                  Linked by · {c.bridge}
+                                </div>
                               </div>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
-                                {c.kind}
-                              </Badge>
-                              <div className="mt-1 font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
-                                {c.indicatorIds.length} indicators
+                              <div className="shrink-0 text-right">
+                                <Badge
+                                  variant="outline"
+                                  className="text-[11px] uppercase tracking-widest"
+                                >
+                                  {c.kind}
+                                </Badge>
+                                <div className="mt-1 font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+                                  {c.indicatorIds.length} indicators
+                                </div>
                               </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </SectionCard>
-                )}
-              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </SectionCard>
+                  )}
+                </div>
+              )}
 
               {discoveredAssociations.length > 0 && (
                 <SectionCard
                   title="Discovered associations"
                   subtitle="Non-obvious links from vendor-shaped evidence."
+                  scrollable
+                  scrollMaxHeight={intelScrollMd}
                 >
                   <DiscoveredAssociationsSection
                     indicatorId={id}
                     discoveries={discoveredAssociations}
                     indicators={indicators}
+                    embedded
                   />
                 </SectionCard>
               )}
 
               {cases.length > 0 && (
-                <SectionCard title="Referenced in cases">
+                <SectionCard
+                  title="Referenced in cases"
+                  scrollable={cases.length > 4}
+                  scrollMaxHeight={intelScrollMd}
+                >
                   <ul className="space-y-1.5 text-[14px]">
                     {cases.map((cs) => (
                       <li key={cs.id}>
@@ -672,21 +700,27 @@ export function IndicatorDetailPanel({
                   </ul>
                 </SectionCard>
               )}
-                </>
-              )}
 
-              <div className={cn("grid gap-5", gridCols)}>
+              <div className={cn("grid items-start gap-4", gridCols)}>
                 <SectionCard
                   title={`Evidence trail · ${evidence.length}`}
                   subtitle="Analyst contributions expanded; vendor enrichment collapsed by source."
+                  scrollable
+                  scrollMaxHeight={intelScrollLg}
+                  className="min-h-0"
                 >
                   <GroupedEvidenceList evidence={evidence} />
                 </SectionCard>
-                <SectionCard title="Score decomposition">
+                <SectionCard
+                  title="Score decomposition"
+                  scrollable
+                  scrollMaxHeight={intelScrollLg}
+                  className="min-h-0"
+                >
                   <VerdictDecomposition verdict={verdict} />
                 </SectionCard>
               </div>
-            </>
+            </div>
           )}
         </div>
       )}
@@ -1062,12 +1096,17 @@ function SectionCard({
   action,
   children,
   className,
+  scrollable,
+  scrollMaxHeight,
 }: {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /** Constrain body height and scroll overflow — use on dense grids/lists. */
+  scrollable?: boolean;
+  scrollMaxHeight?: string;
 }) {
   return (
     <section className={cn("rounded-lg border border-white/10 bg-white/[0.02] p-4", className)}>
@@ -1080,8 +1119,35 @@ function SectionCard({
         </div>
         {action}
       </header>
-      {children}
+      {scrollable ? (
+        <ScrollRegion maxHeight={scrollMaxHeight}>{children}</ScrollRegion>
+      ) : (
+        children
+      )}
     </section>
+  );
+}
+
+function ScrollRegion({
+  children,
+  maxHeight = "max-h-80",
+  className,
+}: {
+  children: React.ReactNode;
+  maxHeight?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        maxHeight,
+        "overflow-y-auto overscroll-contain",
+        "[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/20",
+        className
+      )}
+    >
+      {children}
+    </div>
   );
 }
 

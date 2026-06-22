@@ -9,6 +9,8 @@ import { AppFooter } from "@/components/shell/app-footer";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID, GLOBEX_DEMO_ADMIN_ID, GLOBEX_DEMO_USER_ID } from "@/lib/demo-session";
+import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
+import type { User } from "@/lib/types";
 
 const DEMO_USER_IDS = new Set([
   DEFAULT_DEMO_USER_ID,
@@ -20,9 +22,11 @@ const DEMO_USER_IDS = new Set([
 export function LoginForm({
   entraEnabled,
   demoLoginEnabled,
+  platformAdminLogin,
 }: {
   entraEnabled: boolean;
   demoLoginEnabled: boolean;
+  platformAdminLogin: User | null;
 }) {
   const router = useRouter();
   const users = useStore((s) => s.users);
@@ -90,6 +94,45 @@ export function LoginForm({
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 Continue with Microsoft
+              </button>
+            </div>
+          )}
+
+          {platformAdminLogin && (
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-6 md:p-8">
+              <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-amber-200/80">
+                <Shield className="h-3 w-3" />
+                {THREATGRID_PLATFORM_ADMIN_TITLE}
+              </div>
+              <h2 className="mt-3 text-[22px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+                Platform owner sign-in
+              </h2>
+              <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
+                Application owner console — customer enrollment and enrichment health.
+                Not visible to customer tenant admins.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => signInAs(platformAdminLogin.id)}
+                className="group mt-6 flex w-full items-center gap-3 rounded-md border border-amber-500/20 bg-card px-3 py-3 text-left hover:border-amber-500/35 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all disabled:opacity-70"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/15 text-[13px] font-semibold text-amber-100/90">
+                  {initials(platformAdminLogin.fullName)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-medium text-[#D6D8D8]">
+                    {platformAdminLogin.fullName}
+                  </div>
+                  <div className="text-[13px] text-[#D6D8D8]/70">
+                    {platformAdminLogin.email} · Application owner
+                  </div>
+                </div>
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
+                ) : (
+                  <ArrowRight className="h-3.5 w-3.5 text-[#D6D8D8]/55 group-hover:text-[#D6D8D8]" />
+                )}
               </button>
             </div>
           )}

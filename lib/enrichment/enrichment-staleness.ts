@@ -1,8 +1,8 @@
 // View-driven enrichment — refresh vendor data only when an analyst opens a
 // stale indicator. Unviewed IOCs are not proactively re-enriched.
 
-import { isEnrichmentEvidence } from "../source-contributions";
-import type { Evidence } from "../types";
+import { vendorIndicatorEvidence } from "./stored-vendor-data";
+import type { Evidence, Source } from "../types";
 import type { EnrichmentResult } from "./types";
 
 const DEFAULT_STALE_DAYS = 7;
@@ -31,11 +31,11 @@ export function isEnrichmentDataStale(
 /** Latest vendor enrichment timestamp on the indicator evidence trail. */
 export function latestStoredVendorEnrichmentAt(
   indicatorId: string,
-  evidence: Evidence[]
+  evidence: Evidence[],
+  sources: Record<string, Source> = {}
 ): string | undefined {
   let latest: number | undefined;
-  for (const row of evidence) {
-    if (row.subjectId !== indicatorId || !isEnrichmentEvidence(row)) continue;
+  for (const row of vendorIndicatorEvidence(indicatorId, evidence, sources)) {
     const ms = Date.parse(row.assertedAt);
     if (Number.isNaN(ms)) continue;
     if (latest === undefined || ms > latest) latest = ms;
@@ -47,9 +47,10 @@ export function latestStoredVendorEnrichmentAt(
 export function shouldSkipAutoEnrichment(
   indicatorId: string,
   evidence: Evidence[],
-  nowMs?: number
+  nowMs?: number,
+  sources: Record<string, Source> = {}
 ): boolean {
-  const lastAt = latestStoredVendorEnrichmentAt(indicatorId, evidence);
+  const lastAt = latestStoredVendorEnrichmentAt(indicatorId, evidence, sources);
   if (!lastAt) return false;
   return !isEnrichmentDataStale(lastAt, nowMs);
 }

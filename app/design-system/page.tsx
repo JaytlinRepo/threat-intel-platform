@@ -10,6 +10,7 @@ import {
   SourcePill,
   RelationshipLine,
 } from "@/components/design-system";
+import { REF } from "@/lib/reference-iocs";
 
 export default function DesignSystemPage() {
   return (
@@ -269,13 +270,13 @@ function RelationshipLineSection() {
               confidence={0.92}
             />
             <RelationshipLine
-              source={{ label: "msft-onedrive-share.com", kind: "indicator", href: "#" }}
+              source={{ label: REF.nobeliumPhishDomain, kind: "indicator", href: "#" }}
               target={{ label: "Q4 NOBELIUM phish wave", kind: "campaign", href: "#" }}
               kind="part_of_campaign"
               confidence={0.84}
             />
             <RelationshipLine
-              source={{ label: "9c8af3cc…b9c1e", kind: "indicator", href: "#" }}
+              source={{ label: "edb6991d…5e81f3", kind: "indicator", href: "#" }}
               target={{ label: "TA505 cluster A", kind: "infrastructure", href: "#" }}
               kind="infrastructure_overlap"
               confidence={0.6}
