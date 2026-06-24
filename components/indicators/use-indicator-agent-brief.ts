@@ -85,7 +85,7 @@ export function useIndicatorAgentBrief(input: {
   useEffect(() => {
     if (!thinkingActive) return;
 
-    let timeout: ReturnType<typeof window.setTimeout>;
+    let timeout: number | undefined;
 
     const tick = () => {
       const beats = beatsRef.current;
