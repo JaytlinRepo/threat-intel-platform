@@ -1,0 +1,197 @@
+"use client";
+
+import { useMemo } from "react";
+import Link from "next/link";
+import { ExportMenu } from "@/components/export/export-menu";
+import { EmptyState } from "@/components/onboarding/empty-state";
+import { IndicatorListTable } from "@/components/workbench/indicator-list-table";
+import { WorkbenchInterpretationCallout } from "@/components/workbench/workbench-interpretation-callout";
+import {
+  WorkbenchQueryPills,
+  workbenchResultStem,
+} from "@/components/workbench/workbench-query-pills";
+import { usePersistedWorkbenchColumns } from "@/components/workbench/use-persisted-workbench-columns";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
+import { WorkbenchColumnPicker } from "@/components/workbench/workbench-column-picker";
+import { INDICATOR_LIST_COLUMNS } from "@/lib/indicator-list-columns";
+import { indicatorColumns } from "@/lib/export";
+import { isEmptyStructuredQuery, looksStructured, type InterpretationResult, type StructuredQuery } from "@/lib/search-query";
+import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup } from "@/lib/types";
+import type { IndicatorFacetHandlers } from "@/components/workbench/workbench-indicator-query-types";
+import { Inbox, Plus, Sparkles } from "lucide-react";
+
+export function WorkbenchIndicatorResultsPanel({
+  searchMode,
+  urlQ,
+  query,
+  interpretation,
+  rows,
+  totalCount,
+  submitAllowed,
+  evidence,
+  sourcesById,
+  threatGroups,
+  tenantAssets,
+  handlers,
+  onOpenIndicator,
+  onDismissInterpretation,
+  onClearInterpretation,
+  commitQuery,
+}: {
+  searchMode: boolean;
+  urlQ: string;
+  query: StructuredQuery;
+  interpretation: InterpretationResult | null;
+  rows: Indicator[];
+  totalCount: number;
+  submitAllowed: boolean;
+  evidence: Evidence[];
+  sourcesById: Record<string, Source>;
+  threatGroups: ThreatGroup[];
+  tenantAssets: TenantAsset[];
+  handlers: IndicatorFacetHandlers;
+  onOpenIndicator: (id: string) => void;
+  onDismissInterpretation: () => void;
+  onClearInterpretation: () => void;
+  commitQuery: (updater: StructuredQuery | ((q: StructuredQuery) => StructuredQuery)) => void;
+}) {
+  const structured = looksStructured(urlQ);
+  const queryFailed = searchMode && isEmptyStructuredQuery(query) && Boolean(urlQ);
+  const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(INDICATOR_LIST_COLUMNS);
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    rows,
+    `${urlQ}:${rows.length}`
+  );
+
+  const exportColumns = useMemo(
+    () => indicatorColumns(evidence, sourcesById, threatGroups),
+    [evidence, sourcesById, threatGroups]
+  );
+
+  const threatGroupsById = useMemo(
+    () => new Map(threatGroups.map((g) => [g.id, g])),
+    [threatGroups]
+  );
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-[15px] text-[#D6D8D8]/70">
+          <span className="font-mono tabular-nums text-[#D6D8D8]">{rows.length}</span>
+          {searchMode ? (
+            <> result{rows.length === 1 ? "" : "s"}</>
+          ) : (
+            <>
+              {" "}
+              of <span className="font-mono tabular-nums text-[#D6D8D8]">{totalCount}</span>{" "}
+              indicators
+            </>
+          )}
+          {searchMode && urlQ && !structured && (
+            <span className="ml-2 text-[13px] text-[#D6D8D8]/65">
+              from &ldquo;{urlQ}&rdquo;
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportMenu
+            rows={rows}
+            columns={exportColumns}
+            filenameStem={searchMode ? workbenchResultStem(urlQ) : "indicators"}
+            sheetName={searchMode ? "Search results" : "Indicators"}
+            auditResourceKind="indicator"
+          />
+          <WorkbenchColumnPicker
+            store={INDICATOR_LIST_COLUMNS}
+            visibleColumns={visibleColumns}
+            onChange={setVisibleColumns}
+          />
+          {submitAllowed && (
+            <Link
+              href="/profile/submit-indicator"
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+            >
+              <Plus className="h-3 w-3" />
+              Submit indicator
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {interpretation && (
+        <WorkbenchInterpretationCallout
+          result={interpretation}
+          onAccept={onDismissInterpretation}
+          onClear={onClearInterpretation}
+        />
+      )}
+
+      {searchMode && !isEmptyStructuredQuery(query) && (
+        <div className="flex flex-wrap gap-1.5">
+          <WorkbenchQueryPills
+            query={query}
+            onClearText={() => commitQuery((q) => ({ ...q, text: undefined }))}
+            onToggleType={handlers.toggleType}
+            onToggleActivity={handlers.toggleActivity}
+            onToggleSource={handlers.toggleSourceCat}
+            onClearInternal={() => handlers.setInternalOnly(false)}
+            onClearMass={() => handlers.setMassScanner(undefined)}
+            onClearScore={handlers.clearScores}
+            onToggleState={handlers.toggleState}
+            onClearWindow={() => handlers.setObservedWithinDays(undefined)}
+          />
+        </div>
+      )}
+
+      {queryFailed ? (
+        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+          <Sparkles className="mx-auto h-5 w-5 text-[#D6D8D8]/65" />
+          <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+            Couldn&apos;t build a query from that input. Try different phrasing in the search bar
+            above, or use facets on the left.
+          </p>
+        </div>
+      ) : totalCount === 0 ? (
+        <EmptyState
+          icon={Inbox}
+          title="Inventory is empty"
+          description="Indicators appear after you connect a threat intel feed and run a sync, or when analysts submit IOCs."
+          action={{ label: "Connect a feed", href: "/profile/integrations/setup" }}
+        />
+      ) : rows.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+          <p className="text-[14px] text-[#D6D8D8]/70">
+            No indicators match. Adjust the query bar or loosen facets on the left.
+          </p>
+        </div>
+      ) : (
+        <WorkbenchScrollTable
+          footer={
+            <WorkbenchListPagination
+              total={rows.length}
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              safePage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <IndicatorListTable
+            rows={pageRows}
+            visibleColumns={visibleColumns}
+            evidence={evidence}
+            sourcesById={sourcesById}
+            threatGroupsById={threatGroupsById}
+            tenantAssets={tenantAssets}
+            onOpenIndicator={onOpenIndicator}
+          />
+        </WorkbenchScrollTable>
+      )}
+    </>
+  );
+}

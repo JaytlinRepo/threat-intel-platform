@@ -6,13 +6,13 @@
 
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
-import { Lock } from "lucide-react";
+import { useIsAdmin } from "@/components/profile/use-current-user";
+import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
 import { cn } from "@/lib/utils";
 
 export default function TeamQualityPage() {
   const users = useStore((s) => s.users);
-  const currentUser = useStore((s) => s.currentUser());
-  const isAdmin = currentUser.role === "admin";
+  const isAdmin = useIsAdmin();
 
   const rows = useMemo(
     () =>
@@ -30,7 +30,7 @@ export default function TeamQualityPage() {
     [users]
   );
 
-  if (!isAdmin) return <PermissionDenied />;
+  if (!isAdmin) return <ProfileAdminDenied />;
 
   return (
     <div className="space-y-6">
@@ -94,26 +94,6 @@ export default function TeamQualityPage() {
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
-  );
-}
-
-function PermissionDenied() {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-8">
-      <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/[0.06]">
-          <Lock className="h-4 w-4 text-[#D6D8D8]/80" />
-        </span>
-        <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Tenant admin only
-          </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/85">
-            Team management is admin-only. Contact your admin if you need access.
-          </p>
-        </div>
       </div>
     </div>
   );

@@ -3,15 +3,18 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { computeClusters, formatClusterGroupId, type ComputedCluster } from "@/lib/clusters";
+import { computeClusters, formatClusterGroupId } from "@/lib/clusters";
 import { dimensionLabel } from "@/lib/custom-clusters";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
-import { ScoreChip } from "@/components/design-system";
+import { CLUSTER_BRIDGE_TYPE_LABEL } from "@/lib/intelligence-cluster-labels";
+import {
+  IntelligenceDetailStat,
+  ScoredIndicatorEntityLink,
+} from "@/components/intelligence/intelligence-detail-shared";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { relativeTime, cn } from "@/lib/utils";
+import type { Indicator } from "@/lib/types";
 import {
   ChevronDown,
-  Eye,
   GitBranch,
   Layers,
   Network,
@@ -28,19 +31,6 @@ const ICON_BY_KIND = {
   attribution: Network,
   behavioral: Workflow,
   source: Layers,
-};
-
-const BRIDGE_TYPE_LABEL: Record<ComputedCluster["bridgeType"], string> = {
-  infra_fingerprint: "Infrastructure fingerprint",
-  transitive_artifact: "Transitive artifact bridge",
-  graph_path: "Hidden graph path",
-  campaign_choreography: "Campaign choreography",
-  composite_weak_signals: "Composite weak signals",
-  cross_dimension: "Cross-dimension convergence",
-  attribution_overlap: "Attribution overlap",
-  activity_window: "Activity window",
-  source_pipeline: "Source pipeline",
-  user_defined: "Analyst-defined rule",
 };
 
 export function ClusterDetailPanel({ id }: { id: string }) {
@@ -61,8 +51,8 @@ export function ClusterDetailPanel({ id }: { id: string }) {
 
   const Icon = ICON_BY_KIND[cluster.kind];
   const members = cluster.indicatorIds
-    .map((memberId) => indicators.find((i) => i.id === memberId)!)
-    .filter(Boolean);
+    .map((memberId) => indicators.find((i) => i.id === memberId))
+    .filter((i): i is Indicator => Boolean(i));
   const tg = cluster.threatGroupId
     ? groups.find((g) => g.id === cluster.threatGroupId)
     : undefined;
@@ -86,7 +76,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             {cluster.bridge}
           </p>
           <p className="text-[12px] uppercase tracking-[0.16em] text-[#D6D8D8]/55">
-            {BRIDGE_TYPE_LABEL[cluster.bridgeType]}
+            {CLUSTER_BRIDGE_TYPE_LABEL[cluster.bridgeType]}
             {cluster.discoveryScore != null && (
               <span className="ml-2 font-mono text-violet-200/90">
                 · {Math.round(cluster.discoveryScore * 100)}% association strength
@@ -117,14 +107,14 @@ export function ClusterDetailPanel({ id }: { id: string }) {
       </header>
 
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="Indicators" value={cluster.indicatorIds.length.toString()} />
-        <Stat
+        <IntelligenceDetailStat label="Indicators" value={cluster.indicatorIds.length.toString()} />
+        <IntelligenceDetailStat
           label="Internal hits"
           value={members.filter((m) => m.internalObservation).length.toString()}
           accent={cluster.hasInternal}
         />
-        <Stat label="First seen" value={relativeTime(cluster.firstSeen)} />
-        <Stat label="Last seen" value={relativeTime(cluster.lastSeen)} />
+        <IntelligenceDetailStat label="First seen" value={relativeTime(cluster.firstSeen)} />
+        <IntelligenceDetailStat label="Last seen" value={relativeTime(cluster.lastSeen)} />
       </section>
 
       <section className="rounded-xl border border-white/10 bg-card p-5">
@@ -132,38 +122,11 @@ export function ClusterDetailPanel({ id }: { id: string }) {
           Indicators · {members.length}
         </div>
         <ul className="mt-3 space-y-2">
-          {members.map((i) => {
-            const ev = evidence.filter(
-              (e) => e.subjectKind === "indicator" && e.subjectId === i.id
-            );
-            const v = computeVerdict(i, ev, sources);
-            return (
-              <li key={i.id}>
-                <EntityLink
-                  kind="indicator"
-                  id={i.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-mono text-[14px] text-[#D6D8D8] break-all">{i.value}</div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[12px] text-[#D6D8D8]/70">
-                      <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
-                      {i.internalObservation && (
-                        <>
-                          <span className="text-[#D6D8D8]/55">·</span>
-                          <span className="inline-flex items-center gap-1 text-[#D6D8D8]/80">
-                            <Eye className="h-2.5 w-2.5" />
-                            internal
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <ScoreChip {...verdictChipProps(v)} variant="compact" />
-                </EntityLink>
-              </li>
-            );
-          })}
+          {members.map((i) => (
+            <li key={i.id}>
+              <ScoredIndicatorEntityLink indicator={i} evidence={evidence} sources={sources} />
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -279,22 +242,6 @@ export function ClusterDetailPanel({ id }: { id: string }) {
           </li>
         </ul>
       </section>
-    </div>
-  );
-}
-
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
-      <div
-        className={
-          "mt-2 font-mono text-[18px] leading-none tabular-nums " +
-          (accent ? "text-[#D6D8D8]" : "text-[#D6D8D8]")
-        }
-      >
-        {value}
-      </div>
     </div>
   );
 }

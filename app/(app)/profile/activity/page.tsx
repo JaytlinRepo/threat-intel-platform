@@ -8,6 +8,7 @@
 import { Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/components/profile/use-current-user";
 import {
   eventsAboutIndicator,
   eventsFor,
@@ -76,9 +77,9 @@ function ActivityBody() {
   const cases = useStore((s) => s.cases);
   const indicators = useStore((s) => s.indicators);
   const users = useStore((s) => s.users);
-  const currentUser = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const currentUser = useCurrentUser();
 
-  const isAdmin = currentUser.role === "admin";
+  const isAdmin = currentUser?.role === "admin";
 
   const selectedKinds = useMemo(
     () => (params.get("kind")?.split(",").filter(Boolean) as EventKind[]) ?? [],
@@ -90,6 +91,7 @@ function ActivityBody() {
   const showAll = isAdmin && params.get("all") === "1";
 
   const filtered = useMemo(() => {
+    if (!currentUser) return [];
     let base = showAll
       ? events
       : eventsRelevantToUser(

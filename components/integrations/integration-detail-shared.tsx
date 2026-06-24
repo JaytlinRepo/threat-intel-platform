@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
+export function IntegrationsBackLink({
+  href = "/profile/integrations",
+  label = "Connectors",
+}: {
+  href?: string;
+  label?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+    >
+      <ArrowLeft className="h-3 w-3" />
+      {label}
+    </Link>
+  );
+}
+
+export function IntegrationOutcomeTile({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-3">
+      <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</div>
+      <div className="mt-1 flex items-center gap-1.5 font-mono text-[18px] tabular-nums text-[#D6D8D8]">
+        {Icon && <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/55" />}
+        {value}
+      </div>
+    </div>
+  );
+}
+
+export function IntegrationDetailField({
+  label,
+  value,
+}: {
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
+      <dt className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</dt>
+      <dd className="text-[14px] text-[#D6D8D8]">{value}</dd>
+    </div>
+  );
+}
+
+export function formatIntegrationInterval(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  return `${Math.round(seconds / 3600)} h`;
+}
+
+export function IntegrationMappingSection({
+  title,
+  description,
+  mapping,
+}: {
+  title: string;
+  description: string;
+  mapping: Record<string, string>;
+}) {
+  if (Object.keys(mapping).length === 0) return null;
+  return (
+    <section className="rounded-xl border border-white/10 bg-card p-5">
+      <h3 className="text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
+      <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{description}</p>
+      <ul className="mt-4 divide-y divide-white/5 rounded-md border border-white/5">
+        {Object.entries(mapping).map(([native, mapped]) => (
+          <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+            <span className="font-mono text-[#D6D8D8]/70">{native}</span>
+            <span className="text-[#D6D8D8]/55">→</span>
+            <span className="font-mono text-[#D6D8D8]">{mapped}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

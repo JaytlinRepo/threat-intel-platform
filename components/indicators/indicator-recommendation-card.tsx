@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Ban, ChevronDown, Eye, MessageSquareWarning, ShieldCheck } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { Case, Evidence, Indicator, IndicatorOrgContext, Source, Verdict } from "@/lib/types";
 import {
   buildChallengeCaseNote,
-  computeIndicatorRecommendation,
+  type IndicatorRecommendation,
   type RecommendationAction,
 } from "@/lib/indicator-recommendation";
-import { correlateIndicatorToAssets } from "@/lib/org-context";
+import { useIndicatorRecommendation } from "@/components/indicators/use-indicator-recommendation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,6 +49,8 @@ export function IndicatorRecommendationCard({
   sources,
   linkedCases,
   currentUserId,
+  recommendation: recommendationProp,
+  orgContext: orgContextProp,
   defaultExpanded = false,
   onNavigateEvidence,
 }: {
@@ -58,23 +60,18 @@ export function IndicatorRecommendationCard({
   sources: Record<string, Source>;
   linkedCases: Case[];
   currentUserId: string;
+  recommendation?: IndicatorRecommendation;
+  orgContext?: IndicatorOrgContext;
   defaultExpanded?: boolean;
   onNavigateEvidence?: () => void;
 }) {
   const addCase = useStore((s) => s.addCase);
   const updateCase = useStore((s) => s.updateCase);
   const appendAudit = useStore((s) => s.appendAudit);
-  const tenantAssets = useStore((s) => s.tenantAssets);
 
-  const orgContext = useMemo(
-    () => correlateIndicatorToAssets(indicator, tenantAssets),
-    [indicator, tenantAssets]
-  );
-
-  const recommendation = useMemo(
-    () => computeIndicatorRecommendation(indicator, verdict, evidence, sources, orgContext),
-    [indicator, verdict, evidence, sources, orgContext]
-  );
+  const computed = useIndicatorRecommendation(indicator, verdict, evidence, sources);
+  const orgContext = orgContextProp ?? computed.orgContext;
+  const recommendation = recommendationProp ?? computed.recommendation;
 
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [challenging, setChallenging] = useState(false);

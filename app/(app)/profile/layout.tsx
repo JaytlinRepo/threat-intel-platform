@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
-import { getOpsAccessAction } from "@/lib/ops/access-actions";
+import { useCurrentUser, useIsAdmin } from "@/components/profile/use-current-user";
+import { useOpsAccess } from "@/components/ops/use-ops-access";
 import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
 
 interface Section {
@@ -51,15 +52,18 @@ const GROUP_LABEL: Record<Section["group"], string> = {
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
-  const isAdmin = user.role === "admin";
-  const [canAccessOps, setCanAccessOps] = useState(false);
+  const user = useCurrentUser();
+  const isAdmin = useIsAdmin();
+  const { access } = useOpsAccess(user?.id);
+  const canAccessOps = access?.canAccessOps ?? false;
 
-  useEffect(() => {
-    void getOpsAccessAction({ userId: user.id })
-      .then((access) => setCanAccessOps(access.canAccessOps))
-      .catch(() => setCanAccessOps(false));
-  }, [user.id]);
+  if (!user) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading account…
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl">

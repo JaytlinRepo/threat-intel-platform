@@ -11,9 +11,8 @@ import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import type { Role, ServicePrincipal } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
+import { ProfileOneTimeSecretReveal } from "@/components/profile/one-time-secret-reveal";
 import {
-  CheckCircle2,
-  Copy,
   KeyRound,
   PlusCircle,
   ShieldOff,
@@ -158,38 +157,12 @@ export default function ServicePrincipalsPage() {
 
       {/* One-time secret reveal */}
       {justCreated && (
-        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] p-5">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-300" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-medium text-[#D6D8D8]">
-                Secret created — copy it now
-              </p>
-              <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-                This is the only time we'll display the full token. After you leave this page,
-                we'll only show its hash for verification.
-              </p>
-              <div className="mt-3 flex items-center gap-2">
-                <code className="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-[14px] font-mono text-[#D6D8D8] break-all">
-                  {justCreated.secret}
-                </code>
-                <button
-                  onClick={() => navigator.clipboard?.writeText(justCreated.secret)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-2 text-[13px] text-[#D6D8D8] hover:bg-white/[0.06]"
-                >
-                  <Copy className="h-3 w-3" />
-                  Copy
-                </button>
-              </div>
-              <button
-                onClick={() => setJustCreated(null)}
-                className="mt-3 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-              >
-                I've copied it — dismiss
-              </button>
-            </div>
-          </div>
-        </div>
+        <ProfileOneTimeSecretReveal
+          title="Secret created — copy it now"
+          description="This is the only time we'll display the full token. After you leave this page, we'll only show its hash for verification."
+          secret={justCreated.secret}
+          onDismiss={() => setJustCreated(null)}
+        />
       )}
 
       {/* Active principals */}

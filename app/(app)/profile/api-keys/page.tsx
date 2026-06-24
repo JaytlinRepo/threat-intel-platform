@@ -7,14 +7,16 @@ import {
   revokePersonalApiKeyPersistenceAction,
 } from "@/lib/api/personal-api-key-actions";
 import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/components/profile/use-current-user";
+import { ProfileOneTimeSecretReveal } from "@/components/profile/one-time-secret-reveal";
 import type { PersonalApiKey } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
-import { CheckCircle2, Copy, PlusCircle, ShieldOff } from "lucide-react";
+import { PlusCircle, ShieldOff } from "lucide-react";
 
 export default function ApiKeysPage() {
   const currentUserId = useStore((s) => s.currentUserId);
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const user = useCurrentUser();
   const keys = useStore((s) => s.personalApiKeys);
   const addPersonalApiKey = useStore((s) => s.addPersonalApiKey);
   const revokePersonalApiKey = useStore((s) => s.revokePersonalApiKey);
@@ -23,7 +25,6 @@ export default function ApiKeysPage() {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [justCreated, setJustCreated] = useState<{ id: string; secret: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const mine = useMemo(
     () => keys.filter((k) => k.userId === currentUserId),
@@ -35,7 +36,7 @@ export default function ApiKeysPage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !user) return;
 
     if (persistenceOn) {
       const created = await createPersonalApiKeyPersistenceAction({
@@ -54,10 +55,10 @@ export default function ApiKeysPage() {
 
     setName("");
     setShowForm(false);
-    setCopied(false);
   }
 
   async function handleRevoke(id: string) {
+    if (!user) return;
     if (persistenceOn) {
       await revokePersonalApiKeyPersistenceAction({
         actorId: currentUserId,
@@ -68,14 +69,12 @@ export default function ApiKeysPage() {
     revokePersonalApiKey(id);
   }
 
-  async function copySecret(secret: string) {
-    try {
-      await navigator.clipboard.writeText(secret);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable */
-    }
+  if (!user) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading account…
+      </div>
+    );
   }
 
   return (
@@ -144,42 +143,13 @@ export default function ApiKeysPage() {
         </div>
 
         {justCreated && (
-          <div className="rounded-xl border border-emerald-300/30 bg-emerald-300/5 p-5">
-            <div className="flex items-center gap-2 text-[14px] font-medium text-emerald-200">
-              <CheckCircle2 className="h-4 w-4" />
-              Key created — copy it now
-            </div>
-            <p className="mt-2 text-[13px] text-[#D6D8D8]/80">
-              This is the only time the full secret is shown. Store it in your password manager or
-              secrets vault.
-            </p>
-            <div className="mt-3 flex flex-wrap items-end gap-2">
-              <div className="min-w-[min(100%,20rem)] flex-1">
-                <SecretCredentialField
-                  label="New key"
-                  value={justCreated.secret}
-                  onChange={() => {}}
-                  kind="secret"
-                  readOnly
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => copySecret(justCreated.secret)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:bg-white/[0.04]"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                {copied ? "Copied" : "Copy"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setJustCreated(null)}
-                className="text-[13px] text-[#D6D8D8]/60 hover:text-[#D6D8D8]"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
+          <ProfileOneTimeSecretReveal
+            title="Key created — copy it now"
+            description="This is the only time the full secret is shown. Store it in your password manager or secrets vault."
+            secret={justCreated.secret}
+            secretLabel="New key"
+            onDismiss={() => setJustCreated(null)}
+          />
         )}
 
         {showForm && (

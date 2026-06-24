@@ -4,25 +4,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import {
-  runIntegrationSyncAction,
-  saveIntegrationAuthAction,
-  type IntegrationSyncResult,
-} from "@/lib/integrations/actions";
+import { useCurrentUser } from "@/components/integrations/use-current-user";
+import { IntegrationsBackLink } from "@/components/integrations/integration-detail-shared";
+import { runConnectorSync } from "@/lib/integrations/client-sync";
+import type { IntegrationSyncResult } from "@/lib/integrations/actions";
 import {
   recommendedFirstConnector,
 } from "@/lib/integration-catalog";
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import type { TestConnectionResult } from "@/lib/integrations/test-connection";
-import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
+import { ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
 type Step = "welcome" | "credentials" | "sync" | "done";
 
 export default function IntegrationSetupPage() {
   const router = useRouter();
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const user = useCurrentUser();
   const addIntegration = useStore((s) => s.addIntegration);
+  const indicators = useStore((s) => s.indicators);
+  const watchlists = useStore((s) => s.watchlists);
+  const integrations = useStore((s) => s.integrations);
   const entry = recommendedFirstConnector();
 
   const [step, setStep] = useState<Step>("welcome");
@@ -33,26 +35,18 @@ export default function IntegrationSetupPage() {
   const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);
 
   async function runFirstSync(id: string) {
+    if (!user) return;
     setBusy(true);
     try {
-      const hasCreds = Object.values(config).some((v) => v.trim());
-      if (hasCreds) {
-        await saveIntegrationAuthAction({
-          role: user.role,
-          actorId: user.id,
-          integrationId: id,
-          kind: entry.kind,
-          config,
-        });
-      }
-
-      const result = await runIntegrationSyncAction({
-        role: user.role,
-        actorId: user.id,
+      const result = await runConnectorSync({
+        user,
         integrationId: id,
         kind: entry.kind,
+        config,
+        integration: integrations.find((i) => i.id === id),
+        indicators,
+        watchlists,
       });
-
       setSummary(result);
       setStep("done");
       markOnboardingComplete();
@@ -61,15 +55,17 @@ export default function IntegrationSetupPage() {
     }
   }
 
+  if (!user) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading analyst context…
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-xl space-y-8">
-      <Link
-        href="/profile/integrations"
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-      >
-        <ArrowLeft className="h-3 w-3" />
-        Connectors
-      </Link>
+      <IntegrationsBackLink />
 
       <header>
         <p className="text-[12px] uppercase tracking-[0.2em] text-[#D6D8D8]/55">Optional setup</p>

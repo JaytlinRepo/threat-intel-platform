@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/components/ops/use-current-user";
+import { OpsErrorBanner, OpsInfoBanner, OpsPageHeader } from "@/components/ops/ops-detail-shared";
 import {
   isCustomerEnrollmentAvailableAction,
   listCustomersAction,
@@ -12,7 +13,7 @@ import { relativeTime } from "@/lib/utils";
 import { Building2, Plus } from "lucide-react";
 
 export default function CustomersPage() {
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const user = useCurrentUser();
   const [customers, setCustomers] = useState<CustomerSummary[] | null>(null);
   const [availability, setAvailability] = useState<{
     persistence: boolean;
@@ -21,6 +22,7 @@ export default function CustomersPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!user) return;
     void Promise.all([
       listCustomersAction({ userId: user.id }),
       isCustomerEnrollmentAvailableAction({ userId: user.id }),
@@ -30,18 +32,22 @@ export default function CustomersPage() {
         setAvailability(avail);
       })
       .catch((err) => setError(err instanceof Error ? err.message : String(err)));
-  }, [user.id]);
+  }, [user]);
+
+  if (!user) {
+    return (
+      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading…
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Customer tenants</h2>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Enroll organizations on the shared platform. Each gets a tenant admin inside their
-            environment — not ThreatGrid platform admin access.
-          </p>
-        </div>
+      <OpsPageHeader
+        title="Customer tenants"
+        description="Enroll organizations on the shared platform. Each gets a tenant admin inside their environment — not ThreatGrid platform admin access."
+      >
         <Link
           href="/ops/customers/new"
           className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--brand-cyan))] px-4 py-2 text-[14px] font-medium text-[#0B0F10] hover:opacity-90"
@@ -49,28 +55,33 @@ export default function CustomersPage() {
           <Plus className="h-4 w-4" />
           Enroll customer
         </Link>
-      </header>
+      </OpsPageHeader>
 
       {availability?.dedicatedMode && (
-        <p className="rounded-md border border-amber-300/30 bg-amber-300/5 px-4 py-3 text-[14px] text-amber-100">
-          This Worker is in <strong>dedicated</strong> mode — new customers belong on a separate
-          deploy and database. Use the enrollment form for metadata, then provision dedicated Postgres
-          per <code className="text-[13px]">docs/tenant-isolation.md</code>.
-        </p>
+        <OpsInfoBanner
+          tone="amber"
+          message={
+            <>
+              This Worker is in <strong>dedicated</strong> mode — new customers belong on a separate
+              deploy and database. Use the enrollment form for metadata, then provision dedicated
+              Postgres per <code className="text-[13px]">docs/tenant-isolation.md</code>.
+            </>
+          }
+        />
       )}
 
       {!availability?.persistence && (
-        <p className="rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-[14px] text-[#D6D8D8]/80">
-          Set <code className="text-[13px]">DATABASE_URL</code> to persist enrolled customers. The
-          form still previews tenant ids locally.
-        </p>
+        <OpsInfoBanner
+          message={
+            <>
+              Set <code className="text-[13px]">DATABASE_URL</code> to persist enrolled customers. The
+              form still previews tenant ids locally.
+            </>
+          }
+        />
       )}
 
-      {error && (
-        <p className="rounded-md border border-red-300/30 bg-red-300/5 px-4 py-3 text-[14px] text-red-200">
-          {error}
-        </p>
-      )}
+      {error && <OpsErrorBanner message={error} />}
 
       {customers && customers.length === 0 && (
         <div className="rounded-xl border border-dashed border-white/15 bg-card px-8 py-12 text-center">

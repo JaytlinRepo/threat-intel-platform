@@ -19,7 +19,7 @@ import {
   entityHref,
   type EntityKind,
 } from "@/lib/entity-overlay-paths";
-import { IndicatorDetailPanel } from "@/app/(app)/workbench/indicators/indicator-detail-panel";
+import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
 

@@ -2,14 +2,13 @@ import { buildCasePatch, type ApiPatchCaseBody } from "@/lib/api/case-from-body"
 import { toApiCaseSummary } from "@/lib/api/case-dto";
 import { apiBadRequest, apiNotFound } from "@/lib/api/errors";
 import { resolveApiAuth } from "@/lib/api/resolve-auth";
-import { mirrorAuditEntry } from "@/lib/audit/mirror";
+import { commitApiMutation } from "@/lib/api/mutation-side-effects";
+import { parseApiJsonBody } from "@/lib/api/parse-json-body";
+import { apiUserFromAuth } from "@/lib/api/types";
 import {
   getCaseForApi,
   updateCase as updateCaseRepo,
 } from "@/lib/persistence/repositories/cases";
-import { toUser } from "@/lib/persistence/mappers";
-import { prisma } from "@/lib/db/client";
-import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -37,22 +36,13 @@ export async function PATCH(
   const existing = await getCaseForApi(auth.tenantId, params.id);
   if (!existing) return apiNotFound("Case not found");
 
-  let body: ApiPatchCaseBody;
-  try {
-    body = (await request.json()) as ApiPatchCaseBody;
-  } catch {
-    return apiBadRequest("Request body must be valid JSON.");
-  }
-
-  const userRow = await prisma.user.findFirst({
-    where: { id: auth.userId, tenantId: auth.tenantId },
-  });
-  if (!userRow) return apiNotFound("User not found");
+  const body = await parseApiJsonBody<ApiPatchCaseBody>(request);
+  if (body instanceof Response) return body;
 
   const built = buildCasePatch({
     existing: existing.case,
     body,
-    actor: toUser(userRow),
+    actor: apiUserFromAuth(auth),
   });
   if (!built.ok) return apiBadRequest(built.message);
 
@@ -65,10 +55,11 @@ export async function PATCH(
     }
   );
 
-  void mirrorAuditEntry(built.auditEntry, auth.tenantId);
-  for (const event of built.platformEvents) {
-    void dispatchPlatformEventWebhooks(event, auth.tenantId);
-  }
+  commitApiMutation({
+    tenantId: auth.tenantId,
+    auditEntry: built.auditEntry,
+    platformEvents: built.platformEvents,
+  });
 
   return NextResponse.json({
     data: toApiCaseSummary(built.case, new Date().toISOString()),

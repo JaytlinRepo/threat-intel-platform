@@ -6,7 +6,6 @@ import {
   getPersistedIndicatorBriefAction,
   runIndicatorBriefGenerationAction,
 } from "@/lib/indicator-brief-actions";
-import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
 import {
@@ -14,6 +13,14 @@ import {
   indicatorBriefStorageKey,
   setStoredIndicatorBrief,
 } from "@/lib/indicator-brief-cache";
+import {
+  appendBriefBeat,
+  applyBriefCacheEntry,
+  BRIEF_BEAT_INTERVAL_MS,
+  BRIEF_CACHE_PROBE_BEATS,
+  BRIEF_HOLDING_AFTER_BEATS_MS,
+  waitMs,
+} from "@/components/indicators/indicator-brief-hook-helpers";
 import {
   buildThinkingBeatSequence,
   computeThinkingRevealDelay,
@@ -23,59 +30,10 @@ import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type {
   IndicatorAgentBrief,
   IndicatorBriefSource,
+  IndicatorBriefToolContext,
 } from "@/lib/indicator-brief-types";
-import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
-
-const BEAT_INTERVAL_MS = 2800;
-const HOLDING_AFTER_BEATS_MS = 3200;
-
-const CACHE_PROBE_BEATS = [
-  "Checking whether we already wrote a brief for this indicator this week…",
-  "Reviewing what we know from platform context and outside sources…",
-  "If nothing is cached, I'll synthesize a fresh write-up in a moment.",
-];
-
-function appendBeat(text: string, beat: string): string {
-  if (!text) return beat.trim();
-  const normalized = beat.replace(/\s+/g, " ").trim();
-  if (!normalized || text.includes(normalized)) return text;
-  const trimmed = text.trimEnd();
-  return `${trimmed} ${normalized}`;
-}
-
-function applyCacheEntry(
-  hit: ReturnType<typeof getStoredIndicatorBrief>,
-  setters: {
-    setBrief: (b: IndicatorAgentBrief | null) => void;
-    setSuggestedSteps: (s: IndicatorSuggestedStep[]) => void;
-    setSource: (s: IndicatorBriefSource) => void;
-    setStepsSource: (s: IndicatorBriefSource) => void;
-    setSynthesisLoading: (v: boolean) => void;
-    setThinkingActive: (v: boolean) => void;
-    setShowThinking: (v: boolean) => void;
-    setThinkingTarget: (v: string) => void;
-  }
-): boolean {
-  if (!hit) return false;
-  setters.setBrief(hit.brief);
-  setters.setSuggestedSteps(hit.suggestedSteps);
-  setters.setSource(hit.source);
-  setters.setStepsSource(hit.stepsSource);
-  setters.setSynthesisLoading(false);
-  setters.setThinkingActive(false);
-  setters.setShowThinking(false);
-  setters.setThinkingTarget("");
-  return true;
-}
-
-function waitMs(ms: number): Promise<void> {
-  if (ms <= 0) return Promise.resolve();
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
 
 export function useIndicatorAgentBrief(input: {
   tenantId: string;
@@ -148,19 +106,19 @@ export function useIndicatorAgentBrief(input: {
       if (!beatsDoneRef.current && nextIdx < beats.length) {
         beatIndexRef.current = nextIdx;
         const beat = beats[nextIdx]!;
-        setThinkingTarget((prev) => appendBeat(prev, beat));
-        timeout = window.setTimeout(tick, BEAT_INTERVAL_MS);
+        setThinkingTarget((prev) => appendBriefBeat(prev, beat));
+        timeout = window.setTimeout(tick, BRIEF_BEAT_INTERVAL_MS);
         return;
       }
 
       beatsDoneRef.current = true;
       const holding = nextHoldingLine(lastHoldingRef.current);
       lastHoldingRef.current = holding;
-      setThinkingTarget((prev) => appendBeat(prev, holding));
-      timeout = window.setTimeout(tick, HOLDING_AFTER_BEATS_MS);
+      setThinkingTarget((prev) => appendBriefBeat(prev, holding));
+      timeout = window.setTimeout(tick, BRIEF_HOLDING_AFTER_BEATS_MS);
     };
 
-    timeout = window.setTimeout(tick, BEAT_INTERVAL_MS);
+    timeout = window.setTimeout(tick, BRIEF_BEAT_INTERVAL_MS);
 
     return () => window.clearTimeout(timeout);
   }, [thinkingActive]);
@@ -185,7 +143,7 @@ export function useIndicatorAgentBrief(input: {
     const isStale = () => generation !== generationRef.current;
 
     const cached = getStoredIndicatorBrief(tenantId, indicatorId);
-    if (applyCacheEntry(cached, cacheSetters)) {
+    if (applyBriefCacheEntry(cached, cacheSetters)) {
       thinkingStartedAtRef.current = null;
       return;
     }
@@ -214,12 +172,12 @@ export function useIndicatorAgentBrief(input: {
       if (delay > 0) await waitMs(delay);
     };
 
-    const applyFreshBrief = async (result: GenerateIndicatorBriefResponse) => {
+    const applyFreshBrief = async (result: Awaited<ReturnType<typeof runIndicatorBriefGenerationAction>>) => {
       await ensureMinThinkingVisible();
       if (cancelled || isStale()) return;
 
       if (result.thinkingTrace) {
-        setThinkingTarget((prev) => appendBeat(prev, result.thinkingTrace));
+        setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace));
       }
 
       setStoredIndicatorBrief(tenantId, indicatorId, {
@@ -298,7 +256,7 @@ export function useIndicatorAgentBrief(input: {
         });
     };
 
-    beginThinking(CACHE_PROBE_BEATS);
+    beginThinking(BRIEF_CACHE_PROBE_BEATS);
 
     void (async () => {
       if (isPersistenceEnabledClient()) {
@@ -307,7 +265,7 @@ export function useIndicatorAgentBrief(input: {
           if (cancelled || isStale()) return;
           if (serverCached) {
             setStoredIndicatorBrief(tenantId, indicatorId, serverCached);
-            applyCacheEntry(serverCached, cacheSetters);
+            applyBriefCacheEntry(serverCached, cacheSetters);
             thinkingStartedAtRef.current = null;
             return;
           }

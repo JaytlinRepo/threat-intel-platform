@@ -1,4 +1,5 @@
 import { canUser, type Action } from "@/lib/rbac";
+import { apiUserFromAuth } from "./types";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import {
   findActiveApiKeyByHash,
@@ -69,27 +70,13 @@ export async function authenticateApiRequest(
           canRead: user.canRead !== false,
           canEdit: user.canEdit !== false,
           canSubmitIndicators: user.canSubmitIndicators === true,
+          qualityScore: user.qualityScore,
         },
       };
     });
   });
 }
 
-export function requireApiPermission(
-  auth: ApiAuthContext,
-  action: Action
-): boolean {
-  return canUser(
-    {
-      id: auth.userId,
-      fullName: "",
-      email: "",
-      role: auth.role,
-      team: "",
-      canRead: auth.canRead,
-      canEdit: auth.canEdit,
-      canSubmitIndicators: auth.canSubmitIndicators,
-    },
-    action
-  );
+export function requireApiPermission(auth: ApiAuthContext, action: Action): boolean {
+  return canUser(apiUserFromAuth(auth), action);
 }

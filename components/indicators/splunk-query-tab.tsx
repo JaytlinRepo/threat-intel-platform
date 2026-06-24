@@ -2,149 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { SplunkQueryResultBlock } from "@/components/indicators/splunk-query-results";
 import {
   getIntegrationConfiguredAction,
   querySplunkForIndicatorAction,
   type SplunkIndicatorQueryRow,
 } from "@/lib/integrations/actions";
-import { buildIndicatorSplQuery, splunkResultColumns } from "@/lib/integrations/splunk-indicator-query";
+import { buildIndicatorSplQuery } from "@/lib/integrations/splunk-indicator-query";
+import {
+  showSplunkQueryTab,
+  splunkIntegrationsForQuery,
+} from "@/lib/integrations/splunk-tab-visibility";
 import { useStore } from "@/lib/store";
-import { can } from "@/lib/rbac";
-import type { Indicator, Integration, Role } from "@/lib/types";
-import { relativeTime } from "@/lib/utils";
+import type { Indicator, Role } from "@/lib/types";
 
-function dispositionLabel(outcome?: string): string {
-  switch (outcome) {
-    case "blocked":
-      return "Blocked";
-    case "bypassed":
-      return "Bypassed";
-    case "no_encounter":
-      return "No encounter";
-    case "pending":
-      return "Pending";
-    case "false_positive":
-      return "False positive";
-    default:
-      return outcome?.replace(/_/g, " ") ?? "—";
-  }
-}
-
-function formatCell(value: string | undefined): string {
-  if (!value) return "—";
-  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
-    try {
-      return relativeTime(value);
-    } catch {
-      return value;
-    }
-  }
-  if (value.length > 48) return `${value.slice(0, 44)}…`;
-  return value;
-}
-
-function SplunkResultsTable({ row }: { row: SplunkIndicatorQueryRow }) {
-  const columns = useMemo(() => splunkResultColumns(row.rows), [row.rows]);
-
-  if (!row.ok) {
-    return <p className="text-[12px] text-red-300">{row.message}</p>;
-  }
-
-  if (row.rows.length === 0) {
-    return <p className="text-[12px] text-[#D6D8D8]/60">No rows returned.</p>;
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-md border border-white/10">
-      <table className="w-full min-w-[28rem] text-left text-[11px]">
-        <thead>
-          <tr className="border-b border-white/10 bg-white/[0.03]">
-            {columns.map((col) => (
-              <th
-                key={col}
-                className="px-2 py-1.5 font-medium uppercase tracking-wider text-[#D6D8D8]/55"
-              >
-                {col}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {row.rows.map((resultRow, idx) => (
-            <tr key={idx} className="border-b border-white/5 last:border-0">
-              {columns.map((col) => (
-                <td
-                  key={col}
-                  className="px-2 py-1.5 font-mono text-[#D6D8D8]/85 whitespace-nowrap"
-                >
-                  {formatCell(resultRow[col])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function SplunkResultBlock({ row }: { row: SplunkIndicatorQueryRow }) {
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-[13px] font-medium text-[#D6D8D8]">{row.integrationName}</span>
-        {row.ok && (
-          <>
-            <span className="text-[12px] text-[#D6D8D8]/65">{row.message}</span>
-            {row.dispositionOutcome && (
-              <span className="text-[11px] text-[#D6D8D8]/50">
-                · {dispositionLabel(row.dispositionOutcome)}
-              </span>
-            )}
-            {row.lastObservedAt && (
-              <span className="text-[11px] text-[#D6D8D8]/50">
-                · {relativeTime(row.lastObservedAt)}
-              </span>
-            )}
-            {row.fixture && (
-              <span className="text-[11px] text-amber-200/70">· demo data</span>
-            )}
-            {row.truncated && (
-              <span className="text-[11px] text-[#D6D8D8]/50">
-                · showing first {row.rows.length} of {row.rowCount}
-              </span>
-            )}
-          </>
-        )}
-        {row.splunkWebUrl && !row.fixture && (
-          <a
-            href={row.splunkWebUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline underline-offset-2"
-          >
-            Open in Splunk
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
-      </div>
-      <SplunkResultsTable row={row} />
-    </div>
-  );
-}
-
-export function splunkIntegrationsForQuery(integrations: Integration[]): Integration[] {
-  return integrations.filter(
-    (i) => i.kind === "splunk_es" && i.authConfigured && i.status !== "paused"
-  );
-}
-
-export function showSplunkQueryTab(role: Role, integrations: Integration[]): boolean {
-  return can(role, "indicator.read") && splunkIntegrationsForQuery(integrations).length > 0;
-}
+export { showSplunkQueryTab, splunkIntegrationsForQuery } from "@/lib/integrations/splunk-tab-visibility";
 
 export function IndicatorSplunkQueryTab({
   indicator,
@@ -314,7 +189,7 @@ export function IndicatorSplunkQueryTab({
       {error && <p className="text-[12px] text-red-300">{error}</p>}
 
       {results?.map((row) => (
-        <SplunkResultBlock key={row.integrationId} row={row} />
+        <SplunkQueryResultBlock key={row.integrationId} row={row} />
       ))}
 
       {!results && !loading && !error && (

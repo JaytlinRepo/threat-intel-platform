@@ -1,0 +1,233 @@
+"use client";
+
+import { useState } from "react";
+import { useStore } from "@/lib/store";
+import { IndicatorAssociationsTab } from "@/components/indicators/indicator-associations-tab";
+import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-header";
+import { IndicatorSplunkQueryTab } from "@/components/indicators/splunk-query-tab";
+import { IndicatorDetailActivityTab } from "@/components/workbench/indicator-detail-activity-tab";
+import { IndicatorDetailIntelligenceTab } from "@/components/workbench/indicator-detail-intelligence-tab";
+import { IndicatorDetailOverviewTab } from "@/components/workbench/indicator-detail-overview-tab";
+import { useIndicatorDetailContext } from "@/components/workbench/use-indicator-detail-context";
+import { type IndicatorTab } from "@/lib/indicator-detail-tabs";
+import { canEdit, canUser } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
+
+export function IndicatorDetailPanel({
+  id,
+  variant = "default",
+}: {
+  id: string;
+  variant?: "default" | "overlay";
+}) {
+  const ctx = useIndicatorDetailContext(id);
+  const users = useStore((s) => s.users);
+  const currentUserId = useStore((s) => s.currentUserId);
+  const updateIndicator = useStore((s) => s.updateIndicator);
+  const promoteIndicator = useStore((s) => s.promoteIndicator);
+  const appendAudit = useStore((s) => s.appendAudit);
+
+  const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
+
+  if (!ctx.ready) {
+    return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
+  }
+
+  const {
+    indicator,
+    verdict,
+    intelProfile,
+    user,
+    evidence,
+    sources,
+    dispositions,
+    cases,
+    indicatorEvents,
+    observationTimeline,
+    totalObservations,
+    memberClusters,
+    discoveredAssociations,
+    sourceAgreement,
+    related,
+    enrichment,
+    virustotalContext,
+    abuseipdbContext,
+    hubView,
+    hubRollup,
+    localObs,
+    showPartnerSection,
+    sourceObservationRollup,
+    internalObsTotal,
+    hasSplunkTab,
+    visibleTabs,
+    groups,
+    campaigns,
+    indicators,
+    allEvidence,
+    intelligenceRequirements,
+  } = ctx;
+
+  const submitter = users.find((u) => u.id === indicator.submittedBy);
+  const canCurate = canEdit(user);
+  const canPromote = canUser(user, "indicator.promote");
+  const canDeprecate = canUser(user, "indicator.deprecate");
+  const hasVendorEnrichment = enrichment.kinds.length > 0;
+  const hasIntelligenceTab =
+    evidence.length > 0 || hasVendorEnrichment || enrichment.loading;
+  const hasActivity =
+    totalObservations > 0 ||
+    sourceObservationRollup.length > 0 ||
+    dispositions.length > 0 ||
+    indicatorEvents.length > 0 ||
+    showPartnerSection;
+
+  const isOverlay = variant === "overlay";
+  const intelScrollLg = isOverlay ? "max-h-[min(20rem,44vh)]" : "max-h-96";
+
+  const handlePromote = () => {
+    promoteIndicator(indicator.id);
+    appendAudit({
+      actorId: user.id,
+      actorKind: "user",
+      action: "indicator.promote",
+      resourceKind: "indicator",
+      resourceId: indicator.id,
+      justification: "Peer review — promoted to published.",
+    });
+  };
+
+  const panelHeader = (
+    <IndicatorPanelHeader
+      indicator={indicator}
+      verdict={verdict}
+      intelProfile={intelProfile}
+      evidence={evidence}
+      sources={sources}
+      cases={cases}
+      sourceAgreement={sourceAgreement}
+      submitter={submitter}
+      internalObsTotal={internalObsTotal}
+      totalObservations={totalObservations}
+      canPromote={canPromote}
+      canDeprecate={canDeprecate}
+      isOverlay={isOverlay}
+      currentUserId={currentUserId}
+      onPromote={handlePromote}
+      onNavigateEvidence={() => setActiveTab("intelligence")}
+      tagsReadOnly={!canCurate}
+      onTagsSave={(tags) => updateIndicator(indicator.id, { tags })}
+      virustotalContext={virustotalContext}
+      abuseipdbContext={abuseipdbContext}
+      memberClusterCount={memberClusters.length}
+      discoveredAssociationCount={discoveredAssociations.length}
+      related={related}
+      intelligenceRequirements={intelligenceRequirements}
+    />
+  );
+
+  const tabsNav = (
+    <nav role="tablist" className="flex items-center gap-1 border-b border-white/10">
+      {visibleTabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === tab.id}
+          onClick={() => setActiveTab(tab.id)}
+          className={cn(
+            "border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
+            activeTab === tab.id
+              ? "border-[#D6D8D8] text-[#D6D8D8]"
+              : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          )}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  const tabContent = (
+    <>
+      {activeTab === "overview" && (
+        <IndicatorDetailOverviewTab
+          indicator={indicator}
+          groups={groups}
+          campaigns={campaigns}
+          sourceAgreement={sourceAgreement}
+          canCurate={canCurate}
+          onDescriptionSave={(description) => updateIndicator(indicator.id, { description })}
+        />
+      )}
+
+      {activeTab === "associations" && (
+        <IndicatorAssociationsTab
+          indicator={indicator}
+          threatGroups={groups}
+          campaigns={campaigns}
+          memberClusters={memberClusters}
+          discoveredAssociations={discoveredAssociations}
+          related={related}
+          indicators={indicators}
+          evidence={allEvidence}
+          sources={sources}
+        />
+      )}
+
+      {activeTab === "intelligence" && (
+        <IndicatorDetailIntelligenceTab
+          indicator={indicator}
+          evidence={evidence}
+          verdict={verdict}
+          enrichment={enrichment}
+          hasIntelligenceTab={hasIntelligenceTab}
+          hasVendorEnrichment={hasVendorEnrichment}
+          intelScrollLg={intelScrollLg}
+        />
+      )}
+
+      {activeTab === "activity" && (
+        <IndicatorDetailActivityTab
+          hasActivity={hasActivity}
+          totalObservations={totalObservations}
+          observationTimeline={observationTimeline}
+          sourceObservationRollup={sourceObservationRollup}
+          showPartnerSection={showPartnerSection}
+          hubView={hubView}
+          hubRollup={hubRollup}
+          localObs={localObs}
+          dispositions={dispositions}
+          indicatorEvents={indicatorEvents}
+          users={users}
+          indicatorId={indicator.id}
+        />
+      )}
+
+      {activeTab === "splunk" && hasSplunkTab && (
+        <IndicatorSplunkQueryTab
+          indicator={indicator}
+          role={user.role}
+          actorId={currentUserId}
+        />
+      )}
+    </>
+  );
+
+  if (isOverlay) {
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="space-y-4 px-5 pt-5">{panelHeader}</div>
+        <div className="sticky top-0 z-10 bg-card px-5">{tabsNav}</div>
+        <div className="px-5 py-5">{tabContent}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-5">
+      {panelHeader}
+      {tabsNav}
+      {tabContent}
+    </div>
+  );
+}

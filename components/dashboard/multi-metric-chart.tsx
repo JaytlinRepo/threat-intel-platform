@@ -46,7 +46,7 @@ export function MultiMetricChart({
   height = 220,
 }: MultiMetricChartProps) {
   const uid = useChartUid();
-  const layout: ChartLayout = { ...DEFAULT_CHART_LAYOUT, height };
+  const layout = useMemo(() => ({ ...DEFAULT_CHART_LAYOUT, height }), [height]);
   const pointCount = series[0]?.values.length ?? 0;
   const primary = series[0];
 

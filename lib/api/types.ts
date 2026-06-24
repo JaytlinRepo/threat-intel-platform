@@ -10,6 +10,7 @@ export interface ApiAuthContext {
   canRead: boolean;
   canEdit: boolean;
   canSubmitIndicators: boolean;
+  qualityScore?: number;
 }
 
 export function apiUserFromAuth(auth: ApiAuthContext): User {
@@ -22,6 +23,7 @@ export function apiUserFromAuth(auth: ApiAuthContext): User {
     canRead: auth.canRead,
     canEdit: auth.canEdit,
     canSubmitIndicators: auth.canSubmitIndicators,
+    qualityScore: auth.qualityScore,
   };
 }
 

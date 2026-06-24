@@ -12,17 +12,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen flex-col overflow-hidden bg-card">
         <TopNav />
         <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-10 md:px-10 md:py-12">
-          <ClientOnly>
-            <div className="flex min-h-full min-w-0 flex-col">
-              <div className="min-w-0 flex-1">
-                <PersistenceHydrator />
-                <SessionHydrator />
-                <DemoDataHydrator />
-                {children}
-              </div>
-              <AppFooter />
+          <div className="flex min-h-full min-w-0 flex-col">
+            <div className="min-w-0 flex-1">
+              <PersistenceHydrator />
+              <SessionHydrator />
+              <DemoDataHydrator />
+              <ClientOnly>{children}</ClientOnly>
             </div>
-          </ClientOnly>
+            <AppFooter />
+          </div>
         </main>
       </div>
     </EntityOverlayProvider>

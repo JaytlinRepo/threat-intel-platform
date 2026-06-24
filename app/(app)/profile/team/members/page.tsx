@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import { useIsAdmin } from "@/components/profile/use-current-user";
+import { ProfileAdminDenied, ProfilePermissionToggle } from "@/components/profile/profile-detail-shared";
 import { canEdit, canRead, canSubmit, ROLE_LABEL, ROLE_SUMMARY } from "@/lib/rbac";
-import { Lock } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export default function TeamMembersPage() {
   const users = useStore((s) => s.users);
-  const currentUser = useStore((s) => s.currentUser());
   const setUserPermissions = useStore((s) => s.setUserPermissions);
-  const isAdmin = currentUser.role === "admin";
+  const isAdmin = useIsAdmin();
 
-  if (!isAdmin) return <PermissionDenied />;
+  if (!isAdmin) return <ProfileAdminDenied />;
 
   return (
     <div className="space-y-6">
@@ -66,7 +65,7 @@ export default function TeamMembersPage() {
                     {isTargetAdmin ? (
                       <span className="text-[13px] text-[#D6D8D8]/65">Always</span>
                     ) : (
-                      <PermissionToggle
+                      <ProfilePermissionToggle
                         label={`Read for ${u.fullName}`}
                         checked={readAllowed}
                         onChange={(on) => setUserPermissions(u.id, { canRead: on })}
@@ -77,7 +76,7 @@ export default function TeamMembersPage() {
                     {isTargetAdmin ? (
                       <span className="text-[13px] text-[#D6D8D8]/65">Always</span>
                     ) : (
-                      <PermissionToggle
+                      <ProfilePermissionToggle
                         label={`Edit for ${u.fullName}`}
                         checked={editAllowed}
                         disabled={!readAllowed}
@@ -89,7 +88,7 @@ export default function TeamMembersPage() {
                     {isTargetAdmin ? (
                       <span className="text-[13px] text-[#D6D8D8]/65">Always</span>
                     ) : (
-                      <PermissionToggle
+                      <ProfilePermissionToggle
                         label={`Submit for ${u.fullName}`}
                         checked={submitAllowed}
                         disabled={!editAllowed}
@@ -111,62 +110,6 @@ export default function TeamMembersPage() {
         enrichment, and update cases. Submit — create new indicators. Disabling read also
         revokes edit and submit.
       </p>
-    </div>
-  );
-}
-
-function PermissionToggle({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative mx-auto block h-6 w-10 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-        checked
-          ? "border-emerald-400/40 bg-emerald-400/15"
-          : "border-white/20 bg-white/[0.04]"
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-0.5 h-4 w-4 rounded-full bg-[#D6D8D8] transition-transform",
-          checked ? "left-[18px]" : "left-0.5"
-        )}
-      />
-    </button>
-  );
-}
-
-function PermissionDenied() {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-8">
-      <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/[0.06]">
-          <Lock className="h-4 w-4 text-[#D6D8D8]/80" />
-        </span>
-        <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Tenant admin only
-          </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/85">
-            Team management is admin-only. Contact your admin if you need access.
-          </p>
-        </div>
-      </div>
     </div>
   );
 }

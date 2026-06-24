@@ -6,6 +6,7 @@
 
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
+import { ProfileField } from "@/components/profile/profile-detail-shared";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { relativeTime } from "@/lib/utils";
 import { CheckCircle2, Database, ScrollText } from "lucide-react";
@@ -57,18 +58,18 @@ export default function AuditDestinationPage() {
 
         <dl className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[14px]">
           {ad.workspaceId && (
-            <Field
+            <ProfileField
               label="Workspace ID"
               value={<span className="font-mono text-[13px] text-[#D6D8D8]">{ad.workspaceId}</span>}
             />
           )}
           {ad.endpoint && (
-            <Field
+            <ProfileField
               label="Endpoint"
               value={<span className="font-mono text-[13px] text-[#D6D8D8]">{ad.endpoint}</span>}
             />
           )}
-          <Field
+          <ProfileField
             label="Retention"
             value={
               <span className="font-mono text-[14px] text-[#D6D8D8]">
@@ -76,7 +77,7 @@ export default function AuditDestinationPage() {
               </span>
             }
           />
-          <Field label="Configured" value={relativeTime(ad.configuredAt)} />
+          <ProfileField label="Configured" value={relativeTime(ad.configuredAt)} />
         </dl>
       </section>
 
@@ -158,16 +159,6 @@ export default function AuditDestinationPage() {
     </div>
   );
 }
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
-      <dt className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</dt>
-      <dd className="text-[14px] text-[#D6D8D8]">{value}</dd>
-    </div>
-  );
-}
-
 function MetricTile({
   label,
   value,

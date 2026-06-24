@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useCurrentUser } from "@/components/integrations/use-current-user";
+import { IntegrationsBackLink } from "@/components/integrations/integration-detail-shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
@@ -15,7 +16,7 @@ import { saveIntegrationAuthAction } from "@/lib/integrations/actions";
 import type { TestConnectionResult } from "@/lib/integrations/test-connection";
 import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import type { IntegrationKind } from "@/lib/types";
-import { ArrowLeft, CheckCircle2, Plug } from "lucide-react";
+import { CheckCircle2, Plug } from "lucide-react";
 
 export default function AddConnectorPage() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function AddConnectorPage() {
 
   const existing = useStore((s) => s.integrations);
   const addIntegration = useStore((s) => s.addIntegration);
-  const currentUser = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
+  const currentUser = useCurrentUser();
   const existingKinds = useMemo(() => new Set(existing.map((i) => i.kind)), [existing]);
   const [connectError, setConnectError] = useState<string | null>(null);
 
@@ -35,13 +36,7 @@ export default function AddConnectorPage() {
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/profile/integrations"
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
-      >
-        <ArrowLeft className="h-3 w-3" />
-        Connectors
-      </Link>
+      <IntegrationsBackLink />
 
       <header>
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Add connector</h2>
@@ -78,12 +73,16 @@ export default function AddConnectorPage() {
                 CrowdStrike Falcon.
               </p>
             </div>
+          ) : !currentUser ? (
+            <div className="flex h-64 flex-col items-center justify-center text-center text-[14px] text-[#D6D8D8]/70">
+              Loading analyst context…
+            </div>
           ) : (
             <ConfigDrawer
               entry={selected}
               alreadyConfigured={existingKinds.has(selected.kind)}
               connectError={connectError}
-              currentUser={currentUser!}
+              currentUser={currentUser}
               onSubmit={async (config) => {
                 if (!currentUser) {
                   setConnectError("Sign in to configure connectors.");

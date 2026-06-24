@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
-import { IndicatorDetailPanel } from "@/app/(app)/workbench/indicators/indicator-detail-panel";
+import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 
 export interface IndicatorQuickLookProps {
   indicatorId: string;

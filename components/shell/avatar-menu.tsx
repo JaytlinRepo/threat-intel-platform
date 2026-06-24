@@ -34,11 +34,20 @@ export function AvatarMenu() {
   const currentUserId = useStore((s) => s.currentUserId);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const signOutDemo = useStore((s) => s.signOutDemo);
-  const user = users.find((u) => u.id === currentUserId)!;
+  const user = users.find((u) => u.id === currentUserId);
 
   function handleSignOut() {
     signOutDemo();
     router.push("/");
+  }
+
+  if (!user) {
+    return (
+      <span
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8]/20 text-[12px] font-semibold text-[#D6D8D8]/50"
+        aria-hidden
+      />
+    );
   }
 
   return (

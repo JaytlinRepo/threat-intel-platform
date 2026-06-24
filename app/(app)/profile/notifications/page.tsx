@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/components/profile/use-current-user";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   loadNotificationPreferences,
@@ -14,7 +15,7 @@ import { CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function NotificationsPage() {
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const user = useCurrentUser();
   const appendAudit = useStore((s) => s.appendAudit);
 
   const [prefs, setPrefs] = useState<NotificationPreference[]>(
@@ -24,7 +25,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     setPrefs(loadNotificationPreferences());
-  }, [user.id]);
+  }, [user?.id]);
 
   function toggle(id: string, channel: NotificationChannel) {
     setPrefs((current) =>
@@ -37,6 +38,7 @@ export default function NotificationsPage() {
   }
 
   function save() {
+    if (!user) return;
     saveNotificationPreferences(prefs);
     appendAudit({
       actorId: user.id,
@@ -47,6 +49,14 @@ export default function NotificationsPage() {
       justification: "Updated personal notification preferences",
     });
     setSavedAt(Date.now());
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading account…
+      </div>
+    );
   }
 
   return (

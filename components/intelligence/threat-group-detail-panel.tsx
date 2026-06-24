@@ -1,66 +1,33 @@
 "use client";
 
-import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { useStore, useSourcesMap } from "@/lib/store";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
-import { ScoreChip } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
-import { EntityLink } from "@/components/shell/entity-overlay";
-import { relativeTime } from "@/lib/utils";
-import { groupTechniquesByTactic, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
+import { IndicatorMitreTechniques } from "@/components/indicators/indicator-mitre-techniques";
 import {
-  Eye,
-  ExternalLink,
-  FileText,
-  GitBranch,
-  Network,
-  Workflow,
-} from "lucide-react";
+  IntelligenceDetailStat,
+  IntelligenceSectionLabel,
+  ScoredIndicatorEntityLink,
+} from "@/components/intelligence/intelligence-detail-shared";
+import { useThreatGroupDetailContext } from "@/components/intelligence/use-threat-group-detail-context";
+import { relativeTime } from "@/lib/utils";
+import { Eye, ExternalLink, FileText, GitBranch, Network, Workflow } from "lucide-react";
 import Link from "next/link";
 
 export function ThreatGroupDetailPanel({ id }: { id: string }) {
   const router = useRouter();
+  const {
+    ready,
+    group,
+    groupCampaigns,
+    rankedIndicators,
+    contributingSources,
+    relatedCases,
+    internalHits,
+    evidence,
+    sources,
+  } = useThreatGroupDetailContext(id);
 
-  const group = useStore((s) => s.threatGroups.find((g) => g.id === id));
-  const campaigns = useStore((s) => s.campaigns);
-  const indicators = useStore((s) => s.indicators);
-  const evidence = useStore((s) => s.evidence);
-  const sources = useSourcesMap();
-  const cases = useStore((s) => s.cases);
-
-  const groupCampaigns = useMemo(
-    () => (group ? campaigns.filter((c) => c.threatGroupId === group.id) : []),
-    [campaigns, group]
-  );
-  const groupIndicators = useMemo(
-    () => (group ? indicators.filter((i) => i.threatGroupIds.includes(group.id)) : []),
-    [indicators, group]
-  );
-  const contributingSources = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const i of groupIndicators) {
-      for (const ev of evidence) {
-        if (ev.subjectKind !== "indicator" || ev.subjectId !== i.id) continue;
-        counts.set(ev.sourceId, (counts.get(ev.sourceId) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()]
-      .map(([sourceId, count]) => ({ source: sources[sourceId], count }))
-      .filter((x) => x.source)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
-  }, [groupIndicators, evidence, sources]);
-  const relatedCases = useMemo(() => {
-    const indicatorIds = new Set(groupIndicators.map((i) => i.id));
-    return cases.filter((c) => c.indicatorIds.some((cid) => indicatorIds.has(cid)));
-  }, [groupIndicators, cases]);
-  const internalHits = useMemo(
-    () => groupIndicators.filter((i) => i.internalObservation).length,
-    [groupIndicators]
-  );
-
-  if (!group) {
+  if (!ready || !group) {
     return <p className="text-[15px] text-[#D6D8D8]/70">Threat actor not found.</p>;
   }
 
@@ -68,9 +35,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Threat actor
-          </div>
+          <IntelligenceSectionLabel>Threat actor</IntelligenceSectionLabel>
           <h2 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
             {group.canonicalName}
           </h2>
@@ -98,7 +63,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
 
       {group.aliases.length > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <SectionLabel>Also known as</SectionLabel>
+          <IntelligenceSectionLabel>Also known as</IntelligenceSectionLabel>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {group.aliases.map((a) => (
               <Badge key={a} variant="outline" className="text-[13px]">
@@ -115,29 +80,11 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
 
       {(group.attackTechniques?.length ?? 0) > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <SectionLabel>Known ATT&amp;CK techniques · {group.attackTechniques!.length}</SectionLabel>
-          <div className="mt-3 space-y-3">
-            {groupTechniquesByTactic(group.attackTechniques!).map(({ tactic, techniques }) => (
-              <div key={tactic} className="space-y-1.5">
-                <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                  {TACTIC_LABEL[tactic]}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {techniques.map((t) => (
-                    <a
-                      key={t.id}
-                      href={mitreUrl(t.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[12px] text-[#D6D8D8]/90 hover:border-white/25 hover:text-[#D6D8D8]"
-                    >
-                      <span className="font-mono text-[#D6D8D8]/65">{t.id}</span>
-                      <span>{t.name}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ))}
+          <IntelligenceSectionLabel>
+            Known ATT&amp;CK techniques · {group.attackTechniques!.length}
+          </IntelligenceSectionLabel>
+          <div className="mt-3">
+            <IndicatorMitreTechniques techniqueIds={group.attackTechniques!} embedded />
           </div>
           <p className="mt-3 text-[12px] leading-relaxed text-[#D6D8D8]/55">
             From the MITRE ATT&amp;CK Groups catalogue. These are techniques the actor is publicly
@@ -147,19 +94,31 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       )}
 
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="Campaigns" value={groupCampaigns.length.toString()} icon={Workflow} />
-        <Stat label="Indicators" value={groupIndicators.length.toString()} icon={GitBranch} />
-        <Stat
+        <IntelligenceDetailStat
+          label="Campaigns"
+          value={groupCampaigns.length.toString()}
+          icon={Workflow}
+        />
+        <IntelligenceDetailStat
+          label="Indicators"
+          value={rankedIndicators.length.toString()}
+          icon={GitBranch}
+        />
+        <IntelligenceDetailStat
           label="Internal hits"
           value={internalHits.toString()}
           accent={internalHits > 0}
           icon={Eye}
         />
-        <Stat label="Related cases" value={relatedCases.length.toString()} icon={FileText} />
+        <IntelligenceDetailStat
+          label="Related cases"
+          value={relatedCases.length.toString()}
+          icon={FileText}
+        />
       </section>
 
       <section className="rounded-xl border border-white/10 bg-card p-5">
-        <SectionLabel>Campaigns · {groupCampaigns.length}</SectionLabel>
+        <IntelligenceSectionLabel>Campaigns · {groupCampaigns.length}</IntelligenceSectionLabel>
         {groupCampaigns.length === 0 ? (
           <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
             No campaigns attributed to this group yet.
@@ -167,10 +126,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         ) : (
           <ul className="mt-3 space-y-2">
             {groupCampaigns.map((c) => (
-              <li
-                key={c.id}
-                className="rounded-md border border-white/10 bg-white/[0.02] p-3"
-              >
+              <li key={c.id} className="rounded-md border border-white/10 bg-white/[0.02] p-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <div className="text-[15px] font-medium text-[#D6D8D8]">{c.name}</div>
                   <span className="text-[12px] text-[#D6D8D8]/70">
@@ -187,60 +143,35 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
 
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="flex items-baseline justify-between">
-          <SectionLabel>Indicators · {groupIndicators.length}</SectionLabel>
-          {groupIndicators.length > 0 && (
+          <IntelligenceSectionLabel>Indicators · {rankedIndicators.length}</IntelligenceSectionLabel>
+          {rankedIndicators.length > 0 && (
             <span className="text-[12px] text-[#D6D8D8]/70">sorted by score · ranked</span>
           )}
         </div>
-        {groupIndicators.length === 0 ? (
+        {rankedIndicators.length === 0 ? (
           <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
             No indicators attributed to this group.
           </p>
         ) : (
           <ul className="mt-3 space-y-1.5">
-            {[...groupIndicators]
-              .map((i) => {
-                const ev = evidence.filter(
-                  (e) => e.subjectKind === "indicator" && e.subjectId === i.id
-                );
-                return { i, v: computeVerdict(i, ev, sources) };
-              })
-              .sort((a, b) => b.v.score - a.v.score)
-              .map(({ i, v }) => (
-                <li key={i.id}>
-                  <EntityLink
-                    kind="indicator"
-                    id={i.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="font-mono text-[14px] text-[#D6D8D8] truncate">
-                        {i.value}
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-[12px] text-[#D6D8D8]/70">
-                        <span className="capitalize">{i.activityClass.replace(/_/g, " ")}</span>
-                        {i.internalObservation && (
-                          <>
-                            <span className="text-[#D6D8D8]/55">·</span>
-                            <span className="inline-flex items-center gap-1 text-[#D6D8D8]/80">
-                              <Eye className="h-2.5 w-2.5" />
-                              internal
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <ScoreChip {...verdictChipProps(v)} variant="compact" />
-                  </EntityLink>
-                </li>
-              ))}
+            {rankedIndicators.map(({ indicator }) => (
+              <li key={indicator.id}>
+                <ScoredIndicatorEntityLink
+                  indicator={indicator}
+                  evidence={evidence}
+                  sources={sources}
+                />
+              </li>
+            ))}
           </ul>
         )}
       </section>
 
       {contributingSources.length > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <SectionLabel>Who&apos;s reporting on this · {contributingSources.length}</SectionLabel>
+          <IntelligenceSectionLabel>
+            Who&apos;s reporting on this · {contributingSources.length}
+          </IntelligenceSectionLabel>
           <ul className="mt-3 space-y-1.5">
             {contributingSources.map(({ source, count }) => (
               <li
@@ -269,7 +200,9 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
 
       {relatedCases.length > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <SectionLabel>Cases that touch this group · {relatedCases.length}</SectionLabel>
+          <IntelligenceSectionLabel>
+            Cases that touch this group · {relatedCases.length}
+          </IntelligenceSectionLabel>
           <ul className="mt-3 space-y-1.5">
             {relatedCases.map((c) => (
               <li key={c.id}>
@@ -310,41 +243,6 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
           </div>
         </div>
       </section>
-    </div>
-  );
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{children}</div>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  accent,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-  icon?: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</span>
-        {Icon && <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />}
-      </div>
-      <div
-        className={
-          "mt-2 font-mono text-[20px] leading-none tabular-nums " +
-          (accent && value !== "0" ? "text-[#D6D8D8]" : "text-[#D6D8D8]")
-        }
-      >
-        {value}
-      </div>
     </div>
   );
 }

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
-import { useStore } from "@/lib/store";
-import { getOpsAccessAction } from "@/lib/ops/access-actions";
+import { useCurrentUser } from "@/components/ops/use-current-user";
+import { useOpsAccess } from "@/components/ops/use-ops-access";
 import {
   THREATGRID_PLATFORM_ADMIN_SUBTITLE,
   THREATGRID_PLATFORM_ADMIN_TITLE,
@@ -15,26 +15,28 @@ import { cn } from "@/lib/utils";
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
-  const [access, setAccess] = useState<Awaited<ReturnType<typeof getOpsAccessAction>> | null>(
-    null
-  );
+  const user = useCurrentUser();
+  const { access, loading } = useOpsAccess(user?.id);
 
   useEffect(() => {
-    void getOpsAccessAction({ userId: user.id })
-      .then((result) => {
-        setAccess(result);
-        if (!result.canAccessOps) {
-          router.replace("/home");
-        } else if (
-          !result.enrollmentEnabled &&
-          (pathname === "/ops/customers" || pathname.startsWith("/ops/customers/"))
-        ) {
-          router.replace("/ops/enrichment-health");
-        }
-      })
-      .catch(() => router.replace("/home"));
-  }, [user.id, pathname, router]);
+    if (!access) return;
+    if (!access.canAccessOps) {
+      router.replace("/home");
+    } else if (
+      !access.enrollmentEnabled &&
+      (pathname === "/ops/customers" || pathname.startsWith("/ops/customers/"))
+    ) {
+      router.replace("/ops/enrichment-health");
+    }
+  }, [access, pathname, router]);
+
+  if (!user || loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading platform console…
+      </div>
+    );
+  }
 
   if (!access?.canAccessOps) {
     return null;
@@ -64,9 +66,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
         <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
           Platform owner console
         </h1>
-        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
-          {THREATGRID_PLATFORM_ADMIN_SUBTITLE}
-        </p>
+        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">{THREATGRID_PLATFORM_ADMIN_SUBTITLE}</p>
       </header>
 
       <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[220px_1fr]">

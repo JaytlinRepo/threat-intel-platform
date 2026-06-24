@@ -5,6 +5,7 @@
 // production this would dispatch to the IdP's app registration / SAML metadata
 // exchange flow.
 
+import { ProfileField } from "@/components/profile/profile-detail-shared";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { useStore } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
@@ -56,7 +57,7 @@ export default function IdentityPage() {
         </div>
 
         <dl className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[14px]">
-          <Field
+          <ProfileField
             label="SCIM provisioning"
             value={
               idp.scimEndpointConfigured ? (
@@ -72,7 +73,7 @@ export default function IdentityPage() {
               )
             }
           />
-          <Field
+          <ProfileField
             label="Just-in-time elevation (PIM)"
             value={
               idp.pimEnabled ? (
@@ -157,15 +158,6 @@ export default function IdentityPage() {
           </li>
         </ul>
       </section>
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
-      <dt className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</dt>
-      <dd className="text-[14px] text-[#D6D8D8]">{value}</dd>
     </div>
   );
 }

@@ -5,7 +5,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { IndicatorDetailPanel } from "../indicator-detail-panel";
+import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 import { ArrowLeft } from "lucide-react";
 
 export default function IndicatorFullView() {

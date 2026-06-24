@@ -1,0 +1,238 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  SCORE_FLOOR_CRITICAL,
+  SCORE_FLOOR_HIGH,
+  SCORE_FLOOR_MEDIUM,
+} from "@/lib/scoring";
+import { SavedSearchesPanel } from "@/components/search/saved-searches-panel";
+import type { ActivityClass, Indicator, IndicatorType } from "@/lib/types";
+import type { StructuredQuery } from "@/lib/search-query";
+import {
+  INDICATOR_FACET_ACTIVITIES,
+  INDICATOR_FACET_TYPES,
+  INDICATOR_SOURCE_CATEGORIES,
+  type IndicatorFacetHandlers,
+} from "@/components/workbench/workbench-indicator-query-types";
+import { ChevronDown, PanelLeftClose } from "lucide-react";
+
+export function WorkbenchIndicatorFacets({
+  query,
+  searchMode,
+  typingQ,
+  urlQ,
+  indicators,
+  handlers,
+  onLoadSavedSearch,
+  onCollapse,
+}: {
+  query: StructuredQuery;
+  searchMode: boolean;
+  typingQ: string;
+  urlQ: string;
+  indicators: Indicator[];
+  handlers: IndicatorFacetHandlers;
+  onLoadSavedSearch: (id: string) => void;
+  onCollapse: () => void;
+}) {
+  const counts = useMemo(() => {
+    return {
+      types: INDICATOR_FACET_TYPES.reduce(
+        (acc, t) => {
+          acc[t] = indicators.filter((i) => i.type === t).length;
+          return acc;
+        },
+        {} as Record<IndicatorType, number>
+      ),
+      activities: INDICATOR_FACET_ACTIVITIES.reduce(
+        (acc, a) => {
+          acc[a] = indicators.filter((i) => i.activityClass === a).length;
+          return acc;
+        },
+        {} as Record<ActivityClass, number>
+      ),
+    };
+  }, [indicators]);
+
+  return (
+    <aside className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-6rem)]">
+      <div className="flex shrink-0 items-center justify-between gap-2 pb-3">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Facets</div>
+        <div className="flex items-center gap-2">
+          {searchMode && (
+            <button
+              onClick={handlers.clearAll}
+              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            >
+              Clear all
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCollapse}
+            className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            aria-label="Collapse filters"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+        <Facet label="Type">
+          {INDICATOR_FACET_TYPES.map((t) => (
+            <FacetCheckbox
+              key={t}
+              label={t.replace(/_/g, " ")}
+              count={counts.types[t]}
+              checked={query.types.includes(t)}
+              onChange={() => handlers.toggleType(t)}
+            />
+          ))}
+        </Facet>
+
+        <Facet label="Activity">
+          {INDICATOR_FACET_ACTIVITIES.map((a) => (
+            <FacetCheckbox
+              key={a}
+              label={a.replace(/_/g, " ")}
+              count={counts.activities[a]}
+              checked={query.activities.includes(a)}
+              onChange={() => handlers.toggleActivity(a)}
+            />
+          ))}
+        </Facet>
+
+        <Facet label="Source category">
+          {INDICATOR_SOURCE_CATEGORIES.map((c) => (
+            <FacetCheckbox
+              key={c}
+              label={c.replace(/_/g, " ")}
+              checked={query.sourceCategories.includes(c)}
+              onChange={() => handlers.toggleSourceCat(c)}
+            />
+          ))}
+        </Facet>
+
+        <Facet label="Visibility">
+          <FacetCheckbox
+            label="Internally observed only"
+            checked={!!query.internalOnly}
+            onChange={() => handlers.setInternalOnly(!query.internalOnly)}
+          />
+          <FacetCheckbox
+            label="Exclude mass scanners"
+            checked={query.massScanner === false}
+            onChange={() =>
+              handlers.setMassScanner(query.massScanner === false ? undefined : false)
+            }
+          />
+        </Facet>
+
+        <Facet label="Score floor">
+          <div className="flex flex-wrap gap-1">
+            {[
+              { v: undefined, l: "any" },
+              { v: SCORE_FLOOR_MEDIUM, l: "≥200" },
+              { v: SCORE_FLOOR_HIGH, l: "≥500" },
+              { v: SCORE_FLOOR_CRITICAL, l: "≥800" },
+            ].map(({ v, l }) => (
+              <button
+                key={l}
+                onClick={() => handlers.setScoreMin(v)}
+                className={
+                  "rounded-full border px-2 py-0.5 text-[12px] " +
+                  (query.scoreMin === v
+                    ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
+                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+                }
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </Facet>
+
+        <Facet label="Observed within">
+          <div className="flex flex-wrap gap-1">
+            {[
+              { v: undefined, l: "any" },
+              { v: 1, l: "24h" },
+              { v: 7, l: "7d" },
+              { v: 30, l: "30d" },
+            ].map(({ v, l }) => (
+              <button
+                key={l}
+                onClick={() => handlers.setObservedWithinDays(v)}
+                className={
+                  "rounded-full border px-2 py-0.5 text-[12px] " +
+                  (query.observedWithinDays === v
+                    ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
+                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+                }
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </Facet>
+
+        <SavedSearchesPanel
+          query={query}
+          naturalLanguage={typingQ || urlQ}
+          onLoad={onLoadSavedSearch}
+        />
+      </div>
+    </aside>
+  );
+}
+
+function Facet({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="rounded-md border border-white/10 bg-card">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between px-3 py-2 text-left"
+      >
+        <span className="text-[13px] font-medium text-[#D6D8D8]/80">{label}</span>
+        <ChevronDown
+          className={
+            "h-3 w-3 text-[#D6D8D8]/70 transition-transform " + (open ? "rotate-180" : "")
+          }
+        />
+      </button>
+      {open && <div className="px-3 pb-3 space-y-1">{children}</div>}
+    </div>
+  );
+}
+
+function FacetCheckbox({
+  label,
+  count,
+  checked,
+  onChange,
+}: {
+  label: string;
+  count?: number;
+  checked: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-2 text-[14px] text-[#D6D8D8]/75 cursor-pointer hover:text-[#D6D8D8]">
+      <span className="inline-flex items-center gap-2 capitalize">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onChange}
+          className="rounded border-white/15 bg-transparent"
+        />
+        {label}
+      </span>
+      {count !== undefined && (
+        <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">{count}</span>
+      )}
+    </label>
+  );
+}

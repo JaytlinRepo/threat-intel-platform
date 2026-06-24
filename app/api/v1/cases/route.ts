@@ -1,58 +1,38 @@
 import { buildCaseCreate, type ApiCreateCaseBody } from "@/lib/api/case-from-body";
 import { toApiCaseSummary } from "@/lib/api/case-dto";
-import { apiBadRequest, apiUnauthorized } from "@/lib/api/errors";
+import { apiBadRequest } from "@/lib/api/errors";
 import { resolveApiAuth } from "@/lib/api/resolve-auth";
-import { mirrorAuditEntry } from "@/lib/audit/mirror";
+import { commitApiMutation } from "@/lib/api/mutation-side-effects";
+import { apiPaginatedJson, parseApiPagination } from "@/lib/api/pagination";
+import { parseApiJsonBody } from "@/lib/api/parse-json-body";
+import { apiUserFromAuth } from "@/lib/api/types";
 import { createCase as createCaseRepo, listCasesForApi } from "@/lib/persistence/repositories/cases";
-import { toUser } from "@/lib/persistence/mappers";
-import { prisma } from "@/lib/db/client";
-import { dispatchPlatformEventWebhooks } from "@/lib/webhooks/dispatch";
 import { NextResponse } from "next/server";
-
-const DEFAULT_LIMIT = 50;
-const MAX_LIMIT = 100;
 
 export async function GET(request: Request) {
   const auth = await resolveApiAuth(request, "case.read");
   if (auth instanceof NextResponse) return auth;
 
-  const url = new URL(request.url);
-  const limit = Math.min(
-    MAX_LIMIT,
-    Math.max(1, Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT) || DEFAULT_LIMIT)
+  const pagination = parseApiPagination(request);
+  const page = await listCasesForApi(auth.tenantId, pagination);
+
+  return NextResponse.json(
+    apiPaginatedJson(
+      page.rows.map((row) => toApiCaseSummary(row.case, row.updatedAt)),
+      page,
+      pagination
+    )
   );
-  const cursor = url.searchParams.get("cursor") ?? undefined;
-
-  const page = await listCasesForApi(auth.tenantId, { limit, cursor });
-
-  return NextResponse.json({
-    data: page.rows.map((row) => toApiCaseSummary(row.case, row.updatedAt)),
-    pagination: {
-      limit,
-      cursor,
-      nextCursor: page.nextCursor,
-      hasMore: page.hasMore,
-    },
-  });
 }
 
 export async function POST(request: Request) {
   const auth = await resolveApiAuth(request, "case.create");
   if (auth instanceof NextResponse) return auth;
 
-  let body: ApiCreateCaseBody;
-  try {
-    body = (await request.json()) as ApiCreateCaseBody;
-  } catch {
-    return apiBadRequest("Request body must be valid JSON.");
-  }
+  const body = await parseApiJsonBody<ApiCreateCaseBody>(request);
+  if (body instanceof Response) return body;
 
-  const userRow = await prisma.user.findFirst({
-    where: { id: auth.userId, tenantId: auth.tenantId },
-  });
-  if (!userRow) return apiUnauthorized("User not found.");
-
-  const built = buildCaseCreate({ body, actor: toUser(userRow) });
+  const built = buildCaseCreate({ body, actor: apiUserFromAuth(auth) });
   if (!built.ok) return apiBadRequest(built.message);
 
   await createCaseRepo(
@@ -64,8 +44,11 @@ export async function POST(request: Request) {
     }
   );
 
-  void mirrorAuditEntry(built.auditEntry, auth.tenantId);
-  void dispatchPlatformEventWebhooks(built.platformEvent, auth.tenantId);
+  commitApiMutation({
+    tenantId: auth.tenantId,
+    auditEntry: built.auditEntry,
+    platformEvents: built.platformEvent,
+  });
 
   return NextResponse.json(
     { data: toApiCaseSummary(built.case, built.case.createdAt) },

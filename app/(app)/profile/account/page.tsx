@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/components/profile/use-current-user";
 import { ROLE_LABEL, ROLE_SUMMARY } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -25,25 +26,27 @@ import {
 } from "lucide-react";
 
 export default function AccountPage() {
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const user = useCurrentUser();
   const updateUserProfile = useStore((s) => s.updateUserProfile);
   const appendAudit = useStore((s) => s.appendAudit);
 
-  const [fullName, setFullName] = useState(user.fullName);
-  const [positionTitle, setPositionTitle] = useState(user.positionTitle ?? "");
+  const [fullName, setFullName] = useState("");
+  const [positionTitle, setPositionTitle] = useState("");
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  // Reset form when persona switches via the avatar menu
   useEffect(() => {
+    if (!user) return;
     setFullName(user.fullName);
     setPositionTitle(user.positionTitle ?? "");
     setSavedAt(null);
-  }, [user.id, user.fullName, user.positionTitle]);
+  }, [user]);
 
-  const dirty = fullName !== user.fullName || positionTitle !== (user.positionTitle ?? "");
+  const dirty =
+    user &&
+    (fullName !== user.fullName || positionTitle !== (user.positionTitle ?? ""));
 
   function save() {
-    if (!fullName.trim()) return;
+    if (!user || !fullName.trim()) return;
     updateUserProfile(user.id, {
       fullName: fullName.trim(),
       positionTitle: positionTitle.trim() || undefined,
@@ -57,6 +60,14 @@ export default function AccountPage() {
       justification: "Self-service profile edit",
     });
     setSavedAt(Date.now());
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+        Loading account…
+      </div>
+    );
   }
 
   return (
