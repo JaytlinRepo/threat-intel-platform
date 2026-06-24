@@ -28,6 +28,7 @@ import {
 } from "@/lib/dashboard-charts";
 import { chartSeriesColor } from "@/components/dashboard/chart-theme";
 import type { ExportColumn } from "@/lib/export";
+import { cn } from "@/lib/utils";
 import { Eye, Inbox, Target, Users } from "lucide-react";
 import { DashboardSectionHeader } from "@/components/dashboard/section-header";
 import { DASHBOARD_LEAD } from "@/components/dashboard/dashboard-typography";
