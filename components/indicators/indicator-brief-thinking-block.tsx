@@ -18,18 +18,11 @@ export function IndicatorBriefThinkingBlock({
   defaultExpanded?: boolean;
 }) {
   const { displayed, isStreaming, caughtUp } = useTypewriterStream(targetText, active);
-  const [expanded, setExpanded] = useState(defaultExpanded ?? true);
+  const [expanded, setExpanded] = useState(defaultExpanded ?? false);
 
   useEffect(() => {
     if (defaultExpanded !== undefined) setExpanded(defaultExpanded);
   }, [defaultExpanded]);
-
-  useEffect(() => {
-    if (!active && durationMs > 0) {
-      const t = window.setTimeout(() => setExpanded(false), 400);
-      return () => window.clearTimeout(t);
-    }
-  }, [active, durationMs]);
 
   const label = active
     ? "Thinking…"
@@ -42,7 +35,7 @@ export function IndicatorBriefThinkingBlock({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="group flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-[12px] text-[#D6D8D8]/45 hover:text-[#D6D8D8]/60 transition-colors"
+        className="group flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-[12px] text-[#D6D8D8]/60 hover:text-[#D6D8D8]/75 transition-colors"
         aria-expanded={expanded}
       >
         <ChevronDown
@@ -56,7 +49,7 @@ export function IndicatorBriefThinkingBlock({
 
       {expanded && (
         <div className="mt-1 px-1 pb-1">
-          <p className="text-[13px] leading-[1.65] italic text-[#D6D8D8]/50">
+          <p className="text-[13px] leading-[1.65] italic text-[#D6D8D8]/65">
             {displayed}
             {isStreaming && (
               <span

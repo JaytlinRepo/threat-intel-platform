@@ -11,9 +11,10 @@ import {
 } from "@/lib/integrations/actions";
 import {
   recommendedFirstConnector,
-  credentialFieldsForEntry,
 } from "@/lib/integration-catalog";
 import { markOnboardingComplete } from "@/lib/onboarding";
+import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
+import type { TestConnectionResult } from "@/lib/integrations/test-connection";
 import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
 type Step = "welcome" | "credentials" | "sync" | "done";
@@ -23,13 +24,13 @@ export default function IntegrationSetupPage() {
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const addIntegration = useStore((s) => s.addIntegration);
   const entry = recommendedFirstConnector();
-  const authFields = credentialFieldsForEntry(entry);
 
   const [step, setStep] = useState<Step>("welcome");
   const [config, setConfig] = useState<Record<string, string>>({});
   const [integrationId, setIntegrationId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<IntegrationSyncResult | null>(null);
+  const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);
 
   async function runFirstSync(id: string) {
     setBusy(true);
@@ -129,33 +130,27 @@ export default function IntegrationSetupPage() {
             Paste credentials from your {entry.vendor} deployment. These stay in your tenant and
             are never shared with other organizations.
           </p>
-          <div className="space-y-3">
-            {authFields.map((field) => (
-              <div key={field.key}>
-                <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
-                  {field.label}
-                </label>
-                <input
-                  type={field.kind === "secret" ? "password" : "text"}
-                  value={config[field.key] ?? ""}
-                  onChange={(ev) => setConfig((c) => ({ ...c, [field.key]: ev.target.value }))}
-                  className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-[#D6D8D8] focus:border-white/30 focus:outline-none"
-                />
-              </div>
-            ))}
-          </div>
+          <IntegrationCredentialForm
+            kind={entry.kind}
+            role={user.role}
+            actorId={user.id}
+            config={config}
+            onChange={setConfig}
+            requireTestBeforeSubmit
+            onTestResult={setTestResult}
+          />
           <button
             type="button"
+            disabled={!testResult?.ok}
             onClick={() => {
-              const hasCreds = Object.values(config).some((v) => v.trim());
               const integration = addIntegration({
                 kind: entry.kind,
-                authConfigured: hasCreds,
+                authConfigured: true,
               });
               setIntegrationId(integration.id);
               setStep("sync");
             }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-2 text-[14px] font-medium text-[#D6D8D8]"
+            className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-2 text-[14px] font-medium text-[#D6D8D8] disabled:opacity-50"
           >
             Save &amp; continue
             <ArrowRight className="h-3.5 w-3.5" />

@@ -20,6 +20,7 @@
     "test:greynoise": "node --env-file=.env.local --import tsx scripts/test-greynoise.ts",
     "test:abuseipdb": "node --env-file=.env.local --import tsx scripts/test-abuseipdb.ts",
     "test:azure-openai": "node --env-file=.env.local --import tsx scripts/test-azure-openai.ts",
+    "test:indicator-brief": "node --env-file=.env.local --import tsx scripts/test-indicator-brief-azure.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "node scripts/guard-cloudflare-subdomain.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "node scripts/guard-cloudflare-subdomain.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",

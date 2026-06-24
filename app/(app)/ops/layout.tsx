@@ -45,6 +45,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
       ? [{ href: "/ops/customers", label: "Customer tenants" } as const]
       : []),
     { href: "/ops/enrichment-health", label: "Enrichment health" } as const,
+    { href: "/ops/connector-health", label: "Connector health" } as const,
   ];
 
   return (

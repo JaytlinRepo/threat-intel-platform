@@ -472,7 +472,8 @@ export type AuditAction =
   | "auth.login"
   | "ir.match_rule_updated"
   | "ir.created"
-  | "ir.updated";
+  | "ir.updated"
+  | "integration.push";
 
 export interface AuditEntry {
   id: string;

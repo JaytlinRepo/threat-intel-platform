@@ -64,7 +64,6 @@ import {
   syncCreateIntelligenceRequirement,
   syncUpdateIntelligenceRequirement,
 } from "./persistence/store-sync";
-import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
   createDemoTenantData,
   createEmptyTenantData,
@@ -84,6 +83,7 @@ import {
   seedsIntelligenceFromWorkbench,
   workbenchPreviewPatch,
 } from "./workbench-preview";
+import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
   buildIntelligenceRequirement,
   type IntelligenceRequirementInput,

@@ -72,6 +72,7 @@ export function IndicatorPanelHeader({
   intelligenceRequirements: IntelligenceRequirement[];
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
+  const currentTenantId = useStore((s) => s.currentTenantId);
   const threatGroups = useStore((s) => s.threatGroups);
 
   const orgContext = useMemo(
@@ -162,10 +163,11 @@ export function IndicatorPanelHeader({
     thinkingDurationMs,
     showThinking,
   } = useIndicatorAgentBrief({
+    tenantId: currentTenantId,
     toolContext,
     intelProfile: enrichedProfile,
     deterministicSteps,
-    waitForExternal: intelProfile.external.loading,
+    waitForExternal: true,
   });
 
   const traits = useMemo(
@@ -205,7 +207,6 @@ export function IndicatorPanelHeader({
         sources={sources}
         linkedCases={cases}
         currentUserId={currentUserId}
-        defaultExpanded
         onNavigateEvidence={onNavigateEvidence}
       />
       <IndicatorIntelSynthesis

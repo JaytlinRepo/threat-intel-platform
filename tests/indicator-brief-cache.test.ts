@@ -1,77 +1,89 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import {
   clearIndicatorBriefCache,
-  getCachedIndicatorBrief,
-  indicatorBriefCacheKey,
-  indicatorBriefCacheSize,
-  setCachedIndicatorBrief,
+  getStoredIndicatorBrief,
+  indicatorBriefMemoryCacheSize,
+  indicatorBriefStorageKey,
+  isIndicatorBriefFresh,
+  setStoredIndicatorBrief,
+  INDICATOR_BRIEF_TTL_MS,
 } from "@/lib/indicator-brief-cache";
-import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 
-function makeContext(id: string, facts: string[] = []): IndicatorBriefToolContext {
-  return {
-    indicator: {
-      id,
-      type: "ip",
-      value: "203.0.113.1",
-      state: "published",
-      activityClass: "c2",
-      internalObservation: false,
-      tags: [],
-    },
-    platform: {
-      narrativeSummary: "Test summary",
-      verdictLine: "Score 800/1000.",
-      scoreReasoning: [],
-      recommendation: {
-        action: "block",
-        actionLabel: "Block this IP",
-        confidencePct: 80,
-        reasons: [],
-      },
-      platformLinks: [],
-      suggestedActions: [],
-    },
-    externalToolFacts: facts,
-    sourceLinks: [],
-    agentTools: {
-      mitre: { techniques: [], byTactic: [] },
-      documents: { evidenceNotes: [] },
-    },
-  };
-}
-
-describe("indicator brief cache", () => {
+describe("indicator brief storage", () => {
   beforeEach(() => {
     clearIndicatorBriefCache();
+    vi.stubGlobal("localStorage", {
+      store: {} as Record<string, string>,
+      getItem(key: string) {
+        return this.store[key] ?? null;
+      },
+      setItem(key: string, value: string) {
+        this.store[key] = value;
+      },
+      removeItem(key: string) {
+        delete this.store[key];
+      },
+      key(i: number) {
+        return Object.keys(this.store)[i] ?? null;
+      },
+      get length() {
+        return Object.keys(this.store).length;
+      },
+      clear() {
+        this.store = {};
+      },
+    });
   });
 
-  it("stores and retrieves a brief by fingerprint key", () => {
-    const ctx = makeContext("ind_1", ["Russia hosting"]);
-    const key = indicatorBriefCacheKey(ctx);
+  it("stores by tenant and indicator id", () => {
     const brief = {
       headline: "Block this IP",
       summary: "Test",
       bullets: ["Russia hosting"],
       sourceLinks: [],
     };
-    setCachedIndicatorBrief(key, brief, [], "azure", "deterministic");
-    expect(getCachedIndicatorBrief(key)?.brief).toEqual(brief);
+    setStoredIndicatorBrief("tenant_a", "ind_1", {
+      brief,
+      suggestedSteps: [],
+      source: "azure",
+      stepsSource: "deterministic",
+    });
+    expect(getStoredIndicatorBrief("tenant_a", "ind_1")?.brief).toEqual(brief);
+    expect(getStoredIndicatorBrief("tenant_b", "ind_1")).toBeUndefined();
   });
 
-  it("evicts oldest entries beyond the LRU cap", () => {
-    for (let i = 0; i < 22; i++) {
-      const key = indicatorBriefCacheKey(makeContext(`ind_${i}`));
-      setCachedIndicatorBrief(
-        key,
-        { headline: `h${i}`, summary: "s", bullets: [], sourceLinks: [] },
-        [],
-        "deterministic",
-        "deterministic"
-      );
+  it("expires entries after the TTL", () => {
+    const now = Date.parse("2026-06-16T12:00:00.000Z");
+    vi.setSystemTime(now);
+    setStoredIndicatorBrief("tenant_a", "ind_1", {
+      brief: { headline: "h", summary: "s", bullets: [], sourceLinks: [] },
+      suggestedSteps: [],
+      source: "deterministic",
+      stepsSource: "deterministic",
+      cachedAt: new Date(now - INDICATOR_BRIEF_TTL_MS - 1000).toISOString(),
+    });
+    expect(isIndicatorBriefFresh(new Date(now - INDICATOR_BRIEF_TTL_MS - 1000).toISOString(), now)).toBe(
+      false
+    );
+    expect(getStoredIndicatorBrief("tenant_a", "ind_1")).toBeUndefined();
+    vi.useRealTimers();
+  });
+
+  it("evicts oldest memory entries beyond the cap", () => {
+    for (let i = 0; i < 42; i++) {
+      setStoredIndicatorBrief("tenant_a", `ind_${i}`, {
+        brief: { headline: `h${i}`, summary: "s", bullets: [], sourceLinks: [] },
+        suggestedSteps: [],
+        source: "deterministic",
+        stepsSource: "deterministic",
+      });
     }
-    expect(indicatorBriefCacheSize()).toBe(20);
-    expect(getCachedIndicatorBrief(indicatorBriefCacheKey(makeContext("ind_0")))).toBeUndefined();
-    expect(getCachedIndicatorBrief(indicatorBriefCacheKey(makeContext("ind_21")))).toBeDefined();
+    expect(indicatorBriefMemoryCacheSize()).toBeLessThanOrEqual(40);
+    expect(getStoredIndicatorBrief("tenant_a", "ind_0")).toBeUndefined();
+    expect(getStoredIndicatorBrief("tenant_a", "ind_41")).toBeDefined();
+  });
+
+  it("builds stable storage keys", () => {
+    expect(indicatorBriefStorageKey("tenant_x", "ind_y")).toBe("tenant_x:ind_y");
   });
 });

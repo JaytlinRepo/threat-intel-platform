@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
-import {
-  generateIndicatorBriefResponse,
-  type GenerateIndicatorBriefResponse,
-} from "@/lib/indicator-brief-generate";
+import { entraAuthConfigured } from "@/lib/auth/entra-configured";
+import { runIndicatorBriefGenerationAction } from "@/lib/indicator-brief-actions";
 import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
 import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 
 export async function POST(request: Request) {
-  const hasAuthSecret = Boolean(process.env.AUTH_SECRET?.trim());
   const auth = await getSessionAuth();
-  if (hasAuthSecret && !auth) {
+  if (entraAuthConfigured() && !auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -30,15 +27,17 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result: GenerateIndicatorBriefResponse = await generateIndicatorBriefResponse(
+    const result = await runIndicatorBriefGenerationAction(
       body.toolContext,
-      body.deterministicSteps,
-      request.signal
+      body.deterministicSteps
     );
     return NextResponse.json(result);
   } catch (error) {
     if (isBriefGenerationAborted(error) || request.signal.aborted) {
       return new NextResponse(null, { status: 499 });
+    }
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     return NextResponse.json({ error: "Brief generation failed" }, { status: 500 });
   }

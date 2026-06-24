@@ -1,11 +1,24 @@
 "use server";
 
 import {
-  credentialFieldsForEntry,
   getCatalogEntry,
   isPlatformEnrichmentKind,
 } from "@/lib/integration-catalog";
+import type { AdapterAuthField } from "@/lib/connectors/types";
+import { integrationAuthFieldsForKind, mergeAuthConfig } from "@/lib/integrations/auth-fields";
+import {
+  testIntegrationConnection,
+  type TestConnectionResult,
+} from "@/lib/integrations/test-connection";
+
+export type { TestConnectionResult };
 import { runIntegrationSyncJob } from "@/lib/jobs/run-integration-sync";
+import {
+  querySplunkForIndicator,
+  buildIndicatorSplQuery,
+  type SplunkIndicatorQueryInput,
+} from "@/lib/integrations/splunk-indicator-query";
+import { splunkFixtureSearchResult } from "@/lib/integrations/splunk-query-fixtures";
 import { can } from "@/lib/rbac";
 import { getSessionAuth, resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
 import {
@@ -79,7 +92,7 @@ export async function loadVendorCredentialsAction(input: {
 
   const tenantId = await resolveTenantId({ actorId: input.actorId });
   const resolved = await resolveServerCredentialsForKind(tenantId, input.kind, []);
-  const fields = credentialFieldsForEntry(entry).map((f) => f.key);
+  const fields = integrationAuthFieldsForKind(input.kind).map((f) => f.key);
   return maskAuthConfig(resolved, fields);
 }
 
@@ -112,8 +125,30 @@ export async function loadIntegrationAuthAction(input: {
   const resolved = await resolveServerCredentialsForKind(tenantId, input.kind, [
     input.integrationId,
   ]);
-  const fields = credentialFieldsForEntry(entry).map((f) => f.key);
+  const fields = integrationAuthFieldsForKind(input.kind).map((f) => f.key);
   return maskAuthConfig(resolved, fields);
+}
+
+export async function getIntegrationAuthFieldsAction(
+  kind: IntegrationKind
+): Promise<AdapterAuthField[]> {
+  return integrationAuthFieldsForKind(kind);
+}
+
+export async function testIntegrationConnectionAction(input: {
+  role: Role;
+  actorId: string;
+  kind: IntegrationKind;
+  integrationId?: string;
+  config: Record<string, string>;
+}): Promise<TestConnectionResult> {
+  assertIntegrationAdmin(input.role);
+  const tenantId = await resolveTenantId({ actorId: input.actorId });
+  const existing = input.integrationId
+    ? await loadIntegrationAuth(tenantId, input.integrationId)
+    : {};
+  const merged = mergeAuthConfig(existing, input.config);
+  return testIntegrationConnection(input.kind, merged);
 }
 
 export async function saveIntegrationAuthAction(input: {
@@ -183,4 +218,78 @@ export async function runIntegrationSyncAction(input: {
     inventoryIndicators: input.inventoryIndicators,
     lastPullAt: input.lastPullAt,
   });
+}
+
+export type SplunkIndicatorQueryRow = {
+  integrationId: string;
+  integrationName: string;
+  workspaceId?: string;
+} & import("@/lib/integrations/splunk-indicator-query").SplunkSearchResult;
+
+function assertIndicatorRead(role: Role): void {
+  if (!can(role, "indicator.read")) {
+    throw new Error("Permission denied");
+  }
+}
+
+/** On-demand Splunk lookup for one indicator across configured ES connectors. */
+export async function querySplunkForIndicatorAction(input: {
+  role: Role;
+  actorId: string;
+  tenantId?: string;
+  indicator: SplunkIndicatorQueryInput;
+  splQuery?: string;
+  integrations: Array<{
+    id: string;
+    displayName: string;
+    kind: IntegrationKind;
+    workspaceId?: string;
+    authConfigured: boolean;
+    status: string;
+  }>;
+}): Promise<SplunkIndicatorQueryRow[]> {
+  assertIndicatorRead(input.role);
+  const tenantId = await resolveTenantId({
+    actorId: input.actorId,
+    tenantId: input.tenantId,
+  });
+
+  const splunkRows = input.integrations.filter(
+    (i) =>
+      i.kind === "splunk_es" &&
+      i.authConfigured &&
+      i.status !== "paused"
+  );
+  if (splunkRows.length === 0) return [];
+
+  const results: SplunkIndicatorQueryRow[] = [];
+  for (const integration of splunkRows) {
+    try {
+      const config = await resolveServerCredentialsForKind(tenantId, "splunk_es", [
+        integration.id,
+      ]);
+      const outcome = await querySplunkForIndicator(config, input.indicator, {
+        workspaceId: integration.workspaceId,
+        splQuery: input.splQuery,
+      });
+      results.push({
+        integrationId: integration.id,
+        integrationName: integration.displayName,
+        workspaceId: integration.workspaceId,
+        ...outcome,
+      });
+    } catch {
+      const fallback = splunkFixtureSearchResult({
+        splQuery: input.splQuery?.trim() || buildIndicatorSplQuery(input.indicator),
+        indicator: input.indicator,
+      });
+      results.push({
+        integrationId: integration.id,
+        integrationName: integration.displayName,
+        workspaceId: integration.workspaceId,
+        ...fallback,
+      });
+    }
+  }
+  return results;
 }

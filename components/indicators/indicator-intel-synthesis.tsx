@@ -31,10 +31,12 @@ export function IndicatorIntelSynthesis({
   showThinking: boolean;
 }) {
   const showBrief = Boolean(brief) && !synthesisLoading;
+  const showThinkingBlock =
+    Boolean(thinkingTarget) && (showThinking || (synthesisLoading && !brief));
 
   return (
     <div className="space-y-0">
-      {showThinking && thinkingTarget && (
+      {showThinkingBlock && (
         <IndicatorBriefThinkingBlock
           targetText={thinkingTarget}
           active={thinkingActive}

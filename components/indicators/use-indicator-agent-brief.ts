@@ -3,28 +3,39 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getIndicatorBriefAzureStatusAction,
+  getPersistedIndicatorBriefAction,
+  runIndicatorBriefGenerationAction,
 } from "@/lib/indicator-brief-actions";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
+import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
 import {
-  getCachedIndicatorBrief,
-  indicatorBriefCacheKey,
-  setCachedIndicatorBrief,
+  getStoredIndicatorBrief,
+  indicatorBriefStorageKey,
+  setStoredIndicatorBrief,
 } from "@/lib/indicator-brief-cache";
 import {
   buildThinkingBeatSequence,
+  computeThinkingRevealDelay,
   nextHoldingLine,
 } from "@/lib/indicator-brief-thinking-trace";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type {
   IndicatorAgentBrief,
   IndicatorBriefSource,
-  IndicatorBriefToolContext,
 } from "@/lib/indicator-brief-types";
+import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
+import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 
 const BEAT_INTERVAL_MS = 2800;
 const HOLDING_AFTER_BEATS_MS = 3200;
+
+const CACHE_PROBE_BEATS = [
+  "Checking whether we already wrote a brief for this indicator this week…",
+  "Reviewing what we know from platform context and outside sources…",
+  "If nothing is cached, I'll synthesize a fresh write-up in a moment.",
+];
 
 function appendBeat(text: string, beat: string): string {
   if (!text) return beat.trim();
@@ -34,16 +45,58 @@ function appendBeat(text: string, beat: string): string {
   return `${trimmed} ${normalized}`;
 }
 
+function applyCacheEntry(
+  hit: ReturnType<typeof getStoredIndicatorBrief>,
+  setters: {
+    setBrief: (b: IndicatorAgentBrief | null) => void;
+    setSuggestedSteps: (s: IndicatorSuggestedStep[]) => void;
+    setSource: (s: IndicatorBriefSource) => void;
+    setStepsSource: (s: IndicatorBriefSource) => void;
+    setSynthesisLoading: (v: boolean) => void;
+    setThinkingActive: (v: boolean) => void;
+    setShowThinking: (v: boolean) => void;
+    setThinkingTarget: (v: string) => void;
+  }
+): boolean {
+  if (!hit) return false;
+  setters.setBrief(hit.brief);
+  setters.setSuggestedSteps(hit.suggestedSteps);
+  setters.setSource(hit.source);
+  setters.setStepsSource(hit.stepsSource);
+  setters.setSynthesisLoading(false);
+  setters.setThinkingActive(false);
+  setters.setShowThinking(false);
+  setters.setThinkingTarget("");
+  return true;
+}
+
+function waitMs(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
 export function useIndicatorAgentBrief(input: {
+  tenantId: string;
   toolContext: IndicatorBriefToolContext | null;
   intelProfile: IndicatorIntelProfile | null;
   deterministicSteps: IndicatorSuggestedStep[];
   waitForExternal?: boolean;
 }) {
-  const { toolContext, intelProfile, deterministicSteps, waitForExternal = false } = input;
+  const { tenantId, toolContext, intelProfile, deterministicSteps, waitForExternal = false } = input;
 
-  const cacheKey = toolContext ? indicatorBriefCacheKey(toolContext) : "";
+  const indicatorId = toolContext?.indicator.id ?? "";
+  const storageKey = indicatorId ? indicatorBriefStorageKey(tenantId, indicatorId) : "";
+
   const externalLoading = Boolean(intelProfile?.external.loading);
+
+  const intelProfileRef = useRef(intelProfile);
+  const toolContextRef = useRef(toolContext);
+  const deterministicStepsRef = useRef(deterministicSteps);
+  intelProfileRef.current = intelProfile;
+  toolContextRef.current = toolContext;
+  deterministicStepsRef.current = deterministicSteps;
 
   const [brief, setBrief] = useState<IndicatorAgentBrief | null>(null);
   const [suggestedSteps, setSuggestedSteps] = useState<IndicatorSuggestedStep[]>([]);
@@ -55,8 +108,7 @@ export function useIndicatorAgentBrief(input: {
   const [thinkingDurationMs, setThinkingDurationMs] = useState(0);
   const [showThinking, setShowThinking] = useState(false);
 
-  const inFlightKeyRef = useRef<string>("");
-  const abortRef = useRef<AbortController | null>(null);
+  const generationRef = useRef(0);
   const thinkingStartedAtRef = useRef<number | null>(null);
   const azureConfiguredRef = useRef(false);
   const beatsRef = useRef<string[]>([]);
@@ -64,25 +116,25 @@ export function useIndicatorAgentBrief(input: {
   const lastHoldingRef = useRef("");
   const beatsDoneRef = useRef(false);
 
+  const cacheSetters = useMemo(
+    () => ({
+      setBrief,
+      setSuggestedSteps,
+      setSource,
+      setStepsSource,
+      setSynthesisLoading,
+      setThinkingActive,
+      setShowThinking,
+      setThinkingTarget,
+    }),
+    []
+  );
+
   useEffect(() => {
     void getIndicatorBriefAzureStatusAction().then((r) => {
       azureConfiguredRef.current = r.configured;
     });
   }, []);
-
-  const vendorBeats = useMemo(() => {
-    if (!intelProfile) return [];
-    return buildThinkingBeatSequence({ phase: "vendor_wait", profile: intelProfile });
-  }, [intelProfile]);
-
-  const synthesisBeats = useMemo(() => {
-    if (!toolContext) return [];
-    return buildThinkingBeatSequence({
-      phase: "synthesis",
-      ctx: toolContext,
-      azureConfigured: azureConfiguredRef.current,
-    });
-  }, [toolContext]);
 
   useEffect(() => {
     if (!thinkingActive) return;
@@ -127,121 +179,155 @@ export function useIndicatorAgentBrief(input: {
       return;
     }
 
-    if (waitForExternal && externalLoading) {
-      setBrief(null);
-      setSynthesisLoading(true);
-      setShowThinking(true);
-      setThinkingActive(true);
-      beatsRef.current = vendorBeats;
-      beatIndexRef.current = 0;
-      beatsDoneRef.current = false;
-      lastHoldingRef.current = "";
-      setThinkingTarget(vendorBeats[0] ?? "");
-      if (thinkingStartedAtRef.current === null) {
-        thinkingStartedAtRef.current = Date.now();
-      }
-      return;
-    }
+    if (!indicatorId) return;
 
-    if (!toolContext) return;
+    const generation = ++generationRef.current;
+    const isStale = () => generation !== generationRef.current;
 
-    const hit = getCachedIndicatorBrief(cacheKey);
-    if (hit) {
-      setBrief(hit.brief);
-      setSuggestedSteps(hit.suggestedSteps);
-      setSource(hit.source);
-      setStepsSource(hit.stepsSource);
-      setSynthesisLoading(false);
-      setThinkingActive(false);
-      setShowThinking(false);
-      setThinkingTarget("");
+    const cached = getStoredIndicatorBrief(tenantId, indicatorId);
+    if (applyCacheEntry(cached, cacheSetters)) {
       thinkingStartedAtRef.current = null;
       return;
     }
 
-    if (inFlightKeyRef.current === cacheKey) return;
-    inFlightKeyRef.current = cacheKey;
-
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
     let cancelled = false;
-    setBrief(null);
-    setSuggestedSteps([]);
-    setSynthesisLoading(true);
-    setShowThinking(true);
-    setThinkingActive(true);
-    setThinkingDurationMs(0);
-    beatsRef.current = synthesisBeats;
-    beatIndexRef.current = 0;
-    beatsDoneRef.current = false;
-    lastHoldingRef.current = "";
-    setThinkingTarget(synthesisBeats[0] ?? "");
-    thinkingStartedAtRef.current = Date.now();
 
-    void fetch("/api/v1/indicators/brief", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toolContext, deterministicSteps }),
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (cancelled || controller.signal.aborted) return null;
-        if (res.status === 499) return null;
-        if (!res.ok) throw new Error(`Brief request failed (${res.status})`);
-        return (await res.json()) as GenerateIndicatorBriefResponse;
-      })
-      .then((result) => {
-        if (!result || cancelled || controller.signal.aborted) return;
+    const beginThinking = (beats: string[], firstBeat?: string) => {
+      if (cancelled || isStale()) return;
+      setBrief(null);
+      setSynthesisLoading(true);
+      setShowThinking(true);
+      setThinkingActive(true);
+      beatsRef.current = beats;
+      beatIndexRef.current = 0;
+      beatsDoneRef.current = false;
+      lastHoldingRef.current = "";
+      setThinkingTarget(firstBeat ?? beats[0] ?? "Reviewing this indicator and preparing a summary for you.");
+      if (thinkingStartedAtRef.current === null) {
+        thinkingStartedAtRef.current = Date.now();
+      }
+    };
 
-        if (result.thinkingTrace) {
-          setThinkingTarget((prev) => appendBeat(prev, result.thinkingTrace));
-        }
+    const ensureMinThinkingVisible = async () => {
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      const delay = computeThinkingRevealDelay(Date.now() - started);
+      if (delay > 0) await waitMs(delay);
+    };
 
-        setCachedIndicatorBrief(
-          cacheKey,
-          result.brief,
-          result.suggestedSteps,
-          result.source,
-          result.stepsSource
-        );
+    const applyFreshBrief = async (result: GenerateIndicatorBriefResponse) => {
+      await ensureMinThinkingVisible();
+      if (cancelled || isStale()) return;
 
-        const started = thinkingStartedAtRef.current ?? Date.now();
-        setThinkingDurationMs(Date.now() - started);
-        setThinkingActive(false);
-        setSynthesisLoading(false);
+      if (result.thinkingTrace) {
+        setThinkingTarget((prev) => appendBeat(prev, result.thinkingTrace));
+      }
 
-        setBrief(result.brief);
-        setSuggestedSteps(result.suggestedSteps);
-        setSource(result.source);
-        setStepsSource(result.stepsSource);
-      })
-      .catch((error) => {
-        if (cancelled || controller.signal.aborted || isBriefGenerationAborted(error)) return;
-        setThinkingActive(false);
-        setSynthesisLoading(false);
-        setShowThinking(false);
+      setStoredIndicatorBrief(tenantId, indicatorId, {
+        brief: result.brief,
+        suggestedSteps: result.suggestedSteps,
+        source: result.source,
+        stepsSource: result.stepsSource,
       });
+
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      setThinkingDurationMs(Date.now() - started);
+      setThinkingActive(false);
+      setSynthesisLoading(false);
+
+      setBrief(result.brief);
+      setSuggestedSteps(result.suggestedSteps);
+      setSource(result.source);
+      setStepsSource(result.stepsSource);
+    };
+
+    const runVendorWait = () => {
+      if (cancelled || isStale()) return;
+      const profile = intelProfileRef.current;
+      if (!profile) return;
+      const vendorBeats = buildThinkingBeatSequence({ phase: "vendor_wait", profile });
+      beginThinking(
+        vendorBeats,
+        vendorBeats[0] ?? "Pulling vendor intelligence before writing the brief…"
+      );
+    };
+
+    const applyDeterministicFallback = async () => {
+      const profile = intelProfileRef.current;
+      if (!profile || cancelled || isStale()) return;
+      await ensureMinThinkingVisible();
+      if (cancelled || isStale()) return;
+      const fallback = buildDeterministicAgentBrief(profile);
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      setThinkingDurationMs(Date.now() - started);
+      setBrief(fallback);
+      setSuggestedSteps(deterministicStepsRef.current);
+      setSource("deterministic");
+      setStepsSource("deterministic");
+      setThinkingActive(false);
+      setSynthesisLoading(false);
+      setShowThinking(true);
+    };
+
+    const runSynthesis = () => {
+      if (cancelled || isStale()) return;
+      const ctx = toolContextRef.current;
+      if (!ctx) return;
+
+      const synthesisBeats = buildThinkingBeatSequence({
+        phase: "synthesis",
+        ctx,
+        azureConfigured: azureConfiguredRef.current,
+      });
+
+      beginThinking(
+        synthesisBeats,
+        synthesisBeats[0] ?? "Reviewing this indicator and preparing a summary for you."
+      );
+      setThinkingDurationMs(0);
+
+      void runIndicatorBriefGenerationAction(ctx, deterministicStepsRef.current)
+        .then((result) => {
+          if (cancelled || isStale()) return;
+          void applyFreshBrief(result);
+        })
+        .catch((error) => {
+          if (cancelled || isStale() || isBriefGenerationAborted(error)) {
+            return;
+          }
+          void applyDeterministicFallback();
+        });
+    };
+
+    beginThinking(CACHE_PROBE_BEATS);
+
+    void (async () => {
+      if (isPersistenceEnabledClient()) {
+        try {
+          const serverCached = await getPersistedIndicatorBriefAction(indicatorId);
+          if (cancelled || isStale()) return;
+          if (serverCached) {
+            setStoredIndicatorBrief(tenantId, indicatorId, serverCached);
+            applyCacheEntry(serverCached, cacheSetters);
+            thinkingStartedAtRef.current = null;
+            return;
+          }
+        } catch {
+          // Fall through to synthesis when cache lookup is unavailable.
+        }
+      }
+
+      if (waitForExternal && externalLoading) {
+        runVendorWait();
+        return;
+      }
+
+      runSynthesis();
+    })();
 
     return () => {
       cancelled = true;
-      controller.abort();
-      abortRef.current = null;
-      if (inFlightKeyRef.current === cacheKey) inFlightKeyRef.current = "";
-      setThinkingActive(false);
-      setSynthesisLoading(false);
     };
-  }, [
-    cacheKey,
-    toolContext,
-    intelProfile,
-    waitForExternal,
-    externalLoading,
-    deterministicSteps,
-    vendorBeats,
-    synthesisBeats,
-  ]);
+  }, [tenantId, indicatorId, storageKey, externalLoading, waitForExternal, intelProfile, cacheSetters]);
 
   return {
     brief,

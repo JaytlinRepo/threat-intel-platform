@@ -74,6 +74,7 @@ export const splunkEsAdapter: Adapter = {
         key: "searchQuery",
         label: "Saved search / SPL",
         kind: "text",
+        optional: true,
         helper: "Optional. Defaults to a 24h IOC encounter stats search.",
       },
     ],

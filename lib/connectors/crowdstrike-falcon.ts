@@ -75,6 +75,7 @@ export const crowdstrikeFalconAdapter: Adapter = {
         key: "apiBaseUrl",
         label: "API base URL (optional)",
         kind: "text",
+        optional: true,
         helper: "Defaults to https://api.crowdstrike.com — override for GovCloud / EU.",
       },
     ],

@@ -145,6 +145,8 @@ export interface AdapterAuthField {
    *  store. "text" fields are non-sensitive (e.g. endpoint hostname). */
   kind: "secret" | "text";
   helper?: string;
+  /** When false (default), the field must be set for a configured connector. */
+  optional?: boolean;
 }
 
 /**

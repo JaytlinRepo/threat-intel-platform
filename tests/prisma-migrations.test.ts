@@ -12,6 +12,7 @@ describe("prisma migrations", () => {
       "20260618000001_rls",
       "20260627000001_rls_strict",
       "20260628000001_rls_auth_email",
+      "20260629000001_indicator_brief_cache",
     ]);
   });
 

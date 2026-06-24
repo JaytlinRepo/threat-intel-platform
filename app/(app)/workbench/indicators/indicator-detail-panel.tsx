@@ -26,6 +26,10 @@ import { Sparkline } from "@/components/design-system";
 import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-header";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { IndicatorAssociationsTab } from "@/components/indicators/indicator-associations-tab";
+import {
+  IndicatorSplunkQueryTab,
+  showSplunkQueryTab,
+} from "@/components/indicators/splunk-query-tab";
 import { SourceObservationBreakdown } from "@/components/indicators/source-observation-breakdown";
 import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
 import {
@@ -239,29 +243,60 @@ export function IndicatorDetailPanel({
     return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
   }
 
-  const verdict = computeVerdict(indicator, evidence, sources);
-  const openContext = buildIndicatorOpenContext({
-    indicator,
-    verdict,
-    evidence,
-    sources,
-    threatGroups: groups,
-    campaigns,
-    cases,
-    memberClusters,
-    discoveredAssociations,
-    intelligenceRequirements,
-    related,
-    sourceAgreement,
-  });
-  const intelProfile = buildIndicatorIntelProfile({
-    openContext,
-    indicatorValue: indicator.value,
-    enrichment: enrichment.lastResult,
-    enrichmentLoading: enrichment.loading,
-    virustotalContext,
-    abuseipdbContext,
-  });
+  const verdict = useMemo(
+    () => computeVerdict(indicator, evidence, sources),
+    [indicator, evidence, sources]
+  );
+  const openContext = useMemo(
+    () =>
+      buildIndicatorOpenContext({
+        indicator,
+        verdict,
+        evidence,
+        sources,
+        threatGroups: groups,
+        campaigns,
+        cases,
+        memberClusters,
+        discoveredAssociations,
+        intelligenceRequirements,
+        related,
+        sourceAgreement,
+      }),
+    [
+      indicator,
+      verdict,
+      evidence,
+      sources,
+      groups,
+      campaigns,
+      cases,
+      memberClusters,
+      discoveredAssociations,
+      intelligenceRequirements,
+      related,
+      sourceAgreement,
+    ]
+  );
+  const intelProfile = useMemo(
+    () =>
+      buildIndicatorIntelProfile({
+        openContext,
+        indicatorValue: indicator.value,
+        enrichment: enrichment.lastResult,
+        enrichmentLoading: enrichment.loading,
+        virustotalContext,
+        abuseipdbContext,
+      }),
+    [
+      openContext,
+      indicator.value,
+      enrichment.lastResult,
+      enrichment.loading,
+      virustotalContext,
+      abuseipdbContext,
+    ]
+  );
   const submitter = users.find((u) => u.id === indicator.submittedBy);
   const descriptionFallback = indicatorDescription(indicator, groups, campaigns);
   const canCurate = canEdit(user);
@@ -278,6 +313,12 @@ export function IndicatorDetailPanel({
     dispositions.length > 0 ||
     indicatorEvents.length > 0 ||
     showPartnerSection;
+
+  const hasSplunkTab = showSplunkQueryTab(user.role, integrations);
+  const visibleTabs = useMemo(
+    () => INDICATOR_TABS.filter((tab) => tab.id !== "splunk" || hasSplunkTab),
+    [hasSplunkTab]
+  );
 
   const isOverlay = variant === "overlay";
   const intelScrollLg = isOverlay ? "max-h-[min(20rem,44vh)]" : "max-h-96";
@@ -325,7 +366,7 @@ export function IndicatorDetailPanel({
 
   const tabsNav = (
     <nav role="tablist" className="flex items-center gap-1 border-b border-white/10">
-      {INDICATOR_TABS.map((tab) => (
+      {visibleTabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
@@ -614,6 +655,14 @@ export function IndicatorDetailPanel({
             </>
           )}
         </div>
+      )}
+
+      {activeTab === "splunk" && hasSplunkTab && (
+        <IndicatorSplunkQueryTab
+          indicator={indicator}
+          role={user.role}
+          actorId={currentUserId}
+        />
       )}
     </>
   );

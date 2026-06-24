@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildThinkingBeatSequence,
   buildVendorWaitThinkingTrace,
+  computeThinkingRevealDelay,
   formatThoughtDuration,
   nextHoldingLine,
 } from "@/lib/indicator-brief-thinking-trace";
@@ -88,5 +89,11 @@ describe("indicator brief thinking trace", () => {
   it("formats thought duration", () => {
     expect(formatThoughtDuration(500)).toBe("Thought for 1s");
     expect(formatThoughtDuration(2500)).toBe("Thought for 3s");
+  });
+
+  it("computes reveal delay for minimum thinking visibility", () => {
+    expect(computeThinkingRevealDelay(0)).toBe(2800);
+    expect(computeThinkingRevealDelay(1000)).toBe(1800);
+    expect(computeThinkingRevealDelay(3000)).toBe(0);
   });
 });

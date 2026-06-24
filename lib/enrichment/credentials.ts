@@ -10,6 +10,7 @@ export function hasAdapterCredentials(
   const adapter = getAdapter(kind);
   if (!adapter) return false;
   return adapter.descriptor.authFields.every((f) => {
+    if (f.optional) return true;
     const v = config[f.key];
     return typeof v === "string" && v.trim().length > 0;
   });

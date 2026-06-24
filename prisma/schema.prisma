@@ -89,6 +89,18 @@ model Indicator {
   @@index([tenantId, state])
 }
 
+model IndicatorBriefCache {
+  tenantId    String
+  indicatorId String
+  payload     Json
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@id([tenantId, indicatorId])
+  @@index([expiresAt])
+}
+
 model Evidence {
   id               String   @id
   tenantId         String

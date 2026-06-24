@@ -43,6 +43,10 @@ function indicatorNoun(type: string): string {
   }
 }
 
+function indefiniteArticle(noun: string): string {
+  return /^[aeiou]/i.test(noun.trim()) ? "an" : "a";
+}
+
 function plainScoreObservation(verdictLine: string): string | null {
   const match = verdictLine.match(/Score\s+(\d+)\s*\/\s*(\d+)/i);
   if (!match) return null;
@@ -260,7 +264,7 @@ export function buildThinkingBeatSequence(input: {
   const beats: string[] = [];
 
   beats.push(
-    `Looking at ${indicator.value} — a ${noun} associated with ${activity}. I'll pull together what we know and what to do about it.`
+    `Looking at ${indicator.value} — ${indefiniteArticle(noun)} ${noun} associated with ${activity}. I'll pull together what we know and what to do about it.`
   );
 
   beats.push(...observationBeatsFromContext(ctx));
@@ -300,4 +304,14 @@ export function buildSynthesisThinkingTrace(
 export function formatThoughtDuration(ms: number): string {
   const seconds = Math.max(1, Math.round(ms / 1000));
   return seconds === 1 ? "Thought for 1s" : `Thought for ${seconds}s`;
+}
+
+/** Minimum time thinking UI stays visible before a freshly generated brief appears. */
+export const INDICATOR_BRIEF_MIN_THINKING_MS = 2800;
+
+export function computeThinkingRevealDelay(
+  elapsedMs: number,
+  minVisibleMs = INDICATOR_BRIEF_MIN_THINKING_MS
+): number {
+  return Math.max(0, minVisibleMs - elapsedMs);
 }

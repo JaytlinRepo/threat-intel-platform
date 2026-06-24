@@ -76,6 +76,9 @@ export async function runScheduledConnectorSyncsJob(
   const actorId = cronActorId();
 
   for (const row of dueRows) {
+    if (row.integration.kind === "splunk_es" && !row.integration.workspaceId) {
+      continue;
+    }
     try {
       await withTenantContext(row.tenantId, async () => {
         const indicators = await getDb().indicator.findMany({

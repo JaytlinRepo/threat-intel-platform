@@ -25,6 +25,7 @@ import {
   replaceIntegration,
 } from "@/lib/persistence/repositories/integrations";
 import { ingestNormalizedClaims as ingestNormalizedClaimsRepo } from "@/lib/persistence/repositories/ingest";
+import { pushIndicatorOnPromoteJob } from "@/lib/integrations/push-on-promote";
 import {
   appendAuditEntry,
   appendPlatformEvent,
@@ -228,13 +229,19 @@ export async function promoteIndicatorPersistenceAction(input: {
   platformEvent: PlatformEvent;
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
-  await persist(input, (ctx) =>
-    promoteIndicatorRepo(ctx, {
+  const ctx = await resolvePersistenceContext(input);
+  await persist(input, (tenantCtx) =>
+    promoteIndicatorRepo(tenantCtx, {
       indicatorId: input.indicatorId,
       auditEntry: input.auditEntry,
       platformEvent: input.platformEvent,
     })
   );
+  await pushIndicatorOnPromoteJob({
+    tenantId: ctx.tenantId,
+    actorId: input.actorId,
+    indicatorId: input.indicatorId,
+  });
 }
 
 export async function applyIndicatorEnrichmentPersistenceAction(input: {

@@ -49,7 +49,7 @@ export function IndicatorRecommendationCard({
   sources,
   linkedCases,
   currentUserId,
-  defaultExpanded = true,
+  defaultExpanded = false,
   onNavigateEvidence,
 }: {
   indicator: Indicator;

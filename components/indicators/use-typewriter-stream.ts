@@ -16,6 +16,15 @@ export function useTypewriterStream(targetText: string, active: boolean) {
   useEffect(() => {
     if (!active) return;
 
+    setDisplayed((prev) => {
+      const target = targetRef.current;
+      if (!target) return "";
+      if (prev.length > 0) return prev;
+      const revealCap = Math.max(0, target.length - LAG_BEHIND_CHARS);
+      const seedLen = Math.min(revealCap, 36);
+      return target.slice(0, seedLen);
+    });
+
     let raf = 0;
     let lastFrame = performance.now();
 

@@ -9,6 +9,7 @@ import {
   vendorScope,
   type SecretVault,
 } from "@/lib/secrets/types";
+import { hasAdapterCredentials } from "@/lib/enrichment/credentials";
 import type { IntegrationKind } from "@/lib/types";
 
 const vendorByKind = new Map<string, Record<string, string>>();
@@ -196,7 +197,14 @@ export async function saveIntegrationAuth(
       });
     }
   }
-  await markAuthConfigured(tenantId, integrationId, Object.keys(merged).length > 0);
+  const row = await getDb().integration.findFirst({
+    where: { id: integrationId, tenantId },
+    select: { kind: true },
+  });
+  const configured = row
+    ? hasAdapterCredentials(row.kind as IntegrationKind, merged)
+    : Object.keys(merged).length > 0;
+  await markAuthConfigured(tenantId, integrationId, configured);
 }
 
 /** Blank secret fields in `next` keep existing values. */

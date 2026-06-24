@@ -8,12 +8,8 @@ import {
 } from "@/lib/jobs/schedule";
 
 describe("SCHEDULED_CONNECTOR_KINDS", () => {
-  it("includes all wired customer detection connectors", () => {
-    expect(SCHEDULED_CONNECTOR_KINDS).toEqual([
-      "splunk_es",
-      "defender_xdr",
-      "crowdstrike_falcon",
-    ]);
+  it("includes only connectors with a real scheduled pull implementation", () => {
+    expect(SCHEDULED_CONNECTOR_KINDS).toEqual(["splunk_es"]);
   });
 });
 

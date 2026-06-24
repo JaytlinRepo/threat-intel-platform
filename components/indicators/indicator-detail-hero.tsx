@@ -112,7 +112,7 @@ export function IndicatorDetailHero({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+      <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-white/[0.06] pt-3">
         {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"

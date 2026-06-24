@@ -6,13 +6,14 @@ import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import {
   customerConnectorCatalogEntries,
-  credentialFieldsForEntry,
   getCatalogEntry,
   isCustomerConnectorKind,
   isKindAdapterWired,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
 import { saveIntegrationAuthAction } from "@/lib/integrations/actions";
+import type { TestConnectionResult } from "@/lib/integrations/test-connection";
+import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import type { IntegrationKind } from "@/lib/types";
 import { ArrowLeft, CheckCircle2, Plug } from "lucide-react";
 
@@ -82,6 +83,7 @@ export default function AddConnectorPage() {
               entry={selected}
               alreadyConfigured={existingKinds.has(selected.kind)}
               connectError={connectError}
+              currentUser={currentUser!}
               onSubmit={async (config) => {
                 if (!currentUser) {
                   setConnectError("Sign in to configure connectors.");
@@ -181,18 +183,20 @@ function ConfigDrawer({
   entry,
   alreadyConfigured,
   connectError,
+  currentUser,
   onSubmit,
 }: {
   entry: CatalogEntry;
   alreadyConfigured: boolean;
   connectError: string | null;
+  currentUser: { id: string; role: import("@/lib/types").Role };
   onSubmit: (config: Record<string, string>) => Promise<void>;
 }) {
-  const authFields = credentialFieldsForEntry(entry);
   const [config, setConfig] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);
 
   if (done) {
     return (
@@ -234,25 +238,15 @@ function ConfigDrawer({
         )}
       </div>
 
-      <div className="space-y-2">
-        {authFields.map((field) => (
-          <div key={field.key}>
-            <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
-              {field.label}
-            </label>
-            <input
-              type={field.kind === "secret" ? "password" : "text"}
-              value={config[field.key] ?? ""}
-              onChange={(ev) => setConfig((c) => ({ ...c, [field.key]: ev.target.value }))}
-              placeholder="•••••••••••••••"
-              className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-[#D6D8D8] placeholder:text-[#D6D8D8]/55 focus:border-white/30 focus:outline-none"
-            />
-            {field.helper && (
-              <p className="mt-1 text-[12px] text-[#D6D8D8]/55">{field.helper}</p>
-            )}
-          </div>
-        ))}
-      </div>
+      <IntegrationCredentialForm
+        kind={entry.kind}
+        role={currentUser.role}
+        actorId={currentUser.id}
+        config={config}
+        onChange={setConfig}
+        requireTestBeforeSubmit
+        onTestResult={setTestResult}
+      />
 
       <div className="rounded-md border border-white/5 bg-black/20 p-3 text-[13px] text-[#D6D8D8]/70">
         Credentials are encrypted per tenant on the server and used only to reach your environment.
@@ -264,11 +258,11 @@ function ConfigDrawer({
 
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || !testResult?.ok}
         className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-70"
       >
         <Plug className="h-3 w-3" />
-        {busy ? "Saving…" : "Connect"}
+        {busy ? "Saving…" : testResult?.ok ? "Connect" : "Test connection to continue"}
       </button>
     </form>
   );

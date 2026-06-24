@@ -9,18 +9,14 @@ import {
   type CatalogEntry,
 } from "@/lib/integration-catalog";
 import type { Integration, IntegrationCategory } from "@/lib/types";
-import { cn, relativeTime } from "@/lib/utils";
 import {
   ArrowDown,
   ArrowUp,
-  CheckCircle2,
-  CircleAlert,
-  PauseCircle,
   PlusCircle,
   Sparkles,
-  XCircle,
 } from "lucide-react";
-import { StatusPill } from "@/components/integrations/status-pill";
+import { ConnectionBadge } from "@/components/integrations/connection-badge";
+import { customerOutcomeLine } from "@/lib/integrations/connection-state";
 import { IncludedEnrichmentCard } from "@/components/integrations/included-enrichment-card";
 
 export default function ConnectorsHub() {
@@ -43,15 +39,7 @@ export default function ConnectorsHub() {
     [integrations]
   );
 
-  const summary = useMemo(() => {
-    return {
-      total: visibleIntegrations.length,
-      healthy: visibleIntegrations.filter((i) => i.status === "healthy").length,
-      degraded: visibleIntegrations.filter((i) => i.status === "degraded").length,
-      disconnected: visibleIntegrations.filter((i) => i.status === "disconnected").length,
-      paused: visibleIntegrations.filter((i) => i.status === "paused").length,
-    };
-  }, [visibleIntegrations]);
+  const connectedCount = visibleIntegrations.filter((i) => i.authConfigured).length;
 
   const byCategory = useMemo(() => {
     const groups: Record<IntegrationCategory, Integration[]> = {
@@ -74,8 +62,8 @@ export default function ConnectorsHub() {
             Environment connectors
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Connect your SIEM, EDR, or other internal data sources to pull encounter telemetry
-            into the platform. Vendor enrichment is included separately — no API keys needed.
+            Connect your SIEM or EDR once — ThreatGrid handles syncing and monitoring. Vendor
+            enrichment is included separately; no API keys needed.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -134,16 +122,18 @@ export default function ConnectorsHub() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <SummaryTile label="Healthy" value={summary.healthy} icon={CheckCircle2} tone="emerald" />
-            <SummaryTile label="Degraded" value={summary.degraded} icon={CircleAlert} tone="amber" />
-            <SummaryTile label="Disconnected" value={summary.disconnected} icon={XCircle} tone="red" />
-            <SummaryTile label="Paused" value={summary.paused} icon={PauseCircle} tone="muted" />
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-5 py-4">
+            <p className="text-[14px] text-[#D6D8D8]">
+              <span className="font-mono tabular-nums">{connectedCount}</span> of{" "}
+              <span className="font-mono tabular-nums">{visibleIntegrations.length}</span>{" "}
+              connectors connected. ThreatGrid monitors health and will reach out if anything needs
+              attention.
+            </p>
           </div>
 
           <CategorySection
-            title="Connected · Detection & response"
-            subtitle="Push indicators outbound; pull encounter telemetry from your environment."
+            title="Your environment connectors"
+            subtitle="Indicators and telemetry flow automatically once connected."
             integrations={byCategory.detection_response}
           />
         </>
@@ -234,8 +224,9 @@ function CatalogGrid({ title, entries }: { title: string; entries: CatalogEntry[
 
 function ConnectorRow({ integration }: { integration: Integration }) {
   const i = integration;
-  const lastActivityAt = i.lastPullAt || i.lastPushAt;
-  const hasActivity = (i.pullCount24h ?? 0) > 0 || (i.pushCount24h ?? 0) > 0 || lastActivityAt;
+  const outcome = customerOutcomeLine(i);
+  const showCounters =
+    i.pushCount24h > 0 || i.pullCount24h > 0;
 
   return (
     <Link
@@ -247,37 +238,22 @@ function ConnectorRow({ integration }: { integration: Integration }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-medium text-[#D6D8D8]">{i.displayName}</span>
             <span className="text-[13px] text-[#D6D8D8]/65">{i.vendor}</span>
-            <StatusPill status={i.status} />
-            {!i.authConfigured && (
-              <span className="text-[12px] text-amber-300/90">Credentials needed</span>
-            )}
+            <ConnectionBadge integration={i} />
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
-            {hasActivity && lastActivityAt && (
-              <span>Last activity {relativeTime(lastActivityAt)}</span>
-            )}
-            {!hasActivity && i.authConfigured && (
-              <span>No sync yet — open to run your first pull</span>
-            )}
-            {i.errorCount24h > 0 && (
-              <>
-                <span className="text-[#D6D8D8]/55">·</span>
-                <span className="text-amber-300">
-                  <span className="font-mono tabular-nums">{i.errorCount24h}</span> error
-                  {i.errorCount24h === 1 ? "" : "s"} · 24h
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-5 text-[13px] text-[#D6D8D8]/70">
-          {hasActivity && (
-            <>
-              <Counter icon={ArrowUp} label="push" value={i.pushCount24h} />
-              <Counter icon={ArrowDown} label="pull" value={i.pullCount24h} />
-            </>
+          {outcome && (
+            <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{outcome}</p>
           )}
         </div>
+        {showCounters && (
+          <div className="flex items-center gap-5 text-[13px] text-[#D6D8D8]/70">
+            {i.pushCount24h > 0 && (
+              <Counter icon={ArrowUp} label="shared" value={i.pushCount24h} />
+            )}
+            {i.pullCount24h > 0 && (
+              <Counter icon={ArrowDown} label="received" value={i.pullCount24h} />
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -298,44 +274,7 @@ function Counter({
         <Icon className="h-3 w-3 text-[#D6D8D8]/70" />
         {value.toLocaleString()}
       </span>
-      <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">{label} · 24h</span>
+      <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">{label} · 7d</span>
     </span>
-  );
-}
-
-function SummaryTile({
-  label,
-  value,
-  icon: Icon,
-  tone,
-}: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<{ className?: string }>;
-  tone: "emerald" | "amber" | "red" | "muted";
-}) {
-  const cls =
-    tone === "emerald"
-      ? "text-emerald-300"
-      : tone === "amber"
-        ? "text-amber-300"
-        : tone === "red"
-          ? "text-red-300"
-          : "text-[#D6D8D8]/70";
-  return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</span>
-        <Icon className={cn("h-4 w-4", cls)} />
-      </div>
-      <div
-        className={cn(
-          "mt-2 font-mono text-[22px] leading-none font-semibold tabular-nums",
-          value > 0 ? cls : "text-[#D6D8D8]/70"
-        )}
-      >
-        {value}
-      </div>
-    </div>
   );
 }
