@@ -32,6 +32,7 @@ import type {
   ClusterDefinition,
   Watchlist,
   TenantFeatures,
+  TenantAsset,
   Workspace,
   WorkspaceObservation,
 } from "./types";
@@ -121,6 +122,7 @@ interface StoreState {
   tenantFeatures: TenantFeatures;
   workspaces: Workspace[];
   workspaceObservations: WorkspaceObservation[];
+  tenantAssets: TenantAsset[];
 
   // Data
   users: User[];
@@ -290,6 +292,7 @@ export const useStore = create<StoreState>((set, get) => ({
   tenantFeatures: initialTenant.tenantFeatures,
   workspaces: initialTenant.workspaces,
   workspaceObservations: initialTenant.workspaceObservations,
+  tenantAssets: initialTenant.tenantAssets,
 
   users: initialTenant.users,
   indicators: initialTenant.indicators,
@@ -1018,6 +1021,12 @@ export const useStore = create<StoreState>((set, get) => ({
         enrichment,
         auditEntry: syncPayload.auditEntry,
         platformEvent: syncPayload.platformEvent,
+      });
+    } else if (!manual) {
+      void syncApplyIndicatorEnrichment({
+        actorId: get().currentUserId,
+        indicatorId,
+        enrichment,
       });
     }
 

@@ -68,6 +68,8 @@ import {
   TeachingStep,
 } from "@/components/teaching/teaching-card";
 import { WorkbenchScrollTable } from "@/components/workbench/workbench-list-table";
+import { MorningBrief } from "@/components/dashboard/morning-brief";
+import { buildMorningBrief } from "@/lib/morning-brief";
 
 const RELEVANCE_FLOOR = 0.35;
 const LAST_LOOK_KEY = "tg:home:last-look";
@@ -98,6 +100,7 @@ export function LiveView() {
   const tenantFeatures = useStore((s) => s.tenantFeatures);
   const workspaces = useStore((s) => s.workspaces);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
+  const tenantAssets = useStore((s) => s.tenantAssets);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [multiPartnerOnly, setMultiPartnerOnly] = useState(false);
   const hubView = canViewPartnerRollup(user, tenantFeatures);
@@ -300,6 +303,11 @@ export function LiveView() {
     return aboveFloor.filter((r) => new Date(r.i.createdAt).getTime() > cutoff).length;
   }, [aboveFloor, lastLook]);
 
+  const morningPriorities = useMemo(
+    () => buildMorningBrief(aboveFloor, evidence, sources, groups, tenantAssets, 3),
+    [aboveFloor, evidence, sources, groups, tenantAssets]
+  );
+
   return (
     <div className="w-full min-w-0">
       {/* Headline + stat strip live in one block with a tighter internal gap.
@@ -307,16 +315,20 @@ export function LiveView() {
       <section className="space-y-8">
         <TeachingCard teachingKey={TEACHING_KEYS.liveDashboard} title="How to read this page">
           <TeachingStep n={1}>
+            Start with the <strong className="font-medium text-[#D6D8D8]">morning brief</strong> —
+            three ranked priorities with recommended actions and evidence chains.
+          </TeachingStep>
+          <TeachingStep n={2}>
             The tiles summarize severity and noise — internal observation and mass scanners matter
             most.
           </TeachingStep>
-          <TeachingStep n={2}>
+          <TeachingStep n={3}>
             The <strong className="font-medium text-[#D6D8D8]">active queue</strong> is ranked by
             relevance to you, not volume. Expand suppressed items only when you need the long tail.
           </TeachingStep>
-          <TeachingStep n={3}>
+          <TeachingStep n={4}>
             Open any row in the <TeachingLink href="/workbench">Workbench</TeachingLink> for the
-            full evidence trail and score breakdown.
+            full evidence trail, score breakdown, and challenge flow.
           </TeachingStep>
         </TeachingCard>
 
@@ -349,6 +361,8 @@ export function LiveView() {
             </div>
           </div>
         )}
+
+        <MorningBrief priorities={morningPriorities} newSinceLastLook={newSinceLastLook} />
 
         <div>
           {/* Eyebrow now carries a ? affordance that opens the "Why this ranking?"

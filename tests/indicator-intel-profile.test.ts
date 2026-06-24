@@ -15,6 +15,8 @@ const baseIndicator: Indicator = {
   createdAt: "2026-01-01T00:00:00.000Z",
   submittedBy: "u1",
   internalObservation: false,
+  sensitivity: "TLP:GREEN",
+  isMassScanner: false,
 };
 
 const baseVerdict = {
@@ -26,10 +28,13 @@ const baseVerdict = {
   assembly: { internalObservationBonus: 0, massScannerCeiling: null },
   aggregation: { disagreement: 0.1, effectiveN: 2 },
   decomposition: [],
+  indicatorId: "ind1",
+  computedAt: "2026-01-01T00:00:00.000Z",
+  modelVersion: "1",
 } as Verdict;
 
 describe("buildIndicatorIntelProfile", () => {
-  it("deduplicates vendor snapshots and omits raw enrichment lines from brief", () => {
+  it("builds unified bullets with external source links", () => {
     const openContext = buildIndicatorOpenContext({
       indicator: baseIndicator,
       verdict: baseVerdict,
@@ -42,11 +47,19 @@ describe("buildIndicatorIntelProfile", () => {
       discoveredAssociations: [],
       intelligenceRequirements: [],
       related: null,
-      sourceAgreement: { supporting: 0, contradicting: 0, neutral: 0, total: 0 },
+      sourceAgreement: {
+        supporting: 0,
+        contradicting: 0,
+        neutral: 0,
+        total: 0,
+        supportingNames: [],
+        contradictingNames: [],
+      },
     });
 
     const profile = buildIndicatorIntelProfile({
       openContext,
+      indicatorValue: baseIndicator.value,
       enrichment: null,
       abuseipdbContext: {
         abuseConfidenceScore: 87,
@@ -56,9 +69,11 @@ describe("buildIndicatorIntelProfile", () => {
       },
     });
 
-    expect(profile.external.snapshots).toHaveLength(1);
-    expect(profile.external.snapshots[0].name).toBe("AbuseIPDB");
-    expect(profile.external.snapshots[0].summary).toContain("87% abuse confidence");
+    expect(profile.external.bullets[0]).toContain("87% AbuseIPDB confidence");
+    expect(profile.external.sourceLinks[0]?.href).toBe(
+      "https://www.abuseipdb.com/check/203.0.113.7"
+    );
+    expect(profile.unifiedBullets.length).toBeGreaterThanOrEqual(profile.external.bullets.length);
     expect(profile.assessment.headline).toBe(openContext.headline);
   });
 });

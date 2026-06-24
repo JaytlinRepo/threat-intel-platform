@@ -34,11 +34,12 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   const sources = useSourcesMap();
 
   const [loading, setLoading] = useState(false);
-  const [lastResult, setLastResult] = useState<EnrichmentResult | null>(null);
+  const [fetchedResult, setFetchedResult] = useState<EnrichmentResult | null>(null);
   const [lastAttached, setLastAttached] = useState<number | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [autoLoadError, setAutoLoadError] = useState<string | null>(null);
   const inFlight = useRef<string | null>(null);
+  const indicatorId = indicator?.id;
 
   const kinds = indicator ? applicableEnrichmentKinds(indicator.type) : [];
   const canEnrich = canEdit(user);
@@ -76,9 +77,11 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   );
 
   useEffect(() => {
-    if (!storedResult) return;
-    setLastResult(storedResult);
-  }, [storedResult]);
+    setFetchedResult(null);
+    setLastAttached(null);
+  }, [indicatorId]);
+
+  const lastResult = fetchedResult ?? storedResult;
 
   const runEnrichment = useCallback(
     async (target: Indicator, mode: "auto" | "manual") => {
@@ -105,7 +108,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
           mode,
           lastManualEnrichmentAt: target.lastManualEnrichmentAt,
         });
-        setLastResult(result);
+        setFetchedResult(result);
         const { evidenceCreated } = applyIndicatorEnrichment(target.id, result, {
           manual: mode === "manual",
           lastManualEnrichmentAt: result.lastManualEnrichmentAt,

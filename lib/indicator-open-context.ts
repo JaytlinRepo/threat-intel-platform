@@ -242,16 +242,12 @@ export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): Ind
       ? ` (±${Math.round((verdict.uncertaintyHigh - verdict.uncertaintyLow) / 2)} uncertainty)`
       : "";
 
-  const completenessNote = verdict.flaggedLowConfidence
-    ? ` · low confidence (${Math.round(verdict.completeness * 100)}% evidence complete)`
-    : ` · ${Math.round(verdict.completeness * 100)}% evidence complete`;
-
   const agreementNote =
     sourceAgreement.total > 0
       ? ` · ${sourceAgreement.supporting} supporting source${sourceAgreement.supporting === 1 ? "" : "s"}`
       : "";
 
-  const verdictLine = `Score ${Math.round(verdict.score)}/${SCORE_MAX}${uncertainty}${completenessNote}${agreementNote}.`;
+  const verdictLine = `Score ${Math.round(verdict.score)}/${SCORE_MAX}${uncertainty}${agreementNote}.`;
 
   const reasoning = topVerdictReasons(verdict, sources);
   if (reasoning.length === 0 && evidence.length === 0) {

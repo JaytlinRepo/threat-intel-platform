@@ -1,0 +1,167 @@
+"use client";
+
+import { Ban, Eye, ShieldCheck, Sparkles } from "lucide-react";
+import { EntityLink } from "@/components/shell/entity-overlay";
+import type { MorningBriefPriority } from "@/lib/morning-brief";
+import type { RecommendationAction } from "@/lib/indicator-recommendation";
+import { cn } from "@/lib/utils";
+
+const ACTION_META: Record<
+  RecommendationAction,
+  { icon: typeof Ban; label: string; border: string; bg: string; tone: string }
+> = {
+  block: {
+    icon: Ban,
+    label: "Block",
+    border: "border-red-400/25",
+    bg: "bg-red-500/[0.05]",
+    tone: "text-red-200",
+  },
+  monitor: {
+    icon: Eye,
+    label: "Monitor",
+    border: "border-amber-400/25",
+    bg: "bg-amber-500/[0.05]",
+    tone: "text-amber-200",
+  },
+  allow: {
+    icon: ShieldCheck,
+    label: "Allow",
+    border: "border-emerald-400/20",
+    bg: "bg-emerald-500/[0.04]",
+    tone: "text-emerald-200",
+  },
+};
+
+function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
+  const meta = ACTION_META[priority.recommendation.action];
+  const Icon = meta.icon;
+  const reasons = priority.recommendation.reasons.slice(0, 3);
+
+  return (
+    <article
+      className={cn(
+        "flex min-w-0 flex-col rounded-xl border p-4 ring-1 ring-white/[0.03]",
+        meta.border,
+        meta.bg
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            Priority {priority.rank}
+          </div>
+          <h3 className="text-[15px] font-medium leading-snug text-[#D6D8D8]">
+            {priority.headline}
+          </h3>
+          <EntityLink
+            kind="indicator"
+            id={priority.indicator.id}
+            className="block truncate font-mono text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+          >
+            {priority.indicator.value}
+          </EntityLink>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="font-mono text-[22px] tabular-nums leading-none text-[#D6D8D8]">
+            {priority.recommendation.confidencePct}%
+          </div>
+          <div className="mt-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+            confidence
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center gap-1.5 text-[13px] font-medium">
+        <Icon className={cn("h-3.5 w-3.5", meta.tone)} />
+        <span className={meta.tone}>
+          Recommended: {priority.recommendation.actionLabel}
+        </span>
+      </div>
+
+      {priority.orgContext.matchedAssets.length > 0 && (
+        <p className="mt-2 text-[12px] text-[#D6D8D8]/65">
+          {priority.orgContext.exposureSummary}
+        </p>
+      )}
+
+      <ul className="mt-3 flex-1 space-y-1.5">
+        {reasons.map((reason) => (
+          <li
+            key={reason.id}
+            className="flex items-start gap-2 text-[13px] leading-relaxed text-[#D6D8D8]/75"
+          >
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/45" />
+            <span>{reason.text}</span>
+          </li>
+        ))}
+      </ul>
+
+      <EntityLink
+        kind="indicator"
+        id={priority.indicator.id}
+        className="mt-4 inline-flex text-[13px] font-medium text-[#D6D8D8]/80 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+      >
+        Open evidence trail →
+      </EntityLink>
+    </article>
+  );
+}
+
+export function MorningBrief({
+  priorities,
+  newSinceLastLook,
+}: {
+  priorities: MorningBriefPriority[];
+  newSinceLastLook?: number | null;
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <Sparkles className="h-3.5 w-3.5" />
+            Morning brief
+          </div>
+          <h2 className="mt-1 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+            What to focus on now
+          </h2>
+          <p className="mt-1 max-w-2xl text-[14px] text-[#D6D8D8]/70">
+            Three mission-ranked priorities with recommended actions and evidence — not a feed dump.
+          </p>
+        </div>
+        {newSinceLastLook != null && newSinceLastLook > 0 && (
+          <div className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80">
+            <span className="font-mono tabular-nums text-[#D6D8D8]">{newSinceLastLook}</span> new
+            since your last visit
+          </div>
+        )}
+      </div>
+
+      {priorities.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-white/15 px-6 py-10 text-center">
+          <p className="text-[15px] font-medium text-[#D6D8D8]">Queue is clear above the relevance floor</p>
+          <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
+            No indicators currently warrant immediate action. Expand suppressed items if you need the
+            long tail.
+          </p>
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "grid gap-4",
+            priorities.length === 1
+              ? "grid-cols-1"
+              : priorities.length === 2
+                ? "grid-cols-1 md:grid-cols-2"
+                : "grid-cols-1 lg:grid-cols-3"
+          )}
+        >
+          {priorities.map((priority) => (
+            <PriorityCard key={priority.indicator.id} priority={priority} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

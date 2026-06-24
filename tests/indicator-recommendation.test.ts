@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildChallengeCaseNote,
+  computeIndicatorRecommendation,
+} from "@/lib/indicator-recommendation";
+import { computeVerdict, SCORE_FLOOR_HIGH } from "@/lib/scoring";
+import { makeEvidence, makeIndicator, makeSource, NOW } from "./fixtures";
+
+describe("computeIndicatorRecommendation", () => {
+  it("recommends block for high-score c2 indicators with supporting evidence", () => {
+    const source = makeSource({ reliability: 0.9 });
+    const indicator = makeIndicator({
+      type: "domain",
+      value: "evil.example",
+      activityClass: "c2",
+    });
+    const evidence = [
+      makeEvidence({
+        claimType: "sandbox_detonation",
+        signal: "supporting",
+        sourceId: source.id,
+      }),
+      makeEvidence({
+        id: "ev_b",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceId: source.id,
+      }),
+    ];
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    expect(verdict.score).toBeGreaterThanOrEqual(SCORE_FLOOR_HIGH);
+
+    const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
+      [source.id]: source,
+    });
+    expect(rec.action).toBe("block");
+    expect(rec.actionLabel).toBe("Block this domain");
+    expect(rec.confidencePct).toBeGreaterThan(0);
+    expect(rec.reasons.length).toBeGreaterThan(0);
+  });
+
+  it("recommends allow for mass scanners without internal observation", () => {
+    const source = makeSource();
+    const indicator = makeIndicator({
+      isMassScanner: true,
+      internalObservation: false,
+      activityClass: "scanning",
+    });
+    const evidence = [makeEvidence({ sourceId: source.id })];
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
+      [source.id]: source,
+    });
+    expect(rec.action).toBe("allow");
+    expect(rec.reasons.some((r) => r.id === "mass-scanner")).toBe(true);
+  });
+
+  it("includes production observation in reasons when internally observed", () => {
+    const source = makeSource();
+    const indicator = makeIndicator({ internalObservation: true });
+    const evidence = [makeEvidence({ claimType: "network_telemetry", sourceId: source.id })];
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
+      [source.id]: source,
+    });
+    expect(rec.reasons.some((r) => r.text.includes("production"))).toBe(true);
+  });
+});
+
+describe("buildChallengeCaseNote", () => {
+  it("embeds rationale and evidence trail", () => {
+    const source = makeSource({ name: "VirusTotal" });
+    const indicator = makeIndicator({ type: "domain", value: "test.example" });
+    const evidence = [
+      makeEvidence({
+        claimType: "reputation_assertion",
+        claimValue: "5/70 vendors flagged malicious",
+        sourceId: source.id,
+      }),
+    ];
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
+      [source.id]: source,
+    });
+    const note = buildChallengeCaseNote({
+      recommendation: rec,
+      indicator,
+      evidence,
+      sources: { [source.id]: source },
+      analystRationale: "Partner CDN false positive",
+    });
+    expect(note).toContain("Challenged platform recommendation");
+    expect(note).toContain("Partner CDN false positive");
+    expect(note).toContain("VirusTotal");
+    expect(note).toContain("test.example");
+  });
+});

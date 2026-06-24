@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
+import { clearIndicatorBriefCache } from "@/lib/indicator-brief-cache";
 import { useStore } from "@/lib/store";
 
 /** On mount, hydrate persisted tenant state from Postgres for the signed-in user/tenant. */
@@ -35,6 +36,7 @@ export function PersistenceHydrator() {
           } | null
         ) => {
           if (body?.enabled && body.payload) {
+            clearIndicatorBriefCache();
             hydratePersistenceCore(body.payload);
           }
         }

@@ -135,8 +135,8 @@ export async function applyIndicatorEnrichment(
   input: {
     indicatorId: string;
     enrichment: EnrichmentResult;
-    auditEntry: AuditEntry;
-    platformEvent: PlatformEvent;
+    auditEntry?: AuditEntry;
+    platformEvent?: PlatformEvent;
   }
 ): Promise<{ evidenceCreated: number; indicator: Indicator | null }> {
   return runInTransaction(async (tx) => {
@@ -164,10 +164,14 @@ export async function applyIndicatorEnrichment(
       });
     }
 
-    await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
-    await tx.platformEvent.create({
-      data: platformEventCreateData(ctx.tenantId, input.platformEvent),
-    });
+    if (input.auditEntry) {
+      await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
+    }
+    if (input.platformEvent) {
+      await tx.platformEvent.create({
+        data: platformEventCreateData(ctx.tenantId, input.platformEvent),
+      });
+    }
 
     return { evidenceCreated: applied.evidenceCreated, indicator: applied.indicator };
   });

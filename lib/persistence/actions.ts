@@ -242,8 +242,9 @@ export async function applyIndicatorEnrichmentPersistenceAction(input: {
   tenantId?: string;
   indicatorId: string;
   enrichment: EnrichmentResult;
-  auditEntry: AuditEntry;
-  platformEvent: PlatformEvent;
+  /** When omitted, only indicator + evidence are updated (auto-enrich on open). */
+  auditEntry?: AuditEntry;
+  platformEvent?: PlatformEvent;
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
   await persist(input, (ctx) =>

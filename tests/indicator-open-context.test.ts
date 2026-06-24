@@ -82,6 +82,7 @@ describe("buildIndicatorOpenContext", () => {
     expect(ctx.headline).toContain("C2");
     expect(ctx.summary).toContain("Finance workstation");
     expect(ctx.verdictLine).toMatch(/Score \d+\/1000/);
+    expect(ctx.verdictLine).not.toMatch(/evidence complete/i);
     expect(ctx.reasoning.some((r) => r.includes("Internal observation"))).toBe(true);
     expect(ctx.links.some((l) => l.label === "APT29")).toBe(true);
     expect(ctx.links.some((l) => l.label.includes("416416"))).toBe(true);

@@ -1,0 +1,79 @@
+// Morning brief — top priorities for the Live dashboard. Decisions, not feeds.
+
+import type { Evidence, Indicator, IndicatorOrgContext, RelevanceComponents, Source, TenantAsset, ThreatGroup, Verdict } from "./types";
+import {
+  computeIndicatorRecommendation,
+  type IndicatorRecommendation,
+} from "./indicator-recommendation";
+import { correlateIndicatorToAssets } from "./org-context";
+
+export interface RankedIndicatorRow {
+  i: Indicator;
+  verdict: Verdict;
+  relevance: RelevanceComponents;
+}
+
+export interface MorningBriefPriority {
+  rank: number;
+  indicator: Indicator;
+  verdict: Verdict;
+  relevance: RelevanceComponents;
+  recommendation: IndicatorRecommendation;
+  orgContext: IndicatorOrgContext;
+  headline: string;
+}
+
+export function priorityHeadline(
+  indicator: Indicator,
+  recommendation: IndicatorRecommendation,
+  groups: ThreatGroup[],
+  orgContext?: IndicatorOrgContext
+): string {
+  const activity = indicator.activityClass.replace(/_/g, " ");
+  const actor = groups.find((g) => indicator.threatGroupIds.includes(g.id))?.canonicalName;
+  const criticalAsset = orgContext?.matchedAssets.find((m) => m.asset.criticality === "critical");
+
+  if (criticalAsset && recommendation.action === "block") {
+    return `Threat intersects ${criticalAsset.asset.name} — ${activity}`;
+  }
+  if (indicator.internalObservation && recommendation.action === "block") {
+    return `${activity} observed on production${actor ? ` · ${actor}` : ""}`;
+  }
+  if (recommendation.action === "block") {
+    return `High-confidence ${activity}${actor ? ` linked to ${actor}` : ""}`;
+  }
+  if (recommendation.action === "monitor") {
+    return `Emerging ${activity} — monitor before enforcing`;
+  }
+  return `Lower-priority ${activity} — review when capacity allows`;
+}
+
+export function buildMorningBrief(
+  ranked: RankedIndicatorRow[],
+  evidence: Evidence[],
+  sources: Record<string, Source>,
+  groups: ThreatGroup[],
+  assets: TenantAsset[],
+  limit = 3
+): MorningBriefPriority[] {
+  return ranked.slice(0, limit).map((row, index) => {
+    const ev = evidence.filter((e) => e.subjectId === row.i.id);
+    const orgContext = correlateIndicatorToAssets(row.i, assets);
+    const recommendation = computeIndicatorRecommendation(
+      row.i,
+      row.verdict,
+      ev,
+      sources,
+      orgContext
+    );
+    return {
+      rank: index + 1,
+      indicator: row.i,
+      verdict: row.verdict,
+      relevance: row.relevance,
+      recommendation,
+      orgContext,
+      headline: priorityHeadline(row.i, recommendation, groups, orgContext),
+    };
+  });
+}

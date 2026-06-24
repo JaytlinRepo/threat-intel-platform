@@ -1,0 +1,309 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Ban, ChevronDown, Eye, MessageSquareWarning, ShieldCheck } from "lucide-react";
+import { useStore } from "@/lib/store";
+import type { Case, Evidence, Indicator, IndicatorOrgContext, Source, Verdict } from "@/lib/types";
+import {
+  buildChallengeCaseNote,
+  computeIndicatorRecommendation,
+  type RecommendationAction,
+} from "@/lib/indicator-recommendation";
+import { correlateIndicatorToAssets } from "@/lib/org-context";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { IndicatorOrgContextStrip } from "@/components/indicators/indicator-org-context-strip";
+
+const ACTIVE_CASE_STATUSES = new Set<Case["status"]>(["open", "in_progress", "suspended"]);
+
+const ACTION_STYLES: Record<
+  RecommendationAction,
+  { border: string; bg: string; icon: typeof Ban; tone: string }
+> = {
+  block: {
+    border: "border-red-400/30",
+    bg: "bg-red-500/[0.06]",
+    icon: Ban,
+    tone: "text-red-200",
+  },
+  monitor: {
+    border: "border-amber-400/30",
+    bg: "bg-amber-500/[0.06]",
+    icon: Eye,
+    tone: "text-amber-200",
+  },
+  allow: {
+    border: "border-emerald-400/25",
+    bg: "bg-emerald-500/[0.05]",
+    icon: ShieldCheck,
+    tone: "text-emerald-200",
+  },
+};
+
+export function IndicatorRecommendationCard({
+  indicator,
+  verdict,
+  evidence,
+  sources,
+  linkedCases,
+  currentUserId,
+  defaultExpanded = true,
+  onNavigateEvidence,
+}: {
+  indicator: Indicator;
+  verdict: Verdict;
+  evidence: Evidence[];
+  sources: Record<string, Source>;
+  linkedCases: Case[];
+  currentUserId: string;
+  defaultExpanded?: boolean;
+  onNavigateEvidence?: () => void;
+}) {
+  const addCase = useStore((s) => s.addCase);
+  const updateCase = useStore((s) => s.updateCase);
+  const appendAudit = useStore((s) => s.appendAudit);
+  const tenantAssets = useStore((s) => s.tenantAssets);
+
+  const orgContext = useMemo(
+    () => correlateIndicatorToAssets(indicator, tenantAssets),
+    [indicator, tenantAssets]
+  );
+
+  const recommendation = useMemo(
+    () => computeIndicatorRecommendation(indicator, verdict, evidence, sources, orgContext),
+    [indicator, verdict, evidence, sources, orgContext]
+  );
+
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [challenging, setChallenging] = useState(false);
+  const [rationale, setRationale] = useState("");
+  const [submittedCaseId, setSubmittedCaseId] = useState<string | null>(null);
+
+  const style = ACTION_STYLES[recommendation.action];
+  const Icon = style.icon;
+
+  function submitChallenge() {
+    if (!rationale.trim()) return;
+
+    const noteBody = buildChallengeCaseNote({
+      recommendation,
+      indicator,
+      evidence,
+      sources,
+      analystRationale: rationale.trim(),
+    });
+
+    const note = {
+      id: `n_${Math.random().toString(36).slice(2, 8)}`,
+      at: new Date().toISOString(),
+      authorId: currentUserId,
+      body: noteBody,
+      mentions: [],
+    };
+
+    const existing =
+      linkedCases.find((c) => ACTIVE_CASE_STATUSES.has(c.status)) ?? linkedCases[0];
+
+    let caseId: string;
+    if (existing) {
+      caseId = existing.id;
+      updateCase(existing.id, {
+        notes: [...(existing.notes ?? []), note],
+        timeline: [
+          ...(existing.timeline ?? []),
+          {
+            id: `t_${note.id}`,
+            at: note.at,
+            kind: "note_added" as const,
+            actorId: currentUserId,
+            summary: `Challenged ${recommendation.actionLabel.toLowerCase()} recommendation`,
+          },
+        ],
+      });
+    } else {
+      caseId = `case_${Math.random().toString(36).slice(2, 8)}`;
+      const newCase: Case = {
+        id: caseId,
+        title: `Recommendation challenge · ${indicator.value.slice(0, 48)}`,
+        status: "open",
+        severity: recommendation.action === "block" ? "elevated" : "routine",
+        assignedTo: currentUserId,
+        createdAt: new Date().toISOString(),
+        intelligenceRequirementIds: [],
+        indicatorIds: [indicator.id],
+        summary:
+          "Analyst challenged the platform recommendation. Review the opening note for rationale and attached evidence trail.",
+        notes: [note],
+        actions: [],
+        timeline: [
+          {
+            id: `t_${caseId}_1`,
+            at: new Date().toISOString(),
+            kind: "case_created",
+            actorId: currentUserId,
+            summary: "Case opened from recommendation challenge",
+          },
+          {
+            id: `t_${caseId}_2`,
+            at: note.at,
+            kind: "note_added",
+            actorId: currentUserId,
+            summary: `Challenged ${recommendation.actionLabel.toLowerCase()} recommendation`,
+          },
+        ],
+      };
+      addCase(newCase);
+    }
+
+    appendAudit({
+      actorId: currentUserId,
+      actorKind: "user",
+      action: "case.note_added",
+      resourceKind: "indicator",
+      resourceId: indicator.id,
+      justification: `Challenged recommendation: ${recommendation.actionLabel}`,
+    });
+
+    setSubmittedCaseId(caseId);
+    setChallenging(false);
+    setRationale("");
+  }
+
+  const topReason = recommendation.reasons[0]?.text;
+
+  return (
+    <section
+      className={cn(
+        "rounded-xl border shadow-sm ring-1 ring-white/[0.03] overflow-hidden",
+        style.border,
+        style.bg
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/[0.03]"
+        aria-expanded={expanded}
+      >
+        <Icon className={cn("h-4 w-4 shrink-0", style.tone)} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] uppercase tracking-[0.16em] text-[#D6D8D8]/55">
+            Recommended action
+          </div>
+          <div className={cn("text-[15px] font-medium", style.tone)}>
+            {recommendation.actionLabel}
+          </div>
+          {!expanded && topReason && (
+            <p className="mt-0.5 line-clamp-1 text-[13px] text-[#D6D8D8]/65">{topReason}</p>
+          )}
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="font-mono text-[20px] tabular-nums leading-none text-[#D6D8D8]">
+            {recommendation.confidencePct}%
+          </div>
+        </div>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-[#D6D8D8]/55 transition-transform",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+
+      {expanded && (
+        <div className="border-t border-white/[0.08] px-4 py-4 space-y-4">
+          {orgContext.matchedAssets.length > 0 && (
+            <IndicatorOrgContextStrip orgContext={orgContext} />
+          )}
+
+          <ul className="space-y-1.5">
+            {recommendation.reasons.map((reason) => (
+              <li
+                key={reason.id}
+                className="flex items-start gap-2 text-[14px] leading-relaxed text-[#D6D8D8]/85"
+              >
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/50" />
+                <span>
+                  {reason.text}
+                  {reason.evidenceId && onNavigateEvidence && (
+                    <button
+                      type="button"
+                      onClick={onNavigateEvidence}
+                      className="ml-1.5 text-[12px] text-[#D6D8D8]/60 underline-offset-2 hover:text-[#D6D8D8] hover:underline"
+                    >
+                      View evidence
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!challenging && !submittedCaseId && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-white/15 bg-white/[0.03] text-[#D6D8D8] hover:bg-white/[0.06]"
+                onClick={() => setChallenging(true)}
+              >
+                <MessageSquareWarning className="h-3.5 w-3.5" />
+                Challenge
+              </Button>
+            )}
+            {submittedCaseId && (
+              <Link
+                href={`/workbench/cases?selected=${submittedCaseId}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              >
+                View challenge in case →
+              </Link>
+            )}
+          </div>
+
+          {challenging && (
+            <div className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-3">
+              <p className="text-[13px] text-[#D6D8D8]/75">
+                Explain why you disagree. Your rationale and evidence trail attach to the case
+                note.
+              </p>
+              <Textarea
+                value={rationale}
+                onChange={(e) => setRationale(e.target.value)}
+                placeholder="e.g. Known partner infrastructure — false positive from shared CDN egress"
+                rows={3}
+                className="border-white/10 bg-black/30 text-[14px] text-[#D6D8D8]"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!rationale.trim()}
+                  className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white"
+                  onClick={submitChallenge}
+                >
+                  Post challenge to case
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-white/15 text-[#D6D8D8]"
+                  onClick={() => {
+                    setChallenging(false);
+                    setRationale("");
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

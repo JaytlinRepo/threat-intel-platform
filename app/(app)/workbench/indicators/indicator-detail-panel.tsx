@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeVerdict } from "@/lib/scoring";
 import { computeClusters } from "@/lib/clusters";
 import { computeObservationTimeline } from "@/lib/indicator-activity";
 import {
@@ -17,19 +17,18 @@ import { indicatorDescription } from "@/lib/indicator-description";
 import { buildIndicatorOpenContext } from "@/lib/indicator-open-context";
 import { buildIndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { INDICATOR_TABS, type IndicatorTab } from "@/lib/indicator-detail-tabs";
-import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
 import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
+import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import {
   EditableIndicatorDescription,
   EditableIndicatorTags,
 } from "@/components/indicators/indicator-curation-fields";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
-import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
 import { eventsAboutIndicator } from "@/lib/events";
-import { ScoreChip, RelationshipLine, Sparkline } from "@/components/design-system";
-import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
+import { Sparkline } from "@/components/design-system";
+import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-header";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
-import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
+import { IndicatorAssociationsTab } from "@/components/indicators/indicator-associations-tab";
 import { SourceObservationBreakdown } from "@/components/indicators/source-observation-breakdown";
 import { discoveredAssociationsForIndicator } from "@/lib/indicator-discoveries";
 import {
@@ -41,15 +40,11 @@ import {
   abuseipdbContextFromEnrichment,
 } from "@/lib/enrichment/abuseipdb-display";
 import { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
-import { hasVendorDisplayData } from "@/lib/enrichment/vendor-display";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { ActivityRow } from "@/components/activity/activity-row";
-import { EntityLink } from "@/components/shell/entity-overlay";
-import type { EntityKind } from "@/lib/entity-overlay-paths";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cn, relativeTime, pct } from "@/lib/utils";
-import { canEdit, canSubmit, canUser } from "@/lib/rbac";
+import { cn, relativeTime } from "@/lib/utils";
+import { canEdit, canUser } from "@/lib/rbac";
 import {
   canViewPartnerRollup,
   getParticipantWorkspaces,
@@ -57,12 +52,7 @@ import {
   rollupPartnerObservations,
 } from "@/lib/consortium-hub";
 import {
-  ArrowUpRight,
   Building2,
-  CheckCircle2,
-  Network,
-  ShieldAlert,
-  ShieldOff,
 } from "lucide-react";
 
 export function IndicatorDetailPanel({
@@ -269,6 +259,7 @@ export function IndicatorDetailPanel({
   });
   const intelProfile = buildIndicatorIntelProfile({
     openContext,
+    indicatorValue: indicator.value,
     enrichment: enrichment.lastResult,
     enrichmentLoading: enrichment.loading,
     virustotalContext,
@@ -279,30 +270,11 @@ export function IndicatorDetailPanel({
   const canCurate = canEdit(user);
   const canPromote = canUser(user, "indicator.promote");
   const canDeprecate = canUser(user, "indicator.deprecate");
-  const hasPlatformIntelligence =
-    memberClusters.length > 0 ||
-    indicator.threatGroupIds.length > 0 ||
-    indicator.campaignIds.length > 0 ||
-    cases.length > 0 ||
-    discoveredAssociations.length > 0 ||
-    (related?.totalDistinct ?? 0) > 0;
+  const hasVendorEnrichment = enrichment.kinds.length > 0;
   const hasIntelligenceTab =
-    hasPlatformIntelligence ||
     evidence.length > 0 ||
-    hasVendorDisplayData({
-      enrichment: enrichment.lastResult,
-      virustotalContext,
-      abuseipdbContext,
-    }) ||
+    hasVendorEnrichment ||
     enrichment.loading;
-  const showExternalSources =
-    enrichment.kinds.length > 0 &&
-    (hasVendorDisplayData({
-      enrichment: enrichment.lastResult,
-      virustotalContext,
-      abuseipdbContext,
-    }) ||
-      enrichment.loading);
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -311,86 +283,41 @@ export function IndicatorDetailPanel({
     showPartnerSection;
 
   const isOverlay = variant === "overlay";
-  const gridCols = isOverlay ? "md:grid-cols-2" : "lg:grid-cols-2";
-  const intelScrollMd = isOverlay ? "max-h-[min(16rem,38vh)]" : "max-h-80";
   const intelScrollLg = isOverlay ? "max-h-[min(20rem,44vh)]" : "max-h-96";
 
-  const headerBlock = (
-    <header className="space-y-3">
-      <div className="space-y-2">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          {indicator.type.toUpperCase()}
-        </div>
-        <h2 className="font-mono text-[20px] leading-tight font-semibold text-[#D6D8D8] break-all">
-          {indicator.value}
-        </h2>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge
-          variant={indicator.state === "published" ? "secondary" : "outline"}
-          className="text-[12px] uppercase tracking-widest"
-        >
-          {indicator.state}
-        </Badge>
-        {indicator.isMassScanner && <MassScannerBadge />}
-        {indicator.internalObservation && (
-          <Badge
-            variant="outline"
-            className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[12px] uppercase tracking-widest"
-          >
-            Internal · {internalObsTotal > 0 ? internalObsTotal : (indicator.internalObservationCount ?? "—")}
-            {sourceObservationRollup.filter((r) => r.category === "internal").length > 1 && (
-              <span className="ml-1 normal-case tracking-normal text-[#0F1523]/70">
-                · {sourceObservationRollup.filter((r) => r.category === "internal").length} sources
-              </span>
-            )}
-          </Badge>
-        )}
-      </div>
-      <div className="flex items-center gap-3 text-[14px] text-[#D6D8D8]/70">
-        <span>{relativeTime(indicator.createdAt)}</span>
-        <span className="text-[#D6D8D8]/55">·</span>
-        <span className="capitalize text-[#D6D8D8]/80">
-          {indicator.activityClass.replace(/_/g, " ")}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {indicator.state === "provisional" && canPromote && (
-          <Button
-            size="sm"
-            className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
-            onClick={() => {
-              promoteIndicator(indicator.id);
-              appendAudit({
-                actorId: user.id,
-                actorKind: "user",
-                action: "indicator.promote",
-                resourceKind: "indicator",
-                resourceId: indicator.id,
-                justification: "Peer review — promoted to published.",
-              });
-            }}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Promote
-          </Button>
-        )}
-        {indicator.state !== "deprecated" && canDeprecate && (
-          <Button variant="outline" size="sm">
-            <ShieldOff className="h-3.5 w-3.5" />
-            Deprecate
-          </Button>
-        )}
-        {!isOverlay && (
-          <Link
-            href={`/workbench/indicators/${indicator.id}`}
-            className="inline-flex items-center gap-1 text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2 ml-auto"
-          >
-            Full view <ArrowUpRight className="h-3 w-3" />
-          </Link>
-        )}
-      </div>
-    </header>
+  const handlePromote = () => {
+    promoteIndicator(indicator.id);
+    appendAudit({
+      actorId: user.id,
+      actorKind: "user",
+      action: "indicator.promote",
+      resourceKind: "indicator",
+      resourceId: indicator.id,
+      justification: "Peer review — promoted to published.",
+    });
+  };
+
+  const panelHeader = (
+    <IndicatorPanelHeader
+      indicator={indicator}
+      verdict={verdict}
+      intelProfile={intelProfile}
+      evidence={evidence}
+      sources={sources}
+      cases={cases}
+      sourceAgreement={sourceAgreement}
+      submitter={submitter}
+      internalObsTotal={internalObsTotal}
+      totalObservations={totalObservations}
+      canPromote={canPromote}
+      canDeprecate={canDeprecate}
+      isOverlay={isOverlay}
+      currentUserId={currentUserId}
+      onPromote={handlePromote}
+      onNavigateEvidence={() => setActiveTab("intelligence")}
+      virustotalContext={virustotalContext}
+      abuseipdbContext={abuseipdbContext}
+    />
   );
 
   const tabsNav = (
@@ -419,7 +346,10 @@ export function IndicatorDetailPanel({
     <>
       {activeTab === "overview" && (
         <div className="space-y-5 pt-1">
-          <SectionCard title="Description">
+          <div>
+            <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              Narrative
+            </div>
             <EditableIndicatorDescription
               indicatorId={indicator.id}
               value={indicator.description ?? ""}
@@ -427,411 +357,200 @@ export function IndicatorDetailPanel({
               readOnly={!canCurate}
               onSave={(description) => updateIndicator(indicator.id, { description })}
             />
-          </SectionCard>
-
-          <SectionCard title="Tags">
-            <EditableIndicatorTags
-              indicatorId={indicator.id}
-              tags={indicator.tags}
-              readOnly={!canCurate}
-              onSave={(tags) => updateIndicator(indicator.id, { tags })}
-            />
-          </SectionCard>
-
-          <div className={cn("grid gap-5", gridCols)}>
-            <SectionCard title="What we know" subtitle="Type, activity class, and submission context.">
-              <IndicatorFacts
-                indicator={indicator}
-                submitter={submitter}
-                internalObsTotal={internalObsTotal}
-                sourceObservationCount={sourceObservationRollup.length}
-                embedded
-              />
-            </SectionCard>
-            <SectionCard title="Source agreement" subtitle="How sources align on this indicator.">
-              <div className="space-y-4">
-                {verdict.completeness < 0.5 && (
-                  <div className="rounded-md border border-amber-300/40 bg-amber-300/5 p-2.5">
-                    <div className="flex items-center gap-2 text-[12px] font-medium text-amber-300">
-                      <ShieldAlert className="h-3 w-3" />
-                      Low confidence · {pct(verdict.completeness)}
-                    </div>
-                    <p className="mt-0.5 text-[12px] leading-relaxed text-amber-200/85">
-                      Some expected evidence types for {indicator.type} indicators are missing.
-                      Verdict marked low-confidence.
-                    </p>
-                  </div>
-                )}
-                {sourceAgreement.total > 0 ? (
-                  <SourceAgreementBar agreement={sourceAgreement} />
-                ) : (
-                  <p className="text-[13px] text-[#D6D8D8]/60">No source agreement data yet.</p>
-                )}
-              </div>
-            </SectionCard>
           </div>
 
-          {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
-            <SectionCard
-              title={`ATT&CK techniques · ${indicator.mitreTechniques.length}`}
-              subtitle="Observed techniques grouped by tactic."
-            >
-              <MitreTechniques techniqueIds={indicator.mitreTechniques} embedded />
-            </SectionCard>
-          )}
+          <EditableIndicatorTags
+            indicatorId={indicator.id}
+            tags={indicator.tags}
+            readOnly={!canCurate}
+            onSave={(tags) => updateIndicator(indicator.id, { tags })}
+          />
 
-          {(totalObservations > 0 || sourceObservationRollup.length > 0) && (
-            <SectionCard
-              title="Observations"
-              subtitle="Telemetry volume lives on the Activity tab."
-              action={
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("activity")}
-                  className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
-                >
-                  Activity tab →
-                </button>
-              }
-            >
-              <p className="text-[13px] text-[#D6D8D8]/70">
-                <span className="font-mono tabular-nums text-[#D6D8D8]">{totalObservations}</span>{" "}
-                telemetry events in the trailing 60 days
-                {sourceObservationRollup.length > 0 && (
-                  <>
-                    {" "}
-                    · {sourceObservationRollup.length} contributing source
-                    {sourceObservationRollup.length === 1 ? "" : "s"}
-                  </>
-                )}
-              </p>
-            </SectionCard>
-          )}
-        </div>
-      )}
-
-      {activeTab === "intelligence" && (
-        <div className="space-y-4 pt-1">
-          {!hasIntelligenceTab ? (
-            <EmptyTab message="No platform links or external sources yet. Configure vendor integrations to enrich this indicator automatically." />
-          ) : (
-            <div className="space-y-4">
-              {showExternalSources && (
-                <SectionCard
-                  title="External sources"
-                  subtitle="Per-vendor enrichment — expand a source for full detail."
-                  scrollable
-                  scrollMaxHeight={intelScrollLg}
-                >
-                  <IndicatorEnrichmentSection
-                    indicator={indicator}
-                    enrichment={enrichment}
-                    virustotalContext={virustotalContext}
-                    abuseipdbContext={abuseipdbContext}
-                  />
-                </SectionCard>
-              )}
-
-              {hasPlatformIntelligence && (
-                <div className={cn("grid items-start gap-4", gridCols)}>
-                  {(indicator.threatGroupIds.length > 0 || indicator.campaignIds.length > 0) && (
-                    <SectionCard title="Attribution">
-                      {indicator.threatGroupIds.length > 0 && (
-                        <div className="space-y-2">
-                          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                            Threat actor{indicator.threatGroupIds.length === 1 ? "" : "s"}
-                          </div>
-                          <div className="space-y-1.5">
-                            {indicator.threatGroupIds
-                              .map((gid) => groups.find((g) => g.id === gid))
-                              .filter((g): g is NonNullable<typeof g> => Boolean(g))
-                              .map((g) => (
-                                <ThreatActorSnippet key={g.id} group={g} />
-                              ))}
-                          </div>
-                        </div>
-                      )}
-                      {indicator.campaignIds.length > 0 && (
-                        <div
-                          className={
-                            indicator.threatGroupIds.length > 0 ? "mt-4 space-y-2" : "space-y-2"
-                          }
-                        >
-                          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                            Campaigns
-                          </div>
-                          <div className="space-y-1.5">
-                            {indicator.campaignIds.map((cid) => {
-                              const c = campaigns.find((x) => x.id === cid);
-                              if (!c) return null;
-                              return (
-                                <RelationshipLine
-                                  key={cid}
-                                  variant="stacked"
-                                  source={{ label: indicator.value, kind: "indicator" }}
-                                  target={{ label: c.name, kind: "campaign" }}
-                                  kind="part_of_campaign"
-                                  confidence={0.8}
-                                />
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                      {indicator.threatGroupIds.length > 0 && (
-                        <Link
-                          href={`/intelligence/graph?focal=${indicator.threatGroupIds[0]}`}
-                          className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
-                        >
-                          <Network className="h-3 w-3" />
-                          See connections in graph view →
-                        </Link>
-                      )}
-                    </SectionCard>
-                  )}
-
-                  {(memberClusters.length > 0 || (related && related.totalDistinct > 0)) && (
-                    <SectionCard
-                      title="Patterns"
-                      scrollable={memberClusters.length > 2}
-                      scrollMaxHeight={intelScrollMd}
-                    >
-                      {related && related.totalDistinct > 0 && (
-                        <div className="grid grid-cols-3 gap-2">
-                          <RelatedCount
-                            label="Same actor"
-                            count={related.sameThreatGroup.length}
-                            entity={
-                              indicator.threatGroupIds[0]
-                                ? { kind: "threat_group", id: indicator.threatGroupIds[0] }
-                                : undefined
-                            }
-                          />
-                          <RelatedCount label="Same campaign" count={related.sameCampaign.length} />
-                          <RelatedCount
-                            label="Same cluster"
-                            count={related.sameCluster.length}
-                            entity={
-                              memberClusters[0]
-                                ? { kind: "cluster", id: memberClusters[0].id }
-                                : undefined
-                            }
-                          />
-                        </div>
-                      )}
-                      {memberClusters.length > 0 && (
-                        <ul
-                          className={
-                            related && related.totalDistinct > 0
-                              ? "mt-4 space-y-1.5"
-                              : "space-y-1.5"
-                          }
-                        >
-                          {memberClusters.map((c) => (
-                            <li
-                              key={c.id}
-                              className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3"
-                            >
-                              <div className="min-w-0">
-                                <EntityLink
-                                  kind="cluster"
-                                  id={c.id}
-                                  className="text-[14px] text-[#D6D8D8] hover:underline underline-offset-2"
-                                >
-                                  {c.label}
-                                </EntityLink>
-                                <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
-                                  Linked by · {c.bridge}
-                                </div>
-                              </div>
-                              <div className="shrink-0 text-right">
-                                <Badge
-                                  variant="outline"
-                                  className="text-[11px] uppercase tracking-widest"
-                                >
-                                  {c.kind}
-                                </Badge>
-                                <div className="mt-1 font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
-                                  {c.indicatorIds.length} indicators
-                                </div>
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </SectionCard>
-                  )}
-                </div>
-              )}
-
-              {discoveredAssociations.length > 0 && (
-                <SectionCard
-                  title="Discovered associations"
-                  subtitle="Non-obvious links from vendor-shaped evidence."
-                  scrollable
-                  scrollMaxHeight={intelScrollMd}
-                >
-                  <DiscoveredAssociationsSection
-                    indicatorId={id}
-                    discoveries={discoveredAssociations}
-                    indicators={indicators}
-                    embedded
-                  />
-                </SectionCard>
-              )}
-
-              {cases.length > 0 && (
-                <SectionCard
-                  title="Referenced in cases"
-                  scrollable={cases.length > 4}
-                  scrollMaxHeight={intelScrollMd}
-                >
-                  <ul className="space-y-1.5 text-[14px]">
-                    {cases.map((cs) => (
-                      <li key={cs.id}>
-                        <Link
-                          href={`/workbench/cases?selected=${cs.id}`}
-                          className="text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
-                        >
-                          {cs.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </SectionCard>
-              )}
-
-              <div className={cn("grid items-start gap-4", gridCols)}>
-                <SectionCard
-                  title={`Evidence trail · ${evidence.length}`}
-                  subtitle="Analyst contributions expanded; vendor enrichment collapsed by source."
-                  scrollable
-                  scrollMaxHeight={intelScrollLg}
-                  className="min-h-0"
-                >
-                  <GroupedEvidenceList evidence={evidence} />
-                </SectionCard>
-                <SectionCard
-                  title="Score decomposition"
-                  scrollable
-                  scrollMaxHeight={intelScrollLg}
-                  className="min-h-0"
-                >
-                  <VerdictDecomposition verdict={verdict} />
-                </SectionCard>
+          {sourceAgreement.total > 0 && (
+            <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
+              <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                Source agreement
               </div>
+              <SourceAgreementBar agreement={sourceAgreement} />
+            </div>
+          )}
+
+          {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
+            <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
+              <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                ATT&CK techniques · {indicator.mitreTechniques.length}
+              </div>
+              <MitreTechniques techniqueIds={indicator.mitreTechniques} embedded />
             </div>
           )}
         </div>
       )}
 
+      {activeTab === "associations" && (
+        <IndicatorAssociationsTab
+          indicator={indicator}
+          threatGroups={groups}
+          campaigns={campaigns}
+          memberClusters={memberClusters}
+          discoveredAssociations={discoveredAssociations}
+          related={related}
+          indicators={indicators}
+          evidence={allEvidence}
+          sources={sources}
+        />
+      )}
+
+      {activeTab === "intelligence" && (
+        <div className="space-y-3 pt-1">
+          {!hasIntelligenceTab ? (
+            <EmptyTab message="No platform links or external sources yet. Configure vendor integrations to enrich this indicator automatically." />
+          ) : (
+            <>
+              {hasVendorEnrichment && (
+                <CollapsibleSection
+                  title="Vendor refresh"
+                  subtitle="Summaries live in the intel brief — refresh pulls live API data."
+                  defaultOpen={false}
+                >
+                  <IndicatorEnrichmentSection indicator={indicator} enrichment={enrichment} />
+                </CollapsibleSection>
+              )}
+
+              <CollapsibleSection
+                title="Evidence trail"
+                badge={evidence.length}
+                subtitle="Analyst contributions and vendor sources"
+                defaultOpen
+              >
+                <ScrollRegion maxHeight={intelScrollLg}>
+                  <GroupedEvidenceList evidence={evidence} />
+                </ScrollRegion>
+              </CollapsibleSection>
+
+              <CollapsibleSection
+                title="Score decomposition"
+                subtitle="How the platform score was calculated"
+                defaultOpen
+              >
+                <ScrollRegion maxHeight={intelScrollLg}>
+                  <VerdictDecomposition verdict={verdict} />
+                </ScrollRegion>
+              </CollapsibleSection>
+            </>
+          )}
+        </div>
+      )}
+
       {activeTab === "activity" && (
-        <div className="space-y-5 pt-1">
+        <div className="space-y-3 pt-1">
           {!hasActivity ? (
             <EmptyTab message="No observations, dispositions, or events recorded for this indicator." />
           ) : (
             <>
-              <div className={cn("grid gap-5", gridCols)}>
-                {(totalObservations > 0 || sourceObservationRollup.length > 0) && (
-                  <SectionCard
-                    title="Observations"
-                    subtitle="60-day telemetry and per-source counts."
-                  >
-                    <div className="space-y-4">
-                      {totalObservations > 0 && (
-                        <div className="space-y-3">
-                          <Sparkline
-                            values={observationTimeline}
-                            width={400}
-                            height={40}
-                            color="rgb(125 211 252)"
-                            fill
-                          />
-                          <p className="text-[13px] text-[#D6D8D8]/70">
-                            <span className="font-mono tabular-nums text-[#D6D8D8]">
-                              {totalObservations}
-                            </span>{" "}
-                            telemetry event{totalObservations === 1 ? "" : "s"} in the trailing window.
-                          </p>
+              {(totalObservations > 0 || sourceObservationRollup.length > 0) && (
+                <CollapsibleSection
+                  title="Observations"
+                  subtitle={
+                    totalObservations > 0
+                      ? `${totalObservations} events in trailing 60 days`
+                      : "Per-source telemetry counts"
+                  }
+                  defaultOpen
+                >
+                  <div className="space-y-4">
+                    {totalObservations > 0 && (
+                      <div className="space-y-3">
+                        <Sparkline
+                          values={observationTimeline}
+                          width={400}
+                          height={40}
+                          color="rgb(125 211 252)"
+                          fill
+                        />
+                      </div>
+                    )}
+                    {sourceObservationRollup.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                          By source
                         </div>
-                      )}
-                      {sourceObservationRollup.length > 0 && (
-                        <div className="space-y-2">
-                          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                            By source
+                        <SourceObservationBreakdown rows={sourceObservationRollup} />
+                      </div>
+                    )}
+                  </div>
+                </CollapsibleSection>
+              )}
+
+              {showPartnerSection && (
+                <CollapsibleSection
+                  title="Partner observations"
+                  subtitle={
+                    hubView
+                      ? "Cross-partner rollup — hub operators only."
+                      : "Observation in your partner workspace."
+                  }
+                  defaultOpen
+                >
+                  {hubView && hubRollup ? (
+                    <ul className="divide-y divide-white/[0.06] rounded-md border border-white/10">
+                      {hubRollup.breakdown.map((row) => (
+                        <li
+                          key={row.workspaceId}
+                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px]"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Building2 className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+                            <span className="font-medium text-[#D6D8D8]">{row.workspaceName}</span>
                           </div>
-                          <SourceObservationBreakdown rows={sourceObservationRollup} />
-                        </div>
+                          <div className="text-right text-[13px] text-[#D6D8D8]/75">
+                            {row.observed ? (
+                              <>
+                                <span className="font-mono tabular-nums text-[#D6D8D8]">
+                                  {row.encounterCount}
+                                </span>{" "}
+                                encounters
+                                {row.lastObservedAt && (
+                                  <span className="ml-2 text-[#D6D8D8]/55">
+                                    · {relativeTime(row.lastObservedAt)}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[#D6D8D8]/55">Not observed</span>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : localObs ? (
+                    <div className="rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-[14px]">
+                      {localObs.observed ? (
+                        <p className="text-[#D6D8D8]">
+                          Observed in your network —{" "}
+                          <span className="font-mono tabular-nums">{localObs.encounterCount}</span>{" "}
+                          encounters
+                          {localObs.lastObservedAt && (
+                            <span className="text-[#D6D8D8]/70">
+                              {" "}
+                              · last {relativeTime(localObs.lastObservedAt)}
+                            </span>
+                          )}
+                        </p>
+                      ) : (
+                        <p className="text-[#D6D8D8]/70">Not observed in your network.</p>
                       )}
                     </div>
-                  </SectionCard>
-                )}
-
-                {showPartnerSection && (
-                  <SectionCard
-                    title="Partner observations"
-                    subtitle={
-                      hubView
-                        ? "Cross-partner rollup — hub operators only."
-                        : "Observation in your partner workspace."
-                    }
-                  >
-                    {hubView && hubRollup ? (
-                      <ul className="divide-y divide-white/[0.06] rounded-md border border-white/10">
-                        {hubRollup.breakdown.map((row) => (
-                          <li
-                            key={row.workspaceId}
-                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px]"
-                          >
-                            <div className="flex items-center gap-2">
-                              <Building2 className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-                              <span className="font-medium text-[#D6D8D8]">{row.workspaceName}</span>
-                            </div>
-                            <div className="text-right text-[13px] text-[#D6D8D8]/75">
-                              {row.observed ? (
-                                <>
-                                  <span className="font-mono tabular-nums text-[#D6D8D8]">
-                                    {row.encounterCount}
-                                  </span>{" "}
-                                  encounters
-                                  {row.lastObservedAt && (
-                                    <span className="ml-2 text-[#D6D8D8]/55">
-                                      · {relativeTime(row.lastObservedAt)}
-                                    </span>
-                                  )}
-                                </>
-                              ) : (
-                                <span className="text-[#D6D8D8]/55">Not observed</span>
-                              )}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : localObs ? (
-                      <div className="rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-[14px]">
-                        {localObs.observed ? (
-                          <p className="text-[#D6D8D8]">
-                            Observed in your network —{" "}
-                            <span className="font-mono tabular-nums">{localObs.encounterCount}</span>{" "}
-                            encounters
-                            {localObs.lastObservedAt && (
-                              <span className="text-[#D6D8D8]/70">
-                                {" "}
-                                · last {relativeTime(localObs.lastObservedAt)}
-                              </span>
-                            )}
-                          </p>
-                        ) : (
-                          <p className="text-[#D6D8D8]/70">Not observed in your network.</p>
-                        )}
-                      </div>
-                    ) : null}
-                  </SectionCard>
-                )}
-              </div>
+                  ) : null}
+                </CollapsibleSection>
+              )}
 
               {dispositions.length > 0 && (
-                <SectionCard title="Disposition · closed-loop">
+                <CollapsibleSection
+                  title="Disposition"
+                  subtitle="Closed-loop control outcomes"
+                  badge={dispositions.length}
+                  defaultOpen
+                >
                   <ul className="space-y-2">
                     {dispositions.map((d) => (
                       <li key={d.id} className="rounded-md border border-white/10 bg-white/[0.03] p-3">
@@ -869,20 +588,23 @@ export function IndicatorDetailPanel({
                       </li>
                     ))}
                   </ul>
-                </SectionCard>
+                </CollapsibleSection>
               )}
 
               {indicatorEvents.length > 0 && (
-                <SectionCard
-                  title={`Activity · ${indicatorEvents.length}`}
+                <CollapsibleSection
+                  title="Activity log"
+                  badge={indicatorEvents.length}
                   action={
                     <Link
                       href={`/profile/activity?scope=indicator&id=${indicator.id}`}
                       className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                      onClick={(e) => e.stopPropagation()}
                     >
                       See all →
                     </Link>
                   }
+                  defaultOpen
                 >
                   <ul className="space-y-2">
                     {indicatorEvents.slice(0, 8).map((event) => (
@@ -891,7 +613,7 @@ export function IndicatorDetailPanel({
                       </li>
                     ))}
                   </ul>
-                </SectionCard>
+                </CollapsibleSection>
               )}
             </>
           )}
@@ -903,11 +625,7 @@ export function IndicatorDetailPanel({
   if (isOverlay) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="space-y-5 px-5 pt-5">
-          {headerBlock}
-          <ScoreChip {...verdictChipProps(verdict)} variant="full" />
-          <IndicatorIntelBrief profile={intelProfile} onNavigateTab={setActiveTab} />
-        </div>
+        <div className="space-y-4 px-5 pt-5">{panelHeader}</div>
         <div className="sticky top-0 z-10 bg-card px-5">{tabsNav}</div>
         <div className="px-5 py-5">{tabContent}</div>
       </div>
@@ -915,41 +633,11 @@ export function IndicatorDetailPanel({
   }
 
   return (
-    <div className="space-y-5 p-5">
-      {headerBlock}
-      <ScoreChip {...verdictChipProps(verdict)} variant="full" />
-      <IndicatorIntelBrief profile={intelProfile} onNavigateTab={setActiveTab} />
+    <div className="space-y-4 p-5">
+      {panelHeader}
       {tabsNav}
       {tabContent}
     </div>
-  );
-}
-
-// RelatedCount — small tile showing one of the three relation counts. Links
-// when there's a sensible navigation target (actor record, cluster record);
-// otherwise renders as a static count.
-function RelatedCount({
-  label,
-  count,
-  entity,
-}: {
-  label: string;
-  count: number;
-  entity?: { kind: EntityKind; id: string };
-}) {
-  const body = (
-    <div className="rounded-md border border-white/10 bg-white/[0.02] p-2.5">
-      <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">{label}</div>
-      <div className="mt-1 font-mono text-[18px] font-semibold tabular-nums text-[#D6D8D8]">
-        {count}
-      </div>
-    </div>
-  );
-  if (!entity || count === 0) return body;
-  return (
-    <EntityLink kind={entity.kind} id={entity.id} className="block hover:opacity-90">
-      {body}
-    </EntityLink>
   );
 }
 
@@ -1000,130 +688,6 @@ function MitreTechniques({
           </div>
         ))}
       </div>
-    </section>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// What we know about this indicator — plain enrichment, no scoring. The
-// analyst's first question on opening a record is "what IS this?", not "what
-// did our model assign it?" — facts go above verdict for that reason.
-
-function IndicatorFacts({
-  indicator,
-  submitter,
-  embedded = false,
-  internalObsTotal,
-  sourceObservationCount = 0,
-}: {
-  indicator: import("@/lib/types").Indicator;
-  submitter?: { fullName?: string; id: string };
-  embedded?: boolean;
-  internalObsTotal?: number;
-  sourceObservationCount?: number;
-}) {
-  const rows: Array<{ label: string; value: React.ReactNode }> = [
-    { label: "Type", value: indicator.type.toUpperCase() },
-    { label: "State", value: <span className="capitalize">{indicator.state}</span> },
-    {
-      label: "Activity class",
-      value: (
-        <span className="capitalize">{indicator.activityClass.replace(/_/g, " ")}</span>
-      ),
-    },
-    { label: "First seen", value: relativeTime(indicator.createdAt) },
-  ];
-  if (indicator.internalObservation) {
-    const total = internalObsTotal ?? indicator.internalObservationCount;
-    rows.push({
-      label: "Internal observations",
-      value: (
-        <span className="font-mono tabular-nums">
-          {total ?? "—"}
-          {sourceObservationCount > 1 && (
-            <span className="ml-1 font-sans text-[12px] text-[#D6D8D8]/60">
-              across {sourceObservationCount} sources
-            </span>
-          )}
-        </span>
-      ),
-    });
-  }
-  if (indicator.isMassScanner) {
-    rows.push({ label: "Mass scanner", value: "Yes — suppressed unless internally observed" });
-  }
-  if (indicator.expiresAt) {
-    rows.push({ label: "Expires", value: relativeTime(indicator.expiresAt) });
-  }
-  if (submitter) {
-    rows.push({ label: "Submitted by", value: submitter.fullName ?? submitter.id });
-  }
-  return (
-    <section>
-      {!embedded && (
-        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          What we know
-        </div>
-      )}
-      <dl
-        className={cn(
-          "grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]",
-          !embedded && "rounded-md border border-white/10 bg-white/[0.02] p-3"
-        )}
-      >
-        {rows.map(({ label, value }) => (
-          <div key={label} className="flex flex-col">
-            <dt className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-              {label}
-            </dt>
-            <dd className="mt-0.5 text-[#D6D8D8]/90">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {!embedded && (
-        <p className="mt-2 text-[12px] leading-relaxed text-[#D6D8D8]/55">
-          Vendor enrichment lives on the <strong className="font-medium text-[#D6D8D8]/70">Sources</strong>{" "}
-          tab.
-        </p>
-      )}
-    </section>
-  );
-}
-
-function SectionCard({
-  title,
-  subtitle,
-  action,
-  children,
-  className,
-  scrollable,
-  scrollMaxHeight,
-}: {
-  title: string;
-  subtitle?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-  /** Constrain body height and scroll overflow — use on dense grids/lists. */
-  scrollable?: boolean;
-  scrollMaxHeight?: string;
-}) {
-  return (
-    <section className={cn("rounded-lg border border-white/10 bg-white/[0.02] p-4", className)}>
-      <header className="mb-3 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{title}</h3>
-          {subtitle && (
-            <p className="mt-0.5 text-[12px] leading-relaxed text-[#D6D8D8]/55">{subtitle}</p>
-          )}
-        </div>
-        {action}
-      </header>
-      {scrollable ? (
-        <ScrollRegion maxHeight={scrollMaxHeight}>{children}</ScrollRegion>
-      ) : (
-        children
-      )}
     </section>
   );
 }

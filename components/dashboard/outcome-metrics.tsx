@@ -1,0 +1,156 @@
+"use client";
+
+import { Clock, MessageSquareWarning, ShieldCheck, Target, Timer, Zap } from "lucide-react";
+import type { OutcomeMetrics } from "@/lib/outcome-metrics";
+import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+function MetricCard({
+  label,
+  value,
+  sublabel,
+  delta,
+  deltaGoodWhenLower,
+  tooltip,
+  icon: Icon,
+  tone = "internal",
+}: {
+  label: string;
+  value: string;
+  sublabel?: string;
+  delta?: number | null;
+  deltaGoodWhenLower?: boolean;
+  tooltip: string;
+  icon: typeof Target;
+  tone?: "internal" | "high" | "muted";
+}) {
+  const deltaLabel =
+    delta != null && delta !== 0
+      ? `${delta > 0 ? "+" : ""}${delta} vs prior period`
+      : null;
+  const deltaPositive = delta != null && delta > 0;
+  const deltaIsGood = deltaGoodWhenLower ? !deltaPositive : deltaPositive;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <article className="relative overflow-hidden rounded-xl border border-white/10 bg-card p-4">
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 w-1",
+              tone === "high" && "bg-[hsl(var(--sev-high))]",
+              tone === "internal" && "bg-[hsl(var(--brand-cyan))]",
+              tone === "muted" && "bg-white/15"
+            )}
+          />
+          <div className="flex items-start justify-between gap-3 pl-2">
+            <div className="min-w-0">
+              <div className="text-[11px] uppercase tracking-[0.16em] text-[#D6D8D8]/60">
+                {label}
+              </div>
+              <div className="mt-1 font-mono text-[28px] tabular-nums leading-none text-[#D6D8D8]">
+                {value}
+              </div>
+              {sublabel && (
+                <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{sublabel}</p>
+              )}
+              {deltaLabel && (
+                <p
+                  className={cn(
+                    "mt-1 text-[12px]",
+                    deltaIsGood ? "text-emerald-300/85" : "text-amber-200/85"
+                  )}
+                >
+                  {deltaLabel}
+                </p>
+              )}
+            </div>
+            <Icon className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />
+          </div>
+        </article>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-[280px] text-[13px] leading-relaxed">
+        {tooltip}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function OutcomeMetricsPanel({ metrics }: { metrics: OutcomeMetrics }) {
+  const mttd =
+    metrics.meanTimeToDecisionHours != null
+      ? `${metrics.meanTimeToDecisionHours.toFixed(1)}h`
+      : "—";
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          Decision outcomes · last {metrics.windowDays} days
+        </h2>
+        <p className="mt-1 max-w-3xl text-[13px] text-[#D6D8D8]/70">
+          What the platform delivered — risks caught, noise suppressed, and analyst time saved.
+          Activity metrics (feeds ingested, reports produced) live elsewhere.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <MetricCard
+          label="Risks caught pre-exploit"
+          value={String(metrics.risksCaughtPreExploit)}
+          delta={metrics.risksCaughtDelta}
+          tooltip="High-confidence indicators blocked in your controls before bypass feedback arrived."
+          icon={Target}
+          tone="high"
+        />
+        <MetricCard
+          label="Analyst hours saved"
+          value={`${metrics.analystHoursSaved}h`}
+          sublabel="Estimated from triage automation"
+          tooltip="Heuristic: 8 min per mass-scanner suppressed, 15 min per high-confidence block decision, 20 min per structured recommendation challenge."
+          icon={Zap}
+          tone="internal"
+        />
+        <MetricCard
+          label="Mean time to decision"
+          value={mttd}
+          delta={metrics.meanTimeDeltaHours}
+          deltaGoodWhenLower
+          sublabel="Indicator → disposition"
+          tooltip="Median hours from indicator landing to first disposition outcome in the window."
+          icon={Timer}
+          tone="internal"
+        />
+        <MetricCard
+          label="False positives caught"
+          value={String(metrics.falsePositivesCaught)}
+          delta={metrics.falsePositivesDelta}
+          deltaGoodWhenLower
+          tooltip="Controls returned false-positive feedback — closed-loop signal for source reliability."
+          icon={ShieldCheck}
+          tone="muted"
+        />
+        <MetricCard
+          label="Noise suppressed"
+          value={String(metrics.noiseSuppressed)}
+          sublabel="Mass scanners not enforced"
+          tooltip="Confirmed mass scanners kept out of enforcement recommendations unless internally observed."
+          icon={Clock}
+          tone="muted"
+        />
+        <MetricCard
+          label="Recommendations challenged"
+          value={String(metrics.recommendationChallenges)}
+          sublabel={
+            metrics.blockEffectivenessPct != null
+              ? `${metrics.blockEffectivenessPct}% block effectiveness`
+              : undefined
+          }
+          tooltip="Analyst challenges logged with evidence trail — feeds model and source calibration."
+          icon={MessageSquareWarning}
+          tone="internal"
+        />
+      </div>
+    </section>
+  );
+}

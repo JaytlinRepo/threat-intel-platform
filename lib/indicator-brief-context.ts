@@ -1,0 +1,57 @@
+// Build serializable tool context for the indicator brief agent.
+
+import type { IndicatorIntelProfile } from "./indicator-intel-profile";
+import type { IndicatorBriefToolContext } from "./indicator-brief-types";
+import type { IndicatorRecommendation } from "./indicator-recommendation";
+import type { Indicator, IndicatorOrgContext } from "./types";
+import type { SourceAgreement } from "./source-agreement";
+
+export function buildIndicatorBriefToolContext(input: {
+  indicator: Indicator;
+  intelProfile: IndicatorIntelProfile;
+  recommendation: IndicatorRecommendation;
+  orgContext: IndicatorOrgContext;
+  sourceAgreement: SourceAgreement;
+}): IndicatorBriefToolContext {
+  const { indicator, intelProfile, recommendation, orgContext, sourceAgreement } = input;
+
+  return {
+    indicator: {
+      id: indicator.id,
+      type: indicator.type,
+      value: indicator.value,
+      state: indicator.state,
+      activityClass: indicator.activityClass,
+      internalObservation: indicator.internalObservation,
+      tags: indicator.tags,
+    },
+    platform: {
+      narrativeSummary: intelProfile.assessment.summary,
+      verdictLine: intelProfile.assessment.verdictLine,
+      scoreReasoning: intelProfile.assessment.reasoning.slice(0, 5),
+      recommendation: {
+        action: recommendation.action,
+        actionLabel: recommendation.actionLabel,
+        confidencePct: recommendation.confidencePct,
+        reasons: recommendation.reasons.map((r) => r.text).slice(0, 6),
+      },
+      sourceAgreement:
+        sourceAgreement.total > 0
+          ? {
+              supporting: sourceAgreement.supporting,
+              contradicting: sourceAgreement.contradicting,
+              total: sourceAgreement.total,
+            }
+          : undefined,
+      orgExposure:
+        orgContext.matchedAssets.length > 0 ? orgContext.exposureSummary : undefined,
+      platformLinks: intelProfile.platform.links.map((l) => ({
+        label: l.label,
+        detail: l.detail,
+      })),
+      suggestedActions: intelProfile.actions,
+    },
+    externalToolFacts: intelProfile.external.bullets,
+    sourceLinks: intelProfile.external.sourceLinks,
+  };
+}

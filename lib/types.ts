@@ -192,6 +192,34 @@ export interface Disposition {
   notes?: string;
 }
 
+/** Tenant asset inventory — Layer 1 org context for threat-to-asset correlation. */
+export type AssetExposure = "internet" | "internal" | "partner_only";
+export type AssetCriticality = "routine" | "elevated" | "critical";
+export type AssetKind = "application" | "server" | "identity" | "network";
+
+export interface TenantAsset {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  exposure: AssetExposure;
+  criticality: AssetCriticality;
+  /** Business function this asset supports (mission mapping). */
+  businessService: string;
+  /** Hostnames, tags, or keywords used to correlate indicators. */
+  matchKeys: string[];
+}
+
+export interface IndicatorAssetMatch {
+  asset: TenantAsset;
+  matchReason: string;
+}
+
+export interface IndicatorOrgContext {
+  matchedAssets: IndicatorAssetMatch[];
+  exposureSummary: string;
+  criticalServiceHit: boolean;
+}
+
 // §9.2 — six resolution states. Legacy "in_progress" / "closed_*" values are
 // retained as aliases for back-compat with older seed data; new cases use the
 // full vocabulary below.

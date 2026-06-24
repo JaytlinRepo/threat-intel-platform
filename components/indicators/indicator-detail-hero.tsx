@@ -1,0 +1,118 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowUpRight, CheckCircle2, ShieldOff } from "lucide-react";
+import { ScoreChip } from "@/components/design-system";
+import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { verdictChipProps } from "@/lib/scoring";
+import type { Indicator, User, Verdict } from "@/lib/types";
+import type { IndicatorTrait } from "@/lib/indicator-traits";
+import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
+import { relativeTime } from "@/lib/utils";
+
+export function IndicatorDetailHero({
+  indicator,
+  verdict,
+  traits,
+  submitter,
+  internalObsTotal,
+  canPromote,
+  canDeprecate,
+  isOverlay,
+  onPromote,
+  onDeprecate,
+}: {
+  indicator: Indicator;
+  verdict: Verdict;
+  traits?: IndicatorTrait[];
+  submitter?: User;
+  internalObsTotal: number;
+  canPromote: boolean;
+  canDeprecate: boolean;
+  isOverlay: boolean;
+  onPromote: () => void;
+  onDeprecate: () => void;
+}) {
+  return (
+    <header className="rounded-xl border border-white/10 bg-white/[0.02] p-4 md:p-5">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/60">
+              {indicator.type}
+            </span>
+            <Badge
+              variant={indicator.state === "published" ? "secondary" : "outline"}
+              className="text-[11px] uppercase tracking-widest"
+            >
+              {indicator.state}
+            </Badge>
+            {indicator.isMassScanner && <MassScannerBadge />}
+            {indicator.internalObservation && (
+              <Badge
+                variant="outline"
+                className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[11px] uppercase tracking-widest"
+              >
+                Internal
+                {internalObsTotal > 0 && (
+                  <span className="ml-1 font-mono normal-case">· {internalObsTotal}</span>
+                )}
+              </Badge>
+            )}
+          </div>
+
+          <h2 className="font-mono text-[18px] md:text-[20px] leading-tight font-semibold text-[#D6D8D8] break-all">
+            {indicator.value}
+          </h2>
+
+          {traits && traits.length > 0 && <IndicatorTraitsStrip traits={traits} />}
+
+          <p className="text-[13px] text-[#D6D8D8]/60">
+            {relativeTime(indicator.createdAt)}
+            <span className="mx-1.5">·</span>
+            <span className="capitalize">{indicator.activityClass.replace(/_/g, " ")}</span>
+            {submitter && (
+              <>
+                <span className="mx-1.5">·</span>
+                {submitter.fullName ?? submitter.id}
+              </>
+            )}
+          </p>
+        </div>
+
+        <div className="shrink-0 md:pt-1">
+          <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+        {indicator.state === "provisional" && canPromote && (
+          <Button
+            size="sm"
+            className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
+            onClick={onPromote}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Promote
+          </Button>
+        )}
+        {indicator.state !== "deprecated" && canDeprecate && (
+          <Button variant="outline" size="sm" onClick={onDeprecate}>
+            <ShieldOff className="h-3.5 w-3.5" />
+            Deprecate
+          </Button>
+        )}
+        {!isOverlay && (
+          <Link
+            href={`/workbench/indicators/${indicator.id}`}
+            className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+          >
+            Full view <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        )}
+      </div>
+    </header>
+  );
+}

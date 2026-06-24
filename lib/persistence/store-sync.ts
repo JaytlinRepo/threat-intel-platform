@@ -70,8 +70,8 @@ export async function syncApplyIndicatorEnrichment(input: {
   actorId: string;
   indicatorId: string;
   enrichment: EnrichmentResult;
-  auditEntry: AuditEntry;
-  platformEvent: PlatformEvent;
+  auditEntry?: AuditEntry;
+  platformEvent?: PlatformEvent;
 }) {
   if (!shouldSync()) return;
   await applyIndicatorEnrichmentPersistenceAction({ ...input, ...persistActor(input.actorId) });

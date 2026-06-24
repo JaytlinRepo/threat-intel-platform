@@ -282,21 +282,11 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
         <AssemblyRow label="Final score" value={a.finalScore} final />
       </ul>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3">
         <Stat
           label="Uncertainty interval"
           value={`${verdict.uncertaintyLow.toFixed(0)} – ${verdict.uncertaintyHigh.toFixed(0)}`}
           subtle={`±${((verdict.uncertaintyHigh - verdict.uncertaintyLow) / 2).toFixed(1)} · narrows with effective N`}
-        />
-        <Stat
-          label="Completeness"
-          value={`${(verdict.completeness * 100).toFixed(0)}%`}
-          subtle={
-            verdict.flaggedLowConfidence
-              ? "below 50% — verdict flagged low-confidence (§4.3)"
-              : "expected evidence types present"
-          }
-          accent={verdict.flaggedLowConfidence}
         />
       </div>
 

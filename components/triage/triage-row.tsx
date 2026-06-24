@@ -18,14 +18,14 @@ import {
   getParticipantWorkspaces,
   rollupPartnerObservations,
 } from "@/lib/consortium-hub";
-import { cn, pct, relativeTime } from "@/lib/utils";
-import { ChevronDown, Eye, FlaskConical, TerminalSquare } from "lucide-react";
+import { cn, relativeTime } from "@/lib/utils";
+import { ChevronDown, FlaskConical, TerminalSquare } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // §2.7 — default row carries the minimum signal needed to triage:
 //   relevance · value · verdict · activity · age · IR match · internal-obs / scanner badge.
-// Everything else (type, evidence/source counts, completeness, relevance
-// breakdown, threat groups) is one click away.
+// Everything else (type, evidence/source counts, relevance breakdown,
+// threat groups) is one click away.
 export function TriageRow({ indicator }: { indicator: Indicator }) {
   const evidence = useEvidenceFor(indicator.id);
   const sources = useSourcesMap();
@@ -205,11 +205,6 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                   <dd className="font-mono tabular-nums text-[#D6D8D8]">
                     {new Set(evidence.map((e) => e.sourceId)).size}
                   </dd>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Eye className="h-3 w-3" />
-                  <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Complete</dt>
-                  <dd className="font-mono tabular-nums text-[#D6D8D8]">{pct(verdict.completeness)}</dd>
                 </div>
               </dl>
             </div>

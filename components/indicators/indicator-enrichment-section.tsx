@@ -1,50 +1,22 @@
 "use client";
 
-import { IndicatorVendorIntelligence } from "@/components/indicators/indicator-vendor-intelligence";
 import { Button } from "@/components/ui/button";
 import type { IndicatorEnrichmentState } from "@/lib/enrichment/use-indicator-enrichment";
-import { hasVendorDisplayData } from "@/lib/enrichment/vendor-display";
-import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
-import { abuseipdbContextFromEnrichment } from "@/lib/enrichment/abuseipdb-display";
 import type { Indicator } from "@/lib/types";
-import { useStore } from "@/lib/store";
 import { RefreshCw } from "lucide-react";
 
+/** Refresh controls only — vendor summaries live in the intel brief above. */
 export function IndicatorEnrichmentSection({
   indicator,
   enrichment,
-  virustotalContext,
-  abuseipdbContext,
 }: {
   indicator: Indicator;
   enrichment: IndicatorEnrichmentState;
-  virustotalContext?: ReturnType<typeof virustotalContextFromEnrichment>;
-  abuseipdbContext?: ReturnType<typeof abuseipdbContextFromEnrichment>;
+  virustotalContext?: unknown;
+  abuseipdbContext?: unknown;
 }) {
-  const indicators = useStore((s) => s.indicators);
-  const {
-    kinds,
-    loading,
-    lastResult,
-    lastAttached,
-    canRefresh,
-    nextRefreshAt,
-    refreshError,
-    autoLoadError,
-    refresh,
-  } = enrichment;
-
-  const liveVtContext =
-    virustotalContext ?? virustotalContextFromEnrichment(lastResult, indicators);
-  const liveAbuseIPDBContext =
-    abuseipdbContext ??
-    (indicator.type === "ip" ? abuseipdbContextFromEnrichment(lastResult) : null);
-
-  const hasVendorData = hasVendorDisplayData({
-    enrichment: lastResult,
-    virustotalContext: liveVtContext,
-    abuseipdbContext: liveAbuseIPDBContext,
-  });
+  const { kinds, loading, canRefresh, nextRefreshAt, refreshError, autoLoadError, refresh } =
+    enrichment;
 
   if (kinds.length === 0) {
     return (
@@ -55,14 +27,10 @@ export function IndicatorEnrichmentSection({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-[#D6D8D8]/65">
-          {enrichment.skipAutoEnrichment
-            ? "Vendor enrichment on file is current — it refreshes automatically when older than a week on open."
-            : enrichment.hasStoredEnrichment
-              ? "Vendor data is stale — refreshing from sources. Manual refresh pulls live APIs once per day."
-              : "Vendor intelligence loads when you open an indicator. Stale data (older than a week) refreshes automatically."}
+        <p className="text-[13px] text-[#D6D8D8]/70">
+          External source summaries appear in the intel brief. Use refresh to pull live vendor data.
         </p>
         <Button
           type="button"
@@ -93,29 +61,11 @@ export function IndicatorEnrichmentSection({
         </p>
       )}
 
-      {refreshError && (
-        <p className="text-[12px] text-amber-200/80">{refreshError}</p>
-      )}
+      {refreshError && <p className="text-[12px] text-amber-200/80">{refreshError}</p>}
 
-      <IndicatorVendorIntelligence
-        enrichment={lastResult}
-        loading={loading}
-        virustotalContext={liveVtContext}
-        abuseipdbContext={liveAbuseIPDBContext}
-        footer={
-          hasVendorData && lastResult
-            ? lastResult.fromVendorLibrary
-              ? "Vendor intelligence on file — use Refresh for a live update."
-              : enrichment.hasStoredEnrichment && lastResult.durationMs === 0
-                ? "Vendor enrichment on file — use Refresh from sources for a live update."
-                : `Enrichment took ${lastResult.durationMs}ms · ${
-                    lastAttached != null
-                      ? `${lastAttached} new claim${lastAttached === 1 ? "" : "s"} added to evidence trail`
-                      : `${lastResult.claims.length} claim${lastResult.claims.length === 1 ? "" : "s"} returned`
-                  }`
-            : undefined
-        }
-      />
+      {loading && (
+        <p className="text-[13px] text-[#D6D8D8]/60">Querying configured sources…</p>
+      )}
     </div>
   );
 }

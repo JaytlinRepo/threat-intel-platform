@@ -24,6 +24,7 @@ import {
   seedWatchlists,
 } from "./seed";
 import { globexSeedUsers } from "./seed-globex";
+import { seedTenantAssets } from "./seed-org-assets";
 import type {
   AuditDestination,
   AuditEntry,
@@ -47,6 +48,7 @@ import type {
   Watchlist,
   WebhookSubscription,
   TenantFeatures,
+  TenantAsset,
   Workspace,
   WorkspaceObservation,
 } from "./types";
@@ -78,6 +80,7 @@ export interface TenantDataBundle {
   tenantFeatures: TenantFeatures;
   workspaces: Workspace[];
   workspaceObservations: WorkspaceObservation[];
+  tenantAssets: TenantAsset[];
 }
 
 const emptyAuditDestination: AuditDestination = {
@@ -126,6 +129,7 @@ export function createEmptyTenantData(): TenantDataBundle {
     tenantFeatures: { ...defaultTenantFeatures },
     workspaces: [],
     workspaceObservations: [],
+    tenantAssets: [],
   };
 }
 
@@ -156,6 +160,7 @@ export function createDemoTenantData(): TenantDataBundle {
     tenantFeatures: { ...defaultTenantFeatures },
     workspaces: [],
     workspaceObservations: [],
+    tenantAssets: seedTenantAssets,
   };
 }
 
