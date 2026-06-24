@@ -26,13 +26,6 @@ import {
   WorkbenchListPagination,
   WorkbenchScrollTable,
 } from "@/components/workbench/workbench-list-table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ExportMenu } from "@/components/export/export-menu";
 import { indicatorColumns } from "@/lib/export";
 import {
@@ -103,7 +96,6 @@ export function WorkbenchIndicatorsView() {
   const [query, setQuery] = useState<StructuredQuery>(EMPTY_QUERY);
   const [interpretation, setInterpretation] = useState<InterpretationResult | null>(null);
 
-  const [state, setState] = useState<"all" | "published" | "provisional" | "deprecated">("all");
   const [facetsCollapsed, setFacetsCollapsed] = useState(false);
   const [facetsLoaded, setFacetsLoaded] = useState(false);
 
@@ -268,10 +260,7 @@ export function WorkbenchIndicatorsView() {
     return indicators;
   }, [searchMode, effectiveQuery, indicators, evidence, sources]);
 
-  const displayRows = useMemo(
-    () => baseRows.filter((i) => state === "all" || i.state === state),
-    [baseRows, state]
-  );
+  const displayRows = baseRows;
 
   const exportColumns = useMemo(
     () => indicatorColumns(evidence, sourcesById, threatGroups),
@@ -315,8 +304,7 @@ export function WorkbenchIndicatorsView() {
         <div className="flex items-center gap-2">
           <h2 className="text-[20px] font-medium text-[#D6D8D8]">Results</h2>
           <TooltipInfo>
-            All searching happens in the query bar above. Use facets on the left to refine, or
-            narrow by publication state below.
+            All searching happens in the query bar above. Use facets on the left to refine results.
           </TooltipInfo>
         </div>
       </header>
@@ -500,13 +488,11 @@ export function WorkbenchIndicatorsView() {
             interpretation={effectiveInterpretation}
             rows={displayRows}
             totalCount={indicators.length}
-            state={state}
             exportColumns={exportColumns}
             submitAllowed={submitAllowed}
             evidence={evidence}
             sourcesById={sourcesById}
             threatGroups={threatGroups}
-            onStateChange={setState}
             onOpenIndicator={openIndicator}
             onDismissInterpretation={() => setInterpretation(null)}
             onClearInterpretation={() => {
@@ -536,13 +522,11 @@ function IndicatorResultsPanel({
   interpretation,
   rows,
   totalCount,
-  state,
   exportColumns,
   submitAllowed,
   evidence,
   sourcesById,
   threatGroups,
-  onStateChange,
   onOpenIndicator,
   onDismissInterpretation,
   onClearInterpretation,
@@ -562,13 +546,11 @@ function IndicatorResultsPanel({
   interpretation: InterpretationResult | null;
   rows: ReturnType<typeof useStore.getState>["indicators"];
   totalCount: number;
-  state: "all" | "published" | "provisional" | "deprecated";
   exportColumns: ReturnType<typeof indicatorColumns>;
   submitAllowed: boolean;
   evidence: ReturnType<typeof useStore.getState>["evidence"];
   sourcesById: ReturnType<typeof useSourcesMap>;
   threatGroups: ThreatGroup[];
-  onStateChange: (v: "all" | "published" | "provisional" | "deprecated") => void;
   onOpenIndicator: (id: string) => void;
   onDismissInterpretation: () => void;
   onClearInterpretation: () => void;
@@ -587,7 +569,7 @@ function IndicatorResultsPanel({
   const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(INDICATOR_LIST_COLUMNS);
   const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
     rows,
-    `${state}:${urlQ}:${rows.length}`
+    `${urlQ}:${rows.length}`
   );
 
   const threatGroupsById = useMemo(
@@ -616,17 +598,6 @@ function IndicatorResultsPanel({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={state} onValueChange={(v) => onStateChange(v as typeof state)}>
-            <SelectTrigger className="h-9 w-36 text-[13px]">
-              <SelectValue placeholder="State" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All states</SelectItem>
-              <SelectItem value="published">Published</SelectItem>
-              <SelectItem value="provisional">Provisional</SelectItem>
-              <SelectItem value="deprecated">Deprecated</SelectItem>
-            </SelectContent>
-          </Select>
           <ExportMenu
             rows={rows}
             columns={exportColumns}
@@ -693,7 +664,7 @@ function IndicatorResultsPanel({
       ) : rows.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
           <p className="text-[14px] text-[#D6D8D8]/70">
-            No indicators match. Adjust the query bar, loosen facets, or change the state filter.
+            No indicators match. Adjust the query bar or loosen facets on the left.
           </p>
         </div>
       ) : (

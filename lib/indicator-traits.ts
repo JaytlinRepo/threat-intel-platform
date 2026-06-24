@@ -1,9 +1,13 @@
 // Network / registration traits for indicator header — merged from enrichment tools.
 
 import type { AbuseIPDBIndicatorContext } from "./connectors/abuseipdb-types";
+import { abuseipdbContextFromEvidence } from "./enrichment/abuseipdb-display";
+import {
+  virustotalContextFromEvidence,
+  type VirusTotalIndicatorContext,
+} from "./enrichment/virustotal-display";
 import { formatCountryLabel } from "./country-codes";
-import type { VirusTotalIndicatorContext } from "./enrichment/virustotal-display";
-import type { IndicatorType } from "./types";
+import type { Evidence, Indicator, IndicatorType } from "./types";
 
 export interface IndicatorTrait {
   id: string;
@@ -145,4 +149,26 @@ export function buildIndicatorTraits(input: {
   }
 
   return traits;
+}
+
+export function indicatorCountryFromEvidence(
+  indicator: Pick<Indicator, "id" | "type" | "value">,
+  evidence: Evidence[]
+): { label: string; countryCode?: string } | null {
+  const scoped = evidence.filter((e) => e.subjectId === indicator.id);
+  const abuseipdbContext =
+    indicator.type === "ip" ? abuseipdbContextFromEvidence(indicator.id, scoped) : null;
+  const virustotalContext = virustotalContextFromEvidence(
+    indicator.id,
+    indicator.value,
+    scoped,
+    []
+  );
+  const countryTrait = buildIndicatorTraits({
+    indicatorType: indicator.type,
+    virustotalContext,
+    abuseipdbContext,
+  }).find((trait) => trait.id === "country");
+  if (!countryTrait) return null;
+  return { label: countryTrait.value, countryCode: countryTrait.countryCode };
 }

@@ -14,6 +14,7 @@ import type {
   ThreatGroup,
 } from "./types";
 import { computeVerdict } from "./scoring";
+import { indicatorCountryFromEvidence } from "./indicator-traits";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Generic CSV/Excel serializers
@@ -161,7 +162,11 @@ export function indicatorColumns(
     { key: "id", label: "ID", value: (i) => i.id },
     { key: "value", label: "Indicator", value: (i) => i.value },
     { key: "type", label: "Type", value: (i) => i.type },
-    { key: "state", label: "State", value: (i) => i.state },
+    {
+      key: "country",
+      label: "Country",
+      value: (i) => indicatorCountryFromEvidence(i, evidenceByIndicator.get(i.id) ?? [])?.label ?? "",
+    },
     { key: "activity", label: "Activity", value: (i) => i.activityClass },
     {
       key: "score",

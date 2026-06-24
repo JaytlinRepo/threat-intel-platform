@@ -219,7 +219,7 @@ export function IndicatorAssociationsTab({
         <section className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
           <div className="mb-3 flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             <Layers className="h-3.5 w-3.5" />
-            Group membership · {structuralClusters.length}
+            Groups · {structuralClusters.length}
           </div>
           <ClusterMembershipList
             clusters={structuralClusters}

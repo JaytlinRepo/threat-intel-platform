@@ -37,6 +37,8 @@ export function IndicatorPanelHeader({
   currentUserId,
   onPromote,
   onNavigateEvidence,
+  tagsReadOnly,
+  onTagsSave,
   virustotalContext,
   abuseipdbContext,
   memberClusterCount,
@@ -60,6 +62,8 @@ export function IndicatorPanelHeader({
   currentUserId: string;
   onPromote: () => void;
   onNavigateEvidence: () => void;
+  tagsReadOnly?: boolean;
+  onTagsSave?: (tags: string[]) => void;
   virustotalContext?: VirusTotalIndicatorContext | null;
   abuseipdbContext?: AbuseIPDBIndicatorContext | null;
   memberClusterCount: number;
@@ -183,6 +187,8 @@ export function IndicatorPanelHeader({
         isOverlay={isOverlay}
         onPromote={onPromote}
         onDeprecate={() => {}}
+        tagsReadOnly={tagsReadOnly}
+        onTagsSave={onTagsSave}
       />
       <IndicatorSnapshotStrip
         evidenceCount={evidence.length}

@@ -8,6 +8,7 @@ import {
   INDICATOR_LIST_COLUMN_LABELS,
   type IndicatorListColumnId,
 } from "@/lib/indicator-list-columns";
+import { countryFlagEmoji, indicatorCountryFromEvidence } from "@/lib/indicator-traits";
 import { relativeTime } from "@/lib/utils";
 import type { Evidence, Indicator, Source, ThreatGroup, Verdict } from "@/lib/types";
 
@@ -64,8 +65,22 @@ function renderCell(
           {indicator.type}
         </Badge>
       );
-    case "state":
-      return <span className="capitalize text-[#D6D8D8]/75">{indicator.state}</span>;
+    case "country": {
+      const country = indicatorCountryFromEvidence(indicator, ev);
+      if (!country) {
+        return <span className="text-[#D6D8D8]/50">—</span>;
+      }
+      return (
+        <span className="flex items-center gap-1.5 text-[#D6D8D8]/75">
+          {country.countryCode && (
+            <span className="text-base leading-none" aria-hidden>
+              {countryFlagEmoji(country.countryCode)}
+            </span>
+          )}
+          <span className="truncate">{country.label}</span>
+        </span>
+      );
+    }
     case "source": {
       const label = indicatorSourceLabel(indicator.id, ev, ctx.sourcesById);
       return (

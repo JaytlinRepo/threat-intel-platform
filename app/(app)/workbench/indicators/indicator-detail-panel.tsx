@@ -19,10 +19,7 @@ import { buildIndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { INDICATOR_TABS, type IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
 import { CollapsibleSection } from "@/components/indicators/collapsible-section";
-import {
-  EditableIndicatorDescription,
-  EditableIndicatorTags,
-} from "@/components/indicators/indicator-curation-fields";
+import { EditableIndicatorDescription } from "@/components/indicators/indicator-curation-fields";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { eventsAboutIndicator } from "@/lib/events";
 import { Sparkline } from "@/components/design-system";
@@ -315,6 +312,8 @@ export function IndicatorDetailPanel({
       currentUserId={currentUserId}
       onPromote={handlePromote}
       onNavigateEvidence={() => setActiveTab("intelligence")}
+      tagsReadOnly={!canCurate}
+      onTagsSave={(tags) => updateIndicator(indicator.id, { tags })}
       virustotalContext={virustotalContext}
       abuseipdbContext={abuseipdbContext}
       memberClusterCount={memberClusters.length}
@@ -352,7 +351,7 @@ export function IndicatorDetailPanel({
         <div className="space-y-5 pt-1">
           <div>
             <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Narrative
+              Description
             </div>
             <EditableIndicatorDescription
               indicatorId={indicator.id}
@@ -362,13 +361,6 @@ export function IndicatorDetailPanel({
               onSave={(description) => updateIndicator(indicator.id, { description })}
             />
           </div>
-
-          <EditableIndicatorTags
-            indicatorId={indicator.id}
-            tags={indicator.tags}
-            readOnly={!canCurate}
-            onSave={(tags) => updateIndicator(indicator.id, { tags })}
-          />
 
           {sourceAgreement.total > 0 && (
             <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">

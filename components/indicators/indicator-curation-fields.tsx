@@ -17,7 +17,7 @@ import {
 } from "@/lib/tag-library";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
 export function EditableIndicatorDescription({
   indicatorId,
@@ -143,6 +143,7 @@ export function EditableIndicatorTags({
   const [localTags, setLocalTags] = useState(tags);
   const [highlightIndex, setHighlightIndex] = useState(0);
   const [listOpen, setListOpen] = useState(false);
+  const [inputOpen, setInputOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -150,6 +151,7 @@ export function EditableIndicatorTags({
     setDraft("");
     setListOpen(false);
     setHighlightIndex(0);
+    setInputOpen(false);
   }, [indicatorId, tags]);
 
   const suggestions = useMemo(
@@ -196,12 +198,24 @@ export function EditableIndicatorTags({
     commit(localTags.filter((t) => t !== tag));
   }
 
+  function openInput() {
+    setInputOpen(true);
+    window.requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function closeInput() {
+    setDraft("");
+    setListOpen(false);
+    setHighlightIndex(0);
+    setInputOpen(false);
+  }
+
   const showSuggestions = listOpen && suggestions.length > 0 && draft.trim().length > 0;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5 min-h-[28px]">
-        {localTags.length === 0 ? (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
+        {localTags.length === 0 && readOnly ? (
           <span className="text-[13px] text-[#D6D8D8]/50">No tags yet.</span>
         ) : (
           localTags.map((tag) => (
@@ -224,8 +238,20 @@ export function EditableIndicatorTags({
             </Badge>
           ))
         )}
+        {!readOnly && !inputOpen && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={openInput}
+            className="h-7 px-2 text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add
+          </Button>
+        )}
       </div>
-      {!readOnly && (
+      {!readOnly && inputOpen && (
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Input
@@ -264,7 +290,7 @@ export function EditableIndicatorTags({
                   }
                 }
                 if (e.key === "Escape") {
-                  setListOpen(false);
+                  closeInput();
                 }
               }}
               placeholder="Add tags — type to see suggestions"

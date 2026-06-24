@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { verdictChipProps } from "@/lib/scoring";
 import type { Indicator, User, Verdict } from "@/lib/types";
 import type { IndicatorTrait } from "@/lib/indicator-traits";
+import { EditableIndicatorTags } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { relativeTime } from "@/lib/utils";
 
@@ -23,6 +24,8 @@ export function IndicatorDetailHero({
   isOverlay,
   onPromote,
   onDeprecate,
+  tagsReadOnly,
+  onTagsSave,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -34,7 +37,12 @@ export function IndicatorDetailHero({
   isOverlay: boolean;
   onPromote: () => void;
   onDeprecate: () => void;
+  tagsReadOnly?: boolean;
+  onTagsSave?: (tags: string[]) => void;
 }) {
+  const hasTraits = (traits?.length ?? 0) > 0;
+  const showTags =
+    indicator.tags.length > 0 || (!tagsReadOnly && onTagsSave != null);
   return (
     <header className="rounded-xl border border-white/10 bg-white/[0.02] p-4 md:p-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -67,7 +75,24 @@ export function IndicatorDetailHero({
             {indicator.value}
           </h2>
 
-          {traits && traits.length > 0 && <IndicatorTraitsStrip traits={traits} />}
+          {(hasTraits || showTags) && (
+            <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
+              {hasTraits && <IndicatorTraitsStrip traits={traits!} bare />}
+              {showTags && onTagsSave && (
+                <div>
+                  <div className="mb-1.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+                    Tags
+                  </div>
+                  <EditableIndicatorTags
+                    indicatorId={indicator.id}
+                    tags={indicator.tags}
+                    readOnly={tagsReadOnly}
+                    onSave={onTagsSave}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <p className="text-[13px] text-[#D6D8D8]/60">
             {relativeTime(indicator.createdAt)}

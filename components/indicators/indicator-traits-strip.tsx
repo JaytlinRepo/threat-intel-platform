@@ -2,11 +2,23 @@
 
 import { countryFlagEmoji, type IndicatorTrait } from "@/lib/indicator-traits";
 
-export function IndicatorTraitsStrip({ traits }: { traits: IndicatorTrait[] }) {
+export function IndicatorTraitsStrip({
+  traits,
+  bare = false,
+}: {
+  traits: IndicatorTrait[];
+  bare?: boolean;
+}) {
   if (traits.length === 0) return null;
 
   return (
-    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5 border-t border-white/[0.06] pt-3">
+    <div
+      className={
+        bare
+          ? "flex flex-wrap gap-x-5 gap-y-2.5"
+          : "mt-3 flex flex-wrap gap-x-5 gap-y-2.5 border-t border-white/[0.06] pt-3"
+      }
+    >
       {traits.map((trait) => (
         <div key={trait.id} className="min-w-0">
           <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">

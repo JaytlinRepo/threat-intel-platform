@@ -3,7 +3,7 @@ import { createWorkbenchColumnStore } from "./workbench-list-columns";
 export type IndicatorListColumnId =
   | "value"
   | "type"
-  | "state"
+  | "country"
   | "source"
   | "activity"
   | "evidence"
@@ -13,11 +13,22 @@ export type IndicatorListColumnId =
   | "tags"
   | "score";
 
-export const INDICATOR_LIST_COLUMNS = createWorkbenchColumnStore<IndicatorListColumnId>({
+const LEGACY_COLUMN_IDS: Record<string, IndicatorListColumnId> = {
+  state: "country",
+};
+
+function migrateStoredColumns(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  return raw.map((item) =>
+    typeof item === "string" && item in LEGACY_COLUMN_IDS ? LEGACY_COLUMN_IDS[item] : item
+  );
+}
+
+const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
   order: [
     "value",
     "type",
-    "state",
+    "country",
     "source",
     "activity",
     "evidence",
@@ -30,7 +41,7 @@ export const INDICATOR_LIST_COLUMNS = createWorkbenchColumnStore<IndicatorListCo
   labels: {
     value: "Value",
     type: "Type",
-    state: "State",
+    country: "Country",
     source: "Source",
     activity: "Activity",
     evidence: "Evidence",
@@ -40,10 +51,57 @@ export const INDICATOR_LIST_COLUMNS = createWorkbenchColumnStore<IndicatorListCo
     tags: "Tags",
     score: "Score",
   },
-  defaultVisible: ["value", "type", "state", "source", "observed", "score"],
-  storageKey: "tg:workbench:indicator-columns",
+  defaultVisible: ["value", "type", "country", "source", "observed", "score"],
+  storageKey: "tg:workbench:indicator-columns:v2",
   requiredColumn: "value",
 });
+
+const LEGACY_STORAGE_KEY = "tg:workbench:indicator-columns";
+
+function insertColumnAfter(
+  columns: IndicatorListColumnId[],
+  column: IndicatorListColumnId,
+  after: IndicatorListColumnId
+): IndicatorListColumnId[] {
+  if (columns.includes(column)) return columns;
+  const idx = columns.indexOf(after);
+  const next = [...columns];
+  next.splice(idx >= 0 ? idx + 1 : next.length, 0, column);
+  return next;
+}
+
+function loadVisibleColumns(): IndicatorListColumnId[] {
+  if (typeof window === "undefined") return [...baseStore.defaultVisible];
+  try {
+    const stored = window.localStorage.getItem(baseStore.storageKey);
+    if (stored) {
+      return baseStore.normalize(migrateStoredColumns(JSON.parse(stored)));
+    }
+
+    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy) {
+      const migrated = baseStore.normalize(migrateStoredColumns(JSON.parse(legacy)));
+      const withCountry = insertColumnAfter(migrated, "country", "type");
+      window.localStorage.setItem(baseStore.storageKey, JSON.stringify(withCountry));
+      return withCountry;
+    }
+
+    return [...baseStore.defaultVisible];
+  } catch {
+    return [...baseStore.defaultVisible];
+  }
+}
+
+export const INDICATOR_LIST_COLUMNS = {
+  ...baseStore,
+  normalize: (raw: unknown): IndicatorListColumnId[] =>
+    baseStore.normalize(migrateStoredColumns(raw)),
+  load: loadVisibleColumns,
+  save: (columns: IndicatorListColumnId[]): void => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(baseStore.storageKey, JSON.stringify(columns));
+  },
+};
 
 export const INDICATOR_LIST_COLUMN_ORDER = INDICATOR_LIST_COLUMNS.order;
 export const INDICATOR_LIST_COLUMN_LABELS = INDICATOR_LIST_COLUMNS.labels;

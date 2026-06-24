@@ -22,17 +22,26 @@ describe("indicator list columns", () => {
     expect(toggleIndicatorListColumn(base, "value")).toEqual(base);
   });
 
+  it("migrates legacy state column to country", () => {
+    expect(normalizeVisibleColumns(["value", "type", "state", "score"])).toEqual([
+      "value",
+      "type",
+      "country",
+      "score",
+    ]);
+  });
+
   it("reorders visible columns without moving value", () => {
     const cols: typeof INDICATOR_LIST_DEFAULT_VISIBLE = [
       "value",
       "type",
-      "state",
+      "country",
       "source",
       "observed",
       "score",
     ];
     const moved = moveIndicatorListColumn(cols, "score", "up");
-    expect(moved).toEqual(["value", "type", "state", "source", "score", "observed"]);
+    expect(moved).toEqual(["value", "type", "country", "source", "score", "observed"]);
     expect(moveIndicatorListColumn(cols, "value", "up")).toEqual(cols);
   });
 });
