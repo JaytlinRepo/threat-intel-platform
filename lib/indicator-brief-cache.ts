@@ -28,6 +28,8 @@ export function indicatorBriefCacheKey(ctx: IndicatorBriefToolContext): string {
     ctx.platform.verdictLine,
     ctx.externalToolFacts.join("\n"),
     ctx.platform.suggestedActions.join("\n"),
+    ctx.agentTools?.mitre.techniques.map((t) => t.id).join(","),
+    ctx.agentTools?.documents.evidenceNotes.map((n) => n.summary).join("\n"),
   ].join("\x1e");
 }
 

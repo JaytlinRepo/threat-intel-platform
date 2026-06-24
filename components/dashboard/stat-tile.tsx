@@ -7,6 +7,8 @@
 
 import { TrendingUp } from "lucide-react";
 import { Sparkline } from "@/components/design-system";
+import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
+import { DASHBOARD_EYEBROW } from "@/components/dashboard/dashboard-typography";
 import { cn } from "@/lib/utils";
 
 export type StatTone = "critical" | "high" | "internal" | "scanner" | "muted";
@@ -41,8 +43,8 @@ const STAT_TONE: Record<
   },
   muted: {
     stripe: "bg-white/10",
-    icon: "text-[#D6D8D8]/65",
-    numeral: "text-[#D6D8D8]/70",
+    icon: "text-[#D6D8D8]/75",
+    numeral: "text-[#D6D8D8]/82",
     spark: "rgba(214, 216, 216, 0.4)",
   },
 };
@@ -112,12 +114,12 @@ export function StatTile({ label, value, icon: Icon, tone, series, growthIsGood 
   const isInternal = tone === "internal";
   const effectiveGrowthIsGood = growthIsGood ?? isInternal;
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-card p-4">
+    <div className={dashboardCardClass("md", "relative")}>
       {heavy && (
         <span aria-hidden className={`absolute left-0 top-0 h-full w-[3px] ${t.stripe}`} />
       )}
       <div className="flex items-start justify-between">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+        <div className={DASHBOARD_EYEBROW}>{label}</div>
         <Icon className={`h-4 w-4 ${t.icon}`} />
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">

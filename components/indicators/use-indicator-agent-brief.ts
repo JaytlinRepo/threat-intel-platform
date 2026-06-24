@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  generateIndicatorBriefAction,
   getIndicatorBriefAzureStatusAction,
 } from "@/lib/indicator-brief-actions";
+import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
+import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
 import {
   getCachedIndicatorBrief,
   indicatorBriefCacheKey,
@@ -55,6 +56,7 @@ export function useIndicatorAgentBrief(input: {
   const [showThinking, setShowThinking] = useState(false);
 
   const inFlightKeyRef = useRef<string>("");
+  const abortRef = useRef<AbortController | null>(null);
   const thinkingStartedAtRef = useRef<number | null>(null);
   const azureConfiguredRef = useRef(false);
   const beatsRef = useRef<string[]>([]);
@@ -160,6 +162,10 @@ export function useIndicatorAgentBrief(input: {
     if (inFlightKeyRef.current === cacheKey) return;
     inFlightKeyRef.current = cacheKey;
 
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     let cancelled = false;
     setBrief(null);
     setSuggestedSteps([]);
@@ -174,9 +180,20 @@ export function useIndicatorAgentBrief(input: {
     setThinkingTarget(synthesisBeats[0] ?? "");
     thinkingStartedAtRef.current = Date.now();
 
-    void generateIndicatorBriefAction(toolContext, deterministicSteps)
+    void fetch("/api/v1/indicators/brief", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ toolContext, deterministicSteps }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (cancelled || controller.signal.aborted) return null;
+        if (res.status === 499) return null;
+        if (!res.ok) throw new Error(`Brief request failed (${res.status})`);
+        return (await res.json()) as GenerateIndicatorBriefResponse;
+      })
       .then((result) => {
-        if (cancelled) return;
+        if (!result || cancelled || controller.signal.aborted) return;
 
         if (result.thinkingTrace) {
           setThinkingTarget((prev) => appendBeat(prev, result.thinkingTrace));
@@ -200,8 +217,8 @@ export function useIndicatorAgentBrief(input: {
         setSource(result.source);
         setStepsSource(result.stepsSource);
       })
-      .catch(() => {
-        if (cancelled) return;
+      .catch((error) => {
+        if (cancelled || controller.signal.aborted || isBriefGenerationAborted(error)) return;
         setThinkingActive(false);
         setSynthesisLoading(false);
         setShowThinking(false);
@@ -209,7 +226,11 @@ export function useIndicatorAgentBrief(input: {
 
     return () => {
       cancelled = true;
+      controller.abort();
+      abortRef.current = null;
       if (inFlightKeyRef.current === cacheKey) inFlightKeyRef.current = "";
+      setThinkingActive(false);
+      setSynthesisLoading(false);
     };
   }, [
     cacheKey,

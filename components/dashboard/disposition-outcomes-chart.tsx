@@ -12,7 +12,16 @@
 // preserving the original home-page behavior. Pass `data` to drive it from
 // real dispositions; pass `windowDays` to widen or narrow the time axis.
 
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { dispositionInsightPayload } from "@/lib/dashboard-chart-insight-facts";
+import { CHART_BAR_REST, CHART_CURTAIN, CHART_DISPOSITION, CHART_ACCENT, chartInk } from "./chart-theme";
+import { DashboardCard } from "./dashboard-card";
+import {
+  ChartTooltip,
+  ChartTooltipRow,
+} from "./chart-interactive";
+import { ChartInsightStrip } from "./chart-insight-strip";
 
 export interface DayOutcome {
   blocked: number;
@@ -54,6 +63,9 @@ export function DispositionOutcomesChart({
       ? (totals.blocked / (totals.blocked + totals.bypassed)) * 100
       : 100;
 
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+
   const chartH = 140;
   const chartW = 1200;
   const dayWidth = chartW / series.length;
@@ -67,8 +79,24 @@ export function DispositionOutcomesChart({
 
   const axisLabels = axisLabelsFor(windowDays);
 
+  const insight = useMemo(
+    () => dispositionInsightPayload(series, windowDays),
+    [series, windowDays]
+  );
+
+  const onDayHover = (index: number | null, e?: React.MouseEvent) => {
+    setHoverIndex(index);
+    if (index !== null && e) {
+      const container = e.currentTarget.closest(".relative");
+      if (container instanceof HTMLElement) {
+        const r = container.getBoundingClientRect();
+        setTooltipPos({ x: e.clientX - r.left, y: e.clientY - r.top });
+      }
+    }
+  };
+
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+    <DashboardCard padding="lg">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
@@ -86,75 +114,146 @@ export function DispositionOutcomesChart({
         </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 relative">
         <svg
           viewBox={`0 0 ${chartW} ${chartH}`}
           preserveAspectRatio="none"
-          className="block w-full"
+          className="block w-full cursor-crosshair"
           style={{ height: chartH }}
           role="img"
           aria-label={`Disposition outcomes per day over the last ${windowDays} days`}
         >
           {series.map((d, i) => {
             const x = i * dayWidth + barGap;
+            const total = d.blocked + d.bypassed + d.falsePositive + d.noEncounter;
+            const totalH = total * scaleY;
             const blockedH = d.blocked * scaleY;
             const bypassedH = d.bypassed * scaleY;
             const fpH = d.falsePositive * scaleY;
             const neH = d.noEncounter * scaleY;
+            const active = hoverIndex === i;
+            const dim = hoverIndex !== null && !active;
             let y = chartH;
+
             return (
               <g key={i}>
                 <rect
-                  x={x}
-                  y={(y -= blockedH)}
-                  width={barWidth}
-                  height={blockedH}
-                  rx={1}
-                  fill="rgb(52 211 153)"
-                  opacity={0.85}
+                  x={x - barGap}
+                  y={0}
+                  width={dayWidth}
+                  height={chartH}
+                  fill="transparent"
+                  onMouseEnter={(e) => onDayHover(i, e)}
+                  onMouseMove={(e) => onDayHover(i, e)}
+                  onMouseLeave={() => onDayHover(null)}
                 />
-                <rect
-                  x={x}
-                  y={(y -= bypassedH)}
-                  width={barWidth}
-                  height={bypassedH}
-                  rx={1}
-                  fill="rgb(252 211 77)"
-                  opacity={0.9}
-                />
-                <rect
-                  x={x}
-                  y={(y -= fpH)}
-                  width={barWidth}
-                  height={fpH}
-                  rx={1}
-                  fill="rgba(214, 216, 216, 0.45)"
-                />
-                <rect
-                  x={x}
-                  y={(y -= neH)}
-                  width={barWidth}
-                  height={neH}
-                  rx={1}
-                  fill="rgba(214, 216, 216, 0.15)"
-                />
+                {active && (
+                  <rect
+                    x={x - barGap * 0.5}
+                    y={0}
+                    width={dayWidth + barGap}
+                    height={chartH}
+                    fill={CHART_CURTAIN}
+                    rx={4}
+                    pointerEvents="none"
+                  />
+                )}
+                {!active && (
+                  <rect
+                    x={x}
+                    y={chartH - totalH}
+                    width={barWidth}
+                    height={Math.max(totalH, total > 0 ? 2 : 0)}
+                    rx={2}
+                    fill={CHART_BAR_REST}
+                    opacity={dim ? 0.4 : 0.85}
+                    pointerEvents="none"
+                  />
+                )}
+                {active && (
+                  <>
+                    <rect
+                      x={x}
+                      y={(y -= blockedH)}
+                      width={barWidth}
+                      height={blockedH}
+                      rx={1}
+                      fill={CHART_DISPOSITION.blocked}
+                    />
+                    <rect
+                      x={x}
+                      y={(y -= bypassedH)}
+                      width={barWidth}
+                      height={bypassedH}
+                      rx={1}
+                      fill={CHART_DISPOSITION.bypassed}
+                    />
+                    <rect
+                      x={x}
+                      y={(y -= fpH)}
+                      width={barWidth}
+                      height={fpH}
+                      rx={1}
+                      fill={CHART_DISPOSITION.falsePositive}
+                    />
+                    <rect
+                      x={x}
+                      y={(y -= neH)}
+                      width={barWidth}
+                      height={neH}
+                      rx={1}
+                      fill={CHART_DISPOSITION.noEncounter}
+                    />
+                    <circle
+                      cx={x + barWidth / 2}
+                      cy={chartH - totalH - 6}
+                      r={4}
+                      fill="#fff"
+                      stroke={CHART_ACCENT}
+                      strokeWidth={1.5}
+                      pointerEvents="none"
+                    />
+                  </>
+                )}
               </g>
             );
           })}
         </svg>
-        <div className="mt-2 flex justify-between font-mono text-[12px] tabular-nums text-[#D6D8D8]/65">
-          {axisLabels.map((label) => (
-            <span key={label}>{label}</span>
+        <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
+          {hoverIndex !== null && series[hoverIndex] && (
+            <>
+              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+                Day {hoverIndex + 1}
+              </div>
+              <ChartTooltipRow label="Blocked" value={series[hoverIndex].blocked} color={CHART_DISPOSITION.blocked} />
+              <ChartTooltipRow label="Bypassed" value={series[hoverIndex].bypassed} color={CHART_DISPOSITION.bypassed} />
+              <ChartTooltipRow label="False positive" value={series[hoverIndex].falsePositive} color={CHART_DISPOSITION.falsePositive} />
+              <ChartTooltipRow label="No encounter" value={series[hoverIndex].noEncounter} color={CHART_DISPOSITION.noEncounter} />
+            </>
+          )}
+        </ChartTooltip>
+        <div className="mt-2 flex justify-between font-mono text-[11px] uppercase tracking-widest tabular-nums text-[#D6D8D8]/68">
+          {axisLabels.map((label, i) => (
+            <span
+              key={label}
+              className={cn(
+                hoverIndex !== null &&
+                  i === Math.round((hoverIndex / (series.length - 1)) * (axisLabels.length - 1)) &&
+                  "font-semibold text-[hsl(188,60%,68%)]"
+              )}
+            >
+              {label}
+            </span>
           ))}
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t border-white/[0.06] pt-4">
         <div className="flex flex-wrap items-center gap-4 text-[13px] text-[#D6D8D8]/70">
-          <LegendSwatch color="rgb(52 211 153)" label="Blocked" />
-          <LegendSwatch color="rgb(252 211 77)" label="Bypassed" />
-          <LegendSwatch color="rgba(214, 216, 216, 0.55)" label="False positive" />
-          <LegendSwatch color="rgba(214, 216, 216, 0.25)" label="No encounter" />
+          <LegendSwatch color={CHART_DISPOSITION.blocked} label="Blocked" />
+          <LegendSwatch color={CHART_DISPOSITION.bypassed} label="Bypassed" />
+          <LegendSwatch color={CHART_DISPOSITION.falsePositive} label="False positive" />
+          <LegendSwatch color={CHART_DISPOSITION.noEncounter} label="No encounter" />
         </div>
         {bypassCauses.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -175,7 +274,9 @@ export function DispositionOutcomesChart({
           </div>
         )}
       </div>
-    </div>
+
+      <ChartInsightStrip payload={insight} />
+    </DashboardCard>
   );
 }
 

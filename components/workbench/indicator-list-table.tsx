@@ -2,7 +2,9 @@
 
 import { Badge } from "@/components/ui/badge";
 import { ScoreChip } from "@/components/design-system";
+import { DecisionBadge } from "@/components/decision/decision-badge";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { indicatorSourceLabel } from "@/lib/indicator-source-label";
 import {
   INDICATOR_LIST_COLUMN_LABELS,
@@ -10,7 +12,7 @@ import {
 } from "@/lib/indicator-list-columns";
 import { countryFlagEmoji, indicatorCountryFromEvidence } from "@/lib/indicator-traits";
 import { relativeTime } from "@/lib/utils";
-import type { Evidence, Indicator, Source, ThreatGroup, Verdict } from "@/lib/types";
+import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup, Verdict } from "@/lib/types";
 
 export interface IndicatorListTableProps {
   rows: Indicator[];
@@ -18,6 +20,7 @@ export interface IndicatorListTableProps {
   evidence: Evidence[];
   sourcesById: Record<string, Source>;
   threatGroupsById: Map<string, ThreatGroup>;
+  tenantAssets: TenantAsset[];
   onOpenIndicator: (id: string) => void;
 }
 
@@ -26,6 +29,7 @@ function headerClass(id: IndicatorListColumnId): string {
     "bg-card px-4 py-2.5 text-[11px] font-medium uppercase tracking-widest text-[#D6D8D8]/55";
   if (id === "value") return `${base} px-5`;
   if (id === "score") return `${base} px-5 text-right`;
+  if (id === "decision") return `${base} whitespace-nowrap`;
   return base;
 }
 
@@ -42,6 +46,7 @@ function renderCell(
     evidence: Evidence[];
     verdict: Verdict;
     sourcesById: Record<string, Source>;
+    tenantAssets: TenantAsset[];
     threatGroupsById: Map<string, ThreatGroup>;
     onOpenIndicator: (id: string) => void;
   }
@@ -125,6 +130,23 @@ function renderCell(
         </span>
       );
     }
+    case "decision": {
+      const record = buildIndicatorDecisionRecord({
+        indicator,
+        evidence: ev,
+        sources: ctx.sourcesById,
+        tenantAssets: ctx.tenantAssets,
+      });
+      return (
+        <span title={record.headline}>
+          <DecisionBadge
+            action={record.recommendation.action}
+            confidencePct={record.recommendation.confidencePct}
+            variant="compact"
+          />
+        </span>
+      );
+    }
     case "score":
       return (
         <button
@@ -146,6 +168,7 @@ export function IndicatorListTable({
   evidence,
   sourcesById,
   threatGroupsById,
+  tenantAssets,
   onOpenIndicator,
 }: IndicatorListTableProps) {
   const minWidth = `${Math.max(visibleColumns.length * 7, 36)}rem`;
@@ -169,6 +192,7 @@ export function IndicatorListTable({
             evidence: ev,
             verdict,
             sourcesById,
+            tenantAssets,
             threatGroupsById,
             onOpenIndicator,
           };

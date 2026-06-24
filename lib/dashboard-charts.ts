@@ -2,6 +2,7 @@
 // indicators in, chart-ready series out.
 
 import { lookupTechnique } from "./mitre";
+import { chartStackColor } from "@/components/dashboard/chart-theme";
 import type { ActivityClass, Indicator } from "./types";
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -19,26 +20,7 @@ export interface DailyActivityStacks {
   segments: DailyStackSegment[];
 }
 
-const ACTIVITY_COLORS: Partial<Record<ActivityClass, string>> = {
-  c2: "rgb(248 113 113)",
-  phishing_infrastructure: "rgb(251 191 36)",
-  credential_harvesting: "rgb(244 114 182)",
-  malware_distribution: "rgb(167 139 250)",
-  exfiltration: "rgb(52 211 153)",
-  scanning: "rgb(125 211 252)",
-  exploit_kit: "rgb(251 146 60)",
-  lateral_movement: "rgb(196 181 253)",
-  unknown: "rgba(214, 216, 216, 0.45)",
-};
-
-const FALLBACK_COLORS = [
-  "rgb(125 211 252)",
-  "rgb(52 211 153)",
-  "rgb(251 191 36)",
-  "rgb(248 113 113)",
-  "rgb(167 139 250)",
-  "rgb(244 114 182)",
-];
+const C2_ACCENT_CLASS: ActivityClass = "c2";
 
 /** Daily stacked counts by activity class for indicators arriving in the window. */
 export function computeDailyActivityStacks(
@@ -53,10 +35,11 @@ export function computeDailyActivityStacks(
   for (const i of inWindow) classes.add(i.activityClass);
 
   const sortedClasses = [...classes].sort((a, b) => a.localeCompare(b));
+  const accentIndex = sortedClasses.indexOf(C2_ACCENT_CLASS);
   const segments: DailyStackSegment[] = sortedClasses.map((cls, idx) => ({
     id: cls,
     label: cls.replace(/_/g, " "),
-    color: ACTIVITY_COLORS[cls] ?? FALLBACK_COLORS[idx % FALLBACK_COLORS.length]!,
+    color: chartStackColor(idx, sortedClasses.length, accentIndex >= 0 ? accentIndex : undefined),
     values: Array.from({ length: windowDays }, () => 0),
   }));
 

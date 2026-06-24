@@ -2,11 +2,14 @@
 
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
+import { isBriefGenerationAborted } from "./indicator-brief-abort";
 import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-openai";
 
 const SYSTEM_PROMPT = `You refine analyst next-step recommendations for a threat-intelligence platform.
 
 You receive structured tool context and a draft list of suggested steps (already factually correct).
+
+The tool context includes agentTools.mitre (ATT&CK techniques) and agentTools.documents (analyst notes, sandbox/YARA evidence).
 
 Rules:
 - Use ONLY facts from the tool context and draft steps — do NOT invent IOCs, assets, cases, or scores
@@ -65,7 +68,8 @@ export function parseSuggestedStepsPayload(
 
 export async function refineSuggestedStepsWithAzure(
   ctx: IndicatorBriefToolContext,
-  draft: IndicatorSuggestedStep[]
+  draft: IndicatorSuggestedStep[],
+  signal?: AbortSignal
 ): Promise<IndicatorSuggestedStep[] | null> {
   if (!isAzureOpenAiConfigured() || draft.length === 0) return null;
 
@@ -78,11 +82,12 @@ export async function refineSuggestedStepsWithAzure(
           content: `Refine these suggested steps:\n\nContext:\n${JSON.stringify(ctx, null, 2)}\n\nDraft:\n${JSON.stringify(draft, null, 2)}`,
         },
       ],
-      { jsonObject: true, temperature: 0.2, maxTokens: 500 }
+      { jsonObject: true, temperature: 0.2, maxTokens: 500, signal }
     );
     const parsed = JSON.parse(content) as unknown;
     return parseSuggestedStepsPayload(parsed, draft);
-  } catch {
+  } catch (error) {
+    if (isBriefGenerationAborted(error)) throw error;
     return null;
   }
 }

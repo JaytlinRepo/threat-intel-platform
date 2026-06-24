@@ -5,6 +5,7 @@ import { EntityLink } from "@/components/shell/entity-overlay";
 import type { MorningBriefPriority } from "@/lib/morning-brief";
 import type { RecommendationAction } from "@/lib/indicator-recommendation";
 import { cn } from "@/lib/utils";
+import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
 
 const ACTION_META: Record<
   RecommendationAction,
@@ -41,14 +42,14 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
   return (
     <article
       className={cn(
-        "flex min-w-0 flex-col rounded-xl border p-4 ring-1 ring-white/[0.03]",
-        meta.border,
-        meta.bg
+        "flex min-w-0 flex-col",
+        dashboardCardClass("md"),
+        meta.border
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <div className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          <div className="text-[12px] font-medium uppercase tracking-[0.14em] text-[#D6D8D8]/75">
             Priority {priority.rank}
           </div>
           <h3 className="text-[15px] font-medium leading-snug text-[#D6D8D8]">
@@ -66,7 +67,7 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
           <div className="font-mono text-[22px] tabular-nums leading-none text-[#D6D8D8]">
             {priority.recommendation.confidencePct}%
           </div>
-          <div className="mt-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+          <div className="mt-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
             confidence
           </div>
         </div>
@@ -80,7 +81,7 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
       </div>
 
       {priority.orgContext.matchedAssets.length > 0 && (
-        <p className="mt-2 text-[12px] text-[#D6D8D8]/65">
+        <p className="mt-2 text-[13px] text-[#D6D8D8]/78">
           {priority.orgContext.exposureSummary}
         </p>
       )}
@@ -91,7 +92,7 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
             key={reason.id}
             className="flex items-start gap-2 text-[13px] leading-relaxed text-[#D6D8D8]/75"
           >
-            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/45" />
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/60" />
             <span>{reason.text}</span>
           </li>
         ))}

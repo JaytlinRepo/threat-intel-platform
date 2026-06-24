@@ -89,6 +89,7 @@ export function WorkbenchIndicatorsView() {
   const sources = useSourcesMap();
   const sourcesById = useSourcesMap();
   const threatGroups = useStore((s) => s.threatGroups);
+  const tenantAssets = useStore((s) => s.tenantAssets);
   const currentUser = useStore((s) => s.currentUser());
   const { openIndicator } = useEntityOverlay();
   const submitAllowed = canSubmit(currentUser);
@@ -493,6 +494,7 @@ export function WorkbenchIndicatorsView() {
             evidence={evidence}
             sourcesById={sourcesById}
             threatGroups={threatGroups}
+            tenantAssets={tenantAssets}
             onOpenIndicator={openIndicator}
             onDismissInterpretation={() => setInterpretation(null)}
             onClearInterpretation={() => {
@@ -527,6 +529,7 @@ function IndicatorResultsPanel({
   evidence,
   sourcesById,
   threatGroups,
+  tenantAssets,
   onOpenIndicator,
   onDismissInterpretation,
   onClearInterpretation,
@@ -551,6 +554,7 @@ function IndicatorResultsPanel({
   evidence: ReturnType<typeof useStore.getState>["evidence"];
   sourcesById: ReturnType<typeof useSourcesMap>;
   threatGroups: ThreatGroup[];
+  tenantAssets: ReturnType<typeof useStore.getState>["tenantAssets"];
   onOpenIndicator: (id: string) => void;
   onDismissInterpretation: () => void;
   onClearInterpretation: () => void;
@@ -686,6 +690,7 @@ function IndicatorResultsPanel({
             evidence={evidence}
             sourcesById={sourcesById}
             threatGroupsById={threatGroupsById}
+            tenantAssets={tenantAssets}
             onOpenIndicator={onOpenIndicator}
           />
         </WorkbenchScrollTable>

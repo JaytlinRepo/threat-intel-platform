@@ -73,7 +73,7 @@ function extractResponsesText(data: {
 async function azureResponsesCompletion(
   config: AzureOpenAiConfig,
   messages: ChatMessage[],
-  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number }
+  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number; signal?: AbortSignal }
 ): Promise<string> {
   const url = resolveAzureResponsesUrl(config.endpoint);
 
@@ -90,6 +90,7 @@ async function azureResponsesCompletion(
       max_output_tokens: opts?.maxTokens ?? 600,
       ...(opts?.jsonObject ? { text: { format: { type: "json_object" } } } : {}),
     }),
+    signal: opts?.signal,
   });
 
   if (!res.ok) {
@@ -109,7 +110,7 @@ async function azureResponsesCompletion(
 async function azureClassicChatCompletion(
   config: AzureOpenAiConfig,
   messages: ChatMessage[],
-  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number }
+  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number; signal?: AbortSignal }
 ): Promise<string> {
   const base = config.endpoint.replace(/\/openai\/v1.*$/, "");
   const url =
@@ -128,6 +129,7 @@ async function azureClassicChatCompletion(
       max_tokens: opts?.maxTokens ?? 600,
       ...(opts?.jsonObject ? { response_format: { type: "json_object" } } : {}),
     }),
+    signal: opts?.signal,
   });
 
   if (!res.ok) {
@@ -145,8 +147,11 @@ async function azureClassicChatCompletion(
 
 export async function azureChatCompletion(
   messages: ChatMessage[],
-  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number }
+  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number; signal?: AbortSignal }
 ): Promise<string> {
+  if (opts?.signal?.aborted) {
+    throw new DOMException("The operation was aborted.", "AbortError");
+  }
   const config = readAzureOpenAiConfig();
   if (!config) {
     throw new Error("Azure OpenAI is not configured");

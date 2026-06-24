@@ -19,6 +19,11 @@ import { LiveView } from "./live-view";
 import { PatternsView } from "./patterns-view";
 import { TrendsView } from "./trends-view";
 import { cn } from "@/lib/utils";
+import {
+  DASHBOARD_EYEBROW,
+  DASHBOARD_TAB_LABEL,
+  DASHBOARD_TAB_SUB,
+} from "@/components/dashboard/dashboard-typography";
 
 type DashboardView = "live" | "patterns" | "trends";
 
@@ -65,16 +70,17 @@ function DashboardsBody() {
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Dashboards
-            </div>
+            <div className={DASHBOARD_EYEBROW}>Dashboards</div>
             <h1 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
               {labelFor(view)}
             </h1>
           </div>
         </div>
 
-        <nav className="flex flex-wrap items-stretch gap-1 border-b border-white/10">
+        <nav
+          className="flex flex-wrap items-stretch gap-0.5 border-b border-white/[0.12]"
+          aria-label="Dashboard views"
+        >
           {TABS.map((tab) => {
             const active = tab.value === view;
             return (
@@ -82,15 +88,22 @@ function DashboardsBody() {
                 key={tab.value}
                 onClick={() => setView(tab.value)}
                 className={cn(
-                  "relative -mb-px flex items-baseline gap-2 border-b-2 px-4 py-2.5 text-[14px] transition-colors",
+                  "relative -mb-px flex min-h-[2.75rem] items-baseline gap-2.5 border-b-2 px-4 py-3 transition-colors",
                   active
-                    ? "border-[#D6D8D8] text-[#D6D8D8]"
-                    : "border-transparent text-[#D6D8D8]/70 hover:border-white/20 hover:text-[#D6D8D8]"
+                    ? "border-[hsl(var(--brand-cyan))] text-[#D6D8D8]"
+                    : "border-transparent text-[#D6D8D8]/82 hover:border-white/25 hover:text-[#D6D8D8]"
                 )}
                 aria-current={active ? "page" : undefined}
               >
-                <span className="font-medium">{tab.label}</span>
-                <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/55">
+                <span className={cn(DASHBOARD_TAB_LABEL, active && "text-[#D6D8D8]")}>
+                  {tab.label}
+                </span>
+                <span
+                  className={cn(
+                    DASHBOARD_TAB_SUB,
+                    active ? "text-[hsl(var(--brand-cyan))]" : "text-[#D6D8D8]/72"
+                  )}
+                >
                   {tab.sublabel}
                 </span>
               </button>

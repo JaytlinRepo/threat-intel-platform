@@ -5,6 +5,7 @@ export type IndicatorListColumnId =
   | "type"
   | "country"
   | "source"
+  | "decision"
   | "activity"
   | "evidence"
   | "observed"
@@ -30,6 +31,7 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     "type",
     "country",
     "source",
+    "decision",
     "activity",
     "evidence",
     "observed",
@@ -43,6 +45,7 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     type: "Type",
     country: "Country",
     source: "Source",
+    decision: "Decision",
     activity: "Activity",
     evidence: "Evidence",
     observed: "Observed",
@@ -51,12 +54,15 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     tags: "Tags",
     score: "Score",
   },
-  defaultVisible: ["value", "type", "country", "source", "observed", "score"],
-  storageKey: "tg:workbench:indicator-columns:v2",
+  defaultVisible: ["value", "type", "country", "source", "decision", "observed", "score"],
+  storageKey: "tg:workbench:indicator-columns:v3",
   requiredColumn: "value",
 });
 
-const LEGACY_STORAGE_KEY = "tg:workbench:indicator-columns";
+const LEGACY_STORAGE_KEYS = [
+  "tg:workbench:indicator-columns:v2",
+  "tg:workbench:indicator-columns",
+] as const;
 
 function insertColumnAfter(
   columns: IndicatorListColumnId[],
@@ -78,12 +84,14 @@ function loadVisibleColumns(): IndicatorListColumnId[] {
       return baseStore.normalize(migrateStoredColumns(JSON.parse(stored)));
     }
 
-    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacy) {
+    for (const legacyKey of LEGACY_STORAGE_KEYS) {
+      const legacy = window.localStorage.getItem(legacyKey);
+      if (!legacy) continue;
       const migrated = baseStore.normalize(migrateStoredColumns(JSON.parse(legacy)));
       const withCountry = insertColumnAfter(migrated, "country", "type");
-      window.localStorage.setItem(baseStore.storageKey, JSON.stringify(withCountry));
-      return withCountry;
+      const withDecision = insertColumnAfter(withCountry, "decision", "source");
+      window.localStorage.setItem(baseStore.storageKey, JSON.stringify(withDecision));
+      return withDecision;
     }
 
     return [...baseStore.defaultVisible];

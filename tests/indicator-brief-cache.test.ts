@@ -34,6 +34,10 @@ function makeContext(id: string, facts: string[] = []): IndicatorBriefToolContex
     },
     externalToolFacts: facts,
     sourceLinks: [],
+    agentTools: {
+      mitre: { techniques: [], byTactic: [] },
+      documents: { evidenceNotes: [] },
+    },
   };
 }
 

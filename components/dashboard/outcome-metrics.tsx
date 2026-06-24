@@ -3,6 +3,7 @@
 import { Clock, MessageSquareWarning, ShieldCheck, Target, Timer, Zap } from "lucide-react";
 import type { OutcomeMetrics } from "@/lib/outcome-metrics";
 import { cn } from "@/lib/utils";
+import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 function MetricCard({
@@ -34,7 +35,7 @@ function MetricCard({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <article className="relative overflow-hidden rounded-xl border border-white/10 bg-card p-4">
+        <article className={dashboardCardClass("md", "relative")}>
           <div
             className={cn(
               "absolute inset-y-0 left-0 w-1",
@@ -45,14 +46,14 @@ function MetricCard({
           />
           <div className="flex items-start justify-between gap-3 pl-2">
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-[0.16em] text-[#D6D8D8]/60">
+              <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/75">
                 {label}
               </div>
               <div className="mt-1 font-mono text-[28px] tabular-nums leading-none text-[#D6D8D8]">
                 {value}
               </div>
               {sublabel && (
-                <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{sublabel}</p>
+                <p className="mt-1 text-[13px] text-[#D6D8D8]/78">{sublabel}</p>
               )}
               {deltaLabel && (
                 <p
@@ -65,7 +66,7 @@ function MetricCard({
                 </p>
               )}
             </div>
-            <Icon className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />
+            <Icon className="h-4 w-4 shrink-0 text-[#D6D8D8]/65" />
           </div>
         </article>
       </TooltipTrigger>

@@ -8,6 +8,7 @@
 // Each row is a button that opens the IndicatorQuickLook modal in the parent
 // view — same pattern the Live tab uses for activity rows.
 
+import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
 import type { ScoredIndicator } from "@/lib/week-overview";
 import { verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
@@ -26,16 +27,21 @@ export interface TopScoredIndicatorsProps {
 
 export function TopScoredIndicators({ rows, onSelect, windowDays }: TopScoredIndicatorsProps) {
   return (
-    <div className="flex max-h-[min(32rem,calc(100vh-18rem))] flex-col overflow-hidden rounded-xl border border-white/10 bg-card">
+    <div
+      className={dashboardCardClass(
+        "none",
+        "flex max-h-[min(32rem,calc(100vh-18rem))] flex-col"
+      )}
+    >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
         <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <TrendingUp className="h-3 w-3" />
           Highest-scoring indicators · last {windowDays} days
         </div>
-        <span className="text-[11px] text-[#D6D8D8]/55">Sorted by verdict score</span>
+        <span className="text-[12px] text-[#D6D8D8]/72">Sorted by verdict score</span>
       </div>
       {rows.length === 0 ? (
-        <div className="p-6 text-[13px] text-[#D6D8D8]/65">
+        <div className="p-6 text-[14px] text-[#D6D8D8]/78">
           No indicators arrived in the last {windowDays} days.
         </div>
       ) : (
@@ -64,7 +70,7 @@ export function TopScoredIndicators({ rows, onSelect, windowDays }: TopScoredInd
                       </Badge>
                     )}
                   </div>
-                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65 capitalize">
+                  <div className="mt-0.5 text-[13px] text-[#D6D8D8]/78 capitalize">
                     {indicator.activityClass.replace(/_/g, " ")} ·{" "}
                     {relativeTime(indicator.createdAt)}
                   </div>

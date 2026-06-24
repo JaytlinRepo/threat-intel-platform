@@ -8,7 +8,7 @@
 
 import { useMemo } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { StatTile, DailyVolumeChart, RankedBarChart, TypeMixChart, StackedDailyChart } from "@/components/dashboard";
+import { StatTile, DailyVolumeChart, RankedBarChart, TypeMixChart, StackedDailyChart, dashboardCardClass } from "@/components/dashboard";
 import { OutcomeMetricsPanel } from "@/components/dashboard/outcome-metrics";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { computeOutcomeMetrics } from "@/lib/outcome-metrics";
@@ -20,6 +20,8 @@ import {
 import { computeDailyActivityStacks } from "@/lib/dashboard-charts";
 import { Eye, Inbox, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DashboardSectionHeader } from "@/components/dashboard/section-header";
+import { DASHBOARD_EYEBROW, DASHBOARD_LEAD } from "@/components/dashboard/dashboard-typography";
 
 const WINDOW_DAYS = 7;
 const DAY_MS = 24 * 3600 * 1000;
@@ -99,10 +101,8 @@ export function PatternsView() {
       {/* 1 — Weekly indicator overview */}
       <section>
         <div className="space-y-1">
-          <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Indicator overview · this week
-          </h2>
-          <p className="max-w-2xl text-[13px] text-[#D6D8D8]/70">
+          <h2 className={DASHBOARD_EYEBROW}>Indicator overview · this week</h2>
+          <p className={`max-w-2xl ${DASHBOARD_LEAD}`}>
             What the indicator population looks like across the last 7 days — new arrivals, what
             you&apos;ve confirmed in your environment, what we&apos;ve been able to attribute or
             tag. Indicator-intrinsic counts, not workflow events.
@@ -146,7 +146,7 @@ export function PatternsView() {
 
       {/* Volume + composition analysis */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title="Volume analysis"
           subtitle="Daily arrivals and how activity classes stacked across the week."
         />
@@ -165,42 +165,42 @@ export function PatternsView() {
 
       {/* Composition charts */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title="Composition"
           subtitle="Type mix and prevalent actors, techniques, and tactics in this week's arrivals."
         />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <TypeMixChart mix={overview.typeMix} />
+          <TypeMixChart mix={overview.typeMix} windowDays={WINDOW_DAYS} />
           <RankedBarChart
             title="Top threat actors"
             rows={overview.topGroups}
-            color="rgb(251 191 36)"
             emptyMessage="No attributed actors in this week's arrivals."
+            windowDays={WINDOW_DAYS}
           />
           <RankedBarChart
             title="Top ATT&CK techniques"
             rows={overview.topTechniques}
-            color="rgb(167 139 250)"
             emptyMessage="No ATT&CK techniques tagged this week."
+            windowDays={WINDOW_DAYS}
           />
           <RankedBarChart
             title="Top ATT&CK tactics"
             rows={overview.topTactics}
-            color="rgb(52 211 153)"
             emptyMessage="No tactic tags in this week's arrivals."
+            windowDays={WINDOW_DAYS}
           />
           <RankedBarChart
             title="Top activity classes"
             rows={overview.topActivities}
-            color="rgb(125 211 252)"
             emptyMessage="No new indicators this week."
+            windowDays={WINDOW_DAYS}
           />
         </div>
       </section>
 
       {/* Standouts this week */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title="Standouts this week"
           subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
         />
@@ -209,14 +209,19 @@ export function PatternsView() {
 
       {/* IR coverage */}
       <section>
-        <SectionHeader title="Intelligence requirement coverage" subtitle="Past 7 days · matches per active IR" />
-        <div className="flex max-h-[min(28rem,calc(100vh-18rem))] flex-col overflow-hidden rounded-xl border border-white/10 bg-card">
+        <DashboardSectionHeader title="Intelligence requirement coverage" subtitle="Past 7 days · matches per active IR" />
+        <div
+          className={dashboardCardClass(
+            "none",
+            "flex max-h-[min(28rem,calc(100vh-18rem))] flex-col"
+          )}
+        >
           <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto">
             {irCoverage.map(({ ir, matches }) => (
               <li key={ir.id} className="flex items-center justify-between px-4 py-3">
                 <div className="min-w-0">
                   <div className="text-[14px] text-[#D6D8D8]">{ir.pir}</div>
-                  <div className="text-[12px] text-[#D6D8D8]/65 capitalize">
+                  <div className="text-[13px] text-[#D6D8D8]/78 capitalize">
                     {ir.priority} · owner {ir.owner}
                   </div>
                 </div>
@@ -246,13 +251,3 @@ export function PatternsView() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
-function SectionHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <div className="mb-3">
-      <h2 className="text-[16px] font-medium text-[#D6D8D8]">{title}</h2>
-      <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{subtitle}</p>
-    </div>
-  );
-}

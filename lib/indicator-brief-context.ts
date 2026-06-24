@@ -1,10 +1,11 @@
 // Build serializable tool context for the indicator brief agent.
 
 import type { IndicatorIntelProfile } from "./indicator-intel-profile";
+import { runBriefAgentTools } from "./indicator-brief-agent-tools";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorRecommendation } from "./indicator-recommendation";
 import { suggestedStepsToLabels } from "./indicator-suggested-actions";
-import type { Indicator, IndicatorOrgContext } from "./types";
+import type { Evidence, Indicator, IndicatorOrgContext, Source, ThreatGroup } from "./types";
 import type { SourceAgreement } from "./source-agreement";
 
 export function buildIndicatorBriefToolContext(input: {
@@ -13,6 +14,9 @@ export function buildIndicatorBriefToolContext(input: {
   recommendation: IndicatorRecommendation;
   orgContext: IndicatorOrgContext;
   sourceAgreement: SourceAgreement;
+  evidence: Evidence[];
+  sources: Record<string, Source>;
+  threatGroups: ThreatGroup[];
   workflow?: IndicatorBriefToolContext["platform"]["workflow"];
 }): IndicatorBriefToolContext {
   const {
@@ -21,6 +25,9 @@ export function buildIndicatorBriefToolContext(input: {
     recommendation,
     orgContext,
     sourceAgreement,
+    evidence,
+    sources,
+    threatGroups,
     workflow,
   } = input;
 
@@ -65,5 +72,6 @@ export function buildIndicatorBriefToolContext(input: {
     },
     externalToolFacts: intelProfile.external.bullets,
     sourceLinks: intelProfile.external.sourceLinks,
+    agentTools: runBriefAgentTools({ indicator, threatGroups, evidence, sources }),
   };
 }

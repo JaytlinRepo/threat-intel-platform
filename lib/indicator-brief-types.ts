@@ -2,6 +2,9 @@
 
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
+import type { IndicatorBriefAgentTools } from "./indicator-brief-agent-tools";
+
+export type { IndicatorBriefAgentTools } from "./indicator-brief-agent-tools";
 
 export interface IndicatorAgentBrief {
   headline: string;
@@ -51,4 +54,6 @@ export interface IndicatorBriefToolContext {
   /** Facts returned by external enrichment tools — not rendered raw in UI */
   externalToolFacts: string[];
   sourceLinks: ExternalSourceLink[];
+  /** Pre-run agent tools — MITRE lookups and document/evidence review */
+  agentTools: IndicatorBriefAgentTools;
 }

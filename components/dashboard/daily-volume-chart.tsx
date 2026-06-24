@@ -1,115 +1,147 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { dailyVolumeInsightPayload } from "@/lib/dashboard-chart-insight-facts";
+import { CHART_BAR_REST } from "./chart-theme";
+import {
+  ChartCard,
+  ChartDefs,
+  ChartGlowPoint,
+  ChartHighlightCurtain,
+  ChartTooltip,
+  ChartTooltipRow,
+  ChartXLabels,
+  ChartYGrid,
+  DEFAULT_CHART_LAYOUT,
+  chartBarSlot,
+  chartInner,
+  nearestAxisLabelIndex,
+  useChartUid,
+  type ChartLayout,
+} from "./chart-interactive";
 import { axisLabelsForWindow } from "./chart-utils";
 
 export interface DailyVolumeChartProps {
-  /** Per-day counts, oldest → newest. */
   series: number[];
   label?: string;
   windowDays?: number;
-  color?: string;
   height?: number;
+}
+
+function dayLabel(index: number, count: number): string {
+  const daysAgo = count - 1 - index;
+  if (daysAgo === 0) return "Today";
+  if (daysAgo === 1) return "Yesterday";
+  return `${daysAgo}d ago`;
 }
 
 export function DailyVolumeChart({
   series,
   label = "Indicators per day",
   windowDays = series.length,
-  color = "rgb(125 211 252)",
-  height = 160,
+  height = 200,
 }: DailyVolumeChartProps) {
-  const chartW = 720;
-  const chartH = height;
-  const padTop = 12;
-  const padBottom = 28;
-  const padLeft = 36;
-  const padRight = 12;
-  const innerW = chartW - padLeft - padRight;
-  const innerH = chartH - padTop - padBottom;
+  const uid = useChartUid();
+  const layout: ChartLayout = { ...DEFAULT_CHART_LAYOUT, height };
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
 
+  const minY = 0;
   const maxY = Math.max(...series, 1);
-  const barWidth = innerW / Math.max(series.length, 1);
-  const gap = barWidth * 0.22;
-  const w = barWidth - gap;
-
-  const ticks = Array.from({ length: 4 }, (_, i) => (maxY * i) / 3);
+  const { innerH } = chartInner(layout);
   const axisLabels = axisLabelsForWindow(windowDays);
+  const activeAxis =
+    hoverIndex !== null
+      ? nearestAxisLabelIndex(hoverIndex, series.length, axisLabels.length)
+      : null;
+
+  const insight = useMemo(
+    () => dailyVolumeInsightPayload(series, label, windowDays),
+    [series, label, windowDays]
+  );
+
+  const onBarHover = (index: number | null, e?: React.MouseEvent) => {
+    setHoverIndex(index);
+    if (index !== null && e?.currentTarget) {
+      const container = e.currentTarget.closest(".relative");
+      if (container instanceof HTMLElement) {
+        const r = container.getBoundingClientRect();
+        setTooltipPos({ x: e.clientX - r.left, y: e.clientY - r.top });
+      }
+    }
+  };
 
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-        {label}
-      </div>
-      <svg
-        viewBox={`0 0 ${chartW} ${chartH}`}
-        className="block w-full"
-        style={{ height: chartH }}
-        role="img"
-        aria-label={label}
-      >
-        {ticks.map((t, i) => {
-          const y = padTop + innerH - (t / maxY) * innerH;
-          return (
-            <g key={i}>
-              <line
-                x1={padLeft}
-                x2={chartW - padRight}
-                y1={y}
-                y2={y}
-                stroke="rgba(214, 216, 216, 0.05)"
-              />
-              <text
-                x={padLeft - 6}
-                y={y}
-                textAnchor="end"
-                dominantBaseline="middle"
-                fontSize={11}
-                fontFamily="ui-monospace, monospace"
-                fill="rgba(214, 216, 216, 0.55)"
-              >
-                {Math.round(t)}
-              </text>
-            </g>
-          );
-        })}
-        {series.map((v, i) => {
-          const h = (v / maxY) * innerH;
-          const x = padLeft + i * barWidth + gap / 2;
-          const y = padTop + innerH - h;
-          return (
-            <rect
-              key={i}
-              x={x}
-              y={y}
-              width={w}
-              height={Math.max(h, v > 0 ? 2 : 0)}
-              rx={2}
-              fill={color}
-              opacity={0.88}
+    <ChartCard label={label} insight={insight}>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          className="block w-full"
+          style={{ height: layout.height }}
+          role="img"
+          aria-label={label}
+        >
+          <ChartDefs uid={uid} />
+          <ChartYGrid layout={layout} minY={minY} maxY={maxY} />
+          {hoverIndex !== null && (
+            <ChartHighlightCurtain
+              layout={layout}
+              index={hoverIndex}
+              count={series.length}
+              mode="bar"
             />
-          );
-        })}
-        <line
-          x1={padLeft}
-          x2={chartW - padRight}
-          y1={chartH - padBottom}
-          y2={chartH - padBottom}
-          stroke="rgba(214, 216, 216, 0.18)"
-        />
-        {axisLabels.map((lbl, i) => (
-          <text
-            key={lbl}
-            x={padLeft + (i / Math.max(axisLabels.length - 1, 1)) * innerW}
-            y={chartH - 8}
-            textAnchor={i === 0 ? "start" : i === axisLabels.length - 1 ? "end" : "middle"}
-            fontSize={11}
-            fontFamily="ui-monospace, monospace"
-            fill="rgba(214, 216, 216, 0.55)"
-          >
-            {lbl}
-          </text>
-        ))}
-      </svg>
-    </div>
+          )}
+          {series.map((v, i) => {
+            const h = (v / maxY) * innerH;
+            const { x, w } = chartBarSlot(i, series.length, layout);
+            const y = layout.padTop + innerH - h;
+            const active = hoverIndex === i;
+            const dimmed = hoverIndex !== null && !active;
+            return (
+              <g key={i}>
+                <rect
+                  x={x}
+                  y={y}
+                  width={w}
+                  height={Math.max(h, v > 0 ? 2 : 0)}
+                  rx={3}
+                  fill={active ? `url(#${uid}-accent-bar)` : CHART_BAR_REST}
+                  opacity={dimmed ? 0.55 : 1}
+                  onMouseEnter={(e) => onBarHover(i, e)}
+                  onMouseMove={(e) => onBarHover(i, e)}
+                  onMouseLeave={() => onBarHover(null)}
+                  className="cursor-crosshair"
+                />
+                {active && v > 0 && (
+                  <ChartGlowPoint
+                    cx={x + w / 2}
+                    cy={y}
+                    value={v}
+                    glowId={uid}
+                    showBadge={false}
+                  />
+                )}
+              </g>
+            );
+          })}
+          <ChartXLabels layout={layout} labels={axisLabels} activeIndex={activeAxis} />
+        </svg>
+        <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
+          {hoverIndex !== null && (
+            <>
+              <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+                {dayLabel(hoverIndex, series.length)}
+              </div>
+              <ChartTooltipRow label="Count" value={series[hoverIndex] ?? 0} />
+              {series[hoverIndex]! > 0 && (
+                <div className="mt-1 text-center font-mono text-[13px] font-semibold text-white">
+                  +{series[hoverIndex]}
+                </div>
+              )}
+            </>
+          )}
+        </ChartTooltip>
+      </div>
+    </ChartCard>
   );
 }

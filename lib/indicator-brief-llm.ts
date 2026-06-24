@@ -2,14 +2,17 @@
 
 import type { IndicatorAgentBrief, IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
+import { isBriefGenerationAborted } from "./indicator-brief-abort";
 import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-openai";
 
 const SYSTEM_PROMPT = `You are an analyst-facing intelligence agent for a threat-intelligence platform.
 
-You receive structured facts from platform scoring, enrichment tools (VirusTotal, AbuseIPDB, etc.), and org context. Synthesize ONE brief for the analyst.
+You receive structured facts from platform scoring, enrichment tools (VirusTotal, AbuseIPDB, etc.), org context, and agentTools (MITRE ATT&CK lookups + document/evidence notes). Synthesize ONE brief for the analyst.
 
 Rules:
 - Use ONLY facts present in the tool context JSON
+- When agentTools.mitre.techniques is non-empty, weave relevant ATT&CK technique names/tactics into bullets where they add context
+- When agentTools.documents has analystDescription or evidenceNotes, use those for file/sandbox/analyst narrative — do not invent detonation results
 - Do NOT invent IOCs, actors, scores, or vendor findings
 - Do NOT contradict the platform recommendation action
 - Write for a SOC analyst: clear, concise, decision-oriented
@@ -79,7 +82,8 @@ function formatToolContext(ctx: IndicatorBriefToolContext): string {
 }
 
 export async function generateIndicatorBriefWithAzure(
-  ctx: IndicatorBriefToolContext
+  ctx: IndicatorBriefToolContext,
+  signal?: AbortSignal
 ): Promise<IndicatorAgentBrief | null> {
   if (!isAzureOpenAiConfigured()) return null;
 
@@ -92,12 +96,13 @@ export async function generateIndicatorBriefWithAzure(
           content: `Synthesize an indicator brief from this tool context:\n\n${formatToolContext(ctx)}`,
         },
       ],
-      { jsonObject: true, temperature: 0.3, maxTokens: 800 }
+      { jsonObject: true, temperature: 0.3, maxTokens: 800, signal }
     );
 
     const parsed = JSON.parse(content) as unknown;
     return parseAgentBriefPayload(parsed, ctx.sourceLinks);
-  } catch {
+  } catch (error) {
+    if (isBriefGenerationAborted(error)) throw error;
     return null;
   }
 }

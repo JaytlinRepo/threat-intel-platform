@@ -26,9 +26,11 @@ import {
   metricSnapshotsFromOverview,
   type MetricSeries,
 } from "@/lib/dashboard-charts";
+import { chartSeriesColor } from "@/components/dashboard/chart-theme";
 import type { ExportColumn } from "@/lib/export";
 import { Eye, Inbox, Target, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { DashboardSectionHeader } from "@/components/dashboard/section-header";
+import { DASHBOARD_LEAD } from "@/components/dashboard/dashboard-typography";
 
 const DAY_MS = 24 * 3600 * 1000;
 const FORECAST_PROJECT_DAYS = 14;
@@ -73,25 +75,25 @@ export function TrendsView() {
       {
         id: "new",
         label: "New indicators",
-        color: "rgb(125 211 252)",
+        color: chartSeriesColor(0),
         values: overview.newCount.series,
       },
       {
         id: "internal",
         label: "Internally observed",
-        color: "rgb(52 211 153)",
+        color: chartSeriesColor(1),
         values: overview.internallyObserved.series,
       },
       {
         id: "attributed",
         label: "Attributed to actor",
-        color: "rgb(251 191 36)",
+        color: chartSeriesColor(2),
         values: overview.attributed.series,
       },
       {
         id: "technique",
         label: "ATT&CK tagged",
-        color: "rgb(167 139 250)",
+        color: chartSeriesColor(3),
         values: overview.techniqueTagged.series,
       },
     ],
@@ -140,12 +142,12 @@ export function TrendsView() {
           <h2 className="text-[16px] font-medium text-[#D6D8D8]">
             Indicator surface · last {windowDays} days
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+          <p className={`mt-1 ${DASHBOARD_LEAD}`}>
             New arrivals, attribution, technique tagging, and a forward projection.
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="inline-flex rounded-full border border-white/10 bg-card">
+          <div className="inline-flex rounded-full border border-white/[0.08] bg-transparent">
             {[30, 90].map((value) => {
               const active = windowDays === value;
               return (
@@ -155,8 +157,8 @@ export function TrendsView() {
                   className={cn(
                     "px-3 py-1.5 text-[13px] transition-colors first:rounded-l-full last:rounded-r-full",
                     active
-                      ? "bg-[#D6D8D8]/10 text-[#D6D8D8]"
-                      : "text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                      ? "bg-[hsl(var(--brand-cyan))]/15 text-[#D6D8D8] font-medium"
+                      : "text-[#D6D8D8]/80 hover:text-[#D6D8D8]"
                   )}
                 >
                   {value}d
@@ -177,7 +179,7 @@ export function TrendsView() {
       {/* 1 — Indicator overview (same shape as Patterns, scaled to the
          selected window). */}
       <section>
-        <h3 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <h3 className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
           Indicator overview · last {windowDays} days
         </h3>
         <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -218,7 +220,7 @@ export function TrendsView() {
 
       {/* Trend analysis charts */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title="Trend analysis"
           subtitle="How headline signals moved day-by-day and vs the prior period."
         />
@@ -246,7 +248,7 @@ export function TrendsView() {
 
       {/* 2 — Highest-scoring indicators that arrived in the window */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title={`Standouts · last ${windowDays} days`}
           subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
         />
@@ -259,49 +261,50 @@ export function TrendsView() {
 
       {/* 3 — Patterns over the window */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title={`Patterns over the last ${windowDays} days`}
           subtitle="What's been prevalent in arrivals — who, how, and what kind."
         />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <TypeMixChart mix={overview.typeMix} title="Indicator type mix" />
+          <TypeMixChart mix={overview.typeMix} title="Indicator type mix" windowDays={windowDays} />
           <RankedBarChart
             title="Top threat actors"
             rows={overview.topGroups}
-            color="rgb(251 191 36)"
             emptyMessage="No attributed actors in this window's arrivals."
+            windowDays={windowDays}
           />
           <RankedBarChart
             title="Top ATT&CK techniques"
             rows={overview.topTechniques}
-            color="rgb(167 139 250)"
             emptyMessage="No ATT&CK techniques tagged in this window."
+            windowDays={windowDays}
           />
           <RankedBarChart
             title="Top ATT&CK tactics"
             rows={overview.topTactics}
-            color="rgb(52 211 153)"
             emptyMessage="No tactic tags in this window."
+            windowDays={windowDays}
           />
           <RankedBarChart
             title="Top activity classes"
             rows={overview.topActivities}
-            color="rgb(125 211 252)"
             emptyMessage="No new indicators in this window."
+            windowDays={windowDays}
           />
         </div>
       </section>
 
       {/* Forward projection: indicator volume per day, +14 days */}
       <section>
-        <SectionHeader
+        <DashboardSectionHeader
           title="Forward projection"
           subtitle={`Trailing ${windowDays} days · +${FORECAST_PROJECT_DAYS} day projection · 95% prediction band`}
         />
         <ForecastChart
           forecast={indicatorVolumeForecast}
           label="Indicators per day"
-          color="rgb(125 211 252)"
+          windowDays={windowDays}
+          projectDays={FORECAST_PROJECT_DAYS}
         />
       </section>
     </div>
@@ -309,13 +312,3 @@ export function TrendsView() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
-function SectionHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <div className="mb-3">
-      <h2 className="text-[16px] font-medium text-[#D6D8D8]">{title}</h2>
-      <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{subtitle}</p>
-    </div>
-  );
-}

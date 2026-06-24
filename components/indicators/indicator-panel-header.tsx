@@ -72,6 +72,7 @@ export function IndicatorPanelHeader({
   intelligenceRequirements: IntelligenceRequirement[];
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
+  const threatGroups = useStore((s) => s.threatGroups);
 
   const orgContext = useMemo(
     () => correlateIndicatorToAssets(indicator, tenantAssets),
@@ -142,9 +143,12 @@ export function IndicatorPanelHeader({
         recommendation,
         orgContext,
         sourceAgreement,
+        evidence,
+        sources,
+        threatGroups,
         workflow,
       }),
-    [indicator, enrichedProfile, recommendation, orgContext, sourceAgreement, workflow]
+    [indicator, enrichedProfile, recommendation, orgContext, sourceAgreement, evidence, sources, threatGroups, workflow]
   );
 
   const {

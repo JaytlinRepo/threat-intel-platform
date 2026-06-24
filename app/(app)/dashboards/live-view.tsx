@@ -11,7 +11,7 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
 import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
-import { StatTile } from "@/components/dashboard";
+import { StatTile, dashboardCardClass } from "@/components/dashboard";
 import { Sparkline } from "@/components/design-system";
 import { computeIndicatorActivity, summarizeByType } from "@/lib/indicator-activity";
 import {
@@ -354,7 +354,7 @@ export function LiveView() {
                   dismissOnboardingBanner();
                   setBannerDismissed(true);
                 }}
-                className="text-[12px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]/80"
+                className="text-[12px] text-[#D6D8D8]/72 hover:text-[#D6D8D8]/80"
               >
                 Dismiss
               </button>
@@ -369,7 +369,7 @@ export function LiveView() {
              tooltip. The principles explanation used to be a 200px right-rail
              card; it's static content and doesn't earn that real estate. */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <span className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
               Home · ranked by relevance
             </span>
             <Tooltip>
@@ -377,7 +377,7 @@ export function LiveView() {
                 <button
                   type="button"
                   aria-label="How is this ranked?"
-                  className="inline-flex h-3.5 w-3.5 items-center justify-center text-[#D6D8D8]/55 hover:text-[#D6D8D8]/85 transition-colors"
+                  className="inline-flex h-3.5 w-3.5 items-center justify-center text-[#D6D8D8]/72 hover:text-[#D6D8D8]/85 transition-colors"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                 </button>
@@ -407,7 +407,7 @@ export function LiveView() {
           {/* "Tuned for" lever — per-analyst configuration, not a principle.
              Kept inline since it changes by user (the principles don't). */}
           <div className="mt-3 inline-flex items-center gap-2 text-[14px] text-[#D6D8D8]/70">
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/78">
               Tuned for
             </span>
             <span className="text-[#D6D8D8]/85">
@@ -468,7 +468,7 @@ export function LiveView() {
 
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
                 Active queue
               </div>
               <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
@@ -477,14 +477,14 @@ export function LiveView() {
               {/* Operational subline — three numbers that answer "am I behind?" */}
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#D6D8D8]/70">
                 <DeltaBadge value={queueDelta} suffix="from yesterday" />
-                <span className="text-[#D6D8D8]/55">·</span>
+                <span className="text-[#D6D8D8]/72">·</span>
                 <span>
                   avg dwell{" "}
                   <span className="font-mono tabular-nums text-[#D6D8D8]">
                     {formatHours(queueStats.avgDwellH)}
                   </span>
                 </span>
-                <span className="text-[#D6D8D8]/55">·</span>
+                <span className="text-[#D6D8D8]/72">·</span>
                 <span>
                   oldest{" "}
                   <span className="font-mono tabular-nums text-[#D6D8D8]">
@@ -512,7 +512,7 @@ export function LiveView() {
               </span>
               {activeGroups.map((g, idx) => (
                 <span key={g.id} className="inline-flex items-center gap-2">
-                  {idx > 0 && <span className="text-[#D6D8D8]/55">·</span>}
+                  {idx > 0 && <span className="text-[#D6D8D8]/72">·</span>}
                   <EntityLink
                     kind="threat_group"
                     id={g.id}
@@ -545,7 +545,7 @@ export function LiveView() {
                   ? `Showing ≥${multiPartnerMin} of ${participantWorkspaces.length} partners`
                   : `Filter: ≥${multiPartnerMin} of ${participantWorkspaces.length} partners`}
               </button>
-              <span className="text-[12px] text-[#D6D8D8]/55">
+              <span className="text-[12px] text-[#D6D8D8]/72">
                 {participantWorkspaces.length} active environment
                 {participantWorkspaces.length === 1 ? "" : "s"}
               </span>
@@ -594,7 +594,7 @@ export function LiveView() {
                 <span>
                   <span className="font-mono tabular-nums text-[#D6D8D8]">{belowFloor.length}</span>{" "}
                   {belowFloor.length === 1 ? "indicator" : "indicators"} below the relevance floor
-                  <span className="ml-1 text-[#D6D8D8]/65">(≤ {(RELEVANCE_FLOOR * 100).toFixed(0)})</span>
+                  <span className="ml-1 text-[#D6D8D8]/78">(≤ {(RELEVANCE_FLOOR * 100).toFixed(0)})</span>
                 </span>
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-[#D6D8D8]">
@@ -607,8 +607,8 @@ export function LiveView() {
 
         <aside className="space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           {/* Active IRs */}
-          <div className="rounded-xl border border-white/10 bg-card p-5">
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className={dashboardCardClass("lg")}>
+            <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
               Active intelligence requirements
             </div>
             <h3 className="mt-1 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
@@ -665,7 +665,7 @@ export function LiveView() {
                 sources changed reliability this week
               </span>
             </span>
-            <span className="text-[#D6D8D8]/65">→</span>
+            <span className="text-[#D6D8D8]/78">→</span>
           </Link>
 
           {/* Model calibration — §4.4. The "platform learns" surface.
@@ -758,7 +758,7 @@ function DeltaBadge({ value, suffix }: { value: number; suffix: string }) {
   if (value === 0) {
     return (
       <span className="text-[#D6D8D8]/70">
-        unchanged <span className="text-[#D6D8D8]/65">{suffix}</span>
+        unchanged <span className="text-[#D6D8D8]/78">{suffix}</span>
       </span>
     );
   }
@@ -863,9 +863,9 @@ function CalibrationCard({ calibration }: { calibration: ModelCalibration }) {
   const targetPct = Math.round(calibration.target * 100);
   const hitting = calibration.blockRate >= calibration.target;
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-5">
+    <div className={dashboardCardClass("lg")}>
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
           Calibration · 30d
           {/* Explanation moved into a hover — keeps the card tight */}
           <Tooltip>
@@ -873,7 +873,7 @@ function CalibrationCard({ calibration }: { calibration: ModelCalibration }) {
               <button
                 type="button"
                 aria-label="What does calibration mean?"
-                className="inline-flex h-3 w-3 items-center justify-center text-[#D6D8D8]/55 hover:text-[#D6D8D8]/85 transition-colors"
+                className="inline-flex h-3 w-3 items-center justify-center text-[#D6D8D8]/72 hover:text-[#D6D8D8]/85 transition-colors"
               >
                 <Gauge className="h-3 w-3" />
               </button>
@@ -965,18 +965,18 @@ function ActivitySection({
       >
         <ChevronDown
           className={cn(
-            "mt-1.5 h-4 w-4 shrink-0 text-[#D6D8D8]/65 transition-transform",
+            "mt-1.5 h-4 w-4 shrink-0 text-[#D6D8D8]/78 transition-transform",
             collapsed && "-rotate-90"
           )}
         />
         <div className="space-y-1">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
             Indicator activity · last 24h
           </div>
           <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8] group-hover:text-white">
             What&apos;s showing up right now
             {collapsed && totalSurfaced > 0 && (
-              <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-[#D6D8D8]/65">
+              <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-[#D6D8D8]/78">
                 · {totalSurfaced} surfaced
               </span>
             )}
@@ -1071,13 +1071,13 @@ function ActivityListCard({
   const visible = expanded ? rows : rows.slice(0, defaultVisible);
   const overflow = rows.length - defaultVisible;
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+    <div className={dashboardCardClass("md")}>
+      <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">{label}</div>
       <div className="mt-2 flex items-baseline gap-3">
         <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">
           {count}
         </span>
-        <span className="text-[13px] text-[#D6D8D8]/65">
+        <span className="text-[13px] text-[#D6D8D8]/78">
           {count === 0 ? emptyMessage : subline}
         </span>
       </div>
@@ -1095,7 +1095,7 @@ function ActivityListCard({
                   <span
                     className={cn(
                       "shrink-0 text-[12px]",
-                      row.tone === "amber" ? "text-amber-300/85" : "text-[#D6D8D8]/55"
+                      row.tone === "amber" ? "text-amber-300/85" : "text-[#D6D8D8]/72"
                     )}
                   >
                     {row.secondary}
@@ -1109,7 +1109,7 @@ function ActivityListCard({
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
-                className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+                className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/78 hover:text-[#D6D8D8]"
               >
                 {expanded ? (
                   <>

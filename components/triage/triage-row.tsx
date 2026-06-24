@@ -5,9 +5,11 @@ import { useStore, useSourcesMap, useEvidenceFor } from "@/lib/store";
 import type { Indicator, IntelligenceRequirement, Verdict } from "@/lib/types";
 import { computeVerdict } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
+import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { evaluateRule } from "@/lib/ir-match";
 import { Badge } from "@/components/ui/badge";
 import { ScoreChip } from "@/components/design-system";
+import { DecisionBadge } from "@/components/decision/decision-badge";
 import { verdictChipProps } from "@/lib/scoring";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { PartnerObservationBadge } from "@/components/consortium/partner-observation-badge";
@@ -18,6 +20,7 @@ import {
   getParticipantWorkspaces,
   rollupPartnerObservations,
 } from "@/lib/consortium-hub";
+import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
 import { cn, relativeTime } from "@/lib/utils";
 import { ChevronDown, FlaskConical, TerminalSquare } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -35,6 +38,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
   const workspaces = useStore((s) => s.workspaces);
   const integrations = useStore((s) => s.integrations);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
+  const tenantAssets = useStore((s) => s.tenantAssets);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const [expanded, setExpanded] = useState(false);
 
@@ -69,11 +73,21 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
     sourceAgreement: 0.6,
     partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
   });
+  const decision = buildIndicatorDecisionRecord({
+    indicator,
+    evidence,
+    sources,
+    tenantAssets,
+    irMatchIds: irMatches,
+    relevance,
+    partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
+  });
 
   return (
     <div
       className={cn(
-        "group relative rounded-xl border bg-card transition-colors",
+        "group relative border transition-colors",
+        dashboardCardClass("none"),
         expanded
           ? "border-white/15"
           : "border-white/10 hover:border-white/15 hover:bg-white/[0.02]"
@@ -146,8 +160,12 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
             </div>
           </div>
 
-          {/* Verdict — score + uncertainty + completeness, compact */}
-          <div className="hidden sm:block shrink-0">
+          {/* Platform decision — what to do, not just how risky */}
+          <div className="hidden sm:flex shrink-0 flex-col items-end gap-2">
+            <DecisionBadge
+              action={decision.recommendation.action}
+              confidencePct={decision.recommendation.confidencePct}
+            />
             <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
           </div>
         </div>
@@ -159,7 +177,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-label={expanded ? "Hide details" : "Show details"}
-        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-card text-[#D6D8D8]/70 transition-colors hover:border-white/15 hover:text-[#D6D8D8]"
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-transparent text-[#D6D8D8]/70 transition-colors hover:border-white/15 hover:text-[#D6D8D8]"
       >
         <ChevronDown
           className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}

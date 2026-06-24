@@ -157,6 +157,33 @@ function observationBeatsFromContext(ctx: IndicatorBriefToolContext): string[] {
     beats.push(asObservationSentence("A key factor in the score is that ", topReason));
   }
 
+  const mitre = ctx.agentTools?.mitre.techniques ?? [];
+  if (mitre.length > 0) {
+    const preview = mitre
+      .slice(0, 2)
+      .map((t) => `${t.id} (${t.name})`)
+      .join(" and ");
+    beats.push(
+      mitre.length === 1
+        ? `It's mapped to MITRE ATT&CK technique ${preview}.`
+        : `It's mapped to MITRE ATT&CK techniques including ${preview}.`
+    );
+  }
+
+  const docs = ctx.agentTools?.documents;
+  if (docs?.analystDescription) {
+    beats.push(asObservationSentence("Our analyst description says ", docs.analystDescription));
+  }
+  if (docs?.evidenceNotes?.length) {
+    const note = docs.evidenceNotes[0]!;
+    beats.push(
+      asObservationSentence(
+        `I'm also reviewing ${note.claimType} evidence from ${note.sourceName}: `,
+        note.summary
+      )
+    );
+  }
+
   return beats;
 }
 
