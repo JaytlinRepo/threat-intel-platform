@@ -5,6 +5,7 @@ import type { AbuseIPDBIndicatorContext } from "./connectors/abuseipdb-types";
 import type { VirusTotalIndicatorContext } from "./enrichment/virustotal-display";
 import type { EnrichmentResult } from "./enrichment/types";
 import type { IndicatorOpenContext } from "./indicator-open-context";
+import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import type { IntegrationKind } from "./types";
 import {
   buildExternalIntelSummary,
@@ -36,7 +37,7 @@ export interface IndicatorIntelProfile {
   };
   /** Platform assessment + external vendor facts, deduplicated */
   unifiedBullets: string[];
-  actions: string[];
+  suggestedSteps: IndicatorSuggestedStep[];
 }
 
 const STRUCTURED_VENDOR_KINDS = new Set<IntegrationKind>(["virustotal", "abuseipdb"]);
@@ -87,7 +88,7 @@ export function buildIndicatorIntelProfile(input: {
       loading: Boolean(enrichmentLoading) && external.bullets.length === 0,
     },
     unifiedBullets,
-    actions: openContext.suggestedActions,
+    suggestedSteps: [],
   };
 }
 

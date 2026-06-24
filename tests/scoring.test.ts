@@ -10,6 +10,7 @@ import {
   computeCompleteness,
   computeContribution,
   computeVerdict,
+  selectScoringEvidence,
   verdictChipProps,
 } from "@/lib/scoring";
 import {
@@ -18,6 +19,156 @@ import {
   makeSource,
   NOW,
 } from "./fixtures";
+
+describe("selectScoringEvidence", () => {
+  it("keeps only the latest claim per source", () => {
+    const source = makeSource();
+    const evidence = [
+      makeEvidence({
+        id: "e_old",
+        sourceId: "src_a",
+        signal: "supporting",
+        assertedAt: "2026-05-01T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e_new",
+        sourceId: "src_a",
+        signal: "contradicting",
+        assertedAt: "2026-05-02T00:00:00.000Z",
+      }),
+    ];
+    const selected = selectScoringEvidence("ind_test", evidence, NOW);
+    expect(selected).toHaveLength(1);
+    expect(selected[0]!.id).toBe("e_new");
+    const v = computeVerdict(makeIndicator(), evidence, { src_a: source }, NOW);
+    expect(v.decomposition).toHaveLength(1);
+    expect(v.decomposition[0]!.contribution).toBeLessThan(0);
+  });
+
+  it("drops superseded and expired evidence", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e_superseded",
+        assertedAt: "2026-05-01T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e_current",
+        supersedes: "e_superseded",
+        assertedAt: "2026-05-02T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e_expired",
+        sourceId: "src_b",
+        validUntil: "2026-04-01T00:00:00.000Z",
+        assertedAt: "2026-04-01T00:00:00.000Z",
+      }),
+    ];
+    const selected = selectScoringEvidence("ind_test", evidence, NOW);
+    expect(selected.map((e) => e.id).sort()).toEqual(["e_current"]);
+  });
+});
+
+describe("Completeness uncertainty", () => {
+  it("widens the uncertainty band when completeness is low", () => {
+    const source = makeSource({ reliability: 1.0 });
+    const sparse = makeEvidence({ claimType: "whois_record" });
+    const sparseVerdict = computeVerdict(makeIndicator(), [sparse], { src_a: source }, NOW);
+
+    const rich = [
+      makeEvidence({ id: "e1", claimType: "whois_record" }),
+      makeEvidence({ id: "e2", claimType: "passive_dns", sourceId: "src_b" }),
+      makeEvidence({ id: "e3", claimType: "tls_observation", sourceId: "src_c" }),
+      makeEvidence({ id: "e4", claimType: "reputation_assertion", sourceId: "src_d" }),
+      makeEvidence({ id: "e5", claimType: "greynoise_classification", sourceId: "src_e" }),
+      makeEvidence({ id: "e6", claimType: "network_telemetry", sourceId: "src_f" }),
+      makeEvidence({ id: "e7", claimType: "human_analyst_assertion", sourceId: "src_g" }),
+    ];
+    const sources = Object.fromEntries(
+      rich.map((e, i) => [
+        e.sourceId,
+        makeSource({ id: e.sourceId, independentDimension: `dim_${i}` }),
+      ])
+    );
+    const richVerdict = computeVerdict(makeIndicator(), rich, sources, NOW);
+
+    expect(sparseVerdict.completeness).toBeLessThan(0.5);
+    expect(richVerdict.completeness).toBe(1);
+    const sparseBand = sparseVerdict.uncertaintyHigh - sparseVerdict.uncertaintyLow;
+    const richBand = richVerdict.uncertaintyHigh - richVerdict.uncertaintyLow;
+    expect(sparseBand).toBeGreaterThan(richBand);
+  });
+
+  it("tapers uncertainty widening when the score is clearly high", () => {
+    const sources = {
+      src_a: makeSource({ id: "src_a", reliability: 1.0, independentDimension: "dim_a" }),
+      src_b: makeSource({ id: "src_b", reliability: 1.0, independentDimension: "dim_b" }),
+    };
+    const sparseStrongEvidence = [
+      makeEvidence({
+        id: "e1",
+        sourceId: "src_a",
+        claimType: "human_analyst_assertion",
+        sourceConfidence: 1.0,
+      }),
+      makeEvidence({
+        id: "e2",
+        sourceId: "src_b",
+        claimType: "human_analyst_assertion",
+        sourceConfidence: 1.0,
+      }),
+    ];
+    const decisive = computeVerdict(
+      makeIndicator({ internalObservation: true }),
+      sparseStrongEvidence,
+      sources,
+      NOW
+    );
+    const ambiguous = computeVerdict(
+      makeIndicator(),
+      [makeEvidence({ claimType: "whois_record", sourceId: "src_a" })],
+      { src_a: sources.src_a },
+      NOW
+    );
+
+    expect(decisive.completeness).toBeLessThan(0.5);
+    expect(decisive.score).toBeGreaterThanOrEqual(500);
+    expect(ambiguous.completeness).toBeLessThan(0.5);
+    expect(ambiguous.score).toBeLessThan(600);
+
+    const decisiveBand = decisive.uncertaintyHigh - decisive.uncertaintyLow;
+    const ambiguousBand = ambiguous.uncertaintyHigh - ambiguous.uncertaintyLow;
+    expect(decisiveBand).toBeLessThan(ambiguousBand);
+  });
+
+  it("does not flag low confidence when completeness is low but score is high", () => {
+    const sources = {
+      src_a: makeSource({ id: "src_a", reliability: 1.0, independentDimension: "dim_a" }),
+      src_b: makeSource({ id: "src_b", reliability: 1.0, independentDimension: "dim_b" }),
+    };
+    const verdict = computeVerdict(
+      makeIndicator({ internalObservation: true }),
+      [
+        makeEvidence({
+          id: "e1",
+          sourceId: "src_a",
+          claimType: "human_analyst_assertion",
+          sourceConfidence: 1.0,
+        }),
+        makeEvidence({
+          id: "e2",
+          sourceId: "src_b",
+          claimType: "human_analyst_assertion",
+          sourceConfidence: 1.0,
+        }),
+      ],
+      sources,
+      NOW
+    );
+    expect(verdict.completeness).toBeLessThan(0.5);
+    expect(verdict.score).toBeGreaterThanOrEqual(500);
+    expect(verdict.flaggedLowConfidence).toBe(false);
+  });
+});
 
 describe("Layer 1 · per-evidence contribution", () => {
   it("signs the contribution by signal direction", () => {
@@ -112,13 +263,19 @@ describe("Layer 2 · independence-weighted aggregation", () => {
   });
 
   it("detects disagreement when sources contradict", () => {
-    const source = makeSource();
+    const supportingSource = makeSource({ id: "src_support" });
+    const contradictingSource = makeSource({ id: "src_contra", independentDimension: "dim_b" });
     const indicator = makeIndicator();
     const evidence = [
-      makeEvidence({ id: "e1", signal: "supporting" }),
-      makeEvidence({ id: "e2", signal: "contradicting" }),
+      makeEvidence({ id: "e1", sourceId: "src_support", signal: "supporting" }),
+      makeEvidence({ id: "e2", sourceId: "src_contra", signal: "contradicting" }),
     ];
-    const v = computeVerdict(indicator, evidence, { src_a: source }, NOW);
+    const v = computeVerdict(
+      indicator,
+      evidence,
+      { src_support: supportingSource, src_contra: contradictingSource },
+      NOW
+    );
     expect(v.aggregation.disagreement).toBeGreaterThan(0);
   });
 });
@@ -154,12 +311,12 @@ describe("Layer 3 · verdict assembly", () => {
     expect(v.assembly.massScannerCeiling).not.toBeNull();
   });
 
-  it("flags low confidence when completeness < 0.5", () => {
-    const source = makeSource();
-    const ev = makeEvidence();
+  it("flags low confidence when completeness is low and score is ambiguous", () => {
+    const source = makeSource({ reliability: 0.8 });
+    const ev = makeEvidence({ claimType: "resolution", signal: "contradicting" });
     const v = computeVerdict(makeIndicator(), [ev], { src_a: source }, NOW);
-    // IPs have 7 expected evidence types; one evidence record → ~14% completeness
     expect(v.completeness).toBeLessThan(0.5);
+    expect(v.score).toBeLessThan(500);
     expect(v.flaggedLowConfidence).toBe(true);
   });
 

@@ -25,7 +25,9 @@ export const SCORE_EVIDENCE_COEFFICIENT = 6;
 export const SCORE_INTERNAL_OBSERVATION_BONUS = 80;
 export const SCORE_MASS_SCANNER_CEILING = 350;
 
-/** Bucket floors for filters and NL search bindings. */
+/** Widens the uncertainty band when expected evidence types are missing. */
+export const COMPLETENESS_UNCERTAINTY_SCALE = 220;
+
 export const SCORE_FLOOR_MEDIUM = 200;
 export const SCORE_FLOOR_HIGH = 500;
 export const SCORE_FLOOR_CRITICAL = 800;
@@ -154,6 +156,54 @@ function buildExplanation(ev: Evidence, source: Source, contribution: number): s
   return `${ev.claimType} from ${source.name}${transitive} — ${dir} by ${Math.abs(contribution).toFixed(1)}`;
 }
 
+/**
+ * Evidence eligible for scoring — matches source-agreement semantics:
+ * drop superseded/expired claims, then keep each source's latest assertion.
+ */
+export function selectScoringEvidence(
+  indicatorId: string,
+  evidence: Evidence[],
+  now: Date = new Date()
+): Evidence[] {
+  const nowMs = now.getTime();
+  const superseded = new Set<string>();
+  for (const ev of evidence) {
+    if (ev.supersedes) superseded.add(ev.supersedes);
+  }
+
+  const active: Evidence[] = [];
+  for (const ev of evidence) {
+    if (ev.subjectKind !== "indicator") continue;
+    if (ev.subjectId !== indicatorId) continue;
+    if (superseded.has(ev.id)) continue;
+    if (ev.validUntil && new Date(ev.validUntil).getTime() < nowMs) continue;
+    active.push(ev);
+  }
+
+  const latestBySource = new Map<string, Evidence>();
+  for (const ev of active) {
+    const prev = latestBySource.get(ev.sourceId);
+    if (!prev || new Date(ev.assertedAt).getTime() > new Date(prev.assertedAt).getTime()) {
+      latestBySource.set(ev.sourceId, ev);
+    }
+  }
+
+  return [...latestBySource.values()];
+}
+
+function uncertaintyWithCompleteness(
+  baseUncertainty: number,
+  completeness: number,
+  score: number
+): number {
+  // Taper widening when the score is decisive — sparse enrichment should not
+  // inflate uncertainty on clearly malicious (or clearly benign) verdicts.
+  const distanceFromNeutral = Math.abs(score - SCORE_BASE) / SCORE_BASE;
+  const ambiguityFactor = 1 - Math.min(1, distanceFromNeutral * 1.2);
+  const bonus = (1 - completeness) * COMPLETENESS_UNCERTAINTY_SCALE * ambiguityFactor;
+  return Math.min(500, baseUncertainty + bonus);
+}
+
 // Layer 2: aggregate with independence weighting — discounts correlated sources.
 // Returns full per-dimension breakdown so the UI can show what got collapsed and why.
 function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
@@ -245,8 +295,12 @@ export function computeVerdict(
   sources: Record<string, Source>,
   now: Date = new Date()
 ): Verdict {
-  const factors = evidence.map((ev) => computeContribution(ev, sources[ev.sourceId], now));
-  const { uncertainty, breakdown } = aggregate(factors, sources);
+  const scoringEvidence = selectScoringEvidence(indicator.id, evidence, now);
+  const factors = scoringEvidence.map((ev) =>
+    computeContribution(ev, sources[ev.sourceId], now)
+  );
+  const completeness = computeCompleteness(indicator, scoringEvidence);
+  const { uncertainty: baseUncertainty, breakdown } = aggregate(factors, sources);
 
   // Map signed contribution total into a 0..1000 verdict score.
   // Internal observation in §4.6 is the strongest signal; mass scanner classification
@@ -262,11 +316,12 @@ export function computeVerdict(
   }
 
   const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, raw));
+  const uncertainty = uncertaintyWithCompleteness(baseUncertainty, completeness, score);
   const low = Math.max(SCORE_MIN, score - uncertainty / 2);
   const high = Math.min(SCORE_MAX, score + uncertainty / 2);
 
-  const completeness = computeCompleteness(indicator, evidence);
-  const flaggedLowConfidence = completeness < 0.5;
+  const flaggedLowConfidence =
+    completeness < 0.5 && score < SCORE_FLOOR_HIGH;
 
   const assembly: AssemblyBreakdown = {
     base,
@@ -286,7 +341,7 @@ export function computeVerdict(
     aggregation: breakdown,
     assembly,
     computedAt: now.toISOString(),
-    modelVersion: "v0.1.0",
+    modelVersion: "v0.2.1",
     flaggedLowConfidence,
   };
 }

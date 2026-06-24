@@ -3,6 +3,7 @@
 import type { IndicatorIntelProfile } from "./indicator-intel-profile";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorRecommendation } from "./indicator-recommendation";
+import { suggestedStepsToLabels } from "./indicator-suggested-actions";
 import type { Indicator, IndicatorOrgContext } from "./types";
 import type { SourceAgreement } from "./source-agreement";
 
@@ -12,8 +13,18 @@ export function buildIndicatorBriefToolContext(input: {
   recommendation: IndicatorRecommendation;
   orgContext: IndicatorOrgContext;
   sourceAgreement: SourceAgreement;
+  workflow?: IndicatorBriefToolContext["platform"]["workflow"];
 }): IndicatorBriefToolContext {
-  const { indicator, intelProfile, recommendation, orgContext, sourceAgreement } = input;
+  const {
+    indicator,
+    intelProfile,
+    recommendation,
+    orgContext,
+    sourceAgreement,
+    workflow,
+  } = input;
+
+  const suggestedSteps = intelProfile.suggestedSteps;
 
   return {
     indicator: {
@@ -49,7 +60,8 @@ export function buildIndicatorBriefToolContext(input: {
         label: l.label,
         detail: l.detail,
       })),
-      suggestedActions: intelProfile.actions,
+      suggestedActions: suggestedStepsToLabels(suggestedSteps),
+      workflow,
     },
     externalToolFacts: intelProfile.external.bullets,
     sourceLinks: intelProfile.external.sourceLinks,

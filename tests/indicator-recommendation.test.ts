@@ -3,7 +3,7 @@ import {
   buildChallengeCaseNote,
   computeIndicatorRecommendation,
 } from "@/lib/indicator-recommendation";
-import { computeVerdict, SCORE_FLOOR_HIGH } from "@/lib/scoring";
+import { computeVerdict, SCORE_FLOOR_CRITICAL, SCORE_FLOOR_HIGH } from "@/lib/scoring";
 import { makeEvidence, makeIndicator, makeSource, NOW } from "./fixtures";
 
 describe("computeIndicatorRecommendation", () => {
@@ -64,6 +64,37 @@ describe("computeIndicatorRecommendation", () => {
       [source.id]: source,
     });
     expect(rec.reasons.some((r) => r.text.includes("production"))).toBe(true);
+  });
+
+  it("floors confidence for high scores with sparse enrichment", () => {
+    const sources = {
+      src_a: makeSource({ id: "src_a", reliability: 1.0, independentDimension: "dim_a" }),
+      src_b: makeSource({ id: "src_b", reliability: 1.0, independentDimension: "dim_b" }),
+    };
+    const indicator = makeIndicator({ internalObservation: true, activityClass: "c2" });
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        sourceId: "src_a",
+        claimType: "human_analyst_assertion",
+        sourceConfidence: 1.0,
+      }),
+      makeEvidence({
+        id: "e2",
+        sourceId: "src_b",
+        claimType: "human_analyst_assertion",
+        sourceConfidence: 1.0,
+      }),
+    ];
+    const verdict = computeVerdict(indicator, evidence, sources, NOW);
+    expect(verdict.completeness).toBeLessThan(0.5);
+    expect(verdict.score).toBeGreaterThanOrEqual(SCORE_FLOOR_HIGH);
+
+    const rec = computeIndicatorRecommendation(indicator, verdict, evidence, sources);
+    expect(rec.action).toBe("block");
+    const floor =
+      verdict.score >= SCORE_FLOOR_CRITICAL ? 75 : verdict.score >= SCORE_FLOOR_HIGH ? 65 : 35;
+    expect(rec.confidencePct).toBeGreaterThanOrEqual(floor);
   });
 });
 

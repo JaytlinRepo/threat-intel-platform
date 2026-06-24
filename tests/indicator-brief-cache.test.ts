@@ -51,7 +51,7 @@ describe("indicator brief cache", () => {
       bullets: ["Russia hosting"],
       sourceLinks: [],
     };
-    setCachedIndicatorBrief(key, brief, "azure");
+    setCachedIndicatorBrief(key, brief, [], "azure", "deterministic");
     expect(getCachedIndicatorBrief(key)?.brief).toEqual(brief);
   });
 
@@ -61,6 +61,8 @@ describe("indicator brief cache", () => {
       setCachedIndicatorBrief(
         key,
         { headline: `h${i}`, summary: "s", bullets: [], sourceLinks: [] },
+        [],
+        "deterministic",
         "deterministic"
       );
     }

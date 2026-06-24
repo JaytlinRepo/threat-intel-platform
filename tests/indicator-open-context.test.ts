@@ -87,6 +87,5 @@ describe("buildIndicatorOpenContext", () => {
     expect(ctx.links.some((l) => l.label === "APT29")).toBe(true);
     expect(ctx.links.some((l) => l.label.includes("416416"))).toBe(true);
     expect(ctx.links.some((l) => l.label.startsWith("PIR-1"))).toBe(true);
-    expect(ctx.suggestedActions.length).toBeGreaterThan(0);
   });
 });

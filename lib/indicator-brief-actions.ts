@@ -1,13 +1,14 @@
 "use server";
 
-import { generateIndicatorBriefWithAzure } from "./indicator-brief-llm";
+import { orchestrateIndicatorBriefGeneration } from "./indicator-brief-orchestrator";
+import { buildSynthesisThinkingTrace } from "./indicator-brief-thinking-trace";
 import type {
   IndicatorAgentBrief,
   IndicatorBriefSource,
   IndicatorBriefToolContext,
 } from "./indicator-brief-types";
+import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import { isAzureOpenAiConfigured } from "./server/azure-openai";
-import { mergeBulletLists } from "./vendor-intel-snapshot";
 
 function deterministicFromToolContext(ctx: IndicatorBriefToolContext): IndicatorAgentBrief {
   const bullets = [
@@ -31,31 +32,45 @@ function deterministicFromToolContext(ctx: IndicatorBriefToolContext): Indicator
 
 export type GenerateIndicatorBriefResponse = {
   brief: IndicatorAgentBrief;
+  suggestedSteps: IndicatorSuggestedStep[];
+  thinkingTrace: string;
   source: IndicatorBriefSource;
+  stepsSource: IndicatorBriefSource;
   configured: boolean;
 };
 
 export async function generateIndicatorBriefAction(
-  toolContext: IndicatorBriefToolContext
+  toolContext: IndicatorBriefToolContext,
+  deterministicSteps: IndicatorSuggestedStep[]
 ): Promise<GenerateIndicatorBriefResponse> {
   const fallback = deterministicFromToolContext(toolContext);
   const configured = isAzureOpenAiConfigured();
 
   if (!configured) {
-    return { brief: fallback, source: "deterministic", configured: false };
-  }
-
-  const azure = await generateIndicatorBriefWithAzure(toolContext);
-  if (azure) {
-    const bullets = mergeBulletLists(toolContext.externalToolFacts, azure.bullets).slice(0, 10);
     return {
-      brief: { ...azure, bullets },
-      source: "azure",
-      configured: true,
+      brief: fallback,
+      suggestedSteps: deterministicSteps,
+      thinkingTrace: buildSynthesisThinkingTrace(toolContext, { azureConfigured: false }),
+      source: "deterministic",
+      stepsSource: "deterministic",
+      configured: false,
     };
   }
 
-  return { brief: fallback, source: "deterministic", configured: true };
+  const result = await orchestrateIndicatorBriefGeneration({
+    toolContext,
+    deterministicBrief: fallback,
+    deterministicSteps,
+  });
+
+  return {
+    brief: result.brief ?? fallback,
+    suggestedSteps: result.suggestedSteps,
+    thinkingTrace: result.thinkingTrace,
+    source: result.briefFromAzure ? "azure" : "deterministic",
+    stepsSource: result.stepsFromAzure ? "azure" : "deterministic",
+    configured: true,
+  };
 }
 
 export async function getIndicatorBriefAzureStatusAction(): Promise<{ configured: boolean }> {

@@ -1,13 +1,20 @@
 // Session-scoped LRU cache for Azure indicator briefs — avoids repeat LLM calls
 // when reopening the same indicator. Bounded to keep client memory light.
 
-import type { IndicatorAgentBrief, IndicatorBriefSource, IndicatorBriefToolContext } from "./indicator-brief-types";
+import type {
+  IndicatorAgentBrief,
+  IndicatorBriefSource,
+  IndicatorBriefToolContext,
+} from "./indicator-brief-types";
+import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 
 const MAX_ENTRIES = 20;
 
 type CacheEntry = {
   brief: IndicatorAgentBrief;
+  suggestedSteps: IndicatorSuggestedStep[];
   source: IndicatorBriefSource;
+  stepsSource: IndicatorBriefSource;
 };
 
 const cache = new Map<string, CacheEntry>();
@@ -20,6 +27,7 @@ export function indicatorBriefCacheKey(ctx: IndicatorBriefToolContext): string {
     String(ctx.platform.recommendation.confidencePct),
     ctx.platform.verdictLine,
     ctx.externalToolFacts.join("\n"),
+    ctx.platform.suggestedActions.join("\n"),
   ].join("\x1e");
 }
 
@@ -35,10 +43,12 @@ export function getCachedIndicatorBrief(key: string): CacheEntry | undefined {
 export function setCachedIndicatorBrief(
   key: string,
   brief: IndicatorAgentBrief,
-  source: IndicatorBriefSource
+  suggestedSteps: IndicatorSuggestedStep[],
+  source: IndicatorBriefSource,
+  stepsSource: IndicatorBriefSource
 ): void {
   if (cache.has(key)) cache.delete(key);
-  cache.set(key, { brief, source });
+  cache.set(key, { brief, suggestedSteps, source, stepsSource });
   while (cache.size > MAX_ENTRIES) {
     const oldest = cache.keys().next().value;
     if (oldest === undefined) break;

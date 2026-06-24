@@ -1,5 +1,6 @@
 // Shared types for agent-generated indicator briefs (client + server safe).
 
+import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
 
 export interface IndicatorAgentBrief {
@@ -39,6 +40,13 @@ export interface IndicatorBriefToolContext {
     orgExposure?: string;
     platformLinks: Array<{ label: string; detail?: string }>;
     suggestedActions: string[];
+    workflow?: {
+      openCaseCount: number;
+      matchedIrCount: number;
+      memberClusterCount: number;
+      discoveredAssociationCount: number;
+      relatedIndicatorCount: number;
+    };
   };
   /** Facts returned by external enrichment tools — not rendered raw in UI */
   externalToolFacts: string[];

@@ -177,46 +177,6 @@ function buildLinks(input: IndicatorOpenContextInput): ContextLink[] {
   return links;
 }
 
-function buildSuggestedActions(
-  input: IndicatorOpenContextInput,
-  matchedIrs: IntelligenceRequirement[]
-): string[] {
-  const { indicator, verdict, cases, sourceAgreement } = input;
-  const actions: string[] = [];
-  const bucket = bucketFromScore(verdict.score);
-
-  if (indicator.state === "provisional") {
-    actions.push("Peer-review and promote when the submission narrative is complete.");
-  }
-  if (indicator.internalObservation && bucket !== "low") {
-    actions.push("Prioritize triage — this IOC was observed in your environment.");
-  }
-  if (matchedIrs.length > 0) {
-    actions.push(
-      `Review against ${matchedIrs.map((ir) => ir.pir).join(", ")} — requirement match.`
-    );
-  }
-  if (sourceAgreement.contradicting > 0) {
-    actions.push("Resolve source disagreement before escalating to blocking controls.");
-  }
-  if (
-    cases.length === 0 &&
-    indicator.internalObservation &&
-    (bucket === "high" || bucket === "critical")
-  ) {
-    actions.push("Consider opening a case if this activity needs structured investigation.");
-  }
-  if (input.related && input.related.totalDistinct > 0 && memberClustersEmpty(input)) {
-    actions.push("Review related indicators — peers share attribution or cluster membership.");
-  }
-
-  return [...new Set(actions)].slice(0, 4);
-}
-
-function memberClustersEmpty(input: IndicatorOpenContextInput): boolean {
-  return input.memberClusters.length === 0;
-}
-
 export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): IndicatorOpenContext {
   const {
     indicator,
@@ -230,7 +190,6 @@ export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): Ind
 
   const bucket = bucketFromScore(verdict.score);
   const activity = activityHeadlineLabel(indicator.activityClass);
-  const matchedIrs = matchingIRs(indicator, input.intelligenceRequirements);
   const enrichmentLines = enrichmentSummaries(indicator.id, evidence, sources);
 
   const headline = `${bucketLabel(bucket)} · ${activity} ${indicator.type.toUpperCase()}`;
@@ -256,8 +215,6 @@ export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): Ind
 
   const links = buildLinks(input);
 
-  const suggestedActions = buildSuggestedActions(input, matchedIrs);
-
   return {
     headline,
     summary,
@@ -265,6 +222,6 @@ export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): Ind
     reasoning,
     enrichmentLines,
     links,
-    suggestedActions,
+    suggestedActions: [],
   };
 }

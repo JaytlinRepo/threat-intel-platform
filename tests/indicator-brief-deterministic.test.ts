@@ -19,7 +19,13 @@ const sampleProfile: IndicatorIntelProfile = {
     "Internal observation bonus applied.",
     "No malicious detections or abuse reports from external sources.",
   ],
-  actions: ["Prioritize triage — observed in your environment."],
+  suggestedSteps: [
+    {
+      id: "investigate-production",
+      kind: "investigate",
+      title: "Prioritize triage — observed in your environment",
+    },
+  ],
 };
 
 describe("buildDeterministicAgentBrief", () => {

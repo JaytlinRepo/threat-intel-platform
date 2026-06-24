@@ -12,7 +12,6 @@ import {
   ArrowRight,
   Building2,
   ExternalLink,
-  ListChecks,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -184,24 +183,6 @@ export function IndicatorIntelBrief({
           </div>
         )}
 
-        {profile.actions.length > 0 && (
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-              <ListChecks className="h-3.5 w-3.5" />
-              Suggested next steps
-            </div>
-            <ul className="flex flex-wrap gap-1.5">
-              {profile.actions.map((action) => (
-                <li
-                  key={action}
-                  className="rounded-full border border-white/12 bg-white/[0.03] px-2.5 py-1 text-[12px] text-[#D6D8D8]/80"
-                >
-                  {action}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { IndicatorDetailHero } from "@/components/indicators/indicator-detail-hero";
-import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
+import { IndicatorIntelSynthesis } from "@/components/indicators/indicator-intel-synthesis";
 import { IndicatorRecommendationCard } from "@/components/indicators/indicator-recommendation-card";
 import { IndicatorSnapshotStrip } from "@/components/indicators/indicator-snapshot-strip";
 import { useIndicatorAgentBrief } from "@/components/indicators/use-indicator-agent-brief";
@@ -12,10 +12,13 @@ import { buildIndicatorTraits } from "@/lib/indicator-traits";
 import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
 import type { VirusTotalIndicatorContext } from "@/lib/enrichment/virustotal-display";
+import { matchingIRs } from "@/lib/ir-match";
+import type { RelatedIndicators } from "@/lib/indicator-relations";
 import { correlateIndicatorToAssets } from "@/lib/org-context";
+import { buildIndicatorSuggestedSteps } from "@/lib/indicator-suggested-actions";
 import type { SourceAgreement } from "@/lib/source-agreement";
 import { useStore } from "@/lib/store";
-import type { Case, Evidence, Indicator, Source, User, Verdict } from "@/lib/types";
+import type { Case, Evidence, Indicator, IntelligenceRequirement, Source, User, Verdict } from "@/lib/types";
 
 export function IndicatorPanelHeader({
   indicator,
@@ -36,6 +39,10 @@ export function IndicatorPanelHeader({
   onNavigateEvidence,
   virustotalContext,
   abuseipdbContext,
+  memberClusterCount,
+  discoveredAssociationCount,
+  related,
+  intelligenceRequirements,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -55,6 +62,10 @@ export function IndicatorPanelHeader({
   onNavigateEvidence: () => void;
   virustotalContext?: VirusTotalIndicatorContext | null;
   abuseipdbContext?: AbuseIPDBIndicatorContext | null;
+  memberClusterCount: number;
+  discoveredAssociationCount: number;
+  related: RelatedIndicators | null;
+  intelligenceRequirements: IntelligenceRequirement[];
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
 
@@ -68,21 +79,84 @@ export function IndicatorPanelHeader({
     [indicator, verdict, evidence, sources, orgContext]
   );
 
+  const matchedIrs = useMemo(
+    () => matchingIRs(indicator, intelligenceRequirements),
+    [indicator, intelligenceRequirements]
+  );
+
+  const deterministicSteps = useMemo(
+    () =>
+      buildIndicatorSuggestedSteps({
+        indicator,
+        verdict,
+        recommendation,
+        orgContext,
+        sourceAgreement,
+        matchedIrs,
+        cases: cases.map((c) => ({ id: c.id, title: c.title, status: c.status })),
+        related,
+        memberClusterCount,
+        discoveredAssociationCount,
+        externalBullets: intelProfile.external.bullets,
+      }),
+    [
+      indicator,
+      verdict,
+      recommendation,
+      orgContext,
+      sourceAgreement,
+      matchedIrs,
+      cases,
+      related,
+      memberClusterCount,
+      discoveredAssociationCount,
+      intelProfile.external.bullets,
+    ]
+  );
+
+  const enrichedProfile = useMemo(
+    () => ({ ...intelProfile, suggestedSteps: deterministicSteps }),
+    [intelProfile, deterministicSteps]
+  );
+
+  const workflow = useMemo(
+    () => ({
+      openCaseCount: cases.filter((c) => c.status === "open" || c.status === "in_progress").length,
+      matchedIrCount: matchedIrs.length,
+      memberClusterCount,
+      discoveredAssociationCount,
+      relatedIndicatorCount: related?.totalDistinct ?? 0,
+    }),
+    [cases, matchedIrs.length, memberClusterCount, discoveredAssociationCount, related]
+  );
+
   const toolContext = useMemo(
     () =>
       buildIndicatorBriefToolContext({
         indicator,
-        intelProfile,
+        intelProfile: enrichedProfile,
         recommendation,
         orgContext,
         sourceAgreement,
+        workflow,
       }),
-    [indicator, intelProfile, recommendation, orgContext, sourceAgreement]
+    [indicator, enrichedProfile, recommendation, orgContext, sourceAgreement, workflow]
   );
 
-  const { brief, source, loading } = useIndicatorAgentBrief({
+  const {
+    brief,
+    source,
+    suggestedSteps,
+    stepsSource,
+    synthesisLoading,
+    thinkingTarget,
+    thinkingActive,
+    thinkingDurationMs,
+    showThinking,
+  } = useIndicatorAgentBrief({
     toolContext,
-    intelProfile,
+    intelProfile: enrichedProfile,
+    deterministicSteps,
     waitForExternal: intelProfile.external.loading,
   });
 
@@ -124,11 +198,17 @@ export function IndicatorPanelHeader({
         defaultExpanded
         onNavigateEvidence={onNavigateEvidence}
       />
-      <IndicatorIntelBrief
-        profile={intelProfile}
-        agentBrief={brief}
+      <IndicatorIntelSynthesis
+        profile={enrichedProfile}
+        brief={brief}
         briefSource={source}
-        briefLoading={loading}
+        suggestedSteps={suggestedSteps}
+        stepsSource={stepsSource}
+        synthesisLoading={synthesisLoading}
+        thinkingTarget={thinkingTarget}
+        thinkingActive={thinkingActive}
+        thinkingDurationMs={thinkingDurationMs}
+        showThinking={showThinking}
       />
     </>
   );

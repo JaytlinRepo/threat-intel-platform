@@ -317,6 +317,10 @@ export function IndicatorDetailPanel({
       onNavigateEvidence={() => setActiveTab("intelligence")}
       virustotalContext={virustotalContext}
       abuseipdbContext={abuseipdbContext}
+      memberClusterCount={memberClusters.length}
+      discoveredAssociationCount={discoveredAssociations.length}
+      related={related}
+      intelligenceRequirements={intelligenceRequirements}
     />
   );
 

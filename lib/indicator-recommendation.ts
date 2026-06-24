@@ -3,12 +3,17 @@
 
 import type { Evidence, Indicator, IndicatorOrgContext, Source, Verdict } from "./types";
 import {
+  SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
   SCORE_FLOOR_MEDIUM,
   SCORE_MAX,
   bucketFromScore,
   bucketLabel,
 } from "./scoring";
+
+/** Minimum recommendation confidence when the verdict bucket is already decisive. */
+const CONFIDENCE_FLOOR_HIGH = 65;
+const CONFIDENCE_FLOOR_CRITICAL = 75;
 
 export type RecommendationAction = "block" | "monitor" | "allow";
 
@@ -100,6 +105,11 @@ export function computeIndicatorRecommendation(
   let confidencePct = Math.round(
     Math.min(92, Math.max(35, scoreFactor * 100 * verdict.completeness * agreementFactor))
   );
+  if (verdict.score >= SCORE_FLOOR_CRITICAL) {
+    confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_CRITICAL);
+  } else if (verdict.score >= SCORE_FLOOR_HIGH) {
+    confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_HIGH);
+  }
   if (orgContext?.criticalServiceHit) {
     confidencePct = Math.min(95, confidencePct + 5);
   }
