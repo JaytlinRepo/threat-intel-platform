@@ -91,7 +91,8 @@ export function splunkResultColumns(
     if (row._time) keys.add("_time");
   }
   const preferred = PREFERRED_RESULT_COLUMNS.filter((k) => keys.has(k));
-  const rest = [...keys].filter((k) => !preferred.includes(k)).sort();
+  const preferredKeys = new Set<string>(preferred);
+  const rest = [...keys].filter((k) => !preferredKeys.has(k)).sort();
   return [...preferred, ...rest].slice(0, maxColumns);
 }
 

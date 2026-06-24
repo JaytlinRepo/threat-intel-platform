@@ -239,36 +239,18 @@ export function IndicatorDetailPanel({
 
   const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
 
-  if (!indicator) {
-    return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
-  }
-
-  const verdict = useMemo(
-    () => computeVerdict(indicator, evidence, sources),
-    [indicator, evidence, sources]
-  );
-  const openContext = useMemo(
-    () =>
-      buildIndicatorOpenContext({
-        indicator,
-        verdict,
-        evidence,
-        sources,
-        threatGroups: groups,
-        campaigns,
-        cases,
-        memberClusters,
-        discoveredAssociations,
-        intelligenceRequirements,
-        related,
-        sourceAgreement,
-      }),
-    [
+  const verdict = useMemo(() => {
+    if (!indicator) return null;
+    return computeVerdict(indicator, evidence, sources);
+  }, [indicator, evidence, sources]);
+  const openContext = useMemo(() => {
+    if (!indicator || !verdict) return null;
+    return buildIndicatorOpenContext({
       indicator,
       verdict,
       evidence,
       sources,
-      groups,
+      threatGroups: groups,
       campaigns,
       cases,
       memberClusters,
@@ -276,27 +258,50 @@ export function IndicatorDetailPanel({
       intelligenceRequirements,
       related,
       sourceAgreement,
-    ]
-  );
-  const intelProfile = useMemo(
-    () =>
-      buildIndicatorIntelProfile({
-        openContext,
-        indicatorValue: indicator.value,
-        enrichment: enrichment.lastResult,
-        enrichmentLoading: enrichment.loading,
-        virustotalContext,
-        abuseipdbContext,
-      }),
-    [
+    });
+  }, [
+    indicator,
+    verdict,
+    evidence,
+    sources,
+    groups,
+    campaigns,
+    cases,
+    memberClusters,
+    discoveredAssociations,
+    intelligenceRequirements,
+    related,
+    sourceAgreement,
+  ]);
+  const intelProfile = useMemo(() => {
+    if (!indicator || !openContext) return null;
+    return buildIndicatorIntelProfile({
       openContext,
-      indicator.value,
-      enrichment.lastResult,
-      enrichment.loading,
+      indicatorValue: indicator.value,
+      enrichment: enrichment.lastResult,
+      enrichmentLoading: enrichment.loading,
       virustotalContext,
       abuseipdbContext,
-    ]
+    });
+  }, [
+    indicator,
+    openContext,
+    enrichment.lastResult,
+    enrichment.loading,
+    virustotalContext,
+    abuseipdbContext,
+  ]);
+
+  const hasSplunkTab = showSplunkQueryTab(user.role, integrations);
+  const visibleTabs = useMemo(
+    () => INDICATOR_TABS.filter((tab) => tab.id !== "splunk" || hasSplunkTab),
+    [hasSplunkTab]
   );
+
+  if (!indicator || !verdict || !openContext || !intelProfile) {
+    return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
+  }
+
   const submitter = users.find((u) => u.id === indicator.submittedBy);
   const descriptionFallback = indicatorDescription(indicator, groups, campaigns);
   const canCurate = canEdit(user);
@@ -313,12 +318,6 @@ export function IndicatorDetailPanel({
     dispositions.length > 0 ||
     indicatorEvents.length > 0 ||
     showPartnerSection;
-
-  const hasSplunkTab = showSplunkQueryTab(user.role, integrations);
-  const visibleTabs = useMemo(
-    () => INDICATOR_TABS.filter((tab) => tab.id !== "splunk" || hasSplunkTab),
-    [hasSplunkTab]
-  );
 
   const isOverlay = variant === "overlay";
   const intelScrollLg = isOverlay ? "max-h-[min(20rem,44vh)]" : "max-h-96";
