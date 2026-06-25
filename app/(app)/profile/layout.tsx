@@ -22,6 +22,7 @@ interface Section {
 const SECTIONS: Section[] = [
   { href: "/profile/account", label: "Profile", admin: false, group: "personal" },
   { href: "/profile/activity", label: "Activity", admin: false, group: "personal" },
+  { href: "/profile/submit-indicator", label: "Submit indicator", admin: false, group: "personal" },
   { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
   { href: "/profile/api-keys", label: "Personal API tokens", admin: false, group: "personal" },
 

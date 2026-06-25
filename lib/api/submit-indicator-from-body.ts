@@ -12,6 +12,10 @@ import type {
   User,
   ValidationFinding,
 } from "@/lib/types";
+import {
+  activityTagsForDraft,
+  resolveActivityClassFromTags,
+} from "@/lib/submission/activity-tags";
 import { canProceed, validateSchema } from "@/lib/validation";
 
 function redactValue(value: string): string {
@@ -92,7 +96,10 @@ export function buildIndicatorSubmission(input: {
   if (!isIndicatorType(input.body.type)) {
     fieldErrors.push({ code: "invalid_type", message: "Unsupported indicator type." });
   }
-  if (!isActivityClass(input.body.activityClass)) {
+  if (
+    !input.body.tags?.length &&
+    (!input.body.activityClass || !isActivityClass(input.body.activityClass))
+  ) {
     fieldErrors.push({
       code: "invalid_activity_class",
       message: "Unsupported activity classification.",
@@ -100,6 +107,21 @@ export function buildIndicatorSubmission(input: {
   }
   if (!isSensitivity(input.body.sensitivity)) {
     fieldErrors.push({ code: "invalid_sensitivity", message: "Unsupported sensitivity label." });
+  }
+
+  const activityTags = activityTagsForDraft(
+    input.body.tags?.length
+      ? input.body.tags
+      : input.body.activityClass
+        ? [input.body.activityClass]
+        : []
+  );
+
+  if (activityTags.length === 0) {
+    fieldErrors.push({
+      code: "invalid_activity_class",
+      message: "At least one activity tag is required.",
+    });
   }
 
   if (fieldErrors.length > 0) {
@@ -112,7 +134,7 @@ export function buildIndicatorSubmission(input: {
     sourceOfObservation: (input.body.sourceOfObservation ??
       "manual_research") as SubmissionDraft["sourceOfObservation"],
     contextOfObservation: input.body.context.trim(),
-    activityClass: input.body.activityClass as ActivityClass,
+    activityTags,
     corroboratingEvidence: "",
     sensitivity: input.body.sensitivity as Sensitivity,
   };
@@ -136,8 +158,8 @@ export function buildIndicatorSubmission(input: {
     createdAt: now,
     submittedBy: input.actor.id,
     sensitivity: draft.sensitivity,
-    activityClass: draft.activityClass,
-    tags: input.body.tags ?? [],
+    activityClass: resolveActivityClassFromTags(activityTags),
+    tags: activityTags,
     threatGroupIds: [],
     campaignIds: [],
     internalObservation,

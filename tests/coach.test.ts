@@ -14,7 +14,7 @@ function draft(text: string): SubmissionDraft {
     value: "203.0.113.10",
     sourceOfObservation: "siem_alert",
     contextOfObservation: text,
-    activityClass: "c2",
+    activityTags: ["C2 / beaconing"],
     corroboratingEvidence: "",
     sensitivity: "TLP:AMBER",
   };

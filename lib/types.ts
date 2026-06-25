@@ -615,7 +615,7 @@ export interface SubmissionDraft {
   value: string;
   sourceOfObservation: SourceOfObservation;
   contextOfObservation: string;
-  activityClass: ActivityClass;
+  activityTags: string[];
   corroboratingEvidence: string;
   sensitivity: Sensitivity;
 }

@@ -228,7 +228,7 @@ export function assessNarrativeDeterministic(
       value: "",
       sourceOfObservation: "siem_alert",
       contextOfObservation: narrative,
-      activityClass: "unknown",
+      activityTags: ["Unknown"],
       corroboratingEvidence: "",
       sensitivity: "TLP:AMBER",
     },

@@ -8,7 +8,7 @@ import {
 
 const SHARED: BulkSharedContext = {
   sourceOfObservation: "partner_share",
-  activityClass: "unknown",
+  activityTags: ["Unknown"],
   contextOfObservation:
     "Partner ISAC share from weekly ransomware infrastructure bulletin — observed across three members.",
   sensitivity: "TLP:AMBER",

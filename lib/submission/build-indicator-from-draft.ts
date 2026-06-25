@@ -1,6 +1,10 @@
 import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
 import { claimsToEvidence, kindFromClaimExternalId } from "@/lib/enrichment/evidence";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
+import {
+  activityTagsForDraft,
+  resolveActivityClassFromTags,
+} from "@/lib/submission/activity-tags";
 import type { Evidence, GapQuestion, Indicator, SubmissionDraft, User } from "@/lib/types";
 
 export function buildIndicatorFromSubmission(input: {
@@ -18,6 +22,7 @@ export function buildIndicatorFromSubmission(input: {
     new Set(enrichment?.claims.flatMap((c) => c.hints?.tags ?? []) ?? [])
   );
 
+  const analystTags = activityTagsForDraft(draft.activityTags);
   const indicator: Indicator = {
     id,
     type: draft.indicatorType,
@@ -26,8 +31,8 @@ export function buildIndicatorFromSubmission(input: {
     createdAt: now,
     submittedBy: user.id,
     sensitivity: draft.sensitivity,
-    activityClass: draft.activityClass,
-    tags: enrichmentTags,
+    activityClass: resolveActivityClassFromTags(analystTags),
+    tags: Array.from(new Set([...analystTags, ...enrichmentTags])),
     threatGroupIds: Array.from(
       new Set(enrichment?.claims.flatMap((c) => c.hints?.threatGroupIds ?? []) ?? [])
     ),

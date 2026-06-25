@@ -1,0 +1,104 @@
+"use client";
+
+import type { IndicatorType, Sensitivity, SubmissionDraft } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export type SubmitPhase = "compose" | "enriching" | "gaps" | "submitted";
+export type SubmitMode = "single" | "bulk";
+
+export const SUBMIT_DEFAULT_DRAFT: SubmissionDraft = {
+  indicatorType: "ip",
+  value: "",
+  sourceOfObservation: "siem_alert",
+  contextOfObservation: "",
+  activityTags: [],
+  corroboratingEvidence: "",
+  sensitivity: "TLP:AMBER",
+};
+
+export const SUBMIT_INDICATOR_TYPES: IndicatorType[] = [
+  "ip",
+  "domain",
+  "url",
+  "hash_sha256",
+  "hash_md5",
+  "email",
+];
+
+export const TLP_OPTIONS: Array<{ value: Sensitivity; label: string; hint: string }> = [
+  { value: "TLP:CLEAR", label: "TLP:CLEAR", hint: "Public — no restriction" },
+  { value: "TLP:GREEN", label: "TLP:GREEN", hint: "Community-wide share" },
+  { value: "TLP:AMBER", label: "TLP:AMBER", hint: "Need-to-know within org" },
+  { value: "TLP:AMBER+STRICT", label: "TLP:AMBER+STRICT", hint: "Named recipients only" },
+  { value: "TLP:RED", label: "TLP:RED", hint: "Named individuals — not for automation" },
+];
+
+export function isSubmitIndicatorType(value: string): value is IndicatorType {
+  return SUBMIT_INDICATOR_TYPES.includes(value as IndicatorType);
+}
+
+export function SubmitIndicatorPageHeader({
+  mode,
+  onModeChange,
+  prefillHint,
+}: {
+  mode: SubmitMode;
+  onModeChange: (mode: SubmitMode) => void;
+  prefillHint?: { type: IndicatorType; value: string };
+}) {
+  return (
+    <div className="space-y-5">
+      <div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          Intelligence submission
+        </div>
+        <h2 className="mt-2 text-[24px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          Submit indicator
+        </h2>
+        <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/70">
+          Structured IOC intake with schema validation, narrative coaching, and vendor enrichment
+          before provisional promotion.
+        </p>
+        {prefillHint && (
+          <p className="mt-3 rounded-md border border-sky-400/20 bg-sky-400/[0.06] px-3 py-2 text-[13px] text-sky-200/90">
+            Pre-filled from link — review{" "}
+            <span className="font-mono text-sky-100">
+              {prefillHint.type}:{prefillHint.value}
+            </span>{" "}
+            before submitting.
+          </p>
+        )}
+      </div>
+
+      <SubmitModeTabs mode={mode} onModeChange={onModeChange} />
+    </div>
+  );
+}
+
+export function SubmitModeTabs({
+  mode,
+  onModeChange,
+}: {
+  mode: SubmitMode;
+  onModeChange: (mode: SubmitMode) => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      {(["single", "bulk"] as SubmitMode[]).map((m) => (
+        <button
+          key={m}
+          type="button"
+          onClick={() => onModeChange(m)}
+          className={cn(
+            "rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors",
+            mode === m
+              ? "border-[#D6D8D8]/40 bg-white/[0.06] text-[#D6D8D8]"
+              : "border-white/10 text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+          )}
+        >
+          {m === "single" ? "Single indicator" : "Bulk submit"}
+        </button>
+      ))}
+    </div>
+  );
+}

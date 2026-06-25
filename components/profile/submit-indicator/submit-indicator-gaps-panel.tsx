@@ -1,0 +1,137 @@
+"use client";
+
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import type { GapQuestion } from "@/lib/types";
+import { ArrowRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function SubmitIndicatorGapsPanel({
+  gaps,
+  onGapsChange,
+  onBack,
+  onSubmit,
+}: {
+  gaps: GapQuestion[];
+  onGapsChange: (gaps: GapQuestion[]) => void;
+  onBack: () => void;
+  onSubmit: () => void;
+}) {
+  const openCount = gaps.filter((g) => !g.markedUnknown && !(g.answer ?? "").trim()).length;
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Completeness gaps
+          </div>
+          <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
+            {gaps.length === 0
+              ? "Vendor enrichment covered expected evidence — no follow-ups needed."
+              : openCount === 0
+                ? "All gaps answered or marked unknown."
+                : `${openCount} of ${gaps.length} gap${gaps.length === 1 ? "" : "s"} still open.`}
+          </p>
+        </div>
+        {gaps.length > 0 && (
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[12px] tabular-nums text-[#D6D8D8]/70">
+            {gaps.length - openCount}/{gaps.length}
+          </span>
+        )}
+      </div>
+
+      {gaps.length > 0 && (
+        <ul className="mt-5 space-y-4">
+          {gaps.map((g, idx) => (
+            <li
+              key={g.id}
+              className={cn(
+                "rounded-md border p-4 transition-colors",
+                g.markedUnknown || (g.answer ?? "").trim()
+                  ? "border-white/10 bg-white/[0.02]"
+                  : "border-amber-400/20 bg-amber-400/[0.04]"
+              )}
+            >
+              <div className="text-[14px] font-medium text-[#D6D8D8]">{g.question}</div>
+              {g.options ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {g.options.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() =>
+                        onGapsChange(
+                          gaps.map((x, i) =>
+                            i === idx ? { ...x, answer: opt, markedUnknown: false } : x
+                          )
+                        )
+                      }
+                      className={cn(
+                        "rounded-md border px-3 py-1.5 text-[12.5px] transition-colors",
+                        g.answer === opt
+                          ? "border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523]"
+                          : "border-white/10 bg-card text-[#D6D8D8]/80 hover:border-white/15"
+                      )}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <Textarea
+                  rows={2}
+                  className="mt-3 text-[14px]"
+                  placeholder="Type your answer…"
+                  value={g.answer ?? ""}
+                  onChange={(e) =>
+                    onGapsChange(
+                      gaps.map((x, i) =>
+                        i === idx ? { ...x, answer: e.target.value, markedUnknown: false } : x
+                      )
+                    )
+                  }
+                />
+              )}
+              <button
+                type="button"
+                className={cn(
+                  "mt-3 text-[13px] underline-offset-2 hover:underline",
+                  g.markedUnknown ? "font-medium text-amber-300" : "text-[#D6D8D8]/70"
+                )}
+                onClick={() =>
+                  onGapsChange(
+                    gaps.map((x, i) =>
+                      i === idx
+                        ? {
+                            ...x,
+                            markedUnknown: !x.markedUnknown,
+                            answer: x.markedUnknown ? x.answer : "",
+                          }
+                        : x
+                    )
+                  )
+                }
+              >
+                {g.markedUnknown ? "Marked as known unknown — click to clear" : "I don't know"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        >
+          ← Back to compose
+        </button>
+        <Button onClick={onSubmit} className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white">
+          Submit as provisional <ArrowRight className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+}

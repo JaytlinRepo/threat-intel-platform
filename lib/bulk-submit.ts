@@ -8,7 +8,7 @@ import { canProceed, matchesType, validateSchema } from "./validation";
 
 export interface BulkSharedContext {
   sourceOfObservation: SubmissionDraft["sourceOfObservation"];
-  activityClass: SubmissionDraft["activityClass"];
+  activityTags: string[];
   contextOfObservation: string;
   sensitivity: SubmissionDraft["sensitivity"];
   corroboratingEvidence: string;

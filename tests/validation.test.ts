@@ -19,7 +19,7 @@ function draft(over: Partial<SubmissionDraft> = {}): SubmissionDraft {
     sourceOfObservation: "siem_alert",
     contextOfObservation:
       "Observed beaconing from a finance workstation to this IP via the Sentinel KQL alert this morning. Matches the recent NOBELIUM campaign infrastructure described in the Mandiant report.",
-    activityClass: "c2",
+    activityTags: ["C2 / beaconing"],
     corroboratingEvidence: "sentinel-incident-id: 4711",
     sensitivity: "TLP:AMBER",
     ...over,

@@ -51,8 +51,10 @@ export function validateSchema(draft: SubmissionDraft): ValidationFinding[] {
     findings.push(blocker("sourceOfObservation", "source_required", "Source of observation is required."));
   }
 
-  if (!draft.activityClass) {
-    findings.push(blocker("activityClass", "activity_required", "Suspected activity classification is required."));
+  if (!draft.activityTags || draft.activityTags.length === 0) {
+    findings.push(
+      blocker("activityTags", "activity_required", "Add at least one suspected activity tag.")
+    );
   }
 
   if (!draft.contextOfObservation || !draft.contextOfObservation.trim()) {

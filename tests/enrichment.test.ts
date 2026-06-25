@@ -31,7 +31,7 @@ const baseDraft: SubmissionDraft = {
   sourceOfObservation: "siem_alert",
   contextOfObservation:
     "Sentinel alert on outbound beaconing from three workstations to this IP during business hours.",
-  activityClass: "c2",
+  activityTags: ["C2 / beaconing"],
   corroboratingEvidence: "",
   sensitivity: "TLP:AMBER",
 };
