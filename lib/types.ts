@@ -668,6 +668,7 @@ export interface RelevanceComponents {
 export type IntegrationCategory =
   | "detection_response"   // SIEM, EDR, NGFW, email gateway, proxy, DNS
   | "threat_intel"         // Commercial feeds, OSINT, partner ISAC, vendor, sandbox
+  | "organizational_context" // CMDB, asset inventory, mission mapping
   | "identity"             // IdP (Entra ID, Okta, SAML, OIDC)
   | "audit_destination";   // Where audit logs ship to (customer-owned)
 
@@ -684,6 +685,9 @@ export type IntegrationKind =
   | "sentinelone"
   | "qradar"
   | "elastic_security"
+  | "microsoft_sentinel"
+  // organizational_context
+  | "servicenow_cmdb"
   // threat_intel
   | "mandiant"
   | "recorded_future"

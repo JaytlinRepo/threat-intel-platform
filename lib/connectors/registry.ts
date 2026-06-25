@@ -15,6 +15,8 @@ import { virustotalAdapter } from "./virustotal";
 import { abuseChAdapter } from "./abuse-ch";
 import { crowdstrikeFalconAdapter } from "./crowdstrike-falcon";
 import { splunkEsAdapter } from "./splunk-es";
+import { servicenowCmdbAdapter } from "./servicenow-cmdb";
+import { microsoftSentinelAdapter } from "./microsoft-sentinel";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -30,6 +32,8 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   splunk_es: splunkEsAdapter,
   defender_xdr: defenderAdapter,
   crowdstrike_falcon: crowdstrikeFalconAdapter,
+  microsoft_sentinel: microsoftSentinelAdapter,
+  servicenow_cmdb: servicenowCmdbAdapter,
 };
 
 /** Returns the adapter for an IntegrationKind, or null if no adapter is

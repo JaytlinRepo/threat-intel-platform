@@ -58,7 +58,10 @@ export async function runIntegrationPull(
     durationMs: outcome.durationMs,
     quotaUsedPct: outcome.quotaUsedPct,
     errorMessage: outcome.errorMessage,
-    recordCount: outcome.claims.length + outcome.workspaceObservations.length,
+    recordCount:
+      outcome.claims.length +
+      outcome.workspaceObservations.length +
+      outcome.tenantAssets.length,
   });
 
   const obsResult =
@@ -70,7 +73,25 @@ export async function runIntegrationPull(
           durationMs: outcome.durationMs,
           errorMessage: outcome.errorMessage,
         })
-      : { observationsCreated: 0, observationsUpdated: 0 };
+      : {
+          observationsCreated: 0,
+          observationsUpdated: 0,
+          telemetryEvidenceCreated: 0,
+          telemetryEvidenceUpdated: 0,
+          indicatorsScoringUpdated: 0,
+        };
+
+  const assetResult =
+    outcome.tenantAssets.length > 0
+      ? store.getState().ingestTenantAssets({
+          integrationId: input.integrationId,
+          assets: outcome.tenantAssets,
+          externalSource: runnerInput.kind,
+          outcome: outcome.outcome,
+          durationMs: outcome.durationMs,
+          errorMessage: outcome.errorMessage,
+        })
+      : { assetsCreated: 0, assetsUpdated: 0 };
 
   return {
     outcome: outcome.outcome,

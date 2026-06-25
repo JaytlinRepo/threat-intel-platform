@@ -17,6 +17,7 @@ import {
   SCORE_FLOOR_MEDIUM,
   SCORE_MAX,
 } from "./scoring";
+import { formatVerdictScore } from "./verdict-display";
 
 /** Minimum recommendation confidence when the verdict bucket is already decisive. */
 const CONFIDENCE_FLOOR_HIGH = 65;
@@ -64,10 +65,8 @@ function actionLabel(indicator: Indicator, action: RecommendationAction): string
   return `Allow this ${noun}`;
 }
 
-function topFactors(verdict: Verdict, limit = 2): Verdict["decomposition"] {
-  return [...verdict.decomposition]
-    .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
-    .slice(0, limit);
+function formatScore(score: number): string {
+  return String(formatVerdictScore(score));
 }
 
 export function computeIndicatorRecommendation(
@@ -134,35 +133,28 @@ export function computeIndicatorRecommendation(
   }
 
   const reasons: RecommendationReason[] = [];
+  const displayScore = formatScore(verdict.score);
+  const recordLabel = `${evidence.length} evidence record${evidence.length === 1 ? "" : "s"}`;
 
   if (action === "block") {
     reasons.push({
       id: "bucket",
-      text: `${presentation.bucketLabel} threat score (${verdict.score}) from ${evidence.length} evidence record${evidence.length === 1 ? "" : "s"}`,
+      text: `${presentation.bucketLabel} threat level (score ${displayScore}) based on ${recordLabel}`,
     });
   } else if (action === "monitor") {
     reasons.push({
       id: "bucket",
-      text: `${presentation.bucketLabel} score (${verdict.score}) — warrants monitoring before enforcement`,
+      text: `${presentation.bucketLabel} score (${displayScore}) — monitor before enforcing`,
     });
   } else if (massScannerNoise && vendorBenign) {
     reasons.push({
       id: "mass-scanner",
-      text: `Vendor enrichment suggests internet noise — ${presentation.bucketLabel} threat score (${verdict.score}); no enforcement recommended without tenant sightings`,
+      text: `Vendor enrichment suggests internet noise (${presentation.bucketLabel}, score ${displayScore}) — no enforcement without tenant sightings`,
     });
   } else {
     reasons.push({
       id: "bucket",
-      text: `${presentation.bucketLabel} threat score (${verdict.score}) — no enforcement recommended`,
-    });
-  }
-
-  for (const factor of topFactors(verdict)) {
-    if (Math.abs(factor.contribution) < 2) continue;
-    reasons.push({
-      id: factor.evidenceId,
-      text: factor.explanation,
-      evidenceId: factor.evidenceId,
+      text: `${presentation.bucketLabel} threat level (score ${displayScore}) — no enforcement recommended`,
     });
   }
 
@@ -220,9 +212,16 @@ export function computeIndicatorRecommendation(
     evidence.filter((e) => e.signal === "supporting").map((e) => sources[e.sourceId]?.name ?? e.sourceId)
   );
   if (supportingSources.size > 0 && action !== "allow") {
+    const names = [...supportingSources].slice(0, 3);
+    const joined =
+      names.length === 1
+        ? names[0]
+        : names.length === 2
+          ? `${names[0]} and ${names[1]}`
+          : `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
     reasons.push({
       id: "sources",
-      text: `Supporting sources: ${[...supportingSources].slice(0, 3).join(", ")}`,
+      text: `Corroborated by ${joined}`,
     });
   }
 

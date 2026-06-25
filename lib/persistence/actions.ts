@@ -28,6 +28,7 @@ import {
   ingestNormalizedClaims as ingestNormalizedClaimsRepo,
   ingestWorkspaceObservationScoring as ingestWorkspaceObservationScoringRepo,
 } from "@/lib/persistence/repositories/ingest";
+import { upsertTenantAssetsFromPull } from "@/lib/persistence/repositories/tenant-assets";
 import { pushIndicatorOnPromoteJob } from "@/lib/integrations/push-on-promote";
 import {
   appendAuditEntry,
@@ -377,6 +378,24 @@ export async function ingestWorkspaceObservationScoringPersistenceAction(input: 
       actorId: input.actorId,
       observations: input.observations,
       consortiumHubEnabled: input.consortiumHubEnabled ?? false,
+    })
+  );
+}
+
+export async function ingestTenantAssetsPersistenceAction(input: {
+  actorId: string;
+  tenantId?: string;
+  integrationId: string;
+  kind: import("@/lib/types").IntegrationKind;
+  assets: import("@/lib/connectors/types").NormalizedTenantAsset[];
+}): Promise<{ created: number; updated: number }> {
+  if (!isPersistenceEnabled() || input.assets.length === 0) {
+    return { created: 0, updated: 0 };
+  }
+  return persist(input, (ctx) =>
+    upsertTenantAssetsFromPull(ctx, {
+      incoming: input.assets,
+      externalSource: input.kind,
     })
   );
 }

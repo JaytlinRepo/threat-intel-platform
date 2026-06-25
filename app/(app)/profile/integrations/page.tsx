@@ -44,6 +44,7 @@ export default function ConnectorsHub() {
     const groups: Record<IntegrationCategory, Integration[]> = {
       detection_response: [],
       threat_intel: [],
+      organizational_context: [],
       identity: [],
       audit_destination: [],
     };
@@ -132,7 +133,10 @@ export default function ConnectorsHub() {
           <CategorySection
             title="Your environment connectors"
             subtitle="Indicators and telemetry flow automatically once connected."
-            integrations={byCategory.detection_response}
+            integrations={[
+              ...byCategory.detection_response,
+              ...byCategory.organizational_context,
+            ]}
           />
         </>
       )}

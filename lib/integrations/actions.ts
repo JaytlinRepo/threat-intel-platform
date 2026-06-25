@@ -53,11 +53,15 @@ export type IntegrationSyncResult = {
   telemetryEvidenceCreated?: number;
   telemetryEvidenceUpdated?: number;
   indicatorsScoringUpdated?: number;
+  tenantAssetsReceived?: number;
+  tenantAssetsCreated?: number;
+  tenantAssetsUpdated?: number;
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
   claims?: NormalizedClaim[];
   workspaceObservations?: NormalizedWorkspaceObservation[];
+  tenantAssets?: import("@/lib/connectors/types").NormalizedTenantAsset[];
 };
 
 function assertIntegrationAdmin(role: Role): void {

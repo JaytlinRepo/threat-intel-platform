@@ -220,7 +220,7 @@ describe("Layer 1 · per-evidence contribution", () => {
     const ev = makeEvidence({ claimType: "sandbox_detonation" });
     const f = computeContribution(ev, source, NOW);
     expect(f.explanation).toContain("Mandiant");
-    expect(f.explanation).toContain("sandbox_detonation");
+    expect(f.explanation).toContain("Malware sandbox analysis");
   });
 });
 

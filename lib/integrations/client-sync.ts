@@ -36,6 +36,18 @@ type IngestObservationsFn = (input: {
   indicatorsScoringUpdated: number;
 };
 
+type IngestTenantAssetsFn = (input: {
+  integrationId: string;
+  assets: NonNullable<IntegrationSyncResult["tenantAssets"]>;
+  externalSource: IntegrationKind;
+  outcome: IntegrationSyncResult["outcome"];
+  durationMs: number;
+  errorMessage?: string;
+}) => {
+  assetsCreated: number;
+  assetsUpdated: number;
+};
+
 /** Save credentials (when present), run server sync, optionally ingest claims into the store. */
 export async function runConnectorSync(input: {
   user: User;
@@ -47,6 +59,7 @@ export async function runConnectorSync(input: {
   watchlists: Watchlist[];
   ingestNormalizedClaims?: IngestFn;
   ingestWorkspaceObservations?: IngestObservationsFn;
+  ingestTenantAssets?: IngestTenantAssetsFn;
 }): Promise<IntegrationSyncResult> {
   const {
     user,
@@ -58,6 +71,7 @@ export async function runConnectorSync(input: {
     watchlists,
     ingestNormalizedClaims,
     ingestWorkspaceObservations,
+    ingestTenantAssets,
   } = input;
 
   const hasNewValues = Object.values(config).some((v) => v.trim().length > 0);
@@ -120,6 +134,22 @@ export async function runConnectorSync(input: {
       telemetryEvidenceCreated: obsPersisted.telemetryEvidenceCreated,
       telemetryEvidenceUpdated: obsPersisted.telemetryEvidenceUpdated,
       indicatorsScoringUpdated: obsPersisted.indicatorsScoringUpdated,
+    };
+  }
+
+  if (result.tenantAssets?.length && ingestTenantAssets) {
+    const assetPersisted = ingestTenantAssets({
+      integrationId,
+      assets: result.tenantAssets,
+      externalSource: kind,
+      outcome: result.outcome,
+      durationMs: result.durationMs,
+      errorMessage: result.errorMessage,
+    });
+    result = {
+      ...result,
+      tenantAssetsCreated: assetPersisted.assetsCreated,
+      tenantAssetsUpdated: assetPersisted.assetsUpdated,
     };
   }
 

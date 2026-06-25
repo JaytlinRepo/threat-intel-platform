@@ -31,6 +31,7 @@ export function IntegrationRunSyncCard({
   const indicators = useStore((s) => s.indicators);
   const ingestNormalizedClaims = useStore((s) => s.ingestNormalizedClaims);
   const ingestWorkspaceObservations = useStore((s) => s.ingestWorkspaceObservations);
+  const ingestTenantAssets = useStore((s) => s.ingestTenantAssets);
   const watchlists = useStore((s) => s.watchlists);
   const tenantFeatures = useStore((s) => s.tenantFeatures);
   const workspaces = useStore((s) => s.workspaces);
@@ -42,7 +43,9 @@ export function IntegrationRunSyncCard({
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<IntegrationSyncResult | null>(null);
 
-  const pullsObservations = integrationKind === "splunk_es";
+  const pullsObservations =
+    integrationKind === "splunk_es" || integrationKind === "microsoft_sentinel";
+  const pullsAssets = integrationKind === "servicenow_cmdb";
   const persistenceOn = isPersistenceEnabledClient();
   const scheduledSync = persistenceOn && kind === "splunk_es" && !pullsObservations;
   const isDr = category === "detection_response";
@@ -132,6 +135,7 @@ export function IntegrationRunSyncCard({
         watchlists,
         ingestNormalizedClaims,
         ingestWorkspaceObservations,
+        ingestTenantAssets,
       });
       if (Object.values(config).some((v) => v.trim().length > 0)) {
         setServerConfigured(true);
@@ -270,7 +274,13 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
       </div>
       {ok ? (
         <p className="mt-1 text-[#D6D8D8]/85">
-          {summary.observationsReceived > 0 ? (
+          {(summary.tenantAssetsReceived ?? 0) > 0 ? (
+            <>
+              <span className="font-mono">{summary.tenantAssetsReceived}</span> assets synced ·{" "}
+              <span className="font-mono">{summary.tenantAssetsCreated}</span> new ·{" "}
+              <span className="font-mono">{summary.tenantAssetsUpdated}</span> updated.
+            </>
+          ) : summary.observationsReceived > 0 ? (
             <>
               <span className="font-mono">{summary.observationsReceived}</span> partner observations
               · <span className="font-mono">{summary.observationsCreated}</span> new ·{" "}

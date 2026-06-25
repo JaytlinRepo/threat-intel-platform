@@ -1,8 +1,16 @@
 import { runAdapterPull } from "@/lib/connectors/runner";
-import type { NormalizedClaim, NormalizedWorkspaceObservation } from "@/lib/connectors/types";
+import type {
+  NormalizedClaim,
+  NormalizedTenantAsset,
+  NormalizedWorkspaceObservation,
+} from "@/lib/connectors/types";
 import { mergeWatchlistConfig } from "@/lib/watchlist-connectors";
 import { sourceIdForKind } from "@/lib/integration-catalog";
-import { ingestNormalizedClaimsPersistenceAction, ingestWorkspaceObservationScoringPersistenceAction } from "@/lib/persistence/actions";
+import {
+  ingestNormalizedClaimsPersistenceAction,
+  ingestTenantAssetsPersistenceAction,
+  ingestWorkspaceObservationScoringPersistenceAction,
+} from "@/lib/persistence/actions";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { resolveServerCredentialsForKind } from "@/lib/server/tenant-credentials";
 import type { BypassCause, IntegrationKind, Watchlist } from "@/lib/types";
@@ -21,8 +29,12 @@ export type IntegrationSyncJobResult = {
   telemetryEvidenceCreated?: number;
   telemetryEvidenceUpdated?: number;
   indicatorsScoringUpdated?: number;
+  tenantAssetsReceived?: number;
+  tenantAssetsCreated?: number;
+  tenantAssetsUpdated?: number;
   claims?: NormalizedClaim[];
   workspaceObservations?: NormalizedWorkspaceObservation[];
+  tenantAssets?: NormalizedTenantAsset[];
 };
 
 export async function runIntegrationSyncJob(input: {
@@ -63,6 +75,8 @@ export async function runIntegrationSyncJob(input: {
   let telemetryEvidenceCreated = 0;
   let telemetryEvidenceUpdated = 0;
   let indicatorsScoringUpdated = 0;
+  let tenantAssetsCreated = 0;
+  let tenantAssetsUpdated = 0;
 
   if (isPersistenceEnabled()) {
     const persisted = await ingestNormalizedClaimsPersistenceAction({
@@ -74,7 +88,10 @@ export async function runIntegrationSyncJob(input: {
       durationMs: outcome.durationMs,
       quotaUsedPct: outcome.quotaUsedPct,
       errorMessage: outcome.errorMessage,
-      recordCount: outcome.claims.length + outcome.workspaceObservations.length,
+      recordCount:
+        outcome.claims.length +
+        outcome.workspaceObservations.length +
+        outcome.tenantAssets.length,
       tenantId: input.tenantId,
     });
     indicatorsCreated = persisted.indicatorsCreated;
@@ -94,6 +111,18 @@ export async function runIntegrationSyncJob(input: {
       evidenceCreated += scoring.telemetryEvidenceCreated;
       indicatorsUpdated += scoring.indicatorsScoringUpdated;
     }
+
+    if (outcome.tenantAssets.length > 0) {
+      const assets = await ingestTenantAssetsPersistenceAction({
+        actorId: input.actorId,
+        tenantId: input.tenantId,
+        integrationId: input.integrationId,
+        kind: input.kind,
+        assets: outcome.tenantAssets,
+      });
+      tenantAssetsCreated = assets.created;
+      tenantAssetsUpdated = assets.updated;
+    }
   }
 
   return {
@@ -107,6 +136,9 @@ export async function runIntegrationSyncJob(input: {
     telemetryEvidenceCreated,
     telemetryEvidenceUpdated,
     indicatorsScoringUpdated,
+    tenantAssetsReceived: outcome.tenantAssets.length,
+    tenantAssetsCreated,
+    tenantAssetsUpdated,
     quotaUsedPct: outcome.quotaUsedPct,
     errorMessage: outcome.errorMessage,
     errorKind: outcome.errorKind,
@@ -114,5 +146,6 @@ export async function runIntegrationSyncJob(input: {
     workspaceObservations: isPersistenceEnabled()
       ? undefined
       : outcome.workspaceObservations,
+    tenantAssets: isPersistenceEnabled() ? undefined : outcome.tenantAssets,
   };
 }

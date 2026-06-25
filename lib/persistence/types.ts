@@ -15,6 +15,7 @@ import type {
   Source,
   IntelligenceRequirement,
   Disposition,
+  TenantAsset,
 } from "@/lib/types";
 
 /** Subset of tenant state stored in Postgres (v1 repository scope). */
@@ -35,6 +36,7 @@ export interface TenantCoreSnapshot {
   sources: Source[];
   intelligenceRequirements: IntelligenceRequirement[];
   dispositions: Disposition[];
+  tenantAssets: TenantAsset[];
 }
 
 export interface TenantHydrationPayload {

@@ -9,7 +9,11 @@ import {
 
 describe("SCHEDULED_CONNECTOR_KINDS", () => {
   it("includes only connectors with a real scheduled pull implementation", () => {
-    expect(SCHEDULED_CONNECTOR_KINDS).toEqual(["splunk_es"]);
+    expect(SCHEDULED_CONNECTOR_KINDS).toEqual([
+      "splunk_es",
+      "microsoft_sentinel",
+      "servicenow_cmdb",
+    ]);
   });
 });
 

@@ -86,6 +86,13 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
         </p>
       )}
 
+      {priority.irMatches.length > 0 && (
+        <p className="mt-2 text-[13px] text-[#D6D8D8]/78">
+          Matches {priority.irMatches.length} intelligence requirement
+          {priority.irMatches.length === 1 ? "" : "s"} — {priority.irMatches[0]?.pir}
+        </p>
+      )}
+
       <ul className="mt-3 flex-1 space-y-1.5">
         {reasons.map((reason) => (
           <li

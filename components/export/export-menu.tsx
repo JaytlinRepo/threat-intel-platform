@@ -20,7 +20,9 @@ import {
   toCSV,
   toExcelHTML,
 } from "@/lib/export";
-import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { ChevronDown, Download, FileJson, FileSpreadsheet, FileText } from "lucide-react";
+import type { Evidence, Indicator, Source, ThreatGroup } from "@/lib/types";
+import { stixBundleJson } from "@/lib/stix/bundle";
 
 interface ExportMenuProps<Row> {
   rows: Row[];
@@ -33,6 +35,13 @@ interface ExportMenuProps<Row> {
   label?: string;
   /** Optional resource kind reported to audit log (default "indicator"). */
   auditResourceKind?: string;
+  /** When set, adds STIX 2.1 bundle export for indicator rows. */
+  stixExport?: {
+    indicators: Indicator[];
+    evidence: Evidence[];
+    sources: Record<string, Source>;
+    threatGroups: ThreatGroup[];
+  };
 }
 
 export function ExportMenu<Row>({
@@ -42,6 +51,7 @@ export function ExportMenu<Row>({
   sheetName,
   label = "Export",
   auditResourceKind = "indicator",
+  stixExport,
 }: ExportMenuProps<Row>) {
   const [open, setOpen] = useState(false);
   const appendAudit = useStore((s) => s.appendAudit);
@@ -80,6 +90,19 @@ export function ExportMenu<Row>({
     const html = toExcelHTML(rows, columns, sheetName);
     downloadFile(dateStampedFilename(filenameStem, "xls"), html, "application/vnd.ms-excel");
     logExport("excel");
+    setOpen(false);
+  }
+
+  function handleStix() {
+    if (!stixExport) return;
+    const json = stixBundleJson({
+      indicators: stixExport.indicators,
+      evidence: stixExport.evidence,
+      sources: stixExport.sources,
+      threatGroups: stixExport.threatGroups,
+    });
+    downloadFile(dateStampedFilename(filenameStem, "json"), json, "application/stix+json;version=2.1");
+    logExport("stix-2.1");
     setOpen(false);
   }
 
@@ -152,6 +175,22 @@ export function ExportMenu<Row>({
                 </div>
               </button>
             </li>
+            {stixExport && (
+              <li>
+                <button
+                  onClick={handleStix}
+                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04]"
+                >
+                  <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+                  <div>
+                    <div className="text-[14px] font-medium text-[#D6D8D8]">STIX 2.1 bundle</div>
+                    <div className="text-[12px] text-[#D6D8D8]/70">
+                      Interoperable JSON for TAXII clients and peer TIPs
+                    </div>
+                  </div>
+                </button>
+              </li>
+            )}
           </ul>
         </div>
       )}

@@ -88,6 +88,7 @@ import {
   applyWorkspaceObservationScoring,
   localTenantWorkspaceIds,
 } from "./connectors/apply-workspace-observation-scoring";
+import { applyTenantAssets } from "./connectors/apply-tenant-assets";
 import { reconcileIndicatorTenantSignals } from "./connectors/ingest-scoring";
 import {
   buildIntelligenceRequirement,
@@ -250,6 +251,17 @@ interface StoreState {
     telemetryEvidenceCreated: number;
     telemetryEvidenceUpdated: number;
     indicatorsScoringUpdated: number;
+  };
+  ingestTenantAssets: (input: {
+    integrationId: string;
+    assets: import("./connectors/types").NormalizedTenantAsset[];
+    externalSource: string;
+    outcome: "success" | "partial" | "failure";
+    durationMs: number;
+    errorMessage?: string;
+  }) => {
+    assetsCreated: number;
+    assetsUpdated: number;
   };
   addServicePrincipal: (sp: ServicePrincipal, secret?: string) => void;
   revokeServicePrincipal: (id: string) => void;
@@ -630,6 +642,40 @@ export const useStore = create<StoreState>((set, get) => ({
       telemetryEvidenceUpdated,
       indicatorsScoringUpdated,
     };
+  },
+
+  ingestTenantAssets: (input) => {
+    let assetsCreated = 0;
+    let assetsUpdated = 0;
+
+    set((s) => {
+      const integration = s.integrations.find((i) => i.id === input.integrationId);
+      const merged = applyTenantAssets({
+        existing: s.tenantAssets,
+        incoming: input.assets,
+        externalSource: input.externalSource,
+      });
+      assetsCreated = merged.created;
+      assetsUpdated = merged.updated;
+
+      return {
+        tenantAssets: merged.assets,
+        integrations: integration
+          ? s.integrations.map((i) =>
+              i.id === input.integrationId
+                ? {
+                    ...i,
+                    lastPullAt: new Date().toISOString(),
+                    pullCount24h: i.pullCount24h + 1,
+                    status: input.outcome === "failure" ? i.status : "healthy",
+                  }
+                : i
+            )
+          : s.integrations,
+      };
+    });
+
+    return { assetsCreated, assetsUpdated };
   },
 
   addServicePrincipal: (sp, secret) => {
@@ -1220,6 +1266,8 @@ export const useStore = create<StoreState>((set, get) => ({
             : s.intelligenceRequirements,
         dispositions:
           snapshot.dispositions.length > 0 ? snapshot.dispositions : s.dispositions,
+        tenantAssets:
+          snapshot.tenantAssets.length > 0 ? snapshot.tenantAssets : s.tenantAssets,
       };
     }),
 

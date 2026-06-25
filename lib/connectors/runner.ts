@@ -19,6 +19,7 @@ import type {
   AdapterContext,
   AdapterError,
   NormalizedClaim,
+  NormalizedTenantAsset,
   NormalizedWorkspaceObservation,
   PushCommand,
   PushResult,
@@ -48,6 +49,7 @@ export interface RunnerOutcome {
    *  (tenantId, sourceId, externalId). */
   claims: NormalizedClaim[];
   workspaceObservations: NormalizedWorkspaceObservation[];
+  tenantAssets: NormalizedTenantAsset[];
   newestObservedAt?: string;
   quotaUsedPct?: number;
   errorMessage?: string;
@@ -72,6 +74,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       durationMs: 0,
       claims: [],
       workspaceObservations: [],
+      tenantAssets: [],
       errorMessage: `No adapter registered for kind "${input.kind}".`,
       errorKind: "permanent",
     };
@@ -94,6 +97,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       durationMs: Date.now() - startedAt,
       claims: result.claims,
       workspaceObservations: result.workspaceObservations ?? [],
+      tenantAssets: result.tenantAssets ?? [],
       newestObservedAt: result.newestObservedAt,
       quotaUsedPct: result.quotaUsedPct,
     };
@@ -104,6 +108,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
         durationMs: Date.now() - startedAt,
         claims: [],
         workspaceObservations: [],
+        tenantAssets: [],
         errorMessage: err.message,
         errorKind: err.kind,
         retryAfterSeconds: err.retryAfterSeconds,
@@ -116,6 +121,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       durationMs: Date.now() - startedAt,
       claims: [],
       workspaceObservations: [],
+      tenantAssets: [],
       errorMessage: err instanceof Error ? err.message : String(err),
       errorKind: "transient",
     };

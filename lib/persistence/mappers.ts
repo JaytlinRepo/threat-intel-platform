@@ -28,6 +28,7 @@ import type {
   Source,
   ThreatGroup,
   IntelligenceRequirement,
+  TenantAsset,
   User,
   Watchlist,
   WebhookEventType,
@@ -47,6 +48,7 @@ import type {
   ThreatGroup as PrismaThreatGroup,
   IntelligenceRequirement as PrismaIntelligenceRequirement,
   Disposition as PrismaDisposition,
+  TenantAsset as PrismaTenantAsset,
   User as PrismaUser,
   Watchlist as PrismaWatchlist,
   WebhookSubscription as PrismaWebhook,
@@ -673,5 +675,36 @@ export function dispositionCreateData(tenantId: string, disposition: Disposition
     id: disposition.id,
     tenantId,
     payload: entityPayload(disposition),
+  };
+}
+
+export function toTenantAsset(row: PrismaTenantAsset): TenantAsset {
+  return {
+    id: row.id,
+    name: row.name,
+    kind: row.kind as TenantAsset["kind"],
+    exposure: row.exposure as TenantAsset["exposure"],
+    criticality: row.criticality as TenantAsset["criticality"],
+    businessService: row.businessService,
+    matchKeys: row.matchKeys,
+  };
+}
+
+export function tenantAssetUpsertData(
+  tenantId: string,
+  asset: TenantAsset,
+  meta?: { externalSource?: string; externalId?: string }
+) {
+  return {
+    id: asset.id,
+    tenantId,
+    name: asset.name,
+    kind: asset.kind,
+    exposure: asset.exposure,
+    criticality: asset.criticality,
+    businessService: asset.businessService,
+    matchKeys: asset.matchKeys,
+    externalSource: meta?.externalSource ?? null,
+    externalId: meta?.externalId ?? null,
   };
 }

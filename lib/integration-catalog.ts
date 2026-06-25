@@ -18,6 +18,8 @@ const WIRED_ADAPTER_KINDS = new Set<IntegrationKind>([
   "splunk_es",
   "defender_xdr",
   "crowdstrike_falcon",
+  "microsoft_sentinel",
+  "servicenow_cmdb",
 ]);
 
 export interface CatalogEntry {
@@ -113,6 +115,27 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     vendor: "Elastic",
     blurb: "Indicator index push; alert pull.",
     envVars: ["ELASTIC_SECURITY_URL", "ELASTIC_SECURITY_API_KEY"],
+  },
+  {
+    kind: "microsoft_sentinel",
+    category: "detection_response",
+    displayName: "Microsoft Sentinel",
+    vendor: "Microsoft",
+    blurb: "Pull threat intelligence indicator encounters via Log Analytics.",
+    envVars: [
+      "SENTINEL_TENANT_ID",
+      "SENTINEL_CLIENT_ID",
+      "SENTINEL_CLIENT_SECRET",
+      "SENTINEL_WORKSPACE_ID",
+    ],
+  },
+  {
+    kind: "servicenow_cmdb",
+    category: "organizational_context",
+    displayName: "ServiceNow CMDB",
+    vendor: "ServiceNow",
+    blurb: "Sync configuration items into your asset inventory for threat-to-asset correlation.",
+    envVars: ["SERVICENOW_INSTANCE_URL", "SERVICENOW_USERNAME", "SERVICENOW_PASSWORD"],
   },
   {
     kind: "mandiant",
@@ -212,6 +235,8 @@ export const CUSTOMER_CONNECTOR_KINDS: readonly IntegrationKind[] = [
   "splunk_es",
   "defender_xdr",
   "crowdstrike_falcon",
+  "microsoft_sentinel",
+  "servicenow_cmdb",
 ];
 
 export function isCustomerConnectorKind(kind: IntegrationKind): boolean {
@@ -360,6 +385,7 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   defender_xdr: "src_internal_edr",
   crowdstrike_falcon: "src_internal_edr",
   splunk_es: "src_internal_siem",
+  microsoft_sentinel: "src_internal_siem",
 };
 
 export function sourceIdForKind(kind: IntegrationKind): string {

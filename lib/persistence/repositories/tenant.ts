@@ -22,6 +22,7 @@ import {
   toThreatGroup,
   toIntelligenceRequirement,
   toDisposition,
+  toTenantAsset,
   toUser,
   toWatchlist,
   toWebhookSubscription,
@@ -32,6 +33,7 @@ import {
   sourceCreateData,
   intelligenceRequirementCreateData,
   dispositionCreateData,
+  tenantAssetUpsertData,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -91,6 +93,7 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     await db.source.deleteMany({ where: { tenantId } });
     await db.intelligenceRequirement.deleteMany({ where: { tenantId } });
     await db.disposition.deleteMany({ where: { tenantId } });
+    await db.tenantAsset.deleteMany({ where: { tenantId } });
   });
 
   if (bundle.indicators.length > 0) {
@@ -173,6 +176,15 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
       data: bundle.dispositions.map((d) => dispositionCreateData(tenantId, d)),
     });
   }
+  if (bundle.tenantAssets.length > 0) {
+    for (const asset of bundle.tenantAssets) {
+      await getDb().tenantAsset.upsert({
+        where: { id: asset.id },
+        create: tenantAssetUpsertData(tenantId, asset),
+        update: tenantAssetUpsertData(tenantId, asset),
+      });
+    }
+  }
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
@@ -192,6 +204,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     sourceRows,
     intelligenceRequirementRows,
     dispositionRows,
+    tenantAssetRows,
   ] = await Promise.all([
     getDb().user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     getDb().indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
@@ -208,6 +221,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     getDb().source.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     getDb().intelligenceRequirement.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     getDb().disposition.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().tenantAsset.findMany({ where: { tenantId }, orderBy: { name: "asc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows
@@ -233,5 +247,6 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     sources: sourceRows.map(toSource),
     intelligenceRequirements: intelligenceRequirementRows.map(toIntelligenceRequirement),
     dispositions: dispositionRows.map(toDisposition),
+    tenantAssets: tenantAssetRows.map(toTenantAsset),
   };
 }

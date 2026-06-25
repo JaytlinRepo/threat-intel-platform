@@ -214,9 +214,9 @@ export function LiveView() {
   const morningPriorities = useMemo(
     () =>
       user
-        ? buildMorningBrief(aboveFloor, evidence, sources, groups, tenantAssets, 3)
+        ? buildMorningBrief(aboveFloor, evidence, sources, groups, tenantAssets, irs, 3)
         : [],
-    [aboveFloor, evidence, sources, groups, tenantAssets, user]
+    [aboveFloor, evidence, sources, groups, tenantAssets, irs, user]
   );
 
   if (!user) {

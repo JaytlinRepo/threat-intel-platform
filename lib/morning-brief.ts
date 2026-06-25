@@ -1,11 +1,20 @@
 // Morning brief — top priorities for the Live dashboard. Decisions, not feeds.
 
-import type { Evidence, Indicator, IndicatorOrgContext, RelevanceComponents, Source, TenantAsset, ThreatGroup, Verdict } from "./types";
-import {
-  computeIndicatorRecommendation,
-  type IndicatorRecommendation,
-} from "./indicator-recommendation";
-import { correlateIndicatorToAssets } from "./org-context";
+import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
+import { matchingIRs } from "@/lib/ir-match";
+import type {
+  Evidence,
+  Indicator,
+  IndicatorOrgContext,
+  IntelligenceRequirement,
+  RelevanceComponents,
+  Source,
+  TenantAsset,
+  ThreatGroup,
+  Verdict,
+} from "./types";
+import type { IndicatorRecommendation } from "./indicator-recommendation";
+import type { IndicatorHubSignals } from "./indicator-decision-record";
 
 export interface RankedIndicatorRow {
   i: Indicator;
@@ -20,6 +29,8 @@ export interface MorningBriefPriority {
   relevance: RelevanceComponents;
   recommendation: IndicatorRecommendation;
   orgContext: IndicatorOrgContext;
+  hubSignals: IndicatorHubSignals;
+  irMatches: IntelligenceRequirement[];
   headline: string;
 }
 
@@ -54,26 +65,30 @@ export function buildMorningBrief(
   sources: Record<string, Source>,
   groups: ThreatGroup[],
   assets: TenantAsset[],
+  intelligenceRequirements: IntelligenceRequirement[],
   limit = 3
 ): MorningBriefPriority[] {
   return ranked.slice(0, limit).map((row, index) => {
     const ev = evidence.filter((e) => e.subjectId === row.i.id);
-    const orgContext = correlateIndicatorToAssets(row.i, assets);
-    const recommendation = computeIndicatorRecommendation(
-      row.i,
-      row.verdict,
-      ev,
+    const irMatches = matchingIRs(row.i, intelligenceRequirements);
+    const record = buildIndicatorDecisionRecord({
+      indicator: row.i,
+      evidence: ev,
       sources,
-      orgContext
-    );
+      tenantAssets: assets,
+      irMatchIds: irMatches.map((ir) => ir.id),
+    });
+
     return {
       rank: index + 1,
       indicator: row.i,
       verdict: row.verdict,
       relevance: row.relevance,
-      recommendation,
-      orgContext,
-      headline: priorityHeadline(row.i, recommendation, groups, orgContext),
+      recommendation: record.recommendation,
+      orgContext: record.orgContext,
+      hubSignals: record.hubSignals,
+      irMatches,
+      headline: priorityHeadline(row.i, record.recommendation, groups, record.orgContext),
     };
   });
 }

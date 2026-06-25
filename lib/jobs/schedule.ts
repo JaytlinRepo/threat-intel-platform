@@ -1,7 +1,11 @@
 import type { IntegrationKind } from "@/lib/types";
 
 /** Customer connectors with a real scheduled pull implementation. */
-export const SCHEDULED_CONNECTOR_KINDS: readonly IntegrationKind[] = ["splunk_es"];
+export const SCHEDULED_CONNECTOR_KINDS: readonly IntegrationKind[] = [
+  "splunk_es",
+  "microsoft_sentinel",
+  "servicenow_cmdb",
+];
 
 export const DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS = 3600;
 

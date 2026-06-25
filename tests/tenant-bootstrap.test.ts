@@ -48,6 +48,8 @@ describe("integration catalog", () => {
       "splunk_es",
       "defender_xdr",
       "crowdstrike_falcon",
+      "microsoft_sentinel",
+      "servicenow_cmdb",
     ]);
   });
 

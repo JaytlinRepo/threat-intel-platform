@@ -108,6 +108,12 @@ export function WorkbenchIndicatorResultsPanel({
             filenameStem={searchMode ? workbenchResultStem(urlQ) : "indicators"}
             sheetName={searchMode ? "Search results" : "Indicators"}
             auditResourceKind="indicator"
+            stixExport={{
+              indicators: rows,
+              evidence,
+              sources: sourcesById,
+              threatGroups,
+            }}
           />
           <WorkbenchColumnPicker
             store={INDICATOR_LIST_COLUMNS}

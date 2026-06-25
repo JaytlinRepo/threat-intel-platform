@@ -44,7 +44,7 @@ describe("buildMorningBrief", () => {
       })
       .sort((a, b) => b.relevance.total - a.relevance.total);
 
-    const brief = buildMorningBrief(ranked, evidence, sources, [], seedTenantAssets, 3);
+    const brief = buildMorningBrief(ranked, evidence, sources, [], seedTenantAssets, [], 3);
     expect(brief).toHaveLength(3);
     expect(brief[0].rank).toBe(1);
     expect(brief[0].recommendation.actionLabel).toBeTruthy();

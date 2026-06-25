@@ -6,6 +6,9 @@ import { IndicatorIntelSynthesis } from "@/components/indicators/indicator-intel
 import { IndicatorRecommendationCard } from "@/components/indicators/indicator-recommendation-card";
 import { IndicatorSnapshotStrip } from "@/components/indicators/indicator-snapshot-strip";
 import { useIndicatorPanelBrief } from "@/components/indicators/use-indicator-panel-brief";
+import { useStore } from "@/lib/store";
+import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
+import { matchingIRs } from "@/lib/ir-match";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits } from "@/lib/indicator-traits";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
@@ -65,6 +68,23 @@ export function IndicatorPanelHeader({
   related: RelatedIndicators | null;
   intelligenceRequirements: IntelligenceRequirement[];
 }) {
+  const tenantAssets = useStore((s) => s.tenantAssets);
+  const irMatches = useMemo(
+    () => matchingIRs(indicator, intelligenceRequirements),
+    [indicator, intelligenceRequirements]
+  );
+  const decisionRecord = useMemo(
+    () =>
+      buildIndicatorDecisionRecord({
+        indicator,
+        evidence,
+        sources,
+        tenantAssets,
+        irMatchIds: irMatches.map((ir) => ir.id),
+      }),
+    [indicator, evidence, sources, tenantAssets, irMatches]
+  );
+
   const {
     orgContext,
     recommendation,
@@ -132,6 +152,9 @@ export function IndicatorPanelHeader({
         currentUserId={currentUserId}
         recommendation={recommendation}
         orgContext={orgContext}
+        hubSignals={decisionRecord.hubSignals}
+        irMatches={irMatches}
+        headline={decisionRecord.headline}
         onNavigateEvidence={onNavigateEvidence}
       />
       <IndicatorIntelSynthesis

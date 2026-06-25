@@ -14,6 +14,9 @@
 // invoking with one tenant's config at a time.
 
 import type {
+  AssetCriticality,
+  AssetExposure,
+  AssetKind,
   BypassCause,
   ClaimType,
   DispositionOutcome,
@@ -111,11 +114,24 @@ export interface AdapterContext {
   bypassVendorCache?: boolean;
 }
 
+/** CMDB / asset inventory row — organizational context layer ingest. */
+export interface NormalizedTenantAsset {
+  externalId: string;
+  name: string;
+  kind: AssetKind;
+  exposure: AssetExposure;
+  criticality: AssetCriticality;
+  businessService: string;
+  matchKeys: string[];
+}
+
 export interface AdapterResult {
   /** Normalized claims produced by this pull. May be empty (no new data). */
   claims: NormalizedClaim[];
   /** Partner-workspace encounter rows (D&R / SIEM pulls). */
   workspaceObservations?: NormalizedWorkspaceObservation[];
+  /** Tenant asset inventory rows (CMDB / cloud asset pulls). */
+  tenantAssets?: NormalizedTenantAsset[];
   /** ISO timestamp of the latest record in `claims` — caller stores this as
    *  the next `lastPullAt`. Optional; when omitted, caller uses now. */
   newestObservedAt?: string;
@@ -123,7 +139,11 @@ export interface AdapterResult {
   quotaUsedPct?: number;
 }
 
-export type AdapterPullOutput = "claims" | "workspace_observations" | "both";
+export type AdapterPullOutput =
+  | "claims"
+  | "workspace_observations"
+  | "tenant_assets"
+  | "both";
 
 export interface AdapterDescriptor {
   kind: IntegrationKind;

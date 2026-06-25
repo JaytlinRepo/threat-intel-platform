@@ -3,6 +3,7 @@
 // Layer 3: verdict assembly with completeness adjustment.
 
 import { hasTenantThreatSignal, vendorEvidenceWeight } from "./scoring-signals";
+import { describeEvidenceContribution } from "./verdict-display";
 import type {
   AggregationBreakdown,
   AggregationDimension,
@@ -153,14 +154,8 @@ export function computeContribution(
     contribution,
     weight: baseWeight,
     recencyMultiplier: recency,
-    explanation: buildExplanation(ev, source, contribution),
+    explanation: describeEvidenceContribution(ev, source, contribution),
   };
-}
-
-function buildExplanation(ev: Evidence, source: Source, contribution: number): string {
-  const dir = contribution > 0 ? "supports threat" : contribution < 0 ? "contradicts threat" : "neutral";
-  const transitive = ev.isTransitive ? " (transitive)" : "";
-  return `${ev.claimType} from ${source.name}${transitive} — ${dir} by ${Math.abs(contribution).toFixed(1)}`;
 }
 
 /**

@@ -76,7 +76,11 @@ export async function runScheduledConnectorSyncsJob(
   const actorId = cronActorId();
 
   for (const row of dueRows) {
-    if (row.integration.kind === "splunk_es" && !row.integration.workspaceId) {
+    if (
+      (row.integration.kind === "splunk_es" ||
+        row.integration.kind === "microsoft_sentinel") &&
+      !row.integration.workspaceId
+    ) {
       continue;
     }
     try {
