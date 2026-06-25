@@ -130,16 +130,19 @@ export function EntityLink({
   );
 }
 
+const OVERLAY_PANEL_WIDE = "max-w-[min(96vw,72rem)]";
+const OVERLAY_PANEL_TALL = "h-[min(96vh,1080px)]";
+
 const OVERLAY_WIDTH: Record<EntityKind, string> = {
-  indicator: "max-w-[min(96vw,72rem)]",
-  threat_group: "max-w-4xl",
-  cluster: "max-w-4xl",
+  indicator: OVERLAY_PANEL_WIDE,
+  threat_group: OVERLAY_PANEL_WIDE,
+  cluster: OVERLAY_PANEL_WIDE,
 };
 
 const OVERLAY_HEIGHT: Record<EntityKind, string> = {
-  indicator: "h-[min(96vh,1080px)]",
-  threat_group: "max-h-[min(92vh,960px)]",
-  cluster: "max-h-[min(92vh,960px)]",
+  indicator: OVERLAY_PANEL_TALL,
+  threat_group: OVERLAY_PANEL_TALL,
+  cluster: OVERLAY_PANEL_TALL,
 };
 
 function EntityQuickLook({

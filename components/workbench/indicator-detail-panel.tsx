@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
+import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
+import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import { IndicatorAssociationsTab } from "@/components/indicators/indicator-associations-tab";
 import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-header";
 import { IndicatorSplunkQueryTab } from "@/components/indicators/splunk-query-tab";
@@ -12,6 +14,15 @@ import { useIndicatorDetailContext } from "@/components/workbench/use-indicator-
 import { type IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { canEdit, canUser } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+
+const EMPTY_THREAT_ACTOR_CONTEXT: IndicatorThreatActorContext = {
+  hasContext: false,
+  attributions: [],
+  techniques: [],
+  malware: [],
+  nationStates: [],
+  summaryLine: "",
+};
 
 export function IndicatorDetailPanel({
   id,
@@ -28,6 +39,18 @@ export function IndicatorDetailPanel({
   const appendAudit = useStore((s) => s.appendAudit);
 
   const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
+
+  const threatActorContext = useMemo(() => {
+    if (!ctx.ready) return EMPTY_THREAT_ACTOR_CONTEXT;
+    return buildIndicatorThreatActorContext(
+      ctx.indicator,
+      ctx.evidence,
+      ctx.sources,
+      ctx.groups,
+      ctx.campaigns,
+      ctx.indicators
+    );
+  }, [ctx]);
 
   if (!ctx.ready) {
     return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
@@ -73,7 +96,10 @@ export function IndicatorDetailPanel({
   const canDeprecate = canUser(user, "indicator.deprecate");
   const hasVendorEnrichment = enrichment.kinds.length > 0;
   const hasIntelligenceTab =
-    evidence.length > 0 || hasVendorEnrichment || enrichment.loading;
+    evidence.length > 0 ||
+    hasVendorEnrichment ||
+    enrichment.loading ||
+    threatActorContext.hasContext;
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -183,6 +209,7 @@ export function IndicatorDetailPanel({
           hasIntelligenceTab={hasIntelligenceTab}
           hasVendorEnrichment={hasVendorEnrichment}
           intelScrollLg={intelScrollLg}
+          threatActorContext={threatActorContext}
         />
       )}
 

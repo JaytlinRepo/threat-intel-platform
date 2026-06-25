@@ -4,13 +4,11 @@ import { useMemo } from "react";
 import { IndicatorDetailHero } from "@/components/indicators/indicator-detail-hero";
 import { IndicatorIntelSynthesis } from "@/components/indicators/indicator-intel-synthesis";
 import { IndicatorRecommendationCard } from "@/components/indicators/indicator-recommendation-card";
-import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
 import { IndicatorSnapshotStrip } from "@/components/indicators/indicator-snapshot-strip";
 import { useIndicatorPanelBrief } from "@/components/indicators/use-indicator-panel-brief";
 import { useStore } from "@/lib/store";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { matchingIRs } from "@/lib/ir-match";
-import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits } from "@/lib/indicator-traits";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
@@ -71,9 +69,6 @@ export function IndicatorPanelHeader({
   intelligenceRequirements: IntelligenceRequirement[];
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
-  const threatGroups = useStore((s) => s.threatGroups);
-  const campaigns = useStore((s) => s.campaigns);
-  const allIndicators = useStore((s) => s.indicators);
   const irMatches = useMemo(
     () => matchingIRs(indicator, intelligenceRequirements),
     [indicator, intelligenceRequirements]
@@ -127,19 +122,6 @@ export function IndicatorPanelHeader({
     [indicator.type, virustotalContext, abuseipdbContext]
   );
 
-  const threatActorContext = useMemo(
-    () =>
-      buildIndicatorThreatActorContext(
-        indicator,
-        evidence,
-        sources,
-        threatGroups,
-        campaigns,
-        allIndicators
-      ),
-    [indicator, evidence, sources, threatGroups, campaigns, allIndicators]
-  );
-
   return (
     <>
       <IndicatorDetailHero
@@ -175,9 +157,6 @@ export function IndicatorPanelHeader({
         headline={decisionRecord.headline}
         onNavigateEvidence={onNavigateEvidence}
       />
-      {threatActorContext.hasContext && (
-        <IndicatorThreatActorSection context={threatActorContext} />
-      )}
       <IndicatorIntelSynthesis
         profile={enrichedProfile}
         brief={brief}

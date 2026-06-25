@@ -26,17 +26,7 @@ function TechniqueChip({ id }: { id: string }) {
   );
 }
 
-export function IndicatorThreatActorSection({
-  context,
-  variant = "full",
-  className,
-}: {
-  context: IndicatorThreatActorContext;
-  variant?: "full" | "compact";
-  className?: string;
-}) {
-  if (!context.hasContext) return null;
-
+function ThreatActorBody({ context }: { context: IndicatorThreatActorContext }) {
   const observedTechniques = context.techniques.filter(
     (t) => t.provenance === "indicator" || t.provenance === "evidence"
   );
@@ -44,45 +34,12 @@ export function IndicatorThreatActorSection({
   const techniquePreview =
     observedTechniques.length > 0 ? observedTechniques : groupTechniques;
 
-  if (variant === "compact") {
-    return (
-      <div
-        className={cn(
-          "rounded-lg border border-violet-400/20 bg-violet-500/[0.04] px-3 py-2.5",
-          className
-        )}
-      >
-        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-violet-200/75">
-          <Crosshair className="h-3.5 w-3.5" />
-          Threat actor context
-        </div>
-        <p className="mt-1 text-[13px] leading-relaxed text-[#D6D8D8]/85">
-          {context.summaryLine}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <section
-      className={cn(
-        "rounded-xl border border-violet-400/20 bg-violet-500/[0.03] p-4 space-y-4",
-        className
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-violet-200/80">
-            <Crosshair className="h-3.5 w-3.5" />
-            Threat actors in your environment
-          </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
-            Attribution, techniques, and malware linked to this indicator.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex justify-end">
         <Link
           href="/intelligence/threat-groups"
-          className="shrink-0 text-[12px] text-[#D6D8D8]/60 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+          className="text-[12px] text-[#D6D8D8]/60 hover:text-[#D6D8D8] hover:underline underline-offset-2"
         >
           Actor catalog →
         </Link>
@@ -108,7 +65,9 @@ export function IndicatorThreatActorSection({
           {context.attributions.map((attr) => (
             <div key={attr.group.id} className="space-y-2">
               <ThreatActorSnippet group={attr.group} />
-              {(attr.campaigns.length > 0 || attr.attributingSources.length > 0 || attr.peerIndicatorCount > 0) && (
+              {(attr.campaigns.length > 0 ||
+                attr.attributingSources.length > 0 ||
+                attr.peerIndicatorCount > 0) && (
                 <div className="ml-1 space-y-1.5 border-l border-white/10 pl-3 text-[12px] text-[#D6D8D8]/70">
                   {attr.campaigns.map((campaign) => (
                     <div key={campaign.id}>
@@ -199,6 +158,65 @@ export function IndicatorThreatActorSection({
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+export function IndicatorThreatActorSection({
+  context,
+  variant = "full",
+  className,
+}: {
+  context: IndicatorThreatActorContext;
+  variant?: "full" | "compact" | "embedded";
+  className?: string;
+}) {
+  if (!context.hasContext) return null;
+
+  if (variant === "compact") {
+    return (
+      <div
+        className={cn(
+          "rounded-lg border border-violet-400/20 bg-violet-500/[0.04] px-3 py-2.5",
+          className
+        )}
+      >
+        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-violet-200/75">
+          <Crosshair className="h-3.5 w-3.5" />
+          Indicator Threat Actor
+        </div>
+        <p className="mt-1 text-[13px] leading-relaxed text-[#D6D8D8]/85">
+          {context.summaryLine}
+        </p>
+      </div>
+    );
+  }
+
+  if (variant === "embedded") {
+    return (
+      <div className={className}>
+        <ThreatActorBody context={context} />
+      </div>
+    );
+  }
+
+  return (
+    <section
+      className={cn(
+        "rounded-xl border border-violet-400/20 bg-violet-500/[0.03] p-4 space-y-4",
+        className
+      )}
+    >
+      <div>
+        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-violet-200/80">
+          <Crosshair className="h-3.5 w-3.5" />
+          Indicator Threat Actor
+        </div>
+        <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+          Attribution, techniques, and malware linked to this indicator.
+        </p>
+      </div>
+      <ThreatActorBody context={context} />
     </section>
   );
 }

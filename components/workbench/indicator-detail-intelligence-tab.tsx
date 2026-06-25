@@ -1,7 +1,9 @@
 import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
+import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
+import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { Evidence, Indicator, Verdict } from "@/lib/types";
 import type { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
 import { EmptyTab, ScrollRegion } from "@/components/workbench/indicator-detail-shared";
@@ -14,6 +16,7 @@ export function IndicatorDetailIntelligenceTab({
   hasIntelligenceTab,
   hasVendorEnrichment,
   intelScrollLg,
+  threatActorContext,
 }: {
   indicator: Indicator;
   evidence: Evidence[];
@@ -22,6 +25,7 @@ export function IndicatorDetailIntelligenceTab({
   hasIntelligenceTab: boolean;
   hasVendorEnrichment: boolean;
   intelScrollLg: string;
+  threatActorContext: IndicatorThreatActorContext;
 }) {
   if (!hasIntelligenceTab) {
     return (
@@ -33,6 +37,16 @@ export function IndicatorDetailIntelligenceTab({
 
   return (
     <div className="space-y-3 pt-1">
+      {threatActorContext.hasContext && (
+        <CollapsibleSection
+          title="Indicator Threat Actor"
+          subtitle="Attribution, techniques, and malware linked to this indicator"
+          defaultOpen
+        >
+          <IndicatorThreatActorSection context={threatActorContext} variant="embedded" />
+        </CollapsibleSection>
+      )}
+
       {hasVendorEnrichment && (
         <CollapsibleSection
           title="Vendor refresh"
