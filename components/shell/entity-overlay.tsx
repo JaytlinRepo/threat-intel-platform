@@ -34,29 +34,55 @@ interface EntityOverlayContextValue {
   openThreatGroup: (id: string) => void;
   openCluster: (id: string) => void;
   close: () => void;
+  closeAll: () => void;
   target: EntityTarget | null;
+  stackDepth: number;
 }
 
 const EntityOverlayContext = createContext<EntityOverlayContextValue | null>(null);
 
 export function EntityOverlayProvider({ children }: { children: ReactNode }) {
-  const [target, setTarget] = useState<EntityTarget | null>(null);
+  const [stack, setStack] = useState<EntityTarget[]>([]);
+  const target = stack[stack.length - 1] ?? null;
 
-  const close = useCallback(() => setTarget(null), []);
-  const open = useCallback((kind: EntityKind, id: string) => setTarget({ kind, id }), []);
+  const close = useCallback(() => {
+    setStack((prev) => (prev.length <= 1 ? [] : prev.slice(0, -1)));
+  }, []);
+
+  const closeAll = useCallback(() => setStack([]), []);
+
+  const open = useCallback((kind: EntityKind, id: string) => {
+    const next: EntityTarget = { kind, id };
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top?.kind === kind && top?.id === id) return prev;
+      if (prev.length > 0) return [...prev, next];
+      return [next];
+    });
+  }, []);
+
   const openIndicator = useCallback((id: string) => open("indicator", id), [open]);
   const openThreatGroup = useCallback((id: string) => open("threat_group", id), [open]);
   const openCluster = useCallback((id: string) => open("cluster", id), [open]);
 
   const value = useMemo(
-    () => ({ open, openIndicator, openThreatGroup, openCluster, close, target }),
-    [open, openIndicator, openThreatGroup, openCluster, close, target]
+    () => ({
+      open,
+      openIndicator,
+      openThreatGroup,
+      openCluster,
+      close,
+      closeAll,
+      target,
+      stackDepth: stack.length,
+    }),
+    [open, openIndicator, openThreatGroup, openCluster, close, closeAll, target, stack.length]
   );
 
   return (
     <EntityOverlayContext.Provider value={value}>
       {children}
-      <EntityQuickLook target={target} onClose={close} />
+      <EntityQuickLook stack={stack} onClose={close} onCloseAll={closeAll} />
     </EntityOverlayContext.Provider>
   );
 }
@@ -117,13 +143,17 @@ const OVERLAY_HEIGHT: Record<EntityKind, string> = {
 };
 
 function EntityQuickLook({
-  target,
+  stack,
   onClose,
+  onCloseAll,
 }: {
-  target: EntityTarget | null;
+  stack: EntityTarget[];
   onClose: () => void;
+  onCloseAll: () => void;
 }) {
   const router = useRouter();
+  const target = stack[stack.length - 1] ?? null;
+  const parent = stack.length > 1 ? stack[stack.length - 2] : null;
 
   useEffect(() => {
     if (!target) return;
@@ -146,11 +176,11 @@ function EntityQuickLook({
 
   function openFullView(e: React.MouseEvent<HTMLAnchorElement>) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-      onClose();
+      onCloseAll();
       return;
     }
     e.preventDefault();
-    onClose();
+    onCloseAll();
     router.push(fullHref);
   }
 
@@ -171,8 +201,15 @@ function EntityQuickLook({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            {ENTITY_OVERLAY_LABEL[target.kind]}
+          <div className="min-w-0">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              {ENTITY_OVERLAY_LABEL[target.kind]}
+            </div>
+            {parent && (
+              <div className="mt-0.5 truncate text-[11px] text-[#D6D8D8]/50">
+                Back to {ENTITY_OVERLAY_LABEL[parent.kind].toLowerCase()} on close
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-3">
             {showFullViewLink && (
@@ -188,7 +225,7 @@ function EntityQuickLook({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={parent ? "Back" : "Close"}
               className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
             >
               <X className="h-3.5 w-3.5" />

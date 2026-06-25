@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { ArrowRight, GitBranch, Layers, Users } from "lucide-react";
 import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
+import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { ScoreChip } from "@/components/design-system";
 import { formatClusterGroupId, type ComputedCluster } from "@/lib/clusters";
+import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { RelatedIndicators } from "@/lib/indicator-relations";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import type { Campaign, Evidence, Indicator, Source, ThreatGroup } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
+import { useMemo } from "react";
 
 function ClusterMembershipList({
   clusters,
@@ -146,15 +149,29 @@ export function IndicatorAssociationsTab({
   evidence: Evidence[];
   sources: Record<string, Source>;
 }) {
-  const attributedGroups = indicator.threatGroupIds
-    .map((id) => threatGroups.find((g) => g.id === id))
-    .filter((g): g is ThreatGroup => Boolean(g));
+  const threatActorContext = useMemo(
+    () =>
+      buildIndicatorThreatActorContext(
+        indicator,
+        evidence,
+        sources,
+        threatGroups,
+        campaigns,
+        indicators
+      ),
+    [indicator, evidence, sources, threatGroups, campaigns, indicators]
+  );
+
+  const attributedGroups = threatActorContext.attributions.map((a) => a.group);
   const attributedCampaigns = indicator.campaignIds
     .map((id) => campaigns.find((c) => c.id === id))
     .filter((c): c is Campaign => Boolean(c));
   const structuralClusters = memberClusters.filter((c) => c.kind !== "emergent");
 
-  const hasAttribution = attributedGroups.length > 0 || attributedCampaigns.length > 0;
+  const hasAttribution =
+    threatActorContext.hasContext ||
+    attributedGroups.length > 0 ||
+    attributedCampaigns.length > 0;
   const hasStructural = structuralClusters.length > 0;
   const hasDiscovered = discoveredAssociations.length > 0;
   const hasRelated = (related?.totalDistinct ?? 0) > 0;
@@ -170,48 +187,68 @@ export function IndicatorAssociationsTab({
   return (
     <div className="space-y-5 pt-1">
       {hasAttribution && (
-        <section className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-          <div className="mb-3 flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <section className="rounded-lg border border-white/10 bg-white/[0.02] p-4 space-y-4">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             <Users className="h-3.5 w-3.5" />
             Attribution
           </div>
-          <ul className="space-y-2">
-            {attributedGroups.map((group) => (
-              <li key={group.id}>
-                <EntityLink
-                  kind="threat_group"
-                  id={group.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
-                >
-                  <div className="min-w-0">
-                    <div className="text-[14px] text-[#D6D8D8]">{group.canonicalName}</div>
-                    {group.aliases.length > 0 && (
-                      <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55 line-clamp-1">
-                        {group.aliases.slice(0, 3).join(" · ")}
-                      </div>
-                    )}
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
-                </EntityLink>
-              </li>
-            ))}
-            {attributedCampaigns.map((campaign) => (
-              <li key={campaign.id}>
+
+          {threatActorContext.attributions.map((attr) => (
+            <div key={attr.group.id} className="space-y-2">
+              <ThreatActorSnippet group={attr.group} />
+              {attr.campaigns.map((campaign) => (
                 <Link
+                  key={campaign.id}
                   href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+                  className="block rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
                 >
-                  <div className="min-w-0">
-                    <div className="text-[14px] text-[#D6D8D8]">{campaign.name}</div>
-                    <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55">
-                      Started {relativeTime(campaign.startedAt)}
-                    </div>
+                  <div className="text-[13px] text-[#D6D8D8]">{campaign.name}</div>
+                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55">
+                    {campaign.summary}
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
                 </Link>
-              </li>
+              ))}
+              {attr.attributingSources.length > 0 && (
+                <p className="text-[12px] text-[#D6D8D8]/60">
+                  Sources: {attr.attributingSources.join(", ")}
+                </p>
+              )}
+            </div>
+          ))}
+
+          {threatActorContext.malware.length > 0 && (
+            <div>
+              <div className="mb-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                Malware
+              </div>
+              <ul className="space-y-1">
+                {threatActorContext.malware.map((m) => (
+                  <li key={`${m.name}-${m.sourceName}`} className="text-[13px] text-[#D6D8D8]/80">
+                    <span className="font-medium text-[#D6D8D8]">{m.name}</span>
+                    <span className="text-[#D6D8D8]/50"> · {m.sourceName}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {attributedCampaigns
+            .filter((c) => !threatActorContext.attributions.some((a) => a.campaigns.some((ac) => ac.id === c.id)))
+            .map((campaign) => (
+              <Link
+                key={campaign.id}
+                href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
+                className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+              >
+                <div className="min-w-0">
+                  <div className="text-[14px] text-[#D6D8D8]">{campaign.name}</div>
+                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55">
+                    Started {relativeTime(campaign.startedAt)}
+                  </div>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
+              </Link>
             ))}
-          </ul>
         </section>
       )}
 

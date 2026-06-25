@@ -83,6 +83,7 @@ export function LiveView() {
   const sources = useSourcesMap();
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
+  const campaigns = useStore((s) => s.campaigns);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
   const integrations = useStore((s) => s.integrations);
   const tenantFeatures = useStore((s) => s.tenantFeatures);
@@ -214,9 +215,19 @@ export function LiveView() {
   const morningPriorities = useMemo(
     () =>
       user
-        ? buildMorningBrief(aboveFloor, evidence, sources, groups, tenantAssets, irs, 3)
+        ? buildMorningBrief(
+            aboveFloor,
+            evidence,
+            sources,
+            groups,
+            tenantAssets,
+            irs,
+            campaigns,
+            indicators,
+            3
+          )
         : [],
-    [aboveFloor, evidence, sources, groups, tenantAssets, irs, user]
+    [aboveFloor, evidence, sources, groups, tenantAssets, irs, campaigns, indicators, user]
   );
 
   if (!user) {

@@ -80,6 +80,12 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
         </span>
       </div>
 
+      {priority.threatActorSummary && (
+        <p className="mt-2 text-[13px] text-violet-200/80">
+          {priority.threatActorSummary}
+        </p>
+      )}
+
       {priority.orgContext.matchedAssets.length > 0 && (
         <p className="mt-2 text-[13px] text-[#D6D8D8]/78">
           {priority.orgContext.exposureSummary}

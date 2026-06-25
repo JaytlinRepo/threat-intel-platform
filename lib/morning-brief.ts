@@ -2,7 +2,9 @@
 
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { matchingIRs } from "@/lib/ir-match";
+import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type {
+  Campaign,
   Evidence,
   Indicator,
   IndicatorOrgContext,
@@ -32,6 +34,7 @@ export interface MorningBriefPriority {
   hubSignals: IndicatorHubSignals;
   irMatches: IntelligenceRequirement[];
   headline: string;
+  threatActorSummary?: string;
 }
 
 export function priorityHeadline(
@@ -66,6 +69,8 @@ export function buildMorningBrief(
   groups: ThreatGroup[],
   assets: TenantAsset[],
   intelligenceRequirements: IntelligenceRequirement[],
+  campaigns: Campaign[] = [],
+  allIndicators: Indicator[] = [],
   limit = 3
 ): MorningBriefPriority[] {
   return ranked.slice(0, limit).map((row, index) => {
@@ -78,6 +83,14 @@ export function buildMorningBrief(
       tenantAssets: assets,
       irMatchIds: irMatches.map((ir) => ir.id),
     });
+    const actorContext = buildIndicatorThreatActorContext(
+      row.i,
+      ev,
+      sources,
+      groups,
+      campaigns,
+      allIndicators.length > 0 ? allIndicators : ranked.map((r) => r.i)
+    );
 
     return {
       rank: index + 1,
@@ -89,6 +102,7 @@ export function buildMorningBrief(
       hubSignals: record.hubSignals,
       irMatches,
       headline: priorityHeadline(row.i, record.recommendation, groups, record.orgContext),
+      threatActorSummary: actorContext.hasContext ? actorContext.summaryLine : undefined,
     };
   });
 }
