@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
 import type { ChartInsightPayload, ChartInsightSource } from "@/lib/dashboard-chart-insight-types";
 import { deterministicChartInsight } from "@/lib/dashboard-chart-insight-deterministic";
 import { cn } from "@/lib/utils";
@@ -74,17 +73,10 @@ export function ChartInsightStrip({
   return (
     <div
       className={cn(
-        "mt-3 flex gap-2.5 border-t border-white/[0.06] pt-3",
+        "mt-3 border-t border-white/[0.06] pt-3",
         className
       )}
     >
-      <Sparkles
-        className={cn(
-          "mt-0.5 h-3.5 w-3.5 shrink-0",
-          source === "azure" ? "text-[hsl(var(--brand-cyan))]" : "text-[#D6D8D8]/55"
-        )}
-        aria-hidden
-      />
       <div className="min-w-0">
         <div className="text-[11px] uppercase tracking-[0.12em] text-[#D6D8D8]/65">
           {loading ? "Analyzing chart…" : source === "azure" ? "AI insight" : "Insight"}

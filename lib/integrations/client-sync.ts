@@ -22,6 +22,20 @@ type IngestFn = (input: {
   evidenceCreated: number;
 };
 
+type IngestObservationsFn = (input: {
+  integrationId: string;
+  observations: NonNullable<IntegrationSyncResult["workspaceObservations"]>;
+  outcome: IntegrationSyncResult["outcome"];
+  durationMs: number;
+  errorMessage?: string;
+}) => {
+  observationsCreated: number;
+  observationsUpdated: number;
+  telemetryEvidenceCreated: number;
+  telemetryEvidenceUpdated: number;
+  indicatorsScoringUpdated: number;
+};
+
 /** Save credentials (when present), run server sync, optionally ingest claims into the store. */
 export async function runConnectorSync(input: {
   user: User;
@@ -32,6 +46,7 @@ export async function runConnectorSync(input: {
   indicators: Array<Pick<Indicator, "type" | "value">>;
   watchlists: Watchlist[];
   ingestNormalizedClaims?: IngestFn;
+  ingestWorkspaceObservations?: IngestObservationsFn;
 }): Promise<IntegrationSyncResult> {
   const {
     user,
@@ -42,6 +57,7 @@ export async function runConnectorSync(input: {
     indicators,
     watchlists,
     ingestNormalizedClaims,
+    ingestWorkspaceObservations,
   } = input;
 
   const hasNewValues = Object.values(config).some((v) => v.trim().length > 0);
@@ -55,7 +71,7 @@ export async function runConnectorSync(input: {
     });
   }
 
-  const result = await runIntegrationSyncAction({
+  let result = await runIntegrationSyncAction({
     role: user.role,
     actorId: user.id,
     integrationId,
@@ -81,11 +97,29 @@ export async function runConnectorSync(input: {
       errorMessage: result.errorMessage,
       recordCount: result.claims.length,
     });
-    return {
+    result = {
       ...result,
       indicatorsCreated: persisted.indicatorsCreated,
       indicatorsUpdated: persisted.indicatorsUpdated,
       evidenceCreated: persisted.evidenceCreated,
+    };
+  }
+
+  if (result.workspaceObservations?.length && ingestWorkspaceObservations) {
+    const obsPersisted = ingestWorkspaceObservations({
+      integrationId,
+      observations: result.workspaceObservations,
+      outcome: result.outcome,
+      durationMs: result.durationMs,
+      errorMessage: result.errorMessage,
+    });
+    result = {
+      ...result,
+      observationsCreated: obsPersisted.observationsCreated,
+      observationsUpdated: obsPersisted.observationsUpdated,
+      telemetryEvidenceCreated: obsPersisted.telemetryEvidenceCreated,
+      telemetryEvidenceUpdated: obsPersisted.telemetryEvidenceUpdated,
+      indicatorsScoringUpdated: obsPersisted.indicatorsScoringUpdated,
     };
   }
 

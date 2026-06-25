@@ -1,6 +1,6 @@
 import { describeStructuredQuery } from "@/lib/search-narrative";
 import type { InterpretationResult } from "@/lib/search-query";
-import { AlertTriangle, Sparkles, X } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 
 export function WorkbenchInterpretationCallout({
   result,
@@ -42,7 +42,6 @@ export function WorkbenchInterpretationCallout({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3 w-3 text-[#D6D8D8]/70" />
           <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
             Here&apos;s what I heard
           </span>

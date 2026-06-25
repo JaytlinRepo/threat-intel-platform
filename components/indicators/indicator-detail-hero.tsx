@@ -6,8 +6,8 @@ import { ScoreChip } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { verdictChipProps } from "@/lib/scoring";
-import type { Indicator, User, Verdict } from "@/lib/types";
+import { verdictChipPropsForIndicator } from "@/lib/indicator-verdict";
+import type { Indicator, User, Verdict, Evidence } from "@/lib/types";
 import type { IndicatorTrait } from "@/lib/indicator-traits";
 import { EditableIndicatorTags } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
@@ -26,9 +26,11 @@ export function IndicatorDetailHero({
   onDeprecate,
   tagsReadOnly,
   onTagsSave,
+  evidence = [],
 }: {
   indicator: Indicator;
   verdict: Verdict;
+  evidence?: Evidence[];
   traits?: IndicatorTrait[];
   submitter?: User;
   internalObsTotal: number;
@@ -108,7 +110,7 @@ export function IndicatorDetailHero({
         </div>
 
         <div className="shrink-0 md:pt-1">
-          <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
+          <ScoreChip {...verdictChipPropsForIndicator(indicator, verdict, evidence)} variant="compact" />
         </div>
       </div>
 

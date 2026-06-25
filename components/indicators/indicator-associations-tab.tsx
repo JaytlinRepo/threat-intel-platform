@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, GitBranch, Layers, Sparkles, Users } from "lucide-react";
+import { ArrowRight, GitBranch, Layers, Users } from "lucide-react";
 import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { ScoreChip } from "@/components/design-system";
@@ -231,8 +231,7 @@ export function IndicatorAssociationsTab({
 
       {hasDiscovered && (
         <section className="rounded-lg border border-violet-400/20 bg-violet-400/[0.03] p-4">
-          <div className="mb-3 flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
             Discovered associations · {discoveredAssociations.length}
           </div>
           <DiscoveredAssociationsSection

@@ -10,6 +10,9 @@ import { getAdapter } from "@/lib/connectors/registry";
 import { useStore } from "@/lib/store";
 import { createDemoTenantData } from "@/lib/tenant-bootstrap";
 import { REF } from "@/lib/reference-iocs";
+import { externalEvidenceId, telemetryEvidenceExternalId } from "@/lib/connectors/apply-workspace-observation-scoring";
+
+const TENANT_WORKSPACE = "9f2c7b34-1e8a-4f0d-b9c1-3e1a8f2c7b34";
 
 describe("workspace observation mapping", () => {
   it("maps Splunk action strings to disposition outcomes", () => {
@@ -128,6 +131,73 @@ describe("ingestWorkspaceObservations", () => {
       (o) => o.indicatorValue === "1.2.3.4" && o.workspaceId === "ws_partner_alpha"
     );
     expect(row?.encounterCount).toBe(5);
+  });
+
+  it("synthesizes network_telemetry evidence for local workspace Splunk hits", () => {
+    useStore.getState().assignIntegrationWorkspace("int_splunk", TENANT_WORKSPACE);
+
+    const indicator = useStore
+      .getState()
+      .indicators.find((i) => i.type === "ip" && i.value === REF.apt29C2);
+    expect(indicator).toBeDefined();
+
+    const extId = telemetryEvidenceExternalId({
+      integrationId: "int_splunk",
+      workspaceId: TENANT_WORKSPACE,
+      indicatorType: "ip",
+      indicatorValue: REF.apt29C2,
+    });
+    const evId = externalEvidenceId(extId);
+
+    const result = useStore.getState().ingestWorkspaceObservations({
+      integrationId: "int_splunk",
+      observations: [
+        {
+          externalId: `splunk:${TENANT_WORKSPACE}:ip:${REF.apt29C2}:2026-06-16`,
+          workspaceId: TENANT_WORKSPACE,
+          indicatorType: "ip",
+          indicatorValue: REF.apt29C2,
+          observed: true,
+          encounterCount: 12,
+          lastObservedAt: new Date().toISOString(),
+          dispositionOutcome: "blocked",
+        },
+      ],
+      outcome: "success",
+      durationMs: 10,
+    });
+
+    expect(result.telemetryEvidenceCreated).toBe(1);
+    expect(result.indicatorsScoringUpdated).toBe(1);
+
+    const updated = useStore.getState().indicators.find((i) => i.id === indicator!.id);
+    expect(updated?.internalObservation).toBe(true);
+    expect(updated?.internalObservationCount).toBeGreaterThanOrEqual(12);
+
+    const telemetry = useStore.getState().evidence.find((e) => e.id === evId);
+    expect(telemetry?.claimType).toBe("network_telemetry");
+    expect(telemetry?.sourceId).toBe("src_internal_siem");
+  });
+
+  it("does not score partner-only consortium observations", () => {
+    const beforeEvidence = useStore.getState().evidence.length;
+    useStore.getState().ingestWorkspaceObservations({
+      integrationId: "int_splunk",
+      observations: [
+        {
+          externalId: "splunk:ws_partner_alpha:ip:9.9.9.9:day",
+          workspaceId: "ws_partner_alpha",
+          indicatorType: "ip",
+          indicatorValue: "9.9.9.9",
+          observed: true,
+          encounterCount: 20,
+          dispositionOutcome: "blocked",
+        },
+      ],
+      outcome: "success",
+      durationMs: 5,
+    });
+    expect(useStore.getState().evidence.length).toBe(beforeEvidence);
   });
 
   it("keeps separate rows per integration for the same workspace indicator", () => {

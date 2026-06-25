@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Eye, ShieldCheck, Sparkles } from "lucide-react";
+import { Ban, Eye, ShieldCheck } from "lucide-react";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import type { MorningBriefPriority } from "@/lib/morning-brief";
 import type { RecommendationAction } from "@/lib/indicator-recommendation";
@@ -120,8 +120,7 @@ export function MorningBrief({
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Morning brief
           </div>
           <h2 className="mt-1 text-[22px] font-medium tracking-tight text-[#D6D8D8]">

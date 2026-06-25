@@ -16,7 +16,7 @@ import { useEntitySearchMatchCount } from "@/lib/use-entity-search-match-count";
 import { isWorkbenchEntityTab, workbenchTabPath } from "@/lib/workbench-tabs";
 import { describeWorkbenchListQuery, hasWorkbenchListFilters } from "@/lib/workbench-list-query";
 import { useWorkbenchQuery } from "@/components/workbench/workbench-query-context";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export function WorkbenchSearchUnderstanding() {
   const pathname = usePathname();
@@ -78,10 +78,8 @@ export function WorkbenchSearchUnderstanding() {
     return (
       <div className="border-t border-white/[0.06] px-3 pb-2 pt-2.5">
         <div className="flex items-start gap-2">
-          {entityUnderstanding.loading ? (
+          {entityUnderstanding.loading && (
             <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-sky-300/70" />
-          ) : (
-            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300/80" />
           )}
           <div className="min-w-0 space-y-2">
             {entityUnderstanding.loading && entityUnderstanding.chips.length === 0 && (
@@ -117,10 +115,8 @@ export function WorkbenchSearchUnderstanding() {
   return (
     <div className="border-t border-white/[0.06] px-3 pb-2 pt-2.5">
       <div className="flex items-start gap-2">
-        {understanding.loading ? (
+        {understanding.loading && (
           <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-sky-300/70" />
-        ) : (
-          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300/80" />
         )}
         <div className="min-w-0 space-y-2">
           {understanding.loading && understanding.chips.length === 0 && (

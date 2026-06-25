@@ -22,7 +22,7 @@ import { indicatorColumns } from "@/lib/export";
 import { isEmptyStructuredQuery, looksStructured, type InterpretationResult, type StructuredQuery } from "@/lib/search-query";
 import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup } from "@/lib/types";
 import type { IndicatorFacetHandlers } from "@/components/workbench/workbench-indicator-query-types";
-import { Inbox, Plus, Sparkles } from "lucide-react";
+import { Inbox, Plus } from "lucide-react";
 
 export function WorkbenchIndicatorResultsPanel({
   searchMode,
@@ -31,6 +31,9 @@ export function WorkbenchIndicatorResultsPanel({
   interpretation,
   rows,
   totalCount,
+  suppressedNoiseCount,
+  focusOnThreats,
+  onFocusOnThreatsChange,
   submitAllowed,
   evidence,
   sourcesById,
@@ -48,6 +51,9 @@ export function WorkbenchIndicatorResultsPanel({
   interpretation: InterpretationResult | null;
   rows: Indicator[];
   totalCount: number;
+  suppressedNoiseCount: number;
+  focusOnThreats: boolean;
+  onFocusOnThreatsChange: (value: boolean) => void;
   submitAllowed: boolean;
   evidence: Evidence[];
   sourcesById: Record<string, Source>;
@@ -120,6 +126,23 @@ export function WorkbenchIndicatorResultsPanel({
         </div>
       </div>
 
+      {suppressedNoiseCount > 0 && focusOnThreats && !searchMode && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#D6D8D8]/75">
+          <span>
+            <span className="font-mono tabular-nums text-[#D6D8D8]">{suppressedNoiseCount}</span>{" "}
+            internet-noise indicators hidden (mass scanners, vendor-benign noise without tenant
+            sightings).
+          </span>
+          <button
+            type="button"
+            onClick={() => onFocusOnThreatsChange(false)}
+            className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
+          >
+            Show all
+          </button>
+        </div>
+      )}
+
       {interpretation && (
         <WorkbenchInterpretationCallout
           result={interpretation}
@@ -147,8 +170,7 @@ export function WorkbenchIndicatorResultsPanel({
 
       {queryFailed ? (
         <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-          <Sparkles className="mx-auto h-5 w-5 text-[#D6D8D8]/65" />
-          <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+          <p className="text-[14px] text-[#D6D8D8]/70">
             Couldn&apos;t build a query from that input. Try different phrasing in the search bar
             above, or use facets on the left.
           </p>

@@ -13,7 +13,6 @@ import {
   Building2,
   ExternalLink,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 
 function linkEntityKind(kind: ContextLink["kind"]): EntityKind | null {
@@ -114,7 +113,6 @@ export function IndicatorIntelBrief({
     <section className="rounded-xl border border-sky-400/20 bg-sky-400/[0.03] overflow-hidden">
       <div className="border-b border-white/10 px-4 py-3 md:px-5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-sky-300/90" />
           <span className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
             Intel brief
           </span>

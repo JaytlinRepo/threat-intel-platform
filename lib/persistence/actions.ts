@@ -24,7 +24,10 @@ import {
   createIntegration,
   replaceIntegration,
 } from "@/lib/persistence/repositories/integrations";
-import { ingestNormalizedClaims as ingestNormalizedClaimsRepo } from "@/lib/persistence/repositories/ingest";
+import {
+  ingestNormalizedClaims as ingestNormalizedClaimsRepo,
+  ingestWorkspaceObservationScoring as ingestWorkspaceObservationScoringRepo,
+} from "@/lib/persistence/repositories/ingest";
 import { pushIndicatorOnPromoteJob } from "@/lib/integrations/push-on-promote";
 import {
   appendAuditEntry,
@@ -348,6 +351,34 @@ export async function ingestNormalizedClaimsPersistenceAction(input: {
     return { indicatorsCreated: 0, indicatorsUpdated: 0, evidenceCreated: 0 };
   }
   return persist(input, (ctx) => ingestNormalizedClaimsRepo(ctx, input));
+}
+
+export async function ingestWorkspaceObservationScoringPersistenceAction(input: {
+  actorId: string;
+  tenantId?: string;
+  integrationId: string;
+  observations: import("@/lib/connectors/types").NormalizedWorkspaceObservation[];
+  consortiumHubEnabled?: boolean;
+}): Promise<{
+  telemetryEvidenceCreated: number;
+  telemetryEvidenceUpdated: number;
+  indicatorsScoringUpdated: number;
+}> {
+  if (!isPersistenceEnabled() || input.observations.length === 0) {
+    return {
+      telemetryEvidenceCreated: 0,
+      telemetryEvidenceUpdated: 0,
+      indicatorsScoringUpdated: 0,
+    };
+  }
+  return persist(input, (ctx) =>
+    ingestWorkspaceObservationScoringRepo(ctx, {
+      integrationId: input.integrationId,
+      actorId: input.actorId,
+      observations: input.observations,
+      consortiumHubEnabled: input.consortiumHubEnabled ?? false,
+    })
+  );
 }
 
 export async function updateIndicatorPersistenceAction(input: {

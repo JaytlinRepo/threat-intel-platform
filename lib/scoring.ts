@@ -2,6 +2,7 @@
 // Layer 1: per-evidence contribution. Layer 2: independence-weighted aggregation.
 // Layer 3: verdict assembly with completeness adjustment.
 
+import { hasTenantThreatSignal, vendorEvidenceWeight } from "./scoring-signals";
 import type {
   AggregationBreakdown,
   AggregationDimension,
@@ -44,8 +45,8 @@ const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   malware_association: 16,
   infrastructure_overlap: 8, // transitive-leaning
   victimology: 10,
-  reputation_assertion: 6, // many feeds echo each other
-  greynoise_classification: 20, // direct observation outweighs feed echoes
+  reputation_assertion: 6, // many feeds echo each other — vendor rows discounted further in Layer 1
+  greynoise_classification: 12, // external context; tenant telemetry can outweigh
   passive_dns: 4,
   resolution: 3,
   whois_record: 3,
@@ -137,7 +138,13 @@ export function computeContribution(
   const sourceConfidence = ev.sourceConfidence;
 
   const contribution =
-    direction * baseWeight * reliability * recency * transitivePenalty * sourceConfidence;
+    direction *
+    baseWeight *
+    reliability *
+    recency *
+    transitivePenalty *
+    sourceConfidence *
+    vendorEvidenceWeight(ev, source);
 
   return {
     evidenceId: ev.id,
@@ -310,7 +317,11 @@ export function computeVerdict(
   const internalObservationBonus = indicator.internalObservation ? SCORE_INTERNAL_OBSERVATION_BONUS : 0;
   let raw = base + evidenceDelta + internalObservationBonus;
   let massScannerCeiling: number | null = null;
-  if (indicator.isMassScanner && raw > SCORE_MASS_SCANNER_CEILING) {
+  if (
+    indicator.isMassScanner &&
+    !hasTenantThreatSignal(indicator, scoringEvidence) &&
+    raw > SCORE_MASS_SCANNER_CEILING
+  ) {
     massScannerCeiling = raw;
     raw = SCORE_MASS_SCANNER_CEILING;
   }

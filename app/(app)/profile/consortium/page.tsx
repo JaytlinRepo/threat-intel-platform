@@ -3,7 +3,7 @@
 import { useStore } from "@/lib/store";
 import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import { cn } from "@/lib/utils";
-import { Building2, Network, Sparkles } from "lucide-react";
+import { Building2, Network } from "lucide-react";
 
 export default function ConsortiumHubSettings() {
   const tenantFeatures = useStore((s) => s.tenantFeatures);
@@ -143,7 +143,6 @@ export default function ConsortiumHubSettings() {
                   onClick={() => loadDemoDataset()}
                   className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:bg-white/[0.06]"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
                   Load sample dataset
                 </button>
               )}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import type { ContextLink, IndicatorOpenContext } from "@/lib/indicator-open-context";
 import type { EntityKind } from "@/lib/entity-overlay-paths";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 function linkEntityKind(kind: ContextLink["kind"]): EntityKind | null {
   switch (kind) {
@@ -97,16 +97,13 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
 export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenContext }) {
   return (
     <section className="rounded-xl border border-sky-400/25 bg-sky-400/[0.04] p-4 md:p-5 space-y-4">
-      <div className="flex items-start gap-2">
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-sky-300/90" />
-        <div className="min-w-0 space-y-2">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
-            Open context
-          </div>
-          <h3 className="text-[17px] font-medium text-[#D6D8D8]">{context.headline}</h3>
-          <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85">{context.summary}</p>
-          <p className="font-mono text-[13px] text-[#D6D8D8]/75">{context.verdictLine}</p>
+      <div className="min-w-0 space-y-2">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
+          Open context
         </div>
+        <h3 className="text-[17px] font-medium text-[#D6D8D8]">{context.headline}</h3>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85">{context.summary}</p>
+        <p className="font-mono text-[13px] text-[#D6D8D8]/75">{context.verdictLine}</p>
       </div>
 
       {context.reasoning.length > 0 && (

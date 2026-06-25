@@ -30,6 +30,7 @@ export function IntegrationRunSyncCard({
   const user = useCurrentUser();
   const indicators = useStore((s) => s.indicators);
   const ingestNormalizedClaims = useStore((s) => s.ingestNormalizedClaims);
+  const ingestWorkspaceObservations = useStore((s) => s.ingestWorkspaceObservations);
   const watchlists = useStore((s) => s.watchlists);
   const tenantFeatures = useStore((s) => s.tenantFeatures);
   const workspaces = useStore((s) => s.workspaces);
@@ -130,6 +131,7 @@ export function IntegrationRunSyncCard({
         indicators,
         watchlists,
         ingestNormalizedClaims,
+        ingestWorkspaceObservations,
       });
       if (Object.values(config).some((v) => v.trim().length > 0)) {
         setServerConfigured(true);

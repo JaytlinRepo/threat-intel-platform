@@ -18,7 +18,7 @@ import {
   Briefcase,
   Database,
   FileSearch,
-  Sparkles,
+  Search,
   Target,
   Users,
   X,
@@ -237,7 +237,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       onClick={onClose}
     >
       <div
-        className="mt-24 w-full max-w-2xl overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        className="mt-24 w-full max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
@@ -255,7 +255,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       >
         <div className="border-b border-white/10">
           <div className="flex items-center gap-3 px-5 py-3">
-            <Sparkles className="h-4 w-4 text-sky-300/80" />
             <input
               ref={inputRef}
               value={q}
@@ -315,10 +314,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         onClick={() => setQ(r)}
                         className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[15px] text-[#D6D8D8]/80 hover:bg-white/[0.06]"
                       >
-                        <span className="inline-flex items-center gap-2">
-                          <Sparkles className="h-3 w-3 text-sky-300/80" />
-                          {r}
-                        </span>
+                        <span>{r}</span>
                       </button>
                     ))}
                   </div>
@@ -363,7 +359,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 onClick={submitWorkbench}
                 className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/[0.06] px-3 py-1.5 text-[13px] text-sky-100/90 hover:border-sky-400/40"
               >
-                <Sparkles className="h-3.5 w-3.5" />
                 Search workbench for &ldquo;{trimmed}&rdquo;
               </button>
             </div>
@@ -472,7 +467,7 @@ const KIND_LABEL: Record<ResultKind, string> = {
 function KindIcon({ kind }: { kind: ResultKind }) {
   const Icon =
     kind === "workbench_search"
-      ? Sparkles
+      ? Search
       : kind === "indicator"
       ? Database
       : kind === "case"

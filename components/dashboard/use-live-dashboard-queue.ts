@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
 import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
+import { evaluateIndicatorThreatFocus } from "@/lib/indicator-threat-focus";
 import {
   matchesMultiPartnerFilter,
   partnerBreadthScore,
@@ -109,12 +110,29 @@ export function useLiveDashboardQueue(input: {
   const isBucketSuppressed = (r: LiveRankedIndicator) =>
     SUPPRESSED_BUCKETS.has(bucketFromScore(r.verdict.score));
 
+  const isNoiseSuppressed = (r: LiveRankedIndicator) => {
+    const ev = evidence.filter((e) => e.subjectId === r.i.id);
+    return evaluateIndicatorThreatFocus({
+      indicator: r.i,
+      evidence: ev,
+      sources,
+    }).suppressInThreatFocusView;
+  };
+
   const aboveFloor = withPartnerFilter(
-    ranked.filter((r) => r.relevance.total >= LIVE_RELEVANCE_FLOOR && !isBucketSuppressed(r))
+    ranked.filter(
+      (r) =>
+        r.relevance.total >= LIVE_RELEVANCE_FLOOR &&
+        !isBucketSuppressed(r) &&
+        !isNoiseSuppressed(r)
+    )
   );
   const belowFloor = ranked.filter(
-    (r) => r.relevance.total < LIVE_RELEVANCE_FLOOR || isBucketSuppressed(r)
+    (r) =>
+      r.relevance.total < LIVE_RELEVANCE_FLOOR ||
+      isBucketSuppressed(r) ||
+      isNoiseSuppressed(r)
   );
 
-  return { ranked, aboveFloor, belowFloor, withPartnerFilter, isBucketSuppressed };
+  return { ranked, aboveFloor, belowFloor, withPartnerFilter, isBucketSuppressed, isNoiseSuppressed };
 }

@@ -1,10 +1,15 @@
 import type { NormalizedClaim } from "./types";
+import {
+  reconcileIndicatorsAfterClaimIngest,
+} from "./ingest-scoring";
+import { internetNoiseTagsForVendorClaim } from "@/lib/indicator-noise";
 import type {
   AuditEntry,
   Evidence,
   Indicator,
   Integration,
   IntegrationSyncEvent,
+  Source,
 } from "@/lib/types";
 
 export interface ApplyNormalizedClaimsInput {
@@ -41,6 +46,7 @@ export function applyNormalizedClaims(
     indicators: Indicator[];
     evidence: Evidence[];
     integration: Integration;
+    sources?: Record<string, Source>;
   },
   input: ApplyNormalizedClaimsInput
 ): ApplyNormalizedClaimsResult {
@@ -69,7 +75,11 @@ export function applyNormalizedClaims(
         submittedBy: input.sourceId,
         sensitivity: "TLP:AMBER",
         activityClass: "unknown",
-        tags: claim.hints?.tags ?? [],
+        tags: internetNoiseTagsForVendorClaim({
+          existingTags: claim.hints?.tags ?? [],
+          isMassScanner: claim.hints?.isMassScanner,
+          signal: claim.signal,
+        }),
         threatGroupIds: claim.hints?.threatGroupIds ?? [],
         campaignIds: [],
         internalObservation: false,
@@ -81,9 +91,13 @@ export function applyNormalizedClaims(
       indicatorsToCreate.push(newIndicator);
       indicatorsCreated += 1;
     } else {
-      const mergedTags = Array.from(
-        new Set([...(existing.tags ?? []), ...(claim.hints?.tags ?? [])])
-      );
+      const mergedTags = internetNoiseTagsForVendorClaim({
+        existingTags: Array.from(
+          new Set([...(existing.tags ?? []), ...(claim.hints?.tags ?? [])])
+        ),
+        isMassScanner: claim.hints?.isMassScanner,
+        signal: claim.signal,
+      });
       const mergedTechniques = Array.from(
         new Set([...(existing.mitreTechniques ?? []), ...(claim.hints?.mitreTechniques ?? [])])
       );
@@ -125,6 +139,26 @@ export function applyNormalizedClaims(
     evByExternalId.add(evId);
     evidenceToCreate.push(evidence);
   }
+
+  const mergedEvidence = [...state.evidence, ...evidenceToCreate];
+  const reconciled = reconcileIndicatorsAfterClaimIngest({
+    indicators: nextIndicators,
+    evidence: mergedEvidence,
+    evidenceCreated: evidenceToCreate,
+    sources: state.sources,
+  });
+  const reconciledById = new Map(reconciled.indicators.map((i) => [i.id, i]));
+
+  const finalIndicatorsToCreate = indicatorsToCreate.map(
+    (i) => reconciledById.get(i.id) ?? i
+  );
+  const finalIndicatorsToUpdate = [
+    ...new Map(
+      indicatorsToUpdate
+        .map((i) => reconciledById.get(i.id) ?? i)
+        .map((i) => [i.id, i] as const)
+    ).values(),
+  ];
 
   const syncEvent: IntegrationSyncEvent = {
     id: `iev_${Math.random().toString(36).slice(2, 10)}`,
@@ -170,8 +204,8 @@ export function applyNormalizedClaims(
     indicatorsCreated,
     indicatorsUpdated,
     evidenceCreated: evidenceToCreate.length,
-    indicatorsToCreate,
-    indicatorsToUpdate,
+    indicatorsToCreate: finalIndicatorsToCreate,
+    indicatorsToUpdate: finalIndicatorsToUpdate,
     evidenceToCreate,
     integration,
     syncEvent,

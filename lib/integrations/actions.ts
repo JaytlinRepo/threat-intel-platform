@@ -19,6 +19,7 @@ import {
   type SplunkIndicatorQueryInput,
 } from "@/lib/integrations/splunk-indicator-query";
 import { splunkFixtureSearchResult } from "@/lib/integrations/splunk-query-fixtures";
+import { SPLUNK_TAB_ALWAYS_VISIBLE_FOR_TESTING } from "@/lib/integrations/splunk-tab-visibility";
 import { can } from "@/lib/rbac";
 import { getSessionAuth, resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
 import {
@@ -49,6 +50,9 @@ export type IntegrationSyncResult = {
   observationsReceived: number;
   observationsCreated?: number;
   observationsUpdated?: number;
+  telemetryEvidenceCreated?: number;
+  telemetryEvidenceUpdated?: number;
+  indicatorsScoringUpdated?: number;
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
@@ -260,7 +264,23 @@ export async function querySplunkForIndicatorAction(input: {
       i.authConfigured &&
       i.status !== "paused"
   );
-  if (splunkRows.length === 0) return [];
+  if (splunkRows.length === 0) {
+    if (SPLUNK_TAB_ALWAYS_VISIBLE_FOR_TESTING) {
+      const fallback = splunkFixtureSearchResult({
+        splQuery: input.splQuery?.trim() || buildIndicatorSplQuery(input.indicator),
+        indicator: input.indicator,
+      });
+      return [
+        {
+          integrationId: "splunk_demo",
+          integrationName: "Splunk ES (demo)",
+          fixture: true,
+          ...fallback,
+        },
+      ];
+    }
+    return [];
+  }
 
   const results: SplunkIndicatorQueryRow[] = [];
   for (const integration of splunkRows) {

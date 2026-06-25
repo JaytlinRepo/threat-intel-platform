@@ -18,7 +18,7 @@ import {
   GitBranch,
   Layers,
   Network,
-  Sparkles,
+  ScanSearch,
   SlidersHorizontal,
   Workflow,
 } from "lucide-react";
@@ -26,7 +26,7 @@ import {
 const ICON_BY_KIND = {
   infrastructure: Network,
   artifact: GitBranch,
-  emergent: Sparkles,
+  emergent: ScanSearch,
   custom: SlidersHorizontal,
   attribution: Network,
   behavioral: Workflow,

@@ -3,12 +3,19 @@
 
 import type { Evidence, Indicator, IndicatorOrgContext, Source, Verdict } from "./types";
 import {
+  hasTenantThreatSignal,
+  hasVendorBenignSignal,
+  tenantVendorThreatConflict,
+} from "@/lib/scoring-signals";
+import {
+  isMassScannerWithoutInternalObservation,
+  verdictPresentation,
+} from "@/lib/indicator-verdict";
+import {
   SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
   SCORE_FLOOR_MEDIUM,
   SCORE_MAX,
-  bucketFromScore,
-  bucketLabel,
 } from "./scoring";
 
 /** Minimum recommendation confidence when the verdict bucket is already decisive. */
@@ -57,13 +64,6 @@ function actionLabel(indicator: Indicator, action: RecommendationAction): string
   return `Allow this ${noun}`;
 }
 
-function hasProductionObservation(indicator: Indicator, evidence: Evidence[]): boolean {
-  if (indicator.internalObservation) return true;
-  return evidence.some(
-    (e) => e.claimType === "network_telemetry" && e.signal === "supporting"
-  );
-}
-
 function topFactors(verdict: Verdict, limit = 2): Verdict["decomposition"] {
   return [...verdict.decomposition]
     .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
@@ -78,16 +78,24 @@ export function computeIndicatorRecommendation(
   orgContext?: IndicatorOrgContext | null
 ): IndicatorRecommendation {
   const disagreement = verdict.aggregation.disagreement;
-  const productionObs = hasProductionObservation(indicator, evidence);
+  const tenantThreat = hasTenantThreatSignal(indicator, evidence);
+  const vendorBenign = hasVendorBenignSignal(evidence, sources);
+  const tenantVendorConflict = tenantVendorThreatConflict(indicator, evidence, sources);
   const highRiskActivity = HIGH_RISK_ACTIVITY.has(indicator.activityClass);
+  const massScannerNoise = isMassScannerWithoutInternalObservation(indicator);
+  const presentation = verdictPresentation(indicator, verdict, evidence);
 
   let action: RecommendationAction;
-  if (indicator.isMassScanner && !indicator.internalObservation) {
-    action = "allow";
-  } else if (verdict.score >= SCORE_FLOOR_HIGH && highRiskActivity) {
+  if (verdict.score >= SCORE_FLOOR_HIGH && highRiskActivity) {
     action = "block";
   } else if (verdict.score >= SCORE_FLOOR_HIGH) {
     action = "block";
+  } else if (tenantVendorConflict) {
+    action = "monitor";
+  } else if (massScannerNoise && !tenantThreat && vendorBenign) {
+    action = "allow";
+  } else if (massScannerNoise && !tenantThreat) {
+    action = "monitor";
   } else if (verdict.score >= SCORE_FLOOR_MEDIUM || verdict.flaggedLowConfidence) {
     action = "monitor";
   } else if (disagreement > 0.35) {
@@ -96,7 +104,10 @@ export function computeIndicatorRecommendation(
     action = "allow";
   }
 
-  if (indicator.isMassScanner && !indicator.internalObservation && action === "block") {
+  if (massScannerNoise && !tenantThreat && action === "block") {
+    action = "monitor";
+  }
+  if (tenantVendorConflict && action === "block") {
     action = "monitor";
   }
 
@@ -113,24 +124,36 @@ export function computeIndicatorRecommendation(
   if (orgContext?.criticalServiceHit) {
     confidencePct = Math.min(95, confidencePct + 5);
   }
+  if (tenantThreat) {
+    confidencePct = Math.min(95, confidencePct + 8);
+  }
+  if (tenantVendorConflict) {
+    confidencePct = Math.max(confidencePct, 55);
+  } else if (vendorBenign && action === "allow" && !tenantThreat) {
+    confidencePct = Math.min(68, Math.max(confidencePct, confidencePct + 6));
+  }
 
   const reasons: RecommendationReason[] = [];
-  const bucket = bucketFromScore(verdict.score);
 
   if (action === "block") {
     reasons.push({
       id: "bucket",
-      text: `${bucketLabel(bucket)} threat score (${verdict.score}) from ${evidence.length} evidence record${evidence.length === 1 ? "" : "s"}`,
+      text: `${presentation.bucketLabel} threat score (${verdict.score}) from ${evidence.length} evidence record${evidence.length === 1 ? "" : "s"}`,
     });
   } else if (action === "monitor") {
     reasons.push({
       id: "bucket",
-      text: `${bucketLabel(bucket)} score — warrants monitoring before enforcement`,
+      text: `${presentation.bucketLabel} score (${verdict.score}) — warrants monitoring before enforcement`,
+    });
+  } else if (massScannerNoise && vendorBenign) {
+    reasons.push({
+      id: "mass-scanner",
+      text: `Vendor enrichment suggests internet noise — ${presentation.bucketLabel} threat score (${verdict.score}); no enforcement recommended without tenant sightings`,
     });
   } else {
     reasons.push({
       id: "bucket",
-      text: `Low threat score (${verdict.score}) — no enforcement recommended`,
+      text: `${presentation.bucketLabel} threat score (${verdict.score}) — no enforcement recommended`,
     });
   }
 
@@ -143,10 +166,25 @@ export function computeIndicatorRecommendation(
     });
   }
 
-  if (indicator.isMassScanner && !indicator.internalObservation) {
+  if (tenantVendorConflict) {
     reasons.push({
-      id: "mass-scanner",
-      text: "Classified mass scanner — relevance suppressed unless internally observed",
+      id: "tenant-vendor-conflict",
+      text: "Your environment observed this IOC while external vendors classify it as benign — prioritize internal telemetry",
+    });
+  } else if (tenantThreat) {
+    reasons.push({
+      id: "production",
+      text: "Observed in your environment — tenant telemetry outweighs vendor-only context",
+    });
+  } else if (massScannerNoise && vendorBenign) {
+    reasons.push({
+      id: "vendor-benign",
+      text: "Vendor enrichment classifies this as benign internet noise (weighted, not decisive)",
+    });
+  } else if (massScannerNoise) {
+    reasons.push({
+      id: "mass-scanner-detail",
+      text: "Classified mass scanner — suppressed unless seen inside your network",
     });
   } else if (orgContext && orgContext.matchedAssets.length > 0) {
     reasons.push({
@@ -159,10 +197,10 @@ export function computeIndicatorRecommendation(
         text: `${match.asset.name} (${match.asset.businessService}) — ${match.matchReason}`,
       });
     }
-  } else if (productionObs) {
+  } else if (vendorBenign) {
     reasons.push({
-      id: "production",
-      text: "Observed on at least one production endpoint",
+      id: "vendor-context",
+      text: "External vendor context lowers the score but does not override absent tenant sightings",
     });
   } else {
     reasons.push({

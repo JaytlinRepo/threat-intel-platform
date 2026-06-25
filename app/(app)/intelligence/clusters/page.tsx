@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
 import { CustomClusterBuilder } from "@/components/clusters/custom-cluster-builder";
-import { Eye, GitBranch, Layers, Network, Search, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
+import { Eye, GitBranch, Layers, Network, ScanSearch, Search, SlidersHorizontal, Workflow } from "lucide-react";
 
 const KIND_META: Record<
   ClusterKind,
@@ -27,7 +27,7 @@ const KIND_META: Record<
   emergent: {
     label: "Discovered associations",
     tagline: "Non-obvious links from mock vendor evidence — graph paths, weak-signal fusion, campaign waves",
-    icon: Sparkles,
+    icon: ScanSearch,
   },
   artifact: {
     label: "Artifact bridges",
@@ -213,7 +213,6 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
               )}
               {cluster.kind === "emergent" && cluster.discoveryScore != null && (
                 <span className="rounded-full border border-violet-400/35 bg-violet-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-violet-200">
-                  <Sparkles className="mr-1 inline h-2.5 w-2.5" />
                   {Math.round(cluster.discoveryScore * 100)}% signal
                 </span>
               )}

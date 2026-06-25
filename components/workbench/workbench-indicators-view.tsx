@@ -45,6 +45,9 @@ export function WorkbenchIndicatorsView() {
     loadSavedSearch,
     indicators,
     displayRows,
+    suppressedNoiseCount,
+    focusOnThreats,
+    setFocusOnThreats,
   } = useWorkbenchIndicatorQuery();
 
   const { facetsCollapsed, setFacetsCollapsed, facetsOpen } =
@@ -128,6 +131,9 @@ export function WorkbenchIndicatorsView() {
             urlQ={urlQ}
             indicators={indicators}
             handlers={handlers}
+            focusOnThreats={focusOnThreats}
+            onFocusOnThreatsChange={setFocusOnThreats}
+            suppressedNoiseCount={suppressedNoiseCount}
             onLoadSavedSearch={loadSavedSearch}
             onCollapse={() => setFacetsCollapsed(true)}
           />
@@ -151,6 +157,9 @@ export function WorkbenchIndicatorsView() {
             interpretation={effectiveInterpretation}
             rows={displayRows}
             totalCount={indicators.length}
+            suppressedNoiseCount={suppressedNoiseCount}
+            focusOnThreats={focusOnThreats}
+            onFocusOnThreatsChange={setFocusOnThreats}
             submitAllowed={submitAllowed}
             evidence={evidence}
             sourcesById={sourcesById}

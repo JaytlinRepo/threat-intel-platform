@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { ScoreChip } from "@/components/design-system";
 import { DecisionBadge } from "@/components/decision/decision-badge";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict, verdictChipPropsForIndicator } from "@/lib/indicator-verdict";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { indicatorSourceLabel } from "@/lib/indicator-source-label";
 import {
@@ -154,7 +154,7 @@ function renderCell(
           onClick={() => ctx.onOpenIndicator(indicator.id)}
           className="inline-flex"
         >
-          <ScoreChip {...verdictChipProps(ctx.verdict)} variant="compact" />
+          <ScoreChip {...verdictChipPropsForIndicator(indicator, ctx.verdict, ev)} variant="compact" />
         </button>
       );
     default:
@@ -187,7 +187,7 @@ export function IndicatorListTable({
       <tbody className="divide-y divide-white/[0.06]">
         {rows.map((indicator) => {
           const ev = evidence.filter((e) => e.subjectId === indicator.id);
-          const verdict = computeVerdict(indicator, ev, sourcesById);
+          const verdict = computeIndicatorVerdict(indicator, ev, sourcesById);
           const ctx = {
             evidence: ev,
             verdict,

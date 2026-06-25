@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 import type { CoachAssessment } from "@/lib/coach";
 import type { SubmissionDraft } from "@/lib/types";
 import { useCoachAssessment } from "@/lib/use-coach-assessment";
-import { CheckCircle2, CircleAlert, Info, Loader2, MessageCircle, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleAlert, Info, Loader2, MessageCircle } from "lucide-react";
 
 export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
   const threatGroups = useStore((s) => s.threatGroups);
@@ -138,7 +138,7 @@ function ObservationsList({ assessment }: { assessment: CoachAssessment }) {
       <ul className="mt-2 space-y-1.5">
         {assessment.observations.map((obs, idx) => (
           <li key={idx} className="flex items-start gap-2 text-[13px] text-[#D6D8D8]/75">
-            <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#D6D8D8]/70" />
+            <span className="text-[#D6D8D8]/40 shrink-0">·</span>
             <span>{obs}</span>
           </li>
         ))}

@@ -13,7 +13,6 @@ import {
   ArrowDown,
   ArrowUp,
   PlusCircle,
-  Sparkles,
 } from "lucide-react";
 import { ConnectionBadge } from "@/components/integrations/connection-badge";
 import { customerOutcomeLine } from "@/lib/integrations/connection-state";
@@ -72,7 +71,6 @@ export default function ConnectorsHub() {
               href="/profile/integrations/setup"
               className="inline-flex items-center gap-2 rounded-full border border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 px-4 py-1.5 text-[14px] font-medium text-[hsl(var(--brand-cyan))] transition-colors hover:bg-[hsl(var(--brand-cyan))]/15"
             >
-              <Sparkles className="h-3.5 w-3.5" />
               Setup wizard
             </Link>
           )}

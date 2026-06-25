@@ -39,7 +39,29 @@ describe("computeIndicatorRecommendation", () => {
     expect(rec.reasons.length).toBeGreaterThan(0);
   });
 
-  it("recommends allow for mass scanners without internal observation", () => {
+  it("recommends allow for mass scanners with vendor benign and no tenant sightings", () => {
+    const source = makeSource({ id: "src_greynoise", category: "vendor" });
+    const indicator = makeIndicator({
+      isMassScanner: true,
+      internalObservation: false,
+      activityClass: "scanning",
+    });
+    const evidence = [
+      makeEvidence({
+        claimType: "greynoise_classification",
+        signal: "contradicting",
+        sourceId: source.id,
+      }),
+    ];
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
+      [source.id]: source,
+    });
+    expect(rec.action).toBe("allow");
+    expect(rec.reasons.some((r) => r.id === "mass-scanner" || r.id === "vendor-benign")).toBe(true);
+  });
+
+  it("recommends monitor for mass scanners without vendor benign or tenant sightings", () => {
     const source = makeSource();
     const indicator = makeIndicator({
       isMassScanner: true,
@@ -51,8 +73,7 @@ describe("computeIndicatorRecommendation", () => {
     const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
       [source.id]: source,
     });
-    expect(rec.action).toBe("allow");
-    expect(rec.reasons.some((r) => r.id === "mass-scanner")).toBe(true);
+    expect(rec.action).toBe("monitor");
   });
 
   it("includes production observation in reasons when internally observed", () => {
@@ -63,7 +84,7 @@ describe("computeIndicatorRecommendation", () => {
     const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
       [source.id]: source,
     });
-    expect(rec.reasons.some((r) => r.text.includes("production"))).toBe(true);
+    expect(rec.reasons.some((r) => r.text.includes("your environment"))).toBe(true);
   });
 
   it("floors confidence for high scores with sparse enrichment", () => {

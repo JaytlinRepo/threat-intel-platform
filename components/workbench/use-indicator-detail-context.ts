@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useStore, useEvidenceFor, useSourcesMap } from "@/lib/store";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeClusters } from "@/lib/clusters";
 import { computeObservationTimeline } from "@/lib/indicator-activity";
 import {
@@ -259,8 +259,8 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
 
   const verdict = useMemo(() => {
     if (!indicator) return null;
-    return computeVerdict(indicator, evidence, sources);
-  }, [indicator, evidence, sources]);
+    return computeIndicatorVerdict(indicator, evidence, sources, enrichment.lastResult);
+  }, [indicator, evidence, sources, enrichment.lastResult]);
 
   const openContext = useMemo(() => {
     if (!indicator || !verdict) return null;

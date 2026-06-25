@@ -27,6 +27,8 @@ const hoursAgo = (h: number): string => new Date(now.getTime() - h * 3600000).to
 
 // ---------- Users ----------
 // Public demo: one analyst (user) and one platform admin.
+export const TENANT_PRODUCTION_WORKSPACE_ID = "9f2c7b34-1e8a-4f0d-b9c1-3e1a8f2c7b34";
+
 export const seedUsers: User[] = [
   {
     id: "u_priya",
@@ -41,6 +43,7 @@ export const seedUsers: User[] = [
     qualityScore: 0.88,
     overrideRate: 0.06,
     isHubOperator: true,
+    workspaceId: TENANT_PRODUCTION_WORKSPACE_ID,
   },
   {
     id: "u_kira",
@@ -50,6 +53,7 @@ export const seedUsers: User[] = [
     positionTitle: "Director, Security Platform",
     team: "Security Platform",
     isHubOperator: true,
+    workspaceId: TENANT_PRODUCTION_WORKSPACE_ID,
   },
 ];
 

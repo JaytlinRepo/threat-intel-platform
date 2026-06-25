@@ -1,0 +1,100 @@
+// Indicator verdict — merge enrichment into scoring inputs and align UI presentation
+// with enforcement posture (mass scanner cap, recommendation action).
+
+import { applyEnrichmentToIndicator } from "@/lib/enrichment/apply";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
+import {
+  bucketFromScore,
+  bucketLabel,
+  computeVerdict,
+  type Verdict,
+} from "@/lib/scoring";
+import type { Bucket, Evidence, Indicator, Source } from "@/lib/types";
+import {
+  hasTenantThreatSignal,
+  hasVendorBenignSignal,
+  tenantVendorThreatConflict,
+} from "@/lib/scoring-signals";
+
+export function isMassScannerWithoutInternalObservation(indicator: Indicator): boolean {
+  return Boolean(indicator.isMassScanner && !indicator.internalObservation);
+}
+
+/** Merge pending enrichment claims onto indicator + evidence for scoring. */
+export function mergeEnrichmentForScoring(
+  indicator: Indicator,
+  evidence: Evidence[],
+  enrichment?: EnrichmentResult | null
+): { indicator: Indicator; evidence: Evidence[] } {
+  if (!enrichment || enrichment.claims.length === 0) {
+    return { indicator, evidence };
+  }
+  const applied = applyEnrichmentToIndicator(indicator, evidence, enrichment);
+  return {
+    indicator: applied.indicator,
+    evidence: [...evidence, ...applied.newEvidence],
+  };
+}
+
+export function computeIndicatorVerdict(
+  indicator: Indicator,
+  evidence: Evidence[],
+  sources: Record<string, Source>,
+  enrichment?: EnrichmentResult | null,
+  now: Date = new Date()
+): Verdict {
+  const merged = mergeEnrichmentForScoring(indicator, evidence, enrichment);
+  return computeVerdict(merged.indicator, merged.evidence, sources, now);
+}
+
+export interface VerdictPresentation {
+  score: number;
+  severity: Bucket;
+  bucketLabel: string;
+  enforcementPosture: "allow" | "monitor" | "block";
+}
+
+/** Map raw score + indicator flags to what analysts see alongside recommendations. */
+export function verdictPresentation(
+  indicator: Indicator,
+  verdict: Verdict,
+  evidence: Evidence[] = []
+): VerdictPresentation {
+  const bucket = bucketFromScore(verdict.score);
+  const tenantThreat = hasTenantThreatSignal(indicator, evidence);
+
+  if (isMassScannerWithoutInternalObservation(indicator) && !tenantThreat) {
+    return {
+      score: verdict.score,
+      severity: "low",
+      bucketLabel: "Low",
+      enforcementPosture: "allow",
+    };
+  }
+
+  let enforcementPosture: VerdictPresentation["enforcementPosture"] = "allow";
+  if (verdict.score >= 500) enforcementPosture = "block";
+  else if (verdict.score >= 200 || verdict.flaggedLowConfidence) enforcementPosture = "monitor";
+
+  return {
+    score: verdict.score,
+    severity: bucket,
+    bucketLabel: bucketLabel(bucket),
+    enforcementPosture,
+  };
+}
+
+export function verdictChipPropsForIndicator(
+  indicator: Indicator,
+  verdict: Verdict,
+  evidence: Evidence[] = []
+) {
+  const presentation = verdictPresentation(indicator, verdict, evidence);
+  return {
+    score: presentation.score,
+    uncertaintyLow: verdict.uncertaintyLow,
+    uncertaintyHigh: verdict.uncertaintyHigh,
+    completeness: verdict.completeness,
+    severity: presentation.severity,
+  };
+}

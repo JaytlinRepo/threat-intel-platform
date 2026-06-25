@@ -107,6 +107,7 @@ export function IndicatorPanelHeader({
       <IndicatorDetailHero
         indicator={indicator}
         verdict={verdict}
+        evidence={evidence}
         traits={traits}
         submitter={submitter}
         internalObsTotal={internalObsTotal}

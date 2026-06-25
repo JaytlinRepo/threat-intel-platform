@@ -1,8 +1,8 @@
 // Hub decision record — one deterministic bundle for ranking, lists, and detail.
 
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeIndicatorRecommendation, type IndicatorRecommendation } from "./indicator-recommendation";
 import { correlateIndicatorToAssets } from "./org-context";
-import { computeVerdict } from "./scoring";
 import type {
   Evidence,
   Indicator,
@@ -40,7 +40,7 @@ export function buildIndicatorDecisionRecord(input: {
   partnerBreadth?: number;
 }): IndicatorDecisionRecord {
   const { indicator, evidence, sources, tenantAssets = [], irMatchIds = [] } = input;
-  const verdict = computeVerdict(indicator, evidence, sources);
+  const verdict = computeIndicatorVerdict(indicator, evidence, sources);
   const orgContext = correlateIndicatorToAssets(indicator, tenantAssets);
   const recommendation = computeIndicatorRecommendation(
     indicator,

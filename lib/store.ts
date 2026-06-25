@@ -85,6 +85,11 @@ import {
 } from "./workbench-preview";
 import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
+  applyWorkspaceObservationScoring,
+  localTenantWorkspaceIds,
+} from "./connectors/apply-workspace-observation-scoring";
+import { reconcileIndicatorTenantSignals } from "./connectors/ingest-scoring";
+import {
   buildIntelligenceRequirement,
   type IntelligenceRequirementInput,
 } from "./ir-admin";
@@ -242,6 +247,9 @@ interface StoreState {
   }) => {
     observationsCreated: number;
     observationsUpdated: number;
+    telemetryEvidenceCreated: number;
+    telemetryEvidenceUpdated: number;
+    indicatorsScoringUpdated: number;
   };
   addServicePrincipal: (sp: ServicePrincipal, secret?: string) => void;
   revokeServicePrincipal: (id: string) => void;
@@ -469,6 +477,7 @@ export const useStore = create<StoreState>((set, get) => ({
         indicators: s.indicators,
         evidence: s.evidence,
         integration,
+        sources: Object.fromEntries(s.sources.map((src) => [src.id, src])),
       },
       { ...input, actorId: s.currentUserId }
     );
@@ -508,6 +517,9 @@ export const useStore = create<StoreState>((set, get) => ({
   ingestWorkspaceObservations: (input) => {
     let observationsCreated = 0;
     let observationsUpdated = 0;
+    let telemetryEvidenceCreated = 0;
+    let telemetryEvidenceUpdated = 0;
+    let indicatorsScoringUpdated = 0;
 
     set((s) => {
       const integration = s.integrations.find((i) => i.id === input.integrationId);
@@ -568,13 +580,56 @@ export const useStore = create<StoreState>((set, get) => ({
         ...new Set(input.observations.map((o) => o.workspaceId)),
       ];
 
+      let nextEvidence = s.evidence;
+      let nextIndicators = s.indicators;
+
+      if (integration) {
+        const scoring = applyWorkspaceObservationScoring({
+          integration,
+          actorId: s.currentUserId,
+          observations: input.observations,
+          indicators: s.indicators,
+          evidence: s.evidence,
+          tenantWorkspaceIds: localTenantWorkspaceIds(s.users),
+          consortiumHubEnabled: s.tenantFeatures.consortiumHub,
+        });
+        telemetryEvidenceCreated = scoring.telemetryEvidenceCreated;
+        telemetryEvidenceUpdated = scoring.telemetryEvidenceUpdated;
+        indicatorsScoringUpdated = scoring.indicatorsToUpdate.length;
+
+        if (
+          scoring.evidenceToCreate.length > 0 ||
+          scoring.evidenceToUpdate.length > 0 ||
+          scoring.indicatorsToUpdate.length > 0
+        ) {
+          const updateIds = new Set(scoring.evidenceToUpdate.map((e) => e.id));
+          nextEvidence = [
+            ...s.evidence.filter((e) => !updateIds.has(e.id)),
+            ...scoring.evidenceToUpdate,
+            ...scoring.evidenceToCreate,
+          ];
+          const indicatorPatch = new Map(
+            scoring.indicatorsToUpdate.map((i) => [i.id, i] as const)
+          );
+          nextIndicators = s.indicators.map((i) => indicatorPatch.get(i.id) ?? i);
+        }
+      }
+
       return {
         workspaceObservations: next,
         workspaces: mergeWorkspaces(s.workspaces, workspaceIds),
+        evidence: nextEvidence,
+        indicators: nextIndicators,
       };
     });
 
-    return { observationsCreated, observationsUpdated };
+    return {
+      observationsCreated,
+      observationsUpdated,
+      telemetryEvidenceCreated,
+      telemetryEvidenceUpdated,
+      indicatorsScoringUpdated,
+    };
   },
 
   addServicePrincipal: (sp, secret) => {
@@ -888,6 +943,9 @@ export const useStore = create<StoreState>((set, get) => ({
 
   addIndicator: (i, e) => {
     const s = get();
+    const sources = Object.fromEntries(s.sources.map((src) => [src.id, src]));
+    const mergedEvidence = [...s.evidence, ...e];
+    const indicator = reconcileIndicatorTenantSignals(i, mergedEvidence, sources);
     const auditEntry: AuditEntry = {
       id: `a_${Math.random().toString(36).slice(2, 10)}`,
       at: new Date().toISOString(),
@@ -900,27 +958,27 @@ export const useStore = create<StoreState>((set, get) => ({
     const platformEvent = appendEvent(s.events, {
       kind: "indicator.submitted",
       actorId: s.currentUserId,
-      scope: { kind: "indicator", id: i.id },
+      scope: { kind: "indicator", id: indicator.id },
       payload: {
-        indicatorId: i.id,
-        indicatorType: i.type,
-        valueRedacted: redactValue(i.value),
+        indicatorId: indicator.id,
+        indicatorType: indicator.type,
+        valueRedacted: redactValue(indicator.value),
         verdictScore: 50,
       },
     })[0];
 
     set({
-      indicators: [i, ...s.indicators],
+      indicators: [indicator, ...s.indicators],
       evidence: [...s.evidence, ...e],
       audit: [auditEntry, ...s.audit],
       events: appendEvent(s.events, {
         kind: "indicator.submitted",
         actorId: s.currentUserId,
-        scope: { kind: "indicator", id: i.id },
+        scope: { kind: "indicator", id: indicator.id },
         payload: {
-          indicatorId: i.id,
-          indicatorType: i.type,
-          valueRedacted: redactValue(i.value),
+          indicatorId: indicator.id,
+          indicatorType: indicator.type,
+          valueRedacted: redactValue(indicator.value),
           verdictScore: 50,
         },
       }),
@@ -928,7 +986,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
     void syncSubmitIndicator({
       actorId: s.currentUserId,
-      indicator: i,
+      indicator,
       evidence: e,
       auditEntry,
       platformEvent,

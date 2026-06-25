@@ -119,21 +119,26 @@ export function IndicatorSplunkQueryTab({
   }
 
   const primaryIntegration = splunkIntegrations[0];
+  const splunkIntegrated = splunkIntegrations.length > 0;
 
   return (
     <div className="space-y-4 pt-1">
-      {liveConfigured === false && (
+      {(!splunkIntegrated || liveConfigured === false) && (
         <div className="rounded-lg border border-amber-200/25 bg-amber-200/5 px-3 py-2.5 text-[13px] text-[#D6D8D8]/85">
-          <span className="font-medium text-amber-200/90">Demo mode.</span> Search API
-          credentials are not saved on the server yet — runs return sample rows.{" "}
-          {primaryIntegration && (
-            <Link
-              href={`/profile/integrations/${primaryIntegration.id}`}
-              className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
-            >
-              Configure Splunk ES
-            </Link>
-          )}{" "}
+          <span className="font-medium text-amber-200/90">Demo mode.</span>{" "}
+          {splunkIntegrated
+            ? "Search API credentials are not saved on the server yet — runs return sample rows."
+            : "Splunk ES is not connected yet — runs return sample rows."}{" "}
+          <Link
+            href={
+              primaryIntegration
+                ? `/profile/integrations/${primaryIntegration.id}`
+                : "/profile/integrations/setup"
+            }
+            className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
+          >
+            {splunkIntegrated ? "Configure Splunk ES" : "Connect Splunk ES"}
+          </Link>{" "}
           to query your environment.
         </div>
       )}

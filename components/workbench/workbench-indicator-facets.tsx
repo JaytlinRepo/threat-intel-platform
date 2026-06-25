@@ -24,6 +24,9 @@ export function WorkbenchIndicatorFacets({
   urlQ,
   indicators,
   handlers,
+  focusOnThreats,
+  onFocusOnThreatsChange,
+  suppressedNoiseCount,
   onLoadSavedSearch,
   onCollapse,
 }: {
@@ -33,6 +36,9 @@ export function WorkbenchIndicatorFacets({
   urlQ: string;
   indicators: Indicator[];
   handlers: IndicatorFacetHandlers;
+  focusOnThreats: boolean;
+  onFocusOnThreatsChange: (value: boolean) => void;
+  suppressedNoiseCount: number;
   onLoadSavedSearch: (id: string) => void;
   onCollapse: () => void;
 }) {
@@ -117,15 +123,25 @@ export function WorkbenchIndicatorFacets({
 
         <Facet label="Visibility">
           <FacetCheckbox
+            label="Focus on threats (hide internet noise)"
+            checked={focusOnThreats}
+            onChange={() => onFocusOnThreatsChange(!focusOnThreats)}
+          />
+          {suppressedNoiseCount > 0 && focusOnThreats && (
+            <p className="mt-1 text-[12px] text-[#D6D8D8]/60">
+              {suppressedNoiseCount} mass scanners / benign noise hidden
+            </p>
+          )}
+          <FacetCheckbox
             label="Internally observed only"
             checked={!!query.internalOnly}
             onChange={() => handlers.setInternalOnly(!query.internalOnly)}
           />
           <FacetCheckbox
-            label="Exclude mass scanners"
-            checked={query.massScanner === false}
+            label="Mass scanners only"
+            checked={query.massScanner === true}
             onChange={() =>
-              handlers.setMassScanner(query.massScanner === false ? undefined : false)
+              handlers.setMassScanner(query.massScanner === true ? undefined : true)
             }
           />
         </Facet>

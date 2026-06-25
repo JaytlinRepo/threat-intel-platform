@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import type { ComputedCluster } from "@/lib/clusters";
 import { discoveredPeers } from "@/lib/indicator-discoveries";
 import type { Indicator } from "@/lib/types";
@@ -25,8 +24,7 @@ export function DiscoveredAssociationsSection({
     <div className="space-y-3">
       {!embedded && (
         <>
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
             Discovered associations · {discoveries.length}
           </div>
           <p className="text-[13px] text-[#D6D8D8]/65">

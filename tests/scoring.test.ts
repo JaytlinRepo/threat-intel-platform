@@ -295,8 +295,22 @@ describe("Layer 3 · verdict assembly", () => {
     expect(v.score).toBe(580);
   });
 
-  it("clamps confirmed mass scanners to ≤350 regardless of evidence (§4.6)", () => {
-    // Pile on strong positive evidence
+  it("clamps confirmed mass scanners to ≤350 when no tenant threat signal (§4.6)", () => {
+    const source = makeSource({ reliability: 1.0 });
+    const evidence = Array.from({ length: 10 }, (_, i) =>
+      makeEvidence({
+        id: `e${i}`,
+        sourceId: "src_a",
+        claimType: "reputation_assertion",
+      })
+    );
+    const ind = makeIndicator({ isMassScanner: true });
+    const v = computeVerdict(ind, evidence, { src_a: source }, NOW);
+    expect(v.score).toBeLessThanOrEqual(350);
+    expect(v.assembly.massScannerCeiling).not.toBeNull();
+  });
+
+  it("does not clamp mass scanners when tenant telemetry supports threat", () => {
     const source = makeSource({ reliability: 1.0 });
     const evidence = Array.from({ length: 10 }, (_, i) =>
       makeEvidence({
@@ -305,10 +319,10 @@ describe("Layer 3 · verdict assembly", () => {
         claimType: "human_analyst_assertion",
       })
     );
-    const ind = makeIndicator({ isMassScanner: true });
+    const ind = makeIndicator({ isMassScanner: true, internalObservation: true });
     const v = computeVerdict(ind, evidence, { src_a: source }, NOW);
-    expect(v.score).toBeLessThanOrEqual(350);
-    expect(v.assembly.massScannerCeiling).not.toBeNull();
+    expect(v.score).toBeGreaterThan(350);
+    expect(v.assembly.massScannerCeiling).toBeNull();
   });
 
   it("flags low confidence when completeness is low and score is ambiguous", () => {

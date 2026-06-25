@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Loader2, Sparkles } from "lucide-react";
+import { FileText, Loader2 } from "lucide-react";
 import { draftCaseReportAction } from "@/lib/workbench-ai-actions";
 import type { Case } from "@/lib/types";
 import type { Indicator } from "@/lib/types";
@@ -68,7 +68,7 @@ export function CaseReportDraft({
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Sparkles className="h-3.5 w-3.5" />
+            <FileText className="h-3.5 w-3.5" />
           )}
           {draft ? "Regenerate" : "Draft report"}
         </button>

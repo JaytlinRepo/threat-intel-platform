@@ -18,13 +18,18 @@ import {
 import { toStructuredQuery } from "@/lib/saved-searches";
 import { useSearchInterpretation } from "@/lib/use-search-interpretation";
 import type { ActivityClass, Indicator, IndicatorState, IndicatorType, SourceCategory } from "@/lib/types";
+import { applyThreatFocusViewFilter } from "@/lib/indicator-threat-focus";
 import type { IndicatorFacetHandlers, IndicatorQueryState } from "@/components/workbench/workbench-indicator-query-types";
 
 const INDICATORS_PATH = "/workbench/indicators";
+const HIDE_NOISE_KEY = "tg:workbench:hide-internet-noise";
 
 export function useWorkbenchIndicatorQuery(): IndicatorQueryState & {
   indicators: Indicator[];
   displayRows: Indicator[];
+  suppressedNoiseCount: number;
+  focusOnThreats: boolean;
+  setFocusOnThreats: (value: boolean) => void;
 } {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,6 +47,7 @@ export function useWorkbenchIndicatorQuery(): IndicatorQueryState & {
 
   const [query, setQuery] = useState<StructuredQuery>(EMPTY_QUERY);
   const [interpretation, setInterpretation] = useState<InterpretationResult | null>(null);
+  const { focusOnThreats, setFocusOnThreats } = usePersistedFocusOnThreats(HIDE_NOISE_KEY);
 
   const syncQueryToUrl = useCallback(
     (q: StructuredQuery) => {
@@ -184,13 +190,30 @@ export function useWorkbenchIndicatorQuery(): IndicatorQueryState & {
   const searchMode =
     Boolean(typingQ) || !isEmptyStructuredQuery(query) || Boolean(urlQ) || Boolean(savedId);
 
-  const displayRows = useMemo(() => {
+  const { displayRows, suppressedNoiseCount } = useMemo(() => {
+    let rows: Indicator[];
     if (searchMode && !isEmptyStructuredQuery(query)) {
-      return executeQuery(query, indicators, evidence, sources);
+      rows = executeQuery(query, indicators, evidence, sources);
+    } else if (searchMode && isEmptyStructuredQuery(query)) {
+      rows = [];
+    } else {
+      rows = indicators.filter((i) => i.state !== "deprecated");
     }
-    if (searchMode && isEmptyStructuredQuery(query)) return [];
-    return indicators;
-  }, [searchMode, query, indicators, evidence, sources]);
+
+    if (!focusOnThreats || query.massScanner === true) {
+      return { displayRows: rows, suppressedNoiseCount: 0 };
+    }
+
+    const filtered = applyThreatFocusViewFilter(rows, evidence, sources, {
+      focusOnThreats: true,
+      exactLookupValue: query.text,
+      massScannersOnly: query.massScanner === true,
+    });
+    return {
+      displayRows: filtered.visible,
+      suppressedNoiseCount: filtered.suppressedCount,
+    };
+  }, [searchMode, query, indicators, evidence, sources, focusOnThreats]);
 
   return {
     query,
@@ -206,6 +229,9 @@ export function useWorkbenchIndicatorQuery(): IndicatorQueryState & {
     clearQueryDraft,
     indicators,
     displayRows,
+    suppressedNoiseCount,
+    focusOnThreats,
+    setFocusOnThreats,
   };
 }
 
@@ -226,4 +252,23 @@ export function usePersistedFacetsCollapsed(storageKey: string) {
   }, [facetsCollapsed, loaded, storageKey]);
 
   return { facetsCollapsed, setFacetsCollapsed, facetsOpen: !facetsCollapsed };
+}
+
+export function usePersistedFocusOnThreats(storageKey: string) {
+  const [focusOnThreats, setFocusOnThreats] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem(storageKey);
+    if (saved === "0") setFocusOnThreats(false);
+    setLoaded(true);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!loaded || typeof window === "undefined") return;
+    window.localStorage.setItem(storageKey, focusOnThreats ? "1" : "0");
+  }, [focusOnThreats, loaded, storageKey]);
+
+  return { focusOnThreats, setFocusOnThreats };
 }

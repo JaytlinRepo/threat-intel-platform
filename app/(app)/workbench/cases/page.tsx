@@ -44,7 +44,6 @@ import {
   Plus,
   Send,
   Shield,
-  Sparkles,
   Workflow,
   X,
   Briefcase,
@@ -401,10 +400,7 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
       {/* Template hints */}
       {template && (
         <div className="rounded-xl border border-white/5 bg-card/40 p-5">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-            <SectionLabel>Template · {template.name}</SectionLabel>
-          </div>
+          <SectionLabel>Template · {template.name}</SectionLabel>
           <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{template.tagline}</p>
           <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>

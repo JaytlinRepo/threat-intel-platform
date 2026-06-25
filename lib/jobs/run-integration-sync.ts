@@ -2,7 +2,7 @@ import { runAdapterPull } from "@/lib/connectors/runner";
 import type { NormalizedClaim, NormalizedWorkspaceObservation } from "@/lib/connectors/types";
 import { mergeWatchlistConfig } from "@/lib/watchlist-connectors";
 import { sourceIdForKind } from "@/lib/integration-catalog";
-import { ingestNormalizedClaimsPersistenceAction } from "@/lib/persistence/actions";
+import { ingestNormalizedClaimsPersistenceAction, ingestWorkspaceObservationScoringPersistenceAction } from "@/lib/persistence/actions";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { resolveServerCredentialsForKind } from "@/lib/server/tenant-credentials";
 import type { BypassCause, IntegrationKind, Watchlist } from "@/lib/types";
@@ -18,6 +18,9 @@ export type IntegrationSyncJobResult = {
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
+  telemetryEvidenceCreated?: number;
+  telemetryEvidenceUpdated?: number;
+  indicatorsScoringUpdated?: number;
   claims?: NormalizedClaim[];
   workspaceObservations?: NormalizedWorkspaceObservation[];
 };
@@ -57,6 +60,9 @@ export async function runIntegrationSyncJob(input: {
   let indicatorsCreated = 0;
   let indicatorsUpdated = 0;
   let evidenceCreated = 0;
+  let telemetryEvidenceCreated = 0;
+  let telemetryEvidenceUpdated = 0;
+  let indicatorsScoringUpdated = 0;
 
   if (isPersistenceEnabled()) {
     const persisted = await ingestNormalizedClaimsPersistenceAction({
@@ -74,6 +80,20 @@ export async function runIntegrationSyncJob(input: {
     indicatorsCreated = persisted.indicatorsCreated;
     indicatorsUpdated = persisted.indicatorsUpdated;
     evidenceCreated = persisted.evidenceCreated;
+
+    if (outcome.workspaceObservations.length > 0) {
+      const scoring = await ingestWorkspaceObservationScoringPersistenceAction({
+        actorId: input.actorId,
+        tenantId: input.tenantId,
+        integrationId: input.integrationId,
+        observations: outcome.workspaceObservations,
+      });
+      telemetryEvidenceCreated = scoring.telemetryEvidenceCreated;
+      telemetryEvidenceUpdated = scoring.telemetryEvidenceUpdated;
+      indicatorsScoringUpdated = scoring.indicatorsScoringUpdated;
+      evidenceCreated += scoring.telemetryEvidenceCreated;
+      indicatorsUpdated += scoring.indicatorsScoringUpdated;
+    }
   }
 
   return {
@@ -84,6 +104,9 @@ export async function runIntegrationSyncJob(input: {
     indicatorsUpdated,
     evidenceCreated,
     observationsReceived: outcome.workspaceObservations.length,
+    telemetryEvidenceCreated,
+    telemetryEvidenceUpdated,
+    indicatorsScoringUpdated,
     quotaUsedPct: outcome.quotaUsedPct,
     errorMessage: outcome.errorMessage,
     errorKind: outcome.errorKind,

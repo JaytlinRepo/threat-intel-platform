@@ -11,7 +11,7 @@ import {
   workbenchTabPath,
 } from "@/lib/workbench-tabs";
 import { Input } from "@/components/ui/input";
-import { CornerDownLeft, Sparkles, X } from "lucide-react";
+import { CornerDownLeft, X } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
   WorkbenchQueryProvider,
@@ -61,7 +61,6 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
 
       <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
         <div className="relative">
-          <Sparkles className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#D6D8D8]/65" />
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -76,7 +75,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               }
             }}
             placeholder={workbenchSearchPlaceholder(pathname)}
-            className="h-14 pl-12 pr-40 text-[15px] bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="h-14 pl-4 pr-40 text-[15px] bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
           />
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
             {draft && (
