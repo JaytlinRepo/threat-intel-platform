@@ -1,31 +1,27 @@
 import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
-import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
-import type { Evidence, Indicator, Verdict } from "@/lib/types";
-import type { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
+import type { Evidence, Verdict } from "@/lib/types";
 import { EmptyTab, ScrollRegion } from "@/components/workbench/indicator-detail-shared";
 
 export function IndicatorDetailIntelligenceTab({
-  indicator,
   evidence,
   verdict,
-  enrichment,
   hasIntelligenceTab,
-  hasVendorEnrichment,
   intelScrollLg,
   threatActorContext,
+  threatActorOpen,
+  onThreatActorOpenChange,
 }: {
-  indicator: Indicator;
   evidence: Evidence[];
   verdict: Verdict;
-  enrichment: ReturnType<typeof useIndicatorEnrichment>;
   hasIntelligenceTab: boolean;
-  hasVendorEnrichment: boolean;
   intelScrollLg: string;
   threatActorContext: IndicatorThreatActorContext;
+  threatActorOpen?: boolean;
+  onThreatActorOpenChange?: (open: boolean) => void;
 }) {
   if (!hasIntelligenceTab) {
     return (
@@ -38,23 +34,17 @@ export function IndicatorDetailIntelligenceTab({
   return (
     <div className="space-y-3 pt-1">
       {threatActorContext.hasContext && (
-        <CollapsibleSection
-          title="Indicator Threat Actor"
-          subtitle="Attribution, techniques, and malware linked to this indicator"
-          defaultOpen
-        >
-          <IndicatorThreatActorSection context={threatActorContext} variant="embedded" />
-        </CollapsibleSection>
-      )}
-
-      {hasVendorEnrichment && (
-        <CollapsibleSection
-          title="Vendor refresh"
-          subtitle="Summaries live in the intel brief — refresh pulls live API data."
-          defaultOpen={false}
-        >
-          <IndicatorEnrichmentSection indicator={indicator} enrichment={enrichment} />
-        </CollapsibleSection>
+        <div id="indicator-threat-actor" className="scroll-mt-4">
+          <CollapsibleSection
+            title="Indicator Threat Actor"
+            subtitle="Attribution, techniques, and malware linked to this indicator"
+            defaultOpen
+            open={threatActorOpen}
+            onOpenChange={onThreatActorOpenChange}
+          >
+            <IndicatorThreatActorSection context={threatActorContext} variant="embedded" />
+          </CollapsibleSection>
+        </div>
       )}
 
       <CollapsibleSection

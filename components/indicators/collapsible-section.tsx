@@ -10,6 +10,8 @@ export function CollapsibleSection({
   badge,
   action,
   defaultOpen = false,
+  open: controlledOpen,
+  onOpenChange,
   children,
   className,
 }: {
@@ -18,10 +20,18 @@ export function CollapsibleSection({
   badge?: string | number;
   action?: React.ReactNode;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
   className?: string;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(open) : next;
+    if (controlledOpen === undefined) setInternalOpen(value);
+    onOpenChange?.(value);
+  };
 
   return (
     <section

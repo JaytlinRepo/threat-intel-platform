@@ -4,11 +4,13 @@ import { useMemo } from "react";
 import { IndicatorDetailHero } from "@/components/indicators/indicator-detail-hero";
 import { IndicatorIntelSynthesis } from "@/components/indicators/indicator-intel-synthesis";
 import { IndicatorRecommendationCard } from "@/components/indicators/indicator-recommendation-card";
+import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
 import { IndicatorSnapshotStrip } from "@/components/indicators/indicator-snapshot-strip";
 import { useIndicatorPanelBrief } from "@/components/indicators/use-indicator-panel-brief";
 import { useStore } from "@/lib/store";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { matchingIRs } from "@/lib/ir-match";
+import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits } from "@/lib/indicator-traits";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
@@ -42,6 +44,8 @@ export function IndicatorPanelHeader({
   discoveredAssociationCount,
   related,
   intelligenceRequirements,
+  threatActorContext,
+  onNavigateIntel,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -67,6 +71,8 @@ export function IndicatorPanelHeader({
   discoveredAssociationCount: number;
   related: RelatedIndicators | null;
   intelligenceRequirements: IntelligenceRequirement[];
+  threatActorContext?: IndicatorThreatActorContext;
+  onNavigateIntel?: () => void;
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
   const irMatches = useMemo(
@@ -157,6 +163,18 @@ export function IndicatorPanelHeader({
         headline={decisionRecord.headline}
         onNavigateEvidence={onNavigateEvidence}
       />
+      {threatActorContext?.hasContext && onNavigateIntel && (
+        <div className="space-y-1">
+          <IndicatorThreatActorSection context={threatActorContext} variant="compact" />
+          <button
+            type="button"
+            onClick={onNavigateIntel}
+            className="text-[12px] text-violet-200/70 transition-colors hover:text-violet-200"
+          >
+            View full attribution on Intel tab →
+          </button>
+        </div>
+      )}
       <IndicatorIntelSynthesis
         profile={enrichedProfile}
         brief={brief}

@@ -1,130 +1,141 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight, GitBranch, Layers, Users } from "lucide-react";
-import { DiscoveredAssociationsSection } from "@/components/indicators/discovered-associations-section";
-import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
+import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { ScoreChip } from "@/components/design-system";
 import { formatClusterGroupId, type ComputedCluster } from "@/lib/clusters";
-import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
+import { discoveredPeers } from "@/lib/indicator-discoveries";
 import type { RelatedIndicators } from "@/lib/indicator-relations";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import type { Campaign, Evidence, Indicator, Source, ThreatGroup } from "@/lib/types";
-import { relativeTime } from "@/lib/utils";
-import { useMemo } from "react";
 
-function ClusterMembershipList({
-  clusters,
+const PEER_LIMIT = 8;
+const CLUSTER_PEER_LIMIT = 5;
+
+interface RelatedPeer {
+  indicator: Indicator;
+  reasons: string[];
+}
+
+function buildDirectLinks(
+  indicator: Indicator,
+  groups: ThreatGroup[],
+  campaigns: Campaign[]
+) {
+  const actors = indicator.threatGroupIds
+    .map((id) => groups.find((g) => g.id === id))
+    .filter((g): g is ThreatGroup => Boolean(g));
+  const linkedCampaigns = indicator.campaignIds
+    .map((id) => campaigns.find((c) => c.id === id))
+    .filter((c): c is Campaign => Boolean(c));
+  return { actors, linkedCampaigns };
+}
+
+function buildRelatedPeers(
+  indicator: Indicator,
+  related: RelatedIndicators | null,
+  discoveredAssociations: ComputedCluster[],
+  indicators: Indicator[],
+  groups: ThreatGroup[],
+  campaigns: Campaign[]
+): RelatedPeer[] {
+  const byId = new Map<string, Set<string>>();
+
+  const add = (ind: Indicator, reason: string) => {
+    if (ind.id === indicator.id) return;
+    const reasons = byId.get(ind.id) ?? new Set<string>();
+    reasons.add(reason);
+    byId.set(ind.id, reasons);
+  };
+
+  const sharedActors = groups.filter((g) => indicator.threatGroupIds.includes(g.id));
+  for (const peer of related?.sameThreatGroup ?? []) {
+    const overlap = sharedActors.filter((g) => peer.threatGroupIds.includes(g.id));
+    const label =
+      overlap.length > 0
+        ? `Same actor: ${overlap.map((g) => g.canonicalName).join(", ")}`
+        : "Same threat actor";
+    add(peer, label);
+  }
+
+  const sharedCampaigns = campaigns.filter((c) => indicator.campaignIds.includes(c.id));
+  for (const peer of related?.sameCampaign ?? []) {
+    const overlap = sharedCampaigns.filter((c) => peer.campaignIds.includes(c.id));
+    const label =
+      overlap.length > 0
+        ? `Same campaign: ${overlap.map((c) => c.name).join(", ")}`
+        : "Same campaign";
+    add(peer, label);
+  }
+
+  for (const peer of related?.sameCluster ?? []) {
+    add(peer, "Shared infrastructure group");
+  }
+
+  for (const disc of discoveredAssociations) {
+    for (const peer of discoveredPeers(disc, indicator.id, indicators)) {
+      add(peer, `Discovered link · ${disc.label}`);
+    }
+  }
+
+  return [...byId.entries()]
+    .map(([id, reasons]) => {
+      const ind = indicators.find((i) => i.id === id);
+      if (!ind) return null;
+      return { indicator: ind, reasons: [...reasons] };
+    })
+    .filter((row): row is RelatedPeer => Boolean(row))
+    .sort((a, b) => b.reasons.length - a.reasons.length || a.indicator.value.localeCompare(b.indicator.value))
+    .slice(0, PEER_LIMIT);
+}
+
+function ClusterCard({
+  cluster,
   indicatorId,
   indicators,
 }: {
-  clusters: ComputedCluster[];
+  cluster: ComputedCluster;
   indicatorId: string;
   indicators: Indicator[];
 }) {
-  if (clusters.length === 0) return null;
+  const peers = cluster.indicatorIds
+    .filter((id) => id !== indicatorId)
+    .map((id) => indicators.find((i) => i.id === id))
+    .filter((i): i is Indicator => Boolean(i))
+    .slice(0, CLUSTER_PEER_LIMIT);
 
   return (
-    <ul className="space-y-2">
-      {clusters.map((cluster) => {
-        const peers = cluster.indicatorIds
-          .filter((id) => id !== indicatorId)
-          .map((id) => indicators.find((i) => i.id === id))
-          .filter((i): i is Indicator => Boolean(i))
-          .slice(0, 6);
-
-        return (
-          <li
-            key={cluster.id}
-            className="rounded-md border border-white/10 bg-white/[0.02] p-3"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <EntityLink
-                kind="cluster"
-                id={cluster.id}
-                className="text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
-              >
-                Group #{formatClusterGroupId(cluster.groupId)} · {cluster.label}
-              </EntityLink>
-              <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
-                {cluster.kind.replace(/_/g, " ")}
-              </span>
-            </div>
-            <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
-            {peers.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {peers.map((peer) => (
-                  <EntityLink
-                    key={peer.id}
-                    kind="indicator"
-                    id={peer.id}
-                    className="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-[#D6D8D8]/80 hover:bg-white/[0.08]"
-                  >
-                    {peer.value}
-                  </EntityLink>
-                ))}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function RelatedIndicatorsList({
-  related,
-  evidence,
-  sources,
-}: {
-  related: RelatedIndicators;
-  evidence: Evidence[];
-  sources: Record<string, Source>;
-}) {
-  const buckets = [
-    { label: "Same threat actor", items: related.sameThreatGroup },
-    { label: "Same campaign", items: related.sameCampaign },
-    { label: "Same group", items: related.sameCluster },
-  ].filter((b) => b.items.length > 0);
-
-  if (buckets.length === 0) return null;
-
-  return (
-    <div className="space-y-4">
-      {buckets.map((bucket) => (
-        <div key={bucket.label}>
-          <div className="mb-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-            {bucket.label}
-          </div>
-          <ul className="space-y-1.5">
-            {bucket.items.slice(0, 8).map((indicator) => {
-              const ev = evidence.filter((e) => e.subjectId === indicator.id);
-              const verdict = computeVerdict(indicator, ev, sources);
-              return (
-                <li key={indicator.id}>
-                  <EntityLink
-                    kind="indicator"
-                    id={indicator.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-mono text-[13px] text-[#D6D8D8] truncate">
-                        {indicator.value}
-                      </div>
-                      <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55 capitalize">
-                        {indicator.type} · {indicator.activityClass.replace(/_/g, " ")}
-                      </div>
-                    </div>
-                    <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
-                  </EntityLink>
-                </li>
-              );
-            })}
-          </ul>
+    <li className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <EntityLink
+          kind="cluster"
+          id={cluster.id}
+          className="text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
+        >
+          Group #{formatClusterGroupId(cluster.groupId)} · {cluster.label}
+        </EntityLink>
+        <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+          {cluster.kind.replace(/_/g, " ")}
+        </span>
+      </div>
+      <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
+      {peers.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {peers.map((peer) => (
+            <EntityLink
+              key={peer.id}
+              kind="indicator"
+              id={peer.id}
+              className="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-[#D6D8D8]/80 hover:bg-white/[0.08]"
+            >
+              {peer.value}
+            </EntityLink>
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+    </li>
   );
 }
 
@@ -136,7 +147,7 @@ export function IndicatorAssociationsTab({
   discoveredAssociations,
   related,
   indicators,
-  evidence,
+  tenantEvidence,
   sources,
 }: {
   indicator: Indicator;
@@ -146,148 +157,164 @@ export function IndicatorAssociationsTab({
   discoveredAssociations: ComputedCluster[];
   related: RelatedIndicators | null;
   indicators: Indicator[];
-  evidence: Evidence[];
+  /** Tenant evidence — used to score related indicators only. */
+  tenantEvidence: Evidence[];
   sources: Record<string, Source>;
 }) {
-  const threatActorContext = useMemo(
-    () =>
-      buildIndicatorThreatActorContext(
-        indicator,
-        evidence,
-        sources,
-        threatGroups,
-        campaigns,
-        indicators
-      ),
-    [indicator, evidence, sources, threatGroups, campaigns, indicators]
+  const { actors, linkedCampaigns } = useMemo(
+    () => buildDirectLinks(indicator, threatGroups, campaigns),
+    [indicator, threatGroups, campaigns]
   );
 
-  const attributedGroups = threatActorContext.attributions.map((a) => a.group);
-  const attributedCampaigns = indicator.campaignIds
-    .map((id) => campaigns.find((c) => c.id === id))
-    .filter((c): c is Campaign => Boolean(c));
+  const relatedPeers = useMemo(
+    () =>
+      buildRelatedPeers(
+        indicator,
+        related,
+        discoveredAssociations,
+        indicators,
+        threatGroups,
+        campaigns
+      ),
+    [indicator, related, discoveredAssociations, indicators, threatGroups, campaigns]
+  );
+
   const structuralClusters = memberClusters.filter((c) => c.kind !== "emergent");
 
-  const hasAttribution =
-    threatActorContext.hasContext ||
-    attributedGroups.length > 0 ||
-    attributedCampaigns.length > 0;
-  const hasStructural = structuralClusters.length > 0;
-  const hasDiscovered = discoveredAssociations.length > 0;
-  const hasRelated = (related?.totalDistinct ?? 0) > 0;
+  const hasDirectLinks = actors.length > 0 || linkedCampaigns.length > 0;
+  const hasPeers = relatedPeers.length > 0;
+  const hasClusters = structuralClusters.length > 0;
 
-  if (!hasAttribution && !hasStructural && !hasDiscovered && !hasRelated) {
+  if (!hasDirectLinks && !hasPeers && !hasClusters) {
     return (
       <p className="rounded-lg border border-dashed border-white/10 px-4 py-8 text-center text-[14px] text-[#D6D8D8]/60">
-        No threat-actor, campaign, or group associations for this indicator yet.
+        No campaigns, groups, or related indicators linked to{" "}
+        <span className="font-mono text-[#D6D8D8]/80">{indicator.value}</span> yet.
       </p>
     );
   }
 
-  return (
-    <div className="space-y-5 pt-1">
-      {hasAttribution && (
-        <section className="rounded-lg border border-white/10 bg-white/[0.02] p-4 space-y-4">
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <Users className="h-3.5 w-3.5" />
-            Attribution
-          </div>
+  const peerOverflow =
+    (related?.totalDistinct ?? 0) > relatedPeers.length
+      ? related!.totalDistinct - relatedPeers.length
+      : 0;
 
-          {threatActorContext.attributions.map((attr) => (
-            <div key={attr.group.id} className="space-y-2">
-              <ThreatActorSnippet group={attr.group} />
-              {attr.campaigns.map((campaign) => (
-                <Link
-                  key={campaign.id}
-                  href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
-                  className="block rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+  return (
+    <div className="space-y-3 pt-1">
+      <p className="text-[13px] leading-relaxed text-[#D6D8D8]/65">
+        How{" "}
+        <span className="font-mono text-[#D6D8D8]/85">{indicator.value}</span> connects to
+        campaigns, actors, groups, and other indicators in your tenant. Threat actor analysis
+        lives on the <span className="text-[#D6D8D8]/80">Intel</span> tab.
+      </p>
+
+      {hasDirectLinks && (
+        <CollapsibleSection
+          title="Linked to this indicator"
+          subtitle="Explicit attribution on this IOC record"
+          defaultOpen
+        >
+          <ul className="space-y-2">
+            {actors.map((group) => (
+              <li key={group.id}>
+                <EntityLink
+                  kind="threat_group"
+                  id={group.id}
+                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04]"
                 >
-                  <div className="text-[13px] text-[#D6D8D8]">{campaign.name}</div>
-                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55">
+                  <div className="min-w-0">
+                    <div className="text-[14px] text-[#D6D8D8]">{group.canonicalName}</div>
+                    <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55 capitalize">
+                      {group.motivation} · {group.origin}
+                    </div>
+                  </div>
+                </EntityLink>
+              </li>
+            ))}
+            {linkedCampaigns.map((campaign) => (
+              <li key={campaign.id}>
+                <Link
+                  href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
+                  className="block rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04]"
+                >
+                  <div className="text-[14px] text-[#D6D8D8]">{campaign.name}</div>
+                  <div className="mt-0.5 line-clamp-2 text-[12px] text-[#D6D8D8]/55">
                     {campaign.summary}
                   </div>
                 </Link>
-              ))}
-              {attr.attributingSources.length > 0 && (
-                <p className="text-[12px] text-[#D6D8D8]/60">
-                  Sources: {attr.attributingSources.join(", ")}
-                </p>
-              )}
-            </div>
-          ))}
-
-          {threatActorContext.malware.length > 0 && (
-            <div>
-              <div className="mb-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                Malware
-              </div>
-              <ul className="space-y-1">
-                {threatActorContext.malware.map((m) => (
-                  <li key={`${m.name}-${m.sourceName}`} className="text-[13px] text-[#D6D8D8]/80">
-                    <span className="font-medium text-[#D6D8D8]">{m.name}</span>
-                    <span className="text-[#D6D8D8]/50"> · {m.sourceName}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {attributedCampaigns
-            .filter((c) => !threatActorContext.attributions.some((a) => a.campaigns.some((ac) => ac.id === c.id)))
-            .map((campaign) => (
-              <Link
-                key={campaign.id}
-                href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
-                className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
-              >
-                <div className="min-w-0">
-                  <div className="text-[14px] text-[#D6D8D8]">{campaign.name}</div>
-                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55">
-                    Started {relativeTime(campaign.startedAt)}
-                  </div>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
-              </Link>
+              </li>
             ))}
-        </section>
+          </ul>
+        </CollapsibleSection>
       )}
 
-      {hasStructural && (
-        <section className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-          <div className="mb-3 flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <Layers className="h-3.5 w-3.5" />
-            Groups · {structuralClusters.length}
-          </div>
-          <ClusterMembershipList
-            clusters={structuralClusters}
-            indicatorId={indicator.id}
-            indicators={indicators}
-          />
-        </section>
+      {hasPeers && (
+        <CollapsibleSection
+          title="Related indicators"
+          badge={relatedPeers.length}
+          subtitle="Other IOCs in your tenant that share a link with this one"
+          defaultOpen
+        >
+          <ul className="space-y-2">
+            {relatedPeers.map(({ indicator: peer, reasons }) => {
+              const ev = tenantEvidence.filter((e) => e.subjectId === peer.id);
+              const verdict = computeVerdict(peer, ev, sources);
+              return (
+                <li key={peer.id}>
+                  <EntityLink
+                    kind="indicator"
+                    id={peer.id}
+                    className="block rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-[13px] text-[#D6D8D8] truncate">
+                          {peer.value}
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {reasons.map((reason) => (
+                            <span
+                              key={reason}
+                              className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#D6D8D8]/70"
+                            >
+                              {reason}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
+                    </div>
+                  </EntityLink>
+                </li>
+              );
+            })}
+          </ul>
+          {peerOverflow > 0 && (
+            <p className="mt-2 text-[12px] text-[#D6D8D8]/55">
+              +{peerOverflow} more related indicator{peerOverflow === 1 ? "" : "s"} not shown
+            </p>
+          )}
+        </CollapsibleSection>
       )}
 
-      {hasDiscovered && (
-        <section className="rounded-lg border border-violet-400/20 bg-violet-400/[0.03] p-4">
-          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
-            Discovered associations · {discoveredAssociations.length}
-          </div>
-          <DiscoveredAssociationsSection
-            indicatorId={indicator.id}
-            discoveries={discoveredAssociations}
-            indicators={indicators}
-            embedded
-          />
-        </section>
-      )}
-
-      {hasRelated && related && (
-        <section className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-          <div className="mb-3 flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <GitBranch className="h-3.5 w-3.5" />
-            Related indicators · {related.totalDistinct}
-          </div>
-          <RelatedIndicatorsList related={related} evidence={evidence} sources={sources} />
-        </section>
+      {hasClusters && (
+        <CollapsibleSection
+          title="Infrastructure groups"
+          badge={structuralClusters.length}
+          subtitle="Computed clusters this indicator belongs to"
+          defaultOpen={structuralClusters.length === 1}
+        >
+          <ul className="space-y-2">
+            {structuralClusters.map((cluster) => (
+              <ClusterCard
+                key={cluster.id}
+                cluster={cluster}
+                indicatorId={indicator.id}
+                indicators={indicators}
+              />
+            ))}
+          </ul>
+        </CollapsibleSection>
       )}
     </div>
   );

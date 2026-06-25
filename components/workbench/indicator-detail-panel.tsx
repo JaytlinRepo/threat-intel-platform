@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
@@ -39,6 +39,26 @@ export function IndicatorDetailPanel({
   const appendAudit = useStore((s) => s.appendAudit);
 
   const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
+  const [threatActorOpen, setThreatActorOpen] = useState(true);
+  const [pendingThreatActorScroll, setPendingThreatActorScroll] = useState(false);
+
+  const navigateToIntelThreatActor = () => {
+    setActiveTab("intelligence");
+    setThreatActorOpen(true);
+    setPendingThreatActorScroll(true);
+  };
+
+  useEffect(() => {
+    if (activeTab !== "intelligence" || !pendingThreatActorScroll) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("indicator-threat-actor")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      setPendingThreatActorScroll(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, pendingThreatActorScroll]);
 
   const threatActorContext = useMemo(() => {
     if (!ctx.ready) return EMPTY_THREAT_ACTOR_CONTEXT;
@@ -148,6 +168,8 @@ export function IndicatorDetailPanel({
       discoveredAssociationCount={discoveredAssociations.length}
       related={related}
       intelligenceRequirements={intelligenceRequirements}
+      threatActorContext={threatActorContext}
+      onNavigateIntel={navigateToIntelThreatActor}
     />
   );
 
@@ -161,13 +183,19 @@ export function IndicatorDetailPanel({
           aria-selected={activeTab === tab.id}
           onClick={() => setActiveTab(tab.id)}
           className={cn(
-            "border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
+            "inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
             activeTab === tab.id
               ? "border-[#D6D8D8] text-[#D6D8D8]"
               : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
           )}
         >
           {tab.label}
+          {activeTab === tab.id && (
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400"
+              aria-hidden
+            />
+          )}
         </button>
       ))}
     </nav>
@@ -195,21 +223,20 @@ export function IndicatorDetailPanel({
           discoveredAssociations={discoveredAssociations}
           related={related}
           indicators={indicators}
-          evidence={allEvidence}
+          tenantEvidence={allEvidence}
           sources={sources}
         />
       )}
 
       {activeTab === "intelligence" && (
         <IndicatorDetailIntelligenceTab
-          indicator={indicator}
           evidence={evidence}
           verdict={verdict}
-          enrichment={enrichment}
           hasIntelligenceTab={hasIntelligenceTab}
-          hasVendorEnrichment={hasVendorEnrichment}
           intelScrollLg={intelScrollLg}
           threatActorContext={threatActorContext}
+          threatActorOpen={threatActorOpen}
+          onThreatActorOpenChange={setThreatActorOpen}
         />
       )}
 

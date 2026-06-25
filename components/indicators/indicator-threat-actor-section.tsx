@@ -174,6 +174,12 @@ export function IndicatorThreatActorSection({
   if (!context.hasContext) return null;
 
   if (variant === "compact") {
+    const primary = context.attributions[0]?.group;
+    const summaryTail =
+      primary && context.summaryLine.startsWith(primary.canonicalName)
+        ? context.summaryLine.slice(primary.canonicalName.length).replace(/^\s*·\s*/, "")
+        : "";
+
     return (
       <div
         className={cn(
@@ -186,7 +192,20 @@ export function IndicatorThreatActorSection({
           Indicator Threat Actor
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-[#D6D8D8]/85">
-          {context.summaryLine}
+          {primary ? (
+            <>
+              <EntityLink
+                kind="threat_group"
+                id={primary.id}
+                className="font-medium text-violet-200 hover:text-violet-100 hover:underline underline-offset-2"
+              >
+                {primary.canonicalName}
+              </EntityLink>
+              {summaryTail ? <> · {summaryTail}</> : null}
+            </>
+          ) : (
+            context.summaryLine
+          )}
         </p>
       </div>
     );
