@@ -17,7 +17,7 @@ import {
   WorkbenchScrollTable,
 } from "@/components/workbench/workbench-list-table";
 import { WorkbenchColumnPicker } from "@/components/workbench/workbench-column-picker";
-import { INDICATOR_LIST_COLUMNS } from "@/lib/indicator-list-columns";
+import { INDICATOR_LIST_COLUMNS, INDICATOR_LIST_PAGE_SIZE } from "@/lib/indicator-list-columns";
 import { indicatorColumns } from "@/lib/export";
 import { isEmptyStructuredQuery, looksStructured, type InterpretationResult, type StructuredQuery } from "@/lib/search-query";
 import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup } from "@/lib/types";
@@ -62,10 +62,8 @@ export function WorkbenchIndicatorResultsPanel({
   const structured = looksStructured(urlQ);
   const queryFailed = searchMode && isEmptyStructuredQuery(query) && Boolean(urlQ);
   const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(INDICATOR_LIST_COLUMNS);
-  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
-    rows,
-    `${urlQ}:${rows.length}`
-  );
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage, pageSize } =
+    useWorkbenchListPage(rows, `${urlQ}:${rows.length}`, INDICATOR_LIST_PAGE_SIZE);
 
   const exportColumns = useMemo(
     () => indicatorColumns(evidence, sourcesById, threatGroups),
@@ -170,6 +168,7 @@ export function WorkbenchIndicatorResultsPanel({
         </div>
       ) : (
         <WorkbenchScrollTable
+          paged
           footer={
             <WorkbenchListPagination
               total={rows.length}
@@ -177,6 +176,7 @@ export function WorkbenchIndicatorResultsPanel({
               pageEnd={pageEnd}
               safePage={safePage}
               totalPages={totalPages}
+              pageSize={pageSize}
               onPageChange={setPage}
             />
           }

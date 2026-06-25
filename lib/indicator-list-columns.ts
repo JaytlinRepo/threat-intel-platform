@@ -1,5 +1,8 @@
 import { createWorkbenchColumnStore } from "./workbench-list-columns";
 
+/** Indicator workbench shows a full page without in-table vertical scroll. */
+export const INDICATOR_LIST_PAGE_SIZE = 20;
+
 export type IndicatorListColumnId =
   | "value"
   | "type"

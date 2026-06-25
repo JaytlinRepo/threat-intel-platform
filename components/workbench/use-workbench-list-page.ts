@@ -3,18 +3,22 @@
 import { useEffect, useState } from "react";
 import { WORKBENCH_LIST_PAGE_SIZE } from "@/lib/workbench-list-columns";
 
-export function useWorkbenchListPage<T>(rows: T[], resetKey: string) {
+export function useWorkbenchListPage<T>(
+  rows: T[],
+  resetKey: string,
+  pageSize: number = WORKBENCH_LIST_PAGE_SIZE
+) {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
     setPage(1);
   }, [resetKey]);
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / WORKBENCH_LIST_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageStart = (safePage - 1) * WORKBENCH_LIST_PAGE_SIZE;
-  const pageRows = rows.slice(pageStart, pageStart + WORKBENCH_LIST_PAGE_SIZE);
-  const pageEnd = Math.min(pageStart + WORKBENCH_LIST_PAGE_SIZE, rows.length);
+  const pageStart = (safePage - 1) * pageSize;
+  const pageRows = rows.slice(pageStart, pageStart + pageSize);
+  const pageEnd = Math.min(pageStart + pageSize, rows.length);
 
   return {
     pageRows,
@@ -23,6 +27,6 @@ export function useWorkbenchListPage<T>(rows: T[], resetKey: string) {
     pageStart,
     pageEnd,
     setPage,
-    pageSize: WORKBENCH_LIST_PAGE_SIZE,
+    pageSize,
   };
 }

@@ -11,6 +11,7 @@ export function WorkbenchListPagination({
   safePage,
   totalPages,
   onPageChange,
+  pageSize = WORKBENCH_LIST_PAGE_SIZE,
 }: {
   total: number;
   pageStart: number;
@@ -18,8 +19,9 @@ export function WorkbenchListPagination({
   safePage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  pageSize?: number;
 }) {
-  if (total <= WORKBENCH_LIST_PAGE_SIZE) return null;
+  if (total <= pageSize) return null;
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
@@ -62,20 +64,31 @@ export function WorkbenchScrollTable({
   footer,
   className,
   innerClassName,
+  /** When true, the table grows with its rows — pagination replaces vertical scroll. */
+  paged = false,
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
   innerClassName?: string;
+  paged?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "flex min-w-0 w-full max-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-xl border border-white/10 bg-card",
+        "flex min-w-0 w-full flex-col rounded-xl border border-white/10 bg-card",
+        !paged && "max-h-[calc(100vh-14rem)] overflow-hidden",
         className
       )}
     >
-      <div className={cn("min-h-0 flex-1 overflow-auto", innerClassName)}>{children}</div>
+      <div
+        className={cn(
+          paged ? "overflow-x-auto" : "min-h-0 flex-1 overflow-auto",
+          innerClassName
+        )}
+      >
+        {children}
+      </div>
       {footer}
     </div>
   );

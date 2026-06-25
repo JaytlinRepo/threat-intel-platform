@@ -26,7 +26,7 @@ export interface IndicatorListTableProps {
 
 function headerClass(id: IndicatorListColumnId): string {
   const base =
-    "bg-card px-4 py-2.5 text-[11px] font-medium uppercase tracking-widest text-[#D6D8D8]/55";
+    "bg-card px-4 py-2 text-[11px] font-medium uppercase tracking-widest text-[#D6D8D8]/55";
   if (id === "value") return `${base} px-5`;
   if (id === "score") return `${base} px-5 text-right`;
   if (id === "decision") return `${base} whitespace-nowrap`;
@@ -34,9 +34,9 @@ function headerClass(id: IndicatorListColumnId): string {
 }
 
 function cellClass(id: IndicatorListColumnId): string {
-  if (id === "value") return "px-5 py-3";
-  if (id === "score") return "px-5 py-3 text-right";
-  return "px-4 py-3";
+  if (id === "value") return "px-5 py-2.5 h-10";
+  if (id === "score") return "px-5 py-2.5 h-10 text-right";
+  return "px-4 py-2.5 h-10";
 }
 
 function renderCell(
@@ -175,7 +175,7 @@ export function IndicatorListTable({
 
   return (
     <table className="w-full text-left text-[14px]" style={{ minWidth }}>
-      <thead className="sticky top-0 z-10">
+      <thead>
         <tr className="border-b border-white/[0.06] bg-card">
           {visibleColumns.map((id) => (
             <th key={id} className={headerClass(id)}>
