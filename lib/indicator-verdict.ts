@@ -7,9 +7,8 @@ import {
   bucketFromScore,
   bucketLabel,
   computeVerdict,
-  type Verdict,
 } from "@/lib/scoring";
-import type { Bucket, Evidence, Indicator, Source } from "@/lib/types";
+import type { Bucket, Evidence, Indicator, Source, Verdict } from "@/lib/types";
 import {
   hasTenantThreatSignal,
   hasVendorBenignSignal,

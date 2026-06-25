@@ -6,13 +6,13 @@ import {
   isMassScannerWithoutInternalObservation,
   verdictPresentation,
 } from "@/lib/indicator-verdict";
-import { computeVerdict, SCORE_FLOOR_MEDIUM, type Verdict } from "@/lib/scoring";
+import { computeVerdict, SCORE_FLOOR_MEDIUM } from "@/lib/scoring";
 import {
   hasTenantThreatSignal,
   hasVendorBenignSignal,
   tenantVendorThreatConflict,
 } from "@/lib/scoring-signals";
-import type { Evidence, Indicator, Source } from "@/lib/types";
+import type { Evidence, Indicator, Source, Verdict } from "@/lib/types";
 
 export const INTERNET_NOISE_TAG = "internet-noise";
 

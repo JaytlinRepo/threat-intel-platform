@@ -7,11 +7,11 @@ import {
   evaluateIndicatorThreatFocus,
   INTERNET_NOISE_TAG,
   isExactIndicatorValueLookup,
+  type InternetNoiseReason,
 } from "@/lib/indicator-threat-focus";
 
 export { INTERNET_NOISE_TAG };
-
-export type { InternetNoiseReason } from "@/lib/indicator-threat-focus";
+export type { InternetNoiseReason };
 
 export interface InternetNoiseClassification {
   suppressByDefault: boolean;
