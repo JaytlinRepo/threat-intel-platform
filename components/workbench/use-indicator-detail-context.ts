@@ -7,7 +7,9 @@ import { computeClusters } from "@/lib/clusters";
 import { computeObservationTimeline } from "@/lib/indicator-activity";
 import {
   buildIndicatorSourceObservationRollup,
+  computeIndicatorEnvironmentSeen,
   internalObservationTotal,
+  type IndicatorEnvironmentSeen,
 } from "@/lib/indicator-observations";
 import { computeSourceAgreement } from "@/lib/source-agreement";
 import { computeRelatedIndicators } from "@/lib/indicator-relations";
@@ -84,6 +86,7 @@ export type IndicatorDetailContextReady = {
   showPartnerSection: boolean;
   sourceObservationRollup: SourceObservationRow[];
   internalObsTotal: number;
+  environmentSeen: IndicatorEnvironmentSeen;
   hasSplunkTab: boolean;
   visibleTabs: typeof INDICATOR_TABS;
   groups: ThreatGroup[];
@@ -257,6 +260,29 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     return indicator?.internalObservationCount ?? 0;
   }, [sourceObservationRollup, indicator?.internalObservationCount]);
 
+  const environmentSeen = useMemo(() => {
+    if (!indicator) {
+      return { inEnvironment: false, firstSeenAt: undefined, lastSeenAt: undefined };
+    }
+    return computeIndicatorEnvironmentSeen({
+      indicatorId: id,
+      indicator,
+      evidence,
+      sources,
+      workspaceObservations:
+        workspaceObservations.length > 0 ? workspaceObservations : undefined,
+      workspaceId: hubView ? undefined : user?.workspaceId,
+    });
+  }, [
+    id,
+    indicator,
+    evidence,
+    sources,
+    workspaceObservations,
+    hubView,
+    user?.workspaceId,
+  ]);
+
   const verdict = useMemo(() => {
     if (!indicator) return null;
     return computeIndicatorVerdict(indicator, evidence, sources, enrichment.lastResult);
@@ -349,6 +375,7 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     showPartnerSection,
     sourceObservationRollup,
     internalObsTotal,
+    environmentSeen,
     hasSplunkTab,
     visibleTabs,
     groups,

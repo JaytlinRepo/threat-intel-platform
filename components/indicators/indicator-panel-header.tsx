@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { matchingIRs } from "@/lib/ir-match";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
+import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits } from "@/lib/indicator-traits";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
@@ -46,6 +47,7 @@ export function IndicatorPanelHeader({
   intelligenceRequirements,
   threatActorContext,
   onNavigateIntel,
+  environmentSeen,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -73,6 +75,7 @@ export function IndicatorPanelHeader({
   intelligenceRequirements: IntelligenceRequirement[];
   threatActorContext?: IndicatorThreatActorContext;
   onNavigateIntel?: () => void;
+  environmentSeen?: IndicatorEnvironmentSeen;
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
   const irMatches = useMemo(
@@ -148,6 +151,7 @@ export function IndicatorPanelHeader({
       <IndicatorSnapshotStrip
         evidenceCount={evidence.length}
         totalObservations={totalObservations}
+        environmentSeen={environmentSeen}
       />
       <IndicatorRecommendationCard
         indicator={indicator}

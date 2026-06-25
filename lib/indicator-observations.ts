@@ -19,6 +19,7 @@ export interface SourceObservationRow {
   category: Source["category"];
   /** Evidence telemetry rows and/or integration encounter totals. */
   count: number;
+  firstObservedAt?: string;
   lastObservedAt?: string;
   /** When the count came from a specific integration connector. */
   integrationId?: string;
@@ -29,6 +30,74 @@ function maxIso(a?: string, b?: string): string | undefined {
   if (!a) return b;
   if (!b) return a;
   return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
+}
+
+function minIso(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return new Date(a).getTime() <= new Date(b).getTime() ? a : b;
+}
+
+export interface IndicatorEnvironmentSeen {
+  inEnvironment: boolean;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+}
+
+function isInternalTelemetrySource(
+  sourceId: string,
+  sources: Record<string, Source>
+): boolean {
+  return sources[sourceId]?.category === "internal";
+}
+
+/** Earliest and latest observation in the tenant environment (internal telemetry + SIEM/EDR pulls). */
+export function computeIndicatorEnvironmentSeen(input: {
+  indicatorId: string;
+  indicator: Pick<Indicator, "type" | "value" | "internalObservation">;
+  evidence: Evidence[];
+  sources: Record<string, Source>;
+  workspaceObservations?: WorkspaceObservation[];
+  /** When set, limits workspace rows to one partner workspace (participant view). */
+  workspaceId?: string;
+}): IndicatorEnvironmentSeen {
+  let firstSeenAt: string | undefined;
+  let lastSeenAt: string | undefined;
+  let hasTimestamp = false;
+
+  const bump = (ts?: string) => {
+    if (!ts || !Number.isFinite(new Date(ts).getTime())) return;
+    hasTimestamp = true;
+    firstSeenAt = minIso(firstSeenAt, ts);
+    lastSeenAt = maxIso(lastSeenAt, ts);
+  };
+
+  for (const ev of input.evidence) {
+    if (ev.subjectKind !== "indicator" || ev.subjectId !== input.indicatorId) continue;
+    if (!TELEMETRY_CLAIM_TYPES.has(ev.claimType)) continue;
+    if (!isInternalTelemetrySource(ev.sourceId, input.sources)) continue;
+    bump(ev.observedAt);
+  }
+
+  for (const obs of input.workspaceObservations ?? []) {
+    if (obs.indicatorType !== input.indicator.type) continue;
+    if (obs.indicatorValue !== input.indicator.value) continue;
+    if (input.workspaceId && obs.workspaceId !== input.workspaceId) continue;
+    if (!obs.observed) continue;
+    bump(obs.firstObservedAt ?? obs.lastObservedAt);
+    bump(obs.lastObservedAt);
+  }
+
+  const inEnvironment =
+    hasTimestamp || input.indicator.internalObservation || (input.workspaceObservations ?? []).some(
+      (o) =>
+        o.indicatorType === input.indicator.type &&
+        o.indicatorValue === input.indicator.value &&
+        (!input.workspaceId || o.workspaceId === input.workspaceId) &&
+        o.observed
+    );
+
+  return { inEnvironment, firstSeenAt, lastSeenAt };
 }
 
 function sourceMeta(
@@ -48,14 +117,15 @@ export function evidenceObservationsBySource(
   evidence: Evidence[],
   sources: Record<string, Source>
 ): SourceObservationRow[] {
-  const bySource = new Map<string, { count: number; lastObservedAt?: string }>();
+  const bySource = new Map<string, { count: number; firstObservedAt?: string; lastObservedAt?: string }>();
 
   for (const ev of evidence) {
     if (ev.subjectKind !== "indicator" || ev.subjectId !== indicatorId) continue;
     if (!TELEMETRY_CLAIM_TYPES.has(ev.claimType)) continue;
 
-    const row = bySource.get(ev.sourceId) ?? { count: 0, lastObservedAt: undefined };
+    const row = bySource.get(ev.sourceId) ?? { count: 0, firstObservedAt: undefined, lastObservedAt: undefined };
     row.count += 1;
+    row.firstObservedAt = minIso(row.firstObservedAt, ev.observedAt);
     row.lastObservedAt = maxIso(row.lastObservedAt, ev.observedAt);
     bySource.set(ev.sourceId, row);
   }
@@ -65,6 +135,7 @@ export function evidenceObservationsBySource(
       sourceId,
       ...sourceMeta(sourceId, sources),
       count: agg.count,
+      firstObservedAt: agg.firstObservedAt,
       lastObservedAt: agg.lastObservedAt,
     }))
     .sort((a, b) => b.count - a.count || a.sourceName.localeCompare(b.sourceName));
@@ -97,6 +168,7 @@ export function workspaceObservationsBySource(
         ...sourceMeta(sourceId, sources),
         count: o.encounterCount,
         lastObservedAt: o.lastObservedAt,
+        firstObservedAt: o.firstObservedAt,
         integrationId: o.integrationId,
         integrationLabel: integration?.displayName ?? o.integrationId,
       };
@@ -129,6 +201,7 @@ export function mergeSourceObservationRows(
       ...existing,
       count: existing.count + row.count,
       lastObservedAt: maxIso(existing.lastObservedAt, row.lastObservedAt),
+      firstObservedAt: minIso(existing.firstObservedAt, row.firstObservedAt),
     });
   }
 

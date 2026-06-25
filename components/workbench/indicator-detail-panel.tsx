@@ -101,6 +101,7 @@ export function IndicatorDetailPanel({
     showPartnerSection,
     sourceObservationRollup,
     internalObsTotal,
+    environmentSeen,
     hasSplunkTab,
     visibleTabs,
     groups,
@@ -170,6 +171,7 @@ export function IndicatorDetailPanel({
       intelligenceRequirements={intelligenceRequirements}
       threatActorContext={threatActorContext}
       onNavigateIntel={navigateToIntelThreatActor}
+      environmentSeen={environmentSeen}
     />
   );
 
@@ -250,6 +252,7 @@ export function IndicatorDetailPanel({
           hubView={hubView}
           hubRollup={hubRollup}
           localObs={localObs}
+          environmentSeen={environmentSeen}
           dispositions={dispositions}
           indicatorEvents={indicatorEvents}
           users={users}

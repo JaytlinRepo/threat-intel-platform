@@ -104,6 +104,18 @@ function mergeWorkspaces(existing: Workspace[], ids: string[]): Workspace[] {
   return [...byId.values()];
 }
 
+function minIso(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return new Date(a).getTime() <= new Date(b).getTime() ? a : b;
+}
+
+function maxIso(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
+}
+
 const initialTenant = resolveInitialTenantData();
 
 // Indicator values aren't shown verbatim in the event log — analysts get a
@@ -562,7 +574,11 @@ export const useStore = create<StoreState>((set, get) => ({
               sourceId: mappedSourceId ?? existing.sourceId,
               observed: obs.observed,
               encounterCount: obs.encounterCount,
-              lastObservedAt: obs.lastObservedAt ?? existing.lastObservedAt,
+              firstObservedAt: minIso(
+                existing.firstObservedAt,
+                obs.firstObservedAt ?? obs.lastObservedAt
+              ),
+              lastObservedAt: maxIso(existing.lastObservedAt, obs.lastObservedAt),
               dispositionOutcome: obs.dispositionOutcome ?? existing.dispositionOutcome,
             };
             byKey.set(key, next[idx]);
@@ -578,6 +594,7 @@ export const useStore = create<StoreState>((set, get) => ({
             indicatorValue: obs.indicatorValue,
             observed: obs.observed,
             encounterCount: obs.encounterCount,
+            firstObservedAt: obs.firstObservedAt ?? obs.lastObservedAt,
             lastObservedAt: obs.lastObservedAt,
             dispositionOutcome: obs.dispositionOutcome,
           };

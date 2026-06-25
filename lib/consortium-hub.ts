@@ -23,6 +23,7 @@ export interface PartnerObservationRollup {
     observed: boolean;
     encounterCount: number;
     lastObservedAt?: string;
+    firstObservedAt?: string;
     dispositionOutcome?: WorkspaceObservation["dispositionOutcome"];
   }>;
 }
@@ -150,6 +151,15 @@ export function rollupPartnerObservations(
           : latest,
       undefined
     );
+    const firstObservedAt = rows.reduce<string | undefined>(
+      (earliest, r) => {
+        const candidate = r.firstObservedAt ?? r.lastObservedAt;
+        if (!candidate) return earliest;
+        if (!earliest || new Date(candidate) < new Date(earliest)) return candidate;
+        return earliest;
+      },
+      undefined
+    );
     const dispositionOutcome = rows.find((r) => r.dispositionOutcome)?.dispositionOutcome;
     return {
       workspaceId: ws.id,
@@ -157,6 +167,7 @@ export function rollupPartnerObservations(
       workspaceSlug: ws.slug,
       observed,
       encounterCount,
+      firstObservedAt,
       lastObservedAt,
       dispositionOutcome,
     };
@@ -211,6 +222,12 @@ export function observationForUserWorkspace(
     indicatorValue: rows[0].indicatorValue,
     observed,
     encounterCount: rows.reduce((sum, r) => sum + r.encounterCount, 0),
+    firstObservedAt: rows.reduce<string | undefined>((earliest, r) => {
+      const candidate = r.firstObservedAt ?? r.lastObservedAt;
+      if (!candidate) return earliest;
+      if (!earliest || new Date(candidate) < new Date(earliest)) return candidate;
+      return earliest;
+    }, undefined),
     lastObservedAt: rows.reduce<string | undefined>(
       (latest, r) =>
         !latest || (r.lastObservedAt && new Date(r.lastObservedAt) > new Date(latest))

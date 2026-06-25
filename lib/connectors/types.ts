@@ -82,6 +82,7 @@ export interface NormalizedWorkspaceObservation {
   indicatorValue: string;
   observed: boolean;
   encounterCount: number;
+  firstObservedAt?: string;
   lastObservedAt?: string;
   dispositionOutcome?: DispositionOutcome;
   /** Vendor-native bypass / failure code — mapped in ingest when persisting

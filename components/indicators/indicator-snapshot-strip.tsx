@@ -1,11 +1,16 @@
 "use client";
 
+import { relativeTime } from "@/lib/utils";
+import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
+
 export function IndicatorSnapshotStrip({
   evidenceCount,
   totalObservations,
+  environmentSeen,
 }: {
   evidenceCount: number;
   totalObservations: number;
+  environmentSeen?: IndicatorEnvironmentSeen;
 }) {
   const items: Array<{ label: string; value: string }> = [
     {
@@ -22,6 +27,25 @@ export function IndicatorSnapshotStrip({
       label: "Telemetry (60d)",
       value: `${totalObservations} event${totalObservations === 1 ? "" : "s"}`,
     });
+  }
+
+  if (environmentSeen?.inEnvironment) {
+    if (environmentSeen.firstSeenAt && environmentSeen.lastSeenAt) {
+      items.push({
+        label: "In environment",
+        value: `${relativeTime(environmentSeen.firstSeenAt)} → ${relativeTime(environmentSeen.lastSeenAt)}`,
+      });
+    } else if (environmentSeen.lastSeenAt) {
+      items.push({
+        label: "Last seen in environment",
+        value: relativeTime(environmentSeen.lastSeenAt),
+      });
+    } else {
+      items.push({
+        label: "In environment",
+        value: "Observed",
+      });
+    }
   }
 
   return (

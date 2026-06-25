@@ -443,6 +443,7 @@ export interface WorkspaceObservation {
   indicatorValue: string;
   observed: boolean;
   encounterCount: number;
+  firstObservedAt?: string;
   lastObservedAt?: string;
   dispositionOutcome?: DispositionOutcome;
   /** Connector that produced this encounter row. */

@@ -18,6 +18,7 @@ type ObsSeed = {
     encounterCount: number;
     dispositionOutcome?: WorkspaceObservation["dispositionOutcome"];
     daysAgo?: number;
+    firstSeenDaysAgo?: number;
   }>;
 };
 
@@ -29,8 +30,8 @@ const OBS_MATRIX: ObsSeed[] = [
     value: REF.apt29C2,
     type: "ip",
     partners: [
-      { workspaceId: "ws_partner_alpha", observed: true, encounterCount: 14, dispositionOutcome: "blocked", daysAgo: 0.25 },
-      { workspaceId: "ws_partner_beta", observed: true, encounterCount: 2, dispositionOutcome: "bypassed", daysAgo: 1 },
+      { workspaceId: "ws_partner_alpha", observed: true, encounterCount: 14, dispositionOutcome: "blocked", daysAgo: 0.25, firstSeenDaysAgo: 21 },
+      { workspaceId: "ws_partner_beta", observed: true, encounterCount: 2, dispositionOutcome: "bypassed", daysAgo: 1, firstSeenDaysAgo: 12 },
       { workspaceId: "ws_partner_gamma", observed: false, encounterCount: 0 },
     ],
   },
@@ -89,6 +90,10 @@ export function buildHubDemoObservations(indicators: Indicator[]): WorkspaceObse
         indicatorValue: seed.value,
         observed: p.observed,
         encounterCount: p.encounterCount,
+        firstObservedAt:
+          p.observed && (p.firstSeenDaysAgo !== undefined || p.daysAgo !== undefined)
+            ? daysAgoIso(p.firstSeenDaysAgo ?? (p.daysAgo ?? 0) + 14)
+            : undefined,
         lastObservedAt: p.observed && p.daysAgo !== undefined ? daysAgoIso(p.daysAgo) : undefined,
         dispositionOutcome: p.dispositionOutcome,
       });

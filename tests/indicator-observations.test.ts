@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildIndicatorSourceObservationRollup,
+  computeIndicatorEnvironmentSeen,
   evidenceObservationsBySource,
   internalObservationTotal,
   mergeSourceObservationRows,
@@ -209,5 +210,80 @@ describe("buildIndicatorSourceObservationRollup", () => {
     expect(merged.find((r) => !r.integrationId)?.lastObservedAt).toBe(
       "2026-06-12T00:00:00.000Z"
     );
+  });
+});
+
+describe("computeIndicatorEnvironmentSeen", () => {
+  it("derives first and last seen from internal telemetry evidence", () => {
+    const indicator = makeIndicator({
+      id: "i1",
+      type: "ip",
+      value: "1.2.3.4",
+      internalObservation: true,
+    });
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "i1",
+        claimType: "network_telemetry",
+        sourceId: "src_internal_siem",
+        observedAt: "2026-06-01T08:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "i1",
+        claimType: "network_telemetry",
+        sourceId: "src_internal_edr",
+        observedAt: "2026-06-15T08:00:00.000Z",
+      }),
+    ];
+
+    const seen = computeIndicatorEnvironmentSeen({
+      indicatorId: "i1",
+      indicator,
+      evidence,
+      sources,
+    });
+
+    expect(seen.inEnvironment).toBe(true);
+    expect(seen.firstSeenAt).toBe("2026-06-01T08:00:00.000Z");
+    expect(seen.lastSeenAt).toBe("2026-06-15T08:00:00.000Z");
+  });
+
+  it("includes workspace observation windows and scopes to a workspace", () => {
+    const indicator = makeIndicator({ id: "i1", type: "ip", value: "1.2.3.4" });
+    const seen = computeIndicatorEnvironmentSeen({
+      indicatorId: "i1",
+      indicator,
+      evidence: [],
+      sources,
+      workspaceObservations: [
+        {
+          id: "o1",
+          workspaceId: "ws_a",
+          indicatorType: "ip",
+          indicatorValue: "1.2.3.4",
+          observed: true,
+          encounterCount: 3,
+          firstObservedAt: "2026-05-20T00:00:00.000Z",
+          lastObservedAt: "2026-06-10T00:00:00.000Z",
+        },
+        {
+          id: "o2",
+          workspaceId: "ws_b",
+          indicatorType: "ip",
+          indicatorValue: "1.2.3.4",
+          observed: true,
+          encounterCount: 1,
+          firstObservedAt: "2026-06-01T00:00:00.000Z",
+          lastObservedAt: "2026-06-12T00:00:00.000Z",
+        },
+      ],
+      workspaceId: "ws_a",
+    });
+
+    expect(seen.inEnvironment).toBe(true);
+    expect(seen.firstSeenAt).toBe("2026-05-20T00:00:00.000Z");
+    expect(seen.lastSeenAt).toBe("2026-06-10T00:00:00.000Z");
   });
 });
