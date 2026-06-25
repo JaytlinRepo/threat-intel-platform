@@ -207,7 +207,7 @@ export function useWorkbenchIndicatorQuery(): IndicatorQueryState & {
     const filtered = applyThreatFocusViewFilter(rows, evidence, sources, {
       focusOnThreats: true,
       exactLookupValue: query.text,
-      massScannersOnly: query.massScanner === true,
+      massScannersOnly: false,
     });
     return {
       displayRows: filtered.visible,
