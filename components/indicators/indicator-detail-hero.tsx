@@ -10,6 +10,7 @@ import { verdictChipPropsForIndicator } from "@/lib/indicator-verdict";
 import type { Indicator, User, Verdict, Evidence } from "@/lib/types";
 import type { IndicatorTrait } from "@/lib/indicator-traits";
 import { EditableIndicatorTags } from "@/components/indicators/indicator-curation-fields";
+import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { relativeTime } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ export function IndicatorDetailHero({
   tagsReadOnly,
   onTagsSave,
   evidence = [],
+  onGenerateReport,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -41,6 +43,7 @@ export function IndicatorDetailHero({
   onDeprecate: () => void;
   tagsReadOnly?: boolean;
   onTagsSave?: (tags: string[]) => void;
+  onGenerateReport?: () => void;
 }) {
   const hasTraits = (traits?.length ?? 0) > 0;
   const showTags =
@@ -115,6 +118,7 @@ export function IndicatorDetailHero({
       </div>
 
       <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-white/[0.06] pt-3">
+        {onGenerateReport && <IndicatorReportButton onGenerate={onGenerateReport} />}
         {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"

@@ -49,6 +49,7 @@ export function IndicatorPanelHeader({
   onNavigateIntel,
   environmentSeen,
   environmentScopeHubView,
+  onGenerateReport,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -78,6 +79,7 @@ export function IndicatorPanelHeader({
   onNavigateIntel?: () => void;
   environmentSeen?: IndicatorEnvironmentSeen;
   environmentScopeHubView?: boolean;
+  onGenerateReport?: () => void;
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
   const irMatches = useMemo(
@@ -149,6 +151,7 @@ export function IndicatorPanelHeader({
         onDeprecate={() => {}}
         tagsReadOnly={tagsReadOnly}
         onTagsSave={onTagsSave}
+        onGenerateReport={onGenerateReport}
       />
       <IndicatorSnapshotStrip
         evidenceCount={evidence.length}

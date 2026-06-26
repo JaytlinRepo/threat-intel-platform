@@ -1,0 +1,573 @@
+// Single-indicator analyst report — CTI-style layout: IOC profile, key finding,
+// maliciousness assessment, environment context, and observation table.
+
+import {
+  environmentSeenScopeLabel,
+  formatEnvironmentSeenRange,
+} from "@/lib/environment-seen-display";
+import { indicatorDescription } from "@/lib/indicator-description";
+import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
+import type {
+  IndicatorEnvironmentSeen,
+  SourceObservationRow,
+} from "@/lib/indicator-observations";
+import { bucketFromScore, bucketLabel, SCORE_MAX } from "@/lib/scoring";
+import { formatObservedAt } from "@/lib/utils";
+import type { Campaign, Indicator, IndicatorType, ThreatGroup, Verdict } from "@/lib/types";
+
+export interface IndicatorReportTableRow {
+  indicator: string;
+  type: string;
+  source: string;
+  firstObserved: string;
+  lastObserved: string;
+}
+
+export interface IndicatorReportProfileRow {
+  label: string;
+  value: string;
+}
+
+export interface IndicatorReport {
+  title: string;
+  generatedAt: string;
+  /** Bottom-line finding — CTI executive summary line. */
+  headline: string;
+  profileRows: IndicatorReportProfileRow[];
+  maliciousnessParagraph: string;
+  assessmentBullets: string[];
+  environmentParagraph: string;
+  tableRows: IndicatorReportTableRow[];
+}
+
+/** Persisted snapshot when an analyst generates a report for an indicator. */
+export interface IndicatorReportRecord {
+  id: string;
+  indicatorId: string;
+  generatedAt: string;
+  generatedBy: string;
+  generatedByName?: string;
+  payload: IndicatorReport;
+}
+
+export interface BuildIndicatorReportInput {
+  indicator: Indicator;
+  verdict: Verdict;
+  intelProfile: IndicatorIntelProfile;
+  threatGroups: ThreatGroup[];
+  campaigns: Campaign[];
+  environmentSeen: IndicatorEnvironmentSeen;
+  environmentScopeHubView: boolean;
+  sourceObservationRollup: SourceObservationRow[];
+  internalObsTotal: number;
+  evidenceCount?: number;
+  generatedAt?: string;
+}
+
+function humanIndicatorType(type: IndicatorType): string {
+  const labels: Record<IndicatorType, string> = {
+    ip: "IP address",
+    domain: "Domain",
+    url: "URL",
+    hash_sha256: "SHA-256 hash",
+    hash_md5: "MD5 hash",
+    email: "Email address",
+  };
+  return labels[type] ?? type;
+}
+
+function humanActivityClass(activityClass: string): string {
+  if (activityClass === "c2") return "Command and control (C2)";
+  if (activityClass === "ddos") return "DDoS";
+  return activityClass.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatReportTimestamp(iso?: string): string {
+  if (!iso) return "—";
+  try {
+    return formatObservedAt(iso);
+  } catch {
+    return iso;
+  }
+}
+
+function environmentSourceRows(rollup: SourceObservationRow[]): SourceObservationRow[] {
+  return rollup.filter((row) => row.category === "internal");
+}
+
+function threatActorNames(indicator: Indicator, groups: ThreatGroup[]): string {
+  const names = indicator.threatGroupIds
+    .map((id) => groups.find((g) => g.id === id)?.canonicalName)
+    .filter(Boolean);
+  return names.length > 0 ? names.join(", ") : "None linked";
+}
+
+function campaignNames(indicator: Indicator, campaigns: Campaign[]): string {
+  const names = indicator.campaignIds
+    .map((id) => campaigns.find((c) => c.id === id)?.name)
+    .filter(Boolean);
+  return names.length > 0 ? names.join(", ") : "None linked";
+}
+
+export function buildIndicatorProfileRows(input: {
+  indicator: Indicator;
+  verdict: Verdict;
+  threatGroups: ThreatGroup[];
+  campaigns: Campaign[];
+  evidenceCount?: number;
+}): IndicatorReportProfileRow[] {
+  const { indicator, verdict, threatGroups, campaigns, evidenceCount } = input;
+  const bucket = bucketLabel(bucketFromScore(verdict.score));
+  const scoreRange = `${Math.round(verdict.uncertaintyLow)}–${Math.round(verdict.uncertaintyHigh)}`;
+
+  const rows: IndicatorReportProfileRow[] = [
+    { label: "Indicator value", value: indicator.value },
+    { label: "Type", value: humanIndicatorType(indicator.type) },
+    { label: "Record state", value: indicator.state },
+    { label: "Sensitivity", value: indicator.sensitivity },
+    { label: "Suspected activity", value: humanActivityClass(indicator.activityClass) },
+    {
+      label: "Verdict",
+      value: `${bucket} · ${Math.round(verdict.score)}/${SCORE_MAX} (range ${scoreRange})`,
+    },
+    {
+      label: "Evidence claims",
+      value: String(evidenceCount ?? 0),
+    },
+    { label: "Threat actors", value: threatActorNames(indicator, threatGroups) },
+    { label: "Campaigns", value: campaignNames(indicator, campaigns) },
+    {
+      label: "MITRE techniques",
+      value:
+        indicator.mitreTechniques && indicator.mitreTechniques.length > 0
+          ? indicator.mitreTechniques.join(", ")
+          : "None linked",
+    },
+    {
+      label: "Tags",
+      value: indicator.tags.length > 0 ? indicator.tags.join(", ") : "None",
+    },
+    {
+      label: "Internal observation",
+      value: indicator.internalObservation
+        ? `Yes${indicator.internalObservationCount ? ` · ${indicator.internalObservationCount} encounters` : ""}`
+        : "No",
+    },
+    {
+      label: "Mass scanner",
+      value: indicator.isMassScanner ? "Yes — relevance may differ from maliciousness" : "No",
+    },
+    { label: "Submitted to platform", value: formatReportTimestamp(indicator.createdAt) },
+  ];
+
+  if (indicator.expiresAt) {
+    rows.push({ label: "Expires", value: formatReportTimestamp(indicator.expiresAt) });
+  }
+
+  return rows;
+}
+
+export function buildAssessmentBullets(input: {
+  intelProfile: IndicatorIntelProfile;
+  indicator: Indicator;
+}): string[] {
+  const bullets: string[] = [];
+  const seen = new Set<string>();
+
+  const add = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    bullets.push(trimmed);
+  };
+
+  for (const line of input.intelProfile.assessment.reasoning.slice(0, 4)) {
+    add(line);
+  }
+  for (const line of input.intelProfile.unifiedBullets.slice(0, 3)) {
+    add(line);
+  }
+  for (const line of input.intelProfile.external.bullets.slice(0, 2)) {
+    add(line);
+  }
+
+  if (input.indicator.isMassScanner) {
+    add(
+      "Internet-wide scan noise — treat environmental relevance separately from global maliciousness."
+    );
+  }
+
+  return bullets.slice(0, 6);
+}
+
+export function buildMaliciousnessParagraph(input: {
+  indicator: Indicator;
+  verdict: Verdict;
+  intelProfile: IndicatorIntelProfile;
+  threatGroups: ThreatGroup[];
+  campaigns: Campaign[];
+}): string {
+  const { indicator, verdict, intelProfile, threatGroups, campaigns } = input;
+  const typeLabel = humanIndicatorType(indicator.type);
+  const bucket = bucketLabel(bucketFromScore(verdict.score));
+  const activity = humanActivityClass(indicator.activityClass);
+  const actors = threatActorNames(indicator, threatGroups);
+  const camps = campaignNames(indicator, campaigns);
+
+  const opening = `This ${indicator.state} ${typeLabel} (${indicator.value}) is tracked as ${activity} at ${indicator.sensitivity}. The platform assesses it as ${bucket} maliciousness with a score of ${Math.round(verdict.score)}/${SCORE_MAX} (uncertainty range ${Math.round(verdict.uncertaintyLow)}–${Math.round(verdict.uncertaintyHigh)}).`;
+
+  const context = indicatorDescription(indicator, threatGroups, campaigns);
+
+  const assessmentParts: string[] = [];
+  if (intelProfile.assessment.headline) {
+    assessmentParts.push(intelProfile.assessment.headline.trim());
+  }
+  if (intelProfile.assessment.summary && intelProfile.assessment.summary !== context) {
+    assessmentParts.push(intelProfile.assessment.summary.trim());
+  }
+  if (intelProfile.assessment.verdictLine) {
+    assessmentParts.push(intelProfile.assessment.verdictLine.trim());
+  }
+
+  const attribution: string[] = [];
+  if (actors !== "None linked") {
+    attribution.push(`Threat actor attribution: ${actors}.`);
+  }
+  if (camps !== "None linked") {
+    attribution.push(`Campaign linkage: ${camps}.`);
+  }
+  if (indicator.mitreTechniques && indicator.mitreTechniques.length > 0) {
+    attribution.push(`MITRE techniques: ${indicator.mitreTechniques.join(", ")}.`);
+  }
+
+  const parts = [opening, context, ...assessmentParts, ...attribution].filter(Boolean);
+
+  if (indicator.isMassScanner) {
+    parts.push(
+      "This indicator is classified as internet-wide scan noise; weigh relevance in your environment separately from vendor maliciousness signals."
+    );
+  }
+
+  if (parts.length === 0) {
+    return "Insufficient platform evidence to assess maliciousness for this indicator.";
+  }
+
+  return parts.join(" ");
+}
+
+export function buildEnvironmentParagraph(input: {
+  environmentSeen: IndicatorEnvironmentSeen;
+  environmentScopeHubView: boolean;
+  sourceObservationRollup: SourceObservationRow[];
+  internalObsTotal: number;
+}): string {
+  const scope = environmentSeenScopeLabel(input.environmentScopeHubView);
+  const envSources = environmentSourceRows(input.sourceObservationRollup);
+
+  if (!input.environmentSeen.inEnvironment) {
+    return `${scope}, this indicator has not been observed in internal SIEM, EDR, or connector telemetry.`;
+  }
+
+  const parts: string[] = [`${scope}, this indicator has been observed in your environment`];
+
+  if (envSources.length > 0) {
+    parts.push(
+      `across ${envSources.length} internal source${envSources.length === 1 ? "" : "s"}`
+    );
+  }
+  if (input.internalObsTotal > 0) {
+    parts.push(
+      `with ${input.internalObsTotal} total internal observation${input.internalObsTotal === 1 ? "" : "s"}`
+    );
+  }
+
+  const range = formatEnvironmentSeenRange(input.environmentSeen);
+  if (range) {
+    parts.push(`(activity window: ${range})`);
+  }
+
+  return `${parts.join(" ")}.`;
+}
+
+export function buildIndicatorReportTableRows(input: {
+  indicator: Indicator;
+  sourceObservationRollup: SourceObservationRow[];
+}): IndicatorReportTableRow[] {
+  const typeLabel = humanIndicatorType(input.indicator.type);
+  const envSources = environmentSourceRows(input.sourceObservationRollup);
+
+  if (envSources.length === 0) {
+    return [
+      {
+        indicator: input.indicator.value,
+        type: typeLabel,
+        source: "Not observed in environment",
+        firstObserved: "—",
+        lastObserved: "—",
+      },
+    ];
+  }
+
+  return envSources.map((row) => ({
+    indicator: input.indicator.value,
+    type: typeLabel,
+    source: row.integrationLabel ?? row.sourceName,
+    firstObserved: formatReportTimestamp(row.firstObservedAt),
+    lastObserved: formatReportTimestamp(row.lastObservedAt),
+  }));
+}
+
+export function buildIndicatorReport(input: BuildIndicatorReportInput): IndicatorReport {
+  const generatedAt = input.generatedAt ?? new Date().toISOString();
+  return {
+    title: `Indicator report · ${input.indicator.value}`,
+    generatedAt,
+    headline: input.intelProfile.assessment.headline,
+    profileRows: buildIndicatorProfileRows({
+      indicator: input.indicator,
+      verdict: input.verdict,
+      threatGroups: input.threatGroups,
+      campaigns: input.campaigns,
+      evidenceCount: input.evidenceCount,
+    }),
+    maliciousnessParagraph: buildMaliciousnessParagraph({
+      indicator: input.indicator,
+      verdict: input.verdict,
+      intelProfile: input.intelProfile,
+      threatGroups: input.threatGroups,
+      campaigns: input.campaigns,
+    }),
+    assessmentBullets: buildAssessmentBullets({
+      intelProfile: input.intelProfile,
+      indicator: input.indicator,
+    }),
+    environmentParagraph: buildEnvironmentParagraph({
+      environmentSeen: input.environmentSeen,
+      environmentScopeHubView: input.environmentScopeHubView,
+      sourceObservationRollup: input.sourceObservationRollup,
+      internalObsTotal: input.internalObsTotal,
+    }),
+    tableRows: buildIndicatorReportTableRows({
+      indicator: input.indicator,
+      sourceObservationRollup: input.sourceObservationRollup,
+    }),
+  };
+}
+
+function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function reportBodyHtml(report: IndicatorReport): string {
+  const profileRows = report.profileRows
+    .map(
+      (row) => `
+    <tr>
+      <th scope="row">${escapeHtml(row.label)}</th>
+      <td>${escapeHtml(row.value)}</td>
+    </tr>`
+    )
+    .join("");
+
+  const bullets = report.assessmentBullets
+    .map((b) => `<li>${escapeHtml(b)}</li>`)
+    .join("");
+
+  const tableBody = report.tableRows
+    .map(
+      (row) => `
+    <tr>
+      <td class="mono">${escapeHtml(row.indicator)}</td>
+      <td>${escapeHtml(row.type)}</td>
+      <td>${escapeHtml(row.source)}</td>
+      <td>${escapeHtml(row.firstObserved)}</td>
+      <td>${escapeHtml(row.lastObserved)}</td>
+    </tr>`
+    )
+    .join("");
+
+  return `
+  <h1>${escapeHtml(report.title)}</h1>
+  <div class="meta">Generated ${escapeHtml(formatReportTimestamp(report.generatedAt))}</div>
+
+  <div class="key-finding">
+    <div class="key-finding-label">Key finding</div>
+    <div class="key-finding-text">${escapeHtml(report.headline)}</div>
+  </div>
+
+  <h2>Indicator profile</h2>
+  <table class="profile">
+    <tbody>${profileRows}</tbody>
+  </table>
+
+  <h2>Maliciousness assessment</h2>
+  <p>${escapeHtml(report.maliciousnessParagraph)}</p>
+  ${bullets ? `<ul class="findings">${bullets}</ul>` : ""}
+
+  <h2>Environment relationship</h2>
+  <p>${escapeHtml(report.environmentParagraph)}</p>
+
+  <h2>Environment observations</h2>
+  <table class="observations">
+    <thead>
+      <tr>
+        <th>Indicator</th>
+        <th>Type</th>
+        <th>Source in environment</th>
+        <th>First observed</th>
+        <th>Last observed</th>
+      </tr>
+    </thead>
+    <tbody>${tableBody}</tbody>
+  </table>`;
+}
+
+const REPORT_STYLES = `
+    :root { color-scheme: light; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #1a1d24;
+      line-height: 1.55;
+      max-width: 52rem;
+      margin: 2rem auto;
+      padding: 0 1.5rem 3rem;
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 0 0 0.25rem;
+      word-break: break-all;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: #5c6478;
+      margin-bottom: 1.5rem;
+    }
+    .key-finding {
+      border-left: 4px solid #4f46e5;
+      background: #f5f3ff;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.75rem;
+      border-radius: 0 6px 6px 0;
+    }
+    .key-finding-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #5c6478;
+      margin-bottom: 0.35rem;
+    }
+    .key-finding-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a1d24;
+    }
+    h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #5c6478;
+      margin: 1.75rem 0 0.5rem;
+    }
+    p { margin: 0 0 1rem; font-size: 0.95rem; }
+    ul.findings {
+      margin: 0 0 1rem 1.1rem;
+      padding: 0;
+      font-size: 0.92rem;
+    }
+    ul.findings li { margin-bottom: 0.35rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      margin-top: 0.5rem;
+    }
+    table.profile th {
+      width: 34%;
+      font-weight: 600;
+      text-align: left;
+      background: #f8f9fb;
+    }
+    th, td {
+      border: 1px solid #d4d8e0;
+      padding: 0.55rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.observations th {
+      background: #f4f5f8;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; }
+    @media print {
+      body { margin: 0; max-width: none; }
+      .key-finding { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }`;
+
+export function indicatorReportHtml(report: IndicatorReport): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(report.title)}</title>
+  <style>${REPORT_STYLES}</style>
+</head>
+<body>
+${reportBodyHtml(report)}
+</body>
+</html>`;
+}
+
+/** Word-compatible HTML — opens in Microsoft Word and Google Docs. */
+export function indicatorReportDoc(report: IndicatorReport): string {
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(report.title)}</title>
+  <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
+  <style>${REPORT_STYLES}</style>
+</head>
+<body>
+${reportBodyHtml(report)}
+</body>
+</html>`;
+}
+
+export function indicatorReportFilename(
+  report: IndicatorReport,
+  extension: "doc" | "html" | "pdf"
+): string {
+  const slug = report.title
+    .replace(/^Indicator report · /, "")
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
+  const date = report.generatedAt.slice(0, 10);
+  return `indicator-report-${slug || "ioc"}-${date}.${extension}`;
+}
+
+/** Opens a print-ready view — user chooses Save as PDF in the print dialog. */
+export function openIndicatorReportPdf(report: IndicatorReport): void {
+  const html = indicatorReportHtml(report);
+  const win = window.open("", "_blank", "noopener,noreferrer");
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  win.setTimeout(() => {
+    win.print();
+  }, 300);
+}

@@ -170,6 +170,7 @@ interface StoreState {
   savedSearches: SavedSearch[];
   clusterDefinitions: ClusterDefinition[];
   watchlists: Watchlist[];
+  indicatorReports: import("./indicator-report").IndicatorReportRecord[];
   /** True when /intelligence auto-loaded sample intel on an empty tenant. */
   intelligencePreviewActive: boolean;
   /** True when /workbench auto-loaded sample investigation data on an empty tenant. */
@@ -190,6 +191,12 @@ interface StoreState {
     patch: Pick<Partial<Indicator>, "description" | "tags">
   ) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
+  addIndicatorReport: (input: {
+    indicatorId: string;
+    generatedBy: string;
+    generatedByName?: string;
+    payload: import("./indicator-report").IndicatorReport;
+  }) => import("./indicator-report").IndicatorReportRecord;
   appendEvent: (e: Omit<PlatformEvent, "id" | "at"> & { at?: string }) => void;
 
   // User-editable profile fields (full name, position title) — role is NOT
@@ -352,6 +359,7 @@ export const useStore = create<StoreState>((set, get) => ({
   savedSearches: initialTenant.savedSearches,
   clusterDefinitions: initialTenant.clusterDefinitions,
   watchlists: initialTenant.watchlists,
+  indicatorReports: [],
   intelligencePreviewActive: false,
   workbenchPreviewActive: false,
   auditDestination: initialTenant.auditDestination,
@@ -1364,6 +1372,19 @@ export const useStore = create<StoreState>((set, get) => ({
     };
     set({ audit: [auditEntry, ...s.audit] });
     void syncAppendAudit({ actorId: s.currentUserId, auditEntry });
+  },
+
+  addIndicatorReport: (input) => {
+    const record: import("./indicator-report").IndicatorReportRecord = {
+      id: `irpt_${Math.random().toString(36).slice(2, 10)}`,
+      indicatorId: input.indicatorId,
+      generatedAt: input.payload.generatedAt,
+      generatedBy: input.generatedBy,
+      generatedByName: input.generatedByName,
+      payload: input.payload,
+    };
+    set((s) => ({ indicatorReports: [record, ...s.indicatorReports] }));
+    return record;
   },
 
   updateIntelligenceRequirement: (irId, patch, justification) => {

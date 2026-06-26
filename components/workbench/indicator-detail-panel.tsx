@@ -6,12 +6,15 @@ import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-c
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import { IndicatorAssociationsTab } from "@/components/indicators/indicator-associations-tab";
 import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-header";
+import { IndicatorReportModal } from "@/components/indicators/indicator-report-modal";
 import { IndicatorSplunkQueryTab } from "@/components/indicators/splunk-query-tab";
 import { IndicatorDetailActivityTab } from "@/components/workbench/indicator-detail-activity-tab";
 import { IndicatorDetailIntelligenceTab } from "@/components/workbench/indicator-detail-intelligence-tab";
 import { IndicatorDetailOverviewTab } from "@/components/workbench/indicator-detail-overview-tab";
+import { IndicatorDetailReportsTab } from "@/components/workbench/indicator-detail-reports-tab";
 import { useIndicatorDetailContext } from "@/components/workbench/use-indicator-detail-context";
 import { type IndicatorTab } from "@/lib/indicator-detail-tabs";
+import { buildIndicatorReport, type IndicatorReportRecord } from "@/lib/indicator-report";
 import { canEdit, canUser } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
@@ -37,8 +40,11 @@ export function IndicatorDetailPanel({
   const updateIndicator = useStore((s) => s.updateIndicator);
   const promoteIndicator = useStore((s) => s.promoteIndicator);
   const appendAudit = useStore((s) => s.appendAudit);
+  const addIndicatorReport = useStore((s) => s.addIndicatorReport);
+  const indicatorReports = useStore((s) => s.indicatorReports);
 
   const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
+  const [previewReport, setPreviewReport] = useState<IndicatorReportRecord | null>(null);
   const [threatActorOpen, setThreatActorOpen] = useState(true);
   const [pendingThreatActorScroll, setPendingThreatActorScroll] = useState(false);
 
@@ -143,6 +149,40 @@ export function IndicatorDetailPanel({
     });
   };
 
+  const reportsForIndicator = indicatorReports
+    .filter((r) => r.indicatorId === indicator.id)
+    .sort((a, b) => new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime());
+
+  function handleGenerateReport() {
+    const payload = buildIndicatorReport({
+      indicator,
+      verdict,
+      intelProfile,
+      threatGroups: groups,
+      campaigns,
+      environmentSeen,
+      environmentScopeHubView: hubView,
+      sourceObservationRollup,
+      internalObsTotal,
+      evidenceCount: evidence.length,
+    });
+    const record = addIndicatorReport({
+      indicatorId: indicator.id,
+      generatedBy: currentUserId,
+      generatedByName: user.fullName,
+      payload,
+    });
+    appendAudit({
+      actorId: currentUserId,
+      actorKind: "user",
+      action: "indicator.read",
+      resourceKind: "indicator",
+      resourceId: indicator.id,
+      justification: "Generated single-indicator report",
+    });
+    setPreviewReport(record);
+  }
+
   const panelHeader = (
     <IndicatorPanelHeader
       indicator={indicator}
@@ -173,6 +213,7 @@ export function IndicatorDetailPanel({
       onNavigateIntel={navigateToIntelThreatActor}
       environmentSeen={environmentSeen}
       environmentScopeHubView={hubView}
+      onGenerateReport={handleGenerateReport}
     />
   );
 
@@ -265,6 +306,15 @@ export function IndicatorDetailPanel({
         />
       )}
 
+      {activeTab === "reports" && (
+        <IndicatorDetailReportsTab
+          reports={reportsForIndicator}
+          users={users}
+          onOpenReport={setPreviewReport}
+          onGenerateReport={handleGenerateReport}
+        />
+      )}
+
       {activeTab === "splunk" && hasSplunkTab && (
         <IndicatorSplunkQueryTab
           indicator={indicator}
@@ -277,19 +327,35 @@ export function IndicatorDetailPanel({
 
   if (isOverlay) {
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="space-y-4 px-5 pt-5">{panelHeader}</div>
-        <div className="sticky top-0 z-10 bg-card px-5">{tabsNav}</div>
-        <div className="px-5 py-5">{tabContent}</div>
-      </div>
+      <>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="space-y-4 px-5 pt-5">{panelHeader}</div>
+          <div className="sticky top-0 z-10 bg-card px-5">{tabsNav}</div>
+          <div className="px-5 py-5">{tabContent}</div>
+        </div>
+        {previewReport && (
+          <IndicatorReportModal
+            record={previewReport}
+            onClose={() => setPreviewReport(null)}
+          />
+        )}
+      </>
     );
   }
 
   return (
-    <div className="space-y-4 p-5">
-      {panelHeader}
-      {tabsNav}
-      {tabContent}
-    </div>
+    <>
+      <div className="space-y-4 p-5">
+        {panelHeader}
+        {tabsNav}
+        {tabContent}
+      </div>
+      {previewReport && (
+        <IndicatorReportModal
+          record={previewReport}
+          onClose={() => setPreviewReport(null)}
+        />
+      )}
+    </>
   );
 }

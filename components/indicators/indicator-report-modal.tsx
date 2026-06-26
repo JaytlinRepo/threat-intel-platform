@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { FileDown, FileText, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
+import { downloadFile } from "@/lib/export";
+import {
+  indicatorReportDoc,
+  indicatorReportFilename,
+  openIndicatorReportPdf,
+  type IndicatorReportRecord,
+} from "@/lib/indicator-report";
+
+export function IndicatorReportModal({
+  record,
+  onClose,
+}: {
+  record: IndicatorReportRecord;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  function handleDownloadDoc() {
+    downloadFile(
+      indicatorReportFilename(record.payload, "doc"),
+      indicatorReportDoc(record.payload),
+      "application/msword"
+    );
+  }
+
+  function handleDownloadPdf() {
+    openIndicatorReportPdf(record.payload);
+  }
+
+  if (typeof window === "undefined") return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Indicator report"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[min(92vh,820px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <FileText className="h-3.5 w-3.5 text-violet-300/80" />
+            Indicator report
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadPdf}
+              title="Opens print dialog — choose Save as PDF"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleDownloadDoc}>
+              <FileDown className="h-3.5 w-3.5" />
+              Word (.doc)
+            </Button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <IndicatorReportPreview report={record.payload} />
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
