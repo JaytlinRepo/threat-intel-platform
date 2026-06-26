@@ -9,6 +9,12 @@ import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 export const BRIEF_BEAT_INTERVAL_MS = 2800;
 export const BRIEF_HOLDING_AFTER_BEATS_MS = 3200;
 
+/** Stop waiting for vendor enrichment and write the brief anyway. */
+export const INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS = 15_000;
+
+/** Fall back to deterministic brief if Azure synthesis hangs. */
+export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 45_000;
+
 export const BRIEF_CACHE_PROBE_BEATS = [
   "Checking whether we already wrote a brief for this indicator this week…",
   "Reviewing what we know from platform context and outside sources…",

@@ -87,6 +87,7 @@ describe("useIndicatorAgentBrief thinking", () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   it("activates thinking for an uncached indicator", async () => {
@@ -132,6 +133,47 @@ describe("useIndicatorAgentBrief thinking", () => {
     });
     expect(result.current.thinkingActive).toBe(false);
     expect(result.current.thinkingDurationMs).toBeGreaterThan(0);
+  }, 10000);
+
+  it("starts synthesis when vendor loading completes", async () => {
+    const loadingProfile: IndicatorIntelProfile = {
+      ...profile,
+      external: { bullets: [], sourceLinks: [], loading: true },
+    };
+
+    const { result, rerender } = renderHook(
+      ({ prof }: { prof: IndicatorIntelProfile }) =>
+        useIndicatorAgentBrief({
+          tenantId: "tenant_a",
+          toolContext,
+          intelProfile: prof,
+          deterministicSteps: [],
+          waitForExternal: true,
+        }),
+      { initialProps: { prof: loadingProfile } }
+    );
+
+    await waitFor(() => {
+      expect(result.current.thinkingActive).toBe(true);
+    });
+
+    const { runIndicatorBriefGenerationAction } = await import("@/lib/indicator-brief-actions");
+    expect(runIndicatorBriefGenerationAction).not.toHaveBeenCalled();
+
+    rerender({ prof: profile });
+
+    await waitFor(() => {
+      expect(runIndicatorBriefGenerationAction).toHaveBeenCalled();
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 2900));
+    });
+
+    await waitFor(() => {
+      expect(result.current.brief?.headline).toBe("Block this IP");
+    });
+    expect(result.current.thinkingActive).toBe(false);
   }, 10000);
 
   it("skips thinking when a cached brief exists", async () => {

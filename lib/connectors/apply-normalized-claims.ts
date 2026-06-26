@@ -3,6 +3,10 @@ import {
   reconcileIndicatorsAfterClaimIngest,
 } from "./ingest-scoring";
 import { internetNoiseTagsForVendorClaim } from "@/lib/indicator-noise";
+import {
+  canonicalizeNormalizedClaim,
+  indicatorLookupKey,
+} from "@/lib/indicator-normalize";
 import type {
   AuditEntry,
   Evidence,
@@ -40,6 +44,17 @@ function externalEvidenceId(externalId: string): string {
   return `ev_ext_${externalId.replace(/[^a-z0-9]+/gi, "_")}`;
 }
 
+function buildIndicatorIndex(indicators: Indicator[]): Map<string, Indicator> {
+  const indByKey = new Map<string, Indicator>();
+  for (const indicator of indicators) {
+    const key = indicatorLookupKey(indicator.type, indicator.value);
+    if (!indByKey.has(key)) {
+      indByKey.set(key, indicator);
+    }
+  }
+  return indByKey;
+}
+
 /** Pure ingest logic shared by Zustand and Postgres repositories. */
 export function applyNormalizedClaims(
   state: {
@@ -52,7 +67,7 @@ export function applyNormalizedClaims(
 ): ApplyNormalizedClaimsResult {
   const now = new Date().toISOString();
   const nextIndicators = [...state.indicators];
-  const indByValue = new Map(nextIndicators.map((i) => [i.value, i] as const));
+  const indByKey = buildIndicatorIndex(nextIndicators);
   const evByExternalId = new Set(
     state.evidence.filter((e) => e.id.startsWith("ev_ext_")).map((e) => e.id)
   );
@@ -63,8 +78,10 @@ export function applyNormalizedClaims(
   const indicatorsToUpdate: Indicator[] = [];
   const evidenceToCreate: Evidence[] = [];
 
-  for (const claim of input.claims) {
-    const existing = indByValue.get(claim.indicatorValue);
+  for (const rawClaim of input.claims) {
+    const claim = canonicalizeNormalizedClaim(rawClaim);
+    const lookupKey = indicatorLookupKey(claim.indicatorType, claim.indicatorValue);
+    const existing = indByKey.get(lookupKey);
     if (!existing) {
       const newIndicator: Indicator = {
         id: `ind_${Math.random().toString(36).slice(2, 8)}`,
@@ -87,7 +104,7 @@ export function applyNormalizedClaims(
         mitreTechniques: claim.hints?.mitreTechniques,
       };
       nextIndicators.push(newIndicator);
-      indByValue.set(claim.indicatorValue, newIndicator);
+      indByKey.set(lookupKey, newIndicator);
       indicatorsToCreate.push(newIndicator);
       indicatorsCreated += 1;
     } else {
@@ -106,6 +123,7 @@ export function applyNormalizedClaims(
       );
       const updated: Indicator = {
         ...existing,
+        value: claim.indicatorValue,
         tags: mergedTags,
         mitreTechniques:
           mergedTechniques.length > 0 ? mergedTechniques : existing.mitreTechniques,
@@ -114,14 +132,14 @@ export function applyNormalizedClaims(
       };
       const idx = nextIndicators.findIndex((i) => i.id === existing.id);
       if (idx >= 0) nextIndicators[idx] = updated;
-      indByValue.set(claim.indicatorValue, updated);
+      indByKey.set(lookupKey, updated);
       indicatorsToUpdate.push(updated);
       indicatorsUpdated += 1;
     }
 
     const evId = externalEvidenceId(claim.externalId);
     if (evByExternalId.has(evId)) continue;
-    const indicatorId = indByValue.get(claim.indicatorValue)!.id;
+    const indicatorId = indByKey.get(lookupKey)!.id;
     const evidence: Evidence = {
       id: evId,
       subjectId: indicatorId,

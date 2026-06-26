@@ -74,4 +74,26 @@ describe("buildIndicatorThreatActorContext", () => {
     expect(ctx.summaryLine).toContain("TA505");
     expect(ctx.summaryLine).toContain("IcedID");
   });
+
+  it("does not treat MITRE techniques alone as threat actor context", () => {
+    const indicator = makeIndicator({
+      id: "ind_scanner",
+      threatGroupIds: [],
+      activityClass: "scanning",
+      mitreTechniques: ["T1595.001"],
+    });
+
+    const ctx = buildIndicatorThreatActorContext(
+      indicator,
+      [],
+      {},
+      seedThreatGroups,
+      seedCampaigns
+    );
+
+    expect(ctx.techniques.some((t) => t.id === "T1595.001")).toBe(true);
+    expect(ctx.hasContext).toBe(false);
+    expect(ctx.attributions).toHaveLength(0);
+    expect(ctx.summaryLine).toBe("");
+  });
 });

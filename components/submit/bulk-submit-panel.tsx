@@ -3,6 +3,7 @@ import { REF } from "@/lib/reference-iocs";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { useStore } from "@/lib/store";
 import { ActivityTagInput } from "@/components/profile/submit-indicator/activity-tag-input";
 import {
@@ -339,7 +340,7 @@ function buildSubmission(
   const indicator: Indicator = {
     id,
     type: draft.indicatorType,
-    value: draft.value.trim(),
+    value: normalizeIndicatorValue(draft.indicatorType, draft.value),
     state: "provisional",
     createdAt: now,
     submittedBy: user.id,

@@ -20,6 +20,7 @@ import {
 } from "@/lib/integrations/splunk-indicator-query";
 import { splunkFixtureSearchResult } from "@/lib/integrations/splunk-query-fixtures";
 import { SPLUNK_TAB_ALWAYS_VISIBLE_FOR_TESTING } from "@/lib/integrations/splunk-tab-visibility";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { can } from "@/lib/rbac";
 import { getSessionAuth, resolvePersistenceContext } from "@/lib/auth/resolve-tenant";
 import {
@@ -257,6 +258,10 @@ export async function querySplunkForIndicatorAction(input: {
   }>;
 }): Promise<SplunkIndicatorQueryRow[]> {
   assertIndicatorRead(input.role);
+  const indicator: SplunkIndicatorQueryInput = {
+    type: input.indicator.type,
+    value: normalizeIndicatorValue(input.indicator.type, input.indicator.value),
+  };
   const tenantId = await resolveTenantId({
     actorId: input.actorId,
     tenantId: input.tenantId,
@@ -271,8 +276,8 @@ export async function querySplunkForIndicatorAction(input: {
   if (splunkRows.length === 0) {
     if (SPLUNK_TAB_ALWAYS_VISIBLE_FOR_TESTING) {
       const fallback = splunkFixtureSearchResult({
-        splQuery: input.splQuery?.trim() || buildIndicatorSplQuery(input.indicator),
-        indicator: input.indicator,
+        splQuery: input.splQuery?.trim() || buildIndicatorSplQuery(indicator),
+        indicator,
       });
       return [
         {
@@ -292,7 +297,7 @@ export async function querySplunkForIndicatorAction(input: {
       const config = await resolveServerCredentialsForKind(tenantId, "splunk_es", [
         integration.id,
       ]);
-      const outcome = await querySplunkForIndicator(config, input.indicator, {
+      const outcome = await querySplunkForIndicator(config, indicator, {
         workspaceId: integration.workspaceId,
         splQuery: input.splQuery,
       });
@@ -304,8 +309,8 @@ export async function querySplunkForIndicatorAction(input: {
       });
     } catch {
       const fallback = splunkFixtureSearchResult({
-        splQuery: input.splQuery?.trim() || buildIndicatorSplQuery(input.indicator),
-        indicator: input.indicator,
+        splQuery: input.splQuery?.trim() || buildIndicatorSplQuery(indicator),
+        indicator,
       });
       results.push({
         integrationId: integration.id,

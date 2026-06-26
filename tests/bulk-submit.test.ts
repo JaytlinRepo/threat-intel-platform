@@ -23,6 +23,11 @@ describe("inferIndicatorType", () => {
     expect(inferIndicatorType("a".repeat(64))).toBe("hash_sha256");
     expect(inferIndicatorType("a".repeat(32))).toBe("hash_md5");
   });
+
+  it("refangs defanged values before type inference", () => {
+    expect(inferIndicatorType("1.1.1[.]1")).toBe("ip");
+    expect(inferIndicatorType("evil[.]example[.]com")).toBe("domain");
+  });
 });
 
 describe("parseBulkInput", () => {

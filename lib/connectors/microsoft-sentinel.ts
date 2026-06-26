@@ -190,7 +190,7 @@ function buildKql(
   return `ThreatIntelligenceIndicator
 ${since}
 ${valueClause}
-| summarize count() as count, max(TimeGenerated) as _time by Indicator, IndicatorType
+| summarize count() as count, min(TimeGenerated) as first_time, max(TimeGenerated) as _time by Indicator, IndicatorType
 | take 200`;
 }
 
@@ -204,6 +204,7 @@ export function normalizeSentinelRow(
     indicator_type: row.IndicatorType ?? row.indicator_type ?? "",
     count: row.count ?? "1",
     _time: row._time ?? new Date().toISOString(),
+    first_time: row.first_time ?? row._time,
     action: row.action ?? "observed",
   };
 
@@ -216,6 +217,9 @@ export function normalizeSentinelRow(
   const count = parseSplunkCount(stringRow.count);
   const observed = count > 0;
   const lastObservedAt = stringRow._time || new Date().toISOString();
+  const firstObservedAt = stringRow.first_time
+    ? new Date(stringRow.first_time).toISOString()
+    : lastObservedAt;
   if (lastPullAt && new Date(lastObservedAt).getTime() < new Date(lastPullAt).getTime()) {
     return null;
   }
@@ -229,6 +233,7 @@ export function normalizeSentinelRow(
     indicatorValue: ioc.value,
     observed,
     encounterCount: count,
+    firstObservedAt,
     lastObservedAt,
     dispositionOutcome: mapSplunkDispositionOutcome(stringRow.action),
   };
@@ -247,6 +252,7 @@ function fixtureResult(
         ];
 
   const now = new Date().toISOString();
+  const firstSeen = new Date(Date.now() - 14 * 86400000).toISOString();
   const workspaceObservations: NormalizedWorkspaceObservation[] = targets.map((t, i) => ({
     externalId: `sentinel_fixture:${workspaceId}:${t.type}:${t.value}`,
     workspaceId,
@@ -254,6 +260,7 @@ function fixtureResult(
     indicatorValue: t.value,
     observed: i === 0,
     encounterCount: i === 0 ? 3 : 0,
+    firstObservedAt: i === 0 ? firstSeen : undefined,
     lastObservedAt: now,
     dispositionOutcome: i === 0 ? "blocked" : undefined,
   }));

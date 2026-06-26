@@ -12,6 +12,7 @@ export type IndicatorListColumnId =
   | "activity"
   | "evidence"
   | "observed"
+  | "env_last_seen"
   | "internal"
   | "threat_groups"
   | "tags"
@@ -38,6 +39,7 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     "activity",
     "evidence",
     "observed",
+    "env_last_seen",
     "internal",
     "threat_groups",
     "tags",
@@ -51,18 +53,20 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     decision: "Decision",
     activity: "Activity",
     evidence: "Evidence",
-    observed: "Observed",
+    observed: "Submitted",
+    env_last_seen: "Last in network",
     internal: "Internal",
     threat_groups: "Threat actors",
     tags: "Tags",
     score: "Score",
   },
-  defaultVisible: ["value", "type", "country", "source", "decision", "observed", "score"],
-  storageKey: "tg:workbench:indicator-columns:v3",
+  defaultVisible: ["value", "type", "country", "source", "decision", "env_last_seen", "score"],
+  storageKey: "tg:workbench:indicator-columns:v4",
   requiredColumn: "value",
 });
 
 const LEGACY_STORAGE_KEYS = [
+  "tg:workbench:indicator-columns:v3",
   "tg:workbench:indicator-columns:v2",
   "tg:workbench:indicator-columns",
 ] as const;
@@ -93,8 +97,9 @@ function loadVisibleColumns(): IndicatorListColumnId[] {
       const migrated = baseStore.normalize(migrateStoredColumns(JSON.parse(legacy)));
       const withCountry = insertColumnAfter(migrated, "country", "type");
       const withDecision = insertColumnAfter(withCountry, "decision", "source");
-      window.localStorage.setItem(baseStore.storageKey, JSON.stringify(withDecision));
-      return withDecision;
+      const withEnvSeen = insertColumnAfter(withDecision, "env_last_seen", "decision");
+      window.localStorage.setItem(baseStore.storageKey, JSON.stringify(withEnvSeen));
+      return withEnvSeen;
     }
 
     return [...baseStore.defaultVisible];

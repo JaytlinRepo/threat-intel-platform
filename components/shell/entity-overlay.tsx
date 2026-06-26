@@ -6,12 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -19,6 +20,11 @@ import {
   entityHref,
   type EntityKind,
 } from "@/lib/entity-overlay-paths";
+import {
+  applyIndicatorOverlayToSearchParams,
+  indicatorIdFromSearchParams,
+  usesLegacyIndicatorSelectedParam,
+} from "@/lib/entity-overlay-url";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
@@ -42,8 +48,14 @@ interface EntityOverlayContextValue {
 const EntityOverlayContext = createContext<EntityOverlayContextValue | null>(null);
 
 export function EntityOverlayProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [stack, setStack] = useState<EntityTarget[]>([]);
   const target = stack[stack.length - 1] ?? null;
+  const stackRef = useRef(stack);
+  stackRef.current = stack;
+  const pendingUrlIndicatorRef = useRef<string | null>(null);
 
   const close = useCallback(() => {
     setStack((prev) => (prev.length <= 1 ? [] : prev.slice(0, -1)));
@@ -64,6 +76,59 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
   const openIndicator = useCallback((id: string) => open("indicator", id), [open]);
   const openThreatGroup = useCallback((id: string) => open("threat_group", id), [open]);
   const openCluster = useCallback((id: string) => open("cluster", id), [open]);
+
+  // Restore overlay from URL on load / refresh (and legacy ?selected= back links).
+  useEffect(() => {
+    const urlId = indicatorIdFromSearchParams(searchParams, pathname);
+    if (!urlId) {
+      pendingUrlIndicatorRef.current = null;
+      return;
+    }
+
+    const current = stackRef.current;
+    const top = current[current.length - 1];
+    if (top?.kind === "indicator" && top.id === urlId) {
+      pendingUrlIndicatorRef.current = null;
+      return;
+    }
+
+    pendingUrlIndicatorRef.current = urlId;
+
+    if (current.length === 0) {
+      openIndicator(urlId);
+      return;
+    }
+    if (current.length === 1 && current[0]?.kind === "indicator") {
+      setStack([{ kind: "indicator", id: urlId }]);
+    }
+  }, [searchParams, pathname, openIndicator]);
+
+  // Keep indicator id in the URL while the overlay is open so refresh stays in context.
+  useEffect(() => {
+    const top = stack[stack.length - 1];
+    const stackId = top?.kind === "indicator" ? top.id : null;
+    const urlId = indicatorIdFromSearchParams(searchParams, pathname);
+    const legacySelected = usesLegacyIndicatorSelectedParam(searchParams, pathname);
+
+    if (stackId === urlId && !legacySelected) {
+      pendingUrlIndicatorRef.current = null;
+      return;
+    }
+
+    if (!stackId && urlId && pendingUrlIndicatorRef.current === urlId) {
+      return;
+    }
+
+    pendingUrlIndicatorRef.current = null;
+
+    const next = applyIndicatorOverlayToSearchParams(
+      new URLSearchParams(searchParams.toString()),
+      stackId,
+      pathname
+    );
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [stack, pathname, searchParams, router]);
 
   const value = useMemo(
     () => ({

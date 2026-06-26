@@ -1,5 +1,6 @@
 import type { Indicator, SavedSearch, Watchlist } from "./types";
 import type { StructuredQuery } from "./search-query";
+import { refangIndicatorValue } from "./indicator-normalize";
 import { renderQuery } from "./search-query";
 
 export function cloneQuery(q: StructuredQuery): SavedSearch["query"] {
@@ -51,10 +52,8 @@ export function savedSearchHref(saved: SavedSearch): string {
 }
 
 export function normalizeWatchlistValue(value: string): string {
-  return value
-    .trim()
+  return refangIndicatorValue(value)
     .toLowerCase()
-    .replace(/\[\.\]/g, ".")
     .replace(/^\s*https?:\/\//, "");
 }
 

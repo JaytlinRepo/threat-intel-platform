@@ -2,6 +2,7 @@ import { splunkFixtureSearchResult } from "@/lib/integrations/splunk-query-fixtu
 import { normalizeSplunkRow } from "@/lib/connectors/splunk-es";
 import { AdapterError } from "@/lib/connectors/types";
 import { mapSplunkDispositionOutcome } from "@/lib/connectors/workspace-observation-map";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import type { DispositionOutcome, IndicatorType } from "@/lib/types";
 
 export const SPLUNK_QUERY_MAX_ROWS = 50;
@@ -48,7 +49,7 @@ const PREFERRED_RESULT_COLUMNS = [
 
 /** SPL to look up one IOC in notables over the last 30 days. */
 export function buildIndicatorSplQuery(indicator: SplunkIndicatorQueryInput): string {
-  const v = indicator.value.replace(/"/g, '\\"');
+  const v = normalizeIndicatorValue(indicator.type, indicator.value).replace(/"/g, '\\"');
   const fieldClauses: string[] = [`indicator="${v}"`];
 
   switch (indicator.type) {

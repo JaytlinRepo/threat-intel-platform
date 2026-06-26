@@ -116,8 +116,8 @@ export default function SubmitPage() {
       gaps,
       enrichment,
     });
-    addIndicator(indicator, evidence);
-    setSubmittedId(indicator.id);
+    const submittedId = addIndicator(indicator, evidence);
+    setSubmittedId(submittedId);
     setPhase("submitted");
   }
 

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { TopNav } from "@/components/shell/top-nav";
 import { AppFooter } from "@/components/shell/app-footer";
 import { EntityOverlayProvider } from "@/components/shell/entity-overlay";
@@ -8,21 +9,23 @@ import { SessionHydrator } from "@/components/auth/session-hydrator";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <EntityOverlayProvider>
-      <div className="flex h-screen flex-col overflow-hidden bg-card">
-        <TopNav />
-        <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-10 md:px-10 md:py-12">
-          <div className="flex min-h-full min-w-0 flex-col">
-            <div className="min-w-0 flex-1">
-              <PersistenceHydrator />
-              <SessionHydrator />
-              <DemoDataHydrator />
-              <ClientOnly>{children}</ClientOnly>
+    <Suspense fallback={null}>
+      <EntityOverlayProvider>
+        <div className="flex h-screen flex-col overflow-hidden bg-card">
+          <TopNav />
+          <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-10 md:px-10 md:py-12">
+            <div className="flex min-h-full min-w-0 flex-col">
+              <div className="min-w-0 flex-1">
+                <PersistenceHydrator />
+                <SessionHydrator />
+                <DemoDataHydrator />
+                <ClientOnly>{children}</ClientOnly>
+              </div>
+              <AppFooter />
             </div>
-            <AppFooter />
-          </div>
-        </main>
-      </div>
-    </EntityOverlayProvider>
+          </main>
+        </div>
+      </EntityOverlayProvider>
+    </Suspense>
   );
 }

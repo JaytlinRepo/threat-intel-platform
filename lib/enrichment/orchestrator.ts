@@ -11,6 +11,11 @@ import { enrichmentConfigForKind, hasAdapterCredentials } from "./credentials";
 import { buildEnrichmentPullConfig } from "./pull-config";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
 import type { Integration } from "../types";
+import {
+  canonicalizeNormalizedClaim,
+  indicatorValuesMatch,
+  normalizeIndicatorValue,
+} from "../indicator-normalize";
 
 export { applicableEnrichmentKinds } from "./applicable-kinds";
 
@@ -29,7 +34,7 @@ export interface EnrichIndicatorInput {
 
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
   const startedAt = Date.now();
-  const value = input.indicatorValue.trim();
+  const value = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const kinds = applicableEnrichmentKinds(input.indicatorType);
   const sources: EnrichmentSourceResult[] = [];
 
@@ -147,8 +152,15 @@ async function enrichFromSource(
     });
 
     const claims = result.claims
-      .filter((c) => c.indicatorValue === input.indicatorValue)
-      .map((c) => normalizeClaimForKind(kind, c));
+      .filter((c) =>
+        indicatorValuesMatch(input.indicatorType, input.indicatorValue, c.indicatorType, c.indicatorValue)
+      )
+      .map((c) =>
+        canonicalizeNormalizedClaim({
+          ...normalizeClaimForKind(kind, c),
+          indicatorValue: input.indicatorValue,
+        })
+      );
 
     if (claims.length === 0) {
       return {

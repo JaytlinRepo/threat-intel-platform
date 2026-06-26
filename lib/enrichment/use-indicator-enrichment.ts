@@ -79,6 +79,8 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
   useEffect(() => {
     setFetchedResult(null);
     setLastAttached(null);
+    setLoading(false);
+    inFlight.current = null;
   }, [indicatorId]);
 
   const lastResult = fetchedResult ?? storedResult;

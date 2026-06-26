@@ -73,7 +73,9 @@ export interface NormalizedClaim {
 /** Per-partner SIEM encounter row — what D&R pull adapters emit for
  *  consortium hub rollups. Upserted idempotently on externalId.
  *  Ingest also synthesizes network_telemetry evidence via ingest-scoring
- *  (see apply-workspace-observation-scoring.ts). */
+ *  (see apply-workspace-observation-scoring.ts).
+ *  firstObservedAt is persisted in client store today; DB persistence lands
+ *  when workspace_observations is added to the tenant schema. */
 export interface NormalizedWorkspaceObservation {
   /** Stable id for this workspace + indicator + pull window. */
   externalId: string;

@@ -51,6 +51,53 @@ describe("applyNormalizedClaims", () => {
     expect(result.integration.pullCount24h).toBe(11);
   });
 
+  it("merges claims that differ only by indicator value casing", () => {
+    const existing: Indicator = {
+      id: "ind_existing",
+      type: "domain",
+      value: "evil.example",
+      state: "provisional",
+      createdAt: "2026-06-01T10:00:00.000Z",
+      submittedBy: "src_greynoise",
+      sensitivity: "TLP:AMBER",
+      activityClass: "unknown",
+      tags: [],
+      threatGroupIds: [],
+      campaignIds: [],
+      internalObservation: false,
+      isMassScanner: false,
+    };
+
+    const result = applyNormalizedClaims(
+      { indicators: [existing], evidence: [], integration: baseIntegration },
+      {
+        integrationId: "int_test",
+        sourceId: "src_greynoise",
+        actorId: "u_priya",
+        claims: [
+          {
+            externalId: "gn-case",
+            indicatorType: "domain",
+            indicatorValue: "Evil.Example",
+            claimType: "greynoise_classification",
+            claimSummary: "Same host, different casing",
+            sourceConfidence: 0.8,
+            observedAt: "2026-06-01T12:00:00.000Z",
+            assertedAt: "2026-06-01T12:00:00.000Z",
+            signal: "supporting",
+          },
+        ],
+        outcome: "success",
+        durationMs: 50,
+      }
+    );
+
+    expect(result.indicatorsCreated).toBe(0);
+    expect(result.indicatorsUpdated).toBe(1);
+    expect(result.indicatorsToUpdate[0]?.value).toBe("evil.example");
+    expect(result.evidenceCreated).toBe(1);
+  });
+
   it("deduplicates evidence on repeated external ids", () => {
     const existing: Indicator = {
       id: "ind_existing",

@@ -1,6 +1,7 @@
 import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
 import { claimsToEvidence, kindFromClaimExternalId } from "@/lib/enrichment/evidence";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import {
   activityTagsForDraft,
   resolveActivityClassFromTags,
@@ -26,7 +27,7 @@ export function buildIndicatorFromSubmission(input: {
   const indicator: Indicator = {
     id,
     type: draft.indicatorType,
-    value: draft.value.trim(),
+    value: normalizeIndicatorValue(draft.indicatorType, draft.value),
     state: "provisional",
     createdAt: now,
     submittedBy: user.id,

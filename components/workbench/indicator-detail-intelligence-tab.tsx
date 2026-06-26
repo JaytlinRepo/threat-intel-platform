@@ -1,23 +1,31 @@
 import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
+import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
 import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
-import type { Evidence, Verdict } from "@/lib/types";
+import type { Evidence, Indicator, Verdict } from "@/lib/types";
+import type { useIndicatorEnrichment } from "@/lib/enrichment/use-indicator-enrichment";
 import { EmptyTab, ScrollRegion } from "@/components/workbench/indicator-detail-shared";
 
 export function IndicatorDetailIntelligenceTab({
+  indicator,
   evidence,
   verdict,
+  enrichment,
   hasIntelligenceTab,
+  hasVendorEnrichment,
   intelScrollLg,
   threatActorContext,
   threatActorOpen,
   onThreatActorOpenChange,
 }: {
+  indicator: Indicator;
   evidence: Evidence[];
   verdict: Verdict;
+  enrichment: ReturnType<typeof useIndicatorEnrichment>;
   hasIntelligenceTab: boolean;
+  hasVendorEnrichment: boolean;
   intelScrollLg: string;
   threatActorContext: IndicatorThreatActorContext;
   threatActorOpen?: boolean;
@@ -45,6 +53,16 @@ export function IndicatorDetailIntelligenceTab({
             <IndicatorThreatActorSection context={threatActorContext} variant="embedded" />
           </CollapsibleSection>
         </div>
+      )}
+
+      {hasVendorEnrichment && (
+        <CollapsibleSection
+          title="External sources"
+          subtitle="Pull live vendor data — summaries appear in the intel brief above"
+          defaultOpen={false}
+        >
+          <IndicatorEnrichmentSection indicator={indicator} enrichment={enrichment} />
+        </CollapsibleSection>
       )}
 
       <CollapsibleSection

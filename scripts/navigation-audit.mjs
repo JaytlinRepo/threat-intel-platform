@@ -150,24 +150,24 @@ async function main() {
       await page.getByRole("button", { name: "Close" }).click().catch(() => {});
     }
 
-    // --- selected= query opens overlay then cleans URL ---
-    await page.goto(`${BASE}/workbench/indicators?selected=ind_001`);
+    // --- indicator= query opens overlay and stays in URL for refresh ---
+    await page.goto(`${BASE}/workbench/indicators?indicator=ind_001`);
     await waitForApp(page);
     const selectedOverlay = await page.getByRole("dialog", { name: "Indicator" }).isVisible().catch(() => false);
     if (selectedOverlay) {
-      pass("?selected= opens overlay from inventory back link");
+      pass("?indicator= opens overlay from inventory back link");
     } else {
-      fail("?selected= overlay", "dialog not opened");
+      fail("?indicator= overlay", "dialog not opened");
     }
     try {
       await page.waitForFunction(
-        () => !window.location.search.includes("selected="),
+        () => window.location.search.includes("indicator=ind_001"),
         null,
         { timeout: 5000 }
       );
-      pass("?selected= stripped from URL after open");
+      pass("?indicator= kept in URL while overlay open");
     } catch {
-      warn("?selected= URL cleanup", `still in URL: ${page.url()}`);
+      warn("?indicator= URL persistence", `missing in URL: ${page.url()}`);
     }
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
@@ -252,6 +252,27 @@ async function main() {
       }
     } else {
       warn("Morning brief test skipped", "no priority indicator links");
+    }
+
+    // --- Indicator environment seen on detail ---
+    await page.goto(`${BASE}/workbench/indicators/ind_001`);
+    await waitForApp(page);
+    const networkStrip = page.getByText("Your network", { exact: false });
+    if (await networkStrip.isVisible().catch(() => false)) {
+      pass("Indicator detail shows your-network timing strip");
+    } else {
+      warn("Environment seen strip", "not visible on ind_001");
+    }
+    const activityTab = page.getByRole("tab", { name: "Activity" });
+    if (await activityTab.isVisible().catch(() => false)) {
+      await activityTab.click();
+      await page.waitForTimeout(400);
+      const firstSeen = page.getByText(/First seen/i).first();
+      if (await firstSeen.isVisible().catch(() => false)) {
+        pass("Activity tab shows first seen in network");
+      } else {
+        warn("Activity first seen", "not visible");
+      }
     }
 
     // --- Wordmark home ---

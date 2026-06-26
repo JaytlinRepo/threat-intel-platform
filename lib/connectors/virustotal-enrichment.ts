@@ -5,6 +5,7 @@
 import type { IndicatorType } from "../types";
 import type { NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
+import { normalizeIndicatorValue } from "../indicator-normalize";
 
 export const VT_BASE = "https://www.virustotal.com/api/v3";
 export const VT_RESOLUTIONS_LIMIT = 5;
@@ -74,24 +75,25 @@ interface VTResolutionResponse {
 }
 
 export function entityRoute(value: string): string | null {
-  const trimmed = value.trim();
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed) || /^[0-9a-fA-F:]+$/.test(trimmed)) {
-    return `ip_addresses/${encodeURIComponent(trimmed)}`;
+  const type = indicatorTypeForValue(value);
+  const normalized = normalizeIndicatorValue(type, value);
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(normalized) || /^[0-9a-fA-F:]+$/.test(normalized)) {
+    return `ip_addresses/${encodeURIComponent(normalized)}`;
   }
-  if (/^[a-fA-F0-9]{64}$/.test(trimmed)) {
-    return `files/${trimmed.toLowerCase()}`;
+  if (/^[a-fA-F0-9]{64}$/.test(normalized)) {
+    return `files/${normalized}`;
   }
-  if (/^[a-fA-F0-9]{32}$/.test(trimmed)) {
-    return `files/${trimmed.toLowerCase()}`;
+  if (/^[a-fA-F0-9]{32}$/.test(normalized)) {
+    return `files/${normalized}`;
   }
-  if (/^https?:\/\//i.test(trimmed)) {
-    return `urls/${urlId(trimmed)}`;
+  if (/^https?:\/\//i.test(normalized)) {
+    return `urls/${urlId(normalized)}`;
   }
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return null;
   }
-  if (/^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(trimmed)) {
-    return `domains/${encodeURIComponent(trimmed)}`;
+  if (/^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(normalized)) {
+    return `domains/${encodeURIComponent(normalized)}`;
   }
   return null;
 }
@@ -120,7 +122,9 @@ export async function fetchVirusTotalEnrichment(
   }
 ): Promise<VirusTotalEnrichmentBundle> {
   const http = options.fetch ?? fetch;
-  const route = entityRoute(value);
+  const indicatorType = indicatorTypeForValue(value);
+  const normalized = normalizeIndicatorValue(indicatorType, value);
+  const route = entityRoute(normalized);
   if (!route) {
     return { claims: [], associatedIndicators: [] };
   }
@@ -141,12 +145,12 @@ export async function fetchVirusTotalEnrichment(
   const claims: NormalizedClaim[] = [];
   const associatedIndicators: VirusTotalAssociatedIndicator[] = [];
 
-  const reputation = reputationClaim(body, value, options.lastPullAt);
+  const reputation = reputationClaim(body, normalized, options.lastPullAt);
   if (reputation) claims.push(reputation);
 
   const metadata = extractMetadata(body);
   if (options.enrichmentDepth === "full" && metadata) {
-    const networkClaim = networkTelemetryClaim(body, value, metadata);
+    const networkClaim = networkTelemetryClaim(body, normalized, metadata);
     if (networkClaim) claims.push(networkClaim);
   }
 
@@ -166,7 +170,7 @@ export async function fetchVirusTotalEnrichment(
       quotaUsedPct = quotaFromHeaders(resolutionRes.headers) ?? quotaUsedPct;
       const resolutionBody = (await resolutionRes.json()) as VTResolutionResponse;
       for (const row of resolutionBody.data ?? []) {
-        const resolutionClaims = passiveDnsClaims(body, value, row);
+        const resolutionClaims = passiveDnsClaims(body, normalized, row);
         for (const claim of resolutionClaims) {
           claims.push(claim);
           const peer = associatedFromResolution(body.data.type, row);
@@ -203,10 +207,13 @@ function reputationClaim(
   const signal: NormalizedClaim["signal"] =
     ratio >= 0.15 ? "supporting" : ratio <= 0.02 ? "contradicting" : "neutral";
 
+  const indicatorType = indicatorTypeForValue(value);
+  const indicatorValue = normalizeIndicatorValue(indicatorType, value);
+
   return {
     externalId: `virustotal:${body.data.type}:${body.data.id}:${observedAt}`,
-    indicatorType: indicatorTypeForValue(value),
-    indicatorValue: value.trim(),
+    indicatorType,
+    indicatorValue,
     claimType: "reputation_assertion",
     claimSummary: `VirusTotal: ${stats.malicious} malicious · ${stats.suspicious} suspicious · ${stats.harmless} harmless (${total} engines)`,
     sourceConfidence: Math.max(0.35, Math.min(0.95, ratio)),
@@ -293,10 +300,13 @@ function networkTelemetryClaim(
 
   if (parts.length === 0) return null;
 
+  const indicatorType = indicatorTypeForValue(value);
+  const indicatorValue = normalizeIndicatorValue(indicatorType, value);
+
   return {
     externalId: `virustotal:network:${body.data.type}:${body.data.id}:${stamp}`,
-    indicatorType: indicatorTypeForValue(value),
-    indicatorValue: value.trim(),
+    indicatorType,
+    indicatorValue,
     claimType: "network_telemetry",
     claimSummary: `VirusTotal network: ${parts.join(" · ")}`,
     sourceConfidence: 0.7,
@@ -322,16 +332,20 @@ function passiveDnsClaims(
     : new Date().toISOString();
   const dateKey = attrs.date ?? observedAt;
 
-  const peer =
-    body.data.type === "ip_address"
-      ? { type: "domain" as const, value: host }
-      : { type: "ip" as const, value: ip };
+  const peerType = body.data.type === "ip_address" ? ("domain" as const) : ("ip" as const);
+  const peerRaw = body.data.type === "ip_address" ? host : ip;
+  const peer = {
+    type: peerType,
+    value: normalizeIndicatorValue(peerType, peerRaw),
+  };
+  const indicatorType = indicatorTypeForValue(subjectValue);
+  const indicatorValue = normalizeIndicatorValue(indicatorType, subjectValue);
 
   return [
     {
       externalId: `virustotal:passive_dns:${host}:${ip}:${dateKey}`,
-      indicatorType: indicatorTypeForValue(subjectValue),
-      indicatorValue: subjectValue.trim(),
+      indicatorType,
+      indicatorValue,
       claimType: "passive_dns",
       claimSummary: `VirusTotal resolution: ${host} ↔ ${ip}`,
       sourceConfidence: 0.65,
@@ -359,10 +373,20 @@ function associatedFromResolution(
     : new Date().toISOString();
 
   if (entityType === "ip_address") {
-    return { type: "domain", value: host, relation: "passive_dns", observedAt };
+    return {
+      type: "domain",
+      value: normalizeIndicatorValue("domain", host),
+      relation: "passive_dns",
+      observedAt,
+    };
   }
   if (entityType === "domain") {
-    return { type: "ip", value: ip, relation: "passive_dns", observedAt };
+    return {
+      type: "ip",
+      value: normalizeIndicatorValue("ip", ip),
+      relation: "passive_dns",
+      observedAt,
+    };
   }
   return null;
 }

@@ -11,6 +11,7 @@ import {
 import type { IndicatorType, IntegrationKind } from "../types";
 import { vendorEnrichmentCacheKey } from "./vendor-cache-keys";
 import { coalesceInFlight, inFlightCoalesceKey } from "./in-flight-coalesce";
+import { normalizeIndicatorValue } from "../indicator-normalize";
 
 const DEFAULT_SUCCESS_TTL_HOURS = 168; // 7 days
 const DEFAULT_EMPTY_TTL_HOURS = 6;
@@ -38,11 +39,12 @@ export async function readVendorEnrichmentCache(input: {
   pullConfig: Record<string, unknown>;
 }): Promise<VendorEnrichmentCacheHit | null> {
   if (!isVendorEnrichmentCacheEnabled()) return null;
+  const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
   return getVendorEnrichmentCache(
     input.kind,
     input.indicatorType,
-    input.indicatorValue,
+    indicatorValue,
     cacheKey
   );
 }
@@ -57,11 +59,12 @@ export async function writeVendorEnrichmentCache(input: {
   quotaUsedPct?: number;
 }): Promise<void> {
   if (!isVendorEnrichmentCacheEnabled()) return;
+  const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
   await upsertVendorEnrichmentCache({
     kind: input.kind,
     indicatorType: input.indicatorType,
-    indicatorValue: input.indicatorValue,
+    indicatorValue,
     cacheKey,
     claims: input.claims,
     quotaUsedPct: input.quotaUsedPct,
@@ -87,6 +90,7 @@ export async function withVendorEnrichmentCache(input: {
   bypassCache?: boolean;
   fetch: () => Promise<{ claims: NormalizedClaim[]; quotaUsedPct?: number }>;
 }): Promise<VendorCacheFetchResult> {
+  const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const bypassCache =
     input.bypassCache ?? process.env.VENDOR_ENRICHMENT_CACHE_BYPASS === "1";
 
@@ -94,7 +98,7 @@ export async function withVendorEnrichmentCache(input: {
     const cached = await readVendorEnrichmentCache({
       kind: input.kind,
       indicatorType: input.indicatorType,
-      indicatorValue: input.indicatorValue,
+      indicatorValue,
       pullConfig: input.pullConfig,
     });
     if (cached) {
@@ -111,7 +115,7 @@ export async function withVendorEnrichmentCache(input: {
   const coalesceKey = inFlightCoalesceKey({
     kind: input.kind,
     indicatorType: input.indicatorType,
-    indicatorValue: input.indicatorValue,
+    indicatorValue,
     cacheKey,
     bypassCache,
   });
@@ -124,7 +128,7 @@ export async function withVendorEnrichmentCache(input: {
         lastFetchedByTenantId: input.lastFetchedByTenantId,
         kind: input.kind,
         indicatorType: input.indicatorType,
-        indicatorValue: input.indicatorValue,
+        indicatorValue,
         pullConfig: input.pullConfig,
         claims: result.claims,
         quotaUsedPct: result.quotaUsedPct,

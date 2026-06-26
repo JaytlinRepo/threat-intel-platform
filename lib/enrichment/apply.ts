@@ -2,6 +2,7 @@
 // hints onto the record and append evidence idempotently on externalId.
 
 import type { NormalizedClaim } from "../connectors/types";
+import { canonicalizeIndicator } from "../indicator-normalize";
 import type { Evidence, Indicator } from "../types";
 import type { EnrichmentResult } from "./types";
 import { claimsToEvidence, kindFromClaimExternalId } from "./evidence";
@@ -37,13 +38,13 @@ export function mergeEnrichmentHints(
   const isMassScanner =
     indicator.isMassScanner || claims.some((c) => c.hints?.isMassScanner);
 
-  return {
+  return canonicalizeIndicator({
     ...indicator,
     tags,
     threatGroupIds,
     mitreTechniques: mitreTechniques.length > 0 ? mitreTechniques : indicator.mitreTechniques,
     isMassScanner,
-  };
+  });
 }
 
 /** Merge enrichment onto an indicator; skips evidence rows that already exist. */

@@ -10,6 +10,10 @@ import { enrichmentSourceHasDisplayableData } from "./vendor-display";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
 import type { IndicatorType, IntegrationKind, ClaimType } from "../types";
 import { applicableEnrichmentKinds } from "./orchestrator";
+import {
+  indicatorValuesMatch,
+  normalizeIndicatorValue,
+} from "../indicator-normalize";
 
 function normalizeClaimForKind(kind: IntegrationKind, claim: NormalizedClaim): NormalizedClaim {
   if (kind === "greynoise" && claim.claimType === "reputation_assertion") {
@@ -50,8 +54,11 @@ async function readLibrarySource(
   if (!cached) return null;
 
   const claims = cached.claims
-    .filter((c) => c.indicatorValue === indicatorValue)
-    .map((c) => normalizeClaimForKind(kind, c));
+    .filter((c) => indicatorValuesMatch(indicatorType, indicatorValue, c.indicatorType, c.indicatorValue))
+    .map((c) => ({
+      ...normalizeClaimForKind(kind, c),
+      indicatorValue,
+    }));
 
   if (claims.length === 0) {
     return {
@@ -84,7 +91,7 @@ export async function readVendorEnrichmentLibrary(input: {
   kinds?: IntegrationKind[];
 }): Promise<EnrichmentResult> {
   const startedAt = Date.now();
-  const value = input.indicatorValue.trim();
+  const value = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const kinds = input.kinds ?? applicableEnrichmentKinds(input.indicatorType);
   const sources: EnrichmentSourceResult[] = [];
 

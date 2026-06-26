@@ -10,6 +10,7 @@ import type {
   ValidationFinding,
 } from "./types";
 import { EXPECTED_EVIDENCE } from "./scoring";
+import { normalizeIndicatorValue } from "./indicator-normalize";
 
 // ----- Layer 1: schema validation -----
 
@@ -34,10 +35,11 @@ const PLACEHOLDERS = [
 
 export function validateSchema(draft: SubmissionDraft): ValidationFinding[] {
   const findings: ValidationFinding[] = [];
+  const value = normalizeIndicatorValue(draft.indicatorType, draft.value);
 
   if (!draft.value || !draft.value.trim()) {
     findings.push(blocker("value", "value_required", "Indicator value is required."));
-  } else if (!matchesType(draft.indicatorType, draft.value.trim())) {
+  } else if (!matchesType(draft.indicatorType, value)) {
     findings.push(
       blocker(
         "value",

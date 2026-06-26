@@ -13,7 +13,7 @@ export default function IndicatorFullView() {
   return (
     <div className="space-y-4">
       <Link
-        href={`/workbench/indicators?selected=${id}`}
+        href={`/workbench/indicators?indicator=${encodeURIComponent(id)}`}
         className="inline-flex items-center gap-1 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />

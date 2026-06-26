@@ -17,10 +17,14 @@ describe("isAuthenticatedPlatformOperator", () => {
 
   afterEach(() => {
     process.env = { ...env };
+    delete process.env.ADMIN_EMAILS;
+    delete process.env.PLATFORM_OPERATOR_EMAILS;
+    delete process.env.PLATFORM_OPERATOR_ALLOW_DEMO;
     vi.mocked(getServerSession).mockReset();
   });
 
   it("allows operator email from Entra session", async () => {
+    delete process.env.PLATFORM_OPERATOR_EMAILS;
     process.env.ADMIN_EMAILS = "ops@corp.io";
     vi.mocked(getServerSession).mockResolvedValue({
       user: { email: "ops@corp.io" },
@@ -30,6 +34,7 @@ describe("isAuthenticatedPlatformOperator", () => {
   });
 
   it("denies demo persona without PLATFORM_OPERATOR_ALLOW_DEMO", async () => {
+    delete process.env.PLATFORM_OPERATOR_EMAILS;
     process.env.ADMIN_EMAILS = "kira.volkov@acmefinancial.com";
     delete process.env.PLATFORM_OPERATOR_ALLOW_DEMO;
     vi.mocked(getServerSession).mockResolvedValue(null);
@@ -38,6 +43,7 @@ describe("isAuthenticatedPlatformOperator", () => {
   });
 
   it("allows demo persona when explicitly enabled and email is allowlisted", async () => {
+    delete process.env.PLATFORM_OPERATOR_EMAILS;
     process.env.ADMIN_EMAILS = "kira.volkov@acmefinancial.com";
     process.env.PLATFORM_OPERATOR_ALLOW_DEMO = "1";
     vi.mocked(getServerSession).mockResolvedValue(null);

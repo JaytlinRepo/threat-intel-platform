@@ -48,6 +48,7 @@ export function IndicatorPanelHeader({
   threatActorContext,
   onNavigateIntel,
   environmentSeen,
+  environmentScopeHubView,
 }: {
   indicator: Indicator;
   verdict: Verdict;
@@ -76,6 +77,7 @@ export function IndicatorPanelHeader({
   threatActorContext?: IndicatorThreatActorContext;
   onNavigateIntel?: () => void;
   environmentSeen?: IndicatorEnvironmentSeen;
+  environmentScopeHubView?: boolean;
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
   const irMatches = useMemo(
@@ -152,6 +154,7 @@ export function IndicatorPanelHeader({
         evidenceCount={evidence.length}
         totalObservations={totalObservations}
         environmentSeen={environmentSeen}
+        environmentScopeHubView={environmentScopeHubView}
       />
       <IndicatorRecommendationCard
         indicator={indicator}

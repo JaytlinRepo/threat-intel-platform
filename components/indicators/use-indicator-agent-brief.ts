@@ -19,6 +19,8 @@ import {
   BRIEF_BEAT_INTERVAL_MS,
   BRIEF_CACHE_PROBE_BEATS,
   BRIEF_HOLDING_AFTER_BEATS_MS,
+  INDICATOR_BRIEF_GENERATION_TIMEOUT_MS,
+  INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS,
   waitMs,
 } from "@/components/indicators/indicator-brief-hook-helpers";
 import {
@@ -67,6 +69,8 @@ export function useIndicatorAgentBrief(input: {
   const [showThinking, setShowThinking] = useState(false);
 
   const generationRef = useRef(0);
+  const synthesisStartedRef = useRef(false);
+  const activeBriefIndicatorRef = useRef<string | null>(null);
   const thinkingStartedAtRef = useRef<number | null>(null);
   const azureConfiguredRef = useRef(false);
   const beatsRef = useRef<string[]>([]);
@@ -123,6 +127,8 @@ export function useIndicatorAgentBrief(input: {
     return () => window.clearTimeout(timeout);
   }, [thinkingActive]);
 
+  const profileReady = Boolean(intelProfile);
+
   useEffect(() => {
     if (!intelProfile) {
       setBrief(null);
@@ -139,6 +145,12 @@ export function useIndicatorAgentBrief(input: {
 
     if (!indicatorId) return;
 
+    const briefKey = `${tenantId}:${indicatorId}`;
+    if (activeBriefIndicatorRef.current !== briefKey) {
+      activeBriefIndicatorRef.current = briefKey;
+      synthesisStartedRef.current = false;
+    }
+
     const generation = ++generationRef.current;
     const isStale = () => generation !== generationRef.current;
 
@@ -149,6 +161,7 @@ export function useIndicatorAgentBrief(input: {
     }
 
     let cancelled = false;
+    let vendorWaitTimer: number | undefined;
 
     const beginThinking = (beats: string[], firstBeat?: string) => {
       if (cancelled || isStale()) return;
@@ -227,7 +240,8 @@ export function useIndicatorAgentBrief(input: {
     };
 
     const runSynthesis = () => {
-      if (cancelled || isStale()) return;
+      if (cancelled || isStale() || synthesisStartedRef.current) return;
+      synthesisStartedRef.current = true;
       const ctx = toolContextRef.current;
       if (!ctx) return;
 
@@ -243,7 +257,12 @@ export function useIndicatorAgentBrief(input: {
       );
       setThinkingDurationMs(0);
 
-      void runIndicatorBriefGenerationAction(ctx, deterministicStepsRef.current)
+      const generationPromise = runIndicatorBriefGenerationAction(ctx, deterministicStepsRef.current);
+      const timeoutPromise = waitMs(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).then(() => {
+        throw new Error("Indicator brief generation timed out");
+      });
+
+      void Promise.race([generationPromise, timeoutPromise])
         .then((result) => {
           if (cancelled || isStale()) return;
           void applyFreshBrief(result);
@@ -255,6 +274,18 @@ export function useIndicatorAgentBrief(input: {
           void applyDeterministicFallback();
         });
     };
+
+    const runSynthesisOnce = () => {
+      if (vendorWaitTimer !== undefined) {
+        window.clearTimeout(vendorWaitTimer);
+        vendorWaitTimer = undefined;
+      }
+      runSynthesis();
+    };
+
+    if (synthesisStartedRef.current) {
+      return;
+    }
 
     beginThinking(BRIEF_CACHE_PROBE_BEATS);
 
@@ -276,16 +307,20 @@ export function useIndicatorAgentBrief(input: {
 
       if (waitForExternal && externalLoading) {
         runVendorWait();
+        vendorWaitTimer = window.setTimeout(() => {
+          if (!cancelled && !isStale()) runSynthesisOnce();
+        }, INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS);
         return;
       }
 
-      runSynthesis();
+      runSynthesisOnce();
     })();
 
     return () => {
       cancelled = true;
+      if (vendorWaitTimer !== undefined) window.clearTimeout(vendorWaitTimer);
     };
-  }, [tenantId, indicatorId, storageKey, externalLoading, waitForExternal, intelProfile, cacheSetters]);
+  }, [tenantId, indicatorId, externalLoading, waitForExternal, profileReady, cacheSetters]);
 
   return {
     brief,

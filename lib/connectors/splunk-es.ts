@@ -40,6 +40,7 @@ interface SplunkSearchRow {
   sha256?: string;
   count?: string;
   _time?: string;
+  first_time?: string;
   action?: string;
   disposition?: string;
   status?: string;
@@ -160,7 +161,7 @@ function buildDefaultSplQuery(
       ? `(${values.map((v) => `indicator="${v}" OR src_ip="${v}" OR dest_ip="${v}" OR url="${v}" OR domain="${v}"`).join(" OR ")})`
       : "true";
   const since = lastPullAt ? `_time>=${Math.floor(new Date(lastPullAt).getTime() / 1000)}` : "_time>=-24h";
-  return `search index=notable ${since} ${valueClause} | stats count as count latest(_time) as _time latest(action) as action by indicator indicator_type`;
+  return `search index=notable ${since} ${valueClause} | stats count as count earliest(_time) as first_time latest(_time) as _time latest(action) as action by indicator indicator_type`;
 }
 
 export function normalizeSplunkRow(
@@ -181,6 +182,9 @@ export function normalizeSplunkRow(
   const lastObservedAt = row._time
     ? new Date(row._time).toISOString()
     : undefined;
+  const firstObservedAt = row.first_time
+    ? new Date(row.first_time).toISOString()
+    : lastObservedAt;
 
   if (lastPullAt && lastObservedAt && new Date(lastObservedAt).getTime() <= new Date(lastPullAt).getTime()) {
     return null;
@@ -201,6 +205,7 @@ export function normalizeSplunkRow(
     indicatorValue: ioc.value,
     observed,
     encounterCount,
+    firstObservedAt,
     lastObservedAt,
     dispositionOutcome,
     nativeBypassCause: row.failure_reason,

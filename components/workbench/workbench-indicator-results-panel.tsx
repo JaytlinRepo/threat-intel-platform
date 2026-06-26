@@ -19,6 +19,9 @@ import {
 import { WorkbenchColumnPicker } from "@/components/workbench/workbench-column-picker";
 import { INDICATOR_LIST_COLUMNS, INDICATOR_LIST_PAGE_SIZE } from "@/lib/indicator-list-columns";
 import { indicatorColumns } from "@/lib/export";
+import { canViewPartnerRollup } from "@/lib/consortium-hub";
+import { computeIndicatorEnvironmentSeen } from "@/lib/indicator-observations";
+import { useStore } from "@/lib/store";
 import { isEmptyStructuredQuery, looksStructured, type InterpretationResult, type StructuredQuery } from "@/lib/search-query";
 import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup } from "@/lib/types";
 import type { IndicatorFacetHandlers } from "@/components/workbench/workbench-indicator-query-types";
@@ -70,6 +73,30 @@ export function WorkbenchIndicatorResultsPanel({
   const [visibleColumns, setVisibleColumns] = usePersistedWorkbenchColumns(INDICATOR_LIST_COLUMNS);
   const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage, pageSize } =
     useWorkbenchListPage(rows, `${urlQ}:${rows.length}`, INDICATOR_LIST_PAGE_SIZE);
+  const workspaceObservations = useStore((s) => s.workspaceObservations);
+  const currentUser = useStore((s) => s.currentUser());
+  const tenantFeatures = useStore((s) => s.tenantFeatures);
+  const hubView = Boolean(currentUser && canViewPartnerRollup(currentUser, tenantFeatures));
+
+  const environmentSeenById = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeIndicatorEnvironmentSeen>>();
+    for (const indicator of pageRows) {
+      const ev = evidence.filter((e) => e.subjectId === indicator.id);
+      map.set(
+        indicator.id,
+        computeIndicatorEnvironmentSeen({
+          indicatorId: indicator.id,
+          indicator,
+          evidence: ev,
+          sources: sourcesById,
+          workspaceObservations:
+            workspaceObservations.length > 0 ? workspaceObservations : undefined,
+          workspaceId: hubView ? undefined : currentUser?.workspaceId,
+        })
+      );
+    }
+    return map;
+  }, [pageRows, evidence, sourcesById, workspaceObservations, hubView, currentUser?.workspaceId]);
 
   const exportColumns = useMemo(
     () => indicatorColumns(evidence, sourcesById, threatGroups),
@@ -216,6 +243,7 @@ export function WorkbenchIndicatorResultsPanel({
             sourcesById={sourcesById}
             threatGroupsById={threatGroupsById}
             tenantAssets={tenantAssets}
+            environmentSeenById={environmentSeenById}
             onOpenIndicator={onOpenIndicator}
           />
         </WorkbenchScrollTable>

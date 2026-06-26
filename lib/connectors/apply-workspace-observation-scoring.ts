@@ -2,6 +2,7 @@
 // as network_telemetry evidence + internalObservation flags on the Indicator.
 
 import { sourceIdForKind } from "@/lib/integration-catalog";
+import { indicatorLookupKey, normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { reconcileIndicatorTenantSignals } from "@/lib/connectors/ingest-scoring";
 import type { NormalizedWorkspaceObservation } from "./types";
 import type {
@@ -134,7 +135,7 @@ export function applyWorkspaceObservationScoring(
   const sourceId = sourceIdForKind(input.integration.kind);
   const integrationLabel = input.integration.displayName;
   const indByKey = new Map(
-    input.indicators.map((i) => [`${i.type}:${i.value}`, i] as const)
+    input.indicators.map((i) => [indicatorLookupKey(i.type, i.value), i] as const)
   );
   const evidenceById = new Map(input.evidence.map((e) => [e.id, e]));
 
@@ -159,14 +160,15 @@ export function applyWorkspaceObservationScoring(
       continue;
     }
 
-    const indicator = indByKey.get(`${obs.indicatorType}:${obs.indicatorValue}`);
+    const obsValue = normalizeIndicatorValue(obs.indicatorType, obs.indicatorValue);
+    const indicator = indByKey.get(indicatorLookupKey(obs.indicatorType, obsValue));
     if (!indicator) continue;
 
     const externalId = telemetryEvidenceExternalId({
       integrationId: input.integration.id,
       workspaceId: obs.workspaceId,
       indicatorType: obs.indicatorType,
-      indicatorValue: obs.indicatorValue,
+      indicatorValue: obsValue,
     });
     const evId = externalEvidenceId(externalId);
     const observedAt = obs.lastObservedAt ?? now;

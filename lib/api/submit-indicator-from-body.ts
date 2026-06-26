@@ -16,6 +16,7 @@ import {
   activityTagsForDraft,
   resolveActivityClassFromTags,
 } from "@/lib/submission/activity-tags";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { canProceed, validateSchema } from "@/lib/validation";
 
 function redactValue(value: string): string {
@@ -130,7 +131,7 @@ export function buildIndicatorSubmission(input: {
 
   const draft: SubmissionDraft = {
     indicatorType: input.body.type as IndicatorType,
-    value: input.body.value.trim(),
+    value: normalizeIndicatorValue(input.body.type as IndicatorType, input.body.value),
     sourceOfObservation: (input.body.sourceOfObservation ??
       "manual_research") as SubmissionDraft["sourceOfObservation"],
     contextOfObservation: input.body.context.trim(),

@@ -34,6 +34,7 @@ import type {
   WebhookEventType,
   WebhookSubscription,
 } from "@/lib/types";
+import { canonicalizeIndicator } from "@/lib/indicator-normalize";
 import type { Prisma } from "@prisma/client";
 import type {
   AuditEntry as PrismaAudit,
@@ -94,7 +95,7 @@ export interface CasePayload {
 }
 
 export function toIndicator(row: PrismaIndicator): Indicator {
-  return {
+  return canonicalizeIndicator({
     id: row.id,
     type: row.type as IndicatorType,
     value: row.value,
@@ -113,49 +114,52 @@ export function toIndicator(row: PrismaIndicator): Indicator {
     isMassScanner: row.isMassScanner,
     expiresAt: row.expiresAt?.toISOString(),
     lastManualEnrichmentAt: row.lastManualEnrichmentAt?.toISOString(),
-  };
+  });
 }
 
 export function indicatorCreateData(tenantId: string, indicator: Indicator) {
+  const canonical = canonicalizeIndicator(indicator);
   return {
-    id: indicator.id,
+    id: canonical.id,
     tenantId,
-    type: indicator.type,
-    value: indicator.value,
-    state: indicator.state,
-    sensitivity: indicator.sensitivity,
-    activityClass: indicator.activityClass,
-    tags: indicator.tags,
-    description: indicator.description ?? null,
-    threatGroupIds: indicator.threatGroupIds,
-    campaignIds: indicator.campaignIds,
-    mitreTechniques: indicator.mitreTechniques ?? [],
-    internalObservation: indicator.internalObservation,
-    internalObservationCount: indicator.internalObservationCount ?? null,
-    isMassScanner: indicator.isMassScanner,
-    submittedBy: indicator.submittedBy,
-    expiresAt: indicator.expiresAt ? new Date(indicator.expiresAt) : null,
-    lastManualEnrichmentAt: indicator.lastManualEnrichmentAt
-      ? new Date(indicator.lastManualEnrichmentAt)
+    type: canonical.type,
+    value: canonical.value,
+    state: canonical.state,
+    sensitivity: canonical.sensitivity,
+    activityClass: canonical.activityClass,
+    tags: canonical.tags,
+    description: canonical.description ?? null,
+    threatGroupIds: canonical.threatGroupIds,
+    campaignIds: canonical.campaignIds,
+    mitreTechniques: canonical.mitreTechniques ?? [],
+    internalObservation: canonical.internalObservation,
+    internalObservationCount: canonical.internalObservationCount ?? null,
+    isMassScanner: canonical.isMassScanner,
+    submittedBy: canonical.submittedBy,
+    expiresAt: canonical.expiresAt ? new Date(canonical.expiresAt) : null,
+    lastManualEnrichmentAt: canonical.lastManualEnrichmentAt
+      ? new Date(canonical.lastManualEnrichmentAt)
       : null,
-    createdAt: new Date(indicator.createdAt),
+    createdAt: new Date(canonical.createdAt),
   };
 }
 
 export function indicatorUpdateData(indicator: Indicator) {
+  const canonical = canonicalizeIndicator(indicator);
   return {
-    state: indicator.state,
-    tags: indicator.tags,
-    description: indicator.description ?? null,
-    threatGroupIds: indicator.threatGroupIds,
-    campaignIds: indicator.campaignIds,
-    mitreTechniques: indicator.mitreTechniques ?? [],
-    internalObservation: indicator.internalObservation,
-    internalObservationCount: indicator.internalObservationCount ?? null,
-    isMassScanner: indicator.isMassScanner,
-    expiresAt: indicator.expiresAt ? new Date(indicator.expiresAt) : null,
-    lastManualEnrichmentAt: indicator.lastManualEnrichmentAt
-      ? new Date(indicator.lastManualEnrichmentAt)
+    value: canonical.value,
+    state: canonical.state,
+    tags: canonical.tags,
+    description: canonical.description ?? null,
+    threatGroupIds: canonical.threatGroupIds,
+    campaignIds: canonical.campaignIds,
+    mitreTechniques: canonical.mitreTechniques ?? [],
+    internalObservation: canonical.internalObservation,
+    internalObservationCount: canonical.internalObservationCount ?? null,
+    isMassScanner: canonical.isMassScanner,
+    expiresAt: canonical.expiresAt ? new Date(canonical.expiresAt) : null,
+    lastManualEnrichmentAt: canonical.lastManualEnrichmentAt
+      ? new Date(canonical.lastManualEnrichmentAt)
       : null,
   };
 }

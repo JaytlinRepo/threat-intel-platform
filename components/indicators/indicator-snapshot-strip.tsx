@@ -1,18 +1,25 @@
 "use client";
 
 import { relativeTime } from "@/lib/utils";
+import {
+  ENVIRONMENT_SEEN_TOOLTIP,
+  environmentSeenScopeLabel,
+  formatEnvironmentSeenRange,
+} from "@/lib/environment-seen-display";
 import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 
 export function IndicatorSnapshotStrip({
   evidenceCount,
   totalObservations,
   environmentSeen,
+  environmentScopeHubView = false,
 }: {
   evidenceCount: number;
   totalObservations: number;
   environmentSeen?: IndicatorEnvironmentSeen;
+  environmentScopeHubView?: boolean;
 }) {
-  const items: Array<{ label: string; value: string }> = [
+  const items: Array<{ label: string; value: string; title?: string; hint?: string }> = [
     {
       label: "Evidence",
       value:
@@ -30,30 +37,24 @@ export function IndicatorSnapshotStrip({
   }
 
   if (environmentSeen?.inEnvironment) {
-    if (environmentSeen.firstSeenAt && environmentSeen.lastSeenAt) {
-      items.push({
-        label: "In environment",
-        value: `${relativeTime(environmentSeen.firstSeenAt)} → ${relativeTime(environmentSeen.lastSeenAt)}`,
-      });
-    } else if (environmentSeen.lastSeenAt) {
-      items.push({
-        label: "Last seen in environment",
-        value: relativeTime(environmentSeen.lastSeenAt),
-      });
-    } else {
-      items.push({
-        label: "In environment",
-        value: "Observed",
-      });
-    }
+    const range = formatEnvironmentSeenRange(environmentSeen);
+    items.push({
+      label: "Your network",
+      value: range ?? "Observed",
+      title: ENVIRONMENT_SEEN_TOOLTIP,
+      hint: environmentSeenScopeLabel(environmentScopeHubView),
+    });
   }
 
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3">
       {items.map((item) => (
-        <div key={item.label} className="min-w-0">
+        <div key={item.label} className="min-w-0" title={item.title}>
           <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">{item.label}</div>
           <div className="mt-0.5 text-[13px] text-[#D6D8D8]/90">{item.value}</div>
+          {item.hint && (
+            <div className="mt-0.5 text-[11px] text-[#D6D8D8]/45">{item.hint}</div>
+          )}
         </div>
       ))}
     </div>

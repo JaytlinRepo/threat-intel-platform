@@ -2,8 +2,6 @@
 
 // Workbench › Indicators — inventory browse and structured search on one surface.
 
-import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { canRead, canSubmit } from "@/lib/rbac";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
@@ -19,12 +17,9 @@ import { cn } from "@/lib/utils";
 import { PanelLeft } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 
-const INDICATORS_PATH = "/workbench/indicators";
 const FACETS_COLLAPSE_KEY = "tg:workbench:facets-collapsed";
 
 export function WorkbenchIndicatorsView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const evidence = useStore((s) => s.evidence);
   const sourcesById = useSourcesMap();
   const threatGroups = useStore((s) => s.threatGroups);
@@ -52,17 +47,6 @@ export function WorkbenchIndicatorsView() {
 
   const { facetsCollapsed, setFacetsCollapsed, facetsOpen } =
     usePersistedFacetsCollapsed(FACETS_COLLAPSE_KEY);
-
-  useEffect(() => {
-    const selected = searchParams.get("selected");
-    if (!selected) return;
-    openIndicator(selected);
-    const sp = new URLSearchParams(searchParams.toString());
-    sp.delete("selected");
-    router.replace(`${INDICATORS_PATH}${sp.toString() ? `?${sp.toString()}` : ""}`, {
-      scroll: false,
-    });
-  }, [searchParams, openIndicator, router]);
 
   if (!canRead(currentUser)) {
     return (

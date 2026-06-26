@@ -237,7 +237,7 @@ function buildSummaryLine(
   }
 
   const observed = techniques.filter((t) => t.provenance === "indicator" || t.provenance === "evidence");
-  if (observed.length > 0) {
+  if (attributions.length > 0 && observed.length > 0) {
     parts.push(observed.slice(0, 2).map((t) => t.id).join(", "));
   }
 
@@ -264,8 +264,8 @@ export function buildIndicatorThreatActorContext(
     allIndicators
   );
   const nationStates = uniqueStrings(resolvedGroups.map((g) => g.origin));
-  const hasContext =
-    attributions.length > 0 || techniques.length > 0 || malware.length > 0;
+  // Techniques alone are behavior labels (e.g. T1595.001 scanning), not threat actors.
+  const hasContext = attributions.length > 0 || malware.length > 0;
 
   return {
     hasContext,

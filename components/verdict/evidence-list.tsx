@@ -1,5 +1,6 @@
 "use client";
 import { useSourcesMap } from "@/lib/store";
+import { claimTypeLabel } from "@/lib/verdict-display";
 import type { Evidence } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { SourcePill } from "@/components/design-system";
@@ -26,7 +27,7 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[13px] text-[#D6D8D8]/70">{e.claimType}</span>
+                  <span className="text-[13px] text-[#D6D8D8]/85">{claimTypeLabel(e.claimType)}</span>
                   {src ? (
                     <SourcePill
                       name={src.name}

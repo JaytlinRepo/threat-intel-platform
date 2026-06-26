@@ -6,6 +6,10 @@ import { SourceObservationBreakdown } from "@/components/indicators/source-obser
 import { Sparkline } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
+import {
+  ENVIRONMENT_SEEN_TOOLTIP,
+  environmentSeenScopeLabel,
+} from "@/lib/environment-seen-display";
 import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 import type { PartnerObservationRollup } from "@/lib/consortium-hub";
 import type { observationForUserWorkspace } from "@/lib/consortium-hub";
@@ -23,6 +27,7 @@ export function IndicatorDetailActivityTab({
   hubRollup,
   localObs,
   environmentSeen,
+  environmentScopeHubView,
   dispositions,
   indicatorEvents,
   users,
@@ -37,6 +42,7 @@ export function IndicatorDetailActivityTab({
   hubRollup: PartnerObservationRollup | null;
   localObs: ReturnType<typeof observationForUserWorkspace>;
   environmentSeen: IndicatorEnvironmentSeen;
+  environmentScopeHubView: boolean;
   dispositions: Disposition[];
   indicatorEvents: PlatformEvent[];
   users: User[];
@@ -64,22 +70,30 @@ export function IndicatorDetailActivityTab({
         >
           <div className="space-y-4">
             {environmentSeen.inEnvironment && (
-              <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#D6D8D8]/85">
+              <div
+                className="space-y-1 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#D6D8D8]/85"
+                title={ENVIRONMENT_SEEN_TOOLTIP}
+              >
+                <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+                  Your network · {environmentSeenScopeLabel(environmentScopeHubView)}
+                </div>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
                 {environmentSeen.firstSeenAt && (
                   <div>
-                    <span className="text-[#D6D8D8]/55">First seen in environment </span>
+                    <span className="text-[#D6D8D8]/55">First seen </span>
                     <span className="text-[#D6D8D8]">{relativeTime(environmentSeen.firstSeenAt)}</span>
                   </div>
                 )}
                 {environmentSeen.lastSeenAt && (
                   <div>
-                    <span className="text-[#D6D8D8]/55">Last seen in environment </span>
+                    <span className="text-[#D6D8D8]/55">Last seen </span>
                     <span className="text-[#D6D8D8]">{relativeTime(environmentSeen.lastSeenAt)}</span>
                   </div>
                 )}
                 {!environmentSeen.firstSeenAt && !environmentSeen.lastSeenAt && (
-                  <span className="text-[#D6D8D8]/75">Observed in your environment</span>
+                  <span className="text-[#D6D8D8]/75">Observed in your network</span>
                 )}
+                </div>
               </div>
             )}
             {totalObservations > 0 && (

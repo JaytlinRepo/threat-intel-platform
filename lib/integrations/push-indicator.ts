@@ -5,6 +5,7 @@ import {
   pushActionForIntegration,
 } from "@/lib/integrations/push-eligibility";
 import type { Indicator, Integration, IntegrationKind } from "@/lib/types";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 
 export type IntegrationPushJobResult = {
   skipped: boolean;
@@ -33,7 +34,7 @@ export async function runIntegrationPushWithConfig(input: {
 
   const command: PushCommand = {
     indicatorType: indicator.type,
-    indicatorValue: indicator.value,
+    indicatorValue: normalizeIndicatorValue(indicator.type, indicator.value),
     action: pushActionForIntegration(integration) as PushCommand["action"],
     verdictScore,
   };

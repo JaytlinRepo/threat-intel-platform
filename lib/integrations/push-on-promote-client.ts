@@ -1,3 +1,4 @@
+import { canonicalizeIndicator } from "@/lib/indicator-normalize";
 import { pushIndicatorToIntegrations } from "@/lib/integrations/push-indicator";
 import { resolveCredentialsForKind } from "@/lib/integration-credentials";
 import { computeVerdict } from "@/lib/scoring";
@@ -17,14 +18,15 @@ export async function pushIndicatorOnPromoteClient(input: {
     auditEntry: import("@/lib/types").AuditEntry;
   }) => void;
 }): Promise<void> {
-  const verdictScore = computeVerdict(input.indicator, input.evidence, input.sources).score;
+  const indicator = canonicalizeIndicator(input.indicator);
+  const verdictScore = computeVerdict(indicator, input.evidence, input.sources).score;
   const { applyIntegrationPush } = await import("@/lib/connectors/apply-integration-push");
   const { isCustomerConnectorKind } = await import("@/lib/integration-catalog");
   const customerIntegrations = input.integrations.filter((i) => isCustomerConnectorKind(i.kind));
 
   const summary = await pushIndicatorToIntegrations({
     tenantId: input.tenantId,
-    indicator: input.indicator,
+    indicator,
     integrations: customerIntegrations,
     verdictScore,
     resolveConfig: (integration) => resolveCredentialsForKind(integration.kind, [integration.id]),
@@ -44,7 +46,7 @@ export async function pushIndicatorOnPromoteClient(input: {
         durationMs: result.durationMs ?? 0,
         accepted: Boolean(result.accepted),
         errorMessage: result.errorMessage,
-        indicatorValue: input.indicator.value,
+        indicatorValue: indicator.value,
       }
     );
     input.apply(applied);

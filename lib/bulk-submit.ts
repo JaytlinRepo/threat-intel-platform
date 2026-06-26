@@ -4,6 +4,7 @@
 // automatically when omitted.
 
 import type { IndicatorType, SubmissionDraft, ValidationFinding } from "./types";
+import { normalizeIndicatorValue, refangIndicatorValue } from "./indicator-normalize";
 import { canProceed, matchesType, validateSchema } from "./validation";
 
 export interface BulkSharedContext {
@@ -32,7 +33,7 @@ export interface BulkValidatedRow {
 
 /** Infer indicator type from a bare value. Checks most-specific shapes first. */
 export function inferIndicatorType(value: string): IndicatorType | null {
-  const trimmed = value.trim();
+  const trimmed = refangIndicatorValue(value).trim();
   if (!trimmed) return null;
   if (/^https?:\/\//i.test(trimmed)) return "url";
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return "email";
@@ -80,23 +81,25 @@ export function parseBulkInput(text: string): BulkParsedRow[] {
     const secondAsType = normalizeTypeToken(second);
 
     if (firstAsType && second) {
+      const normalized = normalizeIndicatorValue(firstAsType, second);
       rows.push({
         lineNumber,
         raw,
         indicatorType: firstAsType,
-        value: second,
-        parseError: matchesType(firstAsType, second) ? undefined : "Value does not match declared type",
+        value: normalized,
+        parseError: matchesType(firstAsType, normalized) ? undefined : "Value does not match declared type",
       });
       continue;
     }
 
     if (secondAsType && first) {
+      const normalized = normalizeIndicatorValue(secondAsType, first);
       rows.push({
         lineNumber,
         raw,
         indicatorType: secondAsType,
-        value: first,
-        parseError: matchesType(secondAsType, first) ? undefined : "Value does not match declared type",
+        value: normalized,
+        parseError: matchesType(secondAsType, normalized) ? undefined : "Value does not match declared type",
       });
       continue;
     }
@@ -138,7 +141,7 @@ export function validateBulkRows(
 
     const draft: SubmissionDraft = {
       indicatorType: row.indicatorType,
-      value: row.value,
+      value: normalizeIndicatorValue(row.indicatorType, row.value),
       ...shared,
     };
     const findings = validateSchema(draft);

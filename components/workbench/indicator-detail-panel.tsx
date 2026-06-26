@@ -172,6 +172,7 @@ export function IndicatorDetailPanel({
       threatActorContext={threatActorContext}
       onNavigateIntel={navigateToIntelThreatActor}
       environmentSeen={environmentSeen}
+      environmentScopeHubView={hubView}
     />
   );
 
@@ -232,9 +233,12 @@ export function IndicatorDetailPanel({
 
       {activeTab === "intelligence" && (
         <IndicatorDetailIntelligenceTab
+          indicator={indicator}
           evidence={evidence}
           verdict={verdict}
+          enrichment={enrichment}
           hasIntelligenceTab={hasIntelligenceTab}
+          hasVendorEnrichment={hasVendorEnrichment}
           intelScrollLg={intelScrollLg}
           threatActorContext={threatActorContext}
           threatActorOpen={threatActorOpen}
@@ -253,6 +257,7 @@ export function IndicatorDetailPanel({
           hubRollup={hubRollup}
           localObs={localObs}
           environmentSeen={environmentSeen}
+          environmentScopeHubView={hubView}
           dispositions={dispositions}
           indicatorEvents={indicatorEvents}
           users={users}

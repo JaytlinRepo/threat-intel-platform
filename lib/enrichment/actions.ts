@@ -28,6 +28,7 @@ import {
 import { canEdit, type UserPermissionSlice } from "@/lib/rbac";
 import { getCatalogEntry } from "@/lib/integration-catalog";
 import type { IndicatorType, IntegrationKind, Role } from "@/lib/types";
+import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 
 export type EnrichmentSourceStatus = {
   kind: IntegrationKind;
@@ -76,6 +77,8 @@ export async function enrichIndicatorAction(input: {
 }): Promise<EnrichIndicatorActionResult> {
   assertEnrichmentPermission(input);
   const mode = input.mode ?? "auto";
+  const indicatorType = input.indicatorType;
+  const indicatorValue = normalizeIndicatorValue(indicatorType, input.indicatorValue);
   const ctx = await resolvePersistenceContext(input);
   if (isDatabaseConfigured() && !checkTenantRateLimit(ctx.tenantId, "write")) {
     throw new Error("Tenant rate limit exceeded");
@@ -88,9 +91,9 @@ export async function enrichIndicatorAction(input: {
 
     if (mode === "auto" && isDatabaseConfigured()) {
       const library = await readVendorEnrichmentLibrary({
-        indicatorType: input.indicatorType,
-        indicatorValue: input.indicatorValue,
-        kinds: applicableEnrichmentKinds(input.indicatorType),
+        indicatorType,
+        indicatorValue,
+        kinds: applicableEnrichmentKinds(indicatorType),
       });
       if (
         vendorLibraryHasDisplayableData(library) &&
@@ -109,7 +112,7 @@ export async function enrichIndicatorAction(input: {
       assertManualRefreshAllowed(lastAt);
     }
 
-    const kinds = applicableEnrichmentKinds(input.indicatorType);
+    const kinds = applicableEnrichmentKinds(indicatorType);
     const credsByKind = new Map<IntegrationKind, Record<string, string>>();
     await Promise.all(
       kinds.map(async (kind) => {
@@ -122,8 +125,8 @@ export async function enrichIndicatorAction(input: {
 
     const result = await enrichIndicator({
       tenantId: ctx.tenantId,
-      indicatorType: input.indicatorType,
-      indicatorValue: input.indicatorValue,
+      indicatorType,
+      indicatorValue,
       resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
       bypassCache: mode === "manual",
     });

@@ -12,6 +12,8 @@ import {
 } from "@/lib/indicator-list-columns";
 import { countryFlagEmoji, indicatorCountryFromEvidence } from "@/lib/indicator-traits";
 import { relativeTime } from "@/lib/utils";
+import { ENVIRONMENT_SEEN_TOOLTIP } from "@/lib/environment-seen-display";
+import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup, Verdict } from "@/lib/types";
 
 export interface IndicatorListTableProps {
@@ -21,6 +23,7 @@ export interface IndicatorListTableProps {
   sourcesById: Record<string, Source>;
   threatGroupsById: Map<string, ThreatGroup>;
   tenantAssets: TenantAsset[];
+  environmentSeenById: Map<string, IndicatorEnvironmentSeen>;
   onOpenIndicator: (id: string) => void;
 }
 
@@ -48,6 +51,7 @@ function renderCell(
     sourcesById: Record<string, Source>;
     tenantAssets: TenantAsset[];
     threatGroupsById: Map<string, ThreatGroup>;
+    environmentSeenById: Map<string, IndicatorEnvironmentSeen>;
     onOpenIndicator: (id: string) => void;
   }
 ) {
@@ -108,6 +112,26 @@ function renderCell(
           {relativeTime(indicator.createdAt)}
         </span>
       );
+    case "env_last_seen": {
+      const seen = ctx.environmentSeenById.get(indicator.id);
+      if (!seen?.inEnvironment) {
+        return <span className="text-[#D6D8D8]/50">—</span>;
+      }
+      const label = seen.lastSeenAt
+        ? relativeTime(seen.lastSeenAt)
+        : seen.firstSeenAt
+          ? relativeTime(seen.firstSeenAt)
+          : "Observed";
+      const title =
+        seen.firstSeenAt && seen.lastSeenAt
+          ? `${ENVIRONMENT_SEEN_TOOLTIP} First: ${seen.firstSeenAt}. Last: ${seen.lastSeenAt}.`
+          : ENVIRONMENT_SEEN_TOOLTIP;
+      return (
+        <span className="whitespace-nowrap text-[#D6D8D8]/75" title={title}>
+          {label}
+        </span>
+      );
+    }
     case "internal":
       return (
         <span className="text-[#D6D8D8]/75">{indicator.internalObservation ? "Yes" : "No"}</span>
@@ -169,6 +193,7 @@ export function IndicatorListTable({
   sourcesById,
   threatGroupsById,
   tenantAssets,
+  environmentSeenById,
   onOpenIndicator,
 }: IndicatorListTableProps) {
   const minWidth = `${Math.max(visibleColumns.length * 7, 36)}rem`;
@@ -194,6 +219,7 @@ export function IndicatorListTable({
             sourcesById,
             tenantAssets,
             threatGroupsById,
+            environmentSeenById,
             onOpenIndicator,
           };
 

@@ -1,4 +1,5 @@
 import type { NormalizedClaim } from "../connectors/types";
+import { canonicalizeNormalizedClaim } from "../indicator-normalize";
 import { sourceIdForKind } from "../integration-catalog";
 import type { Evidence, IntegrationKind } from "../types";
 
@@ -11,7 +12,8 @@ export function claimsToEvidence(
   const now = new Date().toISOString();
   const seen = new Set<string>();
 
-  return claims.flatMap((claim) => {
+  return claims.flatMap((rawClaim) => {
+    const claim = canonicalizeNormalizedClaim(rawClaim);
     const kind = kindForClaim(claim);
     const evId = `ev_ext_${claim.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
     if (seen.has(evId)) return [];

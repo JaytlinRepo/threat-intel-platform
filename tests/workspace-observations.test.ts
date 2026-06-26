@@ -36,6 +36,7 @@ describe("workspace observation mapping", () => {
         indicator: REF.apt29C2,
         indicator_type: "ip",
         count: "9",
+        first_time: "2026-06-01T08:00:00.000Z",
         _time: "2026-06-15T12:00:00.000Z",
         action: "blocked",
       },
@@ -45,6 +46,8 @@ describe("workspace observation mapping", () => {
       workspaceId: "ws_partner_alpha",
       indicatorValue: REF.apt29C2,
       encounterCount: 9,
+      firstObservedAt: "2026-06-01T08:00:00.000Z",
+      lastObservedAt: "2026-06-15T12:00:00.000Z",
       dispositionOutcome: "blocked",
       observed: true,
     });
@@ -131,6 +134,53 @@ describe("ingestWorkspaceObservations", () => {
       (o) => o.indicatorValue === "1.2.3.4" && o.workspaceId === "ws_partner_alpha"
     );
     expect(row?.encounterCount).toBe(5);
+  });
+
+  it("merges observations that differ only by indicator value casing", () => {
+    const domain = "merge-casing-test.example.com";
+    const before = useStore.getState().workspaceObservations.length;
+    useStore.getState().ingestWorkspaceObservations({
+      integrationId: "int_splunk",
+      observations: [
+        {
+          externalId: "splunk:ws_partner_alpha:domain:merge-casing:day1",
+          workspaceId: "ws_partner_alpha",
+          indicatorType: "domain",
+          indicatorValue: "Merge-Casing-Test.Example.COM",
+          observed: true,
+          encounterCount: 1,
+          lastObservedAt: "2026-06-15T12:00:00.000Z",
+        },
+      ],
+      outcome: "success",
+      durationMs: 5,
+    });
+    const r2 = useStore.getState().ingestWorkspaceObservations({
+      integrationId: "int_splunk",
+      observations: [
+        {
+          externalId: "splunk:ws_partner_alpha:domain:merge-casing:day2",
+          workspaceId: "ws_partner_alpha",
+          indicatorType: "domain",
+          indicatorValue: domain,
+          observed: true,
+          encounterCount: 3,
+          lastObservedAt: "2026-06-16T12:00:00.000Z",
+        },
+      ],
+      outcome: "success",
+      durationMs: 5,
+    });
+    expect(r2.observationsUpdated).toBe(1);
+    expect(useStore.getState().workspaceObservations.length).toBe(before + 1);
+    const row = useStore.getState().workspaceObservations.find(
+      (o) =>
+        o.workspaceId === "ws_partner_alpha" &&
+        o.indicatorType === "domain" &&
+        o.indicatorValue === domain
+    );
+    expect(row?.indicatorValue).toBe(domain);
+    expect(row?.encounterCount).toBe(3);
   });
 
   it("synthesizes network_telemetry evidence for local workspace Splunk hits", () => {
