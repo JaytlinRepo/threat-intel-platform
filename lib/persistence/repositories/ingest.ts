@@ -64,7 +64,7 @@ export async function ingestNormalizedClaims(
     for (const indicator of applied.indicatorsToUpdate) {
       await tx.indicator.update({
         where: { id: indicator.id },
-        data: indicatorUpdateData(indicator),
+        data: indicatorUpdateData(indicator, { persistCanonicalValue: true }),
       });
     }
     if (applied.evidenceToCreate.length > 0) {

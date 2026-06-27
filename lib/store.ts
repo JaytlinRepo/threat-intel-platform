@@ -13,6 +13,10 @@ import {
   workspaceObservationLookupKey,
 } from "@/lib/indicator-normalize";
 import { sourceIdForKind } from "@/lib/integration-catalog";
+import {
+  loadIndicatorReports,
+  saveIndicatorReports,
+} from "@/lib/indicator-report-storage";
 import type {
   AuditDestination,
   AuditEntry,
@@ -359,7 +363,8 @@ export const useStore = create<StoreState>((set, get) => ({
   savedSearches: initialTenant.savedSearches,
   clusterDefinitions: initialTenant.clusterDefinitions,
   watchlists: initialTenant.watchlists,
-  indicatorReports: [],
+  indicatorReports:
+    typeof window !== "undefined" ? loadIndicatorReports(TENANT_ACME.id) : [],
   intelligencePreviewActive: false,
   workbenchPreviewActive: false,
   auditDestination: initialTenant.auditDestination,
@@ -1360,6 +1365,7 @@ export const useStore = create<StoreState>((set, get) => ({
           snapshot.dispositions.length > 0 ? snapshot.dispositions : s.dispositions,
         tenantAssets:
           snapshot.tenantAssets.length > 0 ? snapshot.tenantAssets : s.tenantAssets,
+        indicatorReports: loadIndicatorReports(payload.tenantId),
       };
     }),
 
@@ -1383,7 +1389,11 @@ export const useStore = create<StoreState>((set, get) => ({
       generatedByName: input.generatedByName,
       payload: input.payload,
     };
-    set((s) => ({ indicatorReports: [record, ...s.indicatorReports] }));
+    set((s) => {
+      const indicatorReports = [record, ...s.indicatorReports];
+      saveIndicatorReports(s.currentTenantId, indicatorReports);
+      return { indicatorReports };
+    });
     return record;
   },
 

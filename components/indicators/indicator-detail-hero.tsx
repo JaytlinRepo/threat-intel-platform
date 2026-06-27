@@ -43,7 +43,7 @@ export function IndicatorDetailHero({
   onDeprecate: () => void;
   tagsReadOnly?: boolean;
   onTagsSave?: (tags: string[]) => void;
-  onGenerateReport?: () => void;
+  onGenerateReport?: (sensitivity: import("@/lib/types").Sensitivity) => void;
 }) {
   const hasTraits = (traits?.length ?? 0) > 0;
   const showTags =
@@ -118,7 +118,12 @@ export function IndicatorDetailHero({
       </div>
 
       <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-white/[0.06] pt-3">
-        {onGenerateReport && <IndicatorReportButton onGenerate={onGenerateReport} />}
+        {onGenerateReport && (
+          <IndicatorReportButton
+            defaultSensitivity={indicator.sensitivity}
+            onGenerate={onGenerateReport}
+          />
+        )}
         {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"

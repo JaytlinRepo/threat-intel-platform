@@ -14,7 +14,7 @@ export function IndicatorDetailReportsTab({
   reports: IndicatorReportRecord[];
   users: User[];
   onOpenReport: (record: IndicatorReportRecord) => void;
-  onGenerateReport: () => void;
+  onGenerateReport: (sensitivity?: import("@/lib/types").Sensitivity) => void;
 }) {
   const userById = new Map(users.map((u) => [u.id, u]));
 
@@ -25,7 +25,7 @@ export function IndicatorDetailReportsTab({
           No reports generated for this indicator yet. Use{" "}
           <button
             type="button"
-            onClick={onGenerateReport}
+            onClick={() => onGenerateReport()}
             className="font-medium text-violet-200/90 underline-offset-2 hover:underline"
           >
             Report
@@ -71,6 +71,11 @@ export function IndicatorDetailReportsTab({
                   <p className="line-clamp-2 text-[13px] leading-snug text-[#D6D8D8]/75">
                     {record.payload.headline}
                   </p>
+                  {record.payload.reportSensitivity && (
+                    <div className="font-mono text-[11px] text-amber-200/80">
+                      {record.payload.reportSensitivity}
+                    </div>
+                  )}
                 </div>
               </button>
             </li>

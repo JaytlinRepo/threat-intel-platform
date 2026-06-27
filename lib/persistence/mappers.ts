@@ -144,10 +144,12 @@ export function indicatorCreateData(tenantId: string, indicator: Indicator) {
   };
 }
 
-export function indicatorUpdateData(indicator: Indicator) {
+export function indicatorUpdateData(
+  indicator: Indicator,
+  options?: { persistCanonicalValue?: boolean }
+) {
   const canonical = canonicalizeIndicator(indicator);
-  return {
-    value: canonical.value,
+  const data = {
     state: canonical.state,
     tags: canonical.tags,
     description: canonical.description ?? null,
@@ -162,6 +164,10 @@ export function indicatorUpdateData(indicator: Indicator) {
       ? new Date(canonical.lastManualEnrichmentAt)
       : null,
   };
+  if (options?.persistCanonicalValue) {
+    return { ...data, value: canonical.value };
+  }
+  return data;
 }
 
 export function toEvidence(row: PrismaEvidence): Evidence {

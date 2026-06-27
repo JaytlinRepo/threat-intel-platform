@@ -3,6 +3,7 @@
 // records are fused here for display and internal-observation totals.
 
 import type { ClaimType, Evidence, Indicator, Integration, Source, WorkspaceObservation } from "./types";
+import { indicatorValuesMatch } from "./indicator-normalize";
 
 /** Claim types that represent direct telemetry / detection observations. */
 export const TELEMETRY_CLAIM_TYPES: ReadonlySet<ClaimType> = new Set([
@@ -81,7 +82,9 @@ export function computeIndicatorEnvironmentSeen(input: {
 
   for (const obs of input.workspaceObservations ?? []) {
     if (obs.indicatorType !== input.indicator.type) continue;
-    if (obs.indicatorValue !== input.indicator.value) continue;
+    if (!indicatorValuesMatch(obs.indicatorType, obs.indicatorValue, input.indicator.type, input.indicator.value)) {
+      continue;
+    }
     if (input.workspaceId && obs.workspaceId !== input.workspaceId) continue;
     if (!obs.observed) continue;
     bump(obs.firstObservedAt ?? obs.lastObservedAt);
@@ -92,7 +95,7 @@ export function computeIndicatorEnvironmentSeen(input: {
     hasTimestamp || input.indicator.internalObservation || (input.workspaceObservations ?? []).some(
       (o) =>
         o.indicatorType === input.indicator.type &&
-        o.indicatorValue === input.indicator.value &&
+        indicatorValuesMatch(o.indicatorType, o.indicatorValue, input.indicator.type, input.indicator.value) &&
         (!input.workspaceId || o.workspaceId === input.workspaceId) &&
         o.observed
     );
@@ -153,7 +156,7 @@ export function workspaceObservationsBySource(
   const matching = observations.filter(
     (o) =>
       o.indicatorType === indicator.type &&
-      o.indicatorValue === indicator.value &&
+      indicatorValuesMatch(o.indicatorType, o.indicatorValue, indicator.type, indicator.value) &&
       (!options?.workspaceId || o.workspaceId === options.workspaceId)
   );
 

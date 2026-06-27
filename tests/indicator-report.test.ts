@@ -8,6 +8,7 @@ import {
   indicatorReportDoc,
   indicatorReportFilename,
   indicatorReportHtml,
+  withReportSensitivity,
 } from "@/lib/indicator-report";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type { Indicator, Verdict } from "@/lib/types";
@@ -227,12 +228,76 @@ describe("buildIndicatorReport", () => {
     });
 
     expect(report.headline).toBe("High · C2 IP");
+    expect(report.reportSensitivity).toBe("TLP:AMBER");
+    expect(report.profileRows.find((r) => r.label === "TLP marking")?.value).toBe("TLP:AMBER");
     expect(report.profileRows.length).toBeGreaterThan(5);
     expect(report.assessmentBullets.length).toBeGreaterThan(0);
     expect(report.tableRows).toHaveLength(1);
     expect(report.tableRows[0].source).toBe("Splunk ES");
     expect(indicatorReportHtml(report)).toContain("Key finding");
+    expect(indicatorReportHtml(report)).toContain("TLP:AMBER");
     expect(indicatorReportHtml(report)).toContain("Indicator profile");
     expect(indicatorReportDoc(report)).toContain("Maliciousness assessment");
+  });
+
+  it("falls back to a verdict-based headline when intel headline is empty", () => {
+    const report = buildIndicatorReport({
+      indicator,
+      verdict,
+      intelProfile: {
+        ...intelProfile,
+        assessment: { ...intelProfile.assessment, headline: "   " },
+      },
+      threatGroups,
+      campaigns: [],
+      environmentSeen: { inEnvironment: false },
+      environmentScopeHubView: false,
+      sourceObservationRollup: [],
+      internalObsTotal: 0,
+      evidenceCount: 0,
+    });
+
+    expect(report.headline).toBe("High IP address assessment");
+  });
+
+  it("uses the chosen report TLP instead of the platform record", () => {
+    const report = buildIndicatorReport({
+      indicator,
+      verdict,
+      intelProfile,
+      threatGroups,
+      campaigns: [],
+      environmentSeen: { inEnvironment: false },
+      environmentScopeHubView: false,
+      sourceObservationRollup: [],
+      internalObsTotal: 0,
+      reportSensitivity: "TLP:GREEN",
+    });
+
+    expect(report.reportSensitivity).toBe("TLP:GREEN");
+    expect(report.profileRows.find((r) => r.label === "TLP marking")?.value).toBe("TLP:GREEN");
+    expect(report.maliciousnessParagraph).toContain("TLP:GREEN");
+    expect(report.maliciousnessParagraph).not.toContain("TLP:AMBER");
+  });
+});
+
+describe("withReportSensitivity", () => {
+  it("updates TLP across profile and narrative", () => {
+    const base = buildIndicatorReport({
+      indicator,
+      verdict,
+      intelProfile,
+      threatGroups,
+      campaigns: [],
+      environmentSeen: { inEnvironment: false },
+      environmentScopeHubView: false,
+      sourceObservationRollup: [],
+      internalObsTotal: 0,
+    });
+    const updated = withReportSensitivity(base, "TLP:RED");
+
+    expect(updated.reportSensitivity).toBe("TLP:RED");
+    expect(updated.profileRows.find((r) => r.label === "TLP marking")?.value).toBe("TLP:RED");
+    expect(updated.maliciousnessParagraph).toContain("TLP:RED");
   });
 });

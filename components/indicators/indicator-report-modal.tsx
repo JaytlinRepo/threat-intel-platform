@@ -1,17 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, FileText, X } from "lucide-react";
+import { TLP_OPTIONS } from "@/components/profile/submit-indicator/submit-indicator-shared";
 import { Button } from "@/components/ui/button";
 import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { downloadFile } from "@/lib/export";
 import {
   indicatorReportDoc,
   indicatorReportFilename,
   openIndicatorReportPdf,
+  reportSensitivityFromReport,
+  withReportSensitivity,
   type IndicatorReportRecord,
 } from "@/lib/indicator-report";
+import type { Sensitivity } from "@/lib/types";
 
 export function IndicatorReportModal({
   record,
@@ -20,6 +31,19 @@ export function IndicatorReportModal({
   record: IndicatorReportRecord;
   onClose: () => void;
 }) {
+  const initialSensitivity =
+    reportSensitivityFromReport(record.payload) ?? "TLP:AMBER";
+  const [sensitivity, setSensitivity] = useState<Sensitivity>(initialSensitivity);
+
+  useEffect(() => {
+    setSensitivity(reportSensitivityFromReport(record.payload) ?? "TLP:AMBER");
+  }, [record]);
+
+  const displayReport = useMemo(
+    () => withReportSensitivity(record.payload, sensitivity),
+    [record.payload, sensitivity]
+  );
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -35,14 +59,14 @@ export function IndicatorReportModal({
 
   function handleDownloadDoc() {
     downloadFile(
-      indicatorReportFilename(record.payload, "doc"),
-      indicatorReportDoc(record.payload),
+      indicatorReportFilename(displayReport, "doc"),
+      indicatorReportDoc(displayReport),
       "application/msword"
     );
   }
 
   function handleDownloadPdf() {
-    openIndicatorReportPdf(record.payload);
+    openIndicatorReportPdf(displayReport);
   }
 
   if (typeof window === "undefined") return null;
@@ -60,9 +84,29 @@ export function IndicatorReportModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            <FileText className="h-3.5 w-3.5 text-violet-300/80" />
-            Indicator report
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              <FileText className="h-3.5 w-3.5 text-violet-300/80" />
+              Indicator report
+            </div>
+            <Select
+              value={sensitivity}
+              onValueChange={(value) => setSensitivity(value as Sensitivity)}
+            >
+              <SelectTrigger
+                className="h-8 w-[10.5rem] border-white/15 bg-white/[0.03] text-[12px] font-mono"
+                aria-label="Report TLP marking"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TLP_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    <span className="font-mono">{opt.label}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -89,7 +133,7 @@ export function IndicatorReportModal({
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <IndicatorReportPreview report={record.payload} />
+          <IndicatorReportPreview report={displayReport} />
         </div>
       </div>
     </div>,

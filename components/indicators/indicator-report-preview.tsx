@@ -1,9 +1,18 @@
 "use client";
 
-import type { IndicatorReport } from "@/lib/indicator-report";
+import {
+  reportSensitivityFromReport,
+  type IndicatorReport,
+} from "@/lib/indicator-report";
 import { formatObservedAt } from "@/lib/utils";
 
 export function IndicatorReportPreview({ report }: { report: IndicatorReport }) {
+  const profileRows = report.profileRows ?? [];
+  const assessmentBullets = report.assessmentBullets ?? [];
+  const tableRows = report.tableRows ?? [];
+  const headline = report.headline?.trim() || "Assessment pending";
+  const tlp = reportSensitivityFromReport(report);
+
   let generatedLabel = report.generatedAt;
   try {
     generatedLabel = formatObservedAt(report.generatedAt);
@@ -13,6 +22,11 @@ export function IndicatorReportPreview({ report }: { report: IndicatorReport }) 
 
   return (
     <article className="space-y-6 p-5 md:p-6">
+      {tlp && (
+        <div className="inline-flex rounded border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[12px] font-semibold tracking-wide text-amber-100">
+          {tlp}
+        </div>
+      )}
       <header className="space-y-1 border-b border-white/[0.06] pb-4">
         <h2 className="font-mono text-[17px] font-semibold leading-snug text-[#D6D8D8] break-all">
           {report.title.replace(/^Indicator report · /, "")}
@@ -25,7 +39,7 @@ export function IndicatorReportPreview({ report }: { report: IndicatorReport }) 
           Key finding
         </div>
         <p className="mt-1 text-[15px] font-medium leading-snug text-[#D6D8D8]">
-          {report.headline}
+          {headline}
         </p>
       </section>
 
@@ -34,7 +48,7 @@ export function IndicatorReportPreview({ report }: { report: IndicatorReport }) 
           Indicator profile
         </h3>
         <dl className="overflow-hidden rounded-md border border-white/10 divide-y divide-white/[0.06]">
-          {report.profileRows.map((row) => (
+          {profileRows.map((row) => (
             <div
               key={row.label}
               className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-0 px-3 py-2 text-[13px]"
@@ -53,9 +67,9 @@ export function IndicatorReportPreview({ report }: { report: IndicatorReport }) 
         <p className="text-[15px] leading-relaxed text-[#D6D8D8]/90">
           {report.maliciousnessParagraph}
         </p>
-        {report.assessmentBullets.length > 0 && (
+        {assessmentBullets.length > 0 && (
           <ul className="list-disc space-y-1 pl-5 text-[14px] leading-relaxed text-[#D6D8D8]/80">
-            {report.assessmentBullets.map((bullet) => (
+            {assessmentBullets.map((bullet) => (
               <li key={bullet}>{bullet}</li>
             ))}
           </ul>
@@ -84,7 +98,7 @@ export function IndicatorReportPreview({ report }: { report: IndicatorReport }) 
             <div className="text-right min-w-[5.5rem]">Last</div>
           </div>
           <ul className="divide-y divide-white/[0.06]">
-            {report.tableRows.map((row, index) => (
+            {tableRows.map((row, index) => (
               <li
                 key={`${row.source}-${index}`}
                 className="grid grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 px-3 py-2.5 text-[13px]"

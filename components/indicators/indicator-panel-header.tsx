@@ -79,7 +79,7 @@ export function IndicatorPanelHeader({
   onNavigateIntel?: () => void;
   environmentSeen?: IndicatorEnvironmentSeen;
   environmentScopeHubView?: boolean;
-  onGenerateReport?: () => void;
+  onGenerateReport?: (sensitivity: import("@/lib/types").Sensitivity) => void;
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
   const irMatches = useMemo(

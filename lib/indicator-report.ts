@@ -13,7 +13,9 @@ import type {
 } from "@/lib/indicator-observations";
 import { bucketFromScore, bucketLabel, SCORE_MAX } from "@/lib/scoring";
 import { formatObservedAt } from "@/lib/utils";
-import type { Campaign, Indicator, IndicatorType, ThreatGroup, Verdict } from "@/lib/types";
+import type { Campaign, Indicator, IndicatorType, Sensitivity, ThreatGroup, Verdict } from "@/lib/types";
+
+export const REPORT_TLP_ROW_LABEL = "TLP marking";
 
 export interface IndicatorReportTableRow {
   indicator: string;
@@ -31,6 +33,8 @@ export interface IndicatorReportProfileRow {
 export interface IndicatorReport {
   title: string;
   generatedAt: string;
+  /** TLP marking chosen for this report export. */
+  reportSensitivity: Sensitivity;
   /** Bottom-line finding — CTI executive summary line. */
   headline: string;
   profileRows: IndicatorReportProfileRow[];
@@ -62,6 +66,8 @@ export interface BuildIndicatorReportInput {
   internalObsTotal: number;
   evidenceCount?: number;
   generatedAt?: string;
+  /** TLP for this report; defaults to the indicator record sensitivity. */
+  reportSensitivity?: Sensitivity;
 }
 
 function humanIndicatorType(type: IndicatorType): string {
@@ -115,8 +121,10 @@ export function buildIndicatorProfileRows(input: {
   threatGroups: ThreatGroup[];
   campaigns: Campaign[];
   evidenceCount?: number;
+  reportSensitivity?: Sensitivity;
 }): IndicatorReportProfileRow[] {
-  const { indicator, verdict, threatGroups, campaigns, evidenceCount } = input;
+  const { indicator, verdict, threatGroups, campaigns, evidenceCount, reportSensitivity } = input;
+  const tlp = reportSensitivity ?? indicator.sensitivity;
   const bucket = bucketLabel(bucketFromScore(verdict.score));
   const scoreRange = `${Math.round(verdict.uncertaintyLow)}–${Math.round(verdict.uncertaintyHigh)}`;
 
@@ -124,7 +132,7 @@ export function buildIndicatorProfileRows(input: {
     { label: "Indicator value", value: indicator.value },
     { label: "Type", value: humanIndicatorType(indicator.type) },
     { label: "Record state", value: indicator.state },
-    { label: "Sensitivity", value: indicator.sensitivity },
+    { label: REPORT_TLP_ROW_LABEL, value: tlp },
     { label: "Suspected activity", value: humanActivityClass(indicator.activityClass) },
     {
       label: "Verdict",
@@ -206,15 +214,17 @@ export function buildMaliciousnessParagraph(input: {
   intelProfile: IndicatorIntelProfile;
   threatGroups: ThreatGroup[];
   campaigns: Campaign[];
+  reportSensitivity?: Sensitivity;
 }): string {
-  const { indicator, verdict, intelProfile, threatGroups, campaigns } = input;
+  const { indicator, verdict, intelProfile, threatGroups, campaigns, reportSensitivity } = input;
   const typeLabel = humanIndicatorType(indicator.type);
   const bucket = bucketLabel(bucketFromScore(verdict.score));
   const activity = humanActivityClass(indicator.activityClass);
   const actors = threatActorNames(indicator, threatGroups);
   const camps = campaignNames(indicator, campaigns);
+  const tlp = reportSensitivity ?? indicator.sensitivity;
 
-  const opening = `This ${indicator.state} ${typeLabel} (${indicator.value}) is tracked as ${activity} at ${indicator.sensitivity}. The platform assesses it as ${bucket} maliciousness with a score of ${Math.round(verdict.score)}/${SCORE_MAX} (uncertainty range ${Math.round(verdict.uncertaintyLow)}–${Math.round(verdict.uncertaintyHigh)}).`;
+  const opening = `This ${indicator.state} ${typeLabel} (${indicator.value}) is tracked as ${activity} at ${tlp}. The platform assesses it as ${bucket} maliciousness with a score of ${Math.round(verdict.score)}/${SCORE_MAX} (uncertainty range ${Math.round(verdict.uncertaintyLow)}–${Math.round(verdict.uncertaintyHigh)}).`;
 
   const context = indicatorDescription(indicator, threatGroups, campaigns);
 
@@ -319,16 +329,23 @@ export function buildIndicatorReportTableRows(input: {
 
 export function buildIndicatorReport(input: BuildIndicatorReportInput): IndicatorReport {
   const generatedAt = input.generatedAt ?? new Date().toISOString();
+  const reportSensitivity = input.reportSensitivity ?? input.indicator.sensitivity;
+  const bucket = bucketLabel(bucketFromScore(input.verdict.score));
+  const headline =
+    input.intelProfile.assessment.headline.trim() ||
+    `${bucket} ${humanIndicatorType(input.indicator.type)} assessment`;
   return {
     title: `Indicator report · ${input.indicator.value}`,
     generatedAt,
-    headline: input.intelProfile.assessment.headline,
+    reportSensitivity,
+    headline,
     profileRows: buildIndicatorProfileRows({
       indicator: input.indicator,
       verdict: input.verdict,
       threatGroups: input.threatGroups,
       campaigns: input.campaigns,
       evidenceCount: input.evidenceCount,
+      reportSensitivity,
     }),
     maliciousnessParagraph: buildMaliciousnessParagraph({
       indicator: input.indicator,
@@ -336,6 +353,7 @@ export function buildIndicatorReport(input: BuildIndicatorReportInput): Indicato
       intelProfile: input.intelProfile,
       threatGroups: input.threatGroups,
       campaigns: input.campaigns,
+      reportSensitivity,
     }),
     assessmentBullets: buildAssessmentBullets({
       intelProfile: input.intelProfile,
@@ -351,6 +369,44 @@ export function buildIndicatorReport(input: BuildIndicatorReportInput): Indicato
       indicator: input.indicator,
       sourceObservationRollup: input.sourceObservationRollup,
     }),
+  };
+}
+
+export function reportSensitivityFromReport(report: IndicatorReport): Sensitivity | undefined {
+  if (report.reportSensitivity) return report.reportSensitivity;
+  const row = report.profileRows?.find(
+    (r) => r.label === REPORT_TLP_ROW_LABEL || r.label === "Sensitivity"
+  );
+  return row?.value as Sensitivity | undefined;
+}
+
+/** Apply a different TLP marking to an existing report (preview / export). */
+export function withReportSensitivity(
+  report: IndicatorReport,
+  sensitivity: Sensitivity
+): IndicatorReport {
+  const previous = reportSensitivityFromReport(report);
+  if (previous === sensitivity && report.reportSensitivity === sensitivity) {
+    return report;
+  }
+
+  const profileRows = (report.profileRows ?? []).map((row) => {
+    if (row.label === REPORT_TLP_ROW_LABEL || row.label === "Sensitivity") {
+      return { label: REPORT_TLP_ROW_LABEL, value: sensitivity };
+    }
+    return row;
+  });
+
+  let maliciousnessParagraph = report.maliciousnessParagraph;
+  if (previous && previous !== sensitivity && maliciousnessParagraph.includes(previous)) {
+    maliciousnessParagraph = maliciousnessParagraph.replaceAll(previous, sensitivity);
+  }
+
+  return {
+    ...report,
+    reportSensitivity: sensitivity,
+    profileRows,
+    maliciousnessParagraph,
   };
 }
 
@@ -391,7 +447,10 @@ function reportBodyHtml(report: IndicatorReport): string {
     )
     .join("");
 
+  const tlp = reportSensitivityFromReport(report) ?? "";
+
   return `
+  ${tlp ? `<div class="tlp-banner">${escapeHtml(tlp)}</div>` : ""}
   <h1>${escapeHtml(report.title)}</h1>
   <div class="meta">Generated ${escapeHtml(formatReportTimestamp(report.generatedAt))}</div>
 
@@ -447,6 +506,20 @@ const REPORT_STYLES = `
       font-size: 0.85rem;
       color: #5c6478;
       margin-bottom: 1.5rem;
+    }
+    .tlp-banner {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #1a1d24;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 4px;
+      padding: 0.35rem 0.65rem;
+      margin-bottom: 1rem;
     }
     .key-finding {
       border-left: 4px solid #4f46e5;
@@ -562,12 +635,17 @@ export function indicatorReportFilename(
 /** Opens a print-ready view — user chooses Save as PDF in the print dialog. */
 export function openIndicatorReportPdf(report: IndicatorReport): void {
   const html = indicatorReportHtml(report);
-  const win = window.open("", "_blank", "noopener,noreferrer");
-  if (!win) return;
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  win.setTimeout(() => {
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url, "_blank");
+  if (!win) {
+    URL.revokeObjectURL(url);
+    return;
+  }
+  const cleanup = () => URL.revokeObjectURL(url);
+  win.addEventListener("load", () => {
     win.print();
-  }, 300);
+    window.setTimeout(cleanup, 60_000);
+  });
+  win.addEventListener("beforeunload", cleanup);
 }

@@ -92,15 +92,20 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const rootIndicator = current.find((t) => t.kind === "indicator");
+    if (rootIndicator?.id === urlId && current.length > 1) {
+      pendingUrlIndicatorRef.current = null;
+      return;
+    }
+
     pendingUrlIndicatorRef.current = urlId;
 
     if (current.length === 0) {
       openIndicator(urlId);
       return;
     }
-    if (current.length === 1 && current[0]?.kind === "indicator") {
-      setStack([{ kind: "indicator", id: urlId }]);
-    }
+
+    setStack([{ kind: "indicator", id: urlId }]);
   }, [searchParams, pathname, openIndicator]);
 
   // Keep indicator id in the URL while the overlay is open so refresh stays in context.

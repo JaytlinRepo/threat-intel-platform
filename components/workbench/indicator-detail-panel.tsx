@@ -153,7 +153,7 @@ export function IndicatorDetailPanel({
     .filter((r) => r.indicatorId === indicator.id)
     .sort((a, b) => new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime());
 
-  function handleGenerateReport() {
+  function handleGenerateReport(reportSensitivity = indicator.sensitivity) {
     const payload = buildIndicatorReport({
       indicator,
       verdict,
@@ -165,6 +165,7 @@ export function IndicatorDetailPanel({
       sourceObservationRollup,
       internalObsTotal,
       evidenceCount: evidence.length,
+      reportSensitivity,
     });
     const record = addIndicatorReport({
       indicatorId: indicator.id,

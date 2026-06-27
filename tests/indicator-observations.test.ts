@@ -286,4 +286,55 @@ describe("computeIndicatorEnvironmentSeen", () => {
     expect(seen.firstSeenAt).toBe("2026-05-20T00:00:00.000Z");
     expect(seen.lastSeenAt).toBe("2026-06-10T00:00:00.000Z");
   });
+
+  it("matches workspace observations when stored value casing differs", () => {
+    const indicator = makeIndicator({ id: "i1", type: "domain", value: "Example.COM" });
+    const seen = computeIndicatorEnvironmentSeen({
+      indicatorId: "i1",
+      indicator,
+      evidence: [],
+      sources,
+      workspaceObservations: [
+        {
+          id: "o1",
+          workspaceId: "ws_a",
+          indicatorType: "domain",
+          indicatorValue: "example.com",
+          observed: true,
+          encounterCount: 2,
+          lastObservedAt: "2026-06-10T00:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(seen.inEnvironment).toBe(true);
+    expect(seen.lastSeenAt).toBe("2026-06-10T00:00:00.000Z");
+  });
+});
+
+describe("workspaceObservationsBySource normalization", () => {
+  it("matches observations when stored value casing differs", () => {
+    const indicator = makeIndicator({ id: "i1", type: "domain", value: "Example.COM" });
+    const rows = workspaceObservationsBySource(
+      indicator,
+      [
+        {
+          id: "o1",
+          workspaceId: "ws_a",
+          integrationId: "int_splunk",
+          sourceId: "src_internal_siem",
+          indicatorType: "domain",
+          indicatorValue: "example.com",
+          observed: true,
+          encounterCount: 4,
+          lastObservedAt: "2026-06-14T10:00:00.000Z",
+        },
+      ],
+      sources,
+      [{ id: "int_splunk", displayName: "Splunk ES", kind: "splunk_es" }]
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].count).toBe(4);
+  });
 });
