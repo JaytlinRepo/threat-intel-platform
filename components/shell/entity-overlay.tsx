@@ -42,6 +42,7 @@ interface EntityOverlayContextValue {
   close: () => void;
   closeAll: () => void;
   target: EntityTarget | null;
+  stack: EntityTarget[];
   stackDepth: number;
 }
 
@@ -144,9 +145,10 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
       close,
       closeAll,
       target,
+      stack,
       stackDepth: stack.length,
     }),
-    [open, openIndicator, openThreatGroup, openCluster, close, closeAll, target, stack.length]
+    [open, openIndicator, openThreatGroup, openCluster, close, closeAll, target, stack]
   );
 
   return (

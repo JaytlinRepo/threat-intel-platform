@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AvatarMenu } from "./avatar-menu";
 import { CommandPalette } from "./command-palette";
+import { AgentToggleButton } from "@/components/agent/agent-toggle-button";
 
 // Three top-level destinations only. Settings/audit live in the avatar dropdown.
 // Submit is an action inside Workbench, not a destination here.
@@ -81,6 +82,7 @@ export function TopNav() {
 
           {/* Actions (right cell) */}
           <div className="flex items-center gap-3 justify-self-end">
+            <AgentToggleButton />
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
