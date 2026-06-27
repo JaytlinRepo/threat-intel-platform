@@ -15,8 +15,7 @@ describe("buildAgentReply", () => {
       mode: "ask",
       context,
     });
-    expect(reply.content).toContain("Ask");
-    expect(reply.toolSteps?.length).toBeGreaterThan(0);
+    expect(reply.content).toContain("Agent");
     expect(reply.proposedActions).toBeUndefined();
   });
 

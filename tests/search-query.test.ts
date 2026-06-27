@@ -157,6 +157,13 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.query.text).toBeUndefined();
   });
 
+  it("treats c2 related as activity filter only", () => {
+    const r = interpret("I want to see all c2 related indicators");
+    expect(r.query.activities).toEqual(["c2"]);
+    expect(r.query.text).toBeUndefined();
+    expect(renderQuery(r.query)).toBe("activity:c2");
+  });
+
   it("binds provisional state from natural language", () => {
     const r = interpret("provisional C2 IPs");
     expect(r.query.states).toContain("provisional");

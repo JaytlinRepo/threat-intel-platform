@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   OVERLAY_INDICATOR_QUERY_PARAM,
+  OVERLAY_INDICATOR_TAB_PARAM,
   applyIndicatorOverlayToSearchParams,
   indicatorIdFromSearchParams,
+  indicatorTabFromSearchParams,
   overlayIndicatorHref,
   usesLegacyIndicatorSelectedParam,
   WORKBENCH_INDICATORS_PATH,
@@ -46,5 +48,20 @@ describe("entity-overlay-url", () => {
     expect(overlayIndicatorHref(WORKBENCH_INDICATORS_PATH, sp, "ind_005")).toBe(
       `${WORKBENCH_INDICATORS_PATH}?q=c2&indicator=ind_005`
     );
+  });
+
+  it("sets and reads indicator tab param", () => {
+    const sp = new URLSearchParams("indicator=ind_006");
+    const next = applyIndicatorOverlayToSearchParams(sp, "ind_006", "/dashboards/live", {
+      tab: "reports",
+    });
+    expect(next.get(OVERLAY_INDICATOR_TAB_PARAM)).toBe("reports");
+    expect(indicatorTabFromSearchParams(next)).toBe("reports");
+  });
+
+  it("clears indicator tab when overlay closes", () => {
+    const sp = new URLSearchParams("indicator=ind_007&indicatorTab=reports");
+    const next = applyIndicatorOverlayToSearchParams(sp, null, "/dashboards/live");
+    expect(next.has(OVERLAY_INDICATOR_TAB_PARAM)).toBe(false);
   });
 });

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { AgentComposerControls } from "@/components/agent/agent-controls";
+import { AgentContextReference } from "@/components/agent/agent-context-reference";
 import { useAgent } from "@/components/agent/agent-provider";
 import { ArrowUp } from "lucide-react";
 
@@ -29,8 +31,8 @@ export function AgentComposer() {
 
   const placeholder =
     mode === "ask"
-      ? "Ask about indicators, evidence, environment data…"
-      : "Tell the agent what to search, open, report, or edit…";
+      ? "Ask about what's here…"
+      : "Open an indicator, run a search, pull a report…";
 
   return (
     <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">
@@ -42,8 +44,12 @@ export function AgentComposer() {
           rows={3}
           placeholder={placeholder}
           disabled={busy}
-          className="w-full resize-none bg-transparent px-3 py-2.5 pr-12 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
+          className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-12 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
         />
+        <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1.5">
+          <AgentContextReference />
+          <AgentComposerControls />
+        </div>
         <button
           type="submit"
           disabled={!draft.trim() || busy}

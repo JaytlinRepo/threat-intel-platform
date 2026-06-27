@@ -51,11 +51,40 @@ describe("parseNavigationIntent", () => {
     expect(actions[0].payload).toEqual({ kind: "indicator", id: "ind_test_ip" });
   });
 
+  it("opens an indicator on the reports tab", () => {
+    const actions = parseNavigationIntent(
+      "go to reports for 203.0.113.50",
+      context,
+      indicators
+    );
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({
+      kind: "open_entity",
+      payload: { kind: "indicator", id: "ind_test_ip", tab: "reports" },
+    });
+  });
+
   it("navigates to dashboards", () => {
     const actions = parseNavigationIntent("take me to dashboards", context, indicators);
     expect(actions[0]).toMatchObject({
       kind: "navigate",
       payload: { href: "/dashboards" },
+    });
+  });
+
+  it("navigates to patterns this week", () => {
+    const actions = parseNavigationIntent("show me patterns this week", context, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "navigate",
+      payload: { href: "/dashboards?view=patterns" },
+    });
+  });
+
+  it("navigates to intelligence clusters", () => {
+    const actions = parseNavigationIntent("take me to clusters", context, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "navigate",
+      payload: { href: "/intelligence/clusters" },
     });
   });
 });

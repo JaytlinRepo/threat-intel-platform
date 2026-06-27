@@ -152,6 +152,9 @@ const NL_STOP_WORDS = new Set([
   "past",
   "recent",
   "recently",
+  "related",
+  "associated",
+  "linked",
   "saw",
   "see",
   "seen",
@@ -183,6 +186,7 @@ function stripConsumedPhrases(normalized: string): string {
     .replace(/\b(give|fetch)\s+me\s+(all\s+)?/g, " ")
     .replace(/command\s+and\s+control/g, " ")
     .replace(/c\s*&\s*c/g, " ")
+    .replace(/\bc2[-\s]?related\b/g, " ")
     .replace(/(last|past)\s+(24\s*h(ours?)?|day)|today|last\s+night/g, " ")
     .replace(/(last|past|this)\s+(week|7\s*d(ays?)?)/g, " ")
     .replace(/(last|past)\s+(month|30\s*d(ays?)?)/g, " ")
@@ -473,9 +477,11 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   const lower = raw.toLowerCase().replace(/[’']/g, "'");
 
   // Multi-word phrases before tokenization
-  if (/command\s+and\s+control|c\s*&\s*c/.test(lower)) {
-    query.activities.push("c2");
-    bindings.push({ token: "command and control", boundTo: "activity:c2" });
+  if (/command\s+and\s+control|c\s*&\s*c|\bc2[-\s]?related\b/.test(lower)) {
+    if (!query.activities.includes("c2")) {
+      query.activities.push("c2");
+      bindings.push({ token: "c2", boundTo: "activity:c2" });
+    }
   }
 
   // Bind relative time windows

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
@@ -14,6 +15,11 @@ import { IndicatorDetailOverviewTab } from "@/components/workbench/indicator-det
 import { IndicatorDetailReportsTab } from "@/components/workbench/indicator-detail-reports-tab";
 import { useIndicatorDetailContext } from "@/components/workbench/use-indicator-detail-context";
 import { type IndicatorTab } from "@/lib/indicator-detail-tabs";
+import {
+  applyIndicatorOverlayToSearchParams,
+  indicatorIdFromSearchParams,
+  indicatorTabFromSearchParams,
+} from "@/lib/entity-overlay-url";
 import { buildIndicatorReport, type IndicatorReportRecord } from "@/lib/indicator-report";
 import { canEdit, canUser } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
@@ -43,16 +49,45 @@ export function IndicatorDetailPanel({
   const addIndicatorReport = useStore((s) => s.addIndicatorReport);
   const indicatorReports = useStore((s) => s.indicatorReports);
 
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlIndicatorId = indicatorIdFromSearchParams(searchParams, pathname);
+  const urlTab = indicatorTabFromSearchParams(searchParams);
+
   const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
   const [previewReport, setPreviewReport] = useState<IndicatorReportRecord | null>(null);
   const [threatActorOpen, setThreatActorOpen] = useState(true);
   const [pendingThreatActorScroll, setPendingThreatActorScroll] = useState(false);
 
   const navigateToIntelThreatActor = () => {
-    setActiveTab("intelligence");
+    selectTab("intelligence");
     setThreatActorOpen(true);
     setPendingThreatActorScroll(true);
   };
+
+  const selectTab = (tab: IndicatorTab) => {
+    setActiveTab(tab);
+    if (urlIndicatorId !== id) return;
+    const next = applyIndicatorOverlayToSearchParams(
+      new URLSearchParams(searchParams.toString()),
+      id,
+      pathname,
+      { tab }
+    );
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  useEffect(() => {
+    if (urlIndicatorId === id && urlTab) {
+      setActiveTab(urlTab);
+      return;
+    }
+    if (urlIndicatorId !== id) {
+      setActiveTab("overview");
+    }
+  }, [id, urlIndicatorId, urlTab]);
 
   useEffect(() => {
     if (activeTab !== "intelligence" || !pendingThreatActorScroll) return;
@@ -226,7 +261,7 @@ export function IndicatorDetailPanel({
           type="button"
           role="tab"
           aria-selected={activeTab === tab.id}
-          onClick={() => setActiveTab(tab.id)}
+          onClick={() => selectTab(tab.id)}
           className={cn(
             "inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
             activeTab === tab.id

@@ -23,8 +23,10 @@ import {
 import {
   applyIndicatorOverlayToSearchParams,
   indicatorIdFromSearchParams,
+  indicatorTabFromSearchParams,
   usesLegacyIndicatorSelectedParam,
 } from "@/lib/entity-overlay-url";
+import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
@@ -36,7 +38,7 @@ interface EntityTarget {
 
 interface EntityOverlayContextValue {
   open: (kind: EntityKind, id: string) => void;
-  openIndicator: (id: string) => void;
+  openIndicator: (id: string, options?: { tab?: IndicatorTab }) => void;
   openThreatGroup: (id: string) => void;
   openCluster: (id: string) => void;
   close: () => void;
@@ -57,6 +59,7 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
   const stackRef = useRef(stack);
   stackRef.current = stack;
   const pendingUrlIndicatorRef = useRef<string | null>(null);
+  const pendingIndicatorTabRef = useRef<IndicatorTab | null>(null);
 
   const close = useCallback(() => {
     setStack((prev) => (prev.length <= 1 ? [] : prev.slice(0, -1)));
@@ -74,7 +77,34 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const openIndicator = useCallback((id: string) => open("indicator", id), [open]);
+  const openIndicator = useCallback(
+    (id: string, options?: { tab?: IndicatorTab }) => {
+      const tab = options?.tab;
+      if (tab) pendingIndicatorTabRef.current = tab;
+
+      const top = stackRef.current[stackRef.current.length - 1];
+      const alreadyOpen = top?.kind === "indicator" && top.id === id;
+
+      if (!alreadyOpen) {
+        open("indicator", id);
+      } else if (tab) {
+        const urlId = indicatorIdFromSearchParams(searchParams, pathname);
+        const urlTab = indicatorTabFromSearchParams(searchParams);
+        if (urlId !== id || urlTab !== tab) {
+          const next = applyIndicatorOverlayToSearchParams(
+            new URLSearchParams(searchParams.toString()),
+            id,
+            pathname,
+            { tab }
+          );
+          const qs = next.toString();
+          router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+        }
+        pendingIndicatorTabRef.current = null;
+      }
+    },
+    [open, router, pathname, searchParams]
+  );
   const openThreatGroup = useCallback((id: string) => open("threat_group", id), [open]);
   const openCluster = useCallback((id: string) => open("cluster", id), [open]);
 
@@ -127,11 +157,18 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
 
     pendingUrlIndicatorRef.current = null;
 
+    const urlTab =
+      !pendingIndicatorTabRef.current && stackId === urlId
+        ? indicatorTabFromSearchParams(searchParams)
+        : null;
+
     const next = applyIndicatorOverlayToSearchParams(
       new URLSearchParams(searchParams.toString()),
       stackId,
-      pathname
+      pathname,
+      { tab: pendingIndicatorTabRef.current ?? urlTab }
     );
+    pendingIndicatorTabRef.current = null;
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }, [stack, pathname, searchParams, router]);

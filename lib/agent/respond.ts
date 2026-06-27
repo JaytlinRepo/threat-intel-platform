@@ -3,66 +3,119 @@ import type {
   AgentMessage,
   AgentPageContext,
   AgentProposedAction,
-  AgentToolStep,
 } from "./types";
-import { entityLabel } from "./context";
-import {
-  navigationToolDetail,
-  parseNavigationIntent,
-} from "./navigation";
+import { contextGrounding } from "./context";
+import { parseNavigationIntent } from "./navigation";
+import { parseWorkflowIntent } from "./workflow-intent";
+import { indicatorTabLabel, parseIndicatorTab } from "@/lib/indicator-detail-tabs";
 import type { Indicator } from "@/lib/types";
 
-function newId(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+function actionToChatLine(action: AgentProposedAction): string {
+  switch (action.kind) {
+    case "open_entity": {
+      const tab = action.payload.tab ? parseIndicatorTab(action.payload.tab) : null;
+      const valueMatch = action.label.match(/^Open (.+?)(?: · |$)/);
+      const value = valueMatch?.[1] ?? "that indicator";
+      if (tab) {
+        return `Opening ${value} on the ${indicatorTabLabel(tab)} tab.`;
+      }
+      return `Opening ${value}.`;
+    }
+    case "run_search": {
+      const tabName = (action.payload.tab ?? "").split("/").pop() ?? "indicators";
+      if (action.detail) {
+        return `Looking up ${tabName} matching ${action.detail}.`;
+      }
+      return `Running a search on ${tabName}.`;
+    }
+    case "navigate":
+      return action.label.replace(/^Go to /i, "Taking you to ") + ".";
+    case "generate_report":
+      return "I can put together a report for this indicator.";
+    case "create_case":
+      return action.label.endsWith(".") ? action.label : `${action.label}.`;
+    case "submit_indicator":
+      return action.payload.value
+        ? `Open submission for ${action.payload.value}?`
+        : "Open the indicator submission flow?";
+    case "enrich_indicator":
+      return action.payload.indicatorId
+        ? `Run vendor enrichment on ${action.detail?.split(" · ")[0] ?? "this indicator"}?`
+        : "Run enrichment on this indicator?";
+    default:
+      return action.label.endsWith(".") ? action.label : `${action.label}.`;
+  }
 }
 
-function contextToolSteps(ctx: AgentPageContext): AgentToolStep[] {
-  const steps: AgentToolStep[] = [
-    {
-      id: newId("step"),
-      label: "Read page context",
-      detail: ctx.summary,
-    },
-  ];
-  if (ctx.focus) {
-    steps.push({
-      id: newId("step"),
-      label: `Index ${entityLabel(ctx.focus.kind).toLowerCase()}`,
-      detail: `${ctx.focus.kind} · ${ctx.focus.id}`,
-    });
+function promptFromActions(actions: AgentProposedAction[]): string {
+  const line = actionToChatLine(actions[0]);
+  const question = line.endsWith(".") ? `${line.slice(0, -1)}?` : line;
+  if (actions.length > 1) {
+    return `${question} I have ${actions.length - 1} more step${actions.length > 2 ? "s" : ""} lined up too.`;
   }
-  if (ctx.workbenchQuery) {
-    steps.push({
-      id: newId("step"),
-      label: "Read workbench query",
-      detail: ctx.workbenchQuery,
-    });
+  return question;
+}
+
+function agentReplyFromActions(actions: AgentProposedAction[]): string {
+  const line = actionToChatLine(actions[0]);
+  if (actions.length > 1) {
+    return `${line} A couple more steps below if you need them.`;
   }
-  return steps;
+  return line;
+}
+
+function isContextQuestion(question: string): boolean {
+  const lower = question.toLowerCase();
+  return (
+    /\bwhere am i\b/.test(lower) ||
+    /\bwhat am i (looking at|viewing|working on)\b/.test(lower) ||
+    /\bwhat('s| is) (this|on screen|here|in view)\b/.test(lower) ||
+    /\bwhat page am i on\b/.test(lower) ||
+    /\b(current (page|view|context)|describe (this|where i am))\b/.test(lower)
+  );
+}
+
+function describeCurrentContext(ctx: AgentPageContext): string {
+  const working = ctx.focusMaterial ?? ctx.caseMaterial;
+  const materialLine = working
+    ? `\n\n**On screen:** ${working.headline.replace(/\*\*/g, "")}${working.detail ? ` — ${working.detail}` : ""}`
+    : "";
+  const filterLine = ctx.workbenchQuery
+    ? `\n\n**Workbench filter:** \`${ctx.workbenchQuery}\``
+    : "";
+  return `${ctx.narrative}${materialLine}${filterLine}`;
 }
 
 function askResponse(question: string, ctx: AgentPageContext): string {
   const lower = question.toLowerCase();
-  const webHint =
+  const wantsWeb =
     lower.includes("internet") ||
     lower.includes("web") ||
     lower.includes("news") ||
     lower.includes("cve") ||
     lower.includes("latest");
 
-  const focusLine = ctx.focus
-    ? `You are viewing ${entityLabel(ctx.focus.kind)} **${ctx.focus.id}** on ${ctx.surface}.`
-    : `You are on **${ctx.surface}**${ctx.workbenchTab ? ` (${ctx.workbenchTab})` : ""}.`;
-
-  const platformLine = ctx.workbenchQuery
-    ? ` The workbench filter is "${ctx.workbenchQuery}". I can answer from tenant indicators, evidence, environment observations, and cases scoped to this view.`
-    : " I can answer from tenant indicators, evidence, environment observations, cases, and intelligence records.";
-
-  const webLine = webHint
-    ? " For open-source context I would query approved web sources (not yet connected in this prototype)."
+  const webNote = wantsWeb
+    ? " I don't have live web search hooked up yet — just what's in the platform for now."
     : "";
 
-  return `${focusLine}${platformLine}${webLine}\n\n**Your question:** ${question.trim()}\n\nIn **Ask** mode I explain and cite platform data without changing records. I can also navigate you to the right view when you ask — approve the steps below. Switch to **Agent** for hands-on edits and reports.`;
+  const working = ctx.focusMaterial ?? ctx.caseMaterial;
+  const materialLine = working
+    ? `\n\nI can see **${working.headline.replace(/\*\*/g, "")}**${working.detail ? ` (${working.detail})` : ""}.`
+    : "";
+
+  return `${ctx.narrative}${materialLine}${webNote}\n\nI don't have a full answer for that yet, but I can walk through what's here or take you somewhere else. Flip to **Agent** if you want me to act.`;
+}
+
+function agentResponse(actions: AgentProposedAction[], ctx: AgentPageContext): string {
+  if (actions.length === 0) {
+    const ground = contextGrounding(ctx);
+    const hint = ground
+      ? `${ground} Try searching, starting a case, submitting an IOC, enriching, or pulling a report.`
+      : "Not sure what to do with that. Try searching, opening a view, starting a case, submitting an IOC, enriching, or pulling a report.";
+    return hint;
+  }
+  return agentReplyFromActions(actions);
 }
 
 function agentActions(
@@ -73,37 +126,7 @@ function agentActions(
   const navigation = parseNavigationIntent(question, ctx, indicators);
   if (navigation.length > 0) return navigation;
 
-  const lower = question.toLowerCase();
-  const actions: AgentProposedAction[] = [];
-
-  if (ctx.focus?.kind === "indicator" && (lower.includes("report") || lower.includes("export"))) {
-    actions.push({
-      id: newId("act"),
-      kind: "generate_report",
-      label: "Generate indicator report",
-      detail: "Opens the report flow for the focused indicator.",
-      payload: { indicatorId: ctx.focus.id },
-    });
-  }
-
-  return actions.slice(0, 3);
-}
-
-function agentResponse(
-  question: string,
-  ctx: AgentPageContext,
-  actions: AgentProposedAction[]
-): string {
-  const focus = ctx.focus
-    ? `I see **${entityLabel(ctx.focus.kind)} ${ctx.focus.id}** in context.`
-    : `I am indexed to **${ctx.summary}**.`;
-
-  const navHint =
-    actions.some((a) => a.kind === "run_search" || a.kind === "open_entity" || a.kind === "navigate")
-      ? " I can run the search and take you to the right page, or open the indicator overlay."
-      : "";
-
-  return `${focus}${navHint} In **Agent** mode I can search, navigate, generate reports, and apply analyst-approved edits.\n\n**Request:** ${question.trim()}\n\nReview the proposed steps below. With **Ask first** enabled I wait for your approval before acting.`;
+  return parseWorkflowIntent(question, ctx, indicators);
 }
 
 export function buildAgentReply(input: {
@@ -111,31 +134,30 @@ export function buildAgentReply(input: {
   mode: AgentChatMode;
   context: AgentPageContext;
   indicators?: Array<Pick<Indicator, "id" | "type" | "value">>;
-}): Pick<AgentMessage, "content" | "toolSteps" | "proposedActions"> {
+}): Pick<AgentMessage, "content" | "proposedActions"> {
   const indicators = input.indicators ?? [];
   const navigation = parseNavigationIntent(input.question, input.context, indicators);
-  const toolSteps = contextToolSteps(input.context);
-
-  if (navigation.length > 0) {
-    toolSteps.push({
-      id: newId("step"),
-      label: "Plan navigation",
-      detail: navigationToolDetail(input.question, navigation),
-      expanded: true,
-    });
-  }
 
   if (input.mode === "ask") {
+    if (isContextQuestion(input.question)) {
+      return {
+        content: describeCurrentContext(input.context),
+      };
+    }
     if (navigation.length > 0) {
       return {
-        content: `I can take you there. **${navigation[0].label}**${navigation.length > 1 ? ` (+${navigation.length - 1} more)` : ""}.\n\nApprove below to navigate, or switch to **Agent** for additional actions.`,
-        toolSteps,
+        content: promptFromActions(navigation),
         proposedActions: navigation.map((action) => ({ ...action, status: "pending" as const })),
       };
     }
     return {
       content: askResponse(input.question, input.context),
-      toolSteps,
+    };
+  }
+
+  if (input.mode === "agent" && isContextQuestion(input.question)) {
+    return {
+      content: describeCurrentContext(input.context),
     };
   }
 
@@ -145,8 +167,7 @@ export function buildAgentReply(input: {
   }));
 
   return {
-    content: agentResponse(input.question, input.context, proposedActions),
-    toolSteps,
+    content: agentResponse(proposedActions, input.context),
     proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
   };
 }

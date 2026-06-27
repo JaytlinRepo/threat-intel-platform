@@ -1,5 +1,11 @@
 import type { EntityKind } from "@/lib/entity-overlay-paths";
 import { entityLabel } from "@/lib/agent/context";
+import {
+  detectWorkbenchTab,
+  hasNavigationIntent,
+  resolveAppNavigation,
+  shouldUseWorkbenchSearch,
+} from "@/lib/agent/app-routes";
 import type { AgentPageContext, AgentProposedAction } from "@/lib/agent/types";
 import {
   indicatorLookupKey,
@@ -12,9 +18,10 @@ import {
   renderQuery,
 } from "@/lib/search-query";
 import type { Indicator, IndicatorType } from "@/lib/types";
-
-const NAV_VERB_RE =
-  /\b(show|see|view|open|pull up|bring up|go to|navigate|take me to|list|find|search|look at|display)\b/i;
+import {
+  indicatorTabLabel,
+  type IndicatorTab,
+} from "@/lib/indicator-detail-tabs";
 
 const INDICATOR_ID_RE = /\bind_[a-z0-9_]+\b/i;
 const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
@@ -25,26 +32,7 @@ function newId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function hasNavigationIntent(question: string): boolean {
-  const lower = question.toLowerCase();
-  return (
-    NAV_VERB_RE.test(question) ||
-    /\blast \d+ days?\b/.test(lower) ||
-    /\b(last|past|this) week\b/.test(lower) ||
-    /\btoday\b/.test(lower) ||
-    /\brecent(ly)?\b/.test(lower)
-  );
-}
-
-function detectWorkbenchTab(question: string): string {
-  const lower = question.toLowerCase();
-  if (/\bcases?\b/.test(lower)) return "/workbench/cases";
-  if (/\bcampaigns?\b/.test(lower)) return "/workbench/campaigns";
-  if (/\b(watchlists?|watch lists?)\b/.test(lower)) return "/workbench/watchlists";
-  if (/\b(events?|platform events?)\b/.test(lower)) return "/workbench/events";
-  if (/\b(groups?|clusters?)\b/.test(lower)) return "/workbench/groups";
-  return "/workbench/indicators";
-}
+export { detectWorkbenchTab, hasNavigationIntent, shouldUseWorkbenchSearch, resolveAppNavigation } from "@/lib/agent/app-routes";
 
 export function resolveIndicatorFromText(
   text: string,
@@ -128,75 +116,70 @@ function searchNavigationAction(question: string): AgentProposedAction | null {
   };
 }
 
+function detectIndicatorTab(question: string): IndicatorTab | null {
+  const lower = question.toLowerCase();
+  if (/\breports?\b/.test(lower)) return "reports";
+  if (/\b(intel|intelligence)\b/.test(lower)) return "intelligence";
+  if (/\b(activity|audit trail)\b/.test(lower)) return "activity";
+  if (/\bassociations?\b/.test(lower)) return "associations";
+  if (/\bsplunk\b/.test(lower)) return "splunk";
+  if (/\b(summary|overview)\b/.test(lower)) return "overview";
+  return null;
+}
+
+function wantsIndicatorOpen(question: string, indicator: Pick<Indicator, "value">): boolean {
+  const lower = question.toLowerCase();
+  return (
+    IP_RE.test(question) ||
+    HASH_RE.test(question) ||
+    INDICATOR_ID_RE.test(question) ||
+    DOMAIN_RE.test(question) ||
+    /\b(open|show|view|pull up|bring up|see|look at|go to)\b/i.test(question) ||
+    lower.includes(indicator.value.toLowerCase())
+  );
+}
+
 export function parseNavigationIntent(
   question: string,
   ctx: AgentPageContext,
   indicators: Array<Pick<Indicator, "id" | "type" | "value">>
 ): AgentProposedAction[] {
-  const lower = question.toLowerCase();
   const actions: AgentProposedAction[] = [];
 
   const indicator = resolveIndicatorFromText(question, indicators);
-  const explicitEntityOpen =
-    indicator &&
-    (IP_RE.test(question) ||
-      HASH_RE.test(question) ||
-      INDICATOR_ID_RE.test(question) ||
-      (/\b(open|show|view|pull up|bring up|see|look at)\b/i.test(question) &&
-        (lower.includes("indicator") ||
-          lower.includes("ioc") ||
-          question.toLowerCase().includes(indicator.value.toLowerCase()))));
+  const indicatorTab = detectIndicatorTab(question);
 
-  if (explicitEntityOpen && indicator) {
+  if (indicator && (wantsIndicatorOpen(question, indicator) || indicatorTab)) {
+    const tab = indicatorTab ?? undefined;
     actions.push({
       id: newId(),
       kind: "open_entity",
-      label: `Open indicator ${indicator.value}`,
-      detail: `${indicator.type} · ${indicator.id}`,
-      payload: { kind: "indicator", id: indicator.id },
+      label: tab
+        ? `Open ${indicator.value} · ${indicatorTabLabel(tab)} tab`
+        : `Open indicator ${indicator.value}`,
+      detail: `${indicator.type} · ${indicator.id}${tab ? ` · ${tab}` : ""}`,
+      payload: {
+        kind: "indicator",
+        id: indicator.id,
+        ...(tab ? { tab } : {}),
+      },
     });
     return actions;
   }
 
-  if (/\b(dashboard|dashboards|home)\b/i.test(question) && hasNavigationIntent(question)) {
+  const appNav = resolveAppNavigation(question);
+  if (appNav) {
     return [
       {
         id: newId(),
         kind: "navigate",
-        label: "Go to dashboards",
-        payload: { href: "/dashboards" },
+        label: appNav.label,
+        payload: { href: appNav.href },
       },
     ];
   }
 
-  if (
-    /\b(threat actor|threat group|threat groups|intelligence)\b/i.test(question) &&
-    hasNavigationIntent(question) &&
-    !/\bindicators?\b/i.test(question)
-  ) {
-    return [
-      {
-        id: newId(),
-        kind: "navigate",
-        label: "Go to threat actors",
-        payload: { href: "/intelligence/threat-groups" },
-      },
-    ];
-  }
-
-  if (/\bworkbench\b/i.test(question) && hasNavigationIntent(question)) {
-    const tab = detectWorkbenchTab(question);
-    return [
-      {
-        id: newId(),
-        kind: "navigate",
-        label: `Go to ${tab.split("/").pop()}`,
-        payload: { href: tab },
-      },
-    ];
-  }
-
-  if (hasNavigationIntent(question)) {
+  if (hasNavigationIntent(question) && shouldUseWorkbenchSearch(question)) {
     const searchAction = searchNavigationAction(question);
     if (searchAction) {
       const interpretation = interpret(question);
@@ -223,6 +206,9 @@ export function navigationToolDetail(
   actions: AgentProposedAction[]
 ): string | undefined {
   if (actions.length === 0) return undefined;
+  if (actions.every((a) => a.kind === "open_entity" || a.kind === "navigate")) {
+    return actions.map((a) => a.detail ?? a.payload.href ?? a.label).join(" · ");
+  }
   const interpretation = interpret(question);
   const rendered = renderQuery(interpretation.query);
   if (rendered) return rendered;

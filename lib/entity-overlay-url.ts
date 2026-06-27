@@ -1,4 +1,10 @@
+import type { IndicatorTab } from "./indicator-detail-tabs";
+import { parseIndicatorTab } from "./indicator-detail-tabs";
+
 export const OVERLAY_INDICATOR_QUERY_PARAM = "indicator";
+
+/** Active tab inside the indicator overlay (overview, reports, intelligence, …). */
+export const OVERLAY_INDICATOR_TAB_PARAM = "indicatorTab";
 
 /** Legacy param on /workbench/indicators back links — migrated to `indicator`. */
 export const LEGACY_INDICATOR_SELECTED_PARAM = "selected";
@@ -17,6 +23,12 @@ export function indicatorIdFromSearchParams(
   return null;
 }
 
+export function indicatorTabFromSearchParams(
+  searchParams: URLSearchParams
+): IndicatorTab | null {
+  return parseIndicatorTab(searchParams.get(OVERLAY_INDICATOR_TAB_PARAM));
+}
+
 export function usesLegacyIndicatorSelectedParam(
   searchParams: URLSearchParams,
   pathname: string
@@ -31,15 +43,20 @@ export function usesLegacyIndicatorSelectedParam(
 export function applyIndicatorOverlayToSearchParams(
   searchParams: URLSearchParams,
   indicatorId: string | null,
-  pathname: string
+  pathname: string,
+  options?: { tab?: IndicatorTab | null }
 ): URLSearchParams {
   const next = new URLSearchParams(searchParams.toString());
   next.delete(OVERLAY_INDICATOR_QUERY_PARAM);
+  next.delete(OVERLAY_INDICATOR_TAB_PARAM);
   if (pathname === WORKBENCH_INDICATORS_PATH) {
     next.delete(LEGACY_INDICATOR_SELECTED_PARAM);
   }
   if (indicatorId) {
     next.set(OVERLAY_INDICATOR_QUERY_PARAM, indicatorId);
+    if (options?.tab) {
+      next.set(OVERLAY_INDICATOR_TAB_PARAM, options.tab);
+    }
   }
   return next;
 }
@@ -47,9 +64,12 @@ export function applyIndicatorOverlayToSearchParams(
 export function overlayIndicatorHref(
   pathname: string,
   searchParams: URLSearchParams,
-  indicatorId: string
+  indicatorId: string,
+  options?: { tab?: IndicatorTab }
 ): string {
-  const next = applyIndicatorOverlayToSearchParams(searchParams, indicatorId, pathname);
+  const next = applyIndicatorOverlayToSearchParams(searchParams, indicatorId, pathname, {
+    tab: options?.tab ?? null,
+  });
   const qs = next.toString();
   return qs ? `${pathname}?${qs}` : pathname;
 }
