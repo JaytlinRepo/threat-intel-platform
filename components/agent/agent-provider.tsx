@@ -32,6 +32,7 @@ interface AgentContextValue {
   expanded: boolean;
   mode: AgentChatMode;
   permission: AgentPermissionMode;
+  selectedModel: string;
   messages: AgentMessage[];
   context: AgentPageContext;
   busy: boolean;
@@ -40,6 +41,7 @@ interface AgentContextValue {
   setExpanded: (expanded: boolean) => void;
   setMode: (mode: AgentChatMode) => void;
   setPermission: (permission: AgentPermissionMode) => void;
+  setSelectedModel: (modelId: string) => void;
   sendMessage: (text: string) => void;
   approveAction: (messageId: string, actionId: string) => void;
   rejectAction: (messageId: string, actionId: string) => void;
@@ -58,6 +60,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const [expanded, setExpandedState] = useState(false);
   const [mode, setModeState] = useState<AgentChatMode>("ask");
   const [permission, setPermissionState] = useState<AgentPermissionMode>("confirm");
+  const [selectedModel, setSelectedModelState] = useState("auto");
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -68,6 +71,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     setExpandedState(session.expanded);
     setModeState(session.mode);
     setPermissionState(session.permission);
+    setSelectedModelState(session.selectedModel);
     setMessages(session.messages);
     setHydrated(true);
   }, []);
@@ -95,11 +99,12 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         expanded,
         mode,
         permission,
+        selectedModel,
         messages,
         ...patch,
       });
     },
-    [hydrated, open, expanded, mode, permission, messages]
+    [hydrated, open, expanded, mode, permission, selectedModel, messages]
   );
 
   const setOpen = useCallback(
@@ -134,6 +139,14 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     (value: AgentPermissionMode) => {
       setPermissionState(value);
       persist({ permission: value });
+    },
+    [persist]
+  );
+
+  const setSelectedModel = useCallback(
+    (value: string) => {
+      setSelectedModelState(value);
+      persist({ selectedModel: value });
     },
     [persist]
   );
@@ -299,6 +312,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       expanded,
       mode,
       permission,
+      selectedModel,
       messages,
       context,
       busy,
@@ -307,6 +321,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       setExpanded,
       setMode,
       setPermission,
+      setSelectedModel,
       sendMessage,
       approveAction,
       rejectAction,
@@ -317,6 +332,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       expanded,
       mode,
       permission,
+      selectedModel,
       messages,
       context,
       busy,
@@ -325,6 +341,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       setExpanded,
       setMode,
       setPermission,
+      setSelectedModel,
       sendMessage,
       approveAction,
       rejectAction,

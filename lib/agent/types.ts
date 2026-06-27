@@ -63,5 +63,6 @@ export interface AgentSessionState {
   expanded: boolean;
   mode: AgentChatMode;
   permission: AgentPermissionMode;
+  selectedModel: string;
   messages: AgentMessage[];
 }

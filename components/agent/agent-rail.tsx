@@ -3,6 +3,7 @@
 import { AgentComposer } from "@/components/agent/agent-composer";
 import { AgentContextBar } from "@/components/agent/agent-context-bar";
 import { AgentControls } from "@/components/agent/agent-controls";
+import { AgentModelPicker } from "@/components/agent/agent-model-picker";
 import { useAgent } from "@/components/agent/agent-provider";
 import { AgentMessageList } from "@/components/agent/agent-message-list";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function AgentRail() {
             </p>
           </div>
           <AgentControls />
+          <AgentModelPicker />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button

@@ -1,0 +1,70 @@
+import type { AiTask, ModelProfile } from "./types";
+
+export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
+  "agent.ask": {
+    task: "agent.ask",
+    models: ["azure:default"],
+    maxTokens: 1200,
+    temperature: 0.2,
+  },
+  "agent.act": {
+    task: "agent.act",
+    models: ["azure:default"],
+    maxTokens: 900,
+    temperature: 0.1,
+  },
+  "search.interpret": {
+    task: "search.interpret",
+    models: ["azure:default"],
+    maxTokens: 500,
+    temperature: 0,
+    jsonObject: true,
+  },
+  "coach.assess": {
+    task: "coach.assess",
+    models: ["azure:default"],
+    maxTokens: 700,
+    temperature: 0,
+    jsonObject: true,
+  },
+  "brief.synthesize": {
+    task: "brief.synthesize",
+    models: ["azure:default"],
+    maxTokens: 900,
+    temperature: 0.2,
+    jsonObject: true,
+  },
+  "brief.thinking": {
+    task: "brief.thinking",
+    models: ["azure:default"],
+    maxTokens: 400,
+    temperature: 0.3,
+  },
+  "brief.steps": {
+    task: "brief.steps",
+    models: ["azure:default"],
+    maxTokens: 500,
+    temperature: 0.2,
+    jsonObject: true,
+  },
+  "report.draft": {
+    task: "report.draft",
+    models: ["azure:default"],
+    maxTokens: 900,
+    temperature: 0.2,
+  },
+  "chart.insight": {
+    task: "chart.insight",
+    models: ["azure:default"],
+    maxTokens: 120,
+    temperature: 0.2,
+  },
+};
+
+export function resolveModelChain(task: AiTask, selectedModelId: string): string[] {
+  const profile = TASK_PROFILES[task];
+  if (selectedModelId && selectedModelId !== "auto") {
+    return [selectedModelId];
+  }
+  return profile.models;
+}

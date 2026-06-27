@@ -7,6 +7,7 @@ interface StoredAgentSession {
   expanded: boolean;
   mode: AgentChatMode;
   permission: AgentPermissionMode;
+  selectedModel: string;
   messages: AgentMessage[];
 }
 
@@ -15,6 +16,7 @@ const DEFAULT: StoredAgentSession = {
   expanded: false,
   mode: "ask",
   permission: "confirm",
+  selectedModel: "auto",
   messages: [],
 };
 
@@ -29,6 +31,7 @@ function read(): StoredAgentSession {
       expanded: parsed.expanded ?? DEFAULT.expanded,
       mode: parsed.mode ?? DEFAULT.mode,
       permission: parsed.permission ?? DEFAULT.permission,
+      selectedModel: parsed.selectedModel ?? DEFAULT.selectedModel,
       messages: Array.isArray(parsed.messages) ? parsed.messages : [],
     };
   } catch {

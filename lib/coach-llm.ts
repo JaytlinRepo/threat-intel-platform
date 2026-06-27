@@ -6,8 +6,9 @@ import {
   type ResolvedReference,
   KNOWN_MALWARE_FAMILIES,
 } from "./coach";
+import { completeForTask } from "@/lib/ai/model-gateway";
 import type { ThreatGroup } from "./types";
-import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-openai";
+import { isAzureOpenAiConfigured } from "./server/azure-openai";
 
 export const COACH_COVERAGE_QUESTIONS = [
   "Where you observed this",
@@ -199,16 +200,16 @@ export async function assessNarrativeWithAzure(
   if (trimmed.length < 20) return null;
 
   try {
-    const content = await azureChatCompletion(
-      [
+    const { content } = await completeForTask({
+      task: "coach.assess",
+      messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {
           role: "user",
           content: `${buildEntityCatalog(threatGroups)}\n\nNarrative:\n${trimmed}`,
         },
       ],
-      { jsonObject: true, temperature: 0, maxTokens: 700 }
-    );
+    });
 
     const parsed = JSON.parse(content) as unknown;
     return parseCoachPayload(parsed, threatGroups);
