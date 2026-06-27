@@ -90,6 +90,19 @@ export function IndicatorDetailPanel({
   }, [id, urlIndicatorId, urlTab]);
 
   useEffect(() => {
+    if (!ctx.ready || urlIndicatorId !== id || !urlTab || activeTab !== urlTab) return;
+    if (activeTab === "intelligence" && pendingThreatActorScroll) return;
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("indicator-detail-tabs")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ctx.ready, id, urlIndicatorId, urlTab, activeTab, pendingThreatActorScroll]);
+
+  useEffect(() => {
     if (activeTab !== "intelligence" || !pendingThreatActorScroll) return;
     const frame = requestAnimationFrame(() => {
       document.getElementById("indicator-threat-actor")?.scrollIntoView({
@@ -254,7 +267,11 @@ export function IndicatorDetailPanel({
   );
 
   const tabsNav = (
-    <nav role="tablist" className="flex items-center gap-1 border-b border-white/10">
+    <nav
+      id="indicator-detail-tabs"
+      role="tablist"
+      className="flex scroll-mt-3 items-center gap-1 border-b border-white/10"
+    >
       {visibleTabs.map((tab) => (
         <button
           key={tab.id}
