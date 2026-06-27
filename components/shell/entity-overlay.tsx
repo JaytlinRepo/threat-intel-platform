@@ -30,6 +30,7 @@ import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
+import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 
 interface EntityTarget {
   kind: EntityKind;
@@ -301,7 +302,8 @@ function EntityQuickLook({
       role="dialog"
       aria-modal="true"
       aria-label={ENTITY_OVERLAY_LABEL[target.kind]}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      className="fixed top-0 bottom-0 left-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      style={agentRailAwareBackdropStyle()}
       onClick={onClose}
     >
       <div

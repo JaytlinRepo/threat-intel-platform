@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
+import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 
 export interface IndicatorQuickLookProps {
   indicatorId: string;
@@ -44,7 +45,8 @@ export function IndicatorQuickLook({ indicatorId, onClose }: IndicatorQuickLookP
       role="dialog"
       aria-modal="true"
       aria-label="Indicator quick look"
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-6 md:p-10"
+      className="fixed top-0 bottom-0 left-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-6 md:p-10"
+      style={agentRailAwareBackdropStyle()}
       onClick={onClose}
     >
       <div

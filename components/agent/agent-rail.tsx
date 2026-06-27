@@ -5,6 +5,7 @@ import { AgentRailResizeHandle } from "@/components/agent/agent-rail-resize-hand
 import { AgentThreadTabs } from "@/components/agent/agent-thread-tabs";
 import { useAgent } from "@/components/agent/agent-provider";
 import { AgentMessageList } from "@/components/agent/agent-message-list";
+import { AGENT_RAIL_Z_CLASS } from "@/lib/agent/rail-layout";
 import { Maximize2, Minimize2, Trash2, X } from "lucide-react";
 
 export function AgentRail() {
@@ -25,7 +26,7 @@ export function AgentRail() {
     <aside
       aria-label="Investigation agent"
       style={{ width: panelWidth }}
-      className="relative flex min-h-0 shrink-0 flex-col border-l border-white/10 bg-[#0F1523]/95 backdrop-blur"
+      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 shrink-0 flex-col border-l border-white/10 bg-[#0F1523]/95 backdrop-blur`}
     >
       <AgentRailResizeHandle onResize={setPanelWidth} onResizeEnd={commitPanelWidth} />
 

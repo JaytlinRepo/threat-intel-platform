@@ -21,6 +21,7 @@ import {
   clampAgentRailWidth,
   resolveAgentRailWidth,
 } from "@/lib/agent/rail-width";
+import { AGENT_RAIL_WIDTH_CSS_VAR } from "@/lib/agent/rail-layout";
 import type {
   AgentChatMode,
   AgentMessage,
@@ -138,6 +139,18 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     setActiveThreadId(session.activeThreadId);
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (open) {
+      root.style.setProperty(AGENT_RAIL_WIDTH_CSS_VAR, `${panelWidth}px`);
+    } else {
+      root.style.removeProperty(AGENT_RAIL_WIDTH_CSS_VAR);
+    }
+    return () => {
+      root.style.removeProperty(AGENT_RAIL_WIDTH_CSS_VAR);
+    };
+  }, [open, panelWidth]);
 
   const cancelInflight = useCallback(() => {
     if (thinkingTimerRef.current !== null) {

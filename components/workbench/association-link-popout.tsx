@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { GitBranch, X } from "lucide-react";
 import type { AssociationAlert } from "@/lib/association-alerts";
 import { AssociationLinkContent } from "@/components/workbench/association-link-content";
+import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 
 export function AssociationLinkPopout({
   alert,
@@ -33,7 +34,8 @@ export function AssociationLinkPopout({
       role="dialog"
       aria-modal="true"
       aria-label="Discovered association"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      className="fixed top-0 bottom-0 left-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      style={agentRailAwareBackdropStyle()}
       onClick={onClose}
     >
       <div

@@ -23,6 +23,7 @@ import {
   type IndicatorReportRecord,
 } from "@/lib/indicator-report";
 import type { Sensitivity } from "@/lib/types";
+import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 
 export function IndicatorReportModal({
   record,
@@ -76,7 +77,8 @@ export function IndicatorReportModal({
       role="dialog"
       aria-modal="true"
       aria-label="Indicator report"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      className="fixed top-0 bottom-0 left-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8"
+      style={agentRailAwareBackdropStyle()}
       onClick={onClose}
     >
       <div
