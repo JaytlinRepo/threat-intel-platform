@@ -13,10 +13,8 @@ import { OutcomeMetricsPanel } from "@/components/dashboard/outcome-metrics";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { computeOutcomeMetrics } from "@/lib/outcome-metrics";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
-import {
-  computeWeekOverview,
-  computeTopScoredInWindow,
-} from "@/lib/week-overview";
+import { computeWeekOverview, computeTopScoredInWindow } from "@/lib/week-overview";
+import { computeIRMatches } from "@/lib/ir-match";
 import { computeDailyActivityStacks } from "@/lib/dashboard-charts";
 import { Eye, Inbox, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -71,23 +69,12 @@ export function PatternsView() {
 
   const { openIndicator } = useEntityOverlay();
 
-  // ── IR coverage — for each active IR, how many indicators matched this week
   const irCoverage = useMemo(() => {
     const activeIRs = irs.filter((ir) => ir.active);
     return activeIRs.map((ir) => {
       const matches = indicators.filter((i) => {
         if (new Date(i.createdAt).getTime() < cutoff) return false;
-        const groupAliases = i.threatGroupIds
-          .flatMap((id) => groups.find((g) => g.id === id)?.aliases ?? []);
-        const haystack = [
-          ...i.tags,
-          i.activityClass,
-          ...i.threatGroupIds,
-          ...groupAliases,
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(ir.pir.toLowerCase().split(" ")[0]);
+        return computeIRMatches(i, [ir], groups).includes(ir.id);
       }).length;
       return { ir, matches };
     });

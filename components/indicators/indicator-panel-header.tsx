@@ -36,6 +36,7 @@ export function IndicatorPanelHeader({
   isOverlay,
   currentUserId,
   onPromote,
+  onDeprecate,
   onNavigateEvidence,
   tagsReadOnly,
   onTagsSave,
@@ -66,6 +67,7 @@ export function IndicatorPanelHeader({
   isOverlay: boolean;
   currentUserId: string;
   onPromote: () => void;
+  onDeprecate: () => void;
   onNavigateEvidence: () => void;
   tagsReadOnly?: boolean;
   onTagsSave?: (tags: string[]) => void;
@@ -148,7 +150,7 @@ export function IndicatorPanelHeader({
         canDeprecate={canDeprecate}
         isOverlay={isOverlay}
         onPromote={onPromote}
-        onDeprecate={() => {}}
+        onDeprecate={onDeprecate}
         tagsReadOnly={tagsReadOnly}
         onTagsSave={onTagsSave}
         onGenerateReport={onGenerateReport}

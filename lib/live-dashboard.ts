@@ -1,4 +1,5 @@
-import type { IntelligenceRequirement, ThreatGroup } from "@/lib/types";
+import type { Indicator, IntelligenceRequirement, ThreatGroup } from "@/lib/types";
+import { computeIRMatches } from "./ir-match";
 
 export const LIVE_RELEVANCE_FLOOR = 0.35;
 export const LIVE_LAST_LOOK_KEY = "tg:home:last-look";
@@ -26,32 +27,19 @@ export function formatLiveDashboardClock(d: Date): string {
   return `${hh}:${mm}`;
 }
 
-/** Demo IR matcher aligned with triage-row chips — live dashboard only. */
+/** IR matcher for live dashboard tiles — uses the same engine as triage rows. */
 export function computeLiveDashboardIRCoverage(
-  indicators: Array<{ threatGroupIds: string[]; activityClass: string }>,
-  irs: IntelligenceRequirement[]
+  indicators: Indicator[],
+  irs: IntelligenceRequirement[],
+  groups: ThreatGroup[]
 ): Record<string, { matches: number }> {
   const map: Record<string, { matches: number }> = {};
   for (const ir of irs) {
     map[ir.id] = { matches: 0 };
   }
-  for (const i of indicators) {
-    for (const ir of irs.filter((x) => x.active)) {
-      if (ir.id === "ir_apt_targeting_us") {
-        if (i.threatGroupIds.some((g) => ["tg_apt29", "tg_volt"].includes(g))) {
-          map[ir.id].matches++;
-        }
-      }
-      if (ir.id === "ir_ransomware_initial_access") {
-        if (
-          ["malware_distribution", "phishing_infrastructure", "credential_harvesting", "exploit_kit"].includes(
-            i.activityClass
-          ) ||
-          i.threatGroupIds.some((g) => ["tg_ta505", "tg_fin7"].includes(g))
-        ) {
-          map[ir.id].matches++;
-        }
-      }
+  for (const indicator of indicators) {
+    for (const irId of computeIRMatches(indicator, irs, groups)) {
+      map[irId].matches += 1;
     }
   }
   return map;

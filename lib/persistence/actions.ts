@@ -15,6 +15,7 @@ import { checkTenantRateLimit } from "@/lib/persistence/tenant-rate-limit";
 import { assertTenantAllowed } from "@/lib/tenants/isolation";
 import {
   applyIndicatorEnrichment as applyIndicatorEnrichmentRepo,
+  deprecateIndicator as deprecateIndicatorRepo,
   promoteIndicator as promoteIndicatorRepo,
   submitIndicator as submitIndicatorRepo,
   updateIndicatorCuration as updateIndicatorCurationRepo,
@@ -246,6 +247,23 @@ export async function promoteIndicatorPersistenceAction(input: {
     actorId: input.actorId,
     indicatorId: input.indicatorId,
   });
+}
+
+export async function deprecateIndicatorPersistenceAction(input: {
+  actorId: string;
+  tenantId?: string;
+  indicatorId: string;
+  auditEntry: AuditEntry;
+  platformEvent: PlatformEvent;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await persist(input, (tenantCtx) =>
+    deprecateIndicatorRepo(tenantCtx, {
+      indicatorId: input.indicatorId,
+      auditEntry: input.auditEntry,
+      platformEvent: input.platformEvent,
+    })
+  );
 }
 
 export async function applyIndicatorEnrichmentPersistenceAction(input: {

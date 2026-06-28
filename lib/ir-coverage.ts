@@ -19,7 +19,7 @@ import type {
   Source,
   ThreatGroup,
 } from "./types";
-import { computeIRMatches } from "@/components/triage/triage-row";
+import { computeIRMatches } from "@/lib/ir-match";
 
 const DAY_MS = 24 * 3600 * 1000;
 const SPARKLINE_DAYS = 30;

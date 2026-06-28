@@ -186,8 +186,8 @@ export function LiveView() {
   );
 
   const irCoverage = useMemo(
-    () => computeLiveDashboardIRCoverage(indicators, irs),
-    [indicators, irs]
+    () => computeLiveDashboardIRCoverage(indicators, irs, groups),
+    [indicators, irs, groups]
   );
 
   const activeGroups = useMemo(

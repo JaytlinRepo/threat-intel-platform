@@ -69,6 +69,7 @@ export function eventsRelevantToUser(
     if (
       event.kind === "indicator.submitted" ||
       event.kind === "indicator.promoted" ||
+      event.kind === "indicator.deprecated" ||
       event.kind === "indicator.enriched"
     ) {
       const submitter = indicatorSubmittedBy?.(event.payload.indicatorId);
@@ -96,6 +97,8 @@ export function formatEventSummary(event: PlatformEvent): string {
       return `Indicator ${event.payload.valueRedacted} submitted (score ${Math.round(event.payload.verdictScore)})`;
     case "indicator.promoted":
       return `Indicator promoted from ${event.payload.fromState} to ${event.payload.toState}`;
+    case "indicator.deprecated":
+      return `Indicator deprecated from ${event.payload.fromState}`;
     case "indicator.enriched": {
       const n = event.payload.claimsAttached;
       return n > 0

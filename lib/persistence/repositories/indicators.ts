@@ -68,6 +68,32 @@ export async function promoteIndicator(
   });
 }
 
+export async function deprecateIndicator(
+  ctx: TenantContext,
+  input: {
+    indicatorId: string;
+    auditEntry: AuditEntry;
+    platformEvent: PlatformEvent;
+  }
+): Promise<Indicator | null> {
+  return runInTransaction(async (tx) => {
+    const existing = await tx.indicator.findFirst({
+      where: { id: input.indicatorId, tenantId: ctx.tenantId },
+    });
+    if (!existing) return null;
+
+    const updated = await tx.indicator.update({
+      where: { id: input.indicatorId },
+      data: { state: "deprecated" },
+    });
+    await tx.auditEntry.create({ data: auditCreateData(ctx.tenantId, input.auditEntry) });
+    await tx.platformEvent.create({
+      data: platformEventCreateData(ctx.tenantId, input.platformEvent),
+    });
+    return toIndicator(updated);
+  });
+}
+
 export async function updateIndicatorCuration(
   ctx: TenantContext,
   input: {

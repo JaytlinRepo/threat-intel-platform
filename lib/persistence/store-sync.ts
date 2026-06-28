@@ -7,6 +7,7 @@ import {
   createIntegrationPersistenceAction,
   ingestNormalizedClaimsPersistenceAction,
   promoteIndicatorPersistenceAction,
+  deprecateIndicatorPersistenceAction,
   replaceIntegrationPersistenceAction,
   submitIndicatorPersistenceAction,
   updateCasePersistenceAction,
@@ -64,6 +65,16 @@ export async function syncPromoteIndicator(input: {
 }) {
   if (!shouldSync()) return;
   await promoteIndicatorPersistenceAction({ ...input, ...persistActor(input.actorId) });
+}
+
+export async function syncDeprecateIndicator(input: {
+  actorId: string;
+  indicatorId: string;
+  auditEntry: AuditEntry;
+  platformEvent: PlatformEvent;
+}) {
+  if (!shouldSync()) return;
+  await deprecateIndicatorPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }
 
 export async function syncApplyIndicatorEnrichment(input: {

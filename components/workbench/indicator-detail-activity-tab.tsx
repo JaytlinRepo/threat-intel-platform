@@ -15,6 +15,7 @@ import type { PartnerObservationRollup } from "@/lib/consortium-hub";
 import type { observationForUserWorkspace } from "@/lib/consortium-hub";
 import type { SourceObservationRow } from "@/lib/indicator-observations";
 import type { Disposition, PlatformEvent, User } from "@/lib/types";
+import { RecordDispositionForm } from "@/components/indicators/record-disposition-form";
 import { EmptyTab } from "@/components/workbench/indicator-detail-shared";
 
 export function IndicatorDetailActivityTab({
@@ -32,6 +33,9 @@ export function IndicatorDetailActivityTab({
   indicatorEvents,
   users,
   indicatorId,
+  canRecordDisposition,
+  verdictScore,
+  onRecordDisposition,
 }: {
   hasActivity: boolean;
   totalObservations: number;
@@ -47,8 +51,16 @@ export function IndicatorDetailActivityTab({
   indicatorEvents: PlatformEvent[];
   users: User[];
   indicatorId: string;
+  canRecordDisposition?: boolean;
+  verdictScore?: number;
+  onRecordDisposition?: (input: {
+    controlKind: import("@/lib/types").ControlKind;
+    outcome: import("@/lib/types").DispositionOutcome;
+    bypassCause?: import("@/lib/types").BypassCause;
+    notes?: string;
+  }) => void;
 }) {
-  if (!hasActivity) {
+  if (!hasActivity && !canRecordDisposition) {
     return (
       <div className="space-y-3 pt-1">
         <EmptyTab message="No observations, dispositions, or events recorded for this indicator." />
@@ -58,6 +70,10 @@ export function IndicatorDetailActivityTab({
 
   return (
     <div className="space-y-3 pt-1">
+      {canRecordDisposition && onRecordDisposition && (
+        <RecordDispositionForm onSubmit={onRecordDisposition} />
+      )}
+
       {(totalObservations > 0 || sourceObservationRollup.length > 0) && (
         <CollapsibleSection
           title="Observations"

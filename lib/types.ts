@@ -589,6 +589,7 @@ export interface WebhookPayload {
 export type PlatformEvent =
   | ({ kind: "indicator.submitted"; payload: IndicatorSubmittedPayload } & EventEnvelope)
   | ({ kind: "indicator.promoted"; payload: IndicatorPromotedPayload } & EventEnvelope)
+  | ({ kind: "indicator.deprecated"; payload: IndicatorPromotedPayload } & EventEnvelope)
   | ({ kind: "indicator.enriched"; payload: IndicatorEnrichedPayload } & EventEnvelope)
   | ({ kind: "case.created"; payload: CaseCreatedPayload } & EventEnvelope)
   | ({ kind: "case.state_changed"; payload: CaseStateChangedPayload } & EventEnvelope)

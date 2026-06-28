@@ -49,9 +49,41 @@ export function evaluateRule(rule: IRMatchRule, indicator: Indicator): boolean {
 
 /**
  * Return the IRs an indicator matches. Only considers active IRs. IRs without
- * a `matchRule` are skipped here — callers wanting legacy heuristic behaviour
- * should fall back to `computeIRMatches` in triage-row.tsx, which preserves
- * the old paths while seeds carry both.
+ * a `matchRule` fall through to the legacy hardcoded heuristic so unmigrated
+ * seeds still resolve matches.
+ */
+export function computeIRMatches(
+  indicator: Indicator,
+  irs: IntelligenceRequirement[],
+  _groups: { id: string; canonicalName: string }[]
+): string[] {
+  const matches: string[] = [];
+  for (const ir of irs.filter((i) => i.active)) {
+    if (ir.matchRule) {
+      if (evaluateRule(ir.matchRule, indicator)) matches.push(ir.id);
+      continue;
+    }
+    if (ir.id === "ir_apt_targeting_us") {
+      if (indicator.threatGroupIds.some((g) => ["tg_apt29", "tg_volt"].includes(g))) {
+        matches.push(ir.id);
+      }
+    }
+    if (ir.id === "ir_ransomware_initial_access") {
+      if (
+        ["malware_distribution", "phishing_infrastructure", "credential_harvesting", "exploit_kit"].includes(
+          indicator.activityClass
+        ) || indicator.threatGroupIds.some((g) => ["tg_ta505", "tg_fin7"].includes(g))
+      ) {
+        matches.push(ir.id);
+      }
+    }
+  }
+  return matches;
+}
+
+/**
+ * Return the IRs an indicator matches. Only considers active IRs with authored
+ * match rules — use `computeIRMatches` when legacy heuristics are needed.
  */
 export function matchingIRs(
   indicator: Indicator,

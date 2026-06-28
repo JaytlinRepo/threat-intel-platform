@@ -20,8 +20,11 @@ import {
 import type {
   AuditDestination,
   AuditEntry,
+  BypassCause,
   Case,
+  ControlKind,
   Disposition,
+  DispositionOutcome,
   Evidence,
   IdpConfig,
   Indicator,
@@ -57,6 +60,7 @@ import {
   syncCreateIntegration,
   syncIngestNormalizedClaims,
   syncPromoteIndicator,
+  syncDeprecateIndicator,
   syncReplaceIntegration,
   syncSubmitIndicator,
   syncUpdateCase,
@@ -190,6 +194,15 @@ interface StoreState {
     opts?: { manual?: boolean; lastManualEnrichmentAt?: string }
   ) => { evidenceCreated: number };
   promoteIndicator: (id: string) => void;
+  deprecateIndicator: (id: string) => void;
+  recordDisposition: (input: {
+    indicatorId: string;
+    controlKind: ControlKind;
+    outcome: DispositionOutcome;
+    bypassCause?: BypassCause;
+    notes?: string;
+    verdictScoreAtTime: number;
+  }) => void;
   updateIndicator: (
     id: string,
     patch: Pick<Partial<Indicator>, "description" | "tags">
@@ -1280,6 +1293,116 @@ export const useStore = create<StoreState>((set, get) => ({
       auditEntry,
       platformEvent,
     });
+  },
+
+  deprecateIndicator: (id) => {
+    const s = get();
+    const previous = s.indicators.find((i) => i.id === id);
+    if (!previous || previous.state === "deprecated") return;
+
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "indicator.deprecate",
+      resourceKind: "indicator",
+      resourceId: id,
+    };
+    const platformEvent = appendEvent(s.events, {
+      kind: "indicator.deprecated",
+      actorId: s.currentUserId,
+      scope: { kind: "indicator", id },
+      payload: {
+        indicatorId: id,
+        fromState: previous.state,
+        toState: "deprecated",
+      },
+    })[0];
+
+    set({
+      indicators: s.indicators.map((i) => (i.id === id ? { ...i, state: "deprecated" } : i)),
+      audit: [auditEntry, ...s.audit],
+      events: appendEvent(s.events, {
+        kind: "indicator.deprecated",
+        actorId: s.currentUserId,
+        scope: { kind: "indicator", id },
+        payload: {
+          indicatorId: id,
+          fromState: previous.state,
+          toState: "deprecated",
+        },
+      }),
+    });
+
+    void syncDeprecateIndicator({
+      actorId: s.currentUserId,
+      indicatorId: id,
+      auditEntry,
+      platformEvent,
+    });
+  },
+
+  recordDisposition: (input) => {
+    const s = get();
+    const indicator = s.indicators.find((i) => i.id === input.indicatorId);
+    if (!indicator) return;
+
+    const disposition: Disposition = {
+      id: `disp_${Math.random().toString(36).slice(2, 10)}`,
+      indicatorId: input.indicatorId,
+      controlId: `ctrl_manual_${Math.random().toString(36).slice(2, 8)}`,
+      controlKind: input.controlKind,
+      deployedAt: new Date().toISOString(),
+      outcome: input.outcome,
+      bypassCause: input.bypassCause,
+      analystConfirmed: true,
+      encounterCount: input.outcome === "no_encounter" ? 0 : 1,
+      blockCount: input.outcome === "blocked" ? 1 : 0,
+      lastEncounterAt: input.outcome === "no_encounter" ? undefined : new Date().toISOString(),
+      notes: input.notes?.trim() || undefined,
+    };
+
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: new Date().toISOString(),
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "disposition.update",
+      resourceKind: "indicator",
+      resourceId: input.indicatorId,
+      justification: `${input.controlKind}:${input.outcome}`,
+    };
+    const platformEvent = appendEvent(s.events, {
+      kind: "disposition.received",
+      actorId: s.currentUserId,
+      scope: { kind: "indicator", id: input.indicatorId },
+      payload: {
+        indicatorId: input.indicatorId,
+        outcome: input.outcome,
+        bypassCause: input.bypassCause,
+        verdictScoreAtTime: input.verdictScoreAtTime,
+      },
+    })[0];
+
+    set({
+      dispositions: [disposition, ...s.dispositions],
+      audit: [auditEntry, ...s.audit],
+      events: appendEvent(s.events, {
+        kind: "disposition.received",
+        actorId: s.currentUserId,
+        scope: { kind: "indicator", id: input.indicatorId },
+        payload: {
+          indicatorId: input.indicatorId,
+          outcome: input.outcome,
+          bypassCause: input.bypassCause,
+          verdictScoreAtTime: input.verdictScoreAtTime,
+        },
+      }),
+    });
+
+    void syncAppendAudit({ actorId: s.currentUserId, auditEntry });
+    void syncAppendEvent({ actorId: s.currentUserId, platformEvent });
   },
 
   updateIndicator: (id, patch) => {

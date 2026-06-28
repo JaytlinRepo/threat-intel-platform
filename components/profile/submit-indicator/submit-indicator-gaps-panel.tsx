@@ -128,7 +128,11 @@ export function SubmitIndicatorGapsPanel({
         >
           ← Back to compose
         </button>
-        <Button onClick={onSubmit} className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white">
+        <Button
+          onClick={onSubmit}
+          disabled={openCount > 0}
+          className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white disabled:opacity-50"
+        >
           Submit as provisional <ArrowRight className="h-3.5 w-3.5" />
         </Button>
       </div>

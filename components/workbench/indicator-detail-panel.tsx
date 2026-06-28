@@ -45,6 +45,8 @@ export function IndicatorDetailPanel({
   const currentUserId = useStore((s) => s.currentUserId);
   const updateIndicator = useStore((s) => s.updateIndicator);
   const promoteIndicator = useStore((s) => s.promoteIndicator);
+  const deprecateIndicator = useStore((s) => s.deprecateIndicator);
+  const recordDisposition = useStore((s) => s.recordDisposition);
   const appendAudit = useStore((s) => s.appendAudit);
   const addIndicatorReport = useStore((s) => s.addIndicatorReport);
   const indicatorReports = useStore((s) => s.indicatorReports);
@@ -169,6 +171,7 @@ export function IndicatorDetailPanel({
   const canCurate = canEdit(user);
   const canPromote = canUser(user, "indicator.promote");
   const canDeprecate = canUser(user, "indicator.deprecate");
+  const canRecordDisposition = canUser(user, "disposition.update");
   const hasVendorEnrichment = enrichment.kinds.length > 0;
   const hasIntelligenceTab =
     evidence.length > 0 ||
@@ -194,6 +197,23 @@ export function IndicatorDetailPanel({
       resourceKind: "indicator",
       resourceId: indicator.id,
       justification: "Peer review — promoted to published.",
+    });
+  };
+
+  const handleDeprecate = () => {
+    deprecateIndicator(indicator.id);
+  };
+
+  const handleRecordDisposition = (input: {
+    controlKind: import("@/lib/types").ControlKind;
+    outcome: import("@/lib/types").DispositionOutcome;
+    bypassCause?: import("@/lib/types").BypassCause;
+    notes?: string;
+  }) => {
+    recordDisposition({
+      indicatorId: indicator.id,
+      verdictScoreAtTime: verdict.score,
+      ...input,
     });
   };
 
@@ -249,6 +269,7 @@ export function IndicatorDetailPanel({
       isOverlay={isOverlay}
       currentUserId={currentUserId}
       onPromote={handlePromote}
+      onDeprecate={handleDeprecate}
       onNavigateEvidence={() => setActiveTab("intelligence")}
       tagsReadOnly={!canCurate}
       onTagsSave={(tags) => updateIndicator(indicator.id, { tags })}
@@ -356,6 +377,9 @@ export function IndicatorDetailPanel({
           indicatorEvents={indicatorEvents}
           users={users}
           indicatorId={indicator.id}
+          canRecordDisposition={canRecordDisposition}
+          verdictScore={verdict.score}
+          onRecordDisposition={handleRecordDisposition}
         />
       )}
 
