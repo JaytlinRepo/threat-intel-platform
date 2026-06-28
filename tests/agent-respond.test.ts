@@ -3,6 +3,9 @@ import { buildAgentPageContext } from "@/lib/agent/context";
 import { buildAgentReply } from "@/lib/agent/respond";
 
 describe("buildAgentReply", () => {
+  const indicators = [
+    { id: "ind_test_ip", type: "ip" as const, value: "203.0.113.50" },
+  ];
   const context = buildAgentPageContext({
     pathname: "/workbench/indicators/ind_test",
     searchParams: new URLSearchParams(),
@@ -40,5 +43,16 @@ describe("buildAgentReply", () => {
       indicators: [],
     });
     expect(reply.proposedActions?.some((a) => a.kind === "generate_report")).toBe(true);
+  });
+
+  it("uses indicator value in enrich reply copy", () => {
+    const reply = buildAgentReply({
+      question: "enrich 203.0.113.50",
+      mode: "agent",
+      context,
+      indicators,
+    });
+    expect(reply.content).toContain("203.0.113.50");
+    expect(reply.content).not.toContain("ip?");
   });
 });

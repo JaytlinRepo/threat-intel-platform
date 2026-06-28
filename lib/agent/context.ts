@@ -170,6 +170,10 @@ export function buildAgentPageContext(input: {
     focus && material ? resolveFocusMaterial(focus, material) : undefined;
   const caseMaterial =
     routeCaseId && material ? resolveCaseMaterial(routeCaseId, material) : undefined;
+  const caseRecord = routeCaseId
+    ? material?.cases.find((record) => record.id === routeCaseId)
+    : undefined;
+  const caseIndicatorIds = caseRecord?.indicatorIds;
 
   const locationLabel = buildLocationLabel({
     surface,
@@ -213,6 +217,7 @@ export function buildAgentPageContext(input: {
     focus,
     focusMaterial,
     caseMaterial,
+    caseIndicatorIds,
     summary: summaryParts.join(" · "),
   };
 }

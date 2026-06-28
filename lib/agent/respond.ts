@@ -30,18 +30,23 @@ function actionToChatLine(action: AgentProposedAction): string {
     }
     case "navigate":
       return action.label.replace(/^Go to /i, "Taking you to ") + ".";
-    case "generate_report":
-      return "I can put together a report for this indicator.";
+    case "generate_report": {
+      const valueMatch = action.label.match(/^Generate report for (.+)$/);
+      return valueMatch
+        ? `Putting together a report for ${valueMatch[1]}.`
+        : "I can put together a report for this indicator.";
+    }
     case "create_case":
       return action.label.endsWith(".") ? action.label : `${action.label}.`;
     case "submit_indicator":
       return action.payload.value
         ? `Open submission for ${action.payload.value}?`
         : "Open the indicator submission flow?";
-    case "enrich_indicator":
-      return action.payload.indicatorId
-        ? `Run vendor enrichment on ${action.detail?.split(" · ")[0] ?? "this indicator"}?`
-        : "Run enrichment on this indicator?";
+    case "enrich_indicator": {
+      const valueMatch = action.label.match(/^Enrich (.+)$/);
+      const value = valueMatch?.[1] ?? "this indicator";
+      return `Run vendor enrichment on ${value}?`;
+    }
     default:
       return action.label.endsWith(".") ? action.label : `${action.label}.`;
   }

@@ -54,6 +54,32 @@ describe("parseWorkflowIntent", () => {
     });
   });
 
+  it("resolves enrichment from a single-indicator case page", () => {
+    const caseContext = buildAgentPageContext({
+      pathname: "/workbench/cases/case_phish_1",
+      searchParams: new URLSearchParams(),
+      material: {
+        indicators,
+        cases: [
+          {
+            id: "case_phish_1",
+            title: "Phishing investigation",
+            status: "open",
+            severity: "elevated",
+            indicatorIds: ["ind_test_ip"],
+          },
+        ],
+        threatGroups: [],
+        clusterDefinitions: [],
+      },
+    });
+    const actions = parseWorkflowIntent("enrich this indicator", caseContext, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "enrich_indicator",
+      payload: { indicatorId: "ind_test_ip" },
+    });
+  });
+
   it("proposes report generation from IOC text", () => {
     const actions = parseWorkflowIntent(
       "generate a report for 203.0.113.50",

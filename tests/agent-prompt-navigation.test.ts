@@ -76,6 +76,7 @@ describe("parseNavigationIntent prompt matrix", () => {
     ["go to threat actors", { kind: "navigate", href: "/intelligence/threat-groups" }],
     ["open intelligence sources", { kind: "navigate", href: "/intelligence/sources" }],
     ["show cases", { kind: "navigate", href: "/workbench/cases" }],
+    ["show indicators", { kind: "navigate", href: "/workbench/indicators" }],
     ["take me to campaigns", { kind: "navigate", href: "/workbench/campaigns" }],
     ["go to watchlists", { kind: "navigate", href: "/workbench/watchlists" }],
     ["show platform events", { kind: "navigate", href: "/workbench/events" }],
@@ -115,6 +116,14 @@ describe("parseNavigationIntent prompt matrix", () => {
     );
     expect(actions[0]?.kind).toBe("run_search");
     expect(actions[0]?.payload.tab).toBe("/workbench/indicators");
+  });
+
+  it("routes bare search indicators to the workbench tab", () => {
+    const actions = parseNavigationIntent("search indicators", dashboardsContext, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "navigate",
+      payload: { href: "/workbench/indicators" },
+    });
   });
 });
 

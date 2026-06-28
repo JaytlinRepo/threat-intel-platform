@@ -11,9 +11,13 @@ function newId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function focusedIndicatorId(ctx: AgentPageContext): string | null {
+function focusedIndicatorId(ctx: AgentPageContext, question: string): string | null {
   if (ctx.focus?.kind === "indicator") return ctx.focus.id;
   if (ctx.routeIndicatorId) return ctx.routeIndicatorId;
+  const caseIds = ctx.caseIndicatorIds;
+  if (!caseIds?.length) return null;
+  if (caseIds.length === 1) return caseIds[0];
+  if (/\b(this|current)\s+(indicator|ioc)\b/i.test(question)) return caseIds[0];
   return null;
 }
 
@@ -25,7 +29,7 @@ function resolveTargetIndicator(
   return (
     resolveIndicatorFromText(question, indicators) ??
     (() => {
-      const id = focusedIndicatorId(ctx);
+      const id = focusedIndicatorId(ctx, question);
       if (!id) return null;
       return indicators.find((i) => i.id === id) ?? null;
     })()

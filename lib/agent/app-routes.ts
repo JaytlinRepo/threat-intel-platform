@@ -1,5 +1,5 @@
 import { WORKBENCH_TABS, type WorkbenchTabRoot } from "@/lib/workbench-tabs";
-import { interpret, isEmptyStructuredQuery } from "@/lib/search-query";
+import { interpret, isEmptyStructuredQuery, renderQuery } from "@/lib/search-query";
 
 const NAV_VERB_RE =
   /\b(show|see|view|open|pull up|bring up|go to|navigate|take me to|list|find|search|look at|display)\b/i;
@@ -19,6 +19,7 @@ export function hasNavigationIntent(question: string): boolean {
 function tabPhrases(tab: WorkbenchTabRoot): string[] {
   const base = tab.split("/").pop() ?? "";
   const aliases: Partial<Record<WorkbenchTabRoot, string[]>> = {
+    "/workbench/indicators": ["indicators", "indicator", "iocs", "ioc"],
     "/workbench/events": ["platform events", "platform event", "events", "event"],
     "/workbench/watchlists": ["watchlists", "watch lists", "watchlist"],
     "/workbench/groups": ["groups", "group", "indicator groups"],
@@ -71,6 +72,12 @@ function detectWorkbenchTabFromMention(question: string): WorkbenchTabRoot | nul
   if (/\b(watchlists?|watch lists?)\b/.test(lower)) return "/workbench/watchlists";
   if (/\b(events?|platform events?)\b/.test(lower)) return "/workbench/events";
   if (/\bgroups?\b/.test(lower) && !/\bclusters?\b/.test(lower)) return "/workbench/groups";
+  if (
+    /\bindicators?\b/.test(lower) &&
+    !/\b(threat actors?|threat groups?|intel(igence)?)\b/.test(lower)
+  ) {
+    return "/workbench/indicators";
+  }
   if (/\bworkbench\b/.test(lower)) return detectWorkbenchTab(question);
   return null;
 }
@@ -83,14 +90,23 @@ export function shouldUseWorkbenchSearch(question: string): boolean {
   }
 
   const lower = question.toLowerCase();
+  const interpretation = interpret(question);
+  const rendered = renderQuery(interpretation.query);
+  const hasMeaningfulQuery =
+    !isEmptyStructuredQuery(interpretation.query) &&
+    Boolean(rendered) &&
+    !/^value:(?:(?:search|filter|query)\s+)?(?:indicators?|search|filter|query)$/i.test(
+      rendered.trim()
+    );
+
   if (/\b(search|filter|query|matching|where|with tag|tagged|containing|find all)\b/.test(lower)) {
-    return true;
+    return hasMeaningfulQuery;
   }
   if (/\blast \d+ days?\b/.test(lower)) return true;
   if (/\b(last|past|this) week\b/.test(lower)) return true;
   if (/\btoday\b/.test(lower)) return true;
   if (/\brecent(ly)?\b/.test(lower)) return true;
-  if (!isEmptyStructuredQuery(interpret(question).query)) return true;
+  if (hasMeaningfulQuery) return true;
   if (/\b(all|every)\s+indicators?\b/i.test(question)) return true;
   return false;
 }

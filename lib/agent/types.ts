@@ -29,6 +29,8 @@ export interface AgentPageContext {
   routeThreatGroupId?: string;
   routeCaseId?: string;
   routeClusterId?: string;
+  /** Indicator ids linked to the open case route, when applicable. */
+  caseIndicatorIds?: string[];
   overlayStack: AgentContextEntity[];
   focus?: AgentContextEntity;
   focusMaterial?: AgentFocusMaterial;

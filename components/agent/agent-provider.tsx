@@ -448,23 +448,25 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       if (mode === "agent" && permission === "auto" && reply.proposedActions?.length) {
         void (async () => {
+          const failures: string[] = [];
           for (const action of reply.proposedActions!) {
             const result = await runAction(action);
-            updateThreadMessages(threadId, (prev) =>
-              prev.map((message) => {
-                if (message.id !== assistantMessage.id) return message;
-                const nextContent =
-                  !result.ok && message.content
-                    ? `${message.content}\n\n${result.message}`
-                    : message.content;
-                return {
-                  ...message,
-                  content: nextContent,
-                  proposedActions: undefined,
-                };
-              })
-            );
+            if (!result.ok) failures.push(result.message);
           }
+          if (failures.length === 0) return;
+          updateThreadMessages(threadId, (prev) =>
+            prev.map((message) => {
+              if (message.id !== assistantMessage.id) return message;
+              const errorBlock = failures.join("\n");
+              return {
+                ...message,
+                content: message.content
+                  ? `${message.content}\n\n${errorBlock}`
+                  : errorBlock,
+                proposedActions: undefined,
+              };
+            })
+          );
         })();
       }
 

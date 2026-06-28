@@ -14,7 +14,6 @@ import {
 } from "@/lib/indicator-normalize";
 import {
   interpret,
-  isEmptyStructuredQuery,
   renderQuery,
 } from "@/lib/search-query";
 import type { Indicator, IndicatorType } from "@/lib/types";
@@ -97,22 +96,17 @@ export function resolveIndicatorFromText(
 function searchNavigationAction(question: string): AgentProposedAction | null {
   const interpretation = interpret(question);
   const rendered = renderQuery(interpretation.query);
-  if (!rendered && !/\bindicators?\b/i.test(question)) {
-    return null;
-  }
+  if (!rendered) return null;
 
   const tab = detectWorkbenchTab(question);
-  const query = rendered || question.trim();
   const tabLabel = tab.split("/").pop() ?? "indicators";
 
   return {
     id: newId(),
     kind: "run_search",
-    label: rendered
-      ? `Run workbench search on ${tabLabel}`
-      : `Open ${tabLabel} with query`,
-    detail: query,
-    payload: { query, tab },
+    label: `Run workbench search on ${tabLabel}`,
+    detail: rendered,
+    payload: { query: rendered, tab },
   };
 }
 
@@ -182,20 +176,26 @@ export function parseNavigationIntent(
   if (hasNavigationIntent(question) && shouldUseWorkbenchSearch(question)) {
     const searchAction = searchNavigationAction(question);
     if (searchAction) {
-      const interpretation = interpret(question);
-      if (!isEmptyStructuredQuery(interpretation.query) || /\b(all )?indicators?\b/i.test(question)) {
-        actions.push(searchAction);
-      }
+      actions.push(searchAction);
     }
   }
 
-  if (actions.length === 0 && ctx.focus && hasNavigationIntent(question)) {
-    actions.push({
-      id: newId(),
-      kind: "navigate",
-      label: `Open full view for ${entityLabel(ctx.focus.kind).toLowerCase()}`,
-      payload: { kind: ctx.focus.kind, id: ctx.focus.id },
-    });
+  if (actions.length === 0 && hasNavigationIntent(question)) {
+    if (ctx.focus) {
+      actions.push({
+        id: newId(),
+        kind: "navigate",
+        label: `Open full view for ${entityLabel(ctx.focus.kind).toLowerCase()}`,
+        payload: { kind: ctx.focus.kind, id: ctx.focus.id },
+      });
+    } else if (ctx.routeCaseId && ctx.caseMaterial) {
+      actions.push({
+        id: newId(),
+        kind: "navigate",
+        label: `Open case ${ctx.caseMaterial.headline.replace(/\*\*/g, "")}`,
+        payload: { href: `/workbench/cases/${ctx.routeCaseId}` },
+      });
+    }
   }
 
   return actions.slice(0, 3);
