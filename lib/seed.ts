@@ -1522,7 +1522,7 @@ export const seedEvents: PlatformEvent[] = [
     kind: "disposition.received",
     actorId: "u_priya",
     scope: { kind: "indicator", id: "ind_009" },
-    payload: { indicatorId: "ind_009", outcome: "false_positive", verdictScoreAtTime: 420 },
+    payload: { indicatorId: "ind_009", outcome: "false_positive", verdictScoreAtTime: 870 },
   },
   {
     id: eventId(),

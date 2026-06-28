@@ -61,11 +61,14 @@ import { useLiveDashboardQueue } from "@/components/dashboard/use-live-dashboard
 import {
   LiveDashboardActivitySection,
   LiveDashboardCalibrationCard,
+  LiveDashboardDisagreementCard,
   LiveDashboardDeltaBadge,
   LiveDashboardIRCoverageLine,
   LiveDashboardPriorityChip,
   liveDashboardPriorityTier,
 } from "@/components/dashboard/live-dashboard-widgets";
+import { computeScoreDispositionDisagreements } from "@/lib/score-disposition-calibration";
+import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import {
   LIVE_ANALYST_LEVER,
   LIVE_LAST_LOOK_KEY,
@@ -77,6 +80,7 @@ import {
 } from "@/lib/live-dashboard";
 
 export function LiveView() {
+  const { openIndicator } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const events = useStore((s) => s.events);
@@ -164,6 +168,10 @@ export function LiveView() {
   const modelCalibration = useMemo(
     () => computeModelCalibrationFromEvents(events),
     [events]
+  );
+  const scoreDisagreements = useMemo(
+    () => computeScoreDispositionDisagreements(events, indicators),
+    [events, indicators]
   );
 
   const queueStats = useMemo(() => {
@@ -556,6 +564,10 @@ export function LiveView() {
           </Link>
 
           <LiveDashboardCalibrationCard calibration={modelCalibration} />
+          <LiveDashboardDisagreementCard
+            disagreements={scoreDisagreements}
+            onOpenIndicator={openIndicator}
+          />
         </aside>
       </section>
     </div>

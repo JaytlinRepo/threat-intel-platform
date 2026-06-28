@@ -126,6 +126,54 @@ export function LiveDashboardCalibrationCard({ calibration }: { calibration: Mod
   );
 }
 
+import type { ScoreDispositionDisagreement } from "@/lib/score-disposition-calibration";
+import { relativeTime } from "@/lib/utils";
+import { MessageSquareWarning } from "lucide-react";
+
+export function LiveDashboardDisagreementCard({
+  disagreements,
+  onOpenIndicator,
+}: {
+  disagreements: ScoreDispositionDisagreement[];
+  onOpenIndicator: (indicatorId: string) => void;
+}) {
+  if (disagreements.length === 0) return null;
+
+  const preview = disagreements.slice(0, 3);
+
+  return (
+    <div className={dashboardCardClass("lg")}>
+      <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
+        <MessageSquareWarning className="h-3.5 w-3.5 text-amber-300" />
+        Score vs disposition · 30d
+      </div>
+      <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/70">
+        Analyst outcomes that diverged from the model score at deploy time — review for calibration.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {preview.map((row) => (
+          <li key={`${row.indicatorId}-${row.recordedAt}`}>
+            <button
+              type="button"
+              onClick={() => onOpenIndicator(row.indicatorId)}
+              className="w-full rounded-md border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2.5 text-left transition-colors hover:border-amber-400/35 hover:bg-amber-400/[0.07]"
+            >
+              <div className="font-mono text-[13px] text-[#D6D8D8]">{row.indicatorLabel}</div>
+              <div className="mt-0.5 text-[12px] text-amber-200/85">{row.summary}</div>
+              <div className="mt-1 text-[11px] text-[#D6D8D8]/55">{relativeTime(row.recordedAt)}</div>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {disagreements.length > preview.length && (
+        <p className="mt-2 text-[12px] text-[#D6D8D8]/60">
+          +{disagreements.length - preview.length} more in activity log
+        </p>
+      )}
+    </div>
+  );
+}
+
 const ACTIVITY_COLLAPSE_KEY = "tg:dashboards:activity-collapsed";
 
 interface ActivityListRow {
