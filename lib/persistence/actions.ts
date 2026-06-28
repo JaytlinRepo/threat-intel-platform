@@ -52,6 +52,7 @@ import {
   createIntelligenceRequirement,
   updateIntelligenceRequirement,
 } from "@/lib/persistence/repositories/intelligence-requirements";
+import { updateThreatGroup as updateThreatGroupRepo } from "@/lib/persistence/repositories/threat-groups";
 import { updateUserPermissions as updateUserPermissionsRepo } from "@/lib/persistence/repositories/users";
 import {
   ensureTenant,
@@ -69,7 +70,7 @@ import {
   createWatchlist,
   removeWatchlist,
 } from "@/lib/persistence/repositories/watchlists";
-import type { IntelligenceRequirement } from "@/lib/types";
+import type { IntelligenceRequirement, ThreatGroup } from "@/lib/types";
 import type {
   AuditEntry,
   Case,
@@ -574,4 +575,13 @@ export async function updateIntelligenceRequirementPersistenceAction(input: {
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
   await persist(input, (ctx) => updateIntelligenceRequirement(ctx, input.requirement));
+}
+
+export async function updateThreatGroupPersistenceAction(input: {
+  actorId: string;
+  tenantId?: string;
+  group: ThreatGroup;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await persist(input, (ctx) => updateThreatGroupRepo(ctx, input.group));
 }

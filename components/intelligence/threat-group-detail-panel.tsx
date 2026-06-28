@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { IndicatorMitreTechniques } from "@/components/indicators/indicator-mitre-techniques";
@@ -8,13 +9,20 @@ import {
   IntelligenceSectionLabel,
   ScoredIndicatorEntityLink,
 } from "@/components/intelligence/intelligence-detail-shared";
+import { ThreatGroupCurateForm } from "@/components/intelligence/threat-group-curate-form";
 import { useThreatGroupDetailContext } from "@/components/intelligence/use-threat-group-detail-context";
+import { useStore } from "@/lib/store";
+import { canEdit } from "@/lib/rbac";
 import { relativeTime } from "@/lib/utils";
-import { Eye, ExternalLink, FileText, GitBranch, Network, Workflow } from "lucide-react";
+import { Eye, ExternalLink, FileText, GitBranch, Network, Pencil, Workflow } from "lucide-react";
 import Link from "next/link";
 
 export function ThreatGroupDetailPanel({ id }: { id: string }) {
   const router = useRouter();
+  const user = useStore((s) => s.currentUser());
+  const updateThreatGroup = useStore((s) => s.updateThreatGroup);
+  const [isEditing, setIsEditing] = useState(false);
+  const canCurate = canEdit(user);
   const {
     ready,
     group,
@@ -34,33 +42,69 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <IntelligenceSectionLabel>Threat actor</IntelligenceSectionLabel>
-          <h2 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
-            {group.canonicalName}
-          </h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <Badge
-              variant={group.active ? "default" : "outline"}
-              className="text-[12px] uppercase tracking-widest"
-            >
-              {group.active ? "Active" : "Dormant"}
-            </Badge>
-            <span className="text-[14px] text-[#D6D8D8]/70">
-              <span className="capitalize">{group.motivation}</span> · {group.origin}
-            </span>
-          </div>
+          {!isEditing && (
+            <>
+              <h2 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
+                {group.canonicalName}
+              </h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <Badge
+                  variant={group.active ? "default" : "outline"}
+                  className="text-[12px] uppercase tracking-widest"
+                >
+                  {group.active ? "Active" : "Dormant"}
+                </Badge>
+                <span className="text-[14px] text-[#D6D8D8]/70">
+                  <span className="capitalize">{group.motivation}</span> · {group.origin}
+                </span>
+              </div>
+            </>
+          )}
         </div>
-        <button
-          onClick={() => router.push(`/intelligence/graph?focal=${group.id}`)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
-          title="Switch to graph view of this group's connections"
-        >
-          <Network className="h-3.5 w-3.5" />
-          See in graph view
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canCurate && !isEditing && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+            >
+              <Pencil className="h-3 w-3" />
+              Edit record
+            </button>
+          )}
+          <button
+            onClick={() => router.push(`/intelligence/graph?focal=${group.id}`)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            title="Switch to graph view of this group's connections"
+          >
+            <Network className="h-3.5 w-3.5" />
+            See in graph view
+          </button>
+        </div>
       </header>
 
+      {isEditing && (
+        <ThreatGroupCurateForm
+          submitLabel="Save changes"
+          initial={{
+            canonicalName: group.canonicalName,
+            aliases: group.aliases,
+            motivation: group.motivation,
+            origin: group.origin,
+            active: group.active,
+          }}
+          onCancel={() => setIsEditing(false)}
+          onSubmit={(values) => {
+            updateThreatGroup(group.id, values, `Updated ${values.canonicalName}`);
+            setIsEditing(false);
+          }}
+        />
+      )}
+
+      {!isEditing && (
+        <>
       {group.aliases.length > 0 && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
           <IntelligenceSectionLabel>Also known as</IntelligenceSectionLabel>
@@ -243,6 +287,8 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
           </div>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

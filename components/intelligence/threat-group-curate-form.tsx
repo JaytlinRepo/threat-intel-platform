@@ -1,0 +1,148 @@
+"use client";
+
+import { useState } from "react";
+import type { ThreatGroup } from "@/lib/types";
+import {
+  formatThreatGroupAliasesForInput,
+  parseThreatGroupAliasInput,
+} from "@/lib/threat-group-curation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
+export interface ThreatGroupCurateValues {
+  canonicalName: string;
+  aliases: string[];
+  motivation: string;
+  origin: string;
+  active: boolean;
+}
+
+export function ThreatGroupCurateForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: ThreatGroupCurateValues;
+  submitLabel: string;
+  onSubmit: (values: ThreatGroupCurateValues) => void;
+  onCancel?: () => void;
+}) {
+  const [canonicalName, setCanonicalName] = useState(initial.canonicalName);
+  const [aliasesRaw, setAliasesRaw] = useState(formatThreatGroupAliasesForInput(initial.aliases));
+  const [motivation, setMotivation] = useState(initial.motivation);
+  const [origin, setOrigin] = useState(initial.origin);
+  const [active, setActive] = useState(initial.active);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const name = canonicalName.trim();
+    if (!name) {
+      setError("Canonical name is required.");
+      return;
+    }
+    if (!motivation.trim()) {
+      setError("Motivation is required.");
+      return;
+    }
+    if (!origin.trim()) {
+      setError("Origin is required.");
+      return;
+    }
+    setError(null);
+    onSubmit({
+      canonicalName: name,
+      aliases: parseThreatGroupAliasInput(aliasesRaw),
+      motivation: motivation.trim(),
+      origin: origin.trim(),
+      active,
+    });
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-xl border border-white/10 bg-card p-5 space-y-4"
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="tg-canonical-name" className="text-[13px] text-[#D6D8D8]/80">
+          Canonical name
+        </Label>
+        <Input
+          id="tg-canonical-name"
+          value={canonicalName}
+          onChange={(e) => setCanonicalName(e.target.value)}
+          className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8]"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="tg-aliases" className="text-[13px] text-[#D6D8D8]/80">
+          Aliases
+        </Label>
+        <Textarea
+          id="tg-aliases"
+          rows={4}
+          value={aliasesRaw}
+          onChange={(e) => setAliasesRaw(e.target.value)}
+          placeholder="One per line or comma-separated"
+          className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40"
+        />
+        <p className="text-[12px] text-[#D6D8D8]/55">
+          All aliases resolve to this canonical record in search and attribution.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="tg-motivation" className="text-[13px] text-[#D6D8D8]/80">
+            Motivation
+          </Label>
+          <Input
+            id="tg-motivation"
+            value={motivation}
+            onChange={(e) => setMotivation(e.target.value)}
+            className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8]"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="tg-origin" className="text-[13px] text-[#D6D8D8]/80">
+            Origin
+          </Label>
+          <Input
+            id="tg-origin"
+            value={origin}
+            onChange={(e) => setOrigin(e.target.value)}
+            className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8]"
+          />
+        </div>
+      </div>
+
+      <label className="flex items-center gap-2 text-[14px] text-[#D6D8D8]/85">
+        <input
+          type="checkbox"
+          checked={active}
+          onChange={(e) => setActive(e.target.checked)}
+          className="rounded border-white/20"
+        />
+        Active threat actor
+      </label>
+
+      {error && <p className="text-[13px] text-red-300">{error}</p>}
+
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button type="submit" className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white">
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}

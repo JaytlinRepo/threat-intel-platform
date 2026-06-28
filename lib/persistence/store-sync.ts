@@ -24,6 +24,7 @@ import {
   removeWatchlistPersistenceAction,
   createIntelligenceRequirementPersistenceAction,
   updateIntelligenceRequirementPersistenceAction,
+  updateThreatGroupPersistenceAction,
 } from "@/lib/persistence/actions";
 import type {
   AuditEntry,
@@ -263,4 +264,12 @@ export async function syncUpdateIntelligenceRequirement(input: {
 }) {
   if (!shouldSync()) return;
   await updateIntelligenceRequirementPersistenceAction({ ...input, ...persistActor(input.actorId) });
+}
+
+export async function syncUpdateThreatGroup(input: {
+  actorId: string;
+  group: import("@/lib/types").ThreatGroup;
+}) {
+  if (!shouldSync()) return;
+  await updateThreatGroupPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }

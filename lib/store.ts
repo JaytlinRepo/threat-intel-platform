@@ -77,6 +77,7 @@ import {
   syncRemoveWatchlist,
   syncCreateIntelligenceRequirement,
   syncUpdateIntelligenceRequirement,
+  syncUpdateThreatGroup,
 } from "./persistence/store-sync";
 import {
   createDemoTenantData,
@@ -243,6 +244,13 @@ interface StoreState {
   updateIRMatchRule: (
     irId: string,
     rule: import("./types").IRMatchRule | undefined,
+    justification?: string
+  ) => void;
+  updateThreatGroup: (
+    groupId: string,
+    patch: Partial<
+      Pick<ThreatGroup, "canonicalName" | "aliases" | "motivation" | "origin" | "active">
+    >,
     justification?: string
   ) => void;
 
@@ -1605,6 +1613,38 @@ export const useStore = create<StoreState>((set, get) => ({
       void syncUpdateIntelligenceRequirement({
         actorId: get().currentUserId,
         requirement: updated,
+      });
+    }
+  },
+
+  updateThreatGroup: (groupId, patch, justification) => {
+    set((s) => {
+      const target = s.threatGroups.find((group) => group.id === groupId);
+      if (!target) return s;
+      return {
+        threatGroups: s.threatGroups.map((group) =>
+          group.id === groupId ? { ...group, ...patch } : group
+        ),
+        audit: [
+          {
+            id: `a_${Math.random().toString(36).slice(2, 10)}`,
+            at: new Date().toISOString(),
+            actorId: s.currentUserId,
+            actorKind: "user",
+            action: "threat_group.update",
+            resourceKind: "threat_group",
+            resourceId: groupId,
+            justification: justification ?? "Threat actor record updated",
+          },
+          ...s.audit,
+        ],
+      };
+    });
+    const updated = get().threatGroups.find((group) => group.id === groupId);
+    if (updated) {
+      void syncUpdateThreatGroup({
+        actorId: get().currentUserId,
+        group: updated,
       });
     }
   },

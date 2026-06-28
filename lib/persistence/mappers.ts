@@ -636,6 +636,10 @@ export function threatGroupCreateData(tenantId: string, group: ThreatGroup) {
   };
 }
 
+export function threatGroupUpdateData(group: ThreatGroup) {
+  return { payload: entityPayload(group) };
+}
+
 export function toSource(row: PrismaSource): Source {
   const data = row.payload as unknown as Source;
   return { ...data, id: row.id };

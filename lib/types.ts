@@ -474,6 +474,7 @@ export type AuditAction =
   | "ir.match_rule_updated"
   | "ir.created"
   | "ir.updated"
+  | "threat_group.update"
   | "integration.push";
 
 export interface AuditEntry {
