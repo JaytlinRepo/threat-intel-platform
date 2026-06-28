@@ -67,4 +67,14 @@ describe("validateBulkRows", () => {
     expect(validated[0].canSubmit).toBe(true);
     expect(validated[1].canSubmit).toBe(false);
   });
+
+  it("applies layer-2 content quality checks to each row", () => {
+    const rows = parseBulkInput("203.0.113.5");
+    const validated = validateBulkRows(rows, {
+      ...SHARED,
+      contextOfObservation: "TBD",
+    });
+    expect(validated[0].findings.some((f) => f.code === "context_placeholder")).toBe(true);
+    expect(validated[0].canSubmit).toBe(true);
+  });
 });

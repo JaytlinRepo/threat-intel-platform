@@ -2,8 +2,6 @@ import { REF } from "@/lib/reference-iocs";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DEMO_ANALYST_SOURCE_ID } from "@/lib/demo-session";
-import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { useStore } from "@/lib/store";
 import { ActivityTagInput } from "@/components/profile/submit-indicator/activity-tag-input";
 import {
@@ -18,14 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { Evidence, Indicator, SubmissionDraft, User, ValidationFinding } from "@/lib/types";
+import type { SubmissionDraft, User, ValidationFinding } from "@/lib/types";
 import {
   parseBulkInput,
   validateBulkRows,
   type BulkSharedContext,
 } from "@/lib/bulk-submit";
-import { resolveActivityClassFromTags } from "@/lib/submission/activity-tags";
-import { validateSchema } from "@/lib/validation";
+import { buildIndicatorFromSubmission } from "@/lib/submission/build-indicator-from-draft";
+import { validateSchema, validateContent } from "@/lib/validation";
 import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -38,15 +36,17 @@ const DEFAULT_SHARED: BulkSharedContext = {
 };
 
 function sharedContextFindings(shared: BulkSharedContext): ValidationFinding[] {
-  return validateSchema({
+  const draft: SubmissionDraft = {
     indicatorType: "ip",
     value: "203.0.113.1",
     ...shared,
-  }).filter(
+  };
+  return [...validateSchema(draft), ...validateContent(draft)].filter(
     (f) =>
       f.field === "activityTags" ||
       f.field === "contextOfObservation" ||
-      f.field === "sourceOfObservation"
+      f.field === "sourceOfObservation" ||
+      f.field === "corroboratingEvidence"
   );
 }
 
@@ -77,7 +77,12 @@ export function BulkSubmitPanel({ user }: { user: User }) {
         value: row.value,
         ...shared,
       };
-      const { indicator, evidence } = buildSubmission(draft, user);
+      const { indicator, evidence } = buildIndicatorFromSubmission({
+        draft,
+        user,
+        gaps: [],
+        enrichment: null,
+      });
       addIndicator(indicator, evidence);
     }
 
@@ -93,8 +98,8 @@ export function BulkSubmitPanel({ user }: { user: User }) {
             {submittedCount} indicator{submittedCount === 1 ? "" : "s"} submitted
           </div>
           <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-[#D6D8D8]/70">
-            All rows are provisional and appear in the inventory. Opening an indicator enriches it
-            automatically when vendor data is missing or stale.
+            All rows are provisional and appear in the inventory. Vendor enrichment runs when you
+            open each indicator (same as single submit after import).
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
@@ -326,67 +331,4 @@ export function BulkSubmitPanel({ user }: { user: User }) {
       </div>
     </div>
   );
-}
-
-function buildSubmission(
-  draft: SubmissionDraft,
-  user: User
-): { indicator: Indicator; evidence: Evidence[] } {
-  const id = `ind_${Math.random().toString(36).slice(2, 8)}`;
-  const now = new Date().toISOString();
-  const sourceId = DEMO_ANALYST_SOURCE_ID;
-  const internal = ["siem_alert", "edr_detection"].includes(draft.sourceOfObservation);
-
-  const indicator: Indicator = {
-    id,
-    type: draft.indicatorType,
-    value: normalizeIndicatorValue(draft.indicatorType, draft.value),
-    state: "provisional",
-    createdAt: now,
-    submittedBy: user.id,
-    sensitivity: draft.sensitivity,
-    activityClass: resolveActivityClassFromTags(draft.activityTags),
-    tags: [...draft.activityTags, "bulk-submit"],
-    threatGroupIds: [],
-    campaignIds: [],
-    internalObservation: internal,
-    internalObservationCount: internal ? 1 : undefined,
-    isMassScanner: false,
-  };
-
-  const evidence: Evidence[] = [
-    {
-      id: `ev_${Math.random().toString(36).slice(2, 8)}`,
-      subjectId: id,
-      subjectKind: "indicator",
-      claimType: "human_analyst_assertion",
-      claimValue: draft.contextOfObservation,
-      sourceId,
-      sourceConfidence: user.qualityScore ?? 0.7,
-      observedAt: now,
-      assertedAt: now,
-      isTransitive: false,
-      chainOfCustody: [{ at: now, by: user.id, action: "bulk_submitted" }],
-      signal: "supporting",
-    },
-  ];
-
-  if (draft.corroboratingEvidence.trim()) {
-    evidence.push({
-      id: `ev_${Math.random().toString(36).slice(2, 8)}`,
-      subjectId: id,
-      subjectKind: "indicator",
-      claimType: "human_analyst_assertion",
-      claimValue: `Corroborating: ${draft.corroboratingEvidence}`,
-      sourceId,
-      sourceConfidence: user.qualityScore ?? 0.7,
-      observedAt: now,
-      assertedAt: now,
-      isTransitive: false,
-      chainOfCustody: [{ at: now, by: user.id, action: "bulk_corroborated" }],
-      signal: "supporting",
-    });
-  }
-
-  return { indicator, evidence };
 }

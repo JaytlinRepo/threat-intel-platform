@@ -5,7 +5,7 @@
 
 import type { IndicatorType, SubmissionDraft, ValidationFinding } from "./types";
 import { normalizeIndicatorValue, refangIndicatorValue } from "./indicator-normalize";
-import { canProceed, matchesType, validateSchema } from "./validation";
+import { canProceed, matchesType, validateSchema, validateContent } from "./validation";
 
 export interface BulkSharedContext {
   sourceOfObservation: SubmissionDraft["sourceOfObservation"];
@@ -144,7 +144,7 @@ export function validateBulkRows(
       value: normalizeIndicatorValue(row.indicatorType, row.value),
       ...shared,
     };
-    const findings = validateSchema(draft);
+    const findings = [...validateSchema(draft), ...validateContent(draft)];
     return {
       lineNumber: row.lineNumber,
       value: row.value,
