@@ -89,6 +89,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const cases = useStore((s) => s.cases);
   const threatGroups = useStore((s) => s.threatGroups);
   const clusterDefinitions = useStore((s) => s.clusterDefinitions);
+  const currentTenantId = useStore((s) => s.currentTenantId);
   const addCase = useStore((s) => s.addCase);
   const appendAudit = useStore((s) => s.appendAudit);
   const addIndicatorReport = useStore((s) => s.addIndicatorReport);
@@ -127,8 +128,17 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const cancelInflight = useCallback(() => {
+    if (thinkingTimerRef.current !== null) {
+      window.clearTimeout(thinkingTimerRef.current);
+      thinkingTimerRef.current = null;
+    }
+    setInflight(null);
+  }, []);
+
   useEffect(() => {
-    const session = loadAgentSession();
+    cancelInflight();
+    const session = loadAgentSession(currentTenantId);
     setOpenState(session.open);
     setExpandedState(session.expanded);
     setPanelWidthState(resolveAgentRailWidth(session));
@@ -138,7 +148,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     setThreads(session.threads);
     setActiveThreadId(session.activeThreadId);
     setHydrated(true);
-  }, []);
+  }, [currentTenantId, cancelInflight]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -151,14 +161,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       root.style.removeProperty(AGENT_RAIL_WIDTH_CSS_VAR);
     };
   }, [open, panelWidth]);
-
-  const cancelInflight = useCallback(() => {
-    if (thinkingTimerRef.current !== null) {
-      window.clearTimeout(thinkingTimerRef.current);
-      thinkingTimerRef.current = null;
-    }
-    setInflight(null);
-  }, []);
 
   const overlayStack = useMemo(
     () => stack.map((entry) => ({ kind: entry.kind, id: entry.id })),
@@ -182,9 +184,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   );
 
   const persist = useCallback(
-    (patch: Parameters<typeof saveAgentSession>[0]) => {
-      if (!hydrated) return saveAgentSession(patch);
-      saveAgentSession({
+    (patch: Parameters<typeof saveAgentSession>[1]) => {
+      if (!hydrated) return saveAgentSession(currentTenantId, patch);
+      saveAgentSession(currentTenantId, {
         open,
         expanded,
         panelWidth,
@@ -196,7 +198,18 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         ...patch,
       });
     },
-    [hydrated, open, expanded, panelWidth, mode, permission, selectedModel, threads, activeThreadId]
+    [
+      hydrated,
+      currentTenantId,
+      open,
+      expanded,
+      panelWidth,
+      mode,
+      permission,
+      selectedModel,
+      threads,
+      activeThreadId,
+    ]
   );
 
   const updateThreadMessages = useCallback(

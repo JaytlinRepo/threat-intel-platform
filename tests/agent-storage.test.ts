@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  agentSessionStorageKey,
   createAgentThread,
   deriveThreadTitle,
+  loadAgentSession,
   normalizeAgentThreads,
   saveAgentSession,
 } from "@/lib/agent/storage";
@@ -48,11 +50,35 @@ describe("agent storage threads", () => {
     const first = createAgentThread();
     const second = createAgentThread();
     second.title = "Case review";
-    const saved = saveAgentSession({
+    const saved = saveAgentSession("tenant_a", {
       threads: [first, second],
       activeThreadId: second.id,
     });
     expect(saved.threads).toHaveLength(2);
     expect(saved.activeThreadId).toBe(second.id);
+  });
+
+  it("isolates agent sessions per tenant", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    });
+
+    const thread = createAgentThread();
+    thread.title = "Tenant A investigation";
+    saveAgentSession("tenant_a", { threads: [thread], activeThreadId: thread.id });
+
+    expect(agentSessionStorageKey("tenant_a")).toBe("threatgrid:agent-session:tenant_a");
+    expect(loadAgentSession("tenant_a").threads[0].title).toBe("Tenant A investigation");
+    expect(loadAgentSession("tenant_b").threads[0].title).toBe("New chat");
+
+    vi.unstubAllGlobals();
   });
 });

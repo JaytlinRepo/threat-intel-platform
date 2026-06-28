@@ -1,7 +1,13 @@
 import type { AgentChatMode, AgentMessage, AgentPermissionMode, AgentThread } from "./types";
 import { resolveAgentRailWidth } from "./rail-width";
 
-const KEY = "threatgrid:agent-session";
+/** Per-tenant session keys — agent threads never cross tenant boundaries. */
+const KEY_PREFIX = "threatgrid:agent-session:";
+const LEGACY_KEY = "threatgrid:agent-session";
+
+export function agentSessionStorageKey(tenantId: string): string {
+  return `${KEY_PREFIX}${tenantId}`;
+}
 
 interface StoredAgentSession {
   open: boolean;
@@ -78,10 +84,21 @@ const DEFAULT: StoredAgentSession = {
   activeThreadId: DEFAULT_THREAD.id,
 };
 
-function read(): StoredAgentSession {
+function migrateLegacySession(tenantId: string): void {
+  if (typeof window === "undefined") return;
+  const key = agentSessionStorageKey(tenantId);
+  if (sessionStorage.getItem(key)) return;
+  const legacy = sessionStorage.getItem(LEGACY_KEY);
+  if (!legacy) return;
+  sessionStorage.setItem(key, legacy);
+  sessionStorage.removeItem(LEGACY_KEY);
+}
+
+function read(tenantId: string): StoredAgentSession {
   if (typeof window === "undefined") return DEFAULT;
   try {
-    const raw = sessionStorage.getItem(KEY);
+    migrateLegacySession(tenantId);
+    const raw = sessionStorage.getItem(agentSessionStorageKey(tenantId));
     if (!raw) return DEFAULT;
     const parsed = JSON.parse(raw) as Partial<StoredAgentSession>;
     const { threads, activeThreadId } = normalizeThreads(parsed);
@@ -100,10 +117,10 @@ function read(): StoredAgentSession {
   }
 }
 
-function write(session: StoredAgentSession): void {
+function write(tenantId: string, session: StoredAgentSession): void {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(session));
+    sessionStorage.setItem(agentSessionStorageKey(tenantId), JSON.stringify(session));
   } catch {
     // ignore quota
   }
@@ -116,12 +133,15 @@ export function normalizeAgentThreads(parsed: Partial<StoredAgentSession>): {
   return normalizeThreads(parsed);
 }
 
-export function loadAgentSession(): StoredAgentSession {
-  return read();
+export function loadAgentSession(tenantId: string): StoredAgentSession {
+  return read(tenantId);
 }
 
-export function saveAgentSession(patch: Partial<StoredAgentSession>): StoredAgentSession {
-  const next = { ...read(), ...patch };
-  write(next);
+export function saveAgentSession(
+  tenantId: string,
+  patch: Partial<StoredAgentSession>
+): StoredAgentSession {
+  const next = { ...read(tenantId), ...patch };
+  write(tenantId, next);
   return next;
 }
