@@ -223,7 +223,6 @@ export function platformHelpToActions(match: PlatformHelpMatch): AgentProposedAc
       kind: "navigate",
       label: match.navigation.label,
       payload: { href: match.navigation.href },
-      status: "pending",
     },
   ];
 }

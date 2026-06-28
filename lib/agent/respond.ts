@@ -30,7 +30,6 @@ function navigateAction(href: string, label: string): AgentProposedAction {
     kind: "navigate",
     label,
     payload: { href },
-    status: "pending",
   };
 }
 
@@ -125,7 +124,7 @@ function askResponse(question: string, ctx: AgentPageContext): Pick<AgentMessage
     const actions = platformHelpToActions(help);
     return {
       content: help.answer,
-      proposedActions: actions,
+      proposedActions: actions?.map((action) => ({ ...action, status: "pending" as const })),
     };
   }
 
@@ -212,7 +211,7 @@ export function buildAgentReply(input: {
       const action = navigateAction(productivity.href, productivity.label);
       return {
         content: promptFromActions([action]),
-        proposedActions: [action],
+        proposedActions: [{ ...action, status: "pending" as const }],
       };
     }
     if (navigation.length > 0) {
