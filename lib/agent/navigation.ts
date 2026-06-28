@@ -133,6 +133,27 @@ function wantsIndicatorOpen(question: string, indicator: Pick<Indicator, "value"
   );
 }
 
+function referencesFocusedIndicator(question: string): boolean {
+  return (
+    /\b(this|that|the|current)\s+(indicator|ioc)\b/i.test(question) ||
+    /\bopen\s+(it|this|that)\b/i.test(question)
+  );
+}
+
+function resolveFocusedIndicator(
+  question: string,
+  ctx: AgentPageContext,
+  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
+): Pick<Indicator, "id" | "type" | "value"> | null {
+  if (!referencesFocusedIndicator(question)) return null;
+  const id =
+    ctx.focus?.kind === "indicator"
+      ? ctx.focus.id
+      : ctx.routeIndicatorId ?? null;
+  if (!id) return null;
+  return indicators.find((i) => i.id === id) ?? null;
+}
+
 export function parseNavigationIntent(
   question: string,
   ctx: AgentPageContext,
@@ -140,7 +161,9 @@ export function parseNavigationIntent(
 ): AgentProposedAction[] {
   const actions: AgentProposedAction[] = [];
 
-  const indicator = resolveIndicatorFromText(question, indicators);
+  const indicator =
+    resolveIndicatorFromText(question, indicators) ??
+    resolveFocusedIndicator(question, ctx, indicators);
   const indicatorTab = detectIndicatorTab(question);
 
   if (indicator && (wantsIndicatorOpen(question, indicator) || indicatorTab)) {

@@ -82,6 +82,10 @@ describe("parseNavigationIntent prompt matrix", () => {
     ["show platform events", { kind: "navigate", href: "/workbench/events" }],
     ["take me to dashboards", { kind: "navigate", href: "/dashboards" }],
     [
+      "I want to see all indicators",
+      { kind: "navigate", href: "/workbench/indicators" },
+    ],
+    [
       "I want to see all indicators in the last 7 days",
       { kind: "run_search", tab: "/workbench/indicators", queryIncludes: "observed:[now-7d TO now]" },
     ],
@@ -98,6 +102,15 @@ describe("parseNavigationIntent prompt matrix", () => {
     ["pull up evil.example.com", { kind: "open_entity", id: "ind_test_domain" }],
   ])("handles: %s", (prompt, expected) => {
     expectNavigation(prompt, expected);
+  });
+
+  it("opens the focused indicator for deictic phrasing", () => {
+    const indicatorContext = buildAgentPageContext({
+      pathname: "/workbench/indicators/ind_test_ip",
+      searchParams: new URLSearchParams(),
+      overlayStack: [{ kind: "indicator", id: "ind_test_ip" }],
+    });
+    expectNavigation("open that indicator", { kind: "open_entity", id: "ind_test_ip" }, indicatorContext);
   });
 
   it("prefers indicator tab over intelligence section navigation", () => {

@@ -138,7 +138,9 @@ const NL_STOP_WORDS = new Set([
   "have",
   "in",
   "indicators",
+  "indicator",
   "iocs",
+  "ioc",
   "is",
   "last",
   "list",
@@ -176,6 +178,12 @@ const NL_STOP_WORDS = new Set([
   "filter",
   "query",
   "give",
+  "can",
+  "could",
+  "here",
+  "on",
+  "do",
+  "does",
   "been",
   "were",
   "was",
@@ -209,6 +217,8 @@ function stripConsumedPhrases(normalized: string): string {
     .replace(/high\s*(confidence|risk|score|severity)|high-risk|high-severity/g, " ")
     .replace(/critical(\s+confidence|\s+severity)?/g, " ")
     .replace(/medium(\s+confidence|\s+severity)?/g, " ")
+    .replace(/\b(open|show|view)\s+(that|this|the|it)\s+(indicator|ioc)\b/g, " ")
+    .replace(/\b(open|show|view)\s+(indicator|ioc)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

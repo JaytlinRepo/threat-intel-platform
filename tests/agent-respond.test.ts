@@ -35,6 +35,33 @@ describe("buildAgentReply", () => {
     expect(reply.proposedActions?.some((a) => a.kind === "run_search")).toBe(true);
   });
 
+  it("navigates to the indicators tab for list-all phrasing", () => {
+    const reply = buildAgentReply({
+      question: "I want to see all indicators",
+      mode: "ask",
+      context: buildAgentPageContext({
+        pathname: "/workbench/indicators",
+        searchParams: new URLSearchParams(),
+      }),
+      indicators: [],
+    });
+    expect(reply.proposedActions?.[0]).toMatchObject({
+      kind: "navigate",
+      payload: { href: "/workbench/indicators" },
+    });
+  });
+
+  it("describes current context for what-can-i-do questions", () => {
+    const reply = buildAgentReply({
+      question: "what I can do on here?",
+      mode: "agent",
+      context,
+      indicators,
+    });
+    expect(reply.content).toContain("Workbench");
+    expect(reply.proposedActions).toBeUndefined();
+  });
+
   it("returns agent-mode actions for report requests", () => {
     const reply = buildAgentReply({
       question: "Generate a report for this indicator",

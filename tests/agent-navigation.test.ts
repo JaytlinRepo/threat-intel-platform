@@ -87,4 +87,25 @@ describe("parseNavigationIntent", () => {
       payload: { href: "/intelligence/clusters" },
     });
   });
+
+  it("lists all indicators without a junk value search", () => {
+    const actions = parseNavigationIntent("I want to see all indicators", context, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "navigate",
+      payload: { href: "/workbench/indicators" },
+    });
+  });
+
+  it("opens the focused indicator for open that indicator", () => {
+    const indicatorContext = buildAgentPageContext({
+      pathname: "/workbench/indicators/ind_test_ip",
+      searchParams: new URLSearchParams(),
+      overlayStack: [{ kind: "indicator", id: "ind_test_ip" }],
+    });
+    const actions = parseNavigationIntent("open that indicator", indicatorContext, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "open_entity",
+      payload: { kind: "indicator", id: "ind_test_ip" },
+    });
+  });
 });

@@ -31,19 +31,70 @@ function tabPhrases(tab: WorkbenchTabRoot): string[] {
 function isSimpleTabNavigation(question: string, tab: WorkbenchTabRoot): boolean {
   const lower = question.toLowerCase().trim();
   for (const name of tabPhrases(tab)) {
-    if (
+    const tabPattern = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patterns = [
       new RegExp(
-        `^(show|see|view|open|go to|take me to|navigate to|display)\\s+(me\\s+)?(the\\s+)?${name}\\s*$`,
+        `^(show|see|view|open|go to|take me to|navigate to|display|list)\\s+(me\\s+)?(the\\s+)?${tabPattern}\\s*$`,
         "i"
-      ).test(lower)
-    ) {
-      return true;
-    }
-    if (new RegExp(`^(the\\s+)?${name}\\s*$`, "i").test(lower)) {
-      return true;
+      ),
+      new RegExp(`^(the\\s+)?${tabPattern}\\s*$`, "i"),
+      new RegExp(
+        `^(i\\s+)?(want|need)\\s+to\\s+see\\s+(all\\s+)?(the\\s+)?${tabPattern}\\s*$`,
+        "i"
+      ),
+      new RegExp(
+        `^(show|see|view|list|display)\\s+(me\\s+)?(all\\s+)?(the\\s+)?${tabPattern}\\s*$`,
+        "i"
+      ),
+    ];
+    for (const pattern of patterns) {
+      if (pattern.test(lower)) return true;
     }
   }
   return false;
+}
+
+function hasStructuralWorkbenchFilters(query: ReturnType<typeof interpret>["query"]): boolean {
+  return (
+    query.types.length > 0 ||
+    query.activities.length > 0 ||
+    query.sourceCategories.length > 0 ||
+    query.states.length > 0 ||
+    query.threatGroupIds.length > 0 ||
+    query.tags.length > 0 ||
+    query.internalOnly === true ||
+    query.massScanner !== undefined ||
+    query.scoreMin !== undefined ||
+    query.scoreMax !== undefined ||
+    query.observedWithinDays !== undefined
+  );
+}
+
+/** False when NL was misread as a literal value: search for the whole phrase. */
+function isMisboundNavigationPhrase(question: string, interpretation: ReturnType<typeof interpret>): boolean {
+  const { query, confidence } = interpretation;
+  if (!query.text || hasStructuralWorkbenchFilters(query)) return false;
+
+  const q = question.toLowerCase().replace(/\s+/g, " ").trim();
+  const text = query.text.toLowerCase().trim();
+  if (confidence === "low" && text.length >= q.length * 0.5) return true;
+  if (q === text || q.includes(text)) return true;
+  return false;
+}
+
+function hasMeaningfulWorkbenchQuery(question: string): boolean {
+  const interpretation = interpret(question);
+  const rendered = renderQuery(interpretation.query);
+  if (isEmptyStructuredQuery(interpretation.query) || !rendered) return false;
+  if (isMisboundNavigationPhrase(question, interpretation)) return false;
+  if (
+    /^value:(?:(?:search|filter|query)\s+)?(?:indicators?|search|filter|query)$/i.test(
+      rendered.trim()
+    )
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export interface AppNavTarget {
@@ -90,24 +141,14 @@ export function shouldUseWorkbenchSearch(question: string): boolean {
   }
 
   const lower = question.toLowerCase();
-  const interpretation = interpret(question);
-  const rendered = renderQuery(interpretation.query);
-  const hasMeaningfulQuery =
-    !isEmptyStructuredQuery(interpretation.query) &&
-    Boolean(rendered) &&
-    !/^value:(?:(?:search|filter|query)\s+)?(?:indicators?|search|filter|query)$/i.test(
-      rendered.trim()
-    );
-
   if (/\b(search|filter|query|matching|where|with tag|tagged|containing|find all)\b/.test(lower)) {
-    return hasMeaningfulQuery;
+    return hasMeaningfulWorkbenchQuery(question);
   }
   if (/\blast \d+ days?\b/.test(lower)) return true;
   if (/\b(last|past|this) week\b/.test(lower)) return true;
   if (/\btoday\b/.test(lower)) return true;
   if (/\brecent(ly)?\b/.test(lower)) return true;
-  if (hasMeaningfulQuery) return true;
-  if (/\b(all|every)\s+indicators?\b/i.test(question)) return true;
+  if (hasMeaningfulWorkbenchQuery(question)) return true;
   return false;
 }
 

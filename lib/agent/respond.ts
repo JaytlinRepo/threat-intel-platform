@@ -102,6 +102,8 @@ function isContextQuestion(question: string): boolean {
     /\bwhere am i\b/.test(lower) ||
     /\bwhat am i (looking at|viewing|working on)\b/.test(lower) ||
     /\bwhat('s| is) (this|on screen|here|in view)\b/.test(lower) ||
+    /\bwhat (can|could) i do\b/.test(lower) ||
+    /\bwhat am i able to do\b/.test(lower) ||
     /\bwhat page am i on\b/.test(lower) ||
     /\b(current (page|view|context)|describe (this|where i am))\b/.test(lower)
   );
