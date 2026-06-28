@@ -52,7 +52,7 @@ export function eventsRelevantToUser(
 
   return events.filter((event) => {
     if (isUserScopedOnly(event.kind)) {
-      // source.reliability_changed is relevant to every analyst — affects their scoring.
+      // source.reliability_changed and customer vuln ingest are relevant to every analyst.
       return true;
     }
     if (isAdminScopedOnly(event.kind)) {
@@ -135,6 +135,10 @@ export function formatEventSummary(event: PlatformEvent): string {
       return `Webhook subscription added`;
     case "webhook.removed":
       return `Webhook subscription removed`;
+    case "vulnerability.ingested": {
+      const via = event.payload.connectorLabel ? ` via ${event.payload.connectorLabel}` : "";
+      return `Vulnerability finding ingested: ${event.payload.cveId}${via}`;
+    }
   }
 }
 
@@ -166,7 +170,7 @@ function referencesIndicator(event: PlatformEvent, indicatorId: string): boolean
 }
 
 function isUserScopedOnly(kind: EventKind): boolean {
-  return kind === "source.reliability_changed";
+  return kind === "source.reliability_changed" || kind === "vulnerability.ingested";
 }
 
 function isAdminScopedOnly(kind: EventKind): boolean {

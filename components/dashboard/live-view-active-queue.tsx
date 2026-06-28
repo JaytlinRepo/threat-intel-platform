@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, ChevronDown, Clock, EyeIcon, Inbox } from "lucide-react";
+import { Building2, ChevronDown, Clock, EyeIcon, Inbox, ShieldAlert } from "lucide-react";
 import { TriageRow } from "@/components/triage/triage-row";
 import { EmptyState } from "@/components/onboarding/empty-state";
 import { WorkbenchScrollTable } from "@/components/workbench/workbench-list-table";
@@ -31,6 +31,9 @@ export function LiveViewActiveQueue({
   showMultiPartnerFilter,
   multiPartnerOnly,
   onToggleMultiPartner,
+  kevLinkedOnly,
+  onToggleKevLinked,
+  knownExploitedCount,
   multiPartnerMin,
   participantWorkspaceCount,
   totalIndicatorCount,
@@ -48,6 +51,9 @@ export function LiveViewActiveQueue({
   showMultiPartnerFilter: boolean;
   multiPartnerOnly: boolean;
   onToggleMultiPartner: () => void;
+  kevLinkedOnly: boolean;
+  onToggleKevLinked: () => void;
+  knownExploitedCount: number;
   multiPartnerMin: number;
   participantWorkspaceCount: number;
   totalIndicatorCount: number;
@@ -148,6 +154,26 @@ export function LiveViewActiveQueue({
             {participantWorkspaceCount} active environment
             {participantWorkspaceCount === 1 ? "" : "s"}
           </span>
+        </div>
+      )}
+
+      {knownExploitedCount > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onToggleKevLinked}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
+              kevLinkedOnly
+                ? "border-amber-500/40 bg-amber-500/10 text-amber-100"
+                : "border-white/15 text-[#D6D8D8]/75 hover:border-white/25 hover:text-[#D6D8D8]"
+            )}
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            {kevLinkedOnly
+              ? "Showing KEV-linked IOCs only"
+              : `Filter: KEV-linked IOCs (${knownExploitedCount})`}
+          </button>
         </div>
       )}
 

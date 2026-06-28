@@ -1,0 +1,103 @@
+import { normalizeCveId } from "./cve-id";
+import { SEED_EPSS_SCORES, SEED_KEV_ENTRIES, SEED_NVD_RECORDS } from "./seed";
+import type {
+  CisaKevEntry,
+  CvePlatformSnapshot,
+  CveRecord,
+  EpssScore,
+  PlatformFeedSyncSummary,
+} from "./types";
+
+interface RegistryState {
+  nvd: Map<string, CveRecord>;
+  kev: Map<string, CisaKevEntry>;
+  epss: Map<string, EpssScore>;
+  lastSyncAt: string | null;
+}
+
+const state: RegistryState = {
+  nvd: new Map(),
+  kev: new Map(),
+  epss: new Map(),
+  lastSyncAt: null,
+};
+
+let seeded = false;
+
+function upsertNvd(record: CveRecord): void {
+  const id = normalizeCveId(record.cveId);
+  state.nvd.set(id, { ...record, cveId: id });
+}
+
+function upsertKev(entry: CisaKevEntry): void {
+  const id = normalizeCveId(entry.cveId);
+  state.kev.set(id, { ...entry, cveId: id });
+}
+
+function upsertEpss(score: EpssScore): void {
+  const id = normalizeCveId(score.cveId);
+  state.epss.set(id, { ...score, cveId: id });
+}
+
+export function loadPlatformFeedSeed(): void {
+  if (seeded) return;
+  for (const record of SEED_NVD_RECORDS) upsertNvd(record);
+  for (const entry of SEED_KEV_ENTRIES) upsertKev(entry);
+  for (const score of SEED_EPSS_SCORES) upsertEpss(score);
+  seeded = true;
+}
+
+export function getCveSnapshot(cveId: string): CvePlatformSnapshot | null {
+  loadPlatformFeedSeed();
+  const id = normalizeCveId(cveId);
+  const nvd = state.nvd.get(id);
+  const kev = state.kev.get(id);
+  const epss = state.epss.get(id);
+  if (!nvd && !kev && !epss) return null;
+  return { cveId: id, nvd, kev, epss };
+}
+
+export function isOnKevCatalog(cveId: string): boolean {
+  loadPlatformFeedSeed();
+  return state.kev.has(normalizeCveId(cveId));
+}
+
+export function getPlatformFeedCounts(): { kev: number; epss: number; nvd: number } {
+  loadPlatformFeedSeed();
+  return { kev: state.kev.size, epss: state.epss.size, nvd: state.nvd.size };
+}
+
+export function getPlatformFeedLastSyncAt(): string | null {
+  return state.lastSyncAt;
+}
+
+export function replaceKevCatalog(entries: CisaKevEntry[]): void {
+  state.kev.clear();
+  for (const entry of entries) upsertKev(entry);
+}
+
+export function mergeEpssScores(scores: EpssScore[]): void {
+  for (const score of scores) upsertEpss(score);
+}
+
+export function mergeNvdRecords(records: CveRecord[]): void {
+  for (const record of records) upsertNvd(record);
+}
+
+export function recordPlatformFeedSync(summary: PlatformFeedSyncSummary): void {
+  state.lastSyncAt = summary.syncedAt;
+}
+
+/** Test / reset hook. */
+export function resetPlatformFeedRegistry(): void {
+  state.nvd.clear();
+  state.kev.clear();
+  state.epss.clear();
+  state.lastSyncAt = null;
+  seeded = false;
+}
+
+export function listKevCveIds(): string[] {
+  loadPlatformFeedSeed();
+  return [...state.kev.keys()];
+}

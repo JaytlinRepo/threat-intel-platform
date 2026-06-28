@@ -22,10 +22,12 @@ interface RelevanceInput {
   sourceAgreement: number; // 0..1, from scoring layer 2
   /** Hub-only: fraction of partner workspaces that observed this IOC (0..1). */
   partnerBreadth?: number;
+  /** CVE / KEV linkage urgency (0..1). */
+  cveUrgency?: number;
 }
 
 export function computeRelevance(input: RelevanceInput): RelevanceComponents {
-  const { indicator, verdict, activeIRs, irMatches, assetCriticality, threatGroupFit, sourceAgreement, partnerBreadth } = input;
+  const { indicator, verdict, activeIRs, irMatches, assetCriticality, threatGroupFit, sourceAgreement, partnerBreadth, cveUrgency = 0 } = input;
 
   // Internal observation is the strongest single signal.
   const internalObservation = indicator.internalObservation ? 1.0 : 0;
@@ -56,15 +58,16 @@ export function computeRelevance(input: RelevanceInput): RelevanceComponents {
 
   // Weighted sum. Internal observation gets the largest single weight.
   const total = clamp(
-    0.32 * internalObservation +
-      0.18 * irAlignment +
+    0.30 * internalObservation +
+      0.16 * irAlignment +
       0.10 * threatProfileFit +
       0.10 * activityCharacter +
       0.08 * recency +
       0.08 * assetCriticality +
       0.06 * sourceAgreement +
-      0.08 * verdictBoost +
-      0.10 * (partnerBreadth ?? 0) +
+      0.07 * cveUrgency +
+      0.07 * verdictBoost +
+      0.08 * (partnerBreadth ?? 0) +
       massScannerSuppression,
     0,
     1
@@ -78,6 +81,7 @@ export function computeRelevance(input: RelevanceInput): RelevanceComponents {
     recency,
     assetCriticality,
     sourceAgreement,
+    cveUrgency,
     total,
   };
 }

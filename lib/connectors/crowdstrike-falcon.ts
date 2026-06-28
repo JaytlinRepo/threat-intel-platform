@@ -17,6 +17,7 @@ import type {
   Adapter,
   AdapterContext,
   AdapterResult,
+  NormalizedClaim,
   PushCommand,
   PushResult,
 } from "./types";
@@ -58,6 +59,7 @@ export const crowdstrikeFalconAdapter: Adapter = {
     kind: "crowdstrike_falcon",
     vendor: "CrowdStrike",
     displayName: "CrowdStrike Falcon",
+    pullOutput: "claims",
     defaultPollIntervalMinutes: 15,
     authFields: [
       {
@@ -81,7 +83,12 @@ export const crowdstrikeFalconAdapter: Adapter = {
     ],
   },
 
-  async pull(): Promise<AdapterResult> {
+  async pull(ctx: AdapterContext): Promise<AdapterResult> {
+    const cfg = ctx.config as CrowdStrikeConfig;
+    if (!cfg.clientId || !cfg.clientSecret) {
+      return fixturePullResult();
+    }
+    // Live Falcon intel pull lands in a follow-up — connector CVE bundles wire through hints.cveLinks.
     return { claims: [] };
   },
 
@@ -223,4 +230,36 @@ function fixturePushResult(command: PushCommand): PushResult {
     outcome: "accepted",
     vendorRecordId: `crowdstrike-fixture:${command.indicatorType}:${command.indicatorValue}`,
   };
+}
+
+/** Demo bundle — vendor ties staging IOC to PAN-OS KEV chain (connector_ingest path). */
+function fixturePullResult(): AdapterResult {
+  const now = new Date().toISOString();
+  const claims: NormalizedClaim[] = [
+    {
+      externalId: "cs_fixture_volt_typhoon_staging",
+      indicatorType: "ip",
+      indicatorValue: "45.155.205.18",
+      claimType: "campaign_association",
+      claimSummary:
+        "CrowdStrike intel ties this staging IP to Volt Typhoon activity involving CVE-2024-3400 exploitation.",
+      sourceConfidence: 0.86,
+      observedAt: now,
+      assertedAt: now,
+      signal: "supporting",
+      hints: {
+        tags: ["volt-typhoon", "staging"],
+        cveLinks: [
+          {
+            cveId: "CVE-2024-3400",
+            relationshipType: "vendor_attributed",
+            confidence: 0.84,
+            context:
+              "Falcon intel bundle links this infrastructure to active PAN-OS GlobalProtect exploitation.",
+          },
+        ],
+      },
+    },
+  ];
+  return { claims, newestObservedAt: now };
 }

@@ -29,6 +29,7 @@ import {
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
 import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
+import { VulnerabilityDetailPanel } from "@/components/intelligence/vulnerability-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
 import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 
@@ -247,12 +248,14 @@ const OVERLAY_WIDTH: Record<EntityKind, string> = {
   indicator: OVERLAY_PANEL_WIDE,
   threat_group: OVERLAY_PANEL_WIDE,
   cluster: OVERLAY_PANEL_WIDE,
+  vulnerability: OVERLAY_PANEL_WIDE,
 };
 
 const OVERLAY_HEIGHT: Record<EntityKind, string> = {
   indicator: OVERLAY_PANEL_TALL,
   threat_group: OVERLAY_PANEL_TALL,
   cluster: OVERLAY_PANEL_TALL,
+  vulnerability: OVERLAY_PANEL_TALL,
 };
 
 function EntityQuickLook({
@@ -358,6 +361,11 @@ function EntityQuickLook({
           {target.kind === "cluster" && (
             <div className="h-full overflow-y-auto p-4 md:p-5">
               <ClusterDetailPanel id={target.id} />
+            </div>
+          )}
+          {target.kind === "vulnerability" && (
+            <div className="h-full overflow-y-auto p-4 md:p-5">
+              <VulnerabilityDetailPanel id={target.id} />
             </div>
           )}
         </div>

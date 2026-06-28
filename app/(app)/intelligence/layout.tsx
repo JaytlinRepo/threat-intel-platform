@@ -15,6 +15,7 @@ import { IntelligencePreviewBanner } from "@/components/intelligence/intelligenc
 // graph-first; we want them record-first.
 const TABS = [
   { href: "/intelligence/threat-groups", label: "Threat Actors" },
+  { href: "/intelligence/vulnerabilities", label: "Vulnerabilities" },
   { href: "/intelligence/clusters", label: "Clusters" },
   { href: "/intelligence/sources", label: "Sources" },
   { href: "/intelligence/requirements", label: "Intelligence requirements" },

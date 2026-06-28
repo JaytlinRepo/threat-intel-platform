@@ -1,6 +1,7 @@
 // Groups evidence for indicator detail — collapses vendor enrichment duplicates.
 
 import { isEnrichmentEvidence } from "./source-contributions";
+import { isPlatformMaterializedEvidence } from "./platform-feeds/evidence";
 import type { Evidence, Source } from "./types";
 
 export interface EvidenceDisplayGroup {
@@ -54,5 +55,49 @@ export function groupEvidenceForDisplay(
     });
   }
 
+  return groups;
+}
+
+/** Vulnerability detail — platform corpora separate from analyst tenant context. */
+export function groupVulnerabilityEvidenceForDisplay(
+  evidence: Evidence[],
+  sources: Record<string, Source>
+): EvidenceDisplayGroup[] {
+  const platform: Evidence[] = [];
+  const analyst: Evidence[] = [];
+
+  for (const row of evidence) {
+    if (isPlatformMaterializedEvidence(row)) {
+      platform.push(row);
+    } else {
+      analyst.push(row);
+    }
+  }
+
+  const groups: EvidenceDisplayGroup[] = [];
+
+  if (platform.length > 0) {
+    const sorted = [...platform].sort(
+      (a, b) => new Date(b.observedAt).getTime() - new Date(a.observedAt).getTime()
+    );
+    groups.push({
+      id: "platform-corpora",
+      label: `Platform corpora · ${platform.length}`,
+      items: sorted,
+      collapsed: false,
+      summary: "NVD, CISA KEV, and FIRST EPSS — global reference, materialized per tenant",
+    });
+  }
+
+  if (analyst.length > 0) {
+    groups.push({
+      id: "tenant-context",
+      label: `Analyst & tenant context · ${analyst.length}`,
+      items: analyst,
+      collapsed: false,
+    });
+  }
+
+  void sources;
   return groups;
 }

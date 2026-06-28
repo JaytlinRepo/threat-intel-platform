@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
+import { computeIRMatches } from "@/lib/ir-match";
 import { computeVerdict, bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
+import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import { evaluateIndicatorThreatFocus } from "@/lib/indicator-threat-focus";
 import {
   matchesMultiPartnerFilter,
@@ -15,11 +16,13 @@ import { LIVE_RELEVANCE_FLOOR } from "@/lib/live-dashboard";
 import type {
   Evidence,
   Indicator,
+  IndicatorCveLink,
   IntelligenceRequirement,
   Source,
   ThreatGroup,
   User,
   Verdict,
+  Vulnerability,
   Workspace,
   WorkspaceObservation,
 } from "@/lib/types";
@@ -29,6 +32,7 @@ export type LiveRankedIndicator = {
   verdict: Verdict;
   relevance: ReturnType<typeof computeRelevance>;
   hubRollup: PartnerObservationRollup | null;
+  cveSignal: ReturnType<typeof computeIndicatorCveSignal>;
 };
 
 const SUPPRESSED_BUCKETS = new Set<ReturnType<typeof bucketFromScore>>(["low", "benign", "unknown"]);
@@ -46,6 +50,10 @@ export function useLiveDashboardQueue(input: {
   integrationWorkspaceIds: string[];
   multiPartnerOnly: boolean;
   multiPartnerMin: number;
+  kevLinkedOnly?: boolean;
+  indicatorCveLinks?: IndicatorCveLink[];
+  vulnerabilities?: Vulnerability[];
+  tenantAssets?: import("@/lib/types").TenantAsset[];
 }) {
   const {
     indicators,
@@ -60,16 +68,34 @@ export function useLiveDashboardQueue(input: {
     integrationWorkspaceIds,
     multiPartnerOnly,
     multiPartnerMin,
+    kevLinkedOnly = false,
+    indicatorCveLinks = [],
+    vulnerabilities = [],
+    tenantAssets = [],
   } = input;
+
+  const cveContext = useMemo(
+    () => ({ indicatorCveLinks, vulnerabilities, evidence }),
+    [indicatorCveLinks, vulnerabilities, evidence]
+  );
 
   const ranked = useMemo(() => {
     if (!user) return [] as LiveRankedIndicator[];
     return indicators
         .filter((i) => i.state !== "deprecated")
         .map((i) => {
-          const ev = evidence.filter((e) => e.subjectId === i.id);
-          const verdict = computeVerdict(i, ev, sources);
-          const irMatches = computeIRMatches(i, irs, groups);
+          const ev = evidence.filter((e) => e.subjectId === i.id && e.subjectKind === "indicator");
+          const cveSignal = computeIndicatorCveSignal({
+            indicatorId: i.id,
+            indicatorCveLinks,
+            vulnerabilities,
+            evidence,
+            tenantAssets,
+          });
+          const verdict = computeVerdict(i, ev, sources, new Date(), {
+            cveScoreBonus: cveSignal?.scoreBonus,
+          });
+          const irMatches = computeIRMatches(i, irs, groups, cveContext);
           const hubRollup = hubView
             ? rollupPartnerObservations(i, workspaceObservations, participantWorkspaces, {
                 integrationWorkspaceIds,
@@ -85,8 +111,9 @@ export function useLiveDashboardQueue(input: {
             threatGroupFit: i.threatGroupIds.length > 0 ? 0.85 : 0.2,
             sourceAgreement: 0.6,
             partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
+            cveUrgency: cveSignal?.urgency ?? 0,
           });
-          return { i, verdict, relevance, hubRollup };
+          return { i, verdict, relevance, hubRollup, cveSignal };
         })
         .sort((a, b) => b.relevance.total - a.relevance.total);
   }, [
@@ -100,12 +127,22 @@ export function useLiveDashboardQueue(input: {
       workspaceObservations,
       participantWorkspaces,
       integrationWorkspaceIds,
+      indicatorCveLinks,
+      vulnerabilities,
+      tenantAssets,
+      cveContext,
   ]);
 
-  const withPartnerFilter = (list: LiveRankedIndicator[]) =>
-    multiPartnerOnly && hubView
-      ? list.filter((r) => r.hubRollup && matchesMultiPartnerFilter(r.hubRollup, multiPartnerMin))
-      : list;
+  const withPartnerFilter = (list: LiveRankedIndicator[]) => {
+    let out =
+      multiPartnerOnly && hubView
+        ? list.filter((r) => r.hubRollup && matchesMultiPartnerFilter(r.hubRollup, multiPartnerMin))
+        : list;
+    if (kevLinkedOnly) {
+      out = out.filter((r) => r.cveSignal?.kevLinked);
+    }
+    return out;
+  };
 
   const isBucketSuppressed = (r: LiveRankedIndicator) =>
     SUPPRESSED_BUCKETS.has(bucketFromScore(r.verdict.score));

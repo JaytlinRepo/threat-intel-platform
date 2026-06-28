@@ -2,6 +2,7 @@
 // analysts can accept or challenge. Pure logic; no store or UI dependencies.
 
 import type { Evidence, Indicator, IndicatorOrgContext, Source, Verdict } from "./types";
+import type { IndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import {
   hasTenantThreatSignal,
   hasVendorBenignSignal,
@@ -74,7 +75,8 @@ export function computeIndicatorRecommendation(
   verdict: Verdict,
   evidence: Evidence[],
   sources: Record<string, Source>,
-  orgContext?: IndicatorOrgContext | null
+  orgContext?: IndicatorOrgContext | null,
+  cveSignal?: IndicatorCveSignal | null
 ): IndicatorRecommendation {
   const disagreement = verdict.aggregation.disagreement;
   const tenantThreat = hasTenantThreatSignal(indicator, evidence);
@@ -85,7 +87,9 @@ export function computeIndicatorRecommendation(
   const presentation = verdictPresentation(indicator, verdict, evidence);
 
   let action: RecommendationAction;
-  if (verdict.score >= SCORE_FLOOR_HIGH && highRiskActivity) {
+  if (cveSignal?.kevLinked && cveSignal.exploitationLinked && verdict.score >= SCORE_FLOOR_MEDIUM) {
+    action = "block";
+  } else if (verdict.score >= SCORE_FLOOR_HIGH && highRiskActivity) {
     action = "block";
   } else if (verdict.score >= SCORE_FLOOR_HIGH) {
     action = "block";
@@ -123,6 +127,12 @@ export function computeIndicatorRecommendation(
   if (orgContext?.criticalServiceHit) {
     confidencePct = Math.min(95, confidencePct + 5);
   }
+  if (cveSignal?.kevLinked) {
+    confidencePct = Math.min(95, confidencePct + 6);
+  }
+  if (cveSignal?.exploitationLinked) {
+    confidencePct = Math.min(95, confidencePct + 4);
+  }
   if (tenantThreat) {
     confidencePct = Math.min(95, confidencePct + 8);
   }
@@ -156,6 +166,25 @@ export function computeIndicatorRecommendation(
       id: "bucket",
       text: `${presentation.bucketLabel} threat level (score ${displayScore}) — no enforcement recommended`,
     });
+  }
+
+  if (cveSignal) {
+    reasons.unshift({
+      id: "cve-link",
+      text: cveSignal.decisionRationale,
+    });
+    if (cveSignal.actionHint && action !== "allow") {
+      reasons.splice(1, 0, {
+        id: "cve-action",
+        text: cveSignal.actionHint,
+      });
+    }
+    if (cveSignal.affectedAssets[0]) {
+      reasons.push({
+        id: `cve-asset-${cveSignal.affectedAssets[0].asset.id}`,
+        text: cveSignal.affectedAssets[0].matchReason,
+      });
+    }
   }
 
   if (tenantVendorConflict) {

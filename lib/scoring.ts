@@ -52,6 +52,9 @@ const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   resolution: 3,
   whois_record: 3,
   tls_observation: 5,
+  vulnerability_metadata: 10,
+  known_exploited: 24,
+  exploit_probability: 14,
 };
 
 // Claim-type-specific recency decay half-lives in days.
@@ -72,6 +75,9 @@ const RECENCY_HALF_LIFE: Record<ClaimType, number> = {
   resolution: 30,
   whois_record: 180,
   tls_observation: 30,
+  vulnerability_metadata: 180,
+  known_exploited: 90,
+  exploit_probability: 14,
 };
 
 // Expected evidence schema per indicator type — drives completeness (§4.3).
@@ -291,11 +297,17 @@ function computeDisagreement(factors: VerdictFactor[]): number {
 }
 
 // Layer 3: verdict assembly with completeness adjustment.
+export interface VerdictOptions {
+  /** Assembly-layer bonus when indicator is linked to KEV / exploitation CVE context. */
+  cveScoreBonus?: number;
+}
+
 export function computeVerdict(
   indicator: Indicator,
   evidence: Evidence[],
   sources: Record<string, Source>,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options?: VerdictOptions
 ): Verdict {
   const scoringEvidence = selectScoringEvidence(indicator.id, evidence, now);
   const factors = scoringEvidence.map((ev) =>
@@ -310,7 +322,8 @@ export function computeVerdict(
   const base = SCORE_BASE;
   const evidenceDelta = breakdown.weightedTotal * SCORE_EVIDENCE_COEFFICIENT;
   const internalObservationBonus = indicator.internalObservation ? SCORE_INTERNAL_OBSERVATION_BONUS : 0;
-  let raw = base + evidenceDelta + internalObservationBonus;
+  const cveLinkBonus = Math.max(0, Math.min(80, options?.cveScoreBonus ?? 0));
+  let raw = base + evidenceDelta + internalObservationBonus + cveLinkBonus;
   let massScannerCeiling: number | null = null;
   if (
     indicator.isMassScanner &&
@@ -333,6 +346,7 @@ export function computeVerdict(
     base,
     evidenceDelta,
     internalObservationBonus,
+    cveLinkBonus,
     massScannerCeiling,
     finalScore: score,
   };

@@ -25,6 +25,8 @@ import {
 } from "./seed";
 import { globexSeedUsers } from "./seed-globex";
 import { seedTenantAssets } from "./seed-org-assets";
+import { buildSeedIndicatorCveLinks } from "./seed-indicator-cve-links";
+import { buildTenantCveStateFromLinks } from "./vulnerabilities/indicator-cve";
 import type {
   AuditDestination,
   AuditEntry,
@@ -51,6 +53,8 @@ import type {
   TenantAsset,
   Workspace,
   WorkspaceObservation,
+  Vulnerability,
+  IndicatorCveLink,
 } from "./types";
 
 const defaultTenantFeatures: TenantFeatures = { consortiumHub: false };
@@ -59,6 +63,8 @@ export interface TenantDataBundle {
   users: User[];
   indicators: Indicator[];
   evidence: Evidence[];
+  vulnerabilities: Vulnerability[];
+  indicatorCveLinks: IndicatorCveLink[];
   sources: Source[];
   threatGroups: ThreatGroup[];
   campaigns: Campaign[];
@@ -108,6 +114,8 @@ export function createEmptyTenantData(): TenantDataBundle {
     users: seedUsers,
     indicators: [],
     evidence: [],
+    vulnerabilities: [],
+    indicatorCveLinks: [],
     sources: seedSources,
     threatGroups: [],
     campaigns: [],
@@ -135,10 +143,19 @@ export function createEmptyTenantData(): TenantDataBundle {
 
 /** Full demo dataset for sales / design-partner walkthroughs. */
 export function createDemoTenantData(): TenantDataBundle {
+  const seedLinks = buildSeedIndicatorCveLinks();
+  const {
+    indicatorCveLinks,
+    vulnerabilities,
+    evidence: vulnEvidence,
+  } = buildTenantCveStateFromLinks(seedIndicators, seedLinks, { trackedBy: "u_priya" });
+
   return {
     users: seedUsers,
     indicators: seedIndicators,
-    evidence: seedEvidence,
+    evidence: [...seedEvidence, ...vulnEvidence],
+    vulnerabilities,
+    indicatorCveLinks,
     sources: seedSources,
     threatGroups: seedThreatGroups,
     campaigns: seedCampaigns,

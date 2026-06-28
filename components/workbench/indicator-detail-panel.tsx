@@ -50,6 +50,8 @@ export function IndicatorDetailPanel({
   const appendAudit = useStore((s) => s.appendAudit);
   const addIndicatorReport = useStore((s) => s.addIndicatorReport);
   const indicatorReports = useStore((s) => s.indicatorReports);
+  const vulnerabilities = useStore((s) => s.vulnerabilities);
+  const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -329,6 +331,9 @@ export function IndicatorDetailPanel({
           sourceAgreement={sourceAgreement}
           canCurate={canCurate}
           onDescriptionSave={(description) => updateIndicator(indicator.id, { description })}
+          vulnerabilities={vulnerabilities}
+          indicatorCveLinks={indicatorCveLinks}
+          evidence={allEvidence}
         />
       )}
 

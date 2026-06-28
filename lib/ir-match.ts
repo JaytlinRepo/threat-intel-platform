@@ -10,14 +10,27 @@ import type {
   IRMatchRule,
   Indicator,
   IntelligenceRequirement,
+  Evidence,
+  IndicatorCveLink,
+  Vulnerability,
 } from "./types";
+import { linksForIndicator } from "./vulnerabilities/cve-links";
+import { computeIndicatorCveSignal } from "./vulnerabilities/cve-indicator-signals";
 
 /**
  * Evaluate a single condition against an indicator. Each kind has its own
  * intersection / equality semantics; unknown kinds return false rather than
  * throwing so a stale UI rule doesn't crash the matcher.
  */
-function evaluateCondition(condition: IRCondition, indicator: Indicator): boolean {
+function evaluateCondition(
+  condition: IRCondition,
+  indicator: Indicator,
+  cveContext?: {
+    indicatorCveLinks: IndicatorCveLink[];
+    vulnerabilities: Vulnerability[];
+    evidence: Evidence[];
+  }
+): boolean {
   switch (condition.kind) {
     case "threat_group_in":
       return indicator.threatGroupIds.some((g) => condition.values.includes(g));
@@ -31,6 +44,19 @@ function evaluateCondition(condition: IRCondition, indicator: Indicator): boolea
       return indicator.tags.some((t) => condition.values.includes(t));
     case "indicator_type_in":
       return condition.values.includes(indicator.type);
+    case "cve_linked":
+      if (!cveContext) return false;
+      return linksForIndicator(cveContext.indicatorCveLinks, indicator.id).length > 0;
+    case "kev_linked": {
+      if (!cveContext) return false;
+      const signal = computeIndicatorCveSignal({
+        indicatorId: indicator.id,
+        indicatorCveLinks: cveContext.indicatorCveLinks,
+        vulnerabilities: cveContext.vulnerabilities,
+        evidence: cveContext.evidence,
+      });
+      return Boolean(signal?.kevLinked);
+    }
   }
 }
 
@@ -39,12 +65,20 @@ function evaluateCondition(condition: IRCondition, indicator: Indicator): boolea
  * for both combinators — a rule that matches nothing is not the same as
  * "matches everything" (which would be a silent footgun).
  */
-export function evaluateRule(rule: IRMatchRule, indicator: Indicator): boolean {
+export function evaluateRule(
+  rule: IRMatchRule,
+  indicator: Indicator,
+  cveContext?: {
+    indicatorCveLinks: IndicatorCveLink[];
+    vulnerabilities: Vulnerability[];
+    evidence: Evidence[];
+  }
+): boolean {
   if (rule.conditions.length === 0) return false;
   if (rule.combinator === "AND") {
-    return rule.conditions.every((c) => evaluateCondition(c, indicator));
+    return rule.conditions.every((c) => evaluateCondition(c, indicator, cveContext));
   }
-  return rule.conditions.some((c) => evaluateCondition(c, indicator));
+  return rule.conditions.some((c) => evaluateCondition(c, indicator, cveContext));
 }
 
 /**
@@ -55,12 +89,17 @@ export function evaluateRule(rule: IRMatchRule, indicator: Indicator): boolean {
 export function computeIRMatches(
   indicator: Indicator,
   irs: IntelligenceRequirement[],
-  _groups: { id: string; canonicalName: string }[]
+  _groups: { id: string; canonicalName: string }[],
+  cveContext?: {
+    indicatorCveLinks: IndicatorCveLink[];
+    vulnerabilities: Vulnerability[];
+    evidence: Evidence[];
+  }
 ): string[] {
   const matches: string[] = [];
   for (const ir of irs.filter((i) => i.active)) {
     if (ir.matchRule) {
-      if (evaluateRule(ir.matchRule, indicator)) matches.push(ir.id);
+      if (evaluateRule(ir.matchRule, indicator, cveContext)) matches.push(ir.id);
       continue;
     }
     if (ir.id === "ir_apt_targeting_us") {
@@ -87,13 +126,18 @@ export function computeIRMatches(
  */
 export function matchingIRs(
   indicator: Indicator,
-  irs: IntelligenceRequirement[]
+  irs: IntelligenceRequirement[],
+  cveContext?: {
+    indicatorCveLinks: IndicatorCveLink[];
+    vulnerabilities: Vulnerability[];
+    evidence: Evidence[];
+  }
 ): IntelligenceRequirement[] {
   const out: IntelligenceRequirement[] = [];
   for (const ir of irs) {
     if (!ir.active) continue;
     if (!ir.matchRule) continue;
-    if (evaluateRule(ir.matchRule, indicator)) out.push(ir);
+    if (evaluateRule(ir.matchRule, indicator, cveContext)) out.push(ir);
   }
   return out;
 }

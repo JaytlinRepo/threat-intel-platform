@@ -3,40 +3,80 @@
 import { useState } from "react";
 import { useSourcesMap } from "@/lib/store";
 import type { EvidenceDisplayGroup } from "@/lib/evidence-display";
-import { groupEvidenceForDisplay } from "@/lib/evidence-display";
+import { groupEvidenceForDisplay, groupVulnerabilityEvidenceForDisplay } from "@/lib/evidence-display";
 import type { Evidence } from "@/lib/types";
 import { EvidenceList } from "@/components/verdict/evidence-list";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function GroupedEvidenceList({ evidence }: { evidence: Evidence[] }) {
+export function GroupedEvidenceList({
+  evidence,
+  layout = "compact",
+  subjectKind = "indicator",
+}: {
+  evidence: Evidence[];
+  /** expanded = full-height panel for vulnerability / intelligence surfaces */
+  layout?: "compact" | "expanded";
+  subjectKind?: Evidence["subjectKind"];
+}) {
   const sources = useSourcesMap();
-  const groups = groupEvidenceForDisplay(evidence, sources);
+  const groups =
+    subjectKind === "vulnerability"
+      ? groupVulnerabilityEvidenceForDisplay(evidence, sources)
+      : groupEvidenceForDisplay(evidence, sources);
 
   if (groups.length === 0) {
     return <p className="text-[13px] text-[#D6D8D8]/60">No evidence claims recorded.</p>;
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {groups.map((group) => (
-        <EvidenceGroup key={group.id} group={group} />
+        <EvidenceGroup key={group.id} group={group} layout={layout} />
       ))}
     </div>
   );
 }
 
-function EvidenceGroup({ group }: { group: EvidenceDisplayGroup }) {
+function EvidenceGroup({
+  group,
+  layout,
+}: {
+  group: EvidenceDisplayGroup;
+  layout: "compact" | "expanded";
+}) {
   const [open, setOpen] = useState(!group.collapsed);
+
+  const listScrollClass =
+    layout === "expanded"
+      ? "min-h-[min(50vh,440px)] max-h-[min(68vh,600px)] overflow-y-auto overscroll-contain [scrollbar-width:thin]"
+      : "max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]";
+
+  const panelScrollClass =
+    layout === "expanded"
+      ? "min-h-[min(48vh,400px)] max-h-[min(62vh,520px)] overflow-y-auto overscroll-contain [scrollbar-width:thin]"
+      : "max-h-48 overflow-y-auto overscroll-contain [scrollbar-width:thin]";
 
   if (!group.collapsed) {
     return (
       <div>
-        <div className="mb-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-          {group.label}
+        <div className="mb-2 space-y-1">
+          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+            {group.label}
+          </div>
+          {group.summary && (
+            <p className="text-[13px] leading-relaxed text-[#D6D8D8]/60">{group.summary}</p>
+          )}
         </div>
-        <div className="max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-          <EvidenceList evidence={group.items} />
+        <div
+          className={cn(
+            "rounded-xl border border-white/10 bg-card/40",
+            layout === "expanded" ? "p-5" : "p-4"
+          )}
+        >
+          <div className={listScrollClass}>
+            <EvidenceList evidence={group.items} relaxed={layout === "expanded"} />
+          </div>
         </div>
       </div>
     );
@@ -62,11 +102,11 @@ function EvidenceGroup({ group }: { group: EvidenceDisplayGroup }) {
           )}
         />
       </button>
-        {open && (
-          <div className="border-t border-white/[0.06] px-3 pb-2 max-h-48 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-            <EvidenceList evidence={group.items} />
-          </div>
-        )}
+      {open && (
+        <div className={cn("border-t border-white/[0.06] px-3 pb-2", panelScrollClass)}>
+          <EvidenceList evidence={group.items} relaxed={layout === "expanded"} />
+        </div>
+      )}
     </div>
   );
 }

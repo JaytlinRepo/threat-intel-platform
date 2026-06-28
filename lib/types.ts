@@ -1,7 +1,13 @@
 // Core type system — mirrors §3 (Data Model) of the design doc.
 // Evidence is immutable, append-only, sourced, timestamped, with chain of custody.
 
-export type IndicatorType = "ip" | "domain" | "url" | "hash_sha256" | "hash_md5" | "email";
+export type IndicatorType =
+  | "ip"
+  | "domain"
+  | "url"
+  | "hash_sha256"
+  | "hash_md5"
+  | "email";
 
 export type ActivityClass =
   | "c2"
@@ -31,7 +37,10 @@ export type ClaimType =
   | "victimology"
   | "infrastructure_overlap"
   | "greynoise_classification"
-  | "passive_dns";
+  | "passive_dns"
+  | "vulnerability_metadata"
+  | "known_exploited"
+  | "exploit_probability";
 
 export type Sensitivity = "TLP:CLEAR" | "TLP:GREEN" | "TLP:AMBER" | "TLP:AMBER+STRICT" | "TLP:RED";
 
@@ -64,10 +73,68 @@ export interface Indicator {
   mitreTechniques?: string[];
 }
 
+/** Tenant vulnerability — materialized from platform corpora when linked to an indicator. */
+export type VulnerabilityGroundingKind = "indicator" | "event" | "case" | "asset";
+
+/** STIX-aligned semantics for how an IOC relates to a CVE in customer context. */
+export type IndicatorCveRelationshipType =
+  | "indicates_exploitation"
+  | "post_exploitation"
+  | "vendor_attributed"
+  | "investigation_linked"
+  | "same_incident";
+
+export type IndicatorCveLinkSource =
+  | "vendor_feed"
+  | "analyst"
+  | "connector_ingest"
+  | "case_bundle"
+  | "tag_inferred";
+
+/** Explicit tenant link — source of truth for indicator ↔ CVE relationships. */
+export interface IndicatorCveLink {
+  id: string;
+  indicatorId: string;
+  cveId: string;
+  relationshipType: IndicatorCveRelationshipType;
+  source: IndicatorCveLinkSource;
+  linkedAt: string;
+  linkedBy?: string;
+  /** Analyst or vendor confidence in this linkage (0..1). */
+  confidence: number;
+  /** Free-text context from advisory, analyst note, or connector. */
+  context?: string;
+  caseId?: string;
+  campaignId?: string;
+  reportRef?: string;
+}
+
+/** Customer signal that surfaced this CVE (scan, IOC, case, asset finding). */
+export interface VulnerabilityGrounding {
+  kind: VulnerabilityGroundingKind;
+  id: string;
+  label: string;
+  observedAt: string;
+}
+
+export interface Vulnerability {
+  id: string;
+  cveId: string;
+  trackedAt: string;
+  trackedBy: string;
+  sensitivity: Sensitivity;
+  description?: string;
+  tags: string[];
+  /** Indicator sighting(s) that surfaced this CVE in the tenant. */
+  groundings: VulnerabilityGrounding[];
+  /** IOCs tied to this CVE finding (includes grounding indicators). */
+  relatedIndicatorIds: string[];
+}
+
 export interface Evidence {
   id: string;
-  subjectId: string; // indicator/group/campaign id
-  subjectKind: "indicator" | "group" | "campaign";
+  subjectId: string; // indicator / group / campaign / vulnerability id
+  subjectKind: "indicator" | "group" | "campaign" | "vulnerability";
   claimType: ClaimType;
   claimValue: string; // structured payload, displayed as human-readable summary
   sourceId: string;
@@ -147,6 +214,8 @@ export interface AssemblyBreakdown {
   evidenceDelta: number;
   /** Internal-observation bonus (§4.6 — near-vetoes noise classification). */
   internalObservationBonus: number;
+  /** CVE linkage urgency bonus when indicator is tied to KEV / exploitation context. */
+  cveLinkBonus: number;
   /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */
   massScannerCeiling: number | null;
   /** Final score after clamp to [0, 1000]. */
@@ -356,7 +425,9 @@ export type IRCondition =
   | { kind: "activity_class_in"; values: ActivityClass[] }
   | { kind: "technique_in"; values: string[] }
   | { kind: "tag_in"; values: string[] }
-  | { kind: "indicator_type_in"; values: IndicatorType[] };
+  | { kind: "indicator_type_in"; values: IndicatorType[] }
+  | { kind: "cve_linked" }
+  | { kind: "kev_linked" };
 
 export interface ThreatGroup {
   id: string;
@@ -497,6 +568,7 @@ export interface AuditEntry {
 export type EventScopeKind =
   | "indicator"
   | "case"
+  | "vulnerability"
   | "source"
   | "integration"
   | "service_principal"
@@ -522,7 +594,8 @@ export type EventKind =
   | "service_principal.added"
   | "service_principal.revoked"
   | "webhook.added"
-  | "webhook.removed";
+  | "webhook.removed"
+  | "vulnerability.ingested";
 
 export interface IndicatorSubmittedPayload {
   indicatorId: string;
@@ -588,6 +661,12 @@ export interface WebhookPayload {
   webhookId: string;
 }
 
+export interface VulnerabilityIngestedPayload {
+  vulnerabilityId: string;
+  cveId: string;
+  connectorLabel?: string;
+}
+
 export type PlatformEvent =
   | ({ kind: "indicator.submitted"; payload: IndicatorSubmittedPayload } & EventEnvelope)
   | ({ kind: "indicator.promoted"; payload: IndicatorPromotedPayload } & EventEnvelope)
@@ -603,7 +682,8 @@ export type PlatformEvent =
   | ({ kind: "service_principal.added"; payload: ServicePrincipalPayload } & EventEnvelope)
   | ({ kind: "service_principal.revoked"; payload: ServicePrincipalPayload } & EventEnvelope)
   | ({ kind: "webhook.added"; payload: WebhookPayload } & EventEnvelope)
-  | ({ kind: "webhook.removed"; payload: WebhookPayload } & EventEnvelope);
+  | ({ kind: "webhook.removed"; payload: WebhookPayload } & EventEnvelope)
+  | ({ kind: "vulnerability.ingested"; payload: VulnerabilityIngestedPayload } & EventEnvelope);
 
 interface EventEnvelope {
   id: string;
@@ -663,6 +743,8 @@ export interface RelevanceComponents {
   recency: number;
   assetCriticality: number;
   sourceAgreement: number;
+  /** CVE / KEV linkage urgency (0..1). */
+  cveUrgency: number;
   total: number;
 }
 

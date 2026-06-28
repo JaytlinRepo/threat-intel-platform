@@ -45,6 +45,7 @@ const ALL_KINDS: EventKind[] = [
   "service_principal.revoked",
   "webhook.added",
   "webhook.removed",
+  "vulnerability.ingested",
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

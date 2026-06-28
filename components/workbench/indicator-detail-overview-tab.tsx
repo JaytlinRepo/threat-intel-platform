@@ -1,8 +1,9 @@
 import { EditableIndicatorDescription } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorMitreTechniques } from "@/components/indicators/indicator-mitre-techniques";
+import { IndicatorRelatedVulnerabilities } from "@/components/indicators/indicator-related-vulnerabilities";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { indicatorDescription } from "@/lib/indicator-description";
-import type { Campaign, Indicator, ThreatGroup } from "@/lib/types";
+import type { Campaign, Evidence, Indicator, IndicatorCveLink, ThreatGroup, Vulnerability } from "@/lib/types";
 import type { SourceAgreement } from "@/lib/source-agreement";
 
 export function IndicatorDetailOverviewTab({
@@ -12,6 +13,9 @@ export function IndicatorDetailOverviewTab({
   sourceAgreement,
   canCurate,
   onDescriptionSave,
+  vulnerabilities,
+  indicatorCveLinks,
+  evidence,
 }: {
   indicator: Indicator;
   groups: ThreatGroup[];
@@ -19,6 +23,9 @@ export function IndicatorDetailOverviewTab({
   sourceAgreement: SourceAgreement;
   canCurate: boolean;
   onDescriptionSave: (description: string) => void;
+  vulnerabilities: Vulnerability[];
+  indicatorCveLinks: IndicatorCveLink[];
+  evidence: Evidence[];
 }) {
   const descriptionFallback = indicatorDescription(indicator, groups, campaigns);
 
@@ -45,6 +52,13 @@ export function IndicatorDetailOverviewTab({
           <SourceAgreementBar agreement={sourceAgreement} />
         </div>
       )}
+
+      <IndicatorRelatedVulnerabilities
+        indicatorId={indicator.id}
+        vulnerabilities={vulnerabilities}
+        indicatorCveLinks={indicatorCveLinks}
+        evidence={evidence}
+      />
 
       {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
         <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">

@@ -46,4 +46,13 @@ export const seedTenantAssets: TenantAsset[] = [
     businessService: "Edge security controls",
     matchKeys: ["scanner", "scanning", "greynoise", "mass-scanner"],
   },
+  {
+    id: "asset_pan_globalprotect",
+    name: "GlobalProtect VPN gateways (PAN-OS)",
+    kind: "network",
+    exposure: "internet",
+    criticality: "critical",
+    businessService: "Remote access — finance & ops",
+    matchKeys: ["globalprotect", "pan-os", "vpn", "edge-appliance", "kev"],
+  },
 ];

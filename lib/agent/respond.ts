@@ -4,6 +4,8 @@ import type {
   AgentPageContext,
   AgentProposedAction,
 } from "./types";
+import type { AgentContextMaterial } from "./context-material";
+import { tryCveLinkAgentResponse } from "./cve-link-respond";
 import { hasNavigationIntent } from "./app-routes";
 import { parseNavigationIntent } from "./navigation";
 import { parseWorkflowIntent } from "./workflow-intent";
@@ -179,6 +181,7 @@ export function buildAgentReply(input: {
   mode: AgentChatMode;
   context: AgentPageContext;
   indicators?: Array<Pick<Indicator, "id" | "type" | "value">>;
+  material?: AgentContextMaterial;
 }): Pick<AgentMessage, "content" | "proposedActions"> {
   const indicators = input.indicators ?? [];
   const navigation = parseNavigationIntent(input.question, input.context, indicators);
@@ -221,6 +224,12 @@ export function buildAgentReply(input: {
         content: promptFromActions(navigation),
         proposedActions: navigation.map((action) => ({ ...action, status: "pending" as const })),
       };
+    }
+    if (input.material) {
+      const cveAnswer = tryCveLinkAgentResponse(input.question, input.context, input.material);
+      if (cveAnswer) {
+        return { content: cveAnswer };
+      }
     }
     return askResponse(input.question, input.context);
   }

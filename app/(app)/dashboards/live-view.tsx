@@ -43,6 +43,7 @@ import {
   formatLiveDashboardClock,
 } from "@/lib/live-dashboard";
 import { bucketFromScore } from "@/lib/scoring";
+import { countKevVulnerabilities } from "@/lib/platform-feeds/kev-display";
 import { LiveViewAdminOnboardingBanner } from "@/components/dashboard/live-view-onboarding-banner";
 import { LiveViewStatStrip } from "@/components/dashboard/live-view-stat-strip";
 import { LiveViewActiveQueue } from "@/components/dashboard/live-view-active-queue";
@@ -59,12 +60,15 @@ export function LiveView() {
   const campaigns = useStore((s) => s.campaigns);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
   const integrations = useStore((s) => s.integrations);
+  const vulnerabilities = useStore((s) => s.vulnerabilities);
+  const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
   const tenantFeatures = useStore((s) => s.tenantFeatures);
   const workspaces = useStore((s) => s.workspaces);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
   const tenantAssets = useStore((s) => s.tenantAssets);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [multiPartnerOnly, setMultiPartnerOnly] = useState(false);
+  const [kevLinkedOnly, setKevLinkedOnly] = useState(false);
   const [showSuppressed, setShowSuppressed] = useState(false);
 
   const hubView = user ? canViewPartnerRollup(user, tenantFeatures) : false;
@@ -117,6 +121,10 @@ export function LiveView() {
     integrationWorkspaceIds,
     multiPartnerOnly,
     multiPartnerMin,
+    kevLinkedOnly,
+    indicatorCveLinks,
+    vulnerabilities,
+    tenantAssets,
   });
 
   const visible = showSuppressed ? withPartnerFilter(ranked) : aboveFloor;
@@ -126,6 +134,10 @@ export function LiveView() {
   const internal = aboveFloor.filter((r) => r.i.internalObservation).length;
   const massScanners = aboveFloor.filter((r) => r.i.isMassScanner).length;
   const lowConfidence = aboveFloor.filter((r) => r.verdict.flaggedLowConfidence).length;
+  const knownExploited = useMemo(
+    () => countKevVulnerabilities(vulnerabilities, evidence, indicatorCveLinks),
+    [vulnerabilities, evidence, indicatorCveLinks]
+  );
   const multiPartnerSignals = useMemo(() => {
     if (!hubView) return 0;
     return aboveFloor.filter((r) => r.hubRollup && isMultiPartnerSignal(r.hubRollup)).length;
@@ -292,6 +304,7 @@ export function LiveView() {
           internal={internal}
           massScanners={massScanners}
           lowConfidence={lowConfidence}
+          knownExploited={knownExploited}
           trendSeries={trendSeries}
           hubView={hubView}
           participantWorkspaceCount={participantWorkspaces.length}
@@ -316,6 +329,9 @@ export function LiveView() {
           showMultiPartnerFilter={showMultiPartnerFilter}
           multiPartnerOnly={multiPartnerOnly}
           onToggleMultiPartner={() => setMultiPartnerOnly((v) => !v)}
+          kevLinkedOnly={kevLinkedOnly}
+          onToggleKevLinked={() => setKevLinkedOnly((v) => !v)}
+          knownExploitedCount={knownExploited}
           multiPartnerMin={multiPartnerMin}
           participantWorkspaceCount={participantWorkspaces.length}
           totalIndicatorCount={indicators.length}

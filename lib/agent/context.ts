@@ -22,6 +22,7 @@ const DASHBOARD_VIEW_LABEL: Record<string, string> = {
 
 const INTELLIGENCE_TAB_LABEL: Record<string, string> = {
   "threat-groups": "Threat actors",
+  vulnerabilities: "Vulnerabilities",
   clusters: "Clusters",
   sources: "Sources",
   requirements: "Intelligence requirements",
@@ -150,6 +151,8 @@ export function buildAgentPageContext(input: {
   const routeCaseId = routeCaseMatch?.[1];
   const routeClusterMatch = input.pathname.match(/\/intelligence\/clusters\/([^/]+)/);
   const routeClusterId = routeClusterMatch?.[1];
+  const routeVulnerabilityMatch = input.pathname.match(/\/intelligence\/vulnerabilities\/([^/]+)/);
+  const routeVulnerabilityId = routeVulnerabilityMatch?.[1];
 
   const urlIndicatorId = indicatorIdFromSearchParams(input.searchParams, input.pathname);
 
@@ -160,6 +163,8 @@ export function buildAgentPageContext(input: {
     focus = { kind: "indicator", id: routeIndicatorId };
   } else if (urlIndicatorId) {
     focus = { kind: "indicator", id: urlIndicatorId };
+  } else if (routeVulnerabilityId) {
+    focus = { kind: "vulnerability", id: routeVulnerabilityId };
   } else if (routeThreatGroupId) {
     focus = { kind: "threat_group", id: routeThreatGroupId };
   } else if (routeClusterId) {

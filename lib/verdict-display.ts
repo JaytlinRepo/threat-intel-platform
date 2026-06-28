@@ -19,6 +19,9 @@ const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
   malware_association: "Malware family linkage",
   infrastructure_overlap: "Shared infrastructure overlap",
   victimology: "Victimology context",
+  vulnerability_metadata: "Vulnerability metadata (NVD)",
+  known_exploited: "CISA Known Exploited Vulnerability",
+  exploit_probability: "Exploit prediction (EPSS)",
 };
 
 export function claimTypeLabel(claimType: ClaimType): string {

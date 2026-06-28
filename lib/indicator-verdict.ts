@@ -3,10 +3,12 @@
 
 import { applyEnrichmentToIndicator } from "@/lib/enrichment/apply";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
+import type { IndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import {
   bucketFromScore,
   bucketLabel,
   computeVerdict,
+  type VerdictOptions,
 } from "@/lib/scoring";
 import type { Bucket, Evidence, Indicator, Source, Verdict } from "@/lib/types";
 import {
@@ -40,10 +42,14 @@ export function computeIndicatorVerdict(
   evidence: Evidence[],
   sources: Record<string, Source>,
   enrichment?: EnrichmentResult | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  cveSignal?: IndicatorCveSignal | null
 ): Verdict {
   const merged = mergeEnrichmentForScoring(indicator, evidence, enrichment);
-  return computeVerdict(merged.indicator, merged.evidence, sources, now);
+  const options: VerdictOptions | undefined = cveSignal?.scoreBonus
+    ? { cveScoreBonus: cveSignal.scoreBonus }
+    : undefined;
+  return computeVerdict(merged.indicator, merged.evidence, sources, now, options);
 }
 
 export interface VerdictPresentation {

@@ -67,6 +67,14 @@ export interface NormalizedClaim {
     }>;
     /** AbuseIPDB verbose check payload (reputation / network / report claims). */
     abuseipdb?: import("./abuseipdb-types").AbuseIPDBIndicatorContext;
+    /** Vendor IOC bundles tied to CVE exploitation context. */
+    cveLinks?: Array<{
+      cveId: string;
+      relationshipType: import("../types").IndicatorCveRelationshipType;
+      confidence?: number;
+      context?: string;
+      caseId?: string;
+    }>;
   };
 }
 

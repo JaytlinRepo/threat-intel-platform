@@ -19,6 +19,7 @@ import type {
   Watchlist,
 } from "./types";
 import { REF, redactIocValue } from "./reference-iocs";
+import { vulnerabilityIdForCve } from "./vulnerabilities/indicator-cve";
 import { SEED_EXPANDED_EVIDENCE, SEED_EXPANDED_INDICATORS } from "./seed-expanded";
 
 const now = new Date();
@@ -73,6 +74,9 @@ export const seedSources: Source[] = [
   { id: "src_analyst_dani", name: "Daniel Okonkwo (analyst)", category: "human", reliability: 0.76, independentDimension: "human_analyst_dani", agreementWith: {}, description: "Internal Analyst." },
   { id: "src_misp", name: "MISP (internal)", category: "partner", reliability: 0.88, independentDimension: "misp_sharing", agreementWith: { src_misp_partner: 0.7 }, description: "Tenant MISP instance — STIX events from sector partners." },
   { id: "src_abuse_ch", name: "URLhaus (abuse.ch)", category: "open_source", reliability: 0.72, independentDimension: "urlhaus", agreementWith: {}, description: "abuse.ch URLhaus malware URL feed." },
+  { id: "src_nvd", name: "NVD", category: "open_source", reliability: 0.88, independentDimension: "nvd_metadata", agreementWith: {}, description: "NIST National Vulnerability Database metadata." },
+  { id: "src_cisa_kev", name: "CISA KEV", category: "feed", reliability: 0.95, independentDimension: "cisa_kev", agreementWith: {}, description: "CISA Known Exploited Vulnerabilities catalog." },
+  { id: "src_epss", name: "FIRST EPSS", category: "open_source", reliability: 0.75, independentDimension: "epss", agreementWith: {}, description: "Exploit Prediction Scoring System." },
 ];
 
 // ---------- Threat Groups & Campaigns ----------
@@ -350,6 +354,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: false,
     isMassScanner: false,
   },
+  // CVE materialization runs when indicators reference CVE tags (see indicator-cve.ts).
   ...SEED_EXPANDED_INDICATORS,
 ];
 
@@ -1700,6 +1705,17 @@ export const seedEvents: PlatformEvent[] = [
     actorId: "u_kira",
     scope: { kind: "indicator", id: "ind_005" },
     payload: { indicatorId: "ind_005", fromState: "provisional", toState: "published" },
+  },
+  {
+    id: "evt_vuln_scan_3400",
+    at: hoursAgo(5),
+    kind: "vulnerability.ingested",
+    scope: { kind: "vulnerability", id: vulnerabilityIdForCve("CVE-2024-3400") },
+    payload: {
+      vulnerabilityId: vulnerabilityIdForCve("CVE-2024-3400"),
+      cveId: "CVE-2024-3400",
+      connectorLabel: "Qualys vulnerability scan",
+    },
   },
 ];
 

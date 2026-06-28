@@ -34,6 +34,8 @@ const CONDITION_KINDS: Array<{ kind: IRCondition["kind"]; label: string }> = [
   { kind: "technique_in", label: "ATT&CK technique" },
   { kind: "tag_in", label: "Tag" },
   { kind: "indicator_type_in", label: "Indicator type" },
+  { kind: "cve_linked", label: "CVE linked" },
+  { kind: "kev_linked", label: "CISA KEV linked" },
 ];
 
 const INDICATOR_TYPES: IndicatorType[] = ["ip", "domain", "url", "hash_sha256", "hash_md5", "email"];
@@ -208,6 +210,10 @@ function emptyConditionOfKind(kind: IRCondition["kind"]): IRCondition {
       return { kind: "tag_in", values: [] };
     case "indicator_type_in":
       return { kind: "indicator_type_in", values: [] };
+    case "cve_linked":
+      return { kind: "cve_linked" };
+    case "kev_linked":
+      return { kind: "kev_linked" };
   }
 }
 
@@ -271,6 +277,18 @@ function ValuesEditor({
           placeholder="Tag (e.g. beacon)"
           onChange={(values) => onChange({ kind: "tag_in", values })}
         />
+      );
+    case "cve_linked":
+      return (
+        <p className="text-[13px] text-[#D6D8D8]/65">
+          Matches indicators with any explicit CVE link in your tenant.
+        </p>
+      );
+    case "kev_linked":
+      return (
+        <p className="text-[13px] text-[#D6D8D8]/65">
+          Matches indicators linked to a CVE on the CISA KEV catalog.
+        </p>
       );
   }
 }

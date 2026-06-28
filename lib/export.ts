@@ -10,11 +10,15 @@
 import type {
   Evidence,
   Indicator,
+  IndicatorCveLink,
   Source,
   ThreatGroup,
+  Vulnerability,
 } from "./types";
 import { computeVerdict } from "./scoring";
 import { indicatorCountryFromEvidence } from "./indicator-traits";
+import { filterIndicatorRelatedVulnerabilities, linksForVulnerability } from "./vulnerabilities/grounding";
+import { buildVulnerabilityExportRow } from "./vulnerabilities/cve-indicator-signals";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Generic CSV/Excel serializers
@@ -228,5 +232,50 @@ export function indicatorColumns(
     { key: "tags", label: "Tags", value: (i) => i.tags.join("; ") },
     { key: "created_at", label: "Created at", value: (i) => i.createdAt },
     { key: "expires_at", label: "Expires at", value: (i) => i.expiresAt ?? "" },
+  ];
+}
+
+export interface VulnerabilityExportRow {
+  cveId: string;
+  decisionSummary: string;
+  kev: string;
+  relationship: string;
+  linkedIndicator: string;
+  trackedAt: string;
+}
+
+export function vulnerabilityExportRows(input: {
+  vulnerabilities: Vulnerability[];
+  indicatorCveLinks: IndicatorCveLink[];
+  evidence: Evidence[];
+  indicators: Indicator[];
+}): VulnerabilityExportRow[] {
+  const linked = filterIndicatorRelatedVulnerabilities(
+    input.vulnerabilities,
+    input.indicatorCveLinks
+  );
+  return linked.map((vulnerability) => {
+    const links = linksForVulnerability(input.indicatorCveLinks, vulnerability);
+    const indicatorId = vulnerability.relatedIndicatorIds[0];
+    const indicator = indicatorId
+      ? input.indicators.find((i) => i.id === indicatorId)
+      : undefined;
+    return buildVulnerabilityExportRow({
+      vulnerability,
+      links,
+      evidence: input.evidence,
+      primaryIndicatorLabel: indicator ? `${indicator.type}: ${indicator.value}` : undefined,
+    });
+  });
+}
+
+export function vulnerabilityExportColumns(): ExportColumn<VulnerabilityExportRow>[] {
+  return [
+    { key: "cveId", label: "CVE", value: (r) => r.cveId },
+    { key: "decisionSummary", label: "Decision summary", value: (r) => r.decisionSummary },
+    { key: "kev", label: "KEV priority", value: (r) => r.kev },
+    { key: "relationship", label: "IOC relationship", value: (r) => r.relationship },
+    { key: "linkedIndicator", label: "Linked indicator", value: (r) => r.linkedIndicator },
+    { key: "trackedAt", label: "Tracked at", value: (r) => r.trackedAt },
   ];
 }

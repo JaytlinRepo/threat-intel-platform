@@ -6,8 +6,15 @@ import { Badge } from "@/components/ui/badge";
 import { SourcePill } from "@/components/design-system";
 import { relativeTime } from "@/lib/utils";
 import { ChevronRight, FileText, Lock } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
+export function EvidenceList({
+  evidence,
+  relaxed = false,
+}: {
+  evidence: Evidence[];
+  relaxed?: boolean;
+}) {
   const sources = useSourcesMap();
   const sorted = [...evidence].sort((a, b) => (b.observedAt > a.observedAt ? 1 : -1));
 
@@ -20,7 +27,7 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
       {sorted.map((e) => {
         const src = sources[e.sourceId];
         return (
-          <li key={e.id} className="py-3 first:pt-0 last:pb-0">
+          <li key={e.id} className={cn("py-3 first:pt-0 last:pb-0", relaxed && "py-4")}>
             <div className="flex items-start gap-3">
               <div className="mt-1 shrink-0">
                 {signalDot(e.signal)}
@@ -48,7 +55,9 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
                     src conf {(e.sourceConfidence * 100).toFixed(0)}%
                   </span>
                 </div>
-                <p className="mt-1 text-sm leading-snug">{e.claimValue}</p>
+                <p className={cn("mt-1 text-sm leading-snug", relaxed && "text-[15px] leading-relaxed")}>
+                  {e.claimValue}
+                </p>
                 <div className="mt-1.5 flex items-center gap-3 text-[12px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <FileText className="h-3 w-3" />

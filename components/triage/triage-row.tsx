@@ -13,6 +13,8 @@ import { DecisionBadge } from "@/components/decision/decision-badge";
 import { verdictChipProps } from "@/lib/scoring";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { PartnerObservationBadge } from "@/components/consortium/partner-observation-badge";
+import { IndicatorCveDecisionChip } from "@/components/cve/indicator-cve-decision-chip";
+import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import {
   observationForUserWorkspace,
   partnerBreadthScore,
@@ -39,8 +41,16 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
   const integrations = useStore((s) => s.integrations);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
   const tenantAssets = useStore((s) => s.tenantAssets);
+  const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
+  const vulnerabilities = useStore((s) => s.vulnerabilities);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
   const [expanded, setExpanded] = useState(false);
+
+  const cveContext = {
+    indicatorCveLinks,
+    vulnerabilities,
+    evidence,
+  };
 
   const participantWorkspaces = getParticipantWorkspaces({
     workspaces,
@@ -51,8 +61,16 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
     .map((i) => i.workspaceId)
     .filter((id): id is string => Boolean(id));
 
-  const verdict: Verdict = computeVerdict(indicator, evidence, sources);
-  const irMatches = computeIRMatches(indicator, irs, groups);
+  const verdict: Verdict = computeVerdict(indicator, evidence, sources, new Date(), {
+    cveScoreBonus: computeIndicatorCveSignal({
+      indicatorId: indicator.id,
+      indicatorCveLinks,
+      vulnerabilities,
+      evidence,
+      tenantAssets,
+    })?.scoreBonus,
+  });
+  const irMatches = computeIRMatches(indicator, irs, groups, cveContext);
   const hubRollup = canViewPartnerRollup(user, features)
     ? rollupPartnerObservations(
         indicator,
@@ -62,6 +80,13 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
       )
     : null;
   const localObs = observationForUserWorkspace(indicator, workspaceObservations, user.workspaceId);
+  const cveSignal = computeIndicatorCveSignal({
+    indicatorId: indicator.id,
+    indicatorCveLinks,
+    vulnerabilities,
+    evidence,
+    tenantAssets,
+  });
   const relevance = computeRelevance({
     indicator,
     verdict,
@@ -72,6 +97,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
     threatGroupFit: indicator.threatGroupIds.length > 0 ? 0.85 : 0.2,
     sourceAgreement: 0.6,
     partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
+    cveUrgency: cveSignal?.urgency ?? 0,
   });
   const decision = buildIndicatorDecisionRecord({
     indicator,
@@ -81,6 +107,8 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
     irMatchIds: irMatches,
     relevance,
     partnerBreadth: hubRollup ? partnerBreadthScore(hubRollup) : undefined,
+    indicatorCveLinks,
+    vulnerabilities,
   });
 
   return (
@@ -137,6 +165,7 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                 </Tooltip>
               )}
               {hubRollup && <PartnerObservationBadge rollup={hubRollup} />}
+              {cveSignal && <IndicatorCveDecisionChip signal={cveSignal} />}
               {localObs?.observed && user.workspaceId && (
                 <span className="inline-flex items-center rounded border border-white/15 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/75">
                   Your network · {localObs.encounterCount}
@@ -238,7 +267,13 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                 <li>activity_character <span className="text-[#D6D8D8]">{(relevance.activityCharacter * 100).toFixed(0)}</span></li>
                 <li>recency <span className="text-[#D6D8D8]">{(relevance.recency * 100).toFixed(0)}</span></li>
                 <li>source_agreement <span className="text-[#D6D8D8]">{(relevance.sourceAgreement * 100).toFixed(0)}</span></li>
+                <li>cve_urgency <span className="text-[#D6D8D8]">{(relevance.cveUrgency * 100).toFixed(0)}</span></li>
               </ul>
+              {cveSignal && (
+                <p className="mt-3 text-[13px] leading-relaxed text-[#D6D8D8]/75">
+                  {cveSignal.decisionRationale}
+                </p>
+              )}
             </div>
           </div>
         </div>

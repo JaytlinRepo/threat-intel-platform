@@ -12,6 +12,7 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { buildAgentPageContext } from "@/lib/agent/context";
+import { filterIndicatorRelatedVulnerabilities } from "@/lib/vulnerabilities/grounding";
 import { executeAgentAction } from "@/lib/agent/execute-action";
 import { buildAgentReply } from "@/lib/agent/respond";
 import { loadAgentSession, saveAgentSession, createAgentThread, deriveThreadTitle } from "@/lib/agent/storage";
@@ -86,7 +87,13 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const { open: openEntity, openIndicator, stack } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
+  const allVulnerabilities = useStore((s) => s.vulnerabilities);
+  const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
   const cases = useStore((s) => s.cases);
+  const vulnerabilities = useMemo(
+    () => filterIndicatorRelatedVulnerabilities(allVulnerabilities, indicatorCveLinks),
+    [allVulnerabilities, indicatorCveLinks]
+  );
   const threatGroups = useStore((s) => s.threatGroups);
   const clusterDefinitions = useStore((s) => s.clusterDefinitions);
   const currentTenantId = useStore((s) => s.currentTenantId);
@@ -175,12 +182,14 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         overlayStack,
         material: {
           indicators,
+          vulnerabilities,
+          indicatorCveLinks,
           cases,
           threatGroups,
           clusterDefinitions,
         },
       }),
-    [pathname, searchParams, overlayStack, indicators, cases, threatGroups, clusterDefinitions]
+    [pathname, searchParams, overlayStack, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions]
   );
 
   const persist = useCallback(
@@ -447,7 +456,20 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
   const deliverReply = useCallback(
     (trimmed: string, threadId: string) => {
-      const reply = buildAgentReply({ question: trimmed, mode, context, indicators });
+      const reply = buildAgentReply({
+        question: trimmed,
+        mode,
+        context,
+        indicators,
+        material: {
+          indicators,
+          vulnerabilities,
+          indicatorCveLinks,
+          cases,
+          threatGroups,
+          clusterDefinitions,
+        },
+      });
       const assistantMessage: AgentMessage = {
         id: newMessageId(),
         role: "assistant",
@@ -485,7 +507,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       setInflight((current) => (current?.threadId === threadId ? null : current));
     },
-    [mode, context, indicators, permission, updateThreadMessages, runAction]
+    [mode, context, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, permission, updateThreadMessages, runAction]
   );
 
   const sendMessage = useCallback(

@@ -34,6 +34,7 @@ const KIND_LABELS: { value: EventKind; label: string }[] = [
   { value: "service_principal.revoked", label: "Service principal revoked" },
   { value: "webhook.added", label: "Webhook added" },
   { value: "webhook.removed", label: "Webhook removed" },
+  { value: "vulnerability.ingested", label: "Vulnerability ingested" },
 ];
 
 const WINDOW_OPTIONS: { value: string; label: string; hours: number | null }[] = [

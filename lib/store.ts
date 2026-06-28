@@ -48,6 +48,10 @@ import type {
   TenantAsset,
   Workspace,
   WorkspaceObservation,
+  Vulnerability,
+  IndicatorCveLink,
+  IndicatorCveLinkSource,
+  IndicatorCveRelationshipType,
 } from "./types";
 import { appendEvent } from "./events";
 import { applyEnrichmentToIndicator } from "./enrichment/apply";
@@ -109,6 +113,42 @@ import {
   buildIntelligenceRequirement,
   type IntelligenceRequirementInput,
 } from "./ir-admin";
+import { loadPlatformFeedSeed } from "./platform-feeds/registry";
+import { mergeVulnerabilityEvidence, materializeVulnerabilityEvidence } from "./platform-feeds/materialize";
+import { syncPlatformFeeds as runPlatformFeedSync } from "./platform-feeds/sync";
+import type { PlatformFeedSyncSummary } from "./platform-feeds/types";
+import { isValidCveId, normalizeCveId } from "./platform-feeds/cve-id";
+import {
+  linkCveToIndicatorInMemory,
+  syncInferredCveLinksForIndicator,
+} from "./vulnerabilities/indicator-cve";
+import {
+  applyConnectorCveLinksForIndicator,
+  inferSameIncidentCveLink,
+} from "./vulnerabilities/connector-cve-ingest";
+import { distinctCveIdsFromLinks } from "./vulnerabilities/cve-links";
+
+function applyIndicatorCveLinkage(
+  state: Pick<
+    StoreState,
+    "indicatorCveLinks" | "vulnerabilities" | "evidence" | "currentUserId" | "indicators"
+  >,
+  indicator: Indicator
+): Pick<StoreState, "indicatorCveLinks" | "vulnerabilities" | "evidence"> {
+  const result = syncInferredCveLinksForIndicator(
+    state.indicatorCveLinks ?? [],
+    state.vulnerabilities,
+    state.evidence,
+    state.indicators,
+    indicator,
+    { trackedBy: state.currentUserId }
+  );
+  return {
+    indicatorCveLinks: result.indicatorCveLinks,
+    vulnerabilities: result.vulnerabilities,
+    evidence: result.evidence,
+  };
+}
 
 function mergeWorkspaces(existing: Workspace[], ids: string[]): Workspace[] {
   const byId = new Map(existing.map((w) => [w.id, w]));
@@ -161,6 +201,8 @@ interface StoreState {
   users: User[];
   indicators: Indicator[];
   evidence: Evidence[];
+  vulnerabilities: Vulnerability[];
+  indicatorCveLinks: IndicatorCveLink[];
   sources: Source[];
   threatGroups: ThreatGroup[];
   campaigns: Campaign[];
@@ -187,8 +229,31 @@ interface StoreState {
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
 
+  /** Platform-wide CVE reference corpora sync metadata (ops/cron, not tenant connectors). */
+  platformFeedSync: PlatformFeedSyncSummary | null;
+
   // Mutations
   addIndicator: (i: Indicator, e: Evidence[]) => string;
+  /** Link platform CVE corpora to an indicator (materializes tenant row + evidence). */
+  linkCveToIndicator: (
+    indicatorId: string,
+    cveId: string,
+    input?: {
+      relationshipType?: IndicatorCveRelationshipType;
+      source?: IndicatorCveLinkSource;
+      confidence?: number;
+      context?: string;
+      caseId?: string;
+      campaignId?: string;
+      reportRef?: string;
+      description?: string;
+      tags?: string[];
+    }
+  ) => string;
+  /** Materialize NVD / KEV / EPSS evidence for a tracked vulnerability. */
+  materializeVulnerabilityEvidence: (vulnerabilityId: string) => number;
+  /** Ops cron — refresh platform CVE corpora and re-materialize tenant vulnerability evidence. */
+  syncPlatformFeeds: () => Promise<PlatformFeedSyncSummary>;
   applyIndicatorEnrichment: (
     indicatorId: string,
     enrichment: import("./enrichment/types").EnrichmentResult,
@@ -367,6 +432,8 @@ export const useStore = create<StoreState>((set, get) => ({
   users: initialTenant.users,
   indicators: initialTenant.indicators,
   evidence: initialTenant.evidence,
+  vulnerabilities: initialTenant.vulnerabilities,
+  indicatorCveLinks: initialTenant.indicatorCveLinks ?? [],
   sources: initialTenant.sources,
   threatGroups: initialTenant.threatGroups,
   campaigns: initialTenant.campaigns,
@@ -390,6 +457,7 @@ export const useStore = create<StoreState>((set, get) => ({
   workbenchPreviewActive: false,
   auditDestination: initialTenant.auditDestination,
   idpConfig: initialTenant.idpConfig,
+  platformFeedSync: null,
 
   pauseIntegration: (id) => {
     let syncPayload: { integration: Integration; platformEvents: PlatformEvent[] } | undefined;
@@ -555,9 +623,25 @@ export const useStore = create<StoreState>((set, get) => ({
         const idx = indicators.findIndex((i) => i.id === indicator.id);
         if (idx >= 0) indicators[idx] = indicator;
       }
-      return {
-        indicators,
+
+      let cveState = {
+        indicatorCveLinks: state.indicatorCveLinks ?? [],
+        vulnerabilities: state.vulnerabilities,
         evidence: [...state.evidence, ...applied.evidenceToCreate],
+        indicators,
+      };
+      for (const indicator of [...applied.indicatorsToCreate, ...applied.indicatorsToUpdate]) {
+        cveState = {
+          ...cveState,
+          ...applyConnectorCveLinksForIndicator(cveState, indicator, input.claims),
+        };
+      }
+
+      return {
+        indicators: cveState.indicators,
+        evidence: cveState.evidence,
+        indicatorCveLinks: cveState.indicatorCveLinks,
+        vulnerabilities: cveState.vulnerabilities,
         integrationSyncEvents: [applied.syncEvent, ...state.integrationSyncEvents],
         integrations: state.integrations.map((i) =>
           i.id === input.integrationId ? applied.integration : i
@@ -1005,6 +1089,36 @@ export const useStore = create<StoreState>((set, get) => ({
 
       const updatedCase = { ...previous, ...patch };
       const updatedCases = s.cases.map((c) => (c.id === id ? updatedCase : c));
+
+      let indicatorCveLinks = s.indicatorCveLinks ?? [];
+      let vulnerabilities = s.vulnerabilities;
+      let evidence = s.evidence;
+      if (patch.indicatorIds) {
+        const added = patch.indicatorIds.filter((indId) => !previous.indicatorIds.includes(indId));
+        const caseCveIds = distinctCveIdsFromLinks(
+          indicatorCveLinks.filter((l) => l.caseId === id)
+        );
+        for (const cveId of caseCveIds) {
+          for (const indicatorId of added) {
+            const linked = inferSameIncidentCveLink(
+              {
+                indicatorCveLinks,
+                vulnerabilities,
+                evidence,
+                indicators: s.indicators,
+              },
+              id,
+              indicatorId,
+              cveId,
+              s.currentUserId
+            );
+            indicatorCveLinks = linked.indicatorCveLinks;
+            vulnerabilities = linked.vulnerabilities;
+            evidence = linked.evidence;
+          }
+        }
+      }
+
       const auditEntry: AuditEntry = {
         id: `a_${Math.random().toString(36).slice(2, 10)}`,
         at: new Date().toISOString(),
@@ -1043,7 +1157,14 @@ export const useStore = create<StoreState>((set, get) => ({
       }
 
       syncPayload = { case: updatedCase, auditEntry, platformEvents };
-      return { cases: updatedCases, audit: [auditEntry, ...s.audit], events };
+      return {
+        cases: updatedCases,
+        audit: [auditEntry, ...s.audit],
+        events,
+        indicatorCveLinks,
+        vulnerabilities,
+        evidence,
+      };
     });
 
     if (syncPayload) {
@@ -1074,6 +1195,10 @@ export const useStore = create<StoreState>((set, get) => ({
         mergedEvidence.filter((entry) => entry.subjectId === existing.id),
         sources
       );
+      const cveLinkage = applyIndicatorCveLinkage(
+        { ...s, evidence: mergedEvidence },
+        updatedIndicator
+      );
       const auditEntry: AuditEntry = {
         id: `a_${Math.random().toString(36).slice(2, 10)}`,
         at: new Date().toISOString(),
@@ -1100,7 +1225,9 @@ export const useStore = create<StoreState>((set, get) => ({
         indicators: s.indicators.map((indicator) =>
           indicator.id === existing.id ? updatedIndicator : indicator
         ),
-        evidence: mergedEvidence,
+        evidence: cveLinkage.evidence,
+        vulnerabilities: cveLinkage.vulnerabilities,
+        indicatorCveLinks: cveLinkage.indicatorCveLinks,
         audit: [auditEntry, ...s.audit],
         events: [platformEvent, ...s.events],
       });
@@ -1118,6 +1245,10 @@ export const useStore = create<StoreState>((set, get) => ({
 
     const mergedEvidence = [...s.evidence, ...e];
     const indicator = reconcileIndicatorTenantSignals(canonical, mergedEvidence, sources);
+    const cveLinkage = applyIndicatorCveLinkage(
+      { ...s, evidence: mergedEvidence },
+      indicator
+    );
     const auditEntry: AuditEntry = {
       id: `a_${Math.random().toString(36).slice(2, 10)}`,
       at: new Date().toISOString(),
@@ -1141,7 +1272,9 @@ export const useStore = create<StoreState>((set, get) => ({
 
     set({
       indicators: [indicator, ...s.indicators],
-      evidence: [...s.evidence, ...e],
+      evidence: cveLinkage.evidence,
+      vulnerabilities: cveLinkage.vulnerabilities,
+      indicatorCveLinks: cveLinkage.indicatorCveLinks,
       audit: [auditEntry, ...s.audit],
       events: [platformEvent, ...s.events],
     });
@@ -1155,6 +1288,83 @@ export const useStore = create<StoreState>((set, get) => ({
     });
 
     return indicator.id;
+  },
+
+  linkCveToIndicator: (indicatorId, cveId, input) => {
+    const s = get();
+    const indicator = s.indicators.find((i) => i.id === indicatorId);
+    if (!indicator) {
+      throw new Error("Indicator not found");
+    }
+    if (!isValidCveId(cveId)) {
+      throw new Error("Invalid CVE identifier");
+    }
+    const result = linkCveToIndicatorInMemory(
+      s.indicatorCveLinks ?? [],
+      s.vulnerabilities,
+      s.evidence,
+      s.indicators,
+      indicator,
+      cveId,
+      {
+        trackedBy: s.currentUserId,
+        relationshipType: input?.relationshipType,
+        source: input?.source,
+        confidence: input?.confidence,
+        context: input?.context,
+        caseId: input?.caseId,
+        campaignId: input?.campaignId,
+        reportRef: input?.reportRef,
+        description: input?.description,
+        tags: input?.tags,
+      }
+    );
+    if (!result.vulnerabilityId) {
+      throw new Error("CVE could not be linked — not in platform catalog");
+    }
+    const ingestEvent = appendEvent(get().events, {
+      kind: "vulnerability.ingested",
+      actorId: s.currentUserId,
+      scope: { kind: "vulnerability", id: result.vulnerabilityId },
+      payload: {
+        vulnerabilityId: result.vulnerabilityId,
+        cveId: normalizeCveId(cveId),
+        connectorLabel: input?.source,
+      },
+    });
+    set({
+      indicatorCveLinks: result.indicatorCveLinks,
+      vulnerabilities: result.vulnerabilities,
+      evidence: result.evidence,
+      events: ingestEvent,
+    });
+    return result.vulnerabilityId;
+  },
+
+  materializeVulnerabilityEvidence: (vulnerabilityId) => {
+    const s = get();
+    const vulnerability = s.vulnerabilities.find((v) => v.id === vulnerabilityId);
+    if (!vulnerability) return 0;
+    loadPlatformFeedSeed();
+    const { evidence: merged, created, updated } = mergeVulnerabilityEvidence(
+      s.evidence,
+      vulnerabilityId,
+      vulnerability.cveId
+    );
+    if (created === 0 && updated === 0) return 0;
+    set({ evidence: merged });
+    return created + updated;
+  },
+
+  syncPlatformFeeds: async () => {
+    const trackedCveIds = get().vulnerabilities.map((v) => v.cveId);
+    const summary = await runPlatformFeedSync(trackedCveIds);
+    const vulnIds = get().vulnerabilities.map((v) => v.id);
+    for (const id of vulnIds) {
+      get().materializeVulnerabilityEvidence(id);
+    }
+    set({ platformFeedSync: summary });
+    return summary;
   },
 
   applyIndicatorEnrichment: (indicatorId, enrichment, opts) => {
@@ -1438,8 +1648,13 @@ export const useStore = create<StoreState>((set, get) => ({
       resourceId: id,
     };
 
+    const cveLinkage = applyIndicatorCveLinkage(s, next);
+
     set({
       indicators: s.indicators.map((i) => (i.id === id ? next : i)),
+      indicatorCveLinks: cveLinkage.indicatorCveLinks,
+      vulnerabilities: cveLinkage.vulnerabilities,
+      evidence: cveLinkage.evidence,
       audit: [auditEntry, ...s.audit],
     });
 
@@ -1685,8 +1900,20 @@ export function useSourcesMap(): Record<string, Source> {
 export function useEvidenceFor(indicatorId: string): Evidence[] {
   const evidence = useStore((s) => s.evidence);
   return useMemo(
-    () => evidence.filter((e) => e.subjectId === indicatorId),
+    () =>
+      evidence.filter((e) => e.subjectId === indicatorId && e.subjectKind === "indicator"),
     [evidence, indicatorId]
+  );
+}
+
+export function useVulnerabilityEvidenceFor(vulnerabilityId: string): Evidence[] {
+  const evidence = useStore((s) => s.evidence);
+  return useMemo(
+    () =>
+      evidence.filter(
+        (e) => e.subjectId === vulnerabilityId && e.subjectKind === "vulnerability"
+      ),
+    [evidence, vulnerabilityId]
   );
 }
 
