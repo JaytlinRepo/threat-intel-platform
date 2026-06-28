@@ -16,7 +16,9 @@ import {
 } from "lucide-react";
 import { ConnectionBadge } from "@/components/integrations/connection-badge";
 import { customerOutcomeLine } from "@/lib/integrations/connection-state";
+import { adminLastSyncLine, PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
 import { IncludedEnrichmentCard } from "@/components/integrations/included-enrichment-card";
+import { ProfileAdminGate } from "@/components/profile/profile-detail-shared";
 
 export default function ConnectorsHub() {
   const integrations = useStore((s) => s.integrations);
@@ -55,6 +57,7 @@ export default function ConnectorsHub() {
   const showDemoLoader = visibleIntegrations.length === 0 && currentUser.role === "admin";
 
   return (
+    <ProfileAdminGate message={PROFILE_ADMIN_INTEGRATIONS_MESSAGE}>
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -143,6 +146,7 @@ export default function ConnectorsHub() {
 
       <AvailableCatalogSection entries={available} />
     </div>
+    </ProfileAdminGate>
   );
 }
 
@@ -226,7 +230,9 @@ function CatalogGrid({ title, entries }: { title: string; entries: CatalogEntry[
 
 function ConnectorRow({ integration }: { integration: Integration }) {
   const i = integration;
+  const syncEvents = useStore((s) => s.integrationSyncEvents);
   const outcome = customerOutcomeLine(i);
+  const lastSync = adminLastSyncLine(i.id, syncEvents);
   const showCounters =
     i.pushCount24h > 0 || i.pullCount24h > 0;
 
@@ -244,6 +250,9 @@ function ConnectorRow({ integration }: { integration: Integration }) {
           </div>
           {outcome && (
             <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{outcome}</p>
+          )}
+          {lastSync && (
+            <p className="mt-0.5 text-[12px] text-[#D6D8D8]/60">{lastSync}</p>
           )}
         </div>
         {showCounters && (

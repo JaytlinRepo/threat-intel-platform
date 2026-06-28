@@ -6,7 +6,8 @@
 
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
-import { ProfileField } from "@/components/profile/profile-detail-shared";
+import { ProfileAdminDenied, ProfileField, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { relativeTime } from "@/lib/utils";
 import { CheckCircle2, Database, ScrollText } from "lucide-react";
@@ -19,10 +20,15 @@ const KIND_LABEL: Record<string, { name: string; vendor: string }> = {
 };
 
 export default function AuditDestinationPage() {
+  const isAdmin = useIsAdmin();
   const ad = useStore((s) => s.auditDestination);
   const audit = useStore((s) => s.audit);
   const recentAudit = useMemo(() => audit.slice(0, 8), [audit]);
   const meta = KIND_LABEL[ad.kind];
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
+  }
 
   return (
     <div className="space-y-8">

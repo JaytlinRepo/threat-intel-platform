@@ -21,13 +21,21 @@ import {
   formatIntegrationInterval,
 } from "@/components/integrations/integration-detail-shared";
 import { IntegrationRunSyncCard } from "@/components/integrations/integration-run-sync-card";
+import { PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
+import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { ArrowUp, CheckCircle2, CircleAlert, KeyRound, Pause, Play } from "lucide-react";
 
 export default function ConnectorDetailPage() {
+  const isAdmin = useIsAdmin();
   const params = useParams<{ id: string }>();
   const integration = useStore((s) => s.integrations.find((i) => i.id === params.id));
   const pause = useStore((s) => s.pauseIntegration);
   const resume = useStore((s) => s.resumeIntegration);
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_INTEGRATIONS_MESSAGE} />;
+  }
 
   if (!integration) {
     return (

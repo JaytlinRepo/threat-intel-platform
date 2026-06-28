@@ -14,11 +14,15 @@ import {
 import { markOnboardingComplete } from "@/lib/onboarding";
 import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import type { TestConnectionResult } from "@/lib/integrations/test-connection";
+import { PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
+import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 
 type Step = "welcome" | "credentials" | "sync" | "done";
 
 export default function IntegrationSetupPage() {
+  const isAdmin = useIsAdmin();
   const router = useRouter();
   const user = useCurrentUser();
   const addIntegration = useStore((s) => s.addIntegration);
@@ -53,6 +57,10 @@ export default function IntegrationSetupPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_INTEGRATIONS_MESSAGE} />;
   }
 
   if (!user) {

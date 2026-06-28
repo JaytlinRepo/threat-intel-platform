@@ -2,11 +2,18 @@
 import { useStore } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
+import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { Lock } from "lucide-react";
 
 export default function ProfileAudit() {
+  const isAdmin = useIsAdmin();
   const audit = useStore((s) => s.audit);
   const users = useStore((s) => s.users);
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
+  }
 
   return (
     <div className="space-y-4">

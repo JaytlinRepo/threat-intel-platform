@@ -3,9 +3,12 @@
 import { useStore } from "@/lib/store";
 import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import { cn } from "@/lib/utils";
+import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { Building2, Network } from "lucide-react";
 
 export default function ConsortiumHubSettings() {
+  const isAdmin = useIsAdmin();
   const tenantFeatures = useStore((s) => s.tenantFeatures);
   const workspaces = useStore((s) => s.workspaces);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
@@ -22,6 +25,10 @@ export default function ConsortiumHubSettings() {
     integrations,
   });
   const obsCount = workspaceObservations.length;
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
+  }
 
   return (
     <div className="space-y-6">

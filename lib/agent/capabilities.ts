@@ -23,6 +23,17 @@ export interface AgentCapability {
 
 export const AGENT_CAPABILITIES: AgentCapability[] = [
   {
+    id: "platform_help",
+    domain: "navigation",
+    label: "Platform help",
+    description: "Explain analyst-facing workflows — scoring, cases, submit, dashboards — not admin or backend setup.",
+    examples: [
+      "how do I submit an indicator?",
+      "what is the difference between ask and agent mode?",
+      "how does scoring work?",
+    ],
+  },
+  {
     id: "workbench_search",
     domain: "research",
     label: "Search & filter",

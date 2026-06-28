@@ -44,7 +44,7 @@ app/
     indicators/             # List + detail (verdict decomposition, evidence, disposition)
     submit/                 # 4-field submission with 3 validation layers + gap questions
     cases/                  # Case list + detail
-    disposition/            # Closed-loop dashboard
+    disposition/            # (removed — disposition is per-indicator on Activity tab)
     sources/                # Per-tenant source reliability
     intelligence-requirements/
     threat-groups/          # Alias resolution (APT29 = Cozy Bear = Midnight Blizzard)
@@ -77,14 +77,14 @@ tests/
 | Doc section | What's implemented |
 |---|---|
 | §2.1 No bare indicators | `validateSchema` + required analytical context in `app/(app)/submit` |
-| §2.3 Closed-loop with detection stack | `app/(app)/disposition` + per-indicator disposition cards |
+| §2.3 Closed-loop with detection stack | Per-indicator disposition on Activity tab + Live dashboard calibration |
 | §2.5 Per-tenant isolation | Topbar tenant chip, `app/(app)/settings` Tenant tab |
 | §2.6 Data presentation, not summaries | No AI-generated narratives anywhere; dashboards present data |
 | §2.7 Relevance over volume | `lib/relevance.ts` + dashboard ordering, mass-scanner suppression |
 | §3.1–3.3 Data model | `lib/types.ts` — Indicator/Evidence/Verdict/Disposition + transitive distinction |
 | §4.1–4.6 Three-layer scoring | `lib/scoring.ts` — layered contribution → aggregation → verdict assembly |
 | §5.2 Provisional vs. published | Indicator state machine; promotion gated on Senior Analyst role |
-| §5.5 Closed-loop disposition tracking | Bypass causes categorized in seed; disposition page summary |
+| §5.5 Closed-loop disposition tracking | Bypass causes categorized in seed; Activity tab + calibration card |
 | §6.2 Three validation layers | `lib/validation.ts` + submission UI with override paths; vendor enrichment before completeness gaps |
 | §6.7 LLM role boundaries | Validation panel narrates the boundary; deterministic mocks; vendors surface resources, not conclusions |
 | §7 Roles and permissions | `lib/rbac.ts` + role switcher in topbar + gated UI |

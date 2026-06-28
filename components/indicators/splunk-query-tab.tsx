@@ -18,6 +18,7 @@ import {
 } from "@/lib/integrations/splunk-tab-visibility";
 import { useStore } from "@/lib/store";
 import type { Indicator, Role } from "@/lib/types";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 
 export { showSplunkQueryTab, splunkIntegrationsForQuery } from "@/lib/integrations/splunk-tab-visibility";
 
@@ -30,6 +31,7 @@ export function IndicatorSplunkQueryTab({
   role: Role;
   actorId: string;
 }) {
+  const isAdmin = useIsAdmin();
   const integrations = useStore((s) => s.integrations);
   const currentTenantId = useStore((s) => s.currentTenantId);
 
@@ -129,16 +131,20 @@ export function IndicatorSplunkQueryTab({
           {splunkIntegrated
             ? "Search API credentials are not saved on the server yet — runs return sample rows."
             : "Splunk ES is not connected yet — runs return sample rows."}{" "}
-          <Link
-            href={
-              primaryIntegration
-                ? `/profile/integrations/${primaryIntegration.id}`
-                : "/profile/integrations/setup"
-            }
-            className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
-          >
-            {splunkIntegrated ? "Configure Splunk ES" : "Connect Splunk ES"}
-          </Link>{" "}
+          {isAdmin ? (
+            <Link
+              href={
+                primaryIntegration
+                  ? `/profile/integrations/${primaryIntegration.id}`
+                  : "/profile/integrations"
+              }
+              className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
+            >
+              {splunkIntegrated ? "Configure Splunk ES" : "Connect Splunk ES"}
+            </Link>
+          ) : (
+            <span>Ask your tenant admin to connect Splunk ES.</span>
+          )}{" "}
           to query your environment.
         </div>
       )}

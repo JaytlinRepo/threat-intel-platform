@@ -1,7 +1,15 @@
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 
-export function ProfileAdminDenied() {
+export const PROFILE_ADMIN_ONLY_MESSAGE =
+  "This area is tenant admin only. Contact your admin if you need access.";
+
+export function ProfileAdminDenied({
+  message = "Team management is admin-only. Contact your admin if you need access.",
+}: {
+  message?: string;
+}) {
   return (
     <div className="rounded-xl border border-white/10 bg-card p-8">
       <div className="flex items-center gap-3">
@@ -12,13 +20,23 @@ export function ProfileAdminDenied() {
           <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Tenant admin only
           </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/85">
-            Team management is admin-only. Contact your admin if you need access.
-          </p>
+          <p className="mt-1 text-[14px] text-[#D6D8D8]/85">{message}</p>
         </div>
       </div>
     </div>
   );
+}
+
+export function ProfileAdminGate({
+  children,
+  message,
+}: {
+  children: React.ReactNode;
+  message?: string;
+}) {
+  const isAdmin = useIsAdmin();
+  if (!isAdmin) return <ProfileAdminDenied message={message} />;
+  return <>{children}</>;
 }
 
 export function ProfilePermissionDenied({ message }: { message: string }) {

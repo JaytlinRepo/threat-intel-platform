@@ -5,7 +5,8 @@
 // production this would dispatch to the IdP's app registration / SAML metadata
 // exchange flow.
 
-import { ProfileField } from "@/components/profile/profile-detail-shared";
+import { ProfileAdminDenied, ProfileField, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { StatusPill } from "@/components/integrations/status-pill";
 import { useStore } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
@@ -19,8 +20,13 @@ const KIND_LABEL: Record<string, { name: string; vendor: string }> = {
 };
 
 export default function IdentityPage() {
+  const isAdmin = useIsAdmin();
   const idp = useStore((s) => s.idpConfig);
   const meta = KIND_LABEL[idp.kind] || KIND_LABEL.generic_oidc;
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
+  }
 
   return (
     <div className="space-y-8">

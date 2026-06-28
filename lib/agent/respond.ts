@@ -4,11 +4,39 @@ import type {
   AgentPageContext,
   AgentProposedAction,
 } from "./types";
-import { contextGrounding } from "./context";
+import { hasNavigationIntent } from "./app-routes";
 import { parseNavigationIntent } from "./navigation";
 import { parseWorkflowIntent } from "./workflow-intent";
+import {
+  matchPlatformHelp,
+  platformHelpToActions,
+  isAdminOrBackendQuestion,
+} from "./platform-help";
+import { resolveProductivityNavigation } from "./productivity-routes";
+import {
+  ADMIN_REQUEST_REFUSAL,
+  HARMFUL_REQUEST_REFUSAL,
+  IMPLEMENTATION_REQUEST_REFUSAL,
+  isHarmfulQuestion,
+  isImplementationQuestion,
+} from "./out-of-scope";
+import { contextGrounding } from "./context";
 import { indicatorTabLabel, parseIndicatorTab } from "@/lib/indicator-detail-tabs";
 import type { Indicator } from "@/lib/types";
+
+function navigateAction(href: string, label: string): AgentProposedAction {
+  return {
+    id: `act_nav_${Math.random().toString(36).slice(2, 10)}`,
+    kind: "navigate",
+    label,
+    payload: { href },
+    status: "pending",
+  };
+}
+
+function refusalReply(content: string): Pick<AgentMessage, "content"> {
+  return { content };
+}
 
 function actionToChatLine(action: AgentProposedAction): string {
   switch (action.kind) {
@@ -91,7 +119,16 @@ function describeCurrentContext(ctx: AgentPageContext): string {
   return `${ctx.narrative}${materialLine}${filterLine}`;
 }
 
-function askResponse(question: string, ctx: AgentPageContext): string {
+function askResponse(question: string, ctx: AgentPageContext): Pick<AgentMessage, "content" | "proposedActions"> {
+  const help = matchPlatformHelp(question);
+  if (help) {
+    const actions = platformHelpToActions(help);
+    return {
+      content: help.answer,
+      proposedActions: actions,
+    };
+  }
+
   const lower = question.toLowerCase();
   const wantsWeb =
     lower.includes("internet") ||
@@ -109,7 +146,9 @@ function askResponse(question: string, ctx: AgentPageContext): string {
     ? `\n\nI can see **${working.headline.replace(/\*\*/g, "")}**${working.detail ? ` (${working.detail})` : ""}.`
     : "";
 
-  return `${ctx.narrative}${materialLine}${webNote}\n\nI don't have a full answer for that yet, but I can walk through what's here or take you somewhere else. Flip to **Agent** if you want me to act.`;
+  return {
+    content: `${ctx.narrative}${materialLine}${webNote}\n\nI don't have a full answer for that yet, but I can walk through what's here or take you somewhere else. Flip to **Agent** if you want me to act.`,
+  };
 }
 
 function agentResponse(actions: AgentProposedAction[], ctx: AgentPageContext): string {
@@ -143,10 +182,37 @@ export function buildAgentReply(input: {
   const indicators = input.indicators ?? [];
   const navigation = parseNavigationIntent(input.question, input.context, indicators);
 
+  if (isHarmfulQuestion(input.question)) {
+    return refusalReply(HARMFUL_REQUEST_REFUSAL);
+  }
+
+  if (isImplementationQuestion(input.question)) {
+    return refusalReply(IMPLEMENTATION_REQUEST_REFUSAL);
+  }
+
+  if (
+    isAdminOrBackendQuestion(input.question) &&
+    (hasNavigationIntent(input.question) || /\b(how|what|where|explain)\b/i.test(input.question))
+  ) {
+    return refusalReply(ADMIN_REQUEST_REFUSAL);
+  }
+
+  const productivity = resolveProductivityNavigation(input.question);
+  if (productivity === "admin-blocked") {
+    return refusalReply(ADMIN_REQUEST_REFUSAL);
+  }
+
   if (input.mode === "ask") {
     if (isContextQuestion(input.question)) {
       return {
         content: describeCurrentContext(input.context),
+      };
+    }
+    if (productivity) {
+      const action = navigateAction(productivity.href, productivity.label);
+      return {
+        content: promptFromActions([action]),
+        proposedActions: [action],
       };
     }
     if (navigation.length > 0) {
@@ -155,9 +221,7 @@ export function buildAgentReply(input: {
         proposedActions: navigation.map((action) => ({ ...action, status: "pending" as const })),
       };
     }
-    return {
-      content: askResponse(input.question, input.context),
-    };
+    return askResponse(input.question, input.context);
   }
 
   if (input.mode === "agent" && isContextQuestion(input.question)) {

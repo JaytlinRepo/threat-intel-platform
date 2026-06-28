@@ -16,9 +16,13 @@ import { saveIntegrationAuthAction } from "@/lib/integrations/actions";
 import type { TestConnectionResult } from "@/lib/integrations/test-connection";
 import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import type { IntegrationKind } from "@/lib/types";
+import { PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
+import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { CheckCircle2, Plug } from "lucide-react";
 
 export default function AddConnectorPage() {
+  const isAdmin = useIsAdmin();
   const router = useRouter();
   const params = useSearchParams();
   const preselect = params.get("kind") as IntegrationKind | null;
@@ -33,6 +37,10 @@ export default function AddConnectorPage() {
   const initial =
     preselect && isCustomerConnectorKind(preselect) ? getCatalogEntry(preselect) ?? null : null;
   const [selected, setSelected] = useState<CatalogEntry | null>(initial);
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_INTEGRATIONS_MESSAGE} />;
+  }
 
   return (
     <div className="space-y-6">

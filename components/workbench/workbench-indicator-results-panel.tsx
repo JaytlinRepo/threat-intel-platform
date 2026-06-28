@@ -212,8 +212,8 @@ export function WorkbenchIndicatorResultsPanel({
         <EmptyState
           icon={Inbox}
           title="Inventory is empty"
-          description="Indicators appear after you connect a threat intel feed and run a sync, or when analysts submit IOCs."
-          action={{ label: "Connect a feed", href: "/profile/integrations/setup" }}
+          description="Indicators appear when analysts submit IOCs. Environment feeds are connected by your tenant admin."
+          action={{ label: "Submit an indicator", href: "/profile/submit-indicator" }}
         />
       ) : rows.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">

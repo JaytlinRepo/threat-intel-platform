@@ -1,9 +1,17 @@
 "use client";
 import { useStore } from "@/lib/store";
 import { Lock, Server } from "lucide-react";
+import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 
 export default function ProfileTenant() {
+  const isAdmin = useIsAdmin();
   const { tenantName, tenantSubscriptionId, tenantRegion } = useStore();
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
+  }
+
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-white/10 bg-card p-6">

@@ -12,6 +12,8 @@ import { useStore } from "@/lib/store";
 import type { Role, ServicePrincipal } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { ProfileOneTimeSecretReveal } from "@/components/profile/one-time-secret-reveal";
+import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import {
   KeyRound,
   PlusCircle,
@@ -22,6 +24,7 @@ import {
 const ROLE_OPTIONS: Role[] = ["user", "admin"];
 
 export default function ServicePrincipalsPage() {
+  const isAdmin = useIsAdmin();
   const principals = useStore((s) => s.servicePrincipals);
   const add = useStore((s) => s.addServicePrincipal);
   const revoke = useStore((s) => s.revokeServicePrincipal);
@@ -64,6 +67,10 @@ export default function ServicePrincipalsPage() {
     setPurpose("");
     setRole("user");
     setShowForm(false);
+  }
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
   }
 
   return (

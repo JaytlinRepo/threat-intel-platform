@@ -11,6 +11,8 @@
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import type { WebhookEventType, WebhookSubscription } from "@/lib/types";
+import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
+import { useIsAdmin } from "@/components/profile/use-current-user";
 import { relativeTime } from "@/lib/utils";
 import {
   CheckCircle2,
@@ -75,6 +77,7 @@ const ALL_EVENTS: { kind: WebhookEventType; label: string; description: string }
 ];
 
 export default function WebhooksPage() {
+  const isAdmin = useIsAdmin();
   const webhooks = useStore((s) => s.webhooks);
   const add = useStore((s) => s.addWebhook);
   const remove = useStore((s) => s.removeWebhook);
@@ -114,6 +117,10 @@ export default function WebhooksPage() {
     setUrl("");
     setSelectedEvents(new Set());
     setShowForm(false);
+  }
+
+  if (!isAdmin) {
+    return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
   }
 
   return (
