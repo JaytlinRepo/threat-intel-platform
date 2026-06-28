@@ -510,6 +510,7 @@ export interface EventScope {
 export type EventKind =
   | "indicator.submitted"
   | "indicator.promoted"
+  | "indicator.deprecated"
   | "indicator.enriched"
   | "case.created"
   | "case.state_changed"

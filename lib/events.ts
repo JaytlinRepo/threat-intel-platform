@@ -157,6 +157,7 @@ function referencesIndicator(event: PlatformEvent, indicatorId: string): boolean
       return event.payload.indicatorId === indicatorId;
     case "indicator.submitted":
     case "indicator.promoted":
+    case "indicator.deprecated":
     case "indicator.enriched":
       return event.payload.indicatorId === indicatorId;
     default:
