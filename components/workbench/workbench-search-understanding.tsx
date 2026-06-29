@@ -18,7 +18,7 @@ import { describeWorkbenchListQuery, hasWorkbenchListFilters } from "@/lib/workb
 import { useWorkbenchQuery } from "@/components/workbench/workbench-query-context";
 import { Loader2 } from "lucide-react";
 
-export function WorkbenchSearchUnderstanding() {
+export function WorkbenchSearchUnderstanding({ active = true }: { active?: boolean }) {
   const pathname = usePathname();
   const { draft } = useWorkbenchQuery();
   const trimmed = draft.trim();
@@ -72,7 +72,7 @@ export function WorkbenchSearchUnderstanding() {
     };
   }, [trimmed, onIndicators, result, source, loading, matchCount]);
 
-  if (!understanding && !entityUnderstanding) return null;
+  if (!active || (!understanding && !entityUnderstanding)) return null;
 
   if (entityUnderstanding) {
     return (

@@ -3,7 +3,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+import {
+  APP_AREA_SHELL,
+  APP_PAGE_TITLE,
+  APP_SUBNAV,
+  APP_SUBNAV_TAB,
+  DASHBOARD_EYEBROW,
+} from "@/components/dashboard/dashboard-typography";
 import {
   WORKBENCH_TABS,
   workbenchSearchPlaceholder,
@@ -33,6 +41,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { draft, setDraft, clearDraft, applyQuery } = useWorkbenchQuery();
   const tabPath = workbenchTabPath(pathname);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   function submit() {
     const q = draft.trim();
@@ -45,18 +54,16 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className={APP_AREA_SHELL}>
       <header className="space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className={cn("flex items-center gap-1.5", DASHBOARD_EYEBROW)}>
           <span>Workbench</span>
           <TooltipInfo>
-            Search and inspect indicators, indicator groups, campaigns, platform events,
-            watchlists, and cases. The query bar filters the active tab as you type.
+            Search indicators, groups, campaigns, events, and cases. Press Enter to run a query on
+            the active tab.
           </TooltipInfo>
         </div>
-        <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Ask the workbench
-        </h1>
+        <h1 className={APP_PAGE_TITLE}>Search and investigate</h1>
       </header>
 
       <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
@@ -64,6 +71,8 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -98,10 +107,10 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </div>
-        <WorkbenchSearchUnderstanding />
+        <WorkbenchSearchUnderstanding active={searchFocused} />
       </div>
 
-      <nav role="tablist" className="flex flex-wrap items-center gap-1 border-b border-white/10 -mb-px">
+      <nav role="tablist" className={APP_SUBNAV}>
         {WORKBENCH_TABS.map((t) => {
           const active = pathname === t.href || pathname.startsWith(`${t.href}/`);
           return (
@@ -111,9 +120,9 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               role="tab"
               aria-selected={active}
               className={cn(
-                "border-b-2 px-3 py-2.5 text-[15px] transition-colors -mb-px",
+                APP_SUBNAV_TAB,
                 active
-                  ? "border-[#D6D8D8] text-[#D6D8D8]"
+                  ? "border-[#D6D8D8] text-[#D6D8D8] font-medium"
                   : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
               )}
             >

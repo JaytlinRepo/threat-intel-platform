@@ -60,12 +60,13 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     tags: "Tags",
     score: "Score",
   },
-  defaultVisible: ["value", "type", "country", "source", "decision", "env_last_seen", "score"],
-  storageKey: "tg:workbench:indicator-columns:v4",
+  defaultVisible: ["value", "type", "country", "source", "env_last_seen", "score"],
+  storageKey: "tg:workbench:indicator-columns:v5",
   requiredColumn: "value",
 });
 
 const LEGACY_STORAGE_KEYS = [
+  "tg:workbench:indicator-columns:v4",
   "tg:workbench:indicator-columns:v3",
   "tg:workbench:indicator-columns:v2",
   "tg:workbench:indicator-columns",

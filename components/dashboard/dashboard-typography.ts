@@ -1,8 +1,22 @@
 /** Readability-first type scales for dashboard surfaces (WCAG-friendly on dark bg). */
 
-/** Section eyebrows — "Dashboards", chart titles, column headers */
+/** Section eyebrows — area labels, chart titles, column headers */
 export const DASHBOARD_EYEBROW =
-  "text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78";
+  "text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70";
+
+/** Page title under an area eyebrow (Dashboards, Workbench, Intelligence, Profile) */
+export const APP_PAGE_TITLE =
+  "mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]";
+
+/** Standard vertical rhythm for top-level app areas */
+export const APP_AREA_SHELL = "w-full min-w-0 space-y-8";
+
+/** Sub-nav tab strip shared by Dashboards, Workbench, Intelligence */
+export const APP_SUBNAV =
+  "flex flex-wrap items-stretch gap-0.5 border-b border-white/[0.12] -mb-px";
+
+export const APP_SUBNAV_TAB =
+  "relative -mb-px flex min-h-[2.75rem] items-center border-b-2 px-4 py-3 text-[15px] transition-colors";
 
 /** Supporting sentences under section titles */
 export const DASHBOARD_LEAD = "text-[14px] leading-relaxed text-[#D6D8D8]/82";

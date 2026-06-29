@@ -77,23 +77,30 @@ function MetricCard({
   );
 }
 
-export function OutcomeMetricsPanel({ metrics }: { metrics: OutcomeMetrics }) {
+export function OutcomeMetricsPanel({
+  metrics,
+  showHeader = true,
+}: {
+  metrics: OutcomeMetrics;
+  showHeader?: boolean;
+}) {
   const mttd =
     metrics.meanTimeToDecisionHours != null
       ? `${metrics.meanTimeToDecisionHours.toFixed(1)}h`
       : "—";
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Decision outcomes · last {metrics.windowDays} days
-        </h2>
-        <p className="mt-1 max-w-3xl text-[13px] text-[#D6D8D8]/70">
-          What the platform delivered — risks caught, noise suppressed, and analyst time saved.
-          Activity metrics (feeds ingested, reports produced) live elsewhere.
-        </p>
-      </div>
+    <section className={showHeader ? "space-y-4" : undefined}>
+      {showHeader && (
+        <div>
+          <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Decision outcomes · last {metrics.windowDays} days
+          </h2>
+          <p className="mt-1 max-w-3xl text-[13px] text-[#D6D8D8]/70">
+            What the platform delivered — risks caught, noise suppressed, and analyst time saved.
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <MetricCard

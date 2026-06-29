@@ -30,31 +30,34 @@ export function AgentRail() {
     >
       <AgentRailResizeHandle onResize={setPanelWidth} onResizeEnd={commitPanelWidth} />
 
-      <header className="flex shrink-0 items-center justify-end gap-1 border-b border-white/[0.06] px-3 py-1.5">
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          aria-label={expanded ? "Collapse panel" : "Expand panel"}
-          className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
-        >
-          {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-        </button>
-        <button
-          type="button"
-          onClick={clearThread}
-          aria-label="Clear conversation"
-          className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Close agent"
-          className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-1.5">
+        <span className="text-[12px] font-medium text-[#D6D8D8]/75">Investigation agent</span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? "Collapse panel" : "Expand panel"}
+            className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+          >
+            {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={clearThread}
+            aria-label="Clear conversation"
+            className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close agent"
+            className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </header>
 
       <AgentThreadTabs />

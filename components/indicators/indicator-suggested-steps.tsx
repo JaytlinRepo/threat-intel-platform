@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   suggestedStepKindLabel,
   type IndicatorSuggestedStep,
@@ -8,6 +9,7 @@ import {
 import type { IndicatorBriefSource } from "@/lib/indicator-brief-types";
 import {
   Ban,
+  ChevronDown,
   GitBranch,
   ListChecks,
   Loader2,
@@ -16,6 +18,7 @@ import {
   Swords,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const KIND_ICON: Record<SuggestedStepKind, LucideIcon> = {
   enforce: Ban,
@@ -63,34 +66,56 @@ export function IndicatorSuggestedSteps({
   steps,
   stepsSource,
   loading,
+  defaultExpanded = true,
 }: {
   steps: IndicatorSuggestedStep[];
   stepsSource: IndicatorBriefSource;
   loading?: boolean;
+  defaultExpanded?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+
   if (steps.length === 0) return null;
 
   return (
     <section className="rounded-xl border border-white/12 bg-white/[0.02] overflow-hidden">
-      <div className="border-b border-white/10 px-4 py-3 md:px-5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <ListChecks className="h-4 w-4 text-[#D6D8D8]/70" />
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center gap-3 border-b border-white/10 px-4 py-3 text-left hover:bg-white/[0.03] md:px-5"
+        aria-expanded={expanded}
+      >
+        <ListChecks className="h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+        <div className="min-w-0 flex-1">
           <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Suggested next steps
           </span>
+          {!expanded && (
+            <p className="mt-0.5 line-clamp-1 text-[13px] text-[#D6D8D8]/65">
+              {steps.length} step{steps.length === 1 ? "" : "s"} — {steps[0].title}
+            </p>
+          )}
         </div>
-        <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/45">
+        <span className="shrink-0 text-[10px] uppercase tracking-widest text-[#D6D8D8]/45">
           {stepsSource === "azure" ? "AI refined" : "Platform rules"}
           {loading && (
             <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" />
           )}
         </span>
-      </div>
-      <ol className="space-y-2 p-4 md:p-5">
-        {steps.map((step) => (
-          <SuggestedStepRow key={step.id} step={step} />
-        ))}
-      </ol>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-[#D6D8D8]/55 transition-transform",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+      {expanded && (
+        <ol className="space-y-2 p-4 md:p-5">
+          {steps.map((step) => (
+            <SuggestedStepRow key={step.id} step={step} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

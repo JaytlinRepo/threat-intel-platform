@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { summarizeByType } from "@/lib/indicator-activity";
 import type { ModelCalibration } from "@/lib/demo-metrics";
 import { priorityTier } from "@/lib/live-dashboard";
-import { TEACHING_KEYS, isTeachingDismissed } from "@/lib/teaching-state";
+import { DASHBOARD_EYEBROW } from "@/components/dashboard/dashboard-typography";
 import { cn } from "@/lib/utils";
 import type { computeIndicatorActivity } from "@/lib/indicator-activity";
 
@@ -275,7 +275,7 @@ export function LiveDashboardActivitySection({
 }: {
   activity: ReturnType<typeof computeIndicatorActivity>;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const { openIndicator } = useEntityOverlay();
   useEffect(() => {
@@ -283,7 +283,7 @@ export function LiveDashboardActivitySection({
     const saved = window.localStorage.getItem(ACTIVITY_COLLAPSE_KEY);
     if (saved === "1") setCollapsed(true);
     else if (saved === "0") setCollapsed(false);
-    else if (!isTeachingDismissed(TEACHING_KEYS.liveDashboard)) setCollapsed(true);
+    else setCollapsed(true);
     setLoaded(true);
   }, []);
   useEffect(() => {
@@ -296,23 +296,21 @@ export function LiveDashboardActivitySection({
     activity.newToday.length + activity.reEmerged.length + activity.deprecatedSignal.length;
 
   return (
-    <section className="mt-12 space-y-4">
+    <section className="space-y-4">
       <button
         type="button"
         onClick={() => setCollapsed((v) => !v)}
-        className="group flex w-full items-start gap-3 text-left"
+        className="group grid w-full grid-cols-[1rem_1fr] items-start gap-3 text-left"
         aria-expanded={!collapsed}
       >
         <ChevronDown
           className={cn(
-            "mt-1.5 h-4 w-4 shrink-0 text-[#D6D8D8]/78 transition-transform",
+            "mt-1 h-4 w-4 shrink-0 text-[#D6D8D8]/78 transition-transform",
             collapsed && "-rotate-90"
           )}
         />
         <div className="space-y-1">
-          <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
-            Indicator activity · last 24h
-          </div>
+          <div className={DASHBOARD_EYEBROW}>Indicator activity · last 24h</div>
           <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8] group-hover:text-white">
             What&apos;s showing up right now
             {collapsed && totalSurfaced > 0 && (
@@ -332,7 +330,7 @@ export function LiveDashboardActivitySection({
       </button>
 
       {!collapsed && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pl-7">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <ActivityListCard
             label="New today"
             count={activity.newToday.length}

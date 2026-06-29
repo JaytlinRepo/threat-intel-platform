@@ -7,12 +7,7 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { computeIndicatorActivity } from "@/lib/indicator-activity";
 import {
   computeModelCalibrationFromEvents,
-  computeTriageTrendSeries,
-  countSourceReliabilityChanges,
 } from "@/lib/demo-metrics";
-import { HelpCircle } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TEACHING_KEYS } from "@/lib/teaching-state";
 import {
   isOnboardingBannerDismissed,
   needsFirstIntegration,
@@ -21,14 +16,8 @@ import {
   canViewPartnerRollup,
   getParticipantWorkspaces,
   canUseMultiPartnerFilter,
-  isMultiPartnerSignal,
   multiPartnerFilterThreshold,
 } from "@/lib/consortium-hub";
-import {
-  TeachingCard,
-  TeachingLink,
-  TeachingStep,
-} from "@/components/teaching/teaching-card";
 import { MorningBrief } from "@/components/dashboard/morning-brief";
 import { buildMorningBrief } from "@/lib/morning-brief";
 import { useLiveDashboardQueue } from "@/components/dashboard/use-live-dashboard-queue";
@@ -36,16 +25,12 @@ import { LiveDashboardActivitySection } from "@/components/dashboard/live-dashbo
 import { computeScoreDispositionDisagreements } from "@/lib/score-disposition-calibration";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import {
-  LIVE_ANALYST_LEVER,
   LIVE_LAST_LOOK_KEY,
   computeLiveDashboardActiveGroups,
   computeLiveDashboardIRCoverage,
-  formatLiveDashboardClock,
 } from "@/lib/live-dashboard";
-import { bucketFromScore } from "@/lib/scoring";
 import { countKevVulnerabilities } from "@/lib/platform-feeds/kev-display";
 import { LiveViewAdminOnboardingBanner } from "@/components/dashboard/live-view-onboarding-banner";
-import { LiveViewStatStrip } from "@/components/dashboard/live-view-stat-strip";
 import { LiveViewActiveQueue } from "@/components/dashboard/live-view-active-queue";
 import { LiveViewRightRail } from "@/components/dashboard/live-view-right-rail";
 
@@ -129,25 +114,11 @@ export function LiveView() {
 
   const visible = showSuppressed ? withPartnerFilter(ranked) : aboveFloor;
 
-  const critical = aboveFloor.filter((r) => bucketFromScore(r.verdict.score) === "critical").length;
-  const high = aboveFloor.filter((r) => bucketFromScore(r.verdict.score) === "high").length;
-  const internal = aboveFloor.filter((r) => r.i.internalObservation).length;
-  const massScanners = aboveFloor.filter((r) => r.i.isMassScanner).length;
-  const lowConfidence = aboveFloor.filter((r) => r.verdict.flaggedLowConfidence).length;
   const knownExploited = useMemo(
     () => countKevVulnerabilities(vulnerabilities, evidence, indicatorCveLinks),
     [vulnerabilities, evidence, indicatorCveLinks]
   );
-  const multiPartnerSignals = useMemo(() => {
-    if (!hubView) return 0;
-    return aboveFloor.filter((r) => r.hubRollup && isMultiPartnerSignal(r.hubRollup)).length;
-  }, [aboveFloor, hubView]);
 
-  const trendSeries = useMemo(() => computeTriageTrendSeries(ranked), [ranked]);
-  const sourceReliabilityChanges = useMemo(
-    () => countSourceReliabilityChanges(events),
-    [events]
-  );
   const modelCalibration = useMemo(
     () => computeModelCalibrationFromEvents(events),
     [events]
@@ -230,91 +201,16 @@ export function LiveView() {
   }
 
   return (
-    <div className="w-full min-w-0">
-      <section className="space-y-8">
-        <TeachingCard teachingKey={TEACHING_KEYS.liveDashboard} title="How to read this page">
-          <TeachingStep n={1}>
-            Start with the <strong className="font-medium text-[#D6D8D8]">morning brief</strong> —
-            three ranked priorities with recommended actions and evidence chains.
-          </TeachingStep>
-          <TeachingStep n={2}>
-            The tiles summarize severity and noise — internal observation and mass scanners matter
-            most.
-          </TeachingStep>
-          <TeachingStep n={3}>
-            The <strong className="font-medium text-[#D6D8D8]">active queue</strong> is ranked by
-            relevance to you, not volume. Expand suppressed items only when you need the long tail.
-          </TeachingStep>
-          <TeachingStep n={4}>
-            Open any row in the <TeachingLink href="/workbench">Workbench</TeachingLink> for the
-            full evidence trail, score breakdown, and challenge flow.
-          </TeachingStep>
-        </TeachingCard>
+    <div className="w-full min-w-0 space-y-8">
+      {showOnboardingBanner && (
+        <LiveViewAdminOnboardingBanner onDismiss={() => setBannerDismissed(true)} />
+      )}
 
-        {showOnboardingBanner && (
-          <LiveViewAdminOnboardingBanner onDismiss={() => setBannerDismissed(true)} />
-        )}
-
-        <MorningBrief priorities={morningPriorities} newSinceLastLook={newSinceLastLook} />
-
-        <div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
-              Home · ranked by relevance
-            </span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="How is this ranked?"
-                  className="inline-flex h-3.5 w-3.5 items-center justify-center text-[#D6D8D8]/72 hover:text-[#D6D8D8]/85 transition-colors"
-                >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" align="start" className="max-w-[320px]">
-                <div className="text-[13px] leading-relaxed">
-                  <div className="font-semibold text-[#D6D8D8] mb-1.5">How this queue is ranked</div>
-                  <ul className="space-y-1 text-[#D6D8D8]/80">
-                    <li>Internal observation — strongest single signal.</li>
-                    <li>IR alignment — your active priority requirements.</li>
-                    <li>Activity character — C2 &amp; exfil &gt; scanning.</li>
-                    <li>Recency, threat profile fit, source agreement.</li>
-                  </ul>
-                  <p className="mt-2 text-[#D6D8D8]/70">
-                    Volume is shown but never weighted. Confirmed mass scanners are visually labeled
-                    and suppressed unless internally observed.
-                  </p>
-                </div>
-              </TooltipContent>
-            </Tooltip>
-          </div>
-          <h1 className="mt-3 text-[32px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-            Today&apos;s signal.
-          </h1>
-          <div className="mt-3 inline-flex items-center gap-2 text-[14px] text-[#D6D8D8]/70">
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/78">Tuned for</span>
-            <span className="text-[#D6D8D8]/85">{LIVE_ANALYST_LEVER[user.id] ?? "—"}</span>
-          </div>
-        </div>
-
-        <LiveViewStatStrip
-          critical={critical}
-          high={high}
-          internal={internal}
-          massScanners={massScanners}
-          lowConfidence={lowConfidence}
-          knownExploited={knownExploited}
-          trendSeries={trendSeries}
-          hubView={hubView}
-          participantWorkspaceCount={participantWorkspaces.length}
-          multiPartnerSignals={multiPartnerSignals}
-        />
-      </section>
+      <MorningBrief priorities={morningPriorities} newSinceLastLook={newSinceLastLook} />
 
       <LiveDashboardActivitySection activity={activity} />
 
-      <section className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
         <LiveViewActiveQueue
           lastLook={lastLook}
           newSinceLastLook={newSinceLastLook}
@@ -340,12 +236,11 @@ export function LiveView() {
         <LiveViewRightRail
           irs={irs}
           irCoverage={irCoverage}
-          sourceReliabilityChanges={sourceReliabilityChanges}
           modelCalibration={modelCalibration}
           scoreDisagreements={scoreDisagreements}
           onOpenIndicator={openIndicator}
         />
-      </section>
+      </div>
     </div>
   );
 }

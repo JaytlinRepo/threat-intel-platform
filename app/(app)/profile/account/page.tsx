@@ -72,14 +72,6 @@ export default function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Profile</h2>
-        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
-          Your identity inside the platform. Edit your name and position title; email and
-          access level are managed by your identity provider.
-        </p>
-      </header>
-
       {/* Identity card — read-only summary at the top */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="flex items-start gap-4">
@@ -103,7 +95,7 @@ export default function AccountPage() {
 
       {/* Editable section */}
       <section className="rounded-xl border border-white/10 bg-card p-5 space-y-5">
-        <h3 className="text-[15px] font-medium text-[#D6D8D8]">Profile</h3>
+        <h2 className="text-[15px] font-medium text-[#D6D8D8]">Name & title</h2>
 
         <Field
           icon={UserIcon}

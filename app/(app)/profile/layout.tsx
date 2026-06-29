@@ -4,13 +4,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { useCurrentUser, useIsAdmin } from "@/components/profile/use-current-user";
 import { useOpsAccess } from "@/components/ops/use-ops-access";
 import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
+import {
+  APP_PAGE_TITLE,
+  DASHBOARD_EYEBROW,
+} from "@/components/dashboard/dashboard-typography";
 
 interface Section {
   href: string;
@@ -51,12 +54,36 @@ const GROUP_LABEL: Record<Section["group"], string> = {
   organization: "Organization",
 };
 
+function profilePageTitle(pathname: string): { title: string; description: string } {
+  const match = SECTIONS.find(
+    (s) => pathname === s.href || (s.href !== "/profile" && pathname.startsWith(`${s.href}/`))
+  );
+  if (match) {
+    const descriptions: Partial<Record<string, string>> = {
+      "/profile/account": "Name, title, and access level.",
+      "/profile/activity": "Your recent actions across the platform.",
+      "/profile/submit-indicator": "Contribute a new IOC to the inventory.",
+      "/profile/notifications": "Alert preferences and delivery channels.",
+      "/profile/api-keys": "Personal API tokens for automation.",
+      "/profile/team/members": "Invite and manage analysts.",
+      "/profile/integrations": "Inbound and outbound connectors.",
+      "/profile/tenant": "Tenant-wide settings and policies.",
+    };
+    return {
+      title: match.label,
+      description: descriptions[match.href] ?? "",
+    };
+  }
+  return { title: "My account", description: "" };
+}
+
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const user = useCurrentUser();
   const isAdmin = useIsAdmin();
   const { access } = useOpsAccess(user?.id);
   const canAccessOps = access?.canAccessOps ?? false;
+  const { title, description } = profilePageTitle(pathname);
 
   if (!user) {
     return (
@@ -67,7 +94,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full min-w-0">
       <Link
         href="/home"
         className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
@@ -75,16 +102,12 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to platform
       </Link>
-      <header className="mt-4">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Account
-        </div>
-        <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          My account
-        </h1>
-        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">
-          Profile, notifications, personal API tokens{isAdmin && ", and tenant admin settings"}.
-        </p>
+      <header className="mt-4 space-y-1.5">
+        <div className={DASHBOARD_EYEBROW}>Account</div>
+        <h1 className={APP_PAGE_TITLE}>{title}</h1>
+        {description && (
+          <p className="mt-1 text-[15px] text-[#D6D8D8]/70">{description}</p>
+        )}
       </header>
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10">

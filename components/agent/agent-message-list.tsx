@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { useAgent } from "@/components/agent/agent-provider";
 import { AgentThinking } from "@/components/agent/agent-thinking";
-import { capabilityExamples } from "@/lib/agent/capabilities";
 import type { AgentMessage } from "@/lib/agent/types";
 import { cn } from "@/lib/utils";
 
@@ -110,11 +109,8 @@ export function AgentMessageList() {
   if (messages.length === 0 && !busy) {
     return (
       <div className="flex flex-1 flex-col justify-center px-4 py-8 text-center">
-        <p className="text-[14px] text-[#D6D8D8]/75">
-          Ask about what&apos;s on screen, or have me search, navigate, build cases, enrich, and report.
-        </p>
-        <p className="mt-2 text-[12px] text-[#D6D8D8]/45">
-          Try: {capabilityExamples().slice(0, 3).join(" · ")}
+        <p className="text-[13px] text-[#D6D8D8]/65">
+          Ask about what&apos;s on screen — search, navigate, enrich, or build cases.
         </p>
       </div>
     );

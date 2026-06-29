@@ -176,7 +176,7 @@ export function WorkbenchIndicatorResultsPanel({
         </div>
       )}
 
-      {interpretation && (
+      {interpretation && (queryFailed || isEmptyStructuredQuery(query)) && (
         <WorkbenchInterpretationCallout
           result={interpretation}
           onAccept={onDismissInterpretation}
@@ -216,11 +216,16 @@ export function WorkbenchIndicatorResultsPanel({
           action={{ label: "Submit an indicator", href: "/profile/submit-indicator" }}
         />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-          <p className="text-[14px] text-[#D6D8D8]/70">
-            No indicators match. Adjust the query bar or loosen facets on the left.
-          </p>
-        </div>
+        <EmptyState
+          icon={Inbox}
+          title="No matches"
+          description="Nothing fits this query. Clear the search bar or loosen facets on the left."
+          action={
+            searchMode
+              ? { label: "Show full inventory", href: "/workbench/indicators" }
+              : undefined
+          }
+        />
       ) : (
         <WorkbenchScrollTable
           paged

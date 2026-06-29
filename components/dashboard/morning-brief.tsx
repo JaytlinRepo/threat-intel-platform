@@ -162,7 +162,7 @@ export function MorningBrief({
       ) : (
         <div
           className={cn(
-            "grid gap-4",
+            "grid gap-3",
             priorities.length === 1
               ? "grid-cols-1"
               : priorities.length === 2

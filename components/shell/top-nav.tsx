@@ -87,9 +87,9 @@ export function TopNav() {
               type="button"
               onClick={() => setPaletteOpen(true)}
               className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-card px-2.5 py-1.5 text-[14px] text-[#D6D8D8]/70 hover:border-white/15 hover:text-[#D6D8D8] transition-colors"
-              aria-label="Ask the workbench"
+              aria-label="Search the workbench"
             >
-              <span className="hidden lg:inline">Ask</span>
+              <span className="hidden lg:inline">Search</span>
               <kbd className="hidden lg:inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px] text-[#D6D8D8]/70">
                 {isMac ? "⌘K" : "Ctrl K"}
               </kbd>

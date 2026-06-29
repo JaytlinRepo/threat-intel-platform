@@ -23,13 +23,15 @@ import {
   DASHBOARD_EYEBROW,
   DASHBOARD_TAB_LABEL,
   DASHBOARD_TAB_SUB,
+  APP_AREA_SHELL,
+  APP_PAGE_TITLE,
 } from "@/components/dashboard/dashboard-typography";
 
 type DashboardView = "live" | "patterns" | "trends";
 
 const TABS: Array<{ value: DashboardView; label: string; sublabel: string }> = [
-  { value: "live", label: "Live activity", sublabel: "Now" },
-  { value: "patterns", label: "Patterns", sublabel: "This week" },
+  { value: "live", label: "Now", sublabel: "Priority queue" },
+  { value: "patterns", label: "This week", sublabel: "7-day patterns" },
   { value: "trends", label: "Trends", sublabel: "30 / 90 days" },
 ];
 
@@ -66,14 +68,12 @@ function DashboardsBody() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className={APP_AREA_SHELL}>
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <div className={DASHBOARD_EYEBROW}>Dashboards</div>
-            <h1 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
-              {labelFor(view)}
-            </h1>
+            <h1 className={APP_PAGE_TITLE}>{labelFor(view)}</h1>
           </div>
         </div>
 
@@ -124,10 +124,10 @@ function DashboardsBody() {
 function labelFor(view: DashboardView): string {
   switch (view) {
     case "live":
-      return "What's happening now";
+      return "Your priority queue";
     case "patterns":
-      return "Patterns this week";
+      return "This week on the surface";
     case "trends":
-      return "Trends + forecast";
+      return "Longer-term movement";
   }
 }

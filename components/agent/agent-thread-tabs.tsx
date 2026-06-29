@@ -7,6 +7,8 @@ import { Plus, X } from "lucide-react";
 export function AgentThreadTabs() {
   const { threads, activeThreadId, switchThread, createThread, closeThread, busy } = useAgent();
 
+  if (threads.length < 2) return null;
+
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-white/[0.06] px-2 py-1.5">
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">

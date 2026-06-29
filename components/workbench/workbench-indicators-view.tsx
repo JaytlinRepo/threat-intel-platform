@@ -15,7 +15,6 @@ import { TEACHING_KEYS } from "@/lib/teaching-state";
 import { TeachingCard, TeachingLink, TeachingStep } from "@/components/teaching/teaching-card";
 import { cn } from "@/lib/utils";
 import { PanelLeft } from "lucide-react";
-import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 const FACETS_COLLAPSE_KEY = "tg:workbench:facets-collapsed";
 
@@ -61,26 +60,13 @@ export function WorkbenchIndicatorsView() {
 
   return (
     <div className="w-full min-w-0 space-y-5">
-      <header className="space-y-1.5 max-w-2xl">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Results</h2>
-          <TooltipInfo>
-            All searching happens in the query bar above. Use facets on the left to refine results.
-          </TooltipInfo>
-        </div>
-      </header>
-
-      <TeachingCard teachingKey={TEACHING_KEYS.indicatorsList} title="Describe what you need">
+      <TeachingCard teachingKey={TEACHING_KEYS.indicatorsList} title="Search in plain language">
         <TeachingStep n={1}>
-          Type in plain language above — e.g. &ldquo;C2 IPs we saw in our network last
-          week&rdquo;. The workbench shows what it understood before results narrow.
+          Type above — e.g. &ldquo;C2 IPs in our network last week&rdquo;. Facets on the left refine
+          without syntax.
         </TeachingStep>
         <TeachingStep n={2}>
-          Use facets on the left to refine without learning query syntax. They stack on
-          top of what you typed.
-        </TeachingStep>
-        <TeachingStep n={3}>
-          Pin frequent queries under saved searches, or{" "}
+          Pin frequent queries as saved searches, or{" "}
           <TeachingLink href="/profile/submit-indicator">submit a new IOC</TeachingLink>.
         </TeachingStep>
       </TeachingCard>

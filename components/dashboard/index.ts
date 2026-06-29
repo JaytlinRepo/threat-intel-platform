@@ -1,6 +1,7 @@
 // Dashboard primitives shared across the analyst (24h), CTI-lead (7d), and
 // executive (30/90d) views.
 
+export { DashboardCollapsibleSection } from "./dashboard-collapsible-section";
 export { StatTile, pickTrendFraming, type StatTone, type StatTileProps } from "./stat-tile";
 export {
   DispositionOutcomesChart,

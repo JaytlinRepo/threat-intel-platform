@@ -34,8 +34,10 @@ export function IndicatorIntelSynthesis({
   const showThinkingBlock =
     Boolean(thinkingTarget) && (showThinking || (synthesisLoading && !brief));
 
+  if (!showThinkingBlock && !showBrief) return null;
+
   return (
-    <div className="space-y-0">
+    <div className="space-y-3">
       {showThinkingBlock && (
         <IndicatorBriefThinkingBlock
           targetText={thinkingTarget}
@@ -45,15 +47,19 @@ export function IndicatorIntelSynthesis({
         />
       )}
 
-      {showBrief && (
-        <div className="space-y-3">
+      {showBrief && brief && (
+        <>
           <IndicatorIntelBrief
             profile={profile}
             agentBrief={brief}
             briefSource={briefSource}
           />
-          <IndicatorSuggestedSteps steps={suggestedSteps} stepsSource={stepsSource} />
-        </div>
+          <IndicatorSuggestedSteps
+            steps={suggestedSteps}
+            stepsSource={stepsSource}
+            defaultExpanded={false}
+          />
+        </>
       )}
     </div>
   );

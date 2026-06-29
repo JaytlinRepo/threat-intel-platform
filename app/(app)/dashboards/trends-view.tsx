@@ -1,25 +1,22 @@
 "use client";
 
-// Trends view — 30/90-day movement on the indicator surface.
-//
-// Same shape as Patterns (indicator-first overview + ranked patterns) but
-// over a larger window with a forward projection. The old Trends tab was
-// SOC-outcome-flavoured (Block rate, MTT-deploy, Incidents prevented,
-// Disposition outcomes, Internal-vs-external attribution, MoM Blocks/
-// Bypasses) — none of which describe the indicators themselves. The
-// indicators-first design rule says dashboards answer 'what's happening
-// with the indicator surface,' not 'how is our SOC performing.'
+// Trends view — 30/90-day movement on the indicator surface with forward projection.
 
 import { useMemo, useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { ForecastChart, StatTile, DailyVolumeChart, MultiMetricChart, PeriodDeltaChart, RankedBarChart, TypeMixChart, StackedDailyChart } from "@/components/dashboard";
+import {
+  ForecastChart,
+  StatTile,
+  MultiMetricChart,
+  PeriodDeltaChart,
+  RankedBarChart,
+  TypeMixChart,
+  StackedDailyChart,
+} from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { ExportMenu } from "@/components/export/export-menu";
-import {
-  computeTopScoredInWindow,
-  computeWindowOverview,
-} from "@/lib/week-overview";
+import { computeTopScoredInWindow, computeWindowOverview } from "@/lib/week-overview";
 import { forecastSeries } from "@/lib/forecast";
 import {
   computeDailyActivityStacks,
@@ -31,9 +28,7 @@ import type { ExportColumn } from "@/lib/export";
 import { cn } from "@/lib/utils";
 import { Eye, Inbox, Target, Users } from "lucide-react";
 import { DashboardSectionHeader } from "@/components/dashboard/section-header";
-import { DASHBOARD_LEAD } from "@/components/dashboard/dashboard-typography";
 
-const DAY_MS = 24 * 3600 * 1000;
 const FORECAST_PROJECT_DAYS = 14;
 
 type Window = 30 | 90;
@@ -58,9 +53,6 @@ export function TrendsView() {
 
   const { openIndicator } = useEntityOverlay();
 
-  // Forecast — daily indicator volume over the window, extended by
-  // FORECAST_PROJECT_DAYS. Pure indicator-intrinsic: how much is arriving and
-  // where the trend is headed. No customer-ops dimensions.
   const indicatorVolumeForecast = useMemo(
     () => forecastSeries(overview.newCount.series, FORECAST_PROJECT_DAYS),
     [overview.newCount.series]
@@ -106,9 +98,6 @@ export function TrendsView() {
     [overview]
   );
 
-  // Export — slide-ready snapshot of the indicator-intrinsic metrics on
-  // screen. Replaces the previous block-focused export with population +
-  // patterns content.
   const exportRows = useMemo(() => {
     const rows: Array<{ metric: string; value: string }> = [
       { metric: "Window", value: `${windowDays} days` },
@@ -123,9 +112,6 @@ export function TrendsView() {
     overview.topTechniques.forEach((t, i) =>
       rows.push({ metric: `Top technique ${i + 1}`, value: `${t.label} · ${t.count}` })
     );
-    overview.topActivities.forEach((a, i) =>
-      rows.push({ metric: `Top activity ${i + 1}`, value: `${a.label} · ${a.count}` })
-    );
     return rows;
   }, [windowDays, overview]);
 
@@ -135,55 +121,38 @@ export function TrendsView() {
   ];
 
   return (
-    <>
     <div className="space-y-8">
-      {/* Header — 30 / 90 toggle + export */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[16px] font-medium text-[#D6D8D8]">
-            Indicator surface · last {windowDays} days
-          </h2>
-          <p className={`mt-1 ${DASHBOARD_LEAD}`}>
-            New arrivals, attribution, technique tagging, and a forward projection.
-          </p>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="inline-flex rounded-full border border-white/[0.08] bg-transparent">
+          {[30, 90].map((value) => {
+            const active = windowDays === value;
+            return (
+              <button
+                key={value}
+                onClick={() => setWindowDays(value as Window)}
+                className={cn(
+                  "px-3 py-1.5 text-[13px] transition-colors first:rounded-l-full last:rounded-r-full",
+                  active
+                    ? "bg-[hsl(var(--brand-cyan))]/15 text-[#D6D8D8] font-medium"
+                    : "text-[#D6D8D8]/80 hover:text-[#D6D8D8]"
+                )}
+              >
+                {value}d
+              </button>
+            );
+          })}
         </div>
-        <div className="flex items-center gap-3">
-          <div className="inline-flex rounded-full border border-white/[0.08] bg-transparent">
-            {[30, 90].map((value) => {
-              const active = windowDays === value;
-              return (
-                <button
-                  key={value}
-                  onClick={() => setWindowDays(value as Window)}
-                  className={cn(
-                    "px-3 py-1.5 text-[13px] transition-colors first:rounded-l-full last:rounded-r-full",
-                    active
-                      ? "bg-[hsl(var(--brand-cyan))]/15 text-[#D6D8D8] font-medium"
-                      : "text-[#D6D8D8]/80 hover:text-[#D6D8D8]"
-                  )}
-                >
-                  {value}d
-                </button>
-              );
-            })}
-          </div>
-          <ExportMenu
-            rows={exportRows}
-            columns={exportColumns}
-            filenameStem={`trends-${windowDays}d`}
-            sheetName="Indicator trends"
-            label="Slide-ready export"
-          />
-        </div>
-      </header>
+        <ExportMenu
+          rows={exportRows}
+          columns={exportColumns}
+          filenameStem={`trends-${windowDays}d`}
+          sheetName="Indicator trends"
+          label="Export"
+        />
+      </div>
 
-      {/* 1 — Indicator overview (same shape as Patterns, scaled to the
-         selected window). */}
       <section>
-        <h3 className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
-          Indicator overview · last {windowDays} days
-        </h3>
-        <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile
             label="New indicators"
             value={overview.newCount.value}
@@ -219,11 +188,10 @@ export function TrendsView() {
         </div>
       </section>
 
-      {/* Trend analysis charts */}
       <section>
         <DashboardSectionHeader
-          title="Trend analysis"
-          subtitle="How headline signals moved day-by-day and vs the prior period."
+          title="Movement & forecast"
+          subtitle={`How signals shifted over ${windowDays} days, plus a ${FORECAST_PROJECT_DAYS}-day volume projection.`}
         />
         <div className="space-y-3">
           <MultiMetricChart
@@ -233,83 +201,53 @@ export function TrendsView() {
           />
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <PeriodDeltaChart snapshots={periodSnapshots} windowDays={windowDays} />
-            <DailyVolumeChart
-              series={overview.newCount.series}
-              windowDays={windowDays}
-              label="New indicators per day"
+            <StackedDailyChart
+              data={activityStacks}
+              label={`Activity class mix · ${windowDays}d`}
+              height={windowDays > 30 ? 200 : 180}
             />
           </div>
-          <StackedDailyChart
-            data={activityStacks}
-            label={`Activity class mix per day · ${windowDays}d`}
-            height={windowDays > 30 ? 200 : 180}
+          <ForecastChart
+            forecast={indicatorVolumeForecast}
+            label="Indicators per day"
+            windowDays={windowDays}
+            projectDays={FORECAST_PROJECT_DAYS}
           />
         </div>
       </section>
 
-      {/* 2 — Highest-scoring indicators that arrived in the window */}
-      <section>
-        <DashboardSectionHeader
-          title={`Standouts · last ${windowDays} days`}
-          subtitle="The specific indicators with the strongest evidence — click any row for a quick look."
-        />
-        <TopScoredIndicators
-          rows={topScored}
-          onSelect={openIndicator}
-          windowDays={windowDays}
-        />
-      </section>
-
-      {/* 3 — Patterns over the window */}
-      <section>
-        <DashboardSectionHeader
-          title={`Patterns over the last ${windowDays} days`}
-          subtitle="What's been prevalent in arrivals — who, how, and what kind."
-        />
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <TypeMixChart mix={overview.typeMix} title="Indicator type mix" windowDays={windowDays} />
-          <RankedBarChart
-            title="Top threat actors"
-            rows={overview.topGroups}
-            emptyMessage="No attributed actors in this window's arrivals."
-            windowDays={windowDays}
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <div>
+          <DashboardSectionHeader
+            title="Standouts"
+            subtitle={`Highest-scoring indicators in the last ${windowDays} days.`}
           />
-          <RankedBarChart
-            title="Top ATT&CK techniques"
-            rows={overview.topTechniques}
-            emptyMessage="No ATT&CK techniques tagged in this window."
-            windowDays={windowDays}
-          />
-          <RankedBarChart
-            title="Top ATT&CK tactics"
-            rows={overview.topTactics}
-            emptyMessage="No tactic tags in this window."
-            windowDays={windowDays}
-          />
-          <RankedBarChart
-            title="Top activity classes"
-            rows={overview.topActivities}
-            emptyMessage="No new indicators in this window."
+          <TopScoredIndicators
+            rows={topScored}
+            onSelect={openIndicator}
             windowDays={windowDays}
           />
         </div>
-      </section>
-
-      {/* Forward projection: indicator volume per day, +14 days */}
-      <section>
-        <DashboardSectionHeader
-          title="Forward projection"
-          subtitle={`Trailing ${windowDays} days · +${FORECAST_PROJECT_DAYS} day projection · 95% prediction band`}
-        />
-        <ForecastChart
-          forecast={indicatorVolumeForecast}
-          label="Indicators per day"
-          windowDays={windowDays}
-          projectDays={FORECAST_PROJECT_DAYS}
-        />
+        <div>
+          <DashboardSectionHeader
+            title="What dominated"
+            subtitle="Type mix and top attributed actors in this window."
+          />
+          <div className="space-y-3">
+            <TypeMixChart
+              mix={overview.typeMix}
+              title="Indicator type mix"
+              windowDays={windowDays}
+            />
+            <RankedBarChart
+              title="Top threat actors"
+              rows={overview.topGroups}
+              emptyMessage="No attributed actors in this window's arrivals."
+              windowDays={windowDays}
+            />
+          </div>
+        </div>
       </section>
     </div>
-    </>
   );
 }
-

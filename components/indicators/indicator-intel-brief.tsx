@@ -95,11 +95,14 @@ export function IndicatorIntelBrief({
   agentBrief,
   briefSource,
   briefLoading,
+  embedded = false,
 }: {
   profile: IndicatorIntelProfile;
   agentBrief: IndicatorAgentBrief | null;
   briefSource: IndicatorBriefSource;
   briefLoading?: boolean;
+  /** When nested inside a parent card, skip chrome and duplicate headline. */
+  embedded?: boolean;
 }) {
   const brief = agentBrief;
   if (!brief) return null;
@@ -109,25 +112,31 @@ export function IndicatorIntelBrief({
   const platformLinks = nonAssociationPlatformLinks(profile.platform.links);
   const bullets = mergeBulletLists(brief.bullets, externalBullets);
 
+  const Wrapper = embedded ? "div" : "section";
+
   return (
-    <section className="rounded-xl border border-sky-400/20 bg-sky-400/[0.03] overflow-hidden">
-      <div className="border-b border-white/10 px-4 py-3 md:px-5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
-            Intel brief
+    <Wrapper className={embedded ? undefined : "rounded-xl border border-sky-400/20 bg-sky-400/[0.03] overflow-hidden"}>
+      {!embedded && (
+        <div className="border-b border-white/10 px-4 py-3 md:px-5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
+              Intel brief
+            </span>
+          </div>
+          <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/45">
+            {briefSource === "azure" ? "AI synthesis" : "Rules-based"}
+            {briefLoading && (
+              <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" />
+            )}
           </span>
         </div>
-        <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/45">
-          {briefSource === "azure" ? "AI synthesis" : "Rules-based"}
-          {briefLoading && (
-            <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" />
-          )}
-        </span>
-      </div>
+      )}
 
       <div className="space-y-4 p-4 md:p-5">
         <div className="space-y-2">
-          <h3 className="text-[17px] font-medium text-[#D6D8D8]">{brief.headline}</h3>
+          {!embedded && (
+            <h3 className="text-[17px] font-medium text-[#D6D8D8]">{brief.headline}</h3>
+          )}
           <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85">{brief.summary}</p>
         </div>
 
@@ -182,6 +191,6 @@ export function IndicatorIntelBrief({
         )}
 
       </div>
-    </section>
+    </Wrapper>
   );
 }
