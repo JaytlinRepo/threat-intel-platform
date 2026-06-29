@@ -1,16 +1,8 @@
 // MISP adapter — open-source threat-sharing platform, self-hosted by each
-// tenant (or shared with a sector ISAC). Unlike GreyNoise / Mandiant / OTX,
-// MISP's base URL is per-tenant and must be configured. Auth is a single
-// API key header. Returns Event objects, each containing N Attribute rows
-// (the actual IoCs).
-//
-// Demonstrates a self-hosted-vendor shape:
-//   - First non-secret authField (`baseUrl`) — production renders this as a
-//     plain text input
-//   - Multi-level fanout: Event → Attributes, one claim per attribute
-//   - MISP-native "category" + "type" fields map onto our indicator types
-//   - to_ids flag drives the signal direction (false = informational only)
+// tenant (or shared with a sector ISAC). Auth is a single API key header.
+// Returns Event objects, each containing N Attribute rows (the actual IoCs).
 
+import type { IndicatorType } from "../types";
 import type {
   Adapter,
   AdapterContext,
@@ -22,6 +14,9 @@ import { AdapterError } from "./types";
 interface MispConfig {
   baseUrl?: string;
   apiKey?: string;
+  lookupValue?: string;
+  lookupType?: IndicatorType;
+  enrichmentMode?: "lookup";
 }
 
 interface MispRestSearchResponse {
@@ -54,7 +49,6 @@ interface MispAttribute {
   comment?: string;
 }
 
-// MISP attribute types we know how to map. Anything else gets dropped.
 const MISP_TYPE_MAP: Record<string, NormalizedClaim["indicatorType"]> = {
   "ip-src": "ip",
   "ip-dst": "ip",
@@ -97,93 +91,121 @@ export const mispAdapter: Adapter = {
       return fixtureResult();
     }
 
-    // MISP's restSearch endpoint: returns Events matching the filter, each
-    // with embedded Attributes. We post a JSON filter rather than using
-    // query params — that's MISP's convention.
-    const body: Record<string, unknown> = {
-      returnFormat: "json",
-      limit: 50,
-      published: true,
-      includeContext: true,
-    };
-    if (ctx.lastPullAt) {
-      body.timestamp = Math.floor(new Date(ctx.lastPullAt).getTime() / 1000);
+    if (cfg.enrichmentMode === "lookup" && cfg.lookupValue) {
+      return pullAttributeLookup(cfg, ctx);
     }
 
-    const res = await fetch(`${cfg.baseUrl.replace(/\/$/, "")}/events/restSearch`, {
-      method: "POST",
-      headers: {
-        Authorization: cfg.apiKey,
-        accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: ctx.signal,
-    });
-
-    if (res.status === 401 || res.status === 403) {
-      throw new AdapterError("auth", "MISP rejected the API key");
-    }
-    if (res.status === 429) {
-      throw new AdapterError("rate_limit", "MISP rate limit");
-    }
-    if (res.status >= 500) {
-      throw new AdapterError("transient", `MISP ${res.status}`);
-    }
-    if (!res.ok) {
-      throw new AdapterError("permanent", `MISP ${res.status}`);
-    }
-
-    const payload = (await res.json()) as MispRestSearchResponse;
-    const claims: NormalizedClaim[] = [];
-    let newest = 0;
-
-    for (const wrapper of payload.response) {
-      const event = wrapper.Event;
-      const eventTags = (event.Tag ?? []).map((t) => t.name);
-      // Extract MITRE technique IDs from Galaxy clusters when present.
-      const techniques: string[] = [];
-      for (const galaxy of event.Galaxy ?? []) {
-        for (const cluster of galaxy.GalaxyCluster ?? []) {
-          for (const id of cluster.meta?.mitre_attack_pattern_id ?? []) techniques.push(id);
-        }
-      }
-
-      for (const attr of event.Attribute) {
-        const indicatorType = MISP_TYPE_MAP[attr.type];
-        if (!indicatorType) continue;
-
-        const observedAt = new Date(Number(attr.timestamp) * 1000).toISOString();
-        const t = new Date(observedAt).getTime();
-        if (t > newest) newest = t;
-
-        claims.push({
-          externalId: `misp:${event.id}:${attr.id}`,
-          indicatorType,
-          indicatorValue: attr.value,
-          claimType: "reputation_assertion",
-          claimSummary: `MISP: ${event.info} (from ${event.Orgc.name})`,
-          // to_ids=false means the attribute is informational, not an IDS
-          // signal — treat as neutral. to_ids=true means MISP's curator
-          // intends this to be deployed to detection — treat as supporting.
-          sourceConfidence: attr.to_ids ? 0.75 : 0.4,
-          observedAt,
-          assertedAt: observedAt,
-          signal: attr.to_ids ? "supporting" : "neutral",
-          hints: {
-            tags: eventTags,
-            mitreTechniques: techniques,
-          },
-        });
-      }
-    }
-
-    return {
-      claims,
-      newestObservedAt: newest ? new Date(newest).toISOString() : undefined,
-    };
+    return pullPublishedEvents(cfg, ctx);
   },
 };
+
+async function pullAttributeLookup(
+  cfg: MispConfig,
+  ctx: AdapterContext
+): Promise<AdapterResult> {
+  const body: Record<string, unknown> = {
+    returnFormat: "json",
+    limit: 20,
+    published: true,
+    includeContext: true,
+    value: cfg.lookupValue!.trim(),
+  };
+
+  return executeMispSearch(cfg, ctx, body);
+}
+
+async function pullPublishedEvents(
+  cfg: MispConfig,
+  ctx: AdapterContext
+): Promise<AdapterResult> {
+  const body: Record<string, unknown> = {
+    returnFormat: "json",
+    limit: 50,
+    published: true,
+    includeContext: true,
+  };
+  if (ctx.lastPullAt) {
+    body.timestamp = Math.floor(new Date(ctx.lastPullAt).getTime() / 1000);
+  }
+
+  return executeMispSearch(cfg, ctx, body);
+}
+
+async function executeMispSearch(
+  cfg: MispConfig,
+  ctx: AdapterContext,
+  body: Record<string, unknown>
+): Promise<AdapterResult> {
+  const http = ctx.fetch ?? fetch;
+  const res = await http(`${cfg.baseUrl!.replace(/\/$/, "")}/events/restSearch`, {
+    method: "POST",
+    headers: {
+      Authorization: cfg.apiKey!,
+      accept: "application/json",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+    signal: ctx.signal,
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    throw new AdapterError("auth", "MISP rejected the API key");
+  }
+  if (res.status === 429) {
+    throw new AdapterError("rate_limit", "MISP rate limit");
+  }
+  if (res.status >= 500) {
+    throw new AdapterError("transient", `MISP ${res.status}`);
+  }
+  if (!res.ok) {
+    throw new AdapterError("permanent", `MISP ${res.status}`);
+  }
+
+  const payload = (await res.json()) as MispRestSearchResponse;
+  const claims: NormalizedClaim[] = [];
+  let newest = 0;
+
+  for (const wrapper of payload.response ?? []) {
+    const event = wrapper.Event;
+    const eventTags = (event.Tag ?? []).map((t) => t.name);
+    const techniques: string[] = [];
+    for (const galaxy of event.Galaxy ?? []) {
+      for (const cluster of galaxy.GalaxyCluster ?? []) {
+        for (const id of cluster.meta?.mitre_attack_pattern_id ?? []) techniques.push(id);
+      }
+    }
+
+    for (const attr of event.Attribute ?? []) {
+      const indicatorType = MISP_TYPE_MAP[attr.type];
+      if (!indicatorType) continue;
+
+      const observedAt = new Date(Number(attr.timestamp) * 1000).toISOString();
+      const t = new Date(observedAt).getTime();
+      if (t > newest) newest = t;
+
+      claims.push({
+        externalId: `misp:${event.id}:${attr.id}`,
+        indicatorType,
+        indicatorValue: attr.value,
+        claimType: "reputation_assertion",
+        claimSummary: `MISP: ${event.info} (from ${event.Orgc.name})`,
+        sourceConfidence: attr.to_ids ? 0.75 : 0.4,
+        observedAt,
+        assertedAt: observedAt,
+        signal: attr.to_ids ? "supporting" : "neutral",
+        hints: {
+          tags: eventTags,
+          mitreTechniques: techniques,
+        },
+      });
+    }
+  }
+
+  return {
+    claims,
+    newestObservedAt: newest ? new Date(newest).toISOString() : undefined,
+  };
+}
 
 function fixtureResult(): AdapterResult {
   const now = new Date().toISOString();

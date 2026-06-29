@@ -61,6 +61,9 @@ describe("integration catalog", () => {
       "shodan",
       "alienvault_otx",
       "abuse_ch",
+      "mandiant",
+      "recorded_future",
+      "misp",
     ]);
   });
 });

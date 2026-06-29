@@ -236,6 +236,9 @@ export const PLATFORM_ENRICHMENT_KINDS: readonly IntegrationKind[] = [
   "shodan",
   "alienvault_otx",
   "abuse_ch",
+  "mandiant",
+  "recorded_future",
+  "misp",
 ];
 
 export function isPlatformEnrichmentKind(kind: IntegrationKind): boolean {

@@ -12,12 +12,27 @@ const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
     "abuse_ch",
     "mandiant",
     "recorded_future",
+    "misp",
   ],
-  domain: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "recorded_future"],
-  url: ["virustotal", "abuse_ch", "mandiant", "recorded_future"],
-  hash_sha256: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "recorded_future"],
-  hash_md5: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant"],
-  email: [],
+  domain: [
+    "virustotal",
+    "alienvault_otx",
+    "abuse_ch",
+    "mandiant",
+    "recorded_future",
+    "misp",
+  ],
+  url: ["virustotal", "abuse_ch", "mandiant", "recorded_future", "misp"],
+  hash_sha256: [
+    "virustotal",
+    "alienvault_otx",
+    "abuse_ch",
+    "mandiant",
+    "recorded_future",
+    "misp",
+  ],
+  hash_md5: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "misp"],
+  email: ["misp"],
 };
 
 export function applicableEnrichmentKinds(type: IndicatorType): IntegrationKind[] {

@@ -44,6 +44,27 @@ export function buildEnrichmentPullConfig(
         lookupValue: value,
         limit: 200,
       };
+    case "mandiant":
+      return {
+        ...base,
+        enrichmentMode: "lookup",
+        lookupType: type,
+        lookupValue: value,
+      };
+    case "recorded_future":
+      return {
+        ...base,
+        enrichmentMode: "lookup",
+        lookupType: type,
+        lookupValue: value,
+      };
+    case "misp":
+      return {
+        ...base,
+        enrichmentMode: "lookup",
+        lookupType: type,
+        lookupValue: value,
+      };
     default:
       return { ...base };
   }

@@ -60,19 +60,34 @@ describe("applicableEnrichmentKinds", () => {
       "shodan",
       "alienvault_otx",
       "abuse_ch",
+      "mandiant",
+      "recorded_future",
+      "misp",
     ]);
     expect(applicableEnrichmentKinds("domain")).toEqual([
       "virustotal",
       "alienvault_otx",
       "abuse_ch",
+      "mandiant",
+      "recorded_future",
+      "misp",
     ]);
-    expect(applicableEnrichmentKinds("url")).toEqual(["virustotal", "abuse_ch"]);
+    expect(applicableEnrichmentKinds("url")).toEqual([
+      "virustotal",
+      "abuse_ch",
+      "mandiant",
+      "recorded_future",
+      "misp",
+    ]);
     expect(applicableEnrichmentKinds("hash_sha256")).toEqual([
       "virustotal",
       "alienvault_otx",
       "abuse_ch",
+      "mandiant",
+      "recorded_future",
+      "misp",
     ]);
-    expect(applicableEnrichmentKinds("email")).toEqual([]);
+    expect(applicableEnrichmentKinds("email")).toEqual(["misp"]);
   });
 });
 
@@ -304,8 +319,9 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
       integrations: [],
     });
 
-    expect(result.sources.some((s) => s.kind === "mandiant")).toBe(false);
-    expect(result.sources.some((s) => s.kind === "recorded_future")).toBe(false);
+    expect(result.sources.find((s) => s.kind === "mandiant")?.status).toBe("skipped");
+    expect(result.sources.find((s) => s.kind === "recorded_future")?.status).toBe("skipped");
+    expect(result.sources.find((s) => s.kind === "misp")?.status).toBe("skipped");
     expect(result.sources.find((s) => s.kind === "greynoise")?.status).not.toBe("skipped");
   });
 
