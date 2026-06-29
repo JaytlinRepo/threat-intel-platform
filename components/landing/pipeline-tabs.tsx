@@ -50,7 +50,7 @@ export function PipelineTabs() {
   const current = tabs.find((t) => t.key === active)!;
 
   return (
-    <section className="border-b border-white/10 bg-card">
+    <section id="pillars" className="border-b border-white/10">
       <div className="mx-auto max-w-7xl px-6 md:px-14 py-20 md:py-28">
         <h2 className="text-[44px] md:text-[64px] leading-[1.02] font-medium tracking-[-0.025em] text-[#D6D8D8]">
           From Sighting to Block.

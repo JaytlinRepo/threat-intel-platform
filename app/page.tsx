@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Workflow,
   ScrollText,
-  ChevronDown,
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
 import { ParticleGlobe } from "@/components/design-system";
@@ -18,6 +17,8 @@ import { ParticleGlobe } from "@/components/design-system";
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0F1523. Type-color-at-low-alpha for hairlines. Severity color confined
 // to the score chip + a single 4px brand-gradient dot on the secondary CTA.
+
+const PLATFORM_SIGN_IN = "/login?callbackUrl=%2Fhome";
 
 export default function LandingPage() {
   return (
@@ -47,37 +48,41 @@ function Nav() {
           </span>
           <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">THREATGRID</span>
         </Link>
-        <nav className="ml-auto hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
-          <NavItem label="Platform" hasMenu />
-          <NavItem label="Solutions" hasMenu />
-          <NavItem label="Developers" />
-          <NavItem label="Security" />
-          <NavItem label="Company" />
+        <nav className="hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
+          <NavLink href="#pillars" label="Platform" />
+          <NavLink href="#preview" label="Solutions" />
+          <NavLink href="#developers" label="Developers" />
+          <NavLink href="/legal" label="Security" />
+          <NavLink href="/legal" label="Company" />
         </nav>
-        <Link
-          href="/login"
-          className="ml-9 hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
-        >
-          Sign in
-        </Link>
-        <a
-          href="#demo"
-          className="ml-6 inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
-        >
-          <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
-          Get Demo
-        </a>
+        <div className="ml-auto flex items-center gap-4 md:gap-6">
+          <Link
+            href={PLATFORM_SIGN_IN}
+            className="inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
+          >
+            Sign in
+          </Link>
+          <a
+            href="#demo"
+            className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
+          >
+            <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
+            Get Demo
+          </a>
+        </div>
       </div>
     </header>
   );
 }
 
-function NavItem({ label, hasMenu = false }: { label: string; hasMenu?: boolean }) {
+function NavLink({ href, label }: { href: string; label: string }) {
   return (
-    <button className="inline-flex items-center gap-1 text-[#D6D8D8]/75 hover:text-[#D6D8D8] transition-colors">
+    <Link
+      href={href}
+      className="text-[#D6D8D8]/75 hover:text-[#D6D8D8] transition-colors"
+    >
       {label}
-      {hasMenu && <ChevronDown className="h-3.5 w-3.5 opacity-60" />}
-    </button>
+    </Link>
   );
 }
 
@@ -129,7 +134,7 @@ function Hero() {
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/home"
+              href={PLATFORM_SIGN_IN}
               className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-6 py-2.5 text-[15px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
             >
               <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
@@ -228,10 +233,10 @@ function ProductPreview() {
             </ul>
             <div>
               <Link
-                href="/home"
+                href={PLATFORM_SIGN_IN}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D6D8D8] hover:underline"
               >
-                Walk the triage queue <ArrowRight className="h-3.5 w-3.5" />
+                See the priority dashboard <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
@@ -419,7 +424,7 @@ function ClosingCTA() {
             Get a demo <ArrowRight className="h-4 w-4" />
           </a>
           <Link
-            href="/home"
+            href={PLATFORM_SIGN_IN}
             className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-6 py-3 text-sm font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
           >
             <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
@@ -437,14 +442,14 @@ function Footer() {
       <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#D6D8D8]/70">
         <div className="flex items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-[#D6D8D8]" />
-          <span className="font-semibold text-[#D6D8D8]">Threat Intel Platform</span>
+          <span className="font-semibold text-[#D6D8D8]">ThreatGrid</span>
           <span>· evidence-first · per-tenant by default</span>
         </div>
         <div className="flex items-center gap-5">
           <a href="#pillars" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
           <Link href="/legal" className="hover:text-[#D6D8D8]">Legal</Link>
-          <Link href="/home" className="hover:text-[#D6D8D8]">Platform</Link>
+          <Link href={PLATFORM_SIGN_IN} className="hover:text-[#D6D8D8]">Platform</Link>
         </div>
       </div>
     </footer>
