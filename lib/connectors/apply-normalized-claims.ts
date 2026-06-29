@@ -2,6 +2,7 @@ import type { NormalizedClaim } from "./types";
 import {
   reconcileIndicatorsAfterClaimIngest,
 } from "./ingest-scoring";
+import { computeNextPullAfter } from "@/lib/jobs/usage-policy";
 import { internetNoiseTagsForVendorClaim } from "@/lib/indicator-noise";
 import {
   canonicalizeNormalizedClaim,
@@ -25,6 +26,8 @@ export interface ApplyNormalizedClaimsInput {
   durationMs: number;
   quotaUsedPct?: number;
   errorMessage?: string;
+  errorKind?: string;
+  retryAfterSeconds?: number;
   recordCount?: number;
 }
 
@@ -187,7 +190,20 @@ export function applyNormalizedClaims(
     durationMs: input.durationMs,
     recordCount: input.recordCount ?? input.claims.length,
     errorMessage: input.errorMessage,
+    errorKind: input.errorKind,
+    retryAfterSeconds: input.retryAfterSeconds,
   };
+
+  const quotaUsedPct = input.quotaUsedPct ?? state.integration.quotaUsedPct;
+  const nextPullAfter = computeNextPullAfter({
+    nowMs: Date.parse(now),
+    outcome: input.outcome,
+    errorKind: input.errorKind,
+    retryAfterSeconds: input.retryAfterSeconds,
+    quotaUsedPct,
+    pullIntervalSeconds: state.integration.pullIntervalSeconds,
+    pollIntervalMinutes: state.integration.pollIntervalMinutes,
+  });
 
   const integration: Integration = {
     ...state.integration,
@@ -197,7 +213,8 @@ export function applyNormalizedClaims(
       input.outcome === "failure"
         ? state.integration.errorCount24h + 1
         : state.integration.errorCount24h,
-    quotaUsedPct: input.quotaUsedPct ?? state.integration.quotaUsedPct,
+    quotaUsedPct,
+    nextPullAfter,
     status:
       input.outcome === "failure"
         ? "degraded"

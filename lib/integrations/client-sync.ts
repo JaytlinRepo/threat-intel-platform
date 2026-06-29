@@ -98,6 +98,7 @@ export async function runConnectorSync(input: {
       kind
     ),
     lastPullAt: integration?.lastPullAt,
+    quotaUsedPct: integration?.quotaUsedPct,
   });
 
   if (result.claims?.length && ingestNormalizedClaims) {

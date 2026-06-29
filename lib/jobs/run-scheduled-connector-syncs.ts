@@ -10,12 +10,17 @@ import {
   isIntegrationDueForScheduledPull,
   SCHEDULED_CONNECTOR_KINDS,
 } from "./schedule";
+import {
+  selectScheduledSyncBatch,
+  shouldDeferScheduledPull,
+} from "./usage-policy";
 
 export type ConnectorSyncJobResult = {
   skipped: boolean;
   reason?: string;
   eligible: number;
   due: number;
+  deferred: number;
   synced: number;
   failures: number;
 };
@@ -31,7 +36,15 @@ export async function runScheduledConnectorSyncsJob(
   } = {}
 ): Promise<ConnectorSyncJobResult> {
   if (!isPersistenceEnabled()) {
-    return { skipped: true, reason: "persistence_disabled", eligible: 0, due: 0, synced: 0, failures: 0 };
+    return {
+      skipped: true,
+      reason: "persistence_disabled",
+      eligible: 0,
+      due: 0,
+      deferred: 0,
+      synced: 0,
+      failures: 0,
+    };
   }
 
   const kinds = opts.kinds ?? SCHEDULED_CONNECTOR_KINDS;
@@ -39,20 +52,33 @@ export async function runScheduledConnectorSyncsJob(
   const tenantRows = await prisma.tenant.findMany({ select: { id: true } });
 
   const dueRows: Awaited<ReturnType<typeof listIntegrationsEligibleForScheduledSync>> = [];
+  let quotaDeferred = 0;
+
   for (const { id: tenantId } of tenantRows) {
     const rows = await withTenantContext(tenantId, () =>
       listIntegrationsEligibleForScheduledSync([...kinds])
     );
-    dueRows.push(
-      ...rows.filter((row) =>
+    for (const row of rows) {
+      const defer = shouldDeferScheduledPull({
+        quotaUsedPct: row.integration.quotaUsedPct,
+      });
+      if (defer.defer) {
+        quotaDeferred += 1;
+        continue;
+      }
+      if (
         isIntegrationDueForScheduledPull({
           nowMs,
           lastPullAt: row.integration.lastPullAt,
+          nextPullAfter: row.integration.nextPullAfter,
           pullIntervalSeconds: row.integration.pullIntervalSeconds,
           pollIntervalMinutes: row.integration.pollIntervalMinutes,
+          quotaUsedPct: row.integration.quotaUsedPct,
         })
-      )
-    );
+      ) {
+        dueRows.push(row);
+      }
+    }
   }
 
   const eligibleCount = await (async () => {
@@ -67,15 +93,25 @@ export async function runScheduledConnectorSyncsJob(
     return total;
   })();
 
-  if (dueRows.length === 0) {
-    return { skipped: false, eligible: eligibleCount, due: 0, synced: 0, failures: 0 };
+  const { selected: batch, deferred: batchDeferred } = selectScheduledSyncBatch(dueRows);
+  const deferred = quotaDeferred + batchDeferred;
+
+  if (batch.length === 0) {
+    return {
+      skipped: false,
+      eligible: eligibleCount,
+      due: dueRows.length,
+      deferred,
+      synced: 0,
+      failures: 0,
+    };
   }
 
   let synced = 0;
   let failures = 0;
   const actorId = cronActorId();
 
-  for (const row of dueRows) {
+  for (const row of batch) {
     if (
       (row.integration.kind === "splunk_es" ||
         row.integration.kind === "microsoft_sentinel") &&
@@ -119,6 +155,7 @@ export async function runScheduledConnectorSyncsJob(
     skipped: false,
     eligible: eligibleCount,
     due: dueRows.length,
+    deferred,
     synced,
     failures,
   };

@@ -26,6 +26,7 @@ export type IntegrationSyncJobResult = {
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
+  skippedReason?: string;
   telemetryEvidenceCreated?: number;
   telemetryEvidenceUpdated?: number;
   indicatorsScoringUpdated?: number;
@@ -88,6 +89,8 @@ export async function runIntegrationSyncJob(input: {
       durationMs: outcome.durationMs,
       quotaUsedPct: outcome.quotaUsedPct,
       errorMessage: outcome.errorMessage,
+      errorKind: outcome.errorKind,
+      retryAfterSeconds: outcome.retryAfterSeconds,
       recordCount:
         outcome.claims.length +
         outcome.workspaceObservations.length +

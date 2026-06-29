@@ -13,6 +13,7 @@ import {
 
 export type { TestConnectionResult };
 import { runIntegrationSyncJob } from "@/lib/jobs/run-integration-sync";
+import { shouldBlockManualPull } from "@/lib/jobs/usage-policy";
 import {
   querySplunkForIndicator,
   buildIndicatorSplQuery,
@@ -42,7 +43,7 @@ export type IntegrationAuthView = {
 };
 
 export type IntegrationSyncResult = {
-  outcome: "success" | "partial" | "failure";
+  outcome: "success" | "partial" | "failure" | "skipped";
   durationMs: number;
   claimsReceived: number;
   indicatorsCreated: number;
@@ -210,12 +211,29 @@ export async function runIntegrationSyncAction(input: {
   watchlists?: Watchlist[];
   inventoryIndicators?: Array<{ type: import("@/lib/types").IndicatorType; value: string }>;
   lastPullAt?: string;
+  quotaUsedPct?: number;
 }): Promise<IntegrationSyncResult> {
   assertIntegrationRun(input.role);
   const tenantId = await resolveTenantId({
     actorId: input.actorId,
     tenantId: input.tenantId,
   });
+
+  const blocked = shouldBlockManualPull({ quotaUsedPct: input.quotaUsedPct });
+  if (blocked.block) {
+    return {
+      outcome: "skipped",
+      durationMs: 0,
+      claimsReceived: 0,
+      indicatorsCreated: 0,
+      indicatorsUpdated: 0,
+      evidenceCreated: 0,
+      observationsReceived: 0,
+      errorMessage: blocked.message,
+      errorKind: "quota_exhausted",
+    };
+  }
+
   return runIntegrationSyncJob({
     tenantId,
     actorId: input.actorId,

@@ -7,8 +7,6 @@ export const SCHEDULED_CONNECTOR_KINDS: readonly IntegrationKind[] = [
   "servicenow_cmdb",
 ];
 
-export const DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS = 3600;
-
 export type ScheduledCronJob = "connector-sync" | "platform-feeds-sync";
 
 const CRON_TO_JOB: Record<string, ScheduledCronJob> = {
@@ -20,35 +18,11 @@ export function cronJobForSchedule(cron: string): ScheduledCronJob | null {
   return CRON_TO_JOB[cron] ?? null;
 }
 
-export function resolvePullIntervalSeconds(input: {
-  pullIntervalSeconds?: number;
-  pollIntervalMinutes?: number;
-  fallbackSeconds?: number;
-}): number {
-  if (input.pullIntervalSeconds && input.pullIntervalSeconds > 0) {
-    return input.pullIntervalSeconds;
-  }
-  if (input.pollIntervalMinutes && input.pollIntervalMinutes > 0) {
-    return input.pollIntervalMinutes * 60;
-  }
-  return input.fallbackSeconds ?? DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS;
-}
-
-/** True when enough time has passed since the last pull for a scheduled sync. */
-export function isIntegrationDueForScheduledPull(input: {
-  nowMs: number;
-  lastPullAt?: string;
-  pullIntervalSeconds?: number;
-  pollIntervalMinutes?: number;
-  fallbackSeconds?: number;
-}): boolean {
-  if (!input.lastPullAt) return true;
-  const last = Date.parse(input.lastPullAt);
-  if (Number.isNaN(last)) return true;
-  const intervalMs =
-    resolvePullIntervalSeconds(input) * 1000;
-  return input.nowMs >= last + intervalMs;
-}
+export {
+  DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS,
+  resolvePullIntervalSeconds,
+  isIntegrationDueForScheduledPull,
+} from "./usage-policy";
 
 export interface VendorCacheRefreshCandidate {
   indicatorType: string;

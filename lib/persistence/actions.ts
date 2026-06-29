@@ -361,6 +361,8 @@ export async function ingestNormalizedClaimsPersistenceAction(input: {
   durationMs: number;
   quotaUsedPct?: number;
   errorMessage?: string;
+  errorKind?: string;
+  retryAfterSeconds?: number;
   recordCount?: number;
 }): Promise<{
   indicatorsCreated: number;

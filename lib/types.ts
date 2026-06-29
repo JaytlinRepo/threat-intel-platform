@@ -848,8 +848,12 @@ export interface Integration {
 
   // Feed-specific config
   pollIntervalMinutes?: number;     // threat intel feeds
-  quotaUsedPct?: number;            // some feeds report quota
+  /** Vendor-reported quota consumption (0–100 or 0–1). Drives usage-aware scheduling. */
+  quotaUsedPct?: number;
   claimTypeMapping?: Record<string, ClaimType>; // feed schema → our schema
+
+  /** Do not pull before this timestamp — set after rate limits or high quota. */
+  nextPullAfter?: string;
 
   createdAt: string;
   updatedAt: string;
@@ -866,6 +870,8 @@ export interface IntegrationSyncEvent {
   durationMs: number;
   recordCount?: number;
   errorMessage?: string;
+  errorKind?: string;
+  retryAfterSeconds?: number;
   // When a pull derived bypass-cause data, the breakdown lands here.
   derivedBypassCauses?: Partial<Record<BypassCause, number>>;
 }

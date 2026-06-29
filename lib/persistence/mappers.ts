@@ -74,6 +74,7 @@ export interface IntegrationConfigPayload {
   pollIntervalMinutes?: number;
   quotaUsedPct?: number;
   claimTypeMapping?: Integration["claimTypeMapping"];
+  nextPullAfter?: string;
   createdAt: string;
   updatedAt: string;
   createdBy: string;
@@ -359,6 +360,7 @@ function integrationConfigFromDomain(integration: Integration): IntegrationConfi
     pollIntervalMinutes: integration.pollIntervalMinutes,
     quotaUsedPct: integration.quotaUsedPct,
     claimTypeMapping: integration.claimTypeMapping,
+    nextPullAfter: integration.nextPullAfter,
     createdAt: integration.createdAt,
     updatedAt: integration.updatedAt,
     createdBy: integration.createdBy,
@@ -391,6 +393,7 @@ export function toIntegration(row: PrismaIntegration): Integration {
     pollIntervalMinutes: config.pollIntervalMinutes,
     quotaUsedPct: config.quotaUsedPct,
     claimTypeMapping: config.claimTypeMapping,
+    nextPullAfter: config.nextPullAfter,
     createdAt: config.createdAt,
     updatedAt: config.updatedAt,
     createdBy: config.createdBy,
