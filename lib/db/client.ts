@@ -2,6 +2,7 @@
 // See https://opennext.js.org/cloudflare/howtos/db#prisma-orm
 
 import { PrismaClient } from "@prisma/client";
+import { assertDatabaseUrlSecurity } from "@/lib/security/database-url";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -12,6 +13,7 @@ function isCloudflareWorkerRuntime(): boolean {
 
 function createPrismaClient(): PrismaClient {
   const url = process.env.DATABASE_URL?.trim();
+  assertDatabaseUrlSecurity();
   if (isCloudflareWorkerRuntime() && url) {
     // Lazy require keeps pg out of the browser bundle.
     const { PrismaPg } = require("@prisma/adapter-pg") as typeof import("@prisma/adapter-pg");

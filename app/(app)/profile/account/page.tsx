@@ -174,6 +174,35 @@ export default function AccountPage() {
         <ReadOnlyField icon={Briefcase} label="Team" value={user.team} subtle="From IdP group membership." />
       </section>
 
+      <section className="rounded-xl border border-white/10 bg-card p-5 space-y-3">
+        <h3 className="text-[15px] font-medium text-[#D6D8D8]">Privacy & agreements</h3>
+        <p className="text-[14px] text-[#D6D8D8]/70">
+          Review platform legal documents or export your personal data (GDPR Art. 15).
+        </p>
+        <div className="flex flex-wrap gap-3 text-[14px]">
+          <Link href="/legal" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+            Legal center
+          </Link>
+          <Link href="/legal/privacy" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+            Privacy Policy
+          </Link>
+          <Link href="/legal/terms" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+            Terms
+          </Link>
+          {user.role === "admin" && (
+            <Link href="/legal/dpa" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+              DPA
+            </Link>
+          )}
+          <a
+            href="/api/v1/users/me"
+            className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]"
+          >
+            Export my data (JSON)
+          </a>
+        </div>
+      </section>
+
       {/* Submission quality — only when present */}
       {user.qualityScore !== undefined && (
         <section className="rounded-xl border border-white/10 bg-card p-5">

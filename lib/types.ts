@@ -542,6 +542,7 @@ export type AuditAction =
   | "user.notification_preferences_update"
   | "validation.override"
   | "auth.login"
+  | "legal.accept"
   | "ir.match_rule_updated"
   | "ir.created"
   | "ir.updated"

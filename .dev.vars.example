@@ -24,6 +24,24 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini
 # Session signing — required for signed demo/Entra sessions (openssl rand -hex 32).
 # AUTH_SECRET=
 #
+# Microsoft Entra ID (OIDC sign-in) — register redirect URI in Azure portal:
+#   Local:      http://localhost:3001/api/auth/callback/azure-ad
+#   Production: https://threatgrid.app-demo.workers.dev/api/auth/callback/azure-ad
+# MFA / Conditional Access is configured in Entra after app display name is final.
+# ENTRA_TENANT_ID=
+# ENTRA_CLIENT_ID=
+# ENTRA_CLIENT_SECRET=
+# NEXTAUTH_URL=https://threatgrid.app-demo.workers.dev
+#
+# FedRAMP Moderate alignment — see docs/fedramp-security.md
+# FEDRAMP_MODE=0
+# PRODUCTION_DATA_SECURITY=0
+# API_KEY_PEPPER=
+# SESSION_MAX_AGE_SECONDS=28800
+#
+# Hide demo persona login when Entra is configured (production default).
+# DEMO_LOGIN_ENABLED=0
+#
 # Tenant isolation (see docs/tenant-isolation.md)
 # STRICT_TENANT_RLS=1
 # TENANT_ISOLATION_MODE=shared
@@ -35,11 +53,6 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini
 # CUSTOMER_ENROLLMENT_UI=1
 # PLATFORM_OPERATOR_ALLOW_DEMO=1   # local demo login only
 #
-# Hide demo persona login when Entra is configured (production default).
-# DEMO_LOGIN_ENABLED=0
-
 # Optional — protect POST /api/cron/* for manual job triggers.
 # CRON_SECRET=
-
-# Optional — actor id recorded in audit entries from scheduled connector sync.
 # CRON_ACTOR_ID=actor_system_cron

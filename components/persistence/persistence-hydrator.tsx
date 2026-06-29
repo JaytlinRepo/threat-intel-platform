@@ -25,7 +25,10 @@ export function PersistenceHydrator() {
     hydratedFor.current = key;
 
     void fetch("/api/persistence/tenant", {
-      headers: { "x-tip-user-id": actorId },
+      credentials: "same-origin",
+      ...(session?.userId
+        ? {}
+        : { headers: { "x-tip-user-id": actorId } }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then(

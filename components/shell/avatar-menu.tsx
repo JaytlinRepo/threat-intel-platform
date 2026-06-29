@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import { useStore } from "@/lib/store";
 import {
   DropdownMenu,
@@ -30,14 +31,19 @@ const DEMO_PERSONAS = [
 
 export function AvatarMenu() {
   const router = useRouter();
+  const { status } = useSession();
   const users = useStore((s) => s.users);
   const currentUserId = useStore((s) => s.currentUserId);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const signOutDemo = useStore((s) => s.signOutDemo);
   const user = users.find((u) => u.id === currentUserId);
 
-  function handleSignOut() {
+  async function handleSignOut() {
     signOutDemo();
+    if (status === "authenticated") {
+      await signOut({ callbackUrl: "/login" });
+      return;
+    }
     router.push("/");
   }
 
@@ -85,7 +91,7 @@ export function AvatarMenu() {
         <DropdownMenuItem
           onSelect={(e) => {
             e.preventDefault();
-            handleSignOut();
+            void handleSignOut();
           }}
           className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"
         >

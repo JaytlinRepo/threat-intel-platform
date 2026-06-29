@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
-import { ArrowRight, KeyRound, Loader2, Shield } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { signIn, useSession } from "next-auth/react";
+import { AlertCircle, ArrowRight, KeyRound, Loader2, Shield } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
+import { loginErrorMessage } from "@/lib/auth/login-errors";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID, GLOBEX_DEMO_ADMIN_ID, GLOBEX_DEMO_USER_ID } from "@/lib/demo-session";
@@ -21,21 +22,37 @@ const DEMO_USER_IDS = new Set([
 
 export function LoginForm({
   entraEnabled,
+  entraReady,
+  entraRedirectUri,
   demoLoginEnabled,
   platformAdminLogin,
 }: {
   entraEnabled: boolean;
+  entraReady: boolean;
+  entraRedirectUri?: string;
   demoLoginEnabled: boolean;
   platformAdminLogin: User | null;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
   const users = useStore((s) => s.users);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const [busy, setBusy] = useState(false);
+
+  const callbackUrl = searchParams.get("callbackUrl") || "/home";
+  const errorMessage = loginErrorMessage(searchParams.get("error"));
+
   const demoUsers = useMemo(
     () => users.filter((u) => DEMO_USER_IDS.has(u.id)),
     [users]
   );
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace(callbackUrl);
+    }
+  }, [status, router, callbackUrl]);
 
   async function signInAs(userId: string) {
     setBusy(true);
@@ -43,19 +60,22 @@ export function LoginForm({
     try {
       const result = await signIn("demo", { userId, redirect: false });
       if (result?.ok) {
-        router.push("/home");
+        router.push(callbackUrl);
         return;
       }
     } catch {
-      // Demo credentials unavailable without AUTH_SECRET — Zustand + DB actor lookup still works.
+      // Demo credentials unavailable without AUTH_SECRET — Zustand still works for preview.
     }
-    setTimeout(() => router.push("/home"), 350);
+    setTimeout(() => router.push(callbackUrl), 350);
   }
 
   async function signInWithEntra() {
+    if (!entraReady) return;
     setBusy(true);
-    await signIn("azure-ad", { callbackUrl: "/home" });
+    await signIn("azure-ad", { callbackUrl });
   }
+
+  const showAnyMethod = entraEnabled || demoLoginEnabled || platformAdminLogin;
 
   return (
     <div className="min-h-screen bg-card text-[#D6D8D8] flex flex-col">
@@ -73,6 +93,16 @@ export function LoginForm({
 
       <main className="flex flex-1 items-center justify-center px-6 py-16">
         <div className="w-full max-w-md space-y-6">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="flex gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.08] px-4 py-3 text-[14px] text-red-100/90"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>{errorMessage}</p>
+            </div>
+          )}
+
           {entraEnabled && (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
               <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
@@ -84,17 +114,30 @@ export function LoginForm({
               </h1>
               <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
                 Use your work account via Microsoft Entra ID. Your email must match a provisioned
-                platform user.
+                platform user. Multi-factor authentication is enforced by your organization&apos;s
+                Entra Conditional Access policy.
               </p>
+              {!entraReady && (
+                <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-[13px] text-amber-100/90">
+                  Entra credentials are set, but this deployment still needs{" "}
+                  <code className="font-mono text-[12px]">DATABASE_URL</code> so we can map your
+                  Microsoft email to a tenant user.
+                </p>
+              )}
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || !entraReady}
                 onClick={() => void signInWithEntra()}
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 Continue with Microsoft
               </button>
+              {entraRedirectUri && process.env.NODE_ENV === "development" && (
+                <p className="mt-4 font-mono text-[11px] leading-relaxed text-[#D6D8D8]/45">
+                  Entra redirect URI: {entraRedirectUri}
+                </p>
+              )}
             </div>
           )}
 
@@ -138,48 +181,54 @@ export function LoginForm({
           )}
 
           {demoLoginEnabled && (
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-6 md:p-8">
-            <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              <KeyRound className="h-3 w-3" />
-              {entraEnabled ? "Demo access" : "Demo access"}
-            </div>
-            <h2 className="mt-3 text-[22px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-              {entraEnabled ? "Or choose a demo persona" : "Choose a persona"}
-            </h2>
-            <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-              {entraEnabled
-                ? "Local preview without Entra — seeded users only."
-                : "Skip auth and explore the platform as a seeded user."}
-            </p>
+            <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-6 md:p-8">
+              <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                <KeyRound className="h-3 w-3" />
+                Demo access
+              </div>
+              <h2 className="mt-3 text-[22px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+                {entraEnabled ? "Or choose a demo persona" : "Choose a persona"}
+              </h2>
+              <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
+                {entraEnabled
+                  ? "Local preview without Entra — seeded users only."
+                  : "Skip auth and explore the platform as a seeded user."}
+              </p>
 
-            <div className="mt-6 space-y-2">
-              {demoUsers.map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => signInAs(u.id)}
-                  className="group flex w-full items-center gap-3 rounded-md border border-transparent bg-card px-3 py-3 text-left hover:border-white/10 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all disabled:opacity-70"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-[13px] font-semibold text-[#D6D8D8]/80">
-                    {initials(u.fullName)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-medium text-[#D6D8D8]">{u.fullName}</div>
-                    <div className="text-[13px] text-[#D6D8D8]/70">
-                      {u.team} · {ROLE_LABEL[u.role]}
-                      {u.id.startsWith("u_globex") ? " · Globex" : " · Acme"}
+              <div className="mt-6 space-y-2">
+                {demoUsers.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => signInAs(u.id)}
+                    className="group flex w-full items-center gap-3 rounded-md border border-transparent bg-card px-3 py-3 text-left hover:border-white/10 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all disabled:opacity-70"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-[13px] font-semibold text-[#D6D8D8]/80">
+                      {initials(u.fullName)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-medium text-[#D6D8D8]">{u.fullName}</div>
+                      <div className="text-[13px] text-[#D6D8D8]/70">
+                        {u.team} · {ROLE_LABEL[u.role]}
+                        {u.id.startsWith("u_globex") ? " · Globex" : " · Acme"}
+                      </div>
                     </div>
-                  </div>
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
-                  ) : (
-                    <ArrowRight className="h-3.5 w-3.5 text-[#D6D8D8]/55 group-hover:text-[#D6D8D8]" />
-                  )}
-                </button>
-              ))}
+                    {busy ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
+                    ) : (
+                      <ArrowRight className="h-3.5 w-3.5 text-[#D6D8D8]/55 group-hover:text-[#D6D8D8]" />
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {!showAnyMethod && (
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 text-center text-[15px] text-[#D6D8D8]/70">
+              No sign-in methods are configured for this deployment.
+            </div>
           )}
 
           {entraEnabled && !demoLoginEnabled && (
@@ -187,6 +236,22 @@ export function LoginForm({
               Demo persona login is disabled for this deployment.
             </p>
           )}
+
+          <p className="text-center text-[13px] leading-relaxed text-[#D6D8D8]/55">
+            By signing in you agree to our{" "}
+            <Link href="/legal/terms" className="underline hover:text-[#D6D8D8]/80">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/legal/privacy" className="underline hover:text-[#D6D8D8]/80">
+              Privacy Policy
+            </Link>
+            . Tenant administrators also accept the{" "}
+            <Link href="/legal/dpa" className="underline hover:text-[#D6D8D8]/80">
+              DPA
+            </Link>{" "}
+            on first use.
+          </p>
         </div>
       </main>
       <div className="px-6 pb-8 md:px-10">

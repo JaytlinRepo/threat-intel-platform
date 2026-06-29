@@ -38,6 +38,8 @@ model Tenant {
   intelligenceRequirements IntelligenceRequirement[]
   dispositions Disposition[]
   tenantAssets TenantAsset[]
+  userLegalAcceptances UserLegalAcceptance[]
+  tenantLegalAcceptances TenantLegalAcceptance[]
 }
 
 model TenantAsset {
@@ -209,10 +211,40 @@ model AuditEntry {
   resourceKind  String
   resourceId    String
   justification String?
+  sourceIp      String?
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, at])
+}
+
+model UserLegalAcceptance {
+  id              String   @id @default(cuid())
+  tenantId        String
+  userId          String
+  documentId      String
+  documentVersion String
+  acceptedAt      DateTime @default(now())
+  sourceIp        String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, documentId, documentVersion])
+  @@index([tenantId, userId])
+}
+
+model TenantLegalAcceptance {
+  id               String   @id @default(cuid())
+  tenantId         String
+  documentId       String
+  documentVersion  String
+  acceptedByUserId String
+  acceptedAt       DateTime @default(now())
+  sourceIp         String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, documentId, documentVersion])
 }
 
 // Platform-wide public vendor enrichment library — external API pulls only.

@@ -23,6 +23,7 @@
     "STRICT_TENANT_RLS": "1",
     "TENANT_RATE_LIMIT_PER_MINUTE": "300",
     "TENANT_ISOLATION_MODE": "shared",
+    "FEDRAMP_MODE": "0",
     "DEMO_LOGIN_ENABLED": "1",
     "NEXT_PUBLIC_DEMO_DATA": "1",
     "VENDOR_ENRICHMENT_CACHE": "1",
@@ -30,5 +31,8 @@
     "OPS_CONSOLE_ENABLED": "1",
     "PLATFORM_OPERATOR_ALLOW_DEMO": "1",
     "PLATFORM_OPERATOR_EMAILS": "platform.admin@threatgrid.app"
+    // Entra OIDC — set via `wrangler secret put` after app registration (display name TBD):
+    // ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET
+    // MFA / Conditional Access is configured in Entra, not in Worker vars.
   }
 }

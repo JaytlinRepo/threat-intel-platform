@@ -443,6 +443,7 @@ function Footer() {
         <div className="flex items-center gap-5">
           <a href="#pillars" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
+          <Link href="/legal" className="hover:text-[#D6D8D8]">Legal</Link>
           <Link href="/home" className="hover:text-[#D6D8D8]">Platform</Link>
         </div>
       </div>

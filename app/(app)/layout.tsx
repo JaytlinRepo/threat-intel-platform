@@ -8,6 +8,7 @@ import { ClientOnly } from "@/components/util/client-only";
 import { DemoDataHydrator } from "@/components/demo/demo-data-hydrator";
 import { PersistenceHydrator } from "@/components/persistence/persistence-hydrator";
 import { SessionHydrator } from "@/components/auth/session-hydrator";
+import { LegalGate } from "@/components/legal/legal-gate";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <div className="min-w-0 flex-1">
                     <PersistenceHydrator />
                     <SessionHydrator />
+                    <LegalGate />
                     <DemoDataHydrator />
                     <ClientOnly>{children}</ClientOnly>
                   </div>

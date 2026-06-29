@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db/transaction-context";
+import { isDatabaseConfigured } from "@/lib/db/config";
 import {
   withAuthEmailContext,
   withAuthLookupContext,
@@ -11,8 +12,10 @@ import type { Role, User } from "@/lib/types";
 import type { NextAuthOptions } from "next-auth";
 import AzureADProvider from "next-auth/providers/azure-ad";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { getAuthSecret } from "./auth-secret";
 import { entraAuthConfigured } from "./entra-configured";
 import { demoLoginEnabled } from "./demo-login-enabled";
+import { sessionMaxAgeSeconds, useSecureSessionCookies } from "./session-policy";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -46,6 +49,11 @@ export const authOptions: NextAuthOptions = {
             clientId: process.env.ENTRA_CLIENT_ID!,
             clientSecret: process.env.ENTRA_CLIENT_SECRET!,
             tenantId: process.env.ENTRA_TENANT_ID!,
+            authorization: {
+              params: {
+                scope: "openid profile email User.Read",
+              },
+            },
           }),
         ]
       : []),
@@ -60,6 +68,7 @@ export const authOptions: NextAuthOptions = {
             async authorize(credentials) {
               const userId = credentials?.userId?.trim();
               if (!userId) return null;
+              if (!isDatabaseConfigured()) return null;
               const user = await resolveUserById(userId);
               if (!user?.tenantId) return null;
               const tenantId = user.tenantId;
@@ -78,9 +87,28 @@ export const authOptions: NextAuthOptions = {
         ]
       : []),
   ],
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: sessionMaxAgeSeconds() },
   pages: { signIn: "/login" },
+  secret: getAuthSecret(),
+  trustHost: true,
+  useSecureCookies: useSecureSessionCookies(),
   callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider !== "azure-ad") return true;
+      if (!isDatabaseConfigured()) {
+        return "/login?error=DatabaseRequired";
+      }
+      const email = user.email?.trim();
+      if (!email) return "/login?error=AccessDenied";
+      const platformUser = await resolveUserByEmail(email);
+      if (!platformUser?.tenantId) {
+        return "/login?error=NotProvisioned";
+      }
+      await withTenantContext(platformUser.tenantId, () =>
+        ensureTenant(tenantMetaForId(platformUser.tenantId))
+      );
+      return true;
+    },
     async jwt({ token, user, account }) {
       if (account?.provider === "demo" && user) {
         const demoUser = user as { tenantId?: string; role?: Role; id?: string };
@@ -89,8 +117,19 @@ export const authOptions: NextAuthOptions = {
         token.tenantId = demoUser.tenantId;
         return token;
       }
-      if (account && user?.email) {
+      if (account?.provider === "azure-ad" && user?.email) {
         const platformUser = await resolveUserByEmail(user.email);
+        if (platformUser?.tenantId) {
+          token.userId = platformUser.id;
+          token.role = platformUser.role;
+          token.tenantId = platformUser.tenantId;
+        }
+        return token;
+      }
+      if (token.userId && token.tenantId) return token;
+      const email = token.email ?? user?.email;
+      if (email) {
+        const platformUser = await resolveUserByEmail(email);
         if (platformUser?.tenantId) {
           token.userId = platformUser.id;
           token.role = platformUser.role;
@@ -109,5 +148,4 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.AUTH_SECRET,
 };

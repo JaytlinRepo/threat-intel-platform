@@ -1,8 +1,10 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
+import { getAuthSecret } from "@/lib/auth/auth-secret";
 import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext } from "@/lib/db/tenant-context";
 import { assertTenantAllowed } from "@/lib/tenants/isolation";
+import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
 import type { Role } from "@/lib/types";
 import type { TenantContext } from "@/lib/persistence/types";
 
@@ -13,7 +15,7 @@ export interface SessionAuth {
 }
 
 export async function getSessionAuth(): Promise<SessionAuth | null> {
-  if (!process.env.AUTH_SECRET?.trim()) return null;
+  if (!getAuthSecret()) return null;
   const session = await getServerSession(authOptions);
   if (!session?.userId || !session?.tenantId || !session.role) return null;
   return {
@@ -56,6 +58,10 @@ export async function resolvePersistenceContext(input: {
     }
     assertTenantAllowed(session.tenantId);
     return { tenantId: session.tenantId, actorId: session.userId };
+  }
+
+  if (strictDataSecurityEnabled()) {
+    throw new Error("Permission denied — sign in required");
   }
 
   const tenantId = input.tenantId ?? (await lookupTenantIdForUser(input.actorId));

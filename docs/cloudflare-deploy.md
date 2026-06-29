@@ -53,6 +53,8 @@ Validate local `.dev.vars` before deploy: `npm run cf:persistence:check`
 
 **Multi-tenant / blast radius:** shared demo uses one Postgres with RLS; enterprise customers can use dedicated DB + Worker — see [tenant-isolation.md](./tenant-isolation.md). Apply strict RLS in prod: `npm run db:migrate:deploy` (includes `20260627000001_rls_strict`).
 
+**FedRAMP alignment:** set `FEDRAMP_MODE=1`, disable demo login, and configure Entra MFA via Conditional Access — see [fedramp-security.md](./fedramp-security.md).
+
 For local `wrangler dev` / deploy builds, copy `.dev.vars.example` → `.dev.vars` and fill in the same values.
 
 ### Scheduled jobs (cron)

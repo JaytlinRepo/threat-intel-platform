@@ -247,6 +247,7 @@ export function toAuditEntry(row: PrismaAudit): AuditEntry {
     resourceKind: row.resourceKind,
     resourceId: row.resourceId,
     justification: row.justification ?? undefined,
+    sourceIp: row.sourceIp ?? undefined,
   };
 }
 
@@ -261,6 +262,7 @@ export function auditCreateData(tenantId: string, entry: AuditEntry) {
     resourceKind: entry.resourceKind,
     resourceId: entry.resourceId,
     justification: entry.justification ?? null,
+    sourceIp: entry.sourceIp ?? null,
   };
 }
 

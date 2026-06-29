@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
-import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { runIndicatorBriefGenerationAction } from "@/lib/indicator-brief-actions";
 import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
+import { requireSessionForSensitiveRoutes } from "@/lib/security/production-hardening";
 import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 
 export async function POST(request: Request) {
   const auth = await getSessionAuth();
-  if (entraAuthConfigured() && !auth) {
+  if (requireSessionForSensitiveRoutes() && !auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

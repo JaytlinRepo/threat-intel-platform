@@ -4,6 +4,7 @@
 // Originally lived only on the Live dashboard tab; now shared via app layout.
 
 import { useEffect, useState } from "react";
+import { LegalFooterLinks } from "@/components/legal/legal-document";
 
 function formatClock(d: Date): string {
   const hh = d.getHours().toString().padStart(2, "0");
@@ -56,8 +57,9 @@ export function AppFooter() {
             </span>
           </span>
         </div>
-        <div className="text-[12px] text-[#D6D8D8]/65">
-          Model v0.1.0 · Tenant Acme Financial — Production
+        <div className="flex flex-col items-end gap-2 text-[12px] text-[#D6D8D8]/65">
+          <div>Model v0.1.0 · Tenant Acme Financial — Production</div>
+          <LegalFooterLinks className="justify-end" />
         </div>
       </div>
     </footer>

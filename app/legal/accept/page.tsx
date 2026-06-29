@@ -1,0 +1,10 @@
+import { Suspense } from "react";
+import { LegalAcceptForm } from "./legal-accept-form";
+
+export default function LegalAcceptPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#0F1523]" />}>
+      <LegalAcceptForm />
+    </Suspense>
+  );
+}

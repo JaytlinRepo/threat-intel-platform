@@ -11,7 +11,7 @@ import {
   withAuthApiKeyHashContext,
   withTenantContext,
 } from "@/lib/db/tenant-context";
-import { hashApiKeySecret, isPersonalApiKeySecret } from "./api-key-crypto";
+import { apiKeyLookupHashes, isPersonalApiKeySecret } from "./api-key-crypto";
 import { checkApiRateLimit } from "./rate-limit";
 import type { ApiAuthContext } from "./types";
 
@@ -34,8 +34,20 @@ export async function authenticateApiRequest(
   const token = parseBearerToken(request.headers.get("authorization"));
   if (!token || !isPersonalApiKeySecret(token)) return { kind: "unauthorized" };
 
-  const secretHash = hashApiKeySecret(token);
+  const lookupHashes = apiKeyLookupHashes(token);
 
+  for (const secretHash of lookupHashes) {
+    const result = await authenticateWithHash(request, secretHash);
+    if (result.kind === "ok" || result.kind === "rate_limited") return result;
+  }
+
+  return { kind: "unauthorized" };
+}
+
+async function authenticateWithHash(
+  request: Request,
+  secretHash: string
+): Promise<ApiAuthResult> {
   return withAuthApiKeyHashContext(secretHash, async () => {
     const row = await findActiveApiKeyByHash(secretHash);
     if (!row) return { kind: "unauthorized" as const };

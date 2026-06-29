@@ -14,6 +14,8 @@ describe("prisma migrations", () => {
       "20260628000001_rls_auth_email",
       "20260628000001_tenant_assets",
       "20260629000001_indicator_brief_cache",
+      "20260630000001_audit_source_ip",
+      "20260630000002_legal_acceptance",
     ]);
   });
 

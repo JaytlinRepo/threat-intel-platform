@@ -4,6 +4,7 @@
 
 import type { IntegrationKind } from "./types";
 import { integrationConfigKey } from "./integration-catalog";
+import { clientCredentialStorageAllowed } from "./security/client-credential-storage";
 
 export const VENDOR_CREDENTIALS_PREFIX = "tip:vendor-creds:";
 
@@ -12,7 +13,7 @@ export function vendorCredentialsKey(kind: IntegrationKind): string {
 }
 
 export function loadVendorCredentials(kind: IntegrationKind): Record<string, string> {
-  if (typeof window === "undefined") return {};
+  if (typeof window === "undefined" || !clientCredentialStorageAllowed()) return {};
   const raw = window.localStorage.getItem(vendorCredentialsKey(kind));
   if (!raw) return {};
   try {
@@ -26,7 +27,7 @@ export function saveVendorCredentials(
   kind: IntegrationKind,
   config: Record<string, string>
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !clientCredentialStorageAllowed()) return;
   window.localStorage.setItem(vendorCredentialsKey(kind), JSON.stringify(config));
 }
 
@@ -36,7 +37,7 @@ export function syncVendorCredentialsToIntegrations(
   config: Record<string, string>,
   integrationIds: string[]
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !clientCredentialStorageAllowed()) return;
   for (const id of integrationIds) {
     window.localStorage.setItem(integrationConfigKey(id), JSON.stringify(config));
   }
@@ -49,7 +50,7 @@ export function resolveCredentialsForKind(
 ): Record<string, string> {
   const base = loadVendorCredentials(kind);
   if (integrationIds.length === 0) return base;
-  if (typeof window === "undefined") return base;
+  if (typeof window === "undefined" || !clientCredentialStorageAllowed()) return base;
   const raw = window.localStorage.getItem(integrationConfigKey(integrationIds[0]));
   if (!raw) return base;
   try {

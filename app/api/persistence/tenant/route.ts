@@ -3,6 +3,7 @@ import { getSessionAuth, lookupTenantIdForUser } from "@/lib/auth/resolve-tenant
 import { getTenantCoreSnapshotAction } from "@/lib/persistence/actions";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { assertTenantAllowed } from "@/lib/tenants/isolation";
+import { allowHeaderActorAuth } from "@/lib/security/production-hardening";
 
 export async function GET(request: Request) {
   if (!isPersistenceEnabled()) {
@@ -10,7 +11,9 @@ export async function GET(request: Request) {
   }
 
   const session = await getSessionAuth();
-  const actorId = request.headers.get("x-tip-user-id")?.trim();
+  const actorId = allowHeaderActorAuth()
+    ? request.headers.get("x-tip-user-id")?.trim()
+    : undefined;
 
   if (!session && !actorId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
