@@ -1,5 +1,4 @@
-import type { Integration, IntegrationKind } from "@/lib/types";
-import { isPlatformEnrichmentKind } from "@/lib/integration-catalog";
+import type { Integration } from "@/lib/types";
 
 export const DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS = 3600;
 
