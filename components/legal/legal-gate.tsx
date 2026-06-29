@@ -5,19 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   pendingDocumentsForRole,
+  readLocalAcceptances,
   type LegalAcceptanceStatus,
-} from "@/lib/legal/acceptance-status";
+} from "@/lib/legal/acceptance-client";
 import { useStore } from "@/lib/store";
 
 const BYPASS_PREFIXES = ["/legal", "/login", "/api/"];
 
-function readLocalAcceptances() {
-  try {
-    const raw = localStorage.getItem("tip:legal-acceptance:v1");
-    return raw ? (JSON.parse(raw) as Array<{ documentId: string; documentVersion: string }>) : [];
-  } catch {
-    return [];
-  }
+function readLocalAcceptancesFromStorage() {
+  return readLocalAcceptances();
 }
 
 /** Redirect authenticated users who have not accepted current legal documents. */
@@ -45,7 +41,7 @@ export function LegalGate() {
 
         let pending = body.pending;
         if (body.clientStorage && user) {
-          const local = readLocalAcceptances();
+          const local = readLocalAcceptancesFromStorage();
           pending = pendingDocumentsForRole(user.role, local, local);
         }
 

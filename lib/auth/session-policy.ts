@@ -13,7 +13,7 @@ export function sessionMaxAgeSeconds(): number {
   return fedrampModeEnabled() ? FEDRAMP_SESSION_SECONDS : DEFAULT_SESSION_SECONDS;
 }
 
-export function useSecureSessionCookies(): boolean {
+export function secureSessionCookiesEnabled(): boolean {
   const url = process.env.NEXTAUTH_URL?.trim() ?? process.env.AUTH_URL?.trim() ?? "";
   return url.startsWith("https://") || process.env.NODE_ENV === "production";
 }

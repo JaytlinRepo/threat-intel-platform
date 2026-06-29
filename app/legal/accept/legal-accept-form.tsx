@@ -8,25 +8,20 @@ import { ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { LegalFooterLinks } from "@/components/legal/legal-document";
 import {
   pendingDocumentsForRole,
+  readLocalAcceptances,
   writeLocalAcceptance,
   type LegalAcceptanceStatus,
-} from "@/lib/legal/acceptance-status";
+} from "@/lib/legal/acceptance-client";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 
-function readLocalAcceptances() {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem("tip:legal-acceptance:v1");
-    return raw ? (JSON.parse(raw) as Array<{ documentId: string; documentVersion: string }>) : [];
-  } catch {
-    return [];
-  }
+function readLocalAcceptancesFromStorage() {
+  return readLocalAcceptances();
 }
 
 function resolvePending(body: LegalAcceptanceStatus, role: "user" | "admin") {
   if (!body.clientStorage) return body.pending;
-  const local = readLocalAcceptances();
+  const local = readLocalAcceptancesFromStorage();
   return pendingDocumentsForRole(role, local, local);
 }
 

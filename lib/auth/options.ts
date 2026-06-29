@@ -15,7 +15,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { getAuthSecret } from "./auth-secret";
 import { entraAuthConfigured } from "./entra-configured";
 import { demoLoginEnabled } from "./demo-login-enabled";
-import { sessionMaxAgeSeconds, useSecureSessionCookies } from "./session-policy";
+import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -90,8 +90,7 @@ export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: sessionMaxAgeSeconds() },
   pages: { signIn: "/login" },
   secret: getAuthSecret(),
-  trustHost: true,
-  useSecureCookies: useSecureSessionCookies(),
+  useSecureCookies: secureSessionCookiesEnabled(),
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider !== "azure-ad") return true;
@@ -104,9 +103,8 @@ export const authOptions: NextAuthOptions = {
       if (!platformUser?.tenantId) {
         return "/login?error=NotProvisioned";
       }
-      await withTenantContext(platformUser.tenantId, () =>
-        ensureTenant(tenantMetaForId(platformUser.tenantId))
-      );
+      const tenantId = platformUser.tenantId;
+      await withTenantContext(tenantId, () => ensureTenant(tenantMetaForId(tenantId)));
       return true;
     },
     async jwt({ token, user, account }) {

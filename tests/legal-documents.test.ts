@@ -6,7 +6,7 @@ import {
   userAcceptanceDocuments,
 } from "@/lib/legal/catalog";
 import { legalDocumentSections } from "@/lib/legal/content";
-import { pendingDocumentsForRole } from "@/lib/legal/acceptance-status";
+import { pendingDocumentsForRole } from "@/lib/legal/acceptance-client";
 import { legalAcceptanceRequired } from "@/lib/legal/acceptance-policy";
 
 describe("legal catalog", () => {
