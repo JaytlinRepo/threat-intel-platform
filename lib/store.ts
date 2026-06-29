@@ -14,6 +14,10 @@ import {
 } from "@/lib/indicator-normalize";
 import { sourceIdForKind } from "@/lib/integration-catalog";
 import {
+  dispositionFromWorkspaceObservation,
+  mergeTelemetryDisposition,
+} from "@/lib/connectors/apply-disposition-from-observation";
+import {
   loadIndicatorReports,
   saveIndicatorReports,
 } from "@/lib/indicator-report-storage";
@@ -747,6 +751,8 @@ export const useStore = create<StoreState>((set, get) => ({
 
       let nextEvidence = s.evidence;
       let nextIndicators = s.indicators;
+      let nextDispositions = s.dispositions;
+      let nextEvents = s.events;
 
       if (integration) {
         const scoring = applyWorkspaceObservationScoring({
@@ -778,6 +784,41 @@ export const useStore = create<StoreState>((set, get) => ({
           );
           nextIndicators = s.indicators.map((i) => indicatorPatch.get(i.id) ?? i);
         }
+
+        const indicatorByKey = new Map(
+          nextIndicators.map((i) => [indicatorLookupKey(i.type, i.value), i] as const)
+        );
+        const dispositionById = new Map(nextDispositions.map((d) => [d.id, d] as const));
+
+        for (const obs of observations) {
+          const indicator = indicatorByKey.get(
+            indicatorLookupKey(obs.indicatorType, obs.indicatorValue)
+          );
+          if (!indicator) continue;
+          const incoming = dispositionFromWorkspaceObservation({
+            observation: obs,
+            integration,
+            indicator,
+          });
+          if (!incoming) continue;
+          const existing = dispositionById.get(incoming.id);
+          const merged = mergeTelemetryDisposition(existing, incoming);
+          dispositionById.set(merged.id, merged);
+          if (!existing) {
+            nextEvents = appendEvent(nextEvents, {
+              kind: "disposition.received",
+              actorId: s.currentUserId,
+              scope: { kind: "indicator", id: indicator.id },
+              payload: {
+                indicatorId: indicator.id,
+                outcome: merged.outcome,
+                bypassCause: merged.bypassCause,
+                verdictScoreAtTime: 0,
+              },
+            });
+          }
+        }
+        nextDispositions = [...dispositionById.values()];
       }
 
       return {
@@ -785,6 +826,8 @@ export const useStore = create<StoreState>((set, get) => ({
         workspaces: mergeWorkspaces(s.workspaces, workspaceIds),
         evidence: nextEvidence,
         indicators: nextIndicators,
+        dispositions: nextDispositions,
+        events: nextEvents,
       };
     });
 

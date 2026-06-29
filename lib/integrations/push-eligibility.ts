@@ -20,7 +20,18 @@ const TLP_RANK: Record<Sensitivity, number> = {
 };
 
 /** Customer D&R connectors that implement adapter.push today. */
-export const PUSH_CAPABLE_KINDS = ["defender_xdr", "crowdstrike_falcon"] as const;
+export const PUSH_CAPABLE_KINDS = [
+  "splunk_es",
+  "defender_xdr",
+  "crowdstrike_falcon",
+  "panorama",
+  "proofpoint_tap",
+  "zscaler_zia",
+  "cisco_umbrella",
+  "sentinelone",
+  "qradar",
+  "elastic_security",
+] as const;
 
 export function integrationSupportsPush(integration: Integration): boolean {
   if (!isCustomerConnectorKind(integration.kind)) return false;

@@ -22,8 +22,12 @@ describe("registry", () => {
     expect(getAdapter("splunk_es")).not.toBeNull();
   });
 
+  it("returns the Panorama adapter by kind", () => {
+    expect(getAdapter("panorama")).not.toBeNull();
+  });
+
   it("returns null for kinds without a registered adapter", () => {
-    expect(getAdapter("panorama")).toBeNull();
+    expect(getAdapter("hatching_triage")).toBeNull();
   });
 
   it("lists every registered kind", () => {

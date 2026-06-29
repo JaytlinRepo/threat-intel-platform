@@ -18,6 +18,13 @@ import { splunkEsAdapter } from "./splunk-es";
 import { servicenowCmdbAdapter } from "./servicenow-cmdb";
 import { microsoftSentinelAdapter } from "./microsoft-sentinel";
 import { shodanAdapter } from "./shodan";
+import { panoramaAdapter } from "./panorama";
+import { proofpointTapAdapter } from "./proofpoint-tap";
+import { zscalerZiaAdapter } from "./zscaler-zia";
+import { ciscoUmbrellaAdapter } from "./cisco-umbrella";
+import { sentineloneAdapter } from "./sentinelone";
+import { qradarAdapter } from "./qradar";
+import { elasticSecurityAdapter } from "./elastic-security";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -36,6 +43,13 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   crowdstrike_falcon: crowdstrikeFalconAdapter,
   microsoft_sentinel: microsoftSentinelAdapter,
   servicenow_cmdb: servicenowCmdbAdapter,
+  panorama: panoramaAdapter,
+  proofpoint_tap: proofpointTapAdapter,
+  zscaler_zia: zscalerZiaAdapter,
+  cisco_umbrella: ciscoUmbrellaAdapter,
+  sentinelone: sentineloneAdapter,
+  qradar: qradarAdapter,
+  elastic_security: elasticSecurityAdapter,
 };
 
 /** Returns the adapter for an IntegrationKind, or null if no adapter is

@@ -47,7 +47,14 @@ describe("integration catalog", () => {
     expect(customerConnectorCatalogEntries().map((e) => e.kind)).toEqual([
       "splunk_es",
       "defender_xdr",
+      "panorama",
+      "proofpoint_tap",
+      "zscaler_zia",
+      "cisco_umbrella",
       "crowdstrike_falcon",
+      "sentinelone",
+      "qradar",
+      "elastic_security",
       "microsoft_sentinel",
       "servicenow_cmdb",
     ]);

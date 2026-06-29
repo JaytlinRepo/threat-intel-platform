@@ -1,15 +1,13 @@
 // Splunk Enterprise Security — D&R adapter with partner-workspace observation
-// pull. Maps Splunk search result columns (indicator, count, _time, action)
-// into NormalizedWorkspaceObservation rows for consortium hub rollups.
-//
-// Pull: POST /services/search/jobs/export (or fixture when unconfigured).
-// Push: deferred — outbound block-list push uses HEC in production.
+// pull and HEC indicator push.
 
 import type {
   Adapter,
   AdapterContext,
   AdapterResult,
   NormalizedWorkspaceObservation,
+  PushCommand,
+  PushResult,
 } from "./types";
 import { AdapterError } from "./types";
 import {
@@ -23,8 +21,11 @@ import { REF } from "../reference-iocs";
 interface SplunkConfig {
   searchApiUrl?: string;
   searchToken?: string;
-  /** Saved search name or SPL — production uses a scheduled notable search. */
   searchQuery?: string;
+  hecUrl?: string;
+  hecToken?: string;
+  /** Splunk index for indicator block events — defaults to threat_intel. */
+  hecIndex?: string;
 }
 
 interface SplunkSearchRow {
@@ -78,7 +79,85 @@ export const splunkEsAdapter: Adapter = {
         optional: true,
         helper: "Optional. Defaults to a 24h IOC encounter stats search.",
       },
+      {
+        key: "hecUrl",
+        label: "HEC URL",
+        kind: "text",
+        optional: true,
+        helper: "Splunk HTTP Event Collector URL for pushing block decisions.",
+      },
+      {
+        key: "hecToken",
+        label: "HEC token",
+        kind: "secret",
+        optional: true,
+        helper: "Token with access to the indicator block index.",
+      },
+      {
+        key: "hecIndex",
+        label: "HEC index",
+        kind: "text",
+        optional: true,
+        helper: "Optional. Defaults to threat_intel.",
+      },
     ],
+  },
+
+  async push(ctx: AdapterContext, command: PushCommand): Promise<PushResult> {
+    const cfg = ctx.config as SplunkConfig;
+    if (!cfg.hecUrl?.trim() || !cfg.hecToken?.trim()) {
+      return fixturePushResult(command);
+    }
+
+    if (command.action === "clear") {
+      return {
+        outcome: "accepted",
+        vendorRecordId: command.priorVendorRecordId ?? command.indicatorValue,
+      };
+    }
+
+    const hecUrl = cfg.hecUrl.replace(/\/$/, "");
+    const index = cfg.hecIndex?.trim() || "threat_intel";
+    const payload = {
+      time: Math.floor(Date.now() / 1000),
+      host: "threatgrid",
+      source: "threatgrid:indicator-push",
+      sourcetype: "threatgrid:indicator_block:v1",
+      index,
+      event: {
+        indicator_type: command.indicatorType,
+        indicator_value: command.indicatorValue,
+        action: command.action,
+        verdict_score: command.verdictScore,
+        tenant_id: ctx.tenantId,
+      },
+    };
+
+    const res = await fetch(hecUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Splunk ${cfg.hecToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: ctx.signal,
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      throw new AdapterError("auth", "Splunk HEC rejected the token");
+    }
+    if (res.status === 429) {
+      const retry = Number(res.headers.get("retry-after") ?? "60");
+      throw new AdapterError("rate_limit", "Splunk HEC rate limited", retry);
+    }
+    if (!res.ok) {
+      throw new AdapterError("transient", `Splunk HEC returned ${res.status}`);
+    }
+
+    return {
+      outcome: "accepted",
+      vendorRecordId: `${command.indicatorType}:${command.indicatorValue}`,
+    };
   },
 
   async pull(ctx: AdapterContext): Promise<AdapterResult> {
@@ -252,5 +331,12 @@ function fixtureResult(
     claims: [],
     workspaceObservations: observations,
     newestObservedAt: observations[0]?.lastObservedAt,
+  };
+}
+
+function fixturePushResult(command: PushCommand): PushResult {
+  return {
+    outcome: "accepted",
+    vendorRecordId: `splunk:fixture:${command.indicatorValue}`,
   };
 }

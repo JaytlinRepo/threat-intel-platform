@@ -225,11 +225,28 @@ describe("runAdapterPush", () => {
     expect(out.pushResult?.outcome).toBe("accepted");
   });
 
-  it("fails permanent when no adapter is registered for the kind", async () => {
+  it("succeeds when adapter is registered for panorama", async () => {
     const out = await runAdapterPush({
       integrationId: "int_test",
       tenantId: "t1",
       kind: "panorama",
+      config: {},
+      command: {
+        indicatorType: "ip",
+        indicatorValue: "1.2.3.4",
+        action: "block",
+        verdictScore: 80,
+      },
+    });
+    expect(out.outcome).toBe("success");
+    expect(out.pushResult?.outcome).toBe("accepted");
+  });
+
+  it("fails permanent when no adapter is registered for the kind", async () => {
+    const out = await runAdapterPush({
+      integrationId: "int_test",
+      tenantId: "t1",
+      kind: "hatching_triage",
       config: {},
       command: {
         indicatorType: "ip",

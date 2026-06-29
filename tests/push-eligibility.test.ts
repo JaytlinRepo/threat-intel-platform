@@ -40,7 +40,10 @@ function baseIndicator(overrides: Partial<Indicator> = {}): Indicator {
 
 describe("PUSH_CAPABLE_KINDS", () => {
   it("lists outbound D&R connectors", () => {
-    expect(PUSH_CAPABLE_KINDS).toEqual(["defender_xdr", "crowdstrike_falcon"]);
+    expect(PUSH_CAPABLE_KINDS).toContain("defender_xdr");
+    expect(PUSH_CAPABLE_KINDS).toContain("crowdstrike_falcon");
+    expect(PUSH_CAPABLE_KINDS).toContain("splunk_es");
+    expect(PUSH_CAPABLE_KINDS).toContain("panorama");
   });
 });
 
@@ -50,7 +53,10 @@ describe("integrationReadyForPush", () => {
     expect(integrationReadyForPush(baseIntegration({ authConfigured: false }))).toBe(false);
     expect(integrationReadyForPush(baseIntegration({ status: "paused" }))).toBe(false);
     expect(integrationReadyForPush(baseIntegration({ pushAction: "none" }))).toBe(false);
-    expect(integrationReadyForPush(baseIntegration({ kind: "splunk_es" }))).toBe(false);
+    expect(integrationReadyForPush(baseIntegration({ kind: "splunk_es" }))).toBe(true);
+    expect(integrationReadyForPush(baseIntegration({ kind: "microsoft_sentinel" }))).toBe(
+      false
+    );
   });
 });
 

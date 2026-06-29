@@ -90,3 +90,25 @@ export function parseSplunkCount(raw: string | undefined): number {
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) ? n : 0;
 }
+
+const DEFAULT_BYPASS_MAP: Record<string, import("../types").BypassCause> = {
+  timeout: "timing_gap",
+  timed_out: "timing_gap",
+  no_match: "coverage_gap",
+  not_deployed: "deployment_failure",
+  deployment_failure: "deployment_failure",
+  policy_override: "policy_override",
+  policy_exception: "policy_override",
+  control_failure: "control_failure",
+  misconfiguration: "control_failure",
+};
+
+/** Map vendor-native bypass / failure strings to platform bypass causes. */
+export function mapNativeBypassCause(
+  native: string | undefined,
+  mapping?: Record<string, import("../types").BypassCause>
+): import("../types").BypassCause | undefined {
+  if (!native?.trim()) return undefined;
+  const key = native.trim().toLowerCase().replace(/\s+/g, "_");
+  return mapping?.[key] ?? DEFAULT_BYPASS_MAP[key];
+}

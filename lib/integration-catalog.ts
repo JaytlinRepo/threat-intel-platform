@@ -21,6 +21,13 @@ const WIRED_ADAPTER_KINDS = new Set<IntegrationKind>([
   "crowdstrike_falcon",
   "microsoft_sentinel",
   "servicenow_cmdb",
+  "panorama",
+  "proofpoint_tap",
+  "zscaler_zia",
+  "cisco_umbrella",
+  "sentinelone",
+  "qradar",
+  "elastic_security",
 ]);
 
 export interface CatalogEntry {
@@ -252,6 +259,13 @@ export const CUSTOMER_CONNECTOR_KINDS: readonly IntegrationKind[] = [
   "crowdstrike_falcon",
   "microsoft_sentinel",
   "servicenow_cmdb",
+  "panorama",
+  "proofpoint_tap",
+  "zscaler_zia",
+  "cisco_umbrella",
+  "sentinelone",
+  "qradar",
+  "elastic_security",
 ];
 
 export function isCustomerConnectorKind(kind: IntegrationKind): boolean {
@@ -402,6 +416,13 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   crowdstrike_falcon: "src_internal_edr",
   splunk_es: "src_internal_siem",
   microsoft_sentinel: "src_internal_siem",
+  panorama: "src_internal_ngfw",
+  proofpoint_tap: "src_email_gateway",
+  zscaler_zia: "src_proxy",
+  cisco_umbrella: "src_dns_security",
+  sentinelone: "src_internal_edr",
+  qradar: "src_internal_siem",
+  elastic_security: "src_internal_siem",
 };
 
 export function sourceIdForKind(kind: IntegrationKind): string {

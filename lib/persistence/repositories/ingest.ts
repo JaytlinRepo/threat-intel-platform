@@ -8,6 +8,8 @@ import {
   localTenantWorkspaceIds,
 } from "@/lib/connectors/apply-workspace-observation-scoring";
 import type { NormalizedWorkspaceObservation } from "@/lib/connectors/types";
+import type { IntegrationKind } from "@/lib/types";
+import { isPersistenceEnabled, defaultTenantId } from "../config";
 import {
   auditCreateData,
   evidenceCreateData,
@@ -177,4 +179,38 @@ export async function ingestWorkspaceObservationScoring(
       indicatorsScoringUpdated: scoring.indicatorsToUpdate.length,
     };
   });
+}
+
+/** Ingest D&R encounter rows delivered via inbound connector webhook. */
+export async function ingestConnectorWebhookObservations(input: {
+  integrationId: string;
+  kind: IntegrationKind;
+  observations: NormalizedWorkspaceObservation[];
+}): Promise<{
+  observationsIngested: number;
+  persisted: boolean;
+  telemetryEvidenceCreated?: number;
+  telemetryEvidenceUpdated?: number;
+  indicatorsScoringUpdated?: number;
+}> {
+  if (!isPersistenceEnabled()) {
+    return {
+      observationsIngested: input.observations.length,
+      persisted: false,
+    };
+  }
+
+  const ctx = { tenantId: defaultTenantId() };
+  const scoring = await ingestWorkspaceObservationScoring(ctx, {
+    integrationId: input.integrationId,
+    actorId: "system",
+    observations: input.observations,
+    consortiumHubEnabled: true,
+  });
+
+  return {
+    observationsIngested: input.observations.length,
+    persisted: true,
+    ...scoring,
+  };
 }

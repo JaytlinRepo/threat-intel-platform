@@ -7,8 +7,16 @@ import { testIntegrationConnection } from "@/lib/integrations/test-connection";
 describe("integrationAuthFieldsForKind", () => {
   it("returns adapter descriptor fields for Splunk", () => {
     const fields = integrationAuthFieldsForKind("splunk_es");
-    expect(fields.map((f) => f.key)).toEqual(["searchApiUrl", "searchToken", "searchQuery"]);
+    expect(fields.map((f) => f.key)).toEqual([
+      "searchApiUrl",
+      "searchToken",
+      "searchQuery",
+      "hecUrl",
+      "hecToken",
+      "hecIndex",
+    ]);
     expect(fields.find((f) => f.key === "searchQuery")?.optional).toBe(true);
+    expect(fields.find((f) => f.key === "hecUrl")?.optional).toBe(true);
   });
 
   it("returns adapter descriptor fields for Defender", () => {
