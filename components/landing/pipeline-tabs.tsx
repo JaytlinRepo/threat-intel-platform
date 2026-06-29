@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { ArrowRight, Database, FileCheck2, ShieldCheck, Workflow, CheckCircle2 } from "lucide-react";
+import type {
+  LandingDispositionControl,
+  LandingFlagshipVerdict,
+  LandingIngestFeed,
+} from "@/lib/landing-showcase";
 
 type TabKey = "ingest" | "verdict" | "disposition";
 
@@ -14,36 +19,51 @@ interface TabDef {
   mock: React.ReactNode;
 }
 
-export function PipelineTabs() {
+export function PipelineTabs({
+  flagship,
+  ingestFeeds,
+  dispositionControls,
+  bypassCauses,
+}: {
+  flagship: LandingFlagshipVerdict;
+  ingestFeeds: LandingIngestFeed[];
+  dispositionControls: LandingDispositionControl[];
+  bypassCauses: Array<{ cause: string; count: number }>;
+}) {
   const [active, setActive] = useState<TabKey>("ingest");
 
   const tabs: TabDef[] = [
     {
       key: "ingest",
       label: "Ingest",
-      sublabel: "Federate your sources",
-      headline: "Every Feed. One Evidence Stream.",
+      sublabel: "Connector hub",
+      headline: "Every feed lands as typed evidence.",
       body:
-        "Commercial, OSINT, ISAC, and internal telemetry land as typed evidence with source, confidence, and observation time. No flat IOC lists. Every claim is auditable from the moment it enters the platform.",
-      mock: <IngestMock />,
+        "Mandiant, Recorded Future, AlienVault OTX, GreyNoise, and your SIEM/EDR connectors normalize into auditable claims — source, confidence, and observation time on every row. No flat IOC lists.",
+      mock: <IngestMock feeds={ingestFeeds} />,
     },
     {
       key: "verdict",
       label: "Verdict",
-      sublabel: "Score with evidence",
-      headline: "Every Score. A Paragraph You Can Read.",
+      sublabel: "Workbench indicator detail",
+      headline: "Every score is a paragraph you can read.",
       body:
-        "Verdicts are computed from weighted evidence and shown with their decomposition — every signal, contribution, and recency multiplier. Mass scanners are explicit. Internal observation outweighs noise. Defensible by default.",
-      mock: <VerdictMock />,
+        "The seeded APT29 C2 beacon in the demo tenant shows the same three-layer decomposition analysts see in Workbench — per-evidence factors, aggregation, and assembly with internal observation weighted highest.",
+      mock: <VerdictMock flagship={flagship} />,
     },
     {
       key: "disposition",
       label: "Disposition",
-      sublabel: "Close the loop",
-      headline: "Every Block. A Confirmed Outcome.",
+      sublabel: "Closed-loop controls",
+      headline: "Every block flows back to the record.",
       body:
-        "Push to EDR, NGFW, and email controls. Encounters, blocks, and bypass causes flow back to the same record. The platform learns which sources actually reduce risk in your environment, and which are noise.",
-      mock: <DispositionMock />,
+        "Splunk ES and Defender XDR push indicators; encounters, blocks, and bypass causes return to the same indicator. Bypass taxonomy includes timing gap, coverage gap, and control failure.",
+      mock: (
+        <DispositionMock
+          controls={dispositionControls}
+          bypassCauses={bypassCauses}
+        />
+      ),
     },
   ];
 
@@ -56,7 +76,6 @@ export function PipelineTabs() {
           From Sighting to Block.
         </h2>
 
-        {/* Tab row */}
         <div className="mt-12 md:mt-16 grid grid-cols-3 gap-0 border-b border-white/10">
           {tabs.map((t) => {
             const isActive = t.key === active;
@@ -96,7 +115,6 @@ export function PipelineTabs() {
           })}
         </div>
 
-        {/* Active tab content */}
         <div className="mt-12 md:mt-16 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div className="max-w-xl">
             <h3 className="text-[32px] md:text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
@@ -106,10 +124,10 @@ export function PipelineTabs() {
               {current.body}
             </p>
             <a
-              href="#demo"
+              href="#features"
               className="mt-9 inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-5 py-3 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#0F1523] hover:bg-white"
             >
-              Learn More <ArrowRight className="h-3.5 w-3.5" />
+              See platform surfaces <ArrowRight className="h-3.5 w-3.5" />
             </a>
           </div>
 
@@ -123,8 +141,6 @@ export function PipelineTabs() {
 }
 
 function PastelPanel({ children }: { children: React.ReactNode }) {
-  // Was a warm pastel mesh — flipped to a calm dark inset matching the Maze
-  // aesthetic. No gradient; hairline border on a near-base surface.
   return (
     <div className="relative rounded-[20px] border border-white/10 bg-white/[0.02] p-8 md:p-12">
       {children}
@@ -134,7 +150,7 @@ function PastelPanel({ children }: { children: React.ReactNode }) {
 
 function BrowserChrome({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-card  overflow-hidden">
+    <div className="rounded-xl bg-card overflow-hidden">
       <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
@@ -145,147 +161,159 @@ function BrowserChrome({ children }: { children: React.ReactNode }) {
   );
 }
 
-function IngestMock() {
-  const sources = [
-    { name: "Internal SIEM", kind: "Internal", count: "342" },
-    { name: "Mandiant", kind: "Commercial", count: "89" },
-    { name: "FS-ISAC", kind: "ISAC", count: "61" },
-    { name: "AbuseCH", kind: "OSINT", count: "204" },
-  ];
+function IngestMock({ feeds }: { feeds: LandingIngestFeed[] }) {
   return (
     <BrowserChrome>
       <div className="flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523]">
           <Database className="h-4 w-4" />
         </div>
-        <div className="text-xs text-[#D6D8D8]/70">Feeds · today</div>
+        <div className="text-xs text-[#D6D8D8]/70">Connector hub · last 24h</div>
       </div>
       <div className="mt-5 space-y-2.5">
-        {sources.map((s) => (
+        {feeds.map((feed) => (
           <div
-            key={s.name}
+            key={feed.name}
             className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"
           >
             <div className="flex items-center gap-3">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  feed.status === "healthy"
+                    ? "bg-emerald-400"
+                    : feed.status === "degraded"
+                      ? "bg-amber-400"
+                      : "bg-[#D6D8D8]/45"
+                }`}
+              />
               <div>
-                <div className="text-[15px] font-medium text-[#D6D8D8]">{s.name}</div>
-                <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">{s.kind}</div>
+                <div className="text-[15px] font-medium text-[#D6D8D8]">{feed.name}</div>
+                <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">
+                  {feed.categoryLabel}
+                </div>
               </div>
             </div>
-            <div className="font-mono text-[14px] text-[#D6D8D8]/70">+{s.count}</div>
+            <div className="font-mono text-[14px] text-[#D6D8D8]/70">+{feed.records24h}</div>
           </div>
         ))}
       </div>
       <div className="mt-5">
-        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">What's covered</div>
+        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Configured in demo</div>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Pill>Commercial</Pill>
-          <Pill>OSINT</Pill>
-          <Pill>ISAC</Pill>
-          <Pill>Internal</Pill>
+          <Pill>Splunk ES</Pill>
+          <Pill>Defender XDR</Pill>
+          <Pill>Mandiant</Pill>
+          <Pill>Recorded Future</Pill>
         </div>
       </div>
     </BrowserChrome>
   );
 }
 
-function VerdictMock() {
-  const factors = [
-    { label: "internal_observation", w: 100, pos: true, val: "+38.2" },
-    { label: "ir_alignment · APT", w: 72, pos: true, val: "+21.7" },
-    { label: "source_agreement", w: 42, pos: true, val: "+11.4" },
-    { label: "mass_scanner_signal", w: 42, pos: false, val: "−12.1" },
-  ];
+function VerdictMock({ flagship }: { flagship: LandingFlagshipVerdict }) {
   return (
     <BrowserChrome>
       <div className="flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523]">
           <FileCheck2 className="h-4 w-4" />
         </div>
-        <div className="font-mono text-[15px] text-[#D6D8D8]">185.220.101.42</div>
+        <div className="font-mono text-[15px] text-[#D6D8D8]">{flagship.value}</div>
         <span className="ml-auto rounded border border-red-500/30 bg-red-400/10 px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-red-300">
-          critical · 87
+          {flagship.severity} · {flagship.score}
         </span>
       </div>
       <div className="mt-4">
         <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Verdict</div>
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-          <div className="h-full rounded-full bg-red-400" style={{ width: "87%" }} />
+          <div
+            className="h-full rounded-full bg-red-400"
+            style={{ width: `${Math.min(100, flagship.score / 10)}%` }}
+          />
         </div>
       </div>
       <div className="mt-5 space-y-2">
         <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Decomposition</div>
-        {factors.map((f) => (
-          <div key={f.label} className="text-[13px]">
+        {flagship.factors.map((factor) => (
+          <div key={factor.label} className="text-[13px]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[#D6D8D8]/70">{f.label}</span>
-              <span className={f.pos ? "font-mono text-emerald-300" : "font-mono text-red-300"}>{f.val}</span>
+              <span className="font-mono text-[#D6D8D8]/70">{factor.label}</span>
+              <span className={factor.positive ? "font-mono text-emerald-300" : "font-mono text-red-300"}>
+                {factor.weight}
+              </span>
             </div>
             <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
               <div
-                className={f.pos ? "h-full bg-emerald-400" : "h-full bg-red-400"}
-                style={{ width: `${f.w}%` }}
+                className={factor.positive ? "h-full bg-emerald-400" : "h-full bg-red-400"}
+                style={{ width: `${factor.barWidthPct}%` }}
               />
             </div>
           </div>
         ))}
       </div>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Pill>SEC filing risk</Pill>
-        <Pill>APT alignment</Pill>
-        <Pill>Internal obs</Pill>
+        <Pill>{flagship.threatGroupName}</Pill>
+        <Pill>Internal obs · {flagship.internalObservationCount}</Pill>
+        <Pill>{flagship.completenessPct}% complete</Pill>
       </div>
     </BrowserChrome>
   );
 }
 
-function DispositionMock() {
-  const controls = [
-    { name: "NGFW", outcome: "blocked", count: "1,243" },
-    { name: "EDR", outcome: "blocked", count: "287" },
-    { name: "Email gateway", outcome: "bypassed", count: "4" },
-  ];
+function DispositionMock({
+  controls,
+  bypassCauses,
+}: {
+  controls: LandingDispositionControl[];
+  bypassCauses: Array<{ cause: string; count: number }>;
+}) {
   return (
     <BrowserChrome>
       <div className="flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523]">
           <ShieldCheck className="h-4 w-4" />
         </div>
-        <div className="text-[15px] font-medium text-[#D6D8D8]">Disposition · 7d</div>
+        <div className="text-[15px] font-medium text-[#D6D8D8]">Disposition · flagship IOC</div>
         <span className="ml-auto inline-flex items-center gap-1 text-[12px] uppercase tracking-widest text-emerald-300">
           <Workflow className="h-3 w-3" /> closed-loop
         </span>
       </div>
       <div className="mt-5 space-y-2.5">
-        {controls.map((c) => (
+        {controls.map((control) => (
           <div
-            key={c.name}
+            key={`${control.name}-${control.outcome}`}
             className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"
           >
             <div className="flex items-center gap-3">
-              {c.outcome === "blocked" ? (
+              {control.outcome === "blocked" ? (
                 <CheckCircle2 className="h-4 w-4 text-emerald-300" />
               ) : (
                 <span className="h-2 w-2 rounded-full bg-amber-500" />
               )}
               <div>
-                <div className="text-[15px] font-medium text-[#D6D8D8]">{c.name}</div>
-                <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">{c.outcome}</div>
+                <div className="text-[15px] font-medium text-[#D6D8D8]">{control.name}</div>
+                <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/65">
+                  {control.outcome}
+                </div>
               </div>
             </div>
-            <div className="font-mono text-[14px] text-[#D6D8D8]/70">{c.count}</div>
+            <div className="max-w-[9rem] text-right text-[12px] leading-snug text-[#D6D8D8]/70">
+              {control.detail}
+            </div>
           </div>
         ))}
       </div>
-      <div className="mt-5">
-        <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Effectiveness</div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Pill>Mandiant · 0.92</Pill>
-          <Pill>AbuseCH · 0.74</Pill>
-          <Pill>FS-ISAC · 0.81</Pill>
+      {bypassCauses.length > 0 && (
+        <div className="mt-5">
+          <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Bypass causes in demo</div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {bypassCauses.map((row) => (
+              <Pill key={row.cause}>
+                {row.cause.replace(/_/g, " ")} · ×{row.count}
+              </Pill>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </BrowserChrome>
   );
 }

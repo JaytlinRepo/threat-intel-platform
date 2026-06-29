@@ -12,7 +12,11 @@ import {
   ScrollText,
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
+import { PlatformFeatures } from "@/components/landing/platform-features";
 import { ParticleGlobe } from "@/components/design-system";
+import { buildLandingShowcase } from "@/lib/landing-showcase";
+import type { LandingFlagshipVerdict } from "@/lib/landing-showcase";
+import type { WebhookEventType } from "@/lib/types";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0F1523. Type-color-at-low-alpha for hairlines. Severity color confined
@@ -21,15 +25,22 @@ import { ParticleGlobe } from "@/components/design-system";
 const PLATFORM_SIGN_IN = "/login?callbackUrl=%2Fhome";
 
 export default function LandingPage() {
+  const showcase = buildLandingShowcase();
+
   return (
     <div className="min-h-screen bg-[#0F1523] text-[#D6D8D8]">
       <Nav />
       <main>
         <Hero />
-        <CredibilityRow />
-        <PipelineTabs />
-        <ProductPreview />
-        <DeveloperAPI />
+        <PlatformFeatures surfaces={showcase.surfaces} />
+        <PipelineTabs
+          flagship={showcase.flagship}
+          ingestFeeds={showcase.ingestFeeds}
+          dispositionControls={showcase.dispositionControls}
+          bypassCauses={showcase.bypassCauses}
+        />
+        <ProductPreview flagship={showcase.flagship} searchExamples={showcase.searchExamples} />
+        <DeveloperAPI webhookEvents={showcase.webhookEvents} />
         <ClosingCTA />
       </main>
       <Footer />
@@ -50,7 +61,7 @@ function Nav() {
         </Link>
         <nav className="hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
           <NavLink href="#pillars" label="Platform" />
-          <NavLink href="#preview" label="Solutions" />
+          <NavLink href="#features" label="Solutions" />
           <NavLink href="#developers" label="Developers" />
           <NavLink href="/legal" label="Security" />
           <NavLink href="/legal" label="Company" />
@@ -174,61 +185,50 @@ function ComplianceBadge({ label, sub }: { label: string; sub?: string }) {
   );
 }
 
-function CredibilityRow() {
-  const sectors = [
-    "Financial services",
-    "Healthcare",
-    "Federal civilian",
-    "Critical infrastructure",
-    "Global SaaS",
-  ];
-  return (
-    <section className="border-b border-white/10">
-      <div className="mx-auto max-w-6xl px-6 py-10">
-        <div className="text-center text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Built for security operations at
-        </div>
-        <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm text-[#D6D8D8]/70">
-          {sectors.map((s) => (
-            <li key={s} className="tracking-tight">
-              {s}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function ProductPreview() {
+function ProductPreview({
+  flagship,
+  searchExamples,
+}: {
+  flagship: LandingFlagshipVerdict;
+  searchExamples: string[];
+}) {
   return (
     <section id="preview" className="border-b border-white/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
             <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Verdict, decomposed
+              Workbench · {flagship.value}
             </div>
             <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
               Every score is a paragraph you can read.
             </h2>
             <p className="text-[#D6D8D8]/70 leading-relaxed">
-              Open any indicator and see exactly which evidence drove the verdict, weighted by
-              source confidence and recency. Transitive claims are bridged at a reduced weight to
-              prevent false-attribution propagation. Low completeness is labeled, not buried.
+              The demo tenant&apos;s APT29 C2 beacon ({flagship.threatGroupName}) ships with{" "}
+              {flagship.evidenceCount} evidence rows across {flagship.sourceCount} sources. Open
+              the indicator in Workbench to see the same decomposition, enrichment refresh, and
+              disposition history analysts use in production.
             </p>
             <ul className="space-y-2.5 text-sm text-[#D6D8D8]/80">
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#D6D8D8] shrink-0" />
-                <span>Internal observation is the strongest single relevance signal — volume is shown but never weighted.</span>
+                <span>
+                  Internal observation ({flagship.internalObservationCount} beacons) is the strongest
+                  relevance signal — volume is shown but never weighted.
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#D6D8D8] shrink-0" />
-                <span>Mass scanners are explicitly identified and suppressed unless seen on your network.</span>
+                <span>
+                  Search understands natural language: {searchExamples.map((q) => `"${q}"`).join(", ")}.
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#D6D8D8] shrink-0" />
-                <span>Ranking is per-analyst, tuned by active intelligence requirements.</span>
+                <span>
+                  Pushed to {flagship.pushedTo.join(" and ")} in the seeded tenant — encounters flow
+                  back as disposition evidence.
+                </span>
               </li>
             </ul>
             <div>
@@ -241,34 +241,27 @@ function ProductPreview() {
             </div>
           </div>
 
-          <PreviewCard />
+          <PreviewCard flagship={flagship} />
         </div>
       </div>
     </section>
   );
 }
 
-function PreviewCard() {
-  const factors = [
-    { label: "internal_observation", weight: "+38.2", pos: true, w: 100 },
-    { label: "ir_alignment · APT", weight: "+21.7", pos: true, w: 72 },
-    { label: "source_agreement", weight: "+11.4", pos: true, w: 42 },
-    { label: "recency · 6h", weight: "+8.9", pos: true, w: 30 },
-    { label: "mass_scanner_signal", weight: "−12.1", pos: false, w: 42 },
-  ];
+function PreviewCard({ flagship }: { flagship: LandingFlagshipVerdict }) {
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 backdrop-blur-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-[#D6D8D8]">185.220.101.42</span>
+          <span className="font-mono text-sm text-[#D6D8D8]">{flagship.value}</span>
           <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            IP
+            {flagship.type}
           </span>
           <span className="rounded border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[12px] text-[#D6D8D8]">
-            Internal obs · 12
+            Internal obs · {flagship.internalObservationCount}
           </span>
         </div>
-        <span className="text-[12px] text-[#D6D8D8]/65">model v0.1.0</span>
+        <span className="text-[12px] text-[#D6D8D8]/65">{flagship.modelVersion}</span>
       </div>
 
       <div className="mt-5">
@@ -276,39 +269,41 @@ function PreviewCard() {
           <div>
             <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="font-mono text-3xl font-semibold tracking-tight text-[#D6D8D8]">87</span>
+              <span className="font-mono text-3xl font-semibold tracking-tight text-[#D6D8D8]">
+                {flagship.score}
+              </span>
               <span className="text-xs uppercase tracking-[0.18em] text-[hsl(var(--sev-critical))]">
-                critical
+                {flagship.severity}
               </span>
             </div>
           </div>
           <div className="text-right">
             <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Completeness</div>
-            <div className="mt-0.5 font-mono text-sm text-[#D6D8D8]">84%</div>
+            <div className="mt-0.5 font-mono text-sm text-[#D6D8D8]">{flagship.completenessPct}%</div>
           </div>
         </div>
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
           <div
             className="h-full rounded-full bg-[hsl(var(--sev-critical))]"
-            style={{ width: "87%" }}
+            style={{ width: `${Math.min(100, flagship.score / 10)}%` }}
           />
         </div>
       </div>
 
       <div className="mt-6 space-y-2.5">
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Decomposition</div>
-        {factors.map((f) => (
-          <div key={f.label} className="text-xs">
+        {flagship.factors.map((factor) => (
+          <div key={factor.label} className="text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[#D6D8D8]/70">{f.label}</span>
-              <span className={f.pos ? "font-mono text-emerald-300" : "font-mono text-red-300"}>
-                {f.weight}
+              <span className="font-mono text-[#D6D8D8]/70">{factor.label}</span>
+              <span className={factor.positive ? "font-mono text-emerald-300" : "font-mono text-red-300"}>
+                {factor.weight}
               </span>
             </div>
             <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
               <div
-                className={f.pos ? "h-full bg-emerald-400" : "h-full bg-red-400"}
-                style={{ width: `${f.w}%` }}
+                className={factor.positive ? "h-full bg-emerald-400" : "h-full bg-red-400"}
+                style={{ width: `${factor.barWidthPct}%` }}
               />
             </div>
           </div>
@@ -317,20 +312,21 @@ function PreviewCard() {
 
       <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 text-[12px] text-[#D6D8D8]/70">
         <span className="inline-flex items-center gap-1.5">
-          <Database className="h-3 w-3" /> 7 sources
+          <Database className="h-3 w-3" /> {flagship.sourceCount} sources
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Eye className="h-3 w-3" /> 19 evidence
+          <Eye className="h-3 w-3" /> {flagship.evidenceCount} evidence
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Workflow className="h-3 w-3" /> pushed to EDR + NGFW
+          <Workflow className="h-3 w-3" /> {flagship.pushedTo.join(" + ") || "ready to push"}
         </span>
       </div>
     </div>
   );
 }
 
-function DeveloperAPI() {
+function DeveloperAPI({ webhookEvents }: { webhookEvents: WebhookEventType[] }) {
+  const primaryEvent = webhookEvents[1] ?? "verdict.computed";
   return (
     <section id="developers" className="border-b border-white/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
@@ -342,7 +338,7 @@ function DeveloperAPI() {
               <span className="text-[#D6D8D8]/65">.</span>events
               <span className="text-[#D6D8D8]/65">.</span>on
               <span className="text-[#D6D8D8]/65">(</span>
-              <span className="text-emerald-300">{`"verdict.computed"`}</span>
+              <span className="text-emerald-300">{`"${primaryEvent}"`}</span>
               <span className="text-[#D6D8D8]/65">,</span>{" "}
               <span className="text-sky-300">async</span>{" "}
               <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">) =&gt; {`{`}</span>
@@ -371,16 +367,26 @@ function DeveloperAPI() {
               Compose your own surfaces on the same primitives.
             </h2>
             <p className="text-[#D6D8D8]/70 leading-relaxed">
-              The same typed event stream the platform uses internally is published to you. Wire
-              your SOAR, your EDR, your ticketing — or build new analyst tools in days, not quarters.
-              Every action is tenant-scoped, justification-tagged, and audit-logged.
+              HMAC-signed webhooks ship for indicator, verdict, disposition, and case events.
+              Service principals and personal API tokens are tenant-scoped; every mutation writes to
+              the audit log.
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <Capability icon={Code2} label="Typed events + webhooks" />
+              <Capability icon={Code2} label="Webhooks + REST API" />
               <Capability icon={Lock} label="Tenant-scoped tokens" />
-              <Capability icon={Workflow} label="Push to EDR / NGFW / email" />
+              <Capability icon={Workflow} label="Push to Splunk ES, Defender, Panorama" />
               <Capability icon={ScrollText} label="Justification + audit on every call" />
             </ul>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {webhookEvents.map((event) => (
+                <span
+                  key={event}
+                  className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[12px] text-[#D6D8D8]/75"
+                >
+                  {event}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -446,7 +452,7 @@ function Footer() {
           <span>· evidence-first · per-tenant by default</span>
         </div>
         <div className="flex items-center gap-5">
-          <a href="#pillars" className="hover:text-[#D6D8D8]">Product</a>
+          <a href="#features" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
           <Link href="/legal" className="hover:text-[#D6D8D8]">Legal</Link>
           <Link href={PLATFORM_SIGN_IN} className="hover:text-[#D6D8D8]">Platform</Link>
