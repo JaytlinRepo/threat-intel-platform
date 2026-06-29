@@ -2,6 +2,10 @@ import { AdapterError } from "@/lib/connectors/types";
 import { hasAdapterCredentials } from "@/lib/enrichment/credentials";
 import { mergeAuthConfig, requiredAuthFieldKeys } from "@/lib/integrations/auth-fields";
 import type { IntegrationKind } from "@/lib/types";
+import {
+  userFacingError,
+  userFacingMissingCredentialFields,
+} from "@/lib/user-facing-errors";
 
 export type TestConnectionResult = {
   ok: boolean;
@@ -23,10 +27,7 @@ export async function testIntegrationConnection(
     const missing = requiredAuthFieldKeys(kind).filter((k) => !merged[k]?.trim());
     return {
       ok: false,
-      message:
-        missing.length > 0
-          ? `Missing required field${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`
-          : "Complete all required credential fields.",
+      message: userFacingMissingCredentialFields(kind, missing),
     };
   }
 
@@ -42,19 +43,16 @@ export async function testIntegrationConnection(
         await testSplunk(merged, signal);
         return { ok: true, message: "Connected to Splunk Search API." };
       default:
-        return { ok: false, message: `Connection test is not available for ${kind}.` };
+        return {
+          ok: false,
+          message: "Connection testing isn't available for this connector yet.",
+        };
     }
   } catch (err) {
-    if (err instanceof AdapterError) {
-      return { ok: false, message: err.message };
-    }
     if (signal?.aborted) {
-      return { ok: false, message: "Connection test cancelled." };
+      return { ok: false, message: "Connection test was cancelled." };
     }
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : "Connection test failed.",
-    };
+    return { ok: false, message: userFacingError(err, "connection_test") };
   }
 }
 

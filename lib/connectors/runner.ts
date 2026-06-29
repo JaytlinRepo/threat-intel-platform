@@ -25,6 +25,7 @@ import type {
   PushResult,
 } from "./types";
 import type { BypassCause, IntegrationKind } from "../types";
+import { userFacingError, userFacingSyncError } from "../user-facing-errors";
 
 export interface RunnerInput {
   /** The Integration row being synced (gives us tenantId, lastPullAt, kind). */
@@ -75,7 +76,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       claims: [],
       workspaceObservations: [],
       tenantAssets: [],
-      errorMessage: `No adapter registered for kind "${input.kind}".`,
+      errorMessage: userFacingSyncError(`No adapter registered for kind "${input.kind}".`),
       errorKind: "permanent",
     };
   }
@@ -109,7 +110,9 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
         claims: [],
         workspaceObservations: [],
         tenantAssets: [],
-        errorMessage: err.message,
+        errorMessage: userFacingError(err, "connector_sync", {
+          vendorName: adapter.descriptor.displayName,
+        }),
         errorKind: err.kind,
         retryAfterSeconds: err.retryAfterSeconds,
       };
@@ -122,7 +125,9 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
       claims: [],
       workspaceObservations: [],
       tenantAssets: [],
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: userFacingError(err, "connector_sync", {
+        vendorName: adapter.descriptor.displayName,
+      }),
       errorKind: "transient",
     };
   }
@@ -178,7 +183,7 @@ export async function runAdapterPush(
     return {
       outcome: "failure",
       durationMs: 0,
-      errorMessage: `No adapter registered for kind "${input.kind}".`,
+      errorMessage: userFacingSyncError(`No adapter registered for kind "${input.kind}".`),
       errorKind: "permanent",
     };
   }
@@ -186,7 +191,9 @@ export async function runAdapterPush(
     return {
       outcome: "failure",
       durationMs: 0,
-      errorMessage: `Adapter "${input.kind}" does not support push (pull-only adapter).`,
+      errorMessage: userFacingSyncError(
+        `Adapter "${input.kind}" does not support push (pull-only adapter).`
+      ),
       errorKind: "permanent",
     };
   }
@@ -209,7 +216,9 @@ export async function runAdapterPush(
       return {
         outcome: "failure",
         durationMs: Date.now() - startedAt,
-        errorMessage: err.message,
+        errorMessage: userFacingError(err, "connector_sync", {
+          vendorName: adapter.descriptor.displayName,
+        }),
         errorKind: err.kind,
         retryAfterSeconds: err.retryAfterSeconds,
       };
@@ -217,7 +226,9 @@ export async function runAdapterPush(
     return {
       outcome: "failure",
       durationMs: Date.now() - startedAt,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: userFacingError(err, "connector_sync", {
+        vendorName: adapter.descriptor.displayName,
+      }),
       errorKind: "transient",
     };
   }

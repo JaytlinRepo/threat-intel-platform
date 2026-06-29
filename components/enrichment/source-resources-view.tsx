@@ -2,6 +2,7 @@
 
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { formatClaimForDisplay } from "@/lib/enrichment/format";
+import { userFacingError } from "@/lib/user-facing-errors";
 import { CheckCircle2, CircleAlert, Info, Loader2, MinusCircle } from "lucide-react";
 
 export function SourceResourcesView({
@@ -33,9 +34,10 @@ export function SourceResourcesView({
 
   if (!enrichment) {
     if (loadError) {
+      const friendlyError = userFacingError(loadError, "enrichment");
       return (
         <div className="rounded-md border border-dashed border-amber-400/25 bg-amber-500/[0.04] px-3 py-3 text-[13px] text-amber-100/85">
-          Couldn&apos;t load vendor context automatically — {loadError}. Try{" "}
+          Couldn&apos;t load vendor context automatically — {friendlyError}. Try{" "}
           <span className="text-[#D6D8D8]/90">Refresh from sources</span>.
         </div>
       );

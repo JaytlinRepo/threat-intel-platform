@@ -29,6 +29,7 @@ import { canEdit, type UserPermissionSlice } from "@/lib/rbac";
 import { getCatalogEntry } from "@/lib/integration-catalog";
 import type { IndicatorType, IntegrationKind, Role } from "@/lib/types";
 import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
+import { userFacingError } from "@/lib/user-facing-errors";
 
 export type EnrichmentSourceStatus = {
   kind: IntegrationKind;
@@ -44,7 +45,7 @@ export type EnrichIndicatorActionResult = EnrichmentResult & {
 
 function assertEnrichmentPermission(input: UserPermissionSlice): void {
   if (!canEdit(input)) {
-    throw new Error("Permission denied");
+    throw new Error(userFacingError("Permission denied", "permission"));
   }
 }
 
@@ -81,7 +82,7 @@ export async function enrichIndicatorAction(input: {
   const indicatorValue = normalizeIndicatorValue(indicatorType, input.indicatorValue);
   const ctx = await resolvePersistenceContext(input);
   if (isDatabaseConfigured() && !checkTenantRateLimit(ctx.tenantId, "write")) {
-    throw new Error("Tenant rate limit exceeded");
+    throw new Error(userFacingError("Tenant rate limit exceeded", "enrichment"));
   }
 
   return withTenantContext(ctx.tenantId, async () => {

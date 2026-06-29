@@ -2,6 +2,7 @@
 
 import { relativeTime, cn } from "@/lib/utils";
 import type { ConnectorHealthRow } from "@/lib/ops/connector-health";
+import { userFacingSyncError } from "@/lib/user-facing-errors";
 
 export function ConnectorHealthStatusPill({
   status,
@@ -58,8 +59,13 @@ export function ConnectorHealthRowItem({ row }: { row: ConnectorHealthRow }) {
       >
         {row.errorCount24h}
       </div>
-      <div className="truncate text-[#D6D8D8]/65" title={row.lastSyncError}>
-        {row.lastSyncError ?? "—"}
+      <div
+        className="truncate text-[#D6D8D8]/65"
+        title={row.lastSyncError ? userFacingSyncError(row.lastSyncError, { vendorName: row.displayName }) : undefined}
+      >
+        {row.lastSyncError
+          ? userFacingSyncError(row.lastSyncError, { vendorName: row.displayName })
+          : "—"}
       </div>
     </li>
   );

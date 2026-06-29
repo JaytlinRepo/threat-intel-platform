@@ -94,8 +94,8 @@ describe("loginErrorMessage", () => {
 
   it("maps known Entra errors", () => {
     expect(loginErrorMessage("NotProvisioned")).toMatch(/matching user/i);
-    expect(loginErrorMessage("DatabaseRequired")).toMatch(/DATABASE_URL/i);
-    expect(loginErrorMessage("OAuthCallback")).toMatch(/redirect URI/i);
+    expect(loginErrorMessage("DatabaseRequired")).toMatch(/database access/i);
+    expect(loginErrorMessage("OAuthCallback")).toMatch(/sign-in flow/i);
   });
 
   it("returns a generic message for unknown codes", () => {

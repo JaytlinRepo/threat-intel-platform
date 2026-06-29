@@ -1153,13 +1153,13 @@ function syncEventsFor(int: Integration): IntegrationSyncEvent[] {
 function failureMessageFor(kind: Integration["kind"]): string {
   switch (kind) {
     case "panorama":
-      return "Slow response from Panorama (>15s) — increased retry backoff";
+      return "Panorama took too long to respond — sync will retry with a longer wait";
     case "virustotal":
-      return "VT API rate limit reached for the hour (HTTP 429)";
+      return "VirusTotal rate limit reached — sync will retry later";
     case "zscaler_zia":
       return "Connection paused by admin";
     case "defender_xdr":
-      return "OAuth token refresh failed — re-authenticate";
+      return "Sign-in expired — update credentials to resume sync";
     default:
       return "Upstream timeout";
   }

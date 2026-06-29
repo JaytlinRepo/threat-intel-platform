@@ -19,6 +19,7 @@ import {
   shouldSkipAutoEnrichment,
 } from "@/lib/enrichment/enrichment-staleness";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
+import { userFacingError } from "@/lib/user-facing-errors";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Indicator } from "@/lib/types";
 import { canEdit } from "@/lib/rbac";
@@ -122,9 +123,9 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
             `Manual refresh is limited to once per day. Available again ${err.nextAvailableAt.toLocaleString()}.`
           );
         } else if (mode === "manual") {
-          setRefreshError(err instanceof Error ? err.message : String(err));
+          setRefreshError(userFacingError(err, "enrichment"));
         } else {
-          setAutoLoadError(err instanceof Error ? err.message : String(err));
+          setAutoLoadError(userFacingError(err, "enrichment"));
         }
       } finally {
         if (inFlight.current === flightKey) inFlight.current = null;

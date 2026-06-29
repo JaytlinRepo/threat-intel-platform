@@ -14,6 +14,7 @@ import {
 } from "@/lib/legal/acceptance-client";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
+import { userFacingError } from "@/lib/user-facing-errors";
 
 function readLocalAcceptancesFromStorage() {
   return readLocalAcceptances();
@@ -94,7 +95,7 @@ export function LegalAcceptForm() {
       }
       router.replace(callbackUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Acceptance failed");
+      setError(userFacingError(err, "legal"));
     } finally {
       setBusy(false);
     }

@@ -4,7 +4,6 @@
 
 import { getAdapter } from "../connectors/registry";
 import type { NormalizedClaim } from "../connectors/types";
-import { AdapterError } from "../connectors/types";
 import type { ClaimType, IndicatorType, IntegrationKind } from "../types";
 import { applicableEnrichmentKinds } from "./applicable-kinds";
 import { enrichmentConfigForKind, hasAdapterCredentials } from "./credentials";
@@ -16,6 +15,7 @@ import {
   indicatorValuesMatch,
   normalizeIndicatorValue,
 } from "../indicator-normalize";
+import { userFacingError } from "../user-facing-errors";
 
 export { applicableEnrichmentKinds } from "./applicable-kinds";
 
@@ -209,19 +209,13 @@ async function enrichFromSource(
         : undefined,
     };
   } catch (err) {
-    const message =
-      err instanceof AdapterError
-        ? err.message
-        : err instanceof Error
-        ? err.message
-        : String(err);
     return {
       kind,
       displayName,
       vendor,
       status: "error",
       claims: [],
-      message,
+      message: userFacingError(err, "enrichment_source", { vendorName: displayName }),
     };
   }
 }

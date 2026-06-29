@@ -35,6 +35,7 @@ import { buildThinkingSteps, THINKING_STEP_MS } from "@/lib/agent/thinking";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
+import { userFacingError } from "@/lib/user-facing-errors";
 import type { CaseTemplateKind } from "@/lib/types";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { parseIndicatorTab } from "@/lib/indicator-detail-tabs";
@@ -383,7 +384,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             openIndicator(indicator.id);
             return { ok: true, message: `Enrichment refreshed for ${indicator.value}.` };
           } catch (err) {
-            const message = err instanceof Error ? err.message : "Enrichment failed.";
+            const message = userFacingError(err, "agent");
             return { ok: false, message };
           }
         },

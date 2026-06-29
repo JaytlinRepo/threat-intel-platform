@@ -14,6 +14,7 @@ import {
 } from "@/lib/integration-catalog";
 import { saveIntegrationAuthAction } from "@/lib/integrations/actions";
 import type { TestConnectionResult } from "@/lib/integrations/test-connection";
+import { userFacingError } from "@/lib/user-facing-errors";
 import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import type { IntegrationKind } from "@/lib/types";
 import { PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
@@ -114,9 +115,7 @@ export default function AddConnectorPage() {
                   }
                   router.push(`/profile/integrations/${integration.id}`);
                 } catch (err) {
-                  setConnectError(
-                    err instanceof Error ? err.message : "Failed to save connector credentials."
-                  );
+                  setConnectError(userFacingError(err, "save_credentials"));
                   throw err;
                 }
               }}
@@ -227,9 +226,7 @@ function ConfigDrawer({
             setDone(true);
           })
           .catch((err) => {
-            setLocalError(
-              err instanceof Error ? err.message : "Failed to save connector credentials."
-            );
+            setLocalError(userFacingError(err, "save_credentials"));
             setBusy(false);
           });
       }}

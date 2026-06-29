@@ -80,7 +80,7 @@ describe("splunkEsAdapter", () => {
       config: {},
     });
     expect(outcome.outcome).toBe("failure");
-    expect(outcome.errorMessage).toMatch(/workspaceId/i);
+    expect(outcome.errorMessage).toMatch(/couldn't look up|didn't respond/i);
   });
 });
 

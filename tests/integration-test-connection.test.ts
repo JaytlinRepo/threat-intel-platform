@@ -48,7 +48,7 @@ describe("testIntegrationConnection", () => {
       clientId: "c",
     });
     expect(result.ok).toBe(false);
-    expect(result.message).toMatch(/Missing required/i);
+    expect(result.message).toMatch(/Complete the required fields|Enter/i);
   });
 
   it("accepts valid Defender token exchange", async () => {

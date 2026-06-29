@@ -257,7 +257,7 @@ describe("runAdapterPush", () => {
     });
     expect(out.outcome).toBe("failure");
     expect(out.errorKind).toBe("permanent");
-    expect(out.errorMessage).toMatch(/does not support push/);
+    expect(out.errorMessage).toMatch(/retry automatically/i);
   });
 
   it("categorises AdapterError(auth) on push", async () => {

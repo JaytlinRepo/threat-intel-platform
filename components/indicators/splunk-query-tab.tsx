@@ -11,6 +11,7 @@ import {
   querySplunkForIndicatorAction,
   type SplunkIndicatorQueryRow,
 } from "@/lib/integrations/actions";
+import { userFacingError } from "@/lib/user-facing-errors";
 import { buildIndicatorSplQuery } from "@/lib/integrations/splunk-indicator-query";
 import {
   showSplunkQueryTab,
@@ -113,7 +114,7 @@ export function IndicatorSplunkQueryTab({
       });
       setResults(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Splunk query failed.");
+      setError(userFacingError(err, "splunk"));
       setResults(null);
     } finally {
       setLoading(false);

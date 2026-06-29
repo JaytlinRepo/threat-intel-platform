@@ -7,6 +7,7 @@ import {
   testIntegrationConnectionAction,
   type TestConnectionResult,
 } from "@/lib/integrations/actions";
+import { userFacingError } from "@/lib/user-facing-errors";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
 import type { IntegrationKind, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -80,7 +81,7 @@ export function IntegrationCredentialForm({
     } catch (err) {
       const failure: TestConnectionResult = {
         ok: false,
-        message: err instanceof Error ? err.message : "Connection test failed.",
+        message: userFacingError(err, "connection_test"),
       };
       setTestResult(failure);
       onTestResult?.(failure);
