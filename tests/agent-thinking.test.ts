@@ -16,7 +16,6 @@ describe("buildThinkingSteps", () => {
   it("includes indicator match and plan steps for IP lookups", () => {
     const steps = buildThinkingSteps({
       question: "go to reports for 203.0.113.50",
-      mode: "agent",
       context,
       indicators,
     });
@@ -28,10 +27,9 @@ describe("buildThinkingSteps", () => {
     expect(steps.at(-1)?.id).toBe("reply");
   });
 
-  it("includes a reasoning step for ask mode without navigation", () => {
+  it("includes a reasoning step for questions without navigation", () => {
     const steps = buildThinkingSteps({
       question: "What evidence supports this?",
-      mode: "ask",
       context: buildAgentPageContext({
         pathname: "/workbench/indicators/ind_test",
         searchParams: new URLSearchParams(),

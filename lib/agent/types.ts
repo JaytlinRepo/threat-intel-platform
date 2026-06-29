@@ -2,8 +2,8 @@ import type { EntityKind } from "@/lib/entity-overlay-paths";
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import type { AgentFocusMaterial } from "./context-material";
 
-/** Ask = Q&A over platform data + web. Agent = hands-on edits, search, reports. */
-export type AgentChatMode = "ask" | "agent";
+/** @deprecated Legacy message tag — new messages always use agent. */
+export type AgentChatMode = "agent";
 
 /** Confirm = propose actions for approval. Auto = act without prompting. */
 export type AgentPermissionMode = "confirm" | "auto";
@@ -97,7 +97,6 @@ export interface AgentThread {
 export interface AgentSessionState {
   open: boolean;
   expanded: boolean;
-  mode: AgentChatMode;
   permission: AgentPermissionMode;
   selectedModel: string;
   threads: AgentThread[];

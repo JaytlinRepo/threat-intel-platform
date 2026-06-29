@@ -8,18 +8,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MODEL_CATALOG } from "@/lib/ai/model-registry";
-import type { AgentChatMode, AgentPermissionMode } from "@/lib/agent/types";
+import type { AgentPermissionMode } from "@/lib/agent/types";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
-
-const MODE_OPTIONS: Array<{
-  value: AgentChatMode;
-  label: string;
-  hint: string;
-}> = [
-  { value: "ask", label: "Ask", hint: "Q&A over platform data" },
-  { value: "agent", label: "Agent", hint: "Search, edit, and report" },
-];
 
 const PERMISSION_OPTIONS: Array<{
   value: AgentPermissionMode;
@@ -87,7 +78,7 @@ function ComposerDropdown<T extends string>({
 }
 
 export function AgentComposerControls() {
-  const { mode, permission, setMode, setPermission, selectedModel, setSelectedModel } = useAgent();
+  const { permission, setPermission, selectedModel, setSelectedModel } = useAgent();
 
   const modelOptions = MODEL_CATALOG.map((model) => ({
     value: model.id,
@@ -98,19 +89,11 @@ export function AgentComposerControls() {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <ComposerDropdown
-        ariaLabel="Chat mode"
-        value={mode}
-        onChange={setMode}
-        options={MODE_OPTIONS}
+        ariaLabel="Action permission"
+        value={permission}
+        onChange={setPermission}
+        options={PERMISSION_OPTIONS}
       />
-      {mode === "agent" && (
-        <ComposerDropdown
-          ariaLabel="Action permission"
-          value={permission}
-          onChange={setPermission}
-          options={PERMISSION_OPTIONS}
-        />
-      )}
       <ComposerDropdown
         ariaLabel="Agent model"
         value={selectedModel}

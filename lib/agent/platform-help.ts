@@ -1,5 +1,4 @@
 // Analyst-facing platform help — what users see in the UI, not backend or admin plumbing.
-// Used by the investigation agent in Ask mode for productivity questions.
 
 import type { AgentProposedAction } from "./types";
 import { ADMIN_REQUEST_REFUSAL } from "./out-of-scope";
@@ -26,15 +25,16 @@ const ADMIN_NAV_INTENT =
 
 const ANALYST_TOPICS: HelpTopic[] = [
   {
-    id: "agent-modes",
+    id: "agent-permissions",
     patterns: [
+      /\b(ask first|auto)\b/i,
+      /\b(auto|confirm)\b.*\b(act|permission|execute|approve)\b/i,
+      /\bhow does the (investigation )?agent work\b/i,
       /\b(ask|agent)\s+mode\b/i,
       /\bwhat('s| is) the difference\b.*\b(ask|agent)\b/i,
-      /\b(auto|confirm)\b.*\b(act|permission|execute)\b/i,
-      /\bhow does the (investigation )?agent work\b/i,
     ],
     answer:
-      "**Ask** answers questions about what you see and can suggest navigation — it won't change data without you approving an action.\n\n**Agent** proposes concrete steps (search, open an indicator, create a case, enrich, report). With **Ask first** you approve each step; with **Auto** it runs proposed steps immediately.\n\nUse the controls at the bottom-left of the chat panel to switch modes.",
+      "The investigation agent answers questions about what you see and can take action — search, open indicators, create cases, enrich, and report.\n\nUse **Ask first** to approve each proposed step, or **Auto** to run them immediately. Permission is in the bottom-left controls next to the model picker.",
   },
   {
     id: "verdict-scoring",

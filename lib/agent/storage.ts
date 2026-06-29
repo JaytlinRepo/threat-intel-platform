@@ -1,4 +1,4 @@
-import type { AgentChatMode, AgentMessage, AgentPermissionMode, AgentThread } from "./types";
+import type { AgentMessage, AgentPermissionMode, AgentThread } from "./types";
 import { resolveAgentRailWidth } from "./rail-width";
 
 /** Per-tenant session keys — agent threads never cross tenant boundaries. */
@@ -13,7 +13,8 @@ interface StoredAgentSession {
   open: boolean;
   expanded: boolean;
   panelWidth?: number;
-  mode: AgentChatMode;
+  /** @deprecated removed — ignored on load */
+  mode?: string;
   permission: AgentPermissionMode;
   selectedModel: string;
   threads: AgentThread[];
@@ -77,7 +78,6 @@ const DEFAULT_THREAD = createAgentThread();
 const DEFAULT: StoredAgentSession = {
   open: false,
   expanded: false,
-  mode: "ask",
   permission: "confirm",
   selectedModel: "auto",
   threads: [DEFAULT_THREAD],
@@ -106,7 +106,6 @@ function read(tenantId: string): StoredAgentSession {
       open: parsed.open ?? DEFAULT.open,
       expanded: parsed.expanded ?? DEFAULT.expanded,
       panelWidth: resolveAgentRailWidth(parsed),
-      mode: parsed.mode ?? DEFAULT.mode,
       permission: parsed.permission ?? DEFAULT.permission,
       selectedModel: parsed.selectedModel ?? DEFAULT.selectedModel,
       threads,

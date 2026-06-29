@@ -16,7 +16,7 @@ describe("agent storage threads", () => {
         id: "m1",
         role: "user",
         content: "show me patterns this week",
-        mode: "ask",
+        mode: "agent",
         at: new Date().toISOString(),
       },
     ];
@@ -29,7 +29,7 @@ describe("agent storage threads", () => {
       id: "m_legacy",
       role: "user",
       content: "hello",
-      mode: "ask",
+      mode: "agent",
       at: new Date().toISOString(),
     };
 

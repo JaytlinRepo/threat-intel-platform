@@ -117,7 +117,7 @@ describe("parseNavigationIntent", () => {
           id: "msg_1",
           role: "user",
           content: "What do we know about 203.0.113.50?",
-          mode: "ask",
+          mode: "agent",
           at: "2026-01-01T00:00:00.000Z",
         },
       ],

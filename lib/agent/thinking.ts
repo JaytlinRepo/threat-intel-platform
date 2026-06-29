@@ -1,4 +1,4 @@
-import type { AgentChatMode, AgentPageContext, AgentThinkingStep } from "./types";
+import type { AgentPageContext, AgentThinkingStep } from "./types";
 import {
   hasNavigationIntent,
   parseNavigationIntent,
@@ -12,11 +12,10 @@ function step(id: string, label: string, detail?: string): AgentThinkingStep {
 
 export function buildThinkingSteps(input: {
   question: string;
-  mode: AgentChatMode;
   context: AgentPageContext;
   indicators: Array<Pick<Indicator, "id" | "type" | "value">>;
 }): AgentThinkingStep[] {
-  const { question, mode, context, indicators } = input;
+  const { question, context, indicators } = input;
   const steps: AgentThinkingStep[] = [step("read", "Reading your question")];
 
   const indicator = resolveIndicatorFromText(question, indicators);
@@ -37,10 +36,8 @@ export function buildThinkingSteps(input: {
         navigation.map((action) => action.label).join(" · ")
       )
     );
-  } else if (mode === "ask") {
-    steps.push(step("reason", "Thinking through your question"));
   } else {
-    steps.push(step("plan", "Deciding what to do"));
+    steps.push(step("reason", "Thinking through your question"));
   }
 
   steps.push(step("reply", "Putting together a reply"));

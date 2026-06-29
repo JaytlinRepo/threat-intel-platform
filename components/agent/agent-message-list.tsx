@@ -100,7 +100,7 @@ function MessageBubble({ message }: { message: AgentMessage }) {
 }
 
 export function AgentMessageList() {
-  const { messages, busy, thinking, mode } = useAgent();
+  const { messages, busy, thinking } = useAgent();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -111,9 +111,7 @@ export function AgentMessageList() {
     return (
       <div className="flex flex-1 flex-col justify-center px-4 py-8 text-center">
         <p className="text-[14px] text-[#D6D8D8]/75">
-          {mode === "ask"
-            ? "Ask about what's on screen, or have me take you somewhere."
-            : "Search, navigate, build cases, submit IOCs, enrich, and report — all from here."}
+          Ask about what&apos;s on screen, or have me search, navigate, build cases, enrich, and report.
         </p>
         <p className="mt-2 text-[12px] text-[#D6D8D8]/45">
           Try: {capabilityExamples().slice(0, 3).join(" · ")}

@@ -1,5 +1,4 @@
 import type {
-  AgentChatMode,
   AgentMessage,
   AgentPageContext,
   AgentProposedAction,
@@ -7,11 +6,12 @@ import type {
 import type { AgentContextMaterial } from "./context-material";
 import { tryCveLinkAgentResponse } from "./cve-link-respond";
 import { hasNavigationIntent } from "./app-routes";
-import { parseNavigationIntent } from "./navigation";
+import { parseNavigationIntent, plansIndicatorOpen } from "./navigation";
 import { parseWorkflowIntent } from "./workflow-intent";
 import {
   augmentContextWithThreadFocus,
   buildThreadFocus,
+  isIndicatorScopedQuestion,
   type AgentThreadFocus,
 } from "./session-memory";
 import {
@@ -86,15 +86,6 @@ function actionToChatLine(action: AgentProposedAction): string {
   }
 }
 
-function promptFromActions(actions: AgentProposedAction[]): string {
-  const line = actionToChatLine(actions[0]);
-  const question = line.endsWith(".") ? `${line.slice(0, -1)}?` : line;
-  if (actions.length > 1) {
-    return `${question} I have ${actions.length - 1} more step${actions.length > 2 ? "s" : ""} lined up too.`;
-  }
-  return question;
-}
-
 function agentReplyFromActions(actions: AgentProposedAction[]): string {
   const line = actionToChatLine(actions[0]);
   if (actions.length > 1) {
@@ -127,16 +118,10 @@ function describeCurrentContext(ctx: AgentPageContext): string {
   return `${ctx.narrative}${materialLine}${filterLine}`;
 }
 
-function askResponse(question: string, ctx: AgentPageContext): Pick<AgentMessage, "content" | "proposedActions"> {
-  const help = matchPlatformHelp(question);
-  if (help) {
-    const actions = platformHelpToActions(help);
-    return {
-      content: help.answer,
-      proposedActions: actions?.map((action) => ({ ...action, status: "pending" as const })),
-    };
-  }
-
+function groundedContextReply(
+  question: string,
+  ctx: AgentPageContext
+): Pick<AgentMessage, "content" | "proposedActions"> {
   const lower = question.toLowerCase();
   const wantsWeb =
     lower.includes("internet") ||
@@ -154,9 +139,68 @@ function askResponse(question: string, ctx: AgentPageContext): Pick<AgentMessage
     ? `\n\nI can see **${working.headline.replace(/\*\*/g, "")}**${working.detail ? ` (${working.detail})` : ""}.`
     : "";
 
+  const tail = working
+    ? "\n\nThat's what I have on this item right now. I can also open detail tabs, enrich, or build a report."
+    : "\n\nI can search, open views, enrich, submit IOCs, or pull reports — or tell me what you're looking at.";
+
   return {
-    content: `${ctx.narrative}${materialLine}${webNote}\n\nI don't have a full answer for that yet, but I can walk through what's here or take you somewhere else. Flip to **Agent** if you want me to act.`,
+    content: `${ctx.narrative}${materialLine}${webNote}${tail}`,
   };
+}
+
+function tryInformationalReply(
+  question: string,
+  ctx: AgentPageContext,
+  material: AgentContextMaterial | undefined,
+  options?: { skipGrounded?: boolean }
+): Pick<AgentMessage, "content" | "proposedActions"> | null {
+  if (isContextQuestion(question)) {
+    return { content: describeCurrentContext(ctx) };
+  }
+
+  const help = matchPlatformHelp(question);
+  if (help) {
+    const actions = platformHelpToActions(help);
+    return {
+      content: help.answer,
+      proposedActions: actions?.map((action) => ({ ...action, status: "pending" as const })),
+    };
+  }
+
+  if (material) {
+    const cveAnswer = tryCveLinkAgentResponse(question, ctx, material);
+    if (cveAnswer) {
+      return { content: cveAnswer };
+    }
+  }
+
+  if (options?.skipGrounded) {
+    return null;
+  }
+
+  const working = ctx.focusMaterial ?? ctx.caseMaterial;
+  if (working || isIndicatorScopedQuestion(question)) {
+    return groundedContextReply(question, ctx);
+  }
+
+  return null;
+}
+
+function isNavigationOnlyResponse(actions: AgentProposedAction[]): boolean {
+  if (actions.length === 0) return false;
+  return actions.every(
+    (action) =>
+      action.kind === "open_entity" || action.kind === "navigate" || action.kind === "run_search"
+  );
+}
+
+function mergeReplyContent(
+  informational: Pick<AgentMessage, "content"> | null,
+  actionLine: string
+): string {
+  if (!informational?.content) return actionLine;
+  if (!actionLine) return informational.content;
+  return `${informational.content}\n\n${actionLine}`;
 }
 
 function agentResponse(actions: AgentProposedAction[], ctx: AgentPageContext): string {
@@ -184,7 +228,6 @@ function agentActions(
 
 export function buildAgentReply(input: {
   question: string;
-  mode: AgentChatMode;
   context: AgentPageContext;
   indicators?: Array<Pick<Indicator, "id" | "type" | "value">>;
   material?: AgentContextMaterial;
@@ -192,13 +235,20 @@ export function buildAgentReply(input: {
 }): Pick<AgentMessage, "content" | "proposedActions"> {
   const indicators = input.indicators ?? [];
   const threadFocus = buildThreadFocus(input.messages ?? [], indicators, input.material);
-  const context = augmentContextWithThreadFocus(
-    input.context,
+  const openingIndicator = plansIndicatorOpen(
     input.question,
-    threadFocus,
-    input.material
+    input.context,
+    indicators,
+    threadFocus
   );
-  const navigation = parseNavigationIntent(input.question, context, indicators, threadFocus);
+  const context = openingIndicator
+    ? input.context
+    : augmentContextWithThreadFocus(
+        input.context,
+        input.question,
+        threadFocus,
+        input.material
+      );
 
   if (isHarmfulQuestion(input.question)) {
     return refusalReply(HARMFUL_REQUEST_REFUSAL);
@@ -220,47 +270,50 @@ export function buildAgentReply(input: {
     return refusalReply(ADMIN_REQUEST_REFUSAL);
   }
 
-  if (input.mode === "ask") {
-    if (isContextQuestion(input.question)) {
-      return {
-        content: describeCurrentContext(context),
-      };
-    }
-    if (productivity) {
-      const action = navigateAction(productivity.href, productivity.label);
-      return {
-        content: promptFromActions([action]),
-        proposedActions: [{ ...action, status: "pending" as const }],
-      };
-    }
-    if (navigation.length > 0) {
-      return {
-        content: promptFromActions(navigation),
-        proposedActions: navigation.map((action) => ({ ...action, status: "pending" as const })),
-      };
-    }
-    if (input.material) {
-      const cveAnswer = tryCveLinkAgentResponse(input.question, context, input.material);
-      if (cveAnswer) {
-        return { content: cveAnswer };
-      }
-    }
-    return askResponse(input.question, context);
-  }
-
-  if (input.mode === "agent" && isContextQuestion(input.question)) {
-    return {
-      content: describeCurrentContext(context),
-    };
-  }
-
-  const proposedActions = agentActions(input.question, context, indicators, threadFocus).map((action) => ({
+  let proposedActions = agentActions(input.question, context, indicators, threadFocus).map((action) => ({
     ...action,
     status: "pending" as const,
   }));
 
+  if (productivity) {
+    const productivityAction = {
+      ...navigateAction(productivity.href, productivity.label),
+      status: "pending" as const,
+    };
+    proposedActions = [productivityAction, ...proposedActions];
+  }
+
+  const navigationOnly = isNavigationOnlyResponse(proposedActions);
+  const skipDescriptionWithAction =
+    openingIndicator ||
+    navigationOnly ||
+    proposedActions.some((action) =>
+      ["enrich_indicator", "generate_report", "create_case", "submit_indicator"].includes(action.kind)
+    );
+
+  const informational = tryInformationalReply(
+    input.question,
+    context,
+    input.material,
+    { skipGrounded: skipDescriptionWithAction }
+  );
+
+  if (proposedActions.length > 0) {
+    const actionLine = agentReplyFromActions(proposedActions);
+
+    return {
+      content: skipDescriptionWithAction
+        ? actionLine
+        : mergeReplyContent(informational, actionLine),
+      proposedActions,
+    };
+  }
+
+  if (informational) {
+    return informational;
+  }
+
   return {
-    content: agentResponse(proposedActions, context),
-    proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
+    content: agentResponse([], context),
   };
 }

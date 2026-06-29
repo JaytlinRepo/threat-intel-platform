@@ -7,7 +7,7 @@ import { useAgent } from "@/components/agent/agent-provider";
 import { ArrowUp } from "lucide-react";
 
 export function AgentComposer() {
-  const { sendMessage, busy, mode } = useAgent();
+  const { sendMessage, busy } = useAgent();
   const [draft, setDraft] = useState("");
 
   function submit() {
@@ -29,10 +29,7 @@ export function AgentComposer() {
     }
   }
 
-  const placeholder =
-    mode === "ask"
-      ? "Ask about what's here…"
-      : "Open an indicator, run a search, pull a report…";
+  const placeholder = "Ask about what's here, or have me search, open, enrich, report…";
 
   return (
     <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">

@@ -97,7 +97,6 @@ describe("buildAgentReply workflows", () => {
   it("surfaces case workflow in agent mode", () => {
     const reply = buildAgentReply({
       question: "create a ransomware case",
-      mode: "agent",
       context,
       indicators,
     });
@@ -107,7 +106,6 @@ describe("buildAgentReply workflows", () => {
   it("does not prefer case workflow over navigation to clusters", () => {
     const reply = buildAgentReply({
       question: "take me to clusters",
-      mode: "agent",
       context,
       indicators,
     });

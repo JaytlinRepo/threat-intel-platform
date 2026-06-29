@@ -72,6 +72,23 @@ function wantsIndicatorOpen(question: string, indicator: Pick<Indicator, "value"
   );
 }
 
+/** User wants to open an indicator — not ask for analysis yet. */
+export function plansIndicatorOpen(
+  question: string,
+  ctx: AgentPageContext,
+  indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
+  threadFocus: AgentThreadFocus = {}
+): boolean {
+  const indicator = resolveSessionIndicator(question, ctx, indicators, threadFocus);
+  const indicatorTab = detectIndicatorTab(question);
+  if (!indicator) return false;
+  return (
+    wantsIndicatorOpen(question, indicator) ||
+    Boolean(indicatorTab) ||
+    referencesDeicticIndicator(question)
+  );
+}
+
 export function parseNavigationIntent(
   question: string,
   ctx: AgentPageContext,

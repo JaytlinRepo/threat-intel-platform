@@ -29,7 +29,7 @@ export const AGENT_CAPABILITIES: AgentCapability[] = [
     description: "Explain analyst-facing workflows — scoring, cases, submit, dashboards — not admin or backend setup.",
     examples: [
       "how do I submit an indicator?",
-      "what is the difference between ask and agent mode?",
+      "how does the agent work?",
       "how does scoring work?",
     ],
   },

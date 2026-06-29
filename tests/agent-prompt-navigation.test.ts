@@ -148,7 +148,6 @@ describe("buildAgentReply navigation integration", () => {
   ])("agent mode proposes navigation for: %s", (prompt, href) => {
     const reply = buildAgentReply({
       question: prompt,
-      mode: "agent",
       context: dashboardsContext,
       indicators,
     });
@@ -159,10 +158,9 @@ describe("buildAgentReply navigation integration", () => {
     expect(reply.content.length).toBeGreaterThan(0);
   });
 
-  it("ask mode offers navigation without robotic copy", () => {
+  it("offers navigation without robotic copy", () => {
     const reply = buildAgentReply({
       question: "show me patterns this week",
-      mode: "ask",
       context: dashboardsContext,
       indicators,
     });

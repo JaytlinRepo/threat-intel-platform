@@ -24,7 +24,6 @@ import {
 } from "@/lib/agent/rail-width";
 import { AGENT_RAIL_WIDTH_CSS_VAR } from "@/lib/agent/rail-layout";
 import type {
-  AgentChatMode,
   AgentMessage,
   AgentPageContext,
   AgentPermissionMode,
@@ -48,7 +47,6 @@ interface AgentContextValue {
   open: boolean;
   expanded: boolean;
   panelWidth: number;
-  mode: AgentChatMode;
   permission: AgentPermissionMode;
   selectedModel: string;
   threads: AgentThread[];
@@ -62,7 +60,6 @@ interface AgentContextValue {
   setExpanded: (expanded: boolean) => void;
   setPanelWidth: (width: number) => void;
   commitPanelWidth: (width: number) => void;
-  setMode: (mode: AgentChatMode) => void;
   setPermission: (permission: AgentPermissionMode) => void;
   setSelectedModel: (modelId: string) => void;
   sendMessage: (text: string) => void;
@@ -104,7 +101,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const [open, setOpenState] = useState(false);
   const [expanded, setExpandedState] = useState(false);
   const [panelWidth, setPanelWidthState] = useState(AGENT_RAIL_WIDTH_DEFAULT);
-  const [mode, setModeState] = useState<AgentChatMode>("ask");
   const [permission, setPermissionState] = useState<AgentPermissionMode>("confirm");
   const [selectedModel, setSelectedModelState] = useState("auto");
   const initialThreadsRef = useRef(initialThreadState());
@@ -149,7 +145,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     setOpenState(session.open);
     setExpandedState(session.expanded);
     setPanelWidthState(resolveAgentRailWidth(session));
-    setModeState(session.mode);
     setPermissionState(session.permission);
     setSelectedModelState(session.selectedModel);
     setThreads(session.threads);
@@ -199,7 +194,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         open,
         expanded,
         panelWidth,
-        mode,
         permission,
         selectedModel,
         threads,
@@ -213,7 +207,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       open,
       expanded,
       panelWidth,
-      mode,
       permission,
       selectedModel,
       threads,
@@ -272,14 +265,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       const width = clampAgentRailWidth(value);
       setPanelWidthState(width);
       persist({ panelWidth: width });
-    },
-    [persist]
-  );
-
-  const setMode = useCallback(
-    (value: AgentChatMode) => {
-      setModeState(value);
-      persist({ mode: value });
     },
     [persist]
   );
@@ -459,7 +444,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       const thread = threads.find((t) => t.id === threadId);
       const reply = buildAgentReply({
         question: trimmed,
-        mode,
         context,
         indicators,
         messages: thread?.messages ?? [],
@@ -476,14 +460,14 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         id: newMessageId(),
         role: "assistant",
         content: reply.content,
-        mode,
+        mode: "agent",
         at: new Date().toISOString(),
         proposedActions: reply.proposedActions,
       };
 
       updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
 
-      if (mode === "agent" && permission === "auto" && reply.proposedActions?.length) {
+      if (permission === "auto" && reply.proposedActions?.length) {
         void (async () => {
           const failures: string[] = [];
           for (const action of reply.proposedActions!) {
@@ -509,7 +493,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       setInflight((current) => (current?.threadId === threadId ? null : current));
     },
-    [mode, context, indicators, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, permission, updateThreadMessages, runAction]
+    [context, indicators, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, permission, updateThreadMessages, runAction]
   );
 
   const sendMessage = useCallback(
@@ -524,7 +508,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         id: newMessageId(),
         role: "user",
         content: trimmed,
-        mode,
+        mode: "agent",
         at: new Date().toISOString(),
       };
 
@@ -532,7 +516,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       const steps = buildThinkingSteps({
         question: trimmed,
-        mode,
         context,
         indicators,
       });
@@ -561,7 +544,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);
     },
-    [inflight, mode, context, indicators, cancelInflight, updateThreadMessages, deliverReply]
+    [inflight, context, indicators, cancelInflight, updateThreadMessages, deliverReply]
   );
 
   const clearThread = useCallback(() => {
@@ -639,7 +622,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       open,
       expanded,
       panelWidth,
-      mode,
       permission,
       selectedModel,
       threads,
@@ -653,7 +635,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       setExpanded,
       setPanelWidth,
       commitPanelWidth,
-      setMode,
       setPermission,
       setSelectedModel,
       sendMessage,
@@ -668,7 +649,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       open,
       expanded,
       panelWidth,
-      mode,
       permission,
       selectedModel,
       threads,
@@ -682,7 +662,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       setExpanded,
       setPanelWidth,
       commitPanelWidth,
-      setMode,
       setPermission,
       setSelectedModel,
       sendMessage,

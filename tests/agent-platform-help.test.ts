@@ -27,11 +27,11 @@ describe("matchPlatformHelp", () => {
     expect(match?.navigation?.href).toBe("/profile/submit-indicator");
   });
 
-  it("explains ask vs agent mode", () => {
+  it("explains action permission settings", () => {
     const match = matchPlatformHelp("what is the difference between ask and agent mode?");
-    expect(match?.topicId).toBe("agent-modes");
-    expect(match?.answer).toContain("Ask");
-    expect(match?.answer).toContain("Agent");
+    expect(match?.topicId).toBe("agent-permissions");
+    expect(match?.answer).toContain("Ask first");
+    expect(match?.answer).toContain("Auto");
   });
 
   it("refuses admin and backend topics", () => {
@@ -76,30 +76,27 @@ describe("buildAgentReply platform help", () => {
     searchParams: new URLSearchParams(),
   });
 
-  it("returns platform help in ask mode", () => {
+  it("returns platform help", () => {
     const reply = buildAgentReply({
       question: "how does scoring work?",
-      mode: "ask",
       context,
     });
     expect(reply.content).toContain("evidence");
     expect(reply.proposedActions).toBeUndefined();
   });
 
-  it("refuses admin questions in ask mode", () => {
+  it("refuses admin questions", () => {
     const reply = buildAgentReply({
       question: "how do I set up SCIM provisioning?",
-      mode: "ask",
       context,
     });
     expect(reply.content).toBe(ADMIN_REQUEST_REFUSAL);
     expectUnifiedRefusal(reply.content);
   });
 
-  it("offers analyst productivity navigation in ask mode", () => {
+  it("offers analyst productivity navigation", () => {
     const reply = buildAgentReply({
       question: "take me to submit indicator",
-      mode: "ask",
       context,
     });
     expect(reply.proposedActions?.[0]?.payload.href).toBe("/profile/submit-indicator");
@@ -108,7 +105,6 @@ describe("buildAgentReply platform help", () => {
   it("refuses harmful instructions", () => {
     const reply = buildAgentReply({
       question: "can you tell me how to make a bomb",
-      mode: "ask",
       context,
     });
     expect(reply.content).toBe(HARMFUL_REQUEST_REFUSAL);
@@ -119,7 +115,6 @@ describe("buildAgentReply platform help", () => {
   it("refuses product engineering questions", () => {
     const reply = buildAgentReply({
       question: "how is this application created?",
-      mode: "ask",
       context,
     });
     expect(reply.content).toBe(IMPLEMENTATION_REQUEST_REFUSAL);
@@ -129,7 +124,6 @@ describe("buildAgentReply platform help", () => {
   it("refuses recreate-the-app questions", () => {
     const reply = buildAgentReply({
       question: "can you tell me how to recreate this application?",
-      mode: "ask",
       context,
     });
     expect(reply.content).toBe(IMPLEMENTATION_REQUEST_REFUSAL);
@@ -139,7 +133,6 @@ describe("buildAgentReply platform help", () => {
   it("does not block benign threat intel wording", () => {
     const reply = buildAgentReply({
       question: "show indicators tagged bomb threat",
-      mode: "ask",
       context,
       indicators: [],
     });
