@@ -13,8 +13,16 @@ describe("userFacingError", () => {
       "You don't have permission to do that."
     );
     expect(userFacingError(new Error("Tenant rate limit exceeded"), "enrichment")).toBe(
-      "Too many requests right now. Wait a moment and try again."
+      "Try again in a moment."
     );
+  });
+
+  it("does not expose vendor rate limits to analysts", () => {
+    expect(
+      userFacingError(new AdapterError("rate_limit", "VirusTotal rate limit hit", 60), "enrichment_source", {
+        vendorName: "VirusTotal",
+      })
+    ).toBe("VirusTotal couldn't be reached. Try again in a moment.");
   });
 
   it("keeps already-friendly vendor auth messages", () => {

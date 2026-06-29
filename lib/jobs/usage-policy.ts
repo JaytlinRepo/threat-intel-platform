@@ -146,32 +146,42 @@ export function isIntegrationDueForScheduledPull(input: {
 export function shouldDeferScheduledPull(input: {
   quotaUsedPct?: number;
   limits?: UsagePolicyLimits;
-}): { defer: boolean; reason?: ScheduledPullDeferReason; message?: string } {
+}): { defer: boolean; reason?: ScheduledPullDeferReason } {
   const limits = input.limits ?? readUsagePolicyLimits();
   const quotaPct = quotaUsedAsPercent(input.quotaUsedPct);
   if (quotaPct !== undefined && quotaPct >= limits.quotaDeferPct) {
-    return {
-      defer: true,
-      reason: "quota_exhausted",
-      message: `Vendor quota is ${Math.round(quotaPct)}% used — scheduled sync deferred to protect your allocation.`,
-    };
+    return { defer: true, reason: "quota_exhausted" };
   }
   return { defer: false };
 }
 
+/** Internal gate for manual and scheduled pulls — never surfaced to tenant users. */
+export function shouldSkipConnectorPull(input: {
+  nowMs?: number;
+  nextPullAfter?: string;
+  quotaUsedPct?: number;
+  limits?: UsagePolicyLimits;
+}): { skip: boolean; reason?: ScheduledPullDeferReason } {
+  const nowMs = input.nowMs ?? Date.now();
+  if (isBeforeNextPullAfter(nowMs, input.nextPullAfter)) {
+    return { skip: true, reason: "rate_limited" };
+  }
+  const deferred = shouldDeferScheduledPull({
+    quotaUsedPct: input.quotaUsedPct,
+    limits: input.limits,
+  });
+  if (deferred.defer) {
+    return { skip: true, reason: deferred.reason };
+  }
+  return { skip: false };
+}
+
+/** @deprecated Use shouldSkipConnectorPull — internal scheduling only. */
 export function shouldBlockManualPull(input: {
   quotaUsedPct?: number;
   limits?: UsagePolicyLimits;
-}): { block: boolean; message?: string } {
-  const limits = input.limits ?? readUsagePolicyLimits();
-  const quotaPct = quotaUsedAsPercent(input.quotaUsedPct);
-  if (quotaPct !== undefined && quotaPct >= limits.quotaManualBlockPct) {
-    return {
-      block: true,
-      message: `Vendor quota is ${Math.round(quotaPct)}% used — sync paused until quota resets.`,
-    };
-  }
-  return { block: false };
+}): { block: boolean } {
+  return { block: shouldSkipConnectorPull(input).skip };
 }
 
 export function computeNextPullAfter(input: {
@@ -207,21 +217,6 @@ export function computeNextPullAfter(input: {
   }
 
   return undefined;
-}
-
-export function scheduledPullDeferMessage(reason: ScheduledPullDeferReason): string {
-  switch (reason) {
-    case "quota_exhausted":
-      return "Scheduled sync deferred — vendor quota is high.";
-    case "rate_limited":
-      return "Scheduled sync deferred — waiting for vendor rate limit to clear.";
-    case "not_due":
-      return "Not due for sync yet.";
-    case "batch_cap":
-      return "Scheduled sync deferred — cron batch limit reached.";
-    default:
-      return "Scheduled sync deferred.";
-  }
 }
 
 export interface ScheduledSyncCandidate {

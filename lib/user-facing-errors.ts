@@ -17,7 +17,7 @@ export type UserFacingErrorContext =
 const EXACT_MESSAGES: Record<string, string> = {
   "Permission denied": "You don't have permission to do that.",
   Unauthorized: "Sign in to continue.",
-  "Tenant rate limit exceeded": "Too many requests right now. Wait a moment and try again.",
+  "Tenant rate limit exceeded": "Try again in a moment.",
   "Connection test cancelled.": "Connection test was cancelled.",
   "Connection test failed.": "Couldn't verify the connection. Check your credentials and try again.",
   "Enrichment failed.": "Couldn't refresh vendor data. Try again in a moment.",
@@ -107,7 +107,7 @@ function adapterErrorMessage(err: AdapterError, vendorName?: string): string {
       if (/rejected/i.test(err.message)) return err.message;
       return `${vendor} rejected the credentials. Check your API key or connector settings.`;
     case "rate_limit":
-      return `${vendor} is temporarily rate-limited. Try again later.`;
+      return `${vendor} couldn't be reached. Try again in a moment.`;
     case "transient":
       return `${vendor} didn't respond. Try again in a few minutes.`;
     case "permanent":

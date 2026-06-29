@@ -6,8 +6,8 @@ import {
   isIntegrationDueForScheduledPull,
   readUsagePolicyLimits,
   selectScheduledSyncBatch,
-  shouldBlockManualPull,
   shouldDeferScheduledPull,
+  shouldSkipConnectorPull,
 } from "@/lib/jobs/usage-policy";
 import { makeIntegration } from "./dr-push-fixtures";
 
@@ -50,10 +50,16 @@ describe("shouldDeferScheduledPull", () => {
   });
 });
 
-describe("shouldBlockManualPull", () => {
-  it("blocks manual sync only near quota exhaustion", () => {
-    expect(shouldBlockManualPull({ quotaUsedPct: 90 }).block).toBe(false);
-    expect(shouldBlockManualPull({ quotaUsedPct: 99 }).block).toBe(true);
+describe("shouldSkipConnectorPull", () => {
+  it("skips pulls during backoff and high quota internally", () => {
+    expect(shouldSkipConnectorPull({ quotaUsedPct: 0.9 }).skip).toBe(true);
+    expect(shouldSkipConnectorPull({ quotaUsedPct: 40 }).skip).toBe(false);
+    expect(
+      shouldSkipConnectorPull({
+        nextPullAfter: new Date(NOW + 30 * 60 * 1000).toISOString(),
+        nowMs: NOW,
+      }).skip
+    ).toBe(true);
   });
 });
 

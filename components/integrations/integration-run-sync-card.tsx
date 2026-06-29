@@ -257,7 +257,6 @@ function IntegrationWatchlistSyncNote({
 }
 
 export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncResult }) {
-  const skipped = summary.outcome === "skipped";
   const ok = summary.outcome === "success";
   return (
     <div
@@ -265,26 +264,15 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
         "rounded-md border p-3 text-[13px] " +
         (ok
           ? "border-emerald-300/30 bg-emerald-300/5 text-emerald-200/90"
-          : skipped
-            ? "border-sky-300/30 bg-sky-300/5 text-sky-200/90"
-            : "border-amber-300/30 bg-amber-300/5 text-amber-200/90")
+          : "border-amber-300/30 bg-amber-300/5 text-amber-200/90")
       }
     >
       <div className="flex items-center gap-2 font-medium">
-        {ok ? (
-          <CheckCircle2 className="h-3.5 w-3.5" />
-        ) : (
-          <CircleAlert className="h-3.5 w-3.5" />
-        )}
-        {ok ? "Sync complete" : skipped ? "Sync paused" : "Saved — ThreatGrid will verify"}
+        {ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}
+        {ok ? "Sync complete" : "Saved — ThreatGrid will verify"}
         <span className="ml-auto font-mono text-[12px] opacity-70">{summary.durationMs} ms</span>
       </div>
-      {skipped ? (
-        <p className="mt-1 text-[#D6D8D8]/85">
-          {summary.errorMessage ??
-            "Vendor quota is nearly exhausted — sync is paused to protect your allocation."}
-        </p>
-      ) : ok ? (
+      {ok ? (
         <p className="mt-1 text-[#D6D8D8]/85">
           {(summary.tenantAssetsReceived ?? 0) > 0 ? (
             <>

@@ -26,7 +26,6 @@ export type IntegrationSyncJobResult = {
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
-  skippedReason?: string;
   telemetryEvidenceCreated?: number;
   telemetryEvidenceUpdated?: number;
   indicatorsScoringUpdated?: number;

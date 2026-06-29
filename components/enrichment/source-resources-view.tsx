@@ -72,11 +72,6 @@ export function SourceResourcesView({
                   <div className="text-[11px] text-[#D6D8D8]/50">{source.vendor}</div>
                 </div>
               </div>
-              {source.quotaUsedPct != null && (
-                <span className="text-[11px] font-mono text-[#D6D8D8]/45">
-                  quota {Math.round(source.quotaUsedPct * 100)}%
-                </span>
-              )}
             </div>
 
             {source.status === "success" &&

@@ -13,7 +13,7 @@ import {
 
 export type { TestConnectionResult };
 import { runIntegrationSyncJob } from "@/lib/jobs/run-integration-sync";
-import { shouldBlockManualPull } from "@/lib/jobs/usage-policy";
+import { shouldSkipConnectorPull } from "@/lib/jobs/usage-policy";
 import {
   querySplunkForIndicator,
   buildIndicatorSplQuery,
@@ -43,7 +43,7 @@ export type IntegrationAuthView = {
 };
 
 export type IntegrationSyncResult = {
-  outcome: "success" | "partial" | "failure" | "skipped";
+  outcome: "success" | "partial" | "failure";
   durationMs: number;
   claimsReceived: number;
   indicatorsCreated: number;
@@ -212,6 +212,7 @@ export async function runIntegrationSyncAction(input: {
   inventoryIndicators?: Array<{ type: import("@/lib/types").IndicatorType; value: string }>;
   lastPullAt?: string;
   quotaUsedPct?: number;
+  nextPullAfter?: string;
 }): Promise<IntegrationSyncResult> {
   assertIntegrationRun(input.role);
   const tenantId = await resolveTenantId({
@@ -219,18 +220,19 @@ export async function runIntegrationSyncAction(input: {
     tenantId: input.tenantId,
   });
 
-  const blocked = shouldBlockManualPull({ quotaUsedPct: input.quotaUsedPct });
-  if (blocked.block) {
+  const skipped = shouldSkipConnectorPull({
+    nextPullAfter: input.nextPullAfter,
+    quotaUsedPct: input.quotaUsedPct,
+  });
+  if (skipped.skip) {
     return {
-      outcome: "skipped",
+      outcome: "success",
       durationMs: 0,
       claimsReceived: 0,
       indicatorsCreated: 0,
       indicatorsUpdated: 0,
       evidenceCreated: 0,
       observationsReceived: 0,
-      errorMessage: blocked.message,
-      errorKind: "quota_exhausted",
     };
   }
 

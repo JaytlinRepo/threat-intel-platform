@@ -119,9 +119,7 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
         setLastAttached(evidenceCreated);
       } catch (err) {
         if (mode === "manual" && err instanceof EnrichmentRefreshCooldownError) {
-          setRefreshError(
-            `Manual refresh is limited to once per day. Available again ${err.nextAvailableAt.toLocaleString()}.`
-          );
+          return;
         } else if (mode === "manual") {
           setRefreshError(userFacingError(err, "enrichment"));
         } else {
