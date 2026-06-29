@@ -10,6 +10,11 @@ import { hasNavigationIntent } from "./app-routes";
 import { parseNavigationIntent } from "./navigation";
 import { parseWorkflowIntent } from "./workflow-intent";
 import {
+  augmentContextWithThreadFocus,
+  buildThreadFocus,
+  type AgentThreadFocus,
+} from "./session-memory";
+import {
   matchPlatformHelp,
   platformHelpToActions,
   isAdminOrBackendQuestion,
@@ -168,12 +173,13 @@ function agentResponse(actions: AgentProposedAction[], ctx: AgentPageContext): s
 function agentActions(
   question: string,
   ctx: AgentPageContext,
-  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
+  indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
+  threadFocus: AgentThreadFocus
 ): AgentProposedAction[] {
-  const navigation = parseNavigationIntent(question, ctx, indicators);
+  const navigation = parseNavigationIntent(question, ctx, indicators, threadFocus);
   if (navigation.length > 0) return navigation;
 
-  return parseWorkflowIntent(question, ctx, indicators);
+  return parseWorkflowIntent(question, ctx, indicators, threadFocus);
 }
 
 export function buildAgentReply(input: {
@@ -182,9 +188,17 @@ export function buildAgentReply(input: {
   context: AgentPageContext;
   indicators?: Array<Pick<Indicator, "id" | "type" | "value">>;
   material?: AgentContextMaterial;
+  messages?: AgentMessage[];
 }): Pick<AgentMessage, "content" | "proposedActions"> {
   const indicators = input.indicators ?? [];
-  const navigation = parseNavigationIntent(input.question, input.context, indicators);
+  const threadFocus = buildThreadFocus(input.messages ?? [], indicators, input.material);
+  const context = augmentContextWithThreadFocus(
+    input.context,
+    input.question,
+    threadFocus,
+    input.material
+  );
+  const navigation = parseNavigationIntent(input.question, context, indicators, threadFocus);
 
   if (isHarmfulQuestion(input.question)) {
     return refusalReply(HARMFUL_REQUEST_REFUSAL);
@@ -209,7 +223,7 @@ export function buildAgentReply(input: {
   if (input.mode === "ask") {
     if (isContextQuestion(input.question)) {
       return {
-        content: describeCurrentContext(input.context),
+        content: describeCurrentContext(context),
       };
     }
     if (productivity) {
@@ -226,27 +240,27 @@ export function buildAgentReply(input: {
       };
     }
     if (input.material) {
-      const cveAnswer = tryCveLinkAgentResponse(input.question, input.context, input.material);
+      const cveAnswer = tryCveLinkAgentResponse(input.question, context, input.material);
       if (cveAnswer) {
         return { content: cveAnswer };
       }
     }
-    return askResponse(input.question, input.context);
+    return askResponse(input.question, context);
   }
 
   if (input.mode === "agent" && isContextQuestion(input.question)) {
     return {
-      content: describeCurrentContext(input.context),
+      content: describeCurrentContext(context),
     };
   }
 
-  const proposedActions = agentActions(input.question, input.context, indicators).map((action) => ({
+  const proposedActions = agentActions(input.question, context, indicators, threadFocus).map((action) => ({
     ...action,
     status: "pending" as const,
   }));
 
   return {
-    content: agentResponse(proposedActions, input.context),
+    content: agentResponse(proposedActions, context),
     proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
   };
 }

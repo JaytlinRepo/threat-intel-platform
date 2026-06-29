@@ -46,7 +46,7 @@ export function AgentComposer() {
           disabled={busy}
           className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-12 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
         />
-        <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1.5">
+        <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1.5">
           <AgentContextReference />
           <AgentComposerControls />
         </div>

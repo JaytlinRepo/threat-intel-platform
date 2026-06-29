@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { computeIRMatches } from "@/lib/ir-match";
-import { computeVerdict, bucketFromScore } from "@/lib/scoring";
+import { computeVerdict } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import { evaluateIndicatorThreatFocus } from "@/lib/indicator-threat-focus";
@@ -12,7 +12,7 @@ import {
   rollupPartnerObservations,
   type PartnerObservationRollup,
 } from "@/lib/consortium-hub";
-import { LIVE_RELEVANCE_FLOOR } from "@/lib/live-dashboard";
+import { isLiveQueueBucketSuppressed, LIVE_RELEVANCE_FLOOR } from "@/lib/live-dashboard";
 import type {
   Evidence,
   Indicator,
@@ -34,8 +34,6 @@ export type LiveRankedIndicator = {
   hubRollup: PartnerObservationRollup | null;
   cveSignal: ReturnType<typeof computeIndicatorCveSignal>;
 };
-
-const SUPPRESSED_BUCKETS = new Set<ReturnType<typeof bucketFromScore>>(["low", "benign", "unknown"]);
 
 export function useLiveDashboardQueue(input: {
   indicators: Indicator[];
@@ -145,7 +143,7 @@ export function useLiveDashboardQueue(input: {
   };
 
   const isBucketSuppressed = (r: LiveRankedIndicator) =>
-    SUPPRESSED_BUCKETS.has(bucketFromScore(r.verdict.score));
+    isLiveQueueBucketSuppressed(r.verdict.score);
 
   const isNoiseSuppressed = (r: LiveRankedIndicator) => {
     const ev = evidence.filter((e) => e.subjectId === r.i.id);

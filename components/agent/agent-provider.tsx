@@ -456,11 +456,13 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
   const deliverReply = useCallback(
     (trimmed: string, threadId: string) => {
+      const thread = threads.find((t) => t.id === threadId);
       const reply = buildAgentReply({
         question: trimmed,
         mode,
         context,
         indicators,
+        messages: thread?.messages ?? [],
         material: {
           indicators,
           vulnerabilities,
@@ -507,7 +509,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       setInflight((current) => (current?.threadId === threadId ? null : current));
     },
-    [mode, context, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, permission, updateThreadMessages, runAction]
+    [mode, context, indicators, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, permission, updateThreadMessages, runAction]
   );
 
   const sendMessage = useCallback(

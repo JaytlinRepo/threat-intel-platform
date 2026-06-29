@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseNavigationIntent, resolveIndicatorFromText } from "@/lib/agent/navigation";
 import { buildAgentPageContext } from "@/lib/agent/context";
+import { buildThreadFocus } from "@/lib/agent/session-memory";
 import { interpret, renderQuery } from "@/lib/search-query";
 import type { Indicator } from "@/lib/types";
 
@@ -103,6 +104,26 @@ describe("parseNavigationIntent", () => {
       overlayStack: [{ kind: "indicator", id: "ind_test_ip" }],
     });
     const actions = parseNavigationIntent("open that indicator", indicatorContext, indicators);
+    expect(actions[0]).toMatchObject({
+      kind: "open_entity",
+      payload: { kind: "indicator", id: "ind_test_ip" },
+    });
+  });
+
+  it("opens a thread-remembered indicator when the user says pull it up", () => {
+    const threadFocus = buildThreadFocus(
+      [
+        {
+          id: "msg_1",
+          role: "user",
+          content: "What do we know about 203.0.113.50?",
+          mode: "ask",
+          at: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+      indicators
+    );
+    const actions = parseNavigationIntent("pull it up", context, indicators, threadFocus);
     expect(actions[0]).toMatchObject({
       kind: "open_entity",
       payload: { kind: "indicator", id: "ind_test_ip" },

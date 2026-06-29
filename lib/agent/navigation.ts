@@ -8,90 +8,28 @@ import {
 } from "@/lib/agent/app-routes";
 import type { AgentPageContext, AgentProposedAction } from "@/lib/agent/types";
 import {
-  indicatorLookupKey,
-  normalizeIndicatorValue,
-  refangIndicatorValue,
-} from "@/lib/indicator-normalize";
-import {
-  interpret,
-  renderQuery,
-} from "@/lib/search-query";
-import type { Indicator, IndicatorType } from "@/lib/types";
-import {
-  indicatorTabLabel,
-  type IndicatorTab,
-} from "@/lib/indicator-detail-tabs";
-
-const INDICATOR_ID_RE = /\bind_[a-z0-9_]+\b/i;
-const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
-const HASH_RE = /\b[a-fA-F0-9]{32,64}\b/;
-const DOMAIN_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/i;
+  type AgentThreadFocus,
+  referencesDeicticIndicator,
+  resolveSessionIndicator,
+} from "@/lib/agent/session-memory";
+import { DOMAIN_RE, HASH_RE, INDICATOR_ID_RE, IP_RE, resolveIndicatorFromText } from "@/lib/agent/indicator-resolve";
 
 function newId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export { detectWorkbenchTab, hasNavigationIntent, shouldUseWorkbenchSearch, resolveAppNavigation } from "@/lib/agent/app-routes";
+export { resolveIndicatorFromText } from "@/lib/agent/indicator-resolve";
 
-export function resolveIndicatorFromText(
-  text: string,
-  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
-): Pick<Indicator, "id" | "type" | "value"> | null {
-  const idMatch = text.match(INDICATOR_ID_RE);
-  if (idMatch) {
-    const id = idMatch[0];
-    const byId = indicators.find((i) => i.id.toLowerCase() === id.toLowerCase());
-    if (byId) return byId;
-  }
-
-  const refanged = refangIndicatorValue(text);
-
-  const ipMatch = refanged.match(IP_RE);
-  if (ipMatch) {
-    const ip = normalizeIndicatorValue("ip", ipMatch[0]);
-    const found = indicators.find(
-      (i) => i.type === "ip" && indicatorLookupKey(i.type, i.value) === indicatorLookupKey("ip", ip)
-    );
-    if (found) return found;
-  }
-
-  const hashMatch = refanged.match(HASH_RE);
-  if (hashMatch) {
-    const hash = hashMatch[0].toLowerCase();
-    const type: IndicatorType = hash.length === 64 ? "hash_sha256" : "hash_md5";
-    const found = indicators.find(
-      (i) =>
-        (i.type === "hash_sha256" || i.type === "hash_md5") &&
-        normalizeIndicatorValue(i.type, i.value).toLowerCase() === hash
-    );
-    if (found) return found;
-    const anyHash = indicators.find((i) =>
-      normalizeIndicatorValue(i.type, i.value).toLowerCase().includes(hash)
-    );
-    if (anyHash) return anyHash;
-  }
-
-  const domainMatch = refanged.match(DOMAIN_RE);
-  if (domainMatch) {
-    const domain = normalizeIndicatorValue("domain", domainMatch[0]);
-    const found = indicators.find(
-      (i) =>
-        i.type === "domain" &&
-        indicatorLookupKey(i.type, i.value) === indicatorLookupKey("domain", domain)
-    );
-    if (found) return found;
-  }
-
-  for (const indicator of indicators) {
-    const normalized = normalizeIndicatorValue(indicator.type, indicator.value);
-    if (normalized.length < 4) continue;
-    if (refanged.toLowerCase().includes(normalized.toLowerCase())) {
-      return indicator;
-    }
-  }
-
-  return null;
-}
+import {
+  interpret,
+  renderQuery,
+} from "@/lib/search-query";
+import type { Indicator } from "@/lib/types";
+import {
+  indicatorTabLabel,
+  type IndicatorTab,
+} from "@/lib/indicator-detail-tabs";
 
 function searchNavigationAction(question: string): AgentProposedAction | null {
   const interpretation = interpret(question);
@@ -128,45 +66,27 @@ function wantsIndicatorOpen(question: string, indicator: Pick<Indicator, "value"
     HASH_RE.test(question) ||
     INDICATOR_ID_RE.test(question) ||
     DOMAIN_RE.test(question) ||
-    /\b(open|show|view|pull up|bring up|see|look at|go to)\b/i.test(question) ||
+    /\b(open|show|view|pull up|pull it up|bring up|see|look at|go to)\b/i.test(question) ||
+    referencesDeicticIndicator(question) ||
     lower.includes(indicator.value.toLowerCase())
   );
-}
-
-function referencesFocusedIndicator(question: string): boolean {
-  return (
-    /\b(this|that|the|current)\s+(indicator|ioc)\b/i.test(question) ||
-    /\bopen\s+(it|this|that)\b/i.test(question)
-  );
-}
-
-function resolveFocusedIndicator(
-  question: string,
-  ctx: AgentPageContext,
-  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
-): Pick<Indicator, "id" | "type" | "value"> | null {
-  if (!referencesFocusedIndicator(question)) return null;
-  const id =
-    ctx.focus?.kind === "indicator"
-      ? ctx.focus.id
-      : ctx.routeIndicatorId ?? null;
-  if (!id) return null;
-  return indicators.find((i) => i.id === id) ?? null;
 }
 
 export function parseNavigationIntent(
   question: string,
   ctx: AgentPageContext,
-  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
+  indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
+  threadFocus: AgentThreadFocus = {}
 ): AgentProposedAction[] {
   const actions: AgentProposedAction[] = [];
 
-  const indicator =
-    resolveIndicatorFromText(question, indicators) ??
-    resolveFocusedIndicator(question, ctx, indicators);
+  const indicator = resolveSessionIndicator(question, ctx, indicators, threadFocus);
   const indicatorTab = detectIndicatorTab(question);
 
-  if (indicator && (wantsIndicatorOpen(question, indicator) || indicatorTab)) {
+  if (
+    indicator &&
+    (wantsIndicatorOpen(question, indicator) || indicatorTab || referencesDeicticIndicator(question))
+  ) {
     const tab = indicatorTab ?? undefined;
     actions.push({
       id: newId(),

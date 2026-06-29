@@ -1,6 +1,11 @@
 import type { AgentPageContext, AgentProposedAction } from "@/lib/agent/types";
 import { resolveCaseTemplateFromText } from "@/lib/agent/case-workflow";
 import { resolveIndicatorFromText } from "@/lib/agent/navigation";
+import {
+  type AgentThreadFocus,
+  isIndicatorScopedQuestion,
+  resolveSessionIndicator,
+} from "@/lib/agent/session-memory";
 import type { Indicator, IndicatorType } from "@/lib/types";
 
 const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
@@ -11,29 +16,17 @@ function newId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function focusedIndicatorId(ctx: AgentPageContext, question: string): string | null {
-  if (ctx.focus?.kind === "indicator") return ctx.focus.id;
-  if (ctx.routeIndicatorId) return ctx.routeIndicatorId;
-  const caseIds = ctx.caseIndicatorIds;
-  if (!caseIds?.length) return null;
-  if (caseIds.length === 1) return caseIds[0];
-  if (/\b(this|current)\s+(indicator|ioc)\b/i.test(question)) return caseIds[0];
-  return null;
-}
-
 function resolveTargetIndicator(
   question: string,
   ctx: AgentPageContext,
-  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
+  indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
+  threadFocus: AgentThreadFocus
 ): Pick<Indicator, "id" | "type" | "value"> | null {
-  return (
-    resolveIndicatorFromText(question, indicators) ??
-    (() => {
-      const id = focusedIndicatorId(ctx, question);
-      if (!id) return null;
-      return indicators.find((i) => i.id === id) ?? null;
-    })()
-  );
+  return resolveSessionIndicator(question, ctx, indicators, threadFocus);
+}
+
+function wantsImplicitIndicatorTarget(question: string): boolean {
+  return isIndicatorScopedQuestion(question);
 }
 
 function wantsSubmit(question: string): boolean {
@@ -94,14 +87,15 @@ function detectSubmitIoc(
 export function parseWorkflowIntent(
   question: string,
   ctx: AgentPageContext,
-  indicators: Array<Pick<Indicator, "id" | "type" | "value">>
+  indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
+  threadFocus: AgentThreadFocus = {}
 ): AgentProposedAction[] {
   const lower = question.toLowerCase();
   const actions: AgentProposedAction[] = [];
 
   const templateKind = resolveCaseTemplateFromText(question);
   if (templateKind) {
-    const indicator = resolveTargetIndicator(question, ctx, indicators);
+    const indicator = resolveTargetIndicator(question, ctx, indicators, threadFocus);
     actions.push({
       id: newId(),
       kind: "create_case",
@@ -137,7 +131,7 @@ export function parseWorkflowIntent(
   }
 
   if (wantsEnrich(question)) {
-    const indicator = resolveTargetIndicator(question, ctx, indicators);
+    const indicator = resolveTargetIndicator(question, ctx, indicators, threadFocus);
     if (indicator) {
       actions.push({
         id: newId(),
@@ -151,7 +145,7 @@ export function parseWorkflowIntent(
   }
 
   if (wantsReport(question)) {
-    const indicator = resolveTargetIndicator(question, ctx, indicators);
+    const indicator = resolveTargetIndicator(question, ctx, indicators, threadFocus);
     if (indicator) {
       actions.push({
         id: newId(),
@@ -164,13 +158,18 @@ export function parseWorkflowIntent(
     }
   }
 
-  if (ctx.focus?.kind === "indicator" && (lower.includes("report") || lower.includes("export"))) {
+  if (
+    (ctx.focus?.kind === "indicator" ||
+      (wantsImplicitIndicatorTarget(question) && threadFocus.indicatorId)) &&
+    (lower.includes("report") || lower.includes("export"))
+  ) {
+    const indicatorId = ctx.focus?.kind === "indicator" ? ctx.focus.id : threadFocus.indicatorId!;
     actions.push({
       id: newId(),
       kind: "generate_report",
       label: "Generate indicator report",
-      detail: ctx.focus.id,
-      payload: { indicatorId: ctx.focus.id },
+      detail: indicatorId,
+      payload: { indicatorId },
     });
   }
 

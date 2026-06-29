@@ -44,7 +44,7 @@ function ComposerDropdown<T extends string>({
   const selected = options.find((option) => option.value === value);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -55,11 +55,15 @@ function ComposerDropdown<T extends string>({
           <ChevronDown className="h-3 w-3 opacity-60" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[11rem] border-white/10 bg-[#151d2e]">
+      <DropdownMenuContent
+        align="start"
+        side="top"
+        className="z-[90] min-w-[11rem] border-white/10 bg-[#151d2e]"
+      >
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value}
-            onClick={() => onChange(option.value)}
+            onSelect={() => onChange(option.value)}
             className={cn(
               "flex cursor-pointer items-start gap-2 text-[12px] text-[#D6D8D8] focus:bg-white/[0.06] focus:text-[#D6D8D8]",
               value === option.value && "bg-white/[0.04]"

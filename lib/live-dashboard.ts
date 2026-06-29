@@ -1,8 +1,15 @@
-import type { Indicator, IntelligenceRequirement, ThreatGroup } from "@/lib/types";
+import type { Bucket, Indicator, IntelligenceRequirement, ThreatGroup } from "@/lib/types";
+import { bucketFromScore } from "./scoring";
 import { computeIRMatches } from "./ir-match";
 
 export const LIVE_RELEVANCE_FLOOR = 0.35;
 export const LIVE_LAST_LOOK_KEY = "tg:home:last-look";
+
+const SUPPRESSED_QUEUE_BUCKETS = new Set<Bucket>(["low", "benign", "unknown"]);
+
+export function isLiveQueueBucketSuppressed(score: number): boolean {
+  return SUPPRESSED_QUEUE_BUCKETS.has(bucketFromScore(score));
+}
 
 export const LIVE_ANALYST_QUALITY_SERIES: Record<string, number[]> = {
   u_priya: [88, 89, 90, 91, 91, 92, 92],

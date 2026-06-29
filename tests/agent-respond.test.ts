@@ -82,4 +82,31 @@ describe("buildAgentReply", () => {
     expect(reply.content).toContain("203.0.113.50");
     expect(reply.content).not.toContain("ip?");
   });
+
+  it("enriches the indicator from thread memory on a follow-up", () => {
+    const reply = buildAgentReply({
+      question: "enrich it",
+      mode: "agent",
+      context: buildAgentPageContext({
+        pathname: "/dashboards",
+        searchParams: new URLSearchParams(),
+      }),
+      indicators: [
+        { id: "ind_test_ip", type: "ip", value: "203.0.113.50" },
+      ],
+      messages: [
+        {
+          id: "msg_1",
+          role: "user",
+          content: "Tell me about 203.0.113.50",
+          mode: "agent",
+          at: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    });
+    expect(reply.proposedActions?.[0]).toMatchObject({
+      kind: "enrich_indicator",
+      payload: { indicatorId: "ind_test_ip" },
+    });
+  });
 });
