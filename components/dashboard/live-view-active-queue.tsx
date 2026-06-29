@@ -189,7 +189,7 @@ export function LiveViewActiveQueue({
             <EmptyState
               icon={Inbox}
               title="No indicators yet"
-              description="Submit indicators manually to start triage. Environment feeds are connected by your tenant admin."
+              description="Submit indicators to seed the priority queue. Environment feeds are connected by your tenant admin."
               action={{
                 label: "Submit an indicator",
                 href: "/profile/submit-indicator",

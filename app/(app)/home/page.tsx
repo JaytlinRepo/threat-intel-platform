@@ -1,7 +1,6 @@
-// /home redirects to /dashboards?view=24h. The morning surface (triage queue +
-// IR coverage + your-work card + disposition outcomes chart) is now the
-// 24-hour analyst tab of the unified Dashboards destination, alongside the
-// 7-day CTI-lead and 30/90-day executive views (§10.1).
+// /home redirects to /dashboards?view=24h. The analyst morning surface (priority
+// queue, disposition outcomes, IR coverage, model health) lives on the Now tab
+// of the unified Dashboards destination alongside Patterns and Trends (§10.1).
 
 import { redirect } from "next/navigation";
 

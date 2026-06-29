@@ -1,5 +1,5 @@
-// Analyst view — the §10.1 24-hour audience. Triage queue is the focal point;
-// the right rail surfaces active IRs + ranking rationale + personal state.
+// Analyst view — the §10.1 24-hour audience. Priority queue is the focal point;
+// disposition outcomes and the right rail surface closed-loop telemetry + IRs.
 
 "use client";
 import { useEffect, useMemo, useState } from "react";
@@ -30,15 +30,23 @@ import {
   computeLiveDashboardIRCoverage,
 } from "@/lib/live-dashboard";
 import { countKevVulnerabilities } from "@/lib/platform-feeds/kev-display";
+import { DispositionOutcomesChart } from "@/components/dashboard";
 import { LiveViewAdminOnboardingBanner } from "@/components/dashboard/live-view-onboarding-banner";
 import { LiveViewActiveQueue } from "@/components/dashboard/live-view-active-queue";
 import { LiveViewRightRail } from "@/components/dashboard/live-view-right-rail";
+import {
+  aggregateBypassPatterns,
+  aggregateDispositionOutcomesByDay,
+} from "@/lib/dashboard-data";
+
+const DISPOSITION_WINDOW_DAYS = 7 as const;
 
 export function LiveView() {
   const { openIndicator } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const events = useStore((s) => s.events);
+  const dispositions = useStore((s) => s.dispositions);
   const sources = useSourcesMap();
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
@@ -192,6 +200,17 @@ export function LiveView() {
     [aboveFloor, evidence, sources, groups, tenantAssets, irs, campaigns, indicators, user]
   );
 
+  const dispositionOutcomes = useMemo(
+    () => aggregateDispositionOutcomesByDay(dispositions, DISPOSITION_WINDOW_DAYS),
+    [dispositions]
+  );
+
+  const topBypassCauses = useMemo(() => {
+    return aggregateBypassPatterns(dispositions, DISPOSITION_WINDOW_DAYS)
+      .slice(0, 3)
+      .map((row) => ({ cause: row.cause, count: row.count }));
+  }, [dispositions]);
+
   if (!user) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
@@ -209,6 +228,12 @@ export function LiveView() {
       <MorningBrief priorities={morningPriorities} newSinceLastLook={newSinceLastLook} />
 
       <LiveDashboardActivitySection activity={activity} />
+
+      <DispositionOutcomesChart
+        windowDays={DISPOSITION_WINDOW_DAYS}
+        data={dispositionOutcomes}
+        bypassCauses={topBypassCauses}
+      />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
         <LiveViewActiveQueue

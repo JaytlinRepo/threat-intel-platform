@@ -36,6 +36,13 @@ export interface BypassPatternRow {
   count: number;
 }
 
+export interface DispositionDayBucket {
+  blocked: number;
+  bypassed: number;
+  falsePositive: number;
+  noEncounter: number;
+}
+
 export interface AttributionSplit {
   internal: number;
   external: number;
@@ -134,7 +141,47 @@ export function aggregateAnalystWorkload(cases: Case[], users: User[]): AnalystW
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. Bypass patterns — by cause, sorted desc, zero-count omitted.
+// 3. Disposition outcomes — daily buckets for the closed-loop chart. Oldest
+//    day first; length === windowDays.
+
+export function aggregateDispositionOutcomesByDay(
+  dispositions: Disposition[],
+  windowDays: number,
+  now: number = Date.now()
+): DispositionDayBucket[] {
+  const buckets: DispositionDayBucket[] = Array.from({ length: windowDays }, () => ({
+    blocked: 0,
+    bypassed: 0,
+    falsePositive: 0,
+    noEncounter: 0,
+  }));
+
+  for (const disposition of dispositions) {
+    const deployedAt = new Date(disposition.deployedAt).getTime();
+    const daysAgo = Math.floor((now - deployedAt) / DAY_MS);
+    if (daysAgo < 0 || daysAgo >= windowDays) continue;
+    const index = windowDays - 1 - daysAgo;
+    switch (disposition.outcome) {
+      case "blocked":
+        buckets[index]!.blocked += 1;
+        break;
+      case "bypassed":
+        buckets[index]!.bypassed += 1;
+        break;
+      case "false_positive":
+        buckets[index]!.falsePositive += 1;
+        break;
+      case "no_encounter":
+        buckets[index]!.noEncounter += 1;
+        break;
+    }
+  }
+
+  return buckets;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. Bypass patterns — by cause, sorted desc, zero-count omitted.
 
 export function aggregateBypassPatterns(
   dispositions: Disposition[],
@@ -155,7 +202,7 @@ export function aggregateBypassPatterns(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 4. Internal vs external attribution — blocks split by whichever source
+// 5. Internal vs external attribution — blocks split by whichever source
 //    category contributed the most evidence weight per blocked indicator. Ties
 //    broken deterministically by sourceId.
 
@@ -216,7 +263,7 @@ export function aggregateInternalVsExternalAttribution(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 5. Month-over-month delta — prior 30d vs current 30d. The kind parameter
+// 6. Month-over-month delta — prior 30d vs current 30d. The kind parameter
 //    selects which metric to diff so the same helper backs all rows in the MoM
 //    panel.
 

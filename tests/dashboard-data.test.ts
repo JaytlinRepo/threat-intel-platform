@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   aggregateAnalystWorkload,
   aggregateBypassPatterns,
+  aggregateDispositionOutcomesByDay,
   aggregateInternalVsExternalAttribution,
   aggregateSourcePerformance,
   monthOverMonthDelta,
@@ -221,6 +222,52 @@ describe("aggregateBypassPatterns", () => {
       disposition({ id: "2", outcome: "no_encounter" }),
     ];
     expect(aggregateBypassPatterns(dispositions, 30, NOW)).toEqual([]);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3b. aggregateDispositionOutcomesByDay
+
+describe("aggregateDispositionOutcomesByDay", () => {
+  it("returns windowDays buckets with oldest day first", () => {
+    const rows = aggregateDispositionOutcomesByDay([], 7, NOW);
+    expect(rows).toHaveLength(7);
+    expect(rows.every((d) => d.blocked === 0)).toBe(true);
+  });
+
+  it("places each outcome in the correct day bucket", () => {
+    const dispositions: Disposition[] = [
+      disposition({ id: "d1", outcome: "blocked", deployedAt: isoNDaysAgo(0) }),
+      disposition({ id: "d2", outcome: "bypassed", deployedAt: isoNDaysAgo(1) }),
+      disposition({ id: "d3", outcome: "false_positive", deployedAt: isoNDaysAgo(2) }),
+      disposition({ id: "d4", outcome: "no_encounter", deployedAt: isoNDaysAgo(6) }),
+      disposition({ id: "d5", outcome: "blocked", deployedAt: isoNDaysAgo(20) }),
+    ];
+    const rows = aggregateDispositionOutcomesByDay(dispositions, 7, NOW);
+    expect(rows[6]).toEqual({
+      blocked: 1,
+      bypassed: 0,
+      falsePositive: 0,
+      noEncounter: 0,
+    });
+    expect(rows[5]).toEqual({
+      blocked: 0,
+      bypassed: 1,
+      falsePositive: 0,
+      noEncounter: 0,
+    });
+    expect(rows[4]).toEqual({
+      blocked: 0,
+      bypassed: 0,
+      falsePositive: 1,
+      noEncounter: 0,
+    });
+    expect(rows[0]).toEqual({
+      blocked: 0,
+      bypassed: 0,
+      falsePositive: 0,
+      noEncounter: 1,
+    });
   });
 });
 

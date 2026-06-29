@@ -131,10 +131,9 @@ de-emphasized regardless of how many feeds tagged them.
 
 ```
 app/(app)/                  ← authenticated app surfaces
-├── home/                   ← analyst dashboard (24h view, queue, your-work)
+├── home/                   ← redirects to /dashboards?view=24h (Now tab)
 ├── workbench/              ← where work happens
 │   ├── (global search bar in layout — bar lives here, not in /search)
-│   ├── triage/             ← 6 distinct queues (bypass first)
 │   ├── indicators/         ← inventory + detail panel
 │   ├── cases/              ← list + detail panel (6 resolution states)
 │   ├── search/             ← 3-layer search (NL + facets + structured)
@@ -261,14 +260,13 @@ describes the job; the role controls permissions. Don't conflate them.
 ## What's shipped
 
 ### Operational surfaces
-- **Home** — 24-hour analyst view with disposition outcomes chart, your-work
-  card, source signals chip, calibration card. Personal state, not
-  role-specific landing.
-- **Live activity dashboard** (`/dashboards?view=live`) — visual prioritization
-  of top indicators (severity tiles, ranked indicator list, disposition outcomes
-  chart). Replaces the deleted `/workbench/triage` queues; the indicators-first
-  restructure (decisions §11) folded the "what's malicious now" surface into
-  the dashboard.
+- **Home** (`/home` → `/dashboards?view=24h`) — morning brief, indicator
+  activity, disposition outcomes chart, priority queue, and right-rail IR
+  coverage + model health. Indicators-first; no per-role landing shells.
+- **Dashboards** (`/dashboards`) — three lenses: **Now** (priority queue +
+  closed-loop dispositions), **This week** (patterns + outcome metrics),
+  **Trends** (30/90d movement + forecast). Replaces the deleted
+  `/workbench/triage` queues (decisions §11).
 - **Indicator inventory + detail panel** — score chip, three-layer verdict
   decomposition (per-evidence → aggregation → assembly), evidence list,
   disposition history, associations. **Source resources** section with
