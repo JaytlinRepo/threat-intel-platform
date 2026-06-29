@@ -34,7 +34,7 @@ export default function ProfileAudit() {
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
+      <div className="overflow-x-auto rounded-xl border border-white/10 bg-card">
         <div className="grid grid-cols-[120px_180px_140px_1.5fr_1fr] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <div>When</div>
           <div>Actor</div>

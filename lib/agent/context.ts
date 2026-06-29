@@ -148,7 +148,11 @@ export function buildAgentPageContext(input: {
   const routeThreatGroupMatch = input.pathname.match(/\/intelligence\/threat-groups\/([^/]+)/);
   const routeThreatGroupId = routeThreatGroupMatch?.[1];
   const routeCaseMatch = input.pathname.match(/\/workbench\/cases\/([^/]+)/);
-  const routeCaseId = routeCaseMatch?.[1];
+  const routeCaseId =
+    (input.pathname === "/workbench/cases"
+      ? input.searchParams.get("selected")?.trim()
+      : undefined) ??
+    routeCaseMatch?.[1];
   const routeClusterMatch = input.pathname.match(/\/intelligence\/clusters\/([^/]+)/);
   const routeClusterId = routeClusterMatch?.[1];
   const routeVulnerabilityMatch = input.pathname.match(/\/intelligence\/vulnerabilities\/([^/]+)/);

@@ -55,7 +55,7 @@ export default function ProfileTenant() {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[160px_1fr] items-start gap-3">
+    <div className="grid grid-cols-1 items-start gap-1 sm:grid-cols-[160px_1fr] sm:gap-3">
       <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</dt>
       <dd>{children}</dd>
     </div>

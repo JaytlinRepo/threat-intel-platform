@@ -11,6 +11,7 @@ import { linksForIndicator } from "@/lib/vulnerabilities/cve-links";
 import { vulnerabilityIdForCve } from "@/lib/vulnerabilities/indicator-cve";
 import type { Evidence, IndicatorCveLink, Vulnerability } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
+import { workbenchCaseHref } from "@/lib/workbench-tabs";
 import { ShieldAlert } from "lucide-react";
 
 export function IndicatorRelatedVulnerabilities({
@@ -68,7 +69,7 @@ export function IndicatorRelatedVulnerabilities({
                       {" "}
                       ·{" "}
                       <Link
-                        href={`/workbench/cases/${link.caseId}`}
+                        href={workbenchCaseHref(link.caseId)}
                         className="hover:underline"
                         onClick={(e) => e.stopPropagation()}
                       >

@@ -12,7 +12,7 @@ import {
 } from "@/lib/search-narrative";
 import { useSearchInterpretation } from "@/lib/use-search-interpretation";
 import { useSearchMatchCount } from "@/lib/use-search-match-count";
-import { workbenchExampleQueries, workbenchTabHref } from "@/lib/workbench-tabs";
+import { workbenchCaseHref, workbenchExampleQueries, workbenchTabHref } from "@/lib/workbench-tabs";
 import {
   ArrowRight,
   Briefcase,
@@ -144,7 +144,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           kind: "case",
           label: c.title,
           sublabel: c.status.replace(/_/g, " "),
-          href: `/workbench/cases/${c.id}`,
+          href: workbenchCaseHref(c.id),
         });
       }
     }

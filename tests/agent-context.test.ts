@@ -69,7 +69,7 @@ describe("buildAgentPageContext", () => {
     expect(ctx.narrative).toContain("Reports");
   });
 
-  it("resolves case detail material", () => {
+  it("resolves case detail material from legacy path segment", () => {
     const ctx = buildAgentPageContext({
       pathname: "/workbench/cases/case_phish_1",
       searchParams: new URLSearchParams(),
@@ -77,6 +77,16 @@ describe("buildAgentPageContext", () => {
     });
     expect(ctx.caseMaterial?.headline).toContain("Phishing infrastructure");
     expect(ctx.narrative).toContain("Phishing infrastructure");
+  });
+
+  it("resolves case detail material from selected query param", () => {
+    const ctx = buildAgentPageContext({
+      pathname: "/workbench/cases",
+      searchParams: new URLSearchParams("selected=case_phish_1"),
+      material,
+    });
+    expect(ctx.routeCaseId).toBe("case_phish_1");
+    expect(ctx.caseMaterial?.headline).toContain("Phishing infrastructure");
   });
 });
 

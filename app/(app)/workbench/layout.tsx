@@ -67,7 +67,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
-        <div className="relative">
+        <div className="flex items-center gap-2">
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -84,28 +84,26 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               }
             }}
             placeholder={workbenchSearchPlaceholder(pathname)}
-            className="h-14 pl-4 pr-40 text-[15px] bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="h-14 min-w-0 flex-1 border-0 bg-transparent pl-4 pr-2 text-[15px] focus-visible:ring-0 focus-visible:ring-offset-0"
           />
-          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-            {draft && (
-              <>
-                <button
-                  onClick={clearDraft}
-                  className="pointer-events-auto rounded-full p-1 text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
-                  aria-label="Clear query"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={submit}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
-                >
-                  Search
-                  <CornerDownLeft className="h-3 w-3" />
-                </button>
-              </>
-            )}
-          </div>
+          {draft && (
+            <div className="flex shrink-0 items-center gap-1.5 pr-1">
+              <button
+                onClick={clearDraft}
+                className="rounded-full p-1 text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+                aria-label="Clear query"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={submit}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              >
+                Search
+                <CornerDownLeft className="h-3 w-3" />
+              </button>
+            </div>
+          )}
         </div>
         <WorkbenchSearchUnderstanding active={searchFocused} />
       </div>

@@ -138,7 +138,7 @@ export default function WorkbenchCasesTab() {
             icon={Briefcase}
             title="No cases yet"
             description="Cases group indicators into investigations. Create one when you need structured notes and a resolution path — often after your first feed sync surfaces priorities."
-            action={{ label: "New case", href: "/workbench/cases" }}
+            action={{ label: "New case", onClick: () => setShowNew(true) }}
             className="mt-2"
           />
         ) : sorted.length === 0 ? (

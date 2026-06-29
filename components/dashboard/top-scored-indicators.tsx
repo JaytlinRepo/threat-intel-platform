@@ -33,8 +33,8 @@ export function TopScoredIndicators({ rows, onSelect, windowDays }: TopScoredInd
         "flex max-h-[min(32rem,calc(100vh-18rem))] flex-col"
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-5 py-3">
-        <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3">
+        <div className="flex min-w-0 items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           <TrendingUp className="h-3 w-3" />
           Highest-scoring indicators · last {windowDays} days
         </div>

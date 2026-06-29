@@ -293,7 +293,7 @@ export function IndicatorDetailPanel({
     <nav
       id="indicator-detail-tabs"
       role="tablist"
-      className="flex scroll-mt-3 items-center gap-1 border-b border-white/10"
+      className="flex scroll-mt-3 items-center gap-1 overflow-x-auto border-b border-white/10"
     >
       {visibleTabs.map((tab) => (
         <button

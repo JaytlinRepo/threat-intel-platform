@@ -23,6 +23,7 @@ import {
   resolveAgentRailWidth,
 } from "@/lib/agent/rail-width";
 import { AGENT_RAIL_WIDTH_CSS_VAR } from "@/lib/agent/rail-layout";
+import { workbenchCaseHref } from "@/lib/workbench-tabs";
 import type {
   AgentMessage,
   AgentPageContext,
@@ -321,7 +322,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             resourceId: newCase.id,
             justification: `template:${templateKind}`,
           });
-          router.push(`/workbench/cases/${newCase.id}`);
+          router.push(workbenchCaseHref(newCase.id));
           return newCase.id;
         },
         generateIndicatorReport: (indicatorId) => {

@@ -80,8 +80,8 @@ export function LiveViewActiveQueue({
         </div>
       )}
 
-      <div className="flex items-end justify-between">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
           <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">Active queue</div>
           <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
             {aboveFloor.length} {aboveFloor.length === 1 ? "indicator" : "indicators"} above your

@@ -153,7 +153,7 @@ export function parseNavigationIntent(
         id: newId(),
         kind: "navigate",
         label: `Open case ${ctx.caseMaterial.headline.replace(/\*\*/g, "")}`,
-        payload: { href: `/workbench/cases/${ctx.routeCaseId}` },
+        payload: { href: `/workbench/cases?selected=${encodeURIComponent(ctx.routeCaseId)}` },
       });
     }
   }

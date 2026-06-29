@@ -12,7 +12,7 @@ export function EmptyState({
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
-  action?: { label: string; href: string };
+  action?: { label: string; href?: string; onClick?: () => void };
   className?: string;
 }) {
   return (
@@ -26,12 +26,22 @@ export function EmptyState({
       <h3 className="mt-4 text-[16px] font-medium text-[#D6D8D8]">{title}</h3>
       <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#D6D8D8]/70">{description}</p>
       {action && (
-        <Link
-          href={action.href}
-          className="mt-6 inline-flex items-center rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/50 hover:bg-white/[0.06]"
-        >
-          {action.label}
-        </Link>
+        action.href ? (
+          <Link
+            href={action.href}
+            className="mt-6 inline-flex items-center rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/50 hover:bg-white/[0.06]"
+          >
+            {action.label}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={action.onClick}
+            className="mt-6 inline-flex items-center rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/50 hover:bg-white/[0.06]"
+          >
+            {action.label}
+          </button>
+        )
       )}
     </div>
   );

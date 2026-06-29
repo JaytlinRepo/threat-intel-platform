@@ -33,6 +33,11 @@ export function workbenchTabHref(path: WorkbenchTabRoot, q?: string): string {
   return `${path}?q=${encodeURIComponent(trimmed)}`;
 }
 
+/** Open a case in the workbench list + detail panel (`?selected=` is the canonical route). */
+export function workbenchCaseHref(caseId: string): string {
+  return `/workbench/cases?selected=${encodeURIComponent(caseId)}`;
+}
+
 const PLACEHOLDERS: Record<WorkbenchTabRoot, string> = {
   "/workbench/indicators":
     "High-severity C2 IPs we saw in our network last week…",
