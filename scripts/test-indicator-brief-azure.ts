@@ -52,6 +52,7 @@ function buildDemoToolContext() {
   });
   const intelProfile = buildIndicatorIntelProfile({
     openContext,
+    indicatorType: indicator.type,
     indicatorValue: indicator.value,
     enrichment: null,
   });

@@ -323,6 +323,7 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     if (!indicator || !openContext) return null;
     return buildIndicatorIntelProfile({
       openContext,
+      indicatorType: indicator.type,
       indicatorValue: indicator.value,
       enrichment: enrichment.lastResult,
       enrichmentLoading: enrichment.loading,

@@ -54,7 +54,14 @@ describe("integration catalog", () => {
   });
 
   it("keeps platform enrichment kinds separate from customer connectors", () => {
-    expect(PLATFORM_ENRICHMENT_KINDS).toEqual(["virustotal", "greynoise", "abuseipdb"]);
+    expect(PLATFORM_ENRICHMENT_KINDS).toEqual([
+      "virustotal",
+      "greynoise",
+      "abuseipdb",
+      "shodan",
+      "alienvault_otx",
+      "abuse_ch",
+    ]);
   });
 });
 

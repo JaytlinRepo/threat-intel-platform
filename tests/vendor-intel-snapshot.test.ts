@@ -19,6 +19,7 @@ describe("buildExternalIntelSummary", () => {
 
   it("merges vendor facts into one deduplicated bullet list", () => {
     const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
       indicatorValue: "45.155.204.0",
       virustotalContext: {
         metadata: {
@@ -52,6 +53,7 @@ describe("buildExternalIntelSummary", () => {
 
   it("parses shorthand VT detection ratios from seed evidence", () => {
     const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
       indicatorValue: "203.0.113.8",
       virustotalContext: {
         metadataSummary: "VT: 12/72 detections, phishing category.",
@@ -66,6 +68,7 @@ describe("buildExternalIntelSummary", () => {
 
   it("summarizes high-confidence AbuseIPDB findings", () => {
     const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
       indicatorValue: "203.0.113.7",
       abuseipdbContext: {
         abuseConfidenceScore: 87,

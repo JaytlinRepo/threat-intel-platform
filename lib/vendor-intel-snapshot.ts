@@ -5,7 +5,12 @@ import { entityRoute } from "./connectors/virustotal-enrichment";
 import type { VirusTotalIndicatorContext } from "./enrichment/virustotal-display";
 import type { EnrichmentResult } from "./enrichment/types";
 import type { IndicatorOpenContext } from "./indicator-open-context";
-import type { IntegrationKind } from "./types";
+import type { IndicatorType, IntegrationKind } from "./types";
+import {
+  buildVendorEnrichmentBriefFacts,
+  vendorEnrichmentSourceLinks,
+  vendorSourceHref,
+} from "./vendor-enrichment-brief";
 
 /** @deprecated Use ExternalIntelSummary */
 export interface VendorIntelSnapshot {
@@ -219,13 +224,14 @@ function stripVendorPrefix(summary: string, displayName: string): string {
 }
 
 export function buildExternalIntelSummary(input: {
+  indicatorType: IndicatorType;
   indicatorValue: string;
   enrichment?: EnrichmentResult | null;
   virustotalContext?: VirusTotalIndicatorContext | null;
   abuseipdbContext?: AbuseIPDBIndicatorContext | null;
   enrichmentLines?: IndicatorOpenContext["enrichmentLines"];
 }): ExternalIntelSummary {
-  const { indicatorValue, enrichment, virustotalContext, abuseipdbContext, enrichmentLines = [] } =
+  const { indicatorType, indicatorValue, enrichment, virustotalContext, abuseipdbContext, enrichmentLines = [] } =
     input;
 
   const bullets: string[] = [];
@@ -305,9 +311,26 @@ export function buildExternalIntelSummary(input: {
     if (!claim) continue;
     const text = stripVendorPrefix(claim.claimSummary, source.displayName);
     pushBullet(bullets, seen, text);
-    if (!seenSources.has(source.kind)) {
+    const href = vendorSourceHref(
+      source.kind,
+      indicatorType,
+      indicatorValue,
+      claim.externalId
+    );
+    if (href && !seenSources.has(source.kind)) {
+      sourceLinks.push({ name: source.displayName, href });
+      seenSources.add(source.kind);
+    } else if (!seenSources.has(source.kind)) {
       seenSources.add(source.kind);
     }
+  }
+
+  for (const link of vendorEnrichmentSourceLinks(
+    buildVendorEnrichmentBriefFacts(enrichment, indicatorType, indicatorValue)
+  )) {
+    if (seenSources.has(link.name.toLowerCase())) continue;
+    sourceLinks.push(link);
+    seenSources.add(link.name.toLowerCase());
   }
 
   if (bullets.length === 0 && enrichmentLines.length > 0) {

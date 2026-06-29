@@ -47,6 +47,8 @@ export function kindFromClaimExternalId(externalId: string): IntegrationKind | n
     virustotal: "virustotal",
     mandiant: "mandiant",
     recordedfuture: "recorded_future",
+    shodan: "shodan",
+    otx: "alienvault_otx",
     abusech: "abuse_ch",
   };
   return map[prefix] ?? null;

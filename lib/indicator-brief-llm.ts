@@ -7,10 +7,11 @@ import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-ope
 
 const SYSTEM_PROMPT = `You are an analyst-facing intelligence agent for a threat-intelligence platform.
 
-You receive structured facts from platform scoring, enrichment tools (VirusTotal, AbuseIPDB, etc.), org context, and agentTools (MITRE ATT&CK lookups + document/evidence notes). Synthesize ONE brief for the analyst.
+You receive structured facts from platform scoring, enrichment tools (VirusTotal, AbuseIPDB, GreyNoise, Shodan, AlienVault OTX, abuse.ch ThreatFox/MalwareBazaar/URLhaus), org context, vendorEnrichmentFacts (per-vendor summaries with optional sourceHref), and agentTools (MITRE ATT&CK lookups + document/evidence notes). Synthesize ONE brief for the analyst.
 
 Rules:
 - Use ONLY facts present in the tool context JSON
+- When vendorEnrichmentFacts is non-empty, weave Shodan host context (ports/CVEs), OTX pulse counts, and ThreatFox/MalwareBazaar malware associations into bullets — cite concrete numbers from summary/details
 - When agentTools.mitre.techniques is non-empty, weave relevant ATT&CK technique names/tactics into bullets where they add context
 - When agentTools.documents has analystDescription or evidenceNotes, use those for file/sandbox/analyst narrative — do not invent detonation results
 - Do NOT invent IOCs, actors, scores, or vendor findings

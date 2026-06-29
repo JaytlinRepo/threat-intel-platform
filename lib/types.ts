@@ -782,6 +782,7 @@ export type IntegrationKind =
   | "virustotal"
   | "greynoise"
   | "abuseipdb"
+  | "shodan"
   | "hatching_triage"
   | "sector_isac"
   | "abuse_ch"

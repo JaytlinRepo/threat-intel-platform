@@ -7,6 +7,10 @@ import type { IndicatorRecommendation } from "./indicator-recommendation";
 import { suggestedStepsToLabels } from "./indicator-suggested-actions";
 import type { Evidence, Indicator, IndicatorOrgContext, Source, ThreatGroup } from "./types";
 import type { SourceAgreement } from "./source-agreement";
+import {
+  buildVendorEnrichmentBriefFacts,
+  vendorEnrichmentSourceLinks,
+} from "./vendor-enrichment-brief";
 
 export function buildIndicatorBriefToolContext(input: {
   indicator: Indicator;
@@ -32,6 +36,18 @@ export function buildIndicatorBriefToolContext(input: {
   } = input;
 
   const suggestedSteps = intelProfile.suggestedSteps;
+
+  const vendorEnrichmentFacts = buildVendorEnrichmentBriefFacts(
+    intelProfile.enrichmentResult,
+    indicator.type,
+    indicator.value
+  );
+  const mergedSourceLinks = [
+    ...intelProfile.external.sourceLinks,
+    ...vendorEnrichmentSourceLinks(vendorEnrichmentFacts),
+  ].filter(
+    (link, index, arr) => arr.findIndex((l) => l.href === link.href) === index
+  );
 
   return {
     indicator: {
@@ -71,7 +87,8 @@ export function buildIndicatorBriefToolContext(input: {
       workflow,
     },
     externalToolFacts: intelProfile.external.bullets,
-    sourceLinks: intelProfile.external.sourceLinks,
+    vendorEnrichmentFacts,
+    sourceLinks: mergedSourceLinks,
     agentTools: runBriefAgentTools({ indicator, threatGroups, evidence, sources }),
   };
 }

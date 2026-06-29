@@ -73,6 +73,7 @@ const toolContext: IndicatorBriefToolContext = {
     },
   },
   externalToolFacts: [],
+  vendorEnrichmentFacts: [],
   sourceLinks: [],
   agentTools: {
     mitre: { techniques: [], byTactic: [] },

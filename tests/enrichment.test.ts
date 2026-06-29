@@ -57,9 +57,21 @@ describe("applicableEnrichmentKinds", () => {
       "greynoise",
       "abuseipdb",
       "virustotal",
+      "shodan",
+      "alienvault_otx",
+      "abuse_ch",
     ]);
-    expect(applicableEnrichmentKinds("domain")).toEqual(["virustotal"]);
-    expect(applicableEnrichmentKinds("url")).toEqual(["virustotal"]);
+    expect(applicableEnrichmentKinds("domain")).toEqual([
+      "virustotal",
+      "alienvault_otx",
+      "abuse_ch",
+    ]);
+    expect(applicableEnrichmentKinds("url")).toEqual(["virustotal", "abuse_ch"]);
+    expect(applicableEnrichmentKinds("hash_sha256")).toEqual([
+      "virustotal",
+      "alienvault_otx",
+      "abuse_ch",
+    ]);
     expect(applicableEnrichmentKinds("email")).toEqual([]);
   });
 });

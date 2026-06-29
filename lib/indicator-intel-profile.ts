@@ -6,7 +6,7 @@ import type { VirusTotalIndicatorContext } from "./enrichment/virustotal-display
 import type { EnrichmentResult } from "./enrichment/types";
 import type { IndicatorOpenContext } from "./indicator-open-context";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
-import type { IntegrationKind } from "./types";
+import type { IntegrationKind, IndicatorType } from "./types";
 import {
   buildExternalIntelSummary,
   mergeBulletLists,
@@ -35,6 +35,8 @@ export interface IndicatorIntelProfile {
   external: ExternalIntelSummary & {
     loading: boolean;
   };
+  /** Raw enrichment result — feeds the brief agent structured vendor facts */
+  enrichmentResult?: EnrichmentResult | null;
   /** Platform assessment + external vendor facts, deduplicated */
   unifiedBullets: string[];
   suggestedSteps: IndicatorSuggestedStep[];
@@ -44,6 +46,7 @@ const STRUCTURED_VENDOR_KINDS = new Set<IntegrationKind>(["virustotal", "abuseip
 
 export function buildIndicatorIntelProfile(input: {
   openContext: IndicatorOpenContext;
+  indicatorType: IndicatorType;
   indicatorValue: string;
   enrichment: EnrichmentResult | null;
   enrichmentLoading?: boolean;
@@ -52,6 +55,7 @@ export function buildIndicatorIntelProfile(input: {
 }): IndicatorIntelProfile {
   const {
     openContext,
+    indicatorType,
     indicatorValue,
     enrichment,
     enrichmentLoading,
@@ -60,6 +64,7 @@ export function buildIndicatorIntelProfile(input: {
   } = input;
 
   const external = buildExternalIntelSummary({
+    indicatorType,
     indicatorValue,
     enrichment,
     virustotalContext,
@@ -87,6 +92,7 @@ export function buildIndicatorIntelProfile(input: {
       ...external,
       loading: Boolean(enrichmentLoading) && external.bullets.length === 0,
     },
+    enrichmentResult: enrichment ?? null,
     unifiedBullets,
     suggestedSteps: [],
   };

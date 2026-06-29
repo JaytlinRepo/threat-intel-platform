@@ -2,6 +2,7 @@
 
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
+import type { VendorEnrichmentBriefFact } from "./vendor-enrichment-brief";
 import type { IndicatorBriefAgentTools } from "./indicator-brief-agent-tools";
 
 export type { IndicatorBriefAgentTools } from "./indicator-brief-agent-tools";
@@ -53,6 +54,8 @@ export interface IndicatorBriefToolContext {
   };
   /** Facts returned by external enrichment tools — not rendered raw in UI */
   externalToolFacts: string[];
+  /** Structured per-vendor enrichment for the LLM (Shodan, OTX, ThreatFox, etc.) */
+  vendorEnrichmentFacts: VendorEnrichmentBriefFact[];
   sourceLinks: ExternalSourceLink[];
   /** Pre-run agent tools — MITRE lookups and document/evidence review */
   agentTools: IndicatorBriefAgentTools;

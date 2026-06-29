@@ -62,6 +62,7 @@ export const seedUsers: User[] = [
 export const seedSources: Source[] = [
   { id: "src_greynoise", name: "GreyNoise", category: "vendor", reliability: 0.94, independentDimension: "internet_scanning", agreementWith: {}, description: "Internet-wide background noise classification." },
   { id: "src_abuseipdb", name: "AbuseIPDB", category: "vendor", reliability: 0.78, independentDimension: "community_reports", agreementWith: {}, description: "Community-reported IP abuse confidence scores." },
+  { id: "src_shodan", name: "Shodan", category: "vendor", reliability: 0.7, independentDimension: "internet_scanning", agreementWith: {}, description: "Internet host exposure — ports, banners, and CVE observations." },
   { id: "src_misp_partner", name: "Sector ISAC", category: "partner", reliability: 0.82, independentDimension: "sector_sharing", agreementWith: { src_alienvault_otx: 0.6 }, description: "Sector-specific ISAC partner share." },
   { id: "src_recordedfuture", name: "Recorded Future", category: "feed", reliability: 0.81, independentDimension: "commercial_intel_a", agreementWith: { src_mandiant: 0.4 }, description: "Commercial intelligence feed." },
   { id: "src_mandiant", name: "Mandiant", category: "feed", reliability: 0.86, independentDimension: "commercial_intel_b", agreementWith: { src_recordedfuture: 0.4 }, description: "Commercial intelligence feed." },

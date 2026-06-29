@@ -142,6 +142,26 @@ async function enrichFromSource(
       message: "AbuseIPDB enriches IP addresses only.",
     };
   }
+  if (kind === "shodan" && input.indicatorType !== "ip") {
+    return {
+      kind,
+      displayName,
+      vendor,
+      status: "skipped",
+      claims: [],
+      message: "Shodan enriches IP addresses only.",
+    };
+  }
+  if (kind === "abuse_ch" && !["ip", "domain", "url", "hash_sha256", "hash_md5"].includes(input.indicatorType)) {
+    return {
+      kind,
+      displayName,
+      vendor,
+      status: "skipped",
+      claims: [],
+      message: "Abuse.ch enrichment supports IP, domain, URL, and hash indicators.",
+    };
+  }
 
   try {
     const result = await adapter.pull({

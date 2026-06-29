@@ -17,11 +17,13 @@ import { crowdstrikeFalconAdapter } from "./crowdstrike-falcon";
 import { splunkEsAdapter } from "./splunk-es";
 import { servicenowCmdbAdapter } from "./servicenow-cmdb";
 import { microsoftSentinelAdapter } from "./microsoft-sentinel";
+import { shodanAdapter } from "./shodan";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
   greynoise: greynoiseAdapter,
   abuseipdb: abuseipdbAdapter,
+  shodan: shodanAdapter,
   mandiant: mandiantAdapter,
   alienvault_otx: alienvaultOtxAdapter,
   misp: mispAdapter,

@@ -9,6 +9,7 @@ import type { Integration, IntegrationCategory, IntegrationKind } from "./types"
 const WIRED_ADAPTER_KINDS = new Set<IntegrationKind>([
   "greynoise",
   "abuseipdb",
+  "shodan",
   "mandiant",
   "alienvault_otx",
   "misp",
@@ -186,6 +187,14 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     envVars: ["ABUSEIPDB_API_KEY"],
   },
   {
+    kind: "shodan",
+    category: "threat_intel",
+    displayName: "Shodan",
+    vendor: "Shodan",
+    blurb: "Internet host profile — open ports, banners, CVEs, and ASN context for IPs.",
+    envVars: ["SHODAN_API_KEY"],
+  },
+  {
     kind: "hatching_triage",
     category: "threat_intel",
     displayName: "Hatching Triage",
@@ -204,9 +213,9 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
   {
     kind: "abuse_ch",
     category: "threat_intel",
-    displayName: "URLhaus (abuse.ch)",
+    displayName: "Abuse.ch (URLhaus · ThreatFox · MalwareBazaar)",
     vendor: "abuse.ch",
-    blurb: "URLhaus / ThreatFox / MalwareBazaar feeds.",
+    blurb: "URLhaus malware URLs, ThreatFox IOC search, and MalwareBazaar hash intelligence.",
     envVars: ["ABUSE_CH_API_KEY"],
   },
   {
@@ -224,6 +233,9 @@ export const PLATFORM_ENRICHMENT_KINDS: readonly IntegrationKind[] = [
   "virustotal",
   "greynoise",
   "abuseipdb",
+  "shodan",
+  "alienvault_otx",
+  "abuse_ch",
 ];
 
 export function isPlatformEnrichmentKind(kind: IntegrationKind): boolean {
@@ -380,6 +392,7 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   mandiant: "src_mandiant",
   greynoise: "src_greynoise",
   abuseipdb: "src_abuseipdb",
+  shodan: "src_shodan",
   misp: "src_misp",
   abuse_ch: "src_abuse_ch",
   defender_xdr: "src_internal_edr",

@@ -27,8 +27,23 @@ export function buildEnrichmentPullConfig(
       };
     case "virustotal":
       return { ...base, watchlist: [value], enrichmentDepth: "full" };
+    case "shodan":
+      return { ...base, watchlistIps: type === "ip" ? [value] : [] };
+    case "alienvault_otx":
+      return {
+        ...base,
+        enrichmentMode: "lookup",
+        lookupType: type,
+        lookupValue: value,
+      };
     case "abuse_ch":
-      return { ...base, limit: 200 };
+      return {
+        ...base,
+        enrichmentMode: "lookup",
+        lookupType: type,
+        lookupValue: value,
+        limit: 200,
+      };
     default:
       return { ...base };
   }
@@ -48,6 +63,9 @@ export function libraryPullConfigCandidates(
         buildEnrichmentPullConfig(kind, type, value, {}, { greynoiseUnauthenticated: true }),
         buildEnrichmentPullConfig(kind, type, value, {}),
       ];
+    case "shodan":
+      if (type !== "ip") return [];
+      return [buildEnrichmentPullConfig(kind, type, value, {})];
     default:
       return [buildEnrichmentPullConfig(kind, type, value, {})];
   }

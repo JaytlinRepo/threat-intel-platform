@@ -59,6 +59,7 @@ describe("buildIndicatorIntelProfile", () => {
 
     const profile = buildIndicatorIntelProfile({
       openContext,
+      indicatorType: baseIndicator.type,
       indicatorValue: baseIndicator.value,
       enrichment: null,
       abuseipdbContext: {

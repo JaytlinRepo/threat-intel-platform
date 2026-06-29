@@ -90,6 +90,7 @@ export function createIndicatorReportRecord(input: {
   });
   const intelProfile = buildIndicatorIntelProfile({
     openContext,
+    indicatorType: indicator.type,
     indicatorValue: indicator.value,
     enrichment: null,
   });
