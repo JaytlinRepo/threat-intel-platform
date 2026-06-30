@@ -48,12 +48,8 @@ fi
 ACR_LOGIN_SERVER="$(az acr show --name "$ACR" --resource-group "$RG" --query loginServer -o tsv)"
 IMAGE="$ACR_LOGIN_SERVER/threatgrid-api:latest"
 
-echo "Building Docker image..."
-docker build -t "$IMAGE" .
-
-echo "Pushing to ACR..."
-az acr login --name "$ACR"
-docker push "$IMAGE"
+echo "Building Docker image in Azure Container Registry (no local Docker required)..."
+az acr build --registry "$ACR" --image threatgrid-api:latest "$ROOT" --output none
 
 echo "Ensuring Container Apps environment..."
 if ! az containerapp env show --name threatgrid-env --resource-group "$RG" &>/dev/null; then

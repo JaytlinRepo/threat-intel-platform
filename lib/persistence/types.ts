@@ -1,21 +1,26 @@
 import type {
   AuditEntry,
+  Campaign,
   Case,
+  Disposition,
   Evidence,
   Indicator,
+  IndicatorCveLink,
   Integration,
   IntegrationSyncEvent,
+  IntelligenceRequirement,
   PlatformEvent,
   ServicePrincipal,
-  User,
-  WebhookSubscription,
   SavedSearch,
-  Watchlist,
-  ThreatGroup,
   Source,
-  IntelligenceRequirement,
-  Disposition,
   TenantAsset,
+  ThreatGroup,
+  User,
+  Vulnerability,
+  Watchlist,
+  WebhookSubscription,
+  Workspace,
+  WorkspaceObservation,
 } from "@/lib/types";
 
 /** Subset of tenant state stored in Postgres (v1 repository scope). */
@@ -37,6 +42,11 @@ export interface TenantCoreSnapshot {
   intelligenceRequirements: IntelligenceRequirement[];
   dispositions: Disposition[];
   tenantAssets: TenantAsset[];
+  workspaces: Workspace[];
+  workspaceObservations: WorkspaceObservation[];
+  campaigns: Campaign[];
+  vulnerabilities: Vulnerability[];
+  indicatorCveLinks: IndicatorCveLink[];
 }
 
 export interface TenantHydrationPayload {

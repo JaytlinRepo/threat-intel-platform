@@ -1711,6 +1711,20 @@ export const useStore = create<StoreState>((set, get) => ({
           snapshot.dispositions.length > 0 ? snapshot.dispositions : s.dispositions,
         tenantAssets:
           snapshot.tenantAssets.length > 0 ? snapshot.tenantAssets : s.tenantAssets,
+        workspaces:
+          snapshot.workspaces.length > 0 ? snapshot.workspaces : s.workspaces,
+        workspaceObservations:
+          snapshot.workspaceObservations.length > 0
+            ? snapshot.workspaceObservations
+            : s.workspaceObservations,
+        campaigns:
+          snapshot.campaigns.length > 0 ? snapshot.campaigns : s.campaigns,
+        vulnerabilities:
+          snapshot.vulnerabilities.length > 0 ? snapshot.vulnerabilities : s.vulnerabilities,
+        indicatorCveLinks:
+          snapshot.indicatorCveLinks.length > 0
+            ? snapshot.indicatorCveLinks
+            : s.indicatorCveLinks,
         indicatorReports: loadIndicatorReports(payload.tenantId),
       };
     }),

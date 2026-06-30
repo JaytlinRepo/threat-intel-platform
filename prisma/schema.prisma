@@ -40,6 +40,11 @@ model Tenant {
   tenantAssets TenantAsset[]
   userLegalAcceptances UserLegalAcceptance[]
   tenantLegalAcceptances TenantLegalAcceptance[]
+  workspaces Workspace[]
+  workspaceObservations WorkspaceObservation[]
+  campaigns Campaign[]
+  vulnerabilities Vulnerability[]
+  indicatorCveLinks IndicatorCveLink[]
 }
 
 model TenantAsset {
@@ -81,6 +86,7 @@ model User {
 
   @@unique([tenantId, email])
   @@index([tenantId])
+  @@index([tenantId, workspaceId])
 }
 
 model Indicator {
@@ -417,6 +423,88 @@ model IntelligenceRequirement {
 
 /// Closed-loop control outcomes per indicator (calibration / disposition UI).
 model Disposition {
+  id        String   @id
+  tenantId  String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// Partner / business-unit workspaces within a tenant (MSSP + multi-analyst segregation).
+model Workspace {
+  id        String   @id
+  tenantId  String
+  name      String
+  slug      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant        Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  observations  WorkspaceObservation[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, slug])
+  @@index([tenantId, active])
+}
+
+/// Per-workspace indicator encounter telemetry from partner SIEM/EDR connectors.
+model WorkspaceObservation {
+  id                 String    @id
+  tenantId           String
+  workspaceId        String
+  indicatorType      String
+  indicatorValue     String
+  observed           Boolean   @default(false)
+  encounterCount     Int       @default(0)
+  firstObservedAt    DateTime?
+  lastObservedAt     DateTime?
+  dispositionOutcome String?
+  integrationId      String    @default("")
+  sourceId           String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [tenantId, workspaceId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, workspaceId, indicatorType, indicatorValue, integrationId])
+  @@index([tenantId, workspaceId])
+  @@index([tenantId, indicatorType, indicatorValue])
+}
+
+/// Campaign timeline records (workbench + threat-group linkage).
+model Campaign {
+  id        String   @id
+  tenantId  String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// Tenant-tracked CVE records with analyst groundings.
+model Vulnerability {
+  id        String   @id
+  tenantId  String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// Explicit indicator ↔ CVE links surfaced in the tenant environment.
+model IndicatorCveLink {
   id        String   @id
   tenantId  String
   payload   Json     @default("{}")

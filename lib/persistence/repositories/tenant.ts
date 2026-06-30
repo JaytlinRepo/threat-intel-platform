@@ -34,6 +34,16 @@ import {
   intelligenceRequirementCreateData,
   dispositionCreateData,
   tenantAssetUpsertData,
+  workspaceCreateData,
+  workspaceObservationUpsertData,
+  campaignCreateData,
+  vulnerabilityCreateData,
+  indicatorCveLinkCreateData,
+  toWorkspace,
+  toWorkspaceObservation,
+  toCampaign,
+  toVulnerability,
+  toIndicatorCveLink,
   type IntegrationConfigPayload,
 } from "../mappers";
 import type { TenantCoreSnapshot } from "../types";
@@ -94,6 +104,11 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
     await db.intelligenceRequirement.deleteMany({ where: { tenantId } });
     await db.disposition.deleteMany({ where: { tenantId } });
     await db.tenantAsset.deleteMany({ where: { tenantId } });
+    await db.workspaceObservation.deleteMany({ where: { tenantId } });
+    await db.workspace.deleteMany({ where: { tenantId } });
+    await db.campaign.deleteMany({ where: { tenantId } });
+    await db.vulnerability.deleteMany({ where: { tenantId } });
+    await db.indicatorCveLink.deleteMany({ where: { tenantId } });
   });
 
   if (bundle.indicators.length > 0) {
@@ -101,10 +116,19 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
       data: bundle.indicators.map((i) => indicatorCreateData(tenantId, i)),
     });
   }
-  if (bundle.evidence.length > 0) {
-    await getDb().evidence.createMany({
-      data: bundle.evidence.map((e) => evidenceCreateData(tenantId, e)),
+  if (bundle.vulnerabilities.length > 0) {
+    await getDb().vulnerability.createMany({
+      data: bundle.vulnerabilities.map((v) => vulnerabilityCreateData(tenantId, v)),
+      skipDuplicates: true,
     });
+  }
+  if (bundle.evidence.length > 0) {
+    const indicatorEvidence = bundle.evidence.filter((e) => e.subjectKind === "indicator");
+    if (indicatorEvidence.length > 0) {
+      await getDb().evidence.createMany({
+        data: indicatorEvidence.map((e) => evidenceCreateData(tenantId, e)),
+      });
+    }
   }
   if (bundle.cases.length > 0) {
     await getDb().case.createMany({
@@ -185,6 +209,41 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
       });
     }
   }
+  if (bundle.workspaces.length > 0) {
+    await getDb().workspace.createMany({
+      data: bundle.workspaces.map((w) => workspaceCreateData(tenantId, w)),
+      skipDuplicates: true,
+    });
+  }
+  if (bundle.workspaceObservations.length > 0) {
+    for (const observation of bundle.workspaceObservations) {
+      await getDb().workspaceObservation.upsert({
+        where: {
+          tenantId_workspaceId_indicatorType_indicatorValue_integrationId: {
+            tenantId,
+            workspaceId: observation.workspaceId,
+            indicatorType: observation.indicatorType,
+            indicatorValue: observation.indicatorValue,
+            integrationId: observation.integrationId ?? "",
+          },
+        },
+        create: workspaceObservationUpsertData(tenantId, observation),
+        update: workspaceObservationUpsertData(tenantId, observation),
+      });
+    }
+  }
+  if (bundle.campaigns.length > 0) {
+    await getDb().campaign.createMany({
+      data: bundle.campaigns.map((c) => campaignCreateData(tenantId, c)),
+      skipDuplicates: true,
+    });
+  }
+  if (bundle.indicatorCveLinks.length > 0) {
+    await getDb().indicatorCveLink.createMany({
+      data: bundle.indicatorCveLinks.map((link) => indicatorCveLinkCreateData(tenantId, link)),
+      skipDuplicates: true,
+    });
+  }
 }
 
 export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapshot> {
@@ -205,6 +264,11 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     intelligenceRequirementRows,
     dispositionRows,
     tenantAssetRows,
+    workspaceRows,
+    workspaceObservationRows,
+    campaignRows,
+    vulnerabilityRows,
+    indicatorCveLinkRows,
   ] = await Promise.all([
     getDb().user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     getDb().indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
@@ -222,6 +286,11 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     getDb().intelligenceRequirement.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     getDb().disposition.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     getDb().tenantAsset.findMany({ where: { tenantId }, orderBy: { name: "asc" } }),
+    getDb().workspace.findMany({ where: { tenantId }, orderBy: { name: "asc" } }),
+    getDb().workspaceObservation.findMany({ where: { tenantId }, orderBy: { lastObservedAt: "desc" } }),
+    getDb().campaign.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().vulnerability.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
+    getDb().indicatorCveLink.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
   ]);
 
   const integrationSyncEvents = integrationRows
@@ -248,5 +317,10 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
     intelligenceRequirements: intelligenceRequirementRows.map(toIntelligenceRequirement),
     dispositions: dispositionRows.map(toDisposition),
     tenantAssets: tenantAssetRows.map(toTenantAsset),
+    workspaces: workspaceRows.map(toWorkspace),
+    workspaceObservations: workspaceObservationRows.map(toWorkspaceObservation),
+    campaigns: campaignRows.map(toCampaign),
+    vulnerabilities: vulnerabilityRows.map(toVulnerability),
+    indicatorCveLinks: indicatorCveLinkRows.map(toIndicatorCveLink),
   };
 }

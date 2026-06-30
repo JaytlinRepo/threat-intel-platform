@@ -16,6 +16,7 @@ describe("prisma migrations", () => {
       "20260629000001_indicator_brief_cache",
       "20260630000001_audit_source_ip",
       "20260630000002_legal_acceptance",
+      "20260630000003_production_multi_tenant",
     ]);
   });
 
@@ -38,5 +39,16 @@ describe("prisma migrations", () => {
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
     expect(sql).toContain("user_tenant_isolation");
     expect(sql).not.toContain("IS NULL");
+  });
+
+  it("production multi-tenant migration adds workspaces and CVE intel tables", () => {
+    const sql = readFileSync(
+      join(dir, "20260630000003_production_multi_tenant/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('CREATE TABLE "Workspace"');
+    expect(sql).toContain('CREATE TABLE "WorkspaceObservation"');
+    expect(sql).toContain('CREATE TABLE "Vulnerability"');
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
   });
 });

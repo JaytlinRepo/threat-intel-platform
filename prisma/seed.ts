@@ -9,6 +9,7 @@ import {
   replaceTenantCore,
   seedTenantUsers,
 } from "../lib/persistence/repositories/tenant";
+import { withTenantContext } from "../lib/db/tenant-context";
 import { PLATFORM_TENANTS } from "../lib/tenants/registry";
 
 async function seedTenant(
@@ -24,8 +25,10 @@ async function seedTenant(
     };
   }
   await ensureTenant(meta);
-  await seedTenantUsers(meta.id, users);
-  await replaceTenantCore(meta.id, bundle);
+  await withTenantContext(meta.id, async () => {
+    await seedTenantUsers(meta.id, users);
+    await replaceTenantCore(meta.id, bundle);
+  });
   console.log(
     `Seeded ${meta.id} (${mode}): ${bundle.indicators.length} indicators, ${users.length} users`
   );

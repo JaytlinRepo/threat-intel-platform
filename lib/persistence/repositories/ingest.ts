@@ -20,8 +20,10 @@ import {
   toIndicator,
   toIntegration,
   toSource,
+  workspaceObservationUpsertData,
   type IntegrationConfigPayload,
 } from "../mappers";
+import { sourceIdForKind } from "@/lib/integration-catalog";
 import type { TenantContext } from "../types";
 
 export async function ingestNormalizedClaims(
@@ -168,6 +170,37 @@ export async function ingestWorkspaceObservationScoring(
       await tx.evidence.update({
         where: { id: evidence.id },
         data: evidenceCreateData(ctx.tenantId, evidence),
+      });
+    }
+
+    const integration = toIntegration(integrationRow);
+    const sourceId = sourceIdForKind(integration.kind);
+    for (const obs of input.observations) {
+      const row = workspaceObservationUpsertData(ctx.tenantId, {
+        id: obs.externalId,
+        workspaceId: obs.workspaceId,
+        indicatorType: obs.indicatorType,
+        indicatorValue: obs.indicatorValue,
+        observed: obs.observed,
+        encounterCount: obs.encounterCount,
+        firstObservedAt: obs.firstObservedAt,
+        lastObservedAt: obs.lastObservedAt,
+        dispositionOutcome: obs.dispositionOutcome,
+        integrationId: input.integrationId,
+        sourceId,
+      });
+      await tx.workspaceObservation.upsert({
+        where: {
+          tenantId_workspaceId_indicatorType_indicatorValue_integrationId: {
+            tenantId: ctx.tenantId,
+            workspaceId: obs.workspaceId,
+            indicatorType: obs.indicatorType,
+            indicatorValue: obs.indicatorValue,
+            integrationId: input.integrationId,
+          },
+        },
+        create: row,
+        update: row,
       });
     }
 

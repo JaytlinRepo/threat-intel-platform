@@ -6,9 +6,13 @@ Production persistence uses **[Azure Database for PostgreSQL — Flexible Server
 
 | Table | Purpose |
 |-------|---------|
-| `Tenant`, `User`, `Indicator`, `Evidence`, `Case`, `Integration` | Core platform data (Phase B) |
-| `PlatformEvent`, `AuditEntry` | Activity and audit trail |
-| `VendorEnrichmentCache` | **Platform-wide public library** of external vendor API pulls (shared across tenants) |
+| `TenantAsset` | Organizational asset inventory (CMDB / cloud ingest) |
+| `Workspace` | Partner / business-unit workspaces within a tenant |
+| `WorkspaceObservation` | Per-workspace indicator encounter telemetry (SIEM/EDR) |
+| `Campaign` | Campaign timeline records |
+| `Vulnerability` | Tenant-tracked CVE records |
+| `IndicatorCveLink` | Explicit indicator ↔ CVE links |
+| `UserLegalAcceptance`, `TenantLegalAcceptance` | Legal consent audit trail |
 
 Integration API keys stay in **Azure Key Vault** (not Postgres columns in v1).
 

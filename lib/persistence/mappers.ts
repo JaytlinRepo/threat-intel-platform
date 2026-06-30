@@ -11,9 +11,11 @@ import type {
   CaseTimelineEntry,
   ChainOfCustodyEntry,
   ClaimType,
+  Campaign,
   Disposition,
   Evidence,
   Indicator,
+  IndicatorCveLink,
   IndicatorState,
   IndicatorType,
   Integration,
@@ -30,29 +32,37 @@ import type {
   IntelligenceRequirement,
   TenantAsset,
   User,
+  Vulnerability,
   Watchlist,
   WebhookEventType,
   WebhookSubscription,
+  Workspace,
+  WorkspaceObservation,
 } from "@/lib/types";
 import { canonicalizeIndicator } from "@/lib/indicator-normalize";
 import type { Prisma } from "@prisma/client";
 import type {
   AuditEntry as PrismaAudit,
+  Campaign as PrismaCampaign,
   Case as PrismaCase,
+  Disposition as PrismaDisposition,
   Evidence as PrismaEvidence,
   Indicator as PrismaIndicator,
+  IndicatorCveLink as PrismaIndicatorCveLink,
   Integration as PrismaIntegration,
+  IntelligenceRequirement as PrismaIntelligenceRequirement,
   PlatformEvent as PrismaEvent,
   ServicePrincipal as PrismaServicePrincipal,
   SavedSearch as PrismaSavedSearch,
   Source as PrismaSource,
-  ThreatGroup as PrismaThreatGroup,
-  IntelligenceRequirement as PrismaIntelligenceRequirement,
-  Disposition as PrismaDisposition,
   TenantAsset as PrismaTenantAsset,
+  ThreatGroup as PrismaThreatGroup,
   User as PrismaUser,
+  Vulnerability as PrismaVulnerability,
   Watchlist as PrismaWatchlist,
   WebhookSubscription as PrismaWebhook,
+  Workspace as PrismaWorkspace,
+  WorkspaceObservation as PrismaWorkspaceObservation,
 } from "@prisma/client";
 
 const MAX_SYNC_EVENTS_PER_INTEGRATION = 100;
@@ -722,5 +732,99 @@ export function tenantAssetUpsertData(
     matchKeys: asset.matchKeys,
     externalSource: meta?.externalSource ?? null,
     externalId: meta?.externalId ?? null,
+  };
+}
+
+export function toWorkspace(row: PrismaWorkspace): Workspace {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    active: row.active,
+  };
+}
+
+export function workspaceCreateData(tenantId: string, workspace: Workspace) {
+  return {
+    id: workspace.id,
+    tenantId,
+    name: workspace.name,
+    slug: workspace.slug,
+    active: workspace.active,
+  };
+}
+
+export function toWorkspaceObservation(row: PrismaWorkspaceObservation): WorkspaceObservation {
+  return {
+    id: row.id,
+    workspaceId: row.workspaceId,
+    indicatorType: row.indicatorType as WorkspaceObservation["indicatorType"],
+    indicatorValue: row.indicatorValue,
+    observed: row.observed,
+    encounterCount: row.encounterCount,
+    firstObservedAt: row.firstObservedAt?.toISOString(),
+    lastObservedAt: row.lastObservedAt?.toISOString(),
+    dispositionOutcome: (row.dispositionOutcome ?? undefined) as WorkspaceObservation["dispositionOutcome"],
+    integrationId: row.integrationId || undefined,
+    sourceId: row.sourceId ?? undefined,
+  };
+}
+
+export function workspaceObservationUpsertData(
+  tenantId: string,
+  observation: WorkspaceObservation
+) {
+  return {
+    id: observation.id,
+    tenantId,
+    workspaceId: observation.workspaceId,
+    indicatorType: observation.indicatorType,
+    indicatorValue: observation.indicatorValue,
+    observed: observation.observed,
+    encounterCount: observation.encounterCount,
+    firstObservedAt: observation.firstObservedAt ? new Date(observation.firstObservedAt) : null,
+    lastObservedAt: observation.lastObservedAt ? new Date(observation.lastObservedAt) : null,
+    dispositionOutcome: observation.dispositionOutcome ?? null,
+    integrationId: observation.integrationId ?? "",
+    sourceId: observation.sourceId ?? null,
+  };
+}
+
+export function toCampaign(row: PrismaCampaign): Campaign {
+  const data = row.payload as unknown as Campaign;
+  return { ...data, id: row.id };
+}
+
+export function campaignCreateData(tenantId: string, campaign: Campaign) {
+  return {
+    id: campaign.id,
+    tenantId,
+    payload: entityPayload(campaign),
+  };
+}
+
+export function toVulnerability(row: PrismaVulnerability): Vulnerability {
+  const data = row.payload as unknown as Vulnerability;
+  return { ...data, id: row.id };
+}
+
+export function vulnerabilityCreateData(tenantId: string, vulnerability: Vulnerability) {
+  return {
+    id: vulnerability.id,
+    tenantId,
+    payload: entityPayload(vulnerability),
+  };
+}
+
+export function toIndicatorCveLink(row: PrismaIndicatorCveLink): IndicatorCveLink {
+  const data = row.payload as unknown as IndicatorCveLink;
+  return { ...data, id: row.id };
+}
+
+export function indicatorCveLinkCreateData(tenantId: string, link: IndicatorCveLink) {
+  return {
+    id: link.id,
+    tenantId,
+    payload: entityPayload(link),
   };
 }
