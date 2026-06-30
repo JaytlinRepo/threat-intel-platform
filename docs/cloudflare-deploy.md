@@ -27,7 +27,12 @@ npm run cf:deploy
 
 ### Production Postgres (Phase B)
 
-Scheduled jobs (Splunk sync) and tenant persistence require `DATABASE_URL` on the Worker.
+**Recommended:** run Prisma + `DATABASE_URL` on **Azure Container Apps** (see [azure-deploy.md](./azure-deploy.md)). The Cloudflare Worker hosts the edge UI and proxies persistence when `PERSISTENCE_API_URL` is set — Prisma is stripped from the Worker bundle (`npm run cf:deploy`).
+
+Scheduled jobs and tenant persistence on the Worker require either:
+
+- `PERSISTENCE_API_URL` → Azure API tier (preferred), or
+- `DATABASE_URL` on a **paid** Workers plan (bundle exceeds free-tier 3 MiB with Prisma).
 
 1. Provision Azure Database for PostgreSQL (or compatible Postgres).
 2. Apply migrations: `DATABASE_URL=... npm run db:migrate:deploy`  

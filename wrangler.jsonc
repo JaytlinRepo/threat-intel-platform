@@ -30,7 +30,11 @@
     "NEXTAUTH_URL": "https://threatgrid.app-demo.workers.dev",
     "OPS_CONSOLE_ENABLED": "1",
     "PLATFORM_OPERATOR_ALLOW_DEMO": "1",
-    "PLATFORM_OPERATOR_EMAILS": "platform.admin@threatgrid.app"
+    "PLATFORM_OPERATOR_EMAILS": "platform.admin@threatgrid.app",
+    "CLOUDFLARE_WORKER_BUILD": "1"
+    // Edge UI — persistence + cron run on Azure (set after `scripts/azure-app-deploy.sh`):
+    // PERSISTENCE_API_URL=https://threatgrid-api.<region>.azurecontainerapps.io
+    // PERSISTENCE_API_SECRET=<shared secret — also set on Azure app>
     // Entra OIDC — set via `wrangler secret put` after app registration (display name TBD):
     // ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET
     // MFA / Conditional Access is configured in Entra, not in Worker vars.

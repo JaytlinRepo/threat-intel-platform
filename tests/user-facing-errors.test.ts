@@ -51,7 +51,7 @@ describe("userFacingError", () => {
 
   it("uses field labels for missing credential keys", () => {
     expect(userFacingMissingCredentialFields("defender_xdr", ["clientId", "clientSecret"])).toBe(
-      "Complete the required fields: App registration client ID, Client secret."
+      "Complete the required fields: DEFENDER CLIENT ID, DEFENDER CLIENT SECRET."
     );
   });
 });

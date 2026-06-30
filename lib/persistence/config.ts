@@ -4,6 +4,7 @@ import { TENANT_ACME, tenantMetaById, type TenantBootstrapMeta } from "@/lib/ten
 /** Server-side: persistence reads/writes Postgres when DATABASE_URL is set (unless disabled). */
 export function isPersistenceEnabled(): boolean {
   if (process.env.USE_PERSISTENCE === "0") return false;
+  if (process.env.PERSISTENCE_API_URL?.trim()) return true;
   return isDatabaseConfigured();
 }
 
