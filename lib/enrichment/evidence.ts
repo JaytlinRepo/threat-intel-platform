@@ -50,6 +50,7 @@ export function kindFromClaimExternalId(externalId: string): IntegrationKind | n
     shodan: "shodan",
     otx: "alienvault_otx",
     abusech: "abuse_ch",
+    misp: "misp",
   };
   return map[prefix] ?? null;
 }

@@ -1,5 +1,5 @@
 import { AdapterError } from "@/lib/connectors/types";
-import { integrationAuthFieldsForKind } from "@/lib/integrations/auth-fields";
+import { credentialFieldsForEntry, getCatalogEntry } from "@/lib/integration-catalog";
 import type { IntegrationKind } from "@/lib/types";
 
 export type UserFacingErrorContext =
@@ -187,7 +187,10 @@ export function userFacingMissingCredentialFields(
     return "Complete all required credential fields.";
   }
 
-  const fields = integrationAuthFieldsForKind(kind);
+  const fields = (() => {
+    const entry = getCatalogEntry(kind);
+    return entry ? credentialFieldsForEntry(entry) : [];
+  })();
   const labels = missingKeys.map(
     (key) => fields.find((field) => field.key === key)?.label ?? humanizeFieldKey(key)
   );

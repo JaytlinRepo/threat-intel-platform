@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  enrichIndicatorAction,
-  EnrichmentRefreshCooldownError,
-} from "@/lib/enrichment/actions";
+import { enrichIndicatorAction } from "@/lib/enrichment/actions";
+import { EnrichmentRefreshCooldownError } from "@/lib/enrichment/refresh-cooldown";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
 import {
   canManualRefreshNow,

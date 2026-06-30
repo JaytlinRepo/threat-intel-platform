@@ -174,6 +174,26 @@ describe("claimsToEvidence", () => {
     expect(ev[0].sourceId).toBe("src_vt");
     expect(ev[0].id).toContain("ev_ext_");
   });
+
+  it("maps MISP claim prefixes to src_misp evidence", () => {
+    const claims = [
+      {
+        externalId: "misp:event-42:attr-100",
+        indicatorType: "ip" as const,
+        indicatorValue: "203.0.113.50",
+        claimType: "reputation_assertion" as const,
+        claimSummary: "MISP: malicious IP",
+        sourceConfidence: 0.7,
+        observedAt: "2026-01-01T00:00:00.000Z",
+        assertedAt: "2026-01-01T00:00:00.000Z",
+        signal: "supporting" as const,
+      },
+    ];
+    expect(kindFromClaimExternalId(claims[0].externalId)).toBe("misp");
+    const ev = claimsToEvidence(claims, "ind_test", (c) => kindFromClaimExternalId(c.externalId)!);
+    expect(ev).toHaveLength(1);
+    expect(ev[0].sourceId).toBe("src_misp");
+  });
 });
 
 describe("enrichIndicator — vendor HTTP (mocked)", () => {

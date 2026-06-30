@@ -1,5 +1,5 @@
-import { isPlatformEnrichmentKind, type IntegrationKind } from "../integration-catalog";
-import type { IndicatorType } from "../types";
+import { isPlatformEnrichmentKind } from "../integration-catalog";
+import type { IndicatorType, IntegrationKind } from "../types";
 
 /** Threat-intel adapters that support single-indicator lookup via pull config. */
 const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
