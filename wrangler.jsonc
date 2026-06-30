@@ -26,6 +26,7 @@
     "FEDRAMP_MODE": "0",
     "DEMO_LOGIN_ENABLED": "1",
     "NEXT_PUBLIC_DEMO_DATA": "1",
+    "NEXT_PUBLIC_USE_PERSISTENCE": "1",
     "VENDOR_ENRICHMENT_CACHE": "1",
     "NEXTAUTH_URL": "https://threatgrid.app-demo.workers.dev",
     "OPS_CONSOLE_ENABLED": "1",

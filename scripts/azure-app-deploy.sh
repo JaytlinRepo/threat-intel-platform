@@ -37,6 +37,17 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
   exit 1
 fi
 
+if [[ -z "${AUTH_SECRET:-}" ]]; then
+  AUTH_SECRET="$(openssl rand -hex 32)"
+  echo "Generated AUTH_SECRET for this deploy (add to $ENV_FILE to persist)."
+fi
+
+if [[ -z "${PERSISTENCE_API_SECRET:-}" ]]; then
+  PERSISTENCE_API_SECRET="$(openssl rand -hex 32)"
+  echo "Generated PERSISTENCE_API_SECRET for Worker ↔ API auth (save this value)."
+  echo "PERSISTENCE_API_SECRET=$PERSISTENCE_API_SECRET"
+fi
+
 echo "Ensuring resource group $RG in $REGION..."
 az group create --name "$RG" --location "$REGION" --output none 2>/dev/null || true
 
@@ -62,9 +73,9 @@ ACR_PASS="$(az acr credential show --name "$ACR" --query 'passwords[0].value' -o
 
 SECRET_ARGS=(
   "database-url=$DATABASE_URL"
+  "auth-secret=$AUTH_SECRET"
+  "persistence-api-secret=$PERSISTENCE_API_SECRET"
 )
-[[ -n "${AUTH_SECRET:-}" ]] && SECRET_ARGS+=("auth-secret=$AUTH_SECRET")
-[[ -n "${PERSISTENCE_API_SECRET:-}" ]] && SECRET_ARGS+=("persistence-api-secret=$PERSISTENCE_API_SECRET")
 [[ -n "${SECRETS_ENCRYPTION_KEY:-}" ]] && SECRET_ARGS+=("secrets-encryption-key=$SECRETS_ENCRYPTION_KEY")
 [[ -n "${ENTRA_TENANT_ID:-}" ]] && SECRET_ARGS+=("entra-tenant-id=$ENTRA_TENANT_ID")
 [[ -n "${ENTRA_CLIENT_ID:-}" ]] && SECRET_ARGS+=("entra-client-id=$ENTRA_CLIENT_ID")
@@ -75,15 +86,22 @@ ENV_ARGS=(
   "FEDRAMP_MODE=${FEDRAMP_MODE:-0}"
   "DEMO_LOGIN_ENABLED=${DEMO_LOGIN_ENABLED:-1}"
   "NEXT_PUBLIC_DEMO_DATA=${NEXT_PUBLIC_DEMO_DATA:-1}"
+  "NEXT_PUBLIC_USE_PERSISTENCE=1"
+  "VENDOR_ENRICHMENT_CACHE=${VENDOR_ENRICHMENT_CACHE:-1}"
+  "STRICT_TENANT_RLS=${STRICT_TENANT_RLS:-1}"
 )
 
 if az containerapp show --name "$APP" --resource-group "$RG" &>/dev/null; then
   echo "Updating Container App $APP..."
   az containerapp secret set --name "$APP" --resource-group "$RG" \
-    "${SECRET_ARGS[@]/#/--secrets }" --output none
+    --secrets "${SECRET_ARGS[@]}" --output none
   az containerapp update --name "$APP" --resource-group "$RG" \
     --image "$IMAGE" \
-    --set-env-vars "${ENV_ARGS[@]}" \
+    --set-env-vars \
+      "${ENV_ARGS[@]}" \
+      "DATABASE_URL=secretref:database-url" \
+      "AUTH_SECRET=secretref:auth-secret" \
+      "PERSISTENCE_API_SECRET=secretref:persistence-api-secret" \
     --output none
 else
   echo "Creating Container App $APP..."
@@ -106,15 +124,23 @@ else
       "${ENV_ARGS[@]}" \
       "DATABASE_URL=secretref:database-url" \
       "AUTH_SECRET=secretref:auth-secret" \
+      "PERSISTENCE_API_SECRET=secretref:persistence-api-secret" \
     --output none
 fi
 
 FQDN="$(az containerapp show --name "$APP" --resource-group "$RG" --query properties.configuration.ingress.fqdn -o tsv)"
+API_URL="https://$FQDN"
+
+az containerapp update --name "$APP" --resource-group "$RG" \
+  --set-env-vars "NEXTAUTH_URL=$API_URL" \
+  --output none
+
 echo ""
-echo "API tier deployed: https://$FQDN"
+echo "API tier deployed: $API_URL"
 echo ""
-echo "Next steps:"
-echo "  1. Set NEXTAUTH_URL=https://$FQDN on the Container App"
-echo "  2. npx wrangler secret put PERSISTENCE_API_URL  # https://$FQDN"
-echo "  3. npx wrangler secret put PERSISTENCE_API_SECRET"
-echo "  4. npm run cf:deploy"
+echo "Worker wiring:"
+echo "  PERSISTENCE_API_URL=$API_URL"
+echo "  PERSISTENCE_API_SECRET=$PERSISTENCE_API_SECRET"
+echo ""
+echo "$PERSISTENCE_API_SECRET" > /tmp/threatgrid-persistence-api-secret.txt
+echo "$API_URL" > /tmp/threatgrid-persistence-api-url.txt
