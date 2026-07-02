@@ -1,5 +1,7 @@
 /** Bootstrap metadata for platform tenants (multi-tenant SaaS on shared Postgres). */
 
+import { BRAND_NAME } from "@/lib/brand";
+
 export interface TenantBootstrapMeta {
   id: string;
   name: string;
@@ -21,10 +23,10 @@ export const TENANT_GLOBEX: TenantBootstrapMeta = {
   region: "West US 2",
 };
 
-/** Internal tenant for ThreatGrid platform admin login (not a customer org). */
+/** Internal tenant for platform admin login (not a customer org). */
 export const TENANT_THREATGRID_INTERNAL: TenantBootstrapMeta = {
   id: "tenant_threatgrid_internal",
-  name: "ThreatGrid — Platform",
+  name: `${BRAND_NAME} — Platform`,
   subscriptionId: "sub-threatgrid-platform",
   region: "East US 2",
 };

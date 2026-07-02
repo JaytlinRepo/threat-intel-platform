@@ -1,4 +1,4 @@
-// ThreatGrid platform admin — application owner only (enrichment health, customer enrollment).
+// Intellescope platform admin — application owner only (enrichment health, customer enrollment).
 // Customer users with tenant admin role inside their org are NOT platform administrators.
 // Allowlist: PLATFORM_OPERATOR_EMAILS or ADMIN_EMAILS.
 
@@ -11,7 +11,7 @@ function parseOperatorEmails(): string[] {
     .filter(Boolean);
 }
 
-/** True when this signed-in user is a ThreatGrid platform admin (application owner). */
+/** True when this signed-in user is an Intellescope platform admin (application owner). */
 export function isPlatformOperatorEmail(email: string | undefined | null): boolean {
   if (!email?.trim()) return false;
   const allowlist = parseOperatorEmails();

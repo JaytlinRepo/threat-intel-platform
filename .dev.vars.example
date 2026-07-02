@@ -26,12 +26,12 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4.1-mini
 #
 # Microsoft Entra ID (OIDC sign-in) — register redirect URI in Azure portal:
 #   Local:      http://localhost:3001/api/auth/callback/azure-ad
-#   Production: https://threatgrid.app-demo.workers.dev/api/auth/callback/azure-ad
+#   Production: https://intellescope.io/api/auth/callback/azure-ad
 # MFA / Conditional Access is configured in Entra after app display name is final.
 # ENTRA_TENANT_ID=
 # ENTRA_CLIENT_ID=
 # ENTRA_CLIENT_SECRET=
-# NEXTAUTH_URL=https://threatgrid.app-demo.workers.dev
+# NEXTAUTH_URL=https://intellescope.io
 #
 # FedRAMP Moderate alignment — see docs/fedramp-security.md
 # FEDRAMP_MODE=0

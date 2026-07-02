@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { AvatarMenu } from "./avatar-menu";
 import { CommandPalette } from "./command-palette";
 import { AgentToggleButton } from "@/components/agent/agent-toggle-button";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 // Three top-level destinations only. Settings/audit live in the avatar dropdown.
 // Submit is an action inside Workbench, not a destination here.
@@ -55,7 +56,7 @@ export function TopNav() {
               <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-card" />
             </span>
             <span className="text-[15px] font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              THREATGRID
+              {BRAND_WORDMARK}
             </span>
           </Link>
 

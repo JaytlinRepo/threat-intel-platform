@@ -75,7 +75,7 @@ describe("agent storage threads", () => {
     thread.title = "Tenant A investigation";
     saveAgentSession("tenant_a", { threads: [thread], activeThreadId: thread.id });
 
-    expect(agentSessionStorageKey("tenant_a")).toBe("threatgrid:agent-session:tenant_a");
+    expect(agentSessionStorageKey("tenant_a")).toBe("intellescope:agent-session:tenant_a");
     expect(loadAgentSession("tenant_a").threads[0].title).toBe("Tenant A investigation");
     expect(loadAgentSession("tenant_b").threads[0].title).toBe("New chat");
 

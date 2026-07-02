@@ -1,9 +1,11 @@
 import type { AgentMessage, AgentPermissionMode, AgentThread } from "./types";
 import { resolveAgentRailWidth } from "./rail-width";
 
+import { BRAND_API_NAMESPACE } from "@/lib/brand";
+
 /** Per-tenant session keys — agent threads never cross tenant boundaries. */
-const KEY_PREFIX = "threatgrid:agent-session:";
-const LEGACY_KEY = "threatgrid:agent-session";
+const KEY_PREFIX = `${BRAND_API_NAMESPACE}:agent-session:`;
+const LEGACY_KEY_PREFIXES = ["threatgrid:agent-session:", "threatgrid:agent-session"] as const;
 
 export function agentSessionStorageKey(tenantId: string): string {
   return `${KEY_PREFIX}${tenantId}`;
@@ -88,10 +90,16 @@ function migrateLegacySession(tenantId: string): void {
   if (typeof window === "undefined") return;
   const key = agentSessionStorageKey(tenantId);
   if (sessionStorage.getItem(key)) return;
-  const legacy = sessionStorage.getItem(LEGACY_KEY);
-  if (!legacy) return;
-  sessionStorage.setItem(key, legacy);
-  sessionStorage.removeItem(LEGACY_KEY);
+  for (const legacyKey of LEGACY_KEY_PREFIXES) {
+    const legacy =
+      legacyKey.endsWith(":")
+        ? sessionStorage.getItem(`${legacyKey}${tenantId}`)
+        : sessionStorage.getItem(legacyKey);
+    if (!legacy) continue;
+    sessionStorage.setItem(key, legacy);
+    sessionStorage.removeItem(legacyKey.endsWith(":") ? `${legacyKey}${tenantId}` : legacyKey);
+    return;
+  }
 }
 
 function read(tenantId: string): StoredAgentSession {

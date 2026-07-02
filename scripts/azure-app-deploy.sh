@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
-# Build and deploy ThreatGrid API tier to Azure Container Apps + ACR.
-# Requires: az login, Docker, .env.local with DATABASE_URL and AUTH_SECRET.
+# Build and deploy Intellescope to Azure Container Apps + ACR.
 #
 # Usage:
-#   ./scripts/azure-app-deploy.sh
+#   DEPLOY_ENV=dev ./scripts/azure-app-deploy.sh
+#   DEPLOY_ENV=production ./scripts/azure-app-deploy.sh   # default
 #
-# Optional env:
-#   AZURE_RESOURCE_GROUP=ThreatGrid
-#   AZURE_REGION=eastus2
-#   AZURE_ACR_NAME=threatgridacr
-#   AZURE_CONTAINER_APP=threatgrid-api
+# Env files (first found wins per environment):
+#   dev:         .env.dev.local  →  .env.local
+#   production:  .env.production.local  →  .env.local
+#
+# See docs/environments.md for full reference.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-RG="${AZURE_RESOURCE_GROUP:-ThreatGrid}"
-REGION="${AZURE_REGION:-eastus2}"
-ACR="${AZURE_ACR_NAME:-threatgridacr}"
-APP="${AZURE_CONTAINER_APP:-threatgrid-api}"
-ENV_FILE="${ENV_FILE:-.env.local}"
+# shellcheck disable=SC1091
+source "$ROOT/scripts/azure-env-config.sh"
+
+RG="$AZURE_RESOURCE_GROUP"
+REGION="$AZURE_REGION"
+ACR="$AZURE_ACR_NAME"
+APP="$AZURE_CONTAINER_APP"
+CONTAINER_ENV="$AZURE_CONTAINER_ENV"
+IMAGE_NAME="$AZURE_IMAGE_NAME"
 
 if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Missing $ENV_FILE — copy .env.example and set DATABASE_URL, AUTH_SECRET, etc."
+  echo "Missing $ENV_FILE"
+  echo "Copy env/${DEPLOY_ENV_NAME}.env.example → $(basename "$ENV_FILE") and fill in secrets."
   exit 1
 fi
 
@@ -39,35 +44,38 @@ fi
 
 if [[ -z "${AUTH_SECRET:-}" ]]; then
   AUTH_SECRET="$(openssl rand -hex 32)"
-  echo "Generated AUTH_SECRET for this deploy (add to $ENV_FILE to persist)."
+  echo "Generated AUTH_SECRET for $DEPLOY_ENV_NAME (add to $ENV_FILE to persist)."
 fi
 
 if [[ -z "${PERSISTENCE_API_SECRET:-}" ]]; then
   PERSISTENCE_API_SECRET="$(openssl rand -hex 32)"
-  echo "Generated PERSISTENCE_API_SECRET for Worker ↔ API auth (save this value)."
-  echo "PERSISTENCE_API_SECRET=$PERSISTENCE_API_SECRET"
+  echo "Generated PERSISTENCE_API_SECRET for $DEPLOY_ENV_NAME."
 fi
 
-echo "Ensuring resource group $RG in $REGION..."
+echo "── Deploy: $DEPLOY_ENV_NAME ──"
+echo "  app:      $APP"
+echo "  env:      $CONTAINER_ENV"
+echo "  image:    $IMAGE_NAME:$IMAGE_TAG"
+echo "  env file: $ENV_FILE"
+
 az group create --name "$RG" --location "$REGION" --output none 2>/dev/null || true
 
-echo "Ensuring ACR $ACR..."
 if ! az acr show --name "$ACR" --resource-group "$RG" &>/dev/null; then
+  echo "Creating ACR $ACR..."
   az acr create --name "$ACR" --resource-group "$RG" --sku Basic --admin-enabled true --output none
 fi
 
 ACR_LOGIN_SERVER="$(az acr show --name "$ACR" --resource-group "$RG" --query loginServer -o tsv)"
-IMAGE="$ACR_LOGIN_SERVER/threatgrid-api:latest"
+IMAGE="$ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG"
 
-echo "Building Docker image in Azure Container Registry (no local Docker required)..."
-az acr build --registry "$ACR" --image threatgrid-api:latest "$ROOT" --output none
+echo "Building image in ACR..."
+az acr build --registry "$ACR" --image "$IMAGE_NAME:$IMAGE_TAG" "$ROOT" --output none
 
-echo "Ensuring Container Apps environment..."
-if ! az containerapp env show --name threatgrid-env --resource-group "$RG" &>/dev/null; then
-  az containerapp env create --name threatgrid-env --resource-group "$RG" --location "$REGION" --output none
+if ! az containerapp env show --name "$CONTAINER_ENV" --resource-group "$RG" &>/dev/null; then
+  echo "Creating Container Apps environment $CONTAINER_ENV..."
+  az containerapp env create --name "$CONTAINER_ENV" --resource-group "$RG" --location "$REGION" --output none
 fi
 
-ENV_ID="$(az containerapp env show --name threatgrid-env --resource-group "$RG" --query id -o tsv)"
 ACR_USER="$(az acr credential show --name "$ACR" --query username -o tsv)"
 ACR_PASS="$(az acr credential show --name "$ACR" --query 'passwords[0].value' -o tsv)"
 
@@ -80,16 +88,32 @@ SECRET_ARGS=(
 [[ -n "${ENTRA_TENANT_ID:-}" ]] && SECRET_ARGS+=("entra-tenant-id=$ENTRA_TENANT_ID")
 [[ -n "${ENTRA_CLIENT_ID:-}" ]] && SECRET_ARGS+=("entra-client-id=$ENTRA_CLIENT_ID")
 [[ -n "${ENTRA_CLIENT_SECRET:-}" ]] && SECRET_ARGS+=("entra-client-secret=$ENTRA_CLIENT_SECRET")
+[[ -n "${VIRUSTOTAL_API_KEY:-}" ]] && SECRET_ARGS+=("virustotal-api-key=$VIRUSTOTAL_API_KEY")
+[[ -n "${GREYNOISE_API_KEY:-}" ]] && SECRET_ARGS+=("greynoise-api-key=$GREYNOISE_API_KEY")
+[[ -n "${ABUSEIPDB_API_KEY:-}" ]] && SECRET_ARGS+=("abuseipdb-api-key=$ABUSEIPDB_API_KEY")
+[[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("azure-openai-api-key=$AZURE_OPENAI_API_KEY")
 
 ENV_ARGS=(
   "NODE_ENV=production"
-  "FEDRAMP_MODE=${FEDRAMP_MODE:-0}"
-  "DEMO_LOGIN_ENABLED=${DEMO_LOGIN_ENABLED:-1}"
-  "NEXT_PUBLIC_DEMO_DATA=${NEXT_PUBLIC_DEMO_DATA:-1}"
+  "INTELLESCOPE_ENV=$INTELLESCOPE_ENV"
+  "FEDRAMP_MODE=${FEDRAMP_MODE:-$FEDRAMP_MODE_DEFAULT}"
+  "DEMO_LOGIN_ENABLED=${DEMO_LOGIN_ENABLED:-$DEMO_LOGIN_ENABLED_DEFAULT}"
+  "NEXT_PUBLIC_DEMO_DATA=${NEXT_PUBLIC_DEMO_DATA:-$NEXT_PUBLIC_DEMO_DATA_DEFAULT}"
+  "SIGNUP_ENABLED=${SIGNUP_ENABLED:-${SIGNUP_ENABLED_DEFAULT:-0}}"
+  "PASSWORD_LOGIN_ENABLED=${PASSWORD_LOGIN_ENABLED:-1}"
+  "PLATFORM_OPERATOR_ALLOW_DEMO=${PLATFORM_OPERATOR_ALLOW_DEMO:-${PLATFORM_OPERATOR_ALLOW_DEMO_DEFAULT:-0}}"
   "NEXT_PUBLIC_USE_PERSISTENCE=1"
   "VENDOR_ENRICHMENT_CACHE=${VENDOR_ENRICHMENT_CACHE:-1}"
   "STRICT_TENANT_RLS=${STRICT_TENANT_RLS:-1}"
+  "NEXT_PUBLIC_BRAND_NAME=${NEXT_PUBLIC_BRAND_NAME:-Intellescope}"
+  "NEXT_PUBLIC_BRAND_DOMAIN=${NEXT_PUBLIC_BRAND_DOMAIN:-intellescope.io}"
 )
+[[ -n "${VIRUSTOTAL_API_KEY:-}" ]] && ENV_ARGS+=("VIRUSTOTAL_API_KEY=secretref:virustotal-api-key")
+[[ -n "${GREYNOISE_API_KEY:-}" ]] && ENV_ARGS+=("GREYNOISE_API_KEY=secretref:greynoise-api-key")
+[[ -n "${ABUSEIPDB_API_KEY:-}" ]] && ENV_ARGS+=("ABUSEIPDB_API_KEY=secretref:abuseipdb-api-key")
+[[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_API_KEY=secretref:azure-openai-api-key")
+[[ -n "${AZURE_OPENAI_ENDPOINT:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}")
+[[ -n "${AZURE_OPENAI_DEPLOYMENT:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT}")
 
 if az containerapp show --name "$APP" --resource-group "$RG" &>/dev/null; then
   echo "Updating Container App $APP..."
@@ -97,6 +121,8 @@ if az containerapp show --name "$APP" --resource-group "$RG" &>/dev/null; then
     --secrets "${SECRET_ARGS[@]}" --output none
   az containerapp update --name "$APP" --resource-group "$RG" \
     --image "$IMAGE" \
+    --min-replicas "$MIN_REPLICAS" \
+    --max-replicas "$MAX_REPLICAS" \
     --set-env-vars \
       "${ENV_ARGS[@]}" \
       "DATABASE_URL=secretref:database-url" \
@@ -108,15 +134,15 @@ else
   az containerapp create \
     --name "$APP" \
     --resource-group "$RG" \
-    --environment threatgrid-env \
+    --environment "$CONTAINER_ENV" \
     --image "$IMAGE" \
     --registry-server "$ACR_LOGIN_SERVER" \
     --registry-username "$ACR_USER" \
     --registry-password "$ACR_PASS" \
     --target-port 8080 \
     --ingress external \
-    --min-replicas 1 \
-    --max-replicas 2 \
+    --min-replicas "$MIN_REPLICAS" \
+    --max-replicas "$MAX_REPLICAS" \
     --cpu 1.0 \
     --memory 2.0Gi \
     --secrets "${SECRET_ARGS[@]}" \
@@ -129,18 +155,34 @@ else
 fi
 
 FQDN="$(az containerapp show --name "$APP" --resource-group "$RG" --query properties.configuration.ingress.fqdn -o tsv)"
-API_URL="https://$FQDN"
+DEFAULT_URL="https://$FQDN"
+PUBLIC_URL="${NEXTAUTH_URL:-$DEFAULT_URL}"
 
 az containerapp update --name "$APP" --resource-group "$RG" \
-  --set-env-vars "NEXTAUTH_URL=$API_URL" \
+  --set-env-vars "NEXTAUTH_URL=$PUBLIC_URL" \
   --output none
 
 echo ""
-echo "API tier deployed: $API_URL"
-echo ""
-echo "Worker wiring:"
-echo "  PERSISTENCE_API_URL=$API_URL"
-echo "  PERSISTENCE_API_SECRET=$PERSISTENCE_API_SECRET"
-echo ""
-echo "$PERSISTENCE_API_SECRET" > /tmp/threatgrid-persistence-api-secret.txt
-echo "$API_URL" > /tmp/threatgrid-persistence-api-url.txt
+echo "Deployed ($DEPLOY_ENV_NAME)."
+echo "  Azure URL:    $DEFAULT_URL"
+echo "  NEXTAUTH_URL: $PUBLIC_URL"
+echo "  Image tag:    $IMAGE_TAG"
+
+if [[ -n "${APP_CUSTOM_DOMAIN:-}" ]]; then
+  VERIFICATION_ID="$(az containerapp env show --name "$CONTAINER_ENV" --resource-group "$RG" --query properties.customDomainConfiguration.customDomainVerificationId -o tsv 2>/dev/null || echo "")"
+  STATIC_IP="$(az containerapp env show --name "$CONTAINER_ENV" --resource-group "$RG" --query properties.staticIp -o tsv 2>/dev/null || echo "")"
+  echo ""
+  echo "── Custom domain: $APP_CUSTOM_DOMAIN ──"
+  if [[ "$(echo "$APP_CUSTOM_DOMAIN" | tr -cd '.' | wc -c | tr -d ' ')" -gt 1 ]]; then
+    echo "  CNAME  $APP_CUSTOM_DOMAIN  ->  $FQDN"
+    [[ -n "$VERIFICATION_ID" ]] && echo "  TXT    asuid.$APP_CUSTOM_DOMAIN  ->  $VERIFICATION_ID"
+  else
+    [[ -n "$STATIC_IP" ]] && echo "  A      @  ->  $STATIC_IP"
+    [[ -n "$VERIFICATION_ID" ]] && echo "  TXT    asuid  ->  $VERIFICATION_ID"
+  fi
+  echo ""
+  echo "  az containerapp hostname add --name $APP --resource-group $RG --hostname $APP_CUSTOM_DOMAIN"
+  echo "  az containerapp hostname bind --name $APP --resource-group $RG --hostname $APP_CUSTOM_DOMAIN --environment $CONTAINER_ENV --validation-method HTTP"
+fi
+
+echo "$DEFAULT_URL" > "/tmp/intellescope-${DEPLOY_ENV_NAME}-url.txt"

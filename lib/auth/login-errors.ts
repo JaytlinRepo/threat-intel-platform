@@ -1,3 +1,5 @@
+import { BRAND_NAME } from "@/lib/brand";
+
 export const LOGIN_ERROR_CODES = [
   "NotProvisioned",
   "DatabaseRequired",
@@ -15,7 +17,7 @@ export function loginErrorMessage(code: string | null | undefined): string | nul
   if (!code) return null;
   switch (code) {
     case "NotProvisioned":
-      return "Your Microsoft account signed in successfully, but no matching user exists in ThreatGrid yet. Ask your admin to provision your work email via SCIM or enrollment.";
+      return `Your Microsoft account signed in successfully, but no matching user exists in ${BRAND_NAME} yet. Ask your admin to provision your work email via SCIM or enrollment.`;
     case "DatabaseRequired":
       return "Microsoft sign-in requires database access so we can match your email to a tenant user. Contact your administrator.";
     case "Configuration":

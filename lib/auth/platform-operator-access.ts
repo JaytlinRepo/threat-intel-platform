@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext } from "@/lib/db/tenant-context";
+import { PLATFORM_ADMIN_ACCESS_DENIED } from "@/lib/copy/admin-terminology";
 import { isPlatformOperatorEmail } from "@/lib/platform-operator";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { seedUsers } from "@/lib/seed";
@@ -50,8 +51,6 @@ export async function isAuthenticatedPlatformOperator(
 
 export async function requirePlatformOperator(userId?: string): Promise<void> {
   if (!(await isAuthenticatedPlatformOperator(userId))) {
-    throw new Error(
-      "ThreatGrid platform administrators only — customer tenant admins cannot access this area."
-    );
+    throw new Error(PLATFORM_ADMIN_ACCESS_DENIED);
   }
 }

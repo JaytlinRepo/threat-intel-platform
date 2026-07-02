@@ -1,5 +1,6 @@
 import { createHmac } from "crypto";
 import type { PlatformEvent } from "@/lib/types";
+import { BRAND_NAME } from "@/lib/brand";
 import { defaultTenantId } from "@/lib/persistence/config";
 import { listWebhooks, recordWebhookDelivery } from "@/lib/persistence/repositories/webhooks";
 import { webhookEventTypeForPlatformEvent } from "./event-map";
@@ -48,8 +49,8 @@ export async function dispatchPlatformEventWebhooks(
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-ThreatGrid-Signature": `sha256=${signature}`,
-            "X-ThreatGrid-Event": webhookType,
+            [`X-${BRAND_NAME}-Signature`]: `sha256=${signature}`,
+            [`X-${BRAND_NAME}-Event`]: webhookType,
           },
           body,
           signal: AbortSignal.timeout(10_000),

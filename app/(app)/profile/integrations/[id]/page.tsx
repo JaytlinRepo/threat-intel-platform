@@ -23,6 +23,7 @@ import {
 import { IntegrationRunSyncCard } from "@/components/integrations/integration-run-sync-card";
 import { PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
 import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
+import { BRAND_NAME } from "@/lib/brand";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 import { ArrowUp, CheckCircle2, CircleAlert, KeyRound, Pause, Play } from "lucide-react";
 
@@ -111,7 +112,7 @@ export default function ConnectorDetailPage() {
         <section className="rounded-xl border border-white/10 bg-card p-5">
           <h3 className="text-[15px] font-medium text-[#D6D8D8]">Activity</h3>
           <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-            ThreatGrid monitors connection health — you&apos;ll hear from us if anything needs
+            {BRAND_NAME} monitors connection health — you&apos;ll hear from us if anything needs
             attention.
           </p>
           <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">

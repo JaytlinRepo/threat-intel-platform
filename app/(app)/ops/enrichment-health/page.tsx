@@ -12,6 +12,7 @@ import { getEnrichmentHealthAction } from "@/lib/enrichment/health-actions";
 import type { EnrichmentHealthSnapshot } from "@/lib/enrichment/enrichment-health";
 import { relativeTime } from "@/lib/utils";
 import { Activity, Database, Shield } from "lucide-react";
+import { BRAND_NAME } from "@/lib/brand";
 
 export default function EnrichmentHealthPage() {
   const user = useCurrentUser();
@@ -37,7 +38,7 @@ export default function EnrichmentHealthPage() {
     <div className="space-y-6">
       <OpsPageHeader
         title="Enrichment health"
-        description="ThreatGrid-owned vendor enrichment — API keys, shared library, and quota signals. Visible only to the application owner, not customer tenant admins."
+        description={`${BRAND_NAME}-owned vendor enrichment — API keys, shared library, and quota signals. Visible only to the application owner, not customer tenant admins.`}
       />
 
       {error && <OpsErrorBanner message={error} />}

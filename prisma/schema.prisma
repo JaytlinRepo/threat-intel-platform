@@ -76,6 +76,8 @@ model User {
   positionTitle        String?
   workspaceId          String?
   team                 String   @default("")
+  /// Local password sign-in — scrypt hash; null when the user signs in via SSO only.
+  passwordHash         String?
   canRead              Boolean  @default(true)
   canEdit              Boolean  @default(true)
   canSubmitIndicators  Boolean  @default(false)

@@ -5,10 +5,7 @@
 import { useMemo } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { StatTile, DailyVolumeChart, RankedBarChart, TypeMixChart, StackedDailyChart, dashboardCardClass } from "@/components/dashboard";
-import { DashboardCollapsibleSection } from "@/components/dashboard/dashboard-collapsible-section";
-import { OutcomeMetricsPanel } from "@/components/dashboard/outcome-metrics";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
-import { computeOutcomeMetrics } from "@/lib/outcome-metrics";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { computeWeekOverview, computeTopScoredInWindow } from "@/lib/week-overview";
 import { computeIRMatches } from "@/lib/ir-match";
@@ -23,23 +20,8 @@ const DAY_MS = 24 * 3600 * 1000;
 export function PatternsView() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
-  const events = useStore((s) => s.events);
-  const dispositions = useStore((s) => s.dispositions);
-  const cases = useStore((s) => s.cases);
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
-
-  const outcomeMetrics = useMemo(
-    () =>
-      computeOutcomeMetrics({
-        events,
-        dispositions,
-        indicators,
-        cases,
-        windowDays: WINDOW_DAYS,
-      }),
-    [events, dispositions, indicators, cases]
-  );
 
   const cutoff = Date.now() - WINDOW_DAYS * DAY_MS;
 
@@ -192,14 +174,6 @@ export function PatternsView() {
           </div>
         </div>
       </section>
-
-      <DashboardCollapsibleSection
-        title="Decision outcomes"
-        subtitle="Risks caught, noise suppressed, and analyst time saved — platform delivery metrics."
-        defaultCollapsed
-      >
-        <OutcomeMetricsPanel metrics={outcomeMetrics} showHeader={false} />
-      </DashboardCollapsibleSection>
     </div>
   );
 }

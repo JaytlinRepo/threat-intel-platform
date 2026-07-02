@@ -1,0 +1,61 @@
+name: Deploy development
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-development
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: development
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      SECRETS_ENCRYPTION_KEY: ${{ secrets.SECRETS_ENCRYPTION_KEY }}
+      VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+      GREYNOISE_API_KEY: ${{ secrets.GREYNOISE_API_KEY }}
+      ABUSEIPDB_API_KEY: ${{ secrets.ABUSEIPDB_API_KEY }}
+      AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+      AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+      AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Write env file
+        run: |
+          {
+            echo "INTELLESCOPE_ENV=development"
+            echo "NEXTAUTH_URL=https://dev.intellescope.io"
+            echo "NEXT_PUBLIC_BRAND_DOMAIN=dev.intellescope.io"
+            echo "DATABASE_URL=$DATABASE_URL"
+            echo "AUTH_SECRET=$AUTH_SECRET"
+            echo "SECRETS_ENCRYPTION_KEY=$SECRETS_ENCRYPTION_KEY"
+            echo "DEMO_LOGIN_ENABLED=1"
+            echo "NEXT_PUBLIC_DEMO_DATA=1"
+            echo "SIGNUP_ENABLED=1"
+            echo "PASSWORD_LOGIN_ENABLED=1"
+            echo "VIRUSTOTAL_API_KEY=$VIRUSTOTAL_API_KEY"
+            echo "GREYNOISE_API_KEY=$GREYNOISE_API_KEY"
+            echo "ABUSEIPDB_API_KEY=$ABUSEIPDB_API_KEY"
+            echo "AZURE_OPENAI_ENDPOINT=$AZURE_OPENAI_ENDPOINT"
+            echo "AZURE_OPENAI_API_KEY=$AZURE_OPENAI_API_KEY"
+            echo "AZURE_OPENAI_DEPLOYMENT=$AZURE_OPENAI_DEPLOYMENT"
+          } > .env.dev.local
+
+      - name: Deploy to Azure Container Apps
+        run: DEPLOY_ENV=dev ./scripts/azure-app-deploy.sh
+
+      - name: Smoke test
+        run: |
+          URL=$(cat /tmp/intellescope-dev-url.txt)
+          curl -sf -o /dev/null -w "HTTP %{http_code}\n" "$URL/"

@@ -1,0 +1,118 @@
+# Dev and production environments
+
+Intellescope runs three tiers:
+
+| Tier | Where | URL | Database |
+|------|-------|-----|----------|
+| **Local** | `npm run dev` | `http://localhost:3001` | Docker Postgres (`docker compose up -d`) |
+| **Development** | Azure Container App | `https://dev.intellescope.io` | `intellescope-pg-dev` |
+| **Production** | Azure Container App | `https://intellescope.io` | `intellescope-pg-platform` |
+
+Both hosted environments share one resource group (`Intellescope`) and one container registry (`intellescopeacr`). Images are tagged `:dev` and `:production`.
+
+## Local development
+
+```bash
+docker compose up -d
+cp .env.example .env.local
+# DATABASE_URL=postgresql://postgres:dev@localhost:5432/threat_intel
+npm run dev:fast
+```
+
+## Environment files
+
+| File | Used by |
+|------|---------|
+| `.env.local` | Local dev; fallback for deploy scripts |
+| `.env.dev.local` | `DEPLOY_ENV=dev` deploys |
+| `.env.production.local` | `DEPLOY_ENV=production` deploys |
+
+Copy from `env/dev.env.example` or `env/production.env.example`.
+
+## Provision a hosted environment
+
+```bash
+# 1. Postgres
+DEPLOY_ENV=dev ./scripts/provision-environment-db.sh
+# → paste DATABASE_URL into .env.dev.local
+
+# 2. Migrate + seed
+DEPLOY_ENV=dev npm run db:provision:azure
+
+# 3. Deploy
+DEPLOY_ENV=dev npm run azure:deploy
+
+# 4. DNS (subdomain) — add at Namecheap:
+#    CNAME  dev  →  <app-fqdn from deploy output>
+#    TXT    asuid.dev  →  <verification id from deploy output>
+# Then bind cert (see azure-deploy.md)
+```
+
+Production uses the same flow with `DEPLOY_ENV=production` (defaults).
+
+## npm scripts
+
+```bash
+npm run azure:deploy:dev          # DEPLOY_ENV=dev
+npm run azure:deploy:production   # DEPLOY_ENV=production
+npm run db:provision:dev          # migrate + seed dev DB
+npm run db:provision:production   # migrate + seed prod DB
+```
+
+## CI/CD (GitHub Actions)
+
+| Workflow | Trigger | Target |
+|----------|---------|--------|
+| `ci.yml` | PR + push to `main` | lint, typecheck, test, build |
+| `deploy-development.yml` | push to `develop` or manual | dev Container App |
+| `deploy-production.yml` | manual (`deploy` confirmation) | production |
+
+### GitHub setup
+
+1. Create branch `develop` for integration work.
+2. In repo **Settings → Environments**, create `development` and `production`.
+3. Add optional **required reviewers** on `production`.
+4. Per environment, add secrets:
+
+| Secret | Notes |
+|--------|-------|
+| `AZURE_CREDENTIALS` | Service principal JSON (`az ad sp create-for-rbac …`) |
+| `DATABASE_URL` | Environment-specific Postgres connection string |
+| `AUTH_SECRET` | `openssl rand -hex 32` — unique per environment |
+| `SECRETS_ENCRYPTION_KEY` | Unique per environment |
+| `VIRUSTOTAL_API_KEY` | Optional; copy from local |
+| `GREYNOISE_API_KEY` | Optional |
+| `ABUSEIPDB_API_KEY` | Optional |
+| `AZURE_OPENAI_*` | Optional; coach / brief features |
+| `PLATFORM_OPERATOR_EMAILS` | Production only |
+
+`AZURE_CREDENTIALS` can live at repo level (shared SP with Contributor on `Intellescope` RG).
+
+### Branch flow
+
+```
+feature/*  →  PR  →  develop  →  auto-deploy dev
+                      ↓
+                    main  →  manual production deploy
+```
+
+## Azure resource map
+
+```
+Intellescope (resource group)
+├── intellescopeacr              # shared registry
+├── intellescope-env             # production Container Apps environment
+├── intellescope-app             # production app
+├── intellescope-pg-platform     # production Postgres
+├── intellescope-dev-env         # dev Container Apps environment
+├── intellescope-app-dev         # dev app (scales to zero when idle)
+└── intellescope-pg-dev          # dev Postgres
+```
+
+## Environment variables on the container
+
+`INTELLESCOPE_ENV` is set to `development` or `production` so server code can branch behavior if needed.
+
+Dev defaults: `min-replicas=0` (cost saving), demo login on, demo data on.
+
+Production defaults: `min-replicas=1`, always on.

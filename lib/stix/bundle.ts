@@ -3,8 +3,10 @@
 import { computeVerdict } from "@/lib/scoring";
 import type { Evidence, Indicator, Source, ThreatGroup } from "@/lib/types";
 
-const PLATFORM_ID = "identity--threatgrid-platform";
-const PLATFORM_NAME = "ThreatGrid";
+import { BRAND_NAME } from "@/lib/brand";
+
+const PLATFORM_ID = "identity--intellescope-platform";
+const PLATFORM_NAME = BRAND_NAME;
 
 function stixId(type: string, indicatorId: string): string {
   return `${type}--${indicatorId.replace(/^ind_/, "")}`;
@@ -103,9 +105,9 @@ export function indicatorsToStixBundle(options: StixBundleOptions): {
       object_marking_refs: indicator.sensitivity.startsWith("TLP:")
         ? [`marking-definition--${indicator.sensitivity.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`]
         : undefined,
-      x_threatgrid_score: verdict.score,
-      x_threatgrid_activity_class: indicator.activityClass,
-      x_threatgrid_state: indicator.state,
+      x_intellescope_score: verdict.score,
+      x_intellescope_activity_class: indicator.activityClass,
+      x_intellescope_state: indicator.state,
     });
   }
 

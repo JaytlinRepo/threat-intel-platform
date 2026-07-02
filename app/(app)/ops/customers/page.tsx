@@ -11,6 +11,7 @@ import {
 import type { CustomerSummary } from "@/lib/ops/customer-enrollment";
 import { relativeTime } from "@/lib/utils";
 import { Building2, Plus } from "lucide-react";
+import { BRAND_NAME } from "@/lib/brand";
 
 export default function CustomersPage() {
   const user = useCurrentUser();
@@ -46,7 +47,7 @@ export default function CustomersPage() {
     <div className="space-y-6">
       <OpsPageHeader
         title="Customer tenants"
-        description="Enroll organizations on the shared platform. Each gets a tenant admin inside their environment — not ThreatGrid platform admin access."
+        description={`Enroll organizations on the shared platform. Each gets a tenant admin inside their environment — not ${BRAND_NAME} platform admin access.`}
       >
         <Link
           href="/ops/customers/new"

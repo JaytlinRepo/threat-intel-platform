@@ -17,6 +17,7 @@ describe("prisma migrations", () => {
       "20260630000001_audit_source_ip",
       "20260630000002_legal_acceptance",
       "20260630000003_production_multi_tenant",
+      "20260702000001_user_password",
     ]);
   });
 

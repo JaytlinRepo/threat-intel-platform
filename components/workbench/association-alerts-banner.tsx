@@ -8,12 +8,22 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { useWorkbenchQuery } from "@/components/workbench/workbench-query-context";
 import { AssociationLinkPopout } from "@/components/workbench/association-link-popout";
 
-const DISMISS_KEY = "threatgrid.association-alerts.dismissed";
+import { BRAND_API_NAMESPACE } from "@/lib/brand";
+
+const DISMISS_KEY = `${BRAND_API_NAMESPACE}.association-alerts.dismissed`;
+const LEGACY_DISMISS_KEY = "threatgrid.association-alerts.dismissed";
 
 function readDismissed(): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
-    const raw = localStorage.getItem(DISMISS_KEY);
+    let raw = localStorage.getItem(DISMISS_KEY);
+    if (!raw) {
+      raw = localStorage.getItem(LEGACY_DISMISS_KEY);
+      if (raw) {
+        localStorage.setItem(DISMISS_KEY, raw);
+        localStorage.removeItem(LEGACY_DISMISS_KEY);
+      }
+    }
     if (!raw) return new Set();
     return new Set(JSON.parse(raw) as string[]);
   } catch {

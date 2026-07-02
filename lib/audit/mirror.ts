@@ -1,5 +1,6 @@
 import type { AuditEntry } from "@/lib/types";
 import { defaultTenantId } from "@/lib/persistence/config";
+import { BRAND_API_NAMESPACE } from "@/lib/brand";
 
 /** Mirror audit entries to customer Log Analytics / Splunk HEC when configured. */
 export async function mirrorAuditEntry(
@@ -12,9 +13,9 @@ export async function mirrorAuditEntry(
 
   const payload = {
     time: Math.floor(new Date(entry.at).getTime() / 1000),
-    host: "threatgrid",
-    source: "threatgrid:audit",
-    sourcetype: "threatgrid:audit:v1",
+    host: BRAND_API_NAMESPACE,
+    source: `${BRAND_API_NAMESPACE}:audit`,
+    sourcetype: `${BRAND_API_NAMESPACE}:audit:v1`,
     event: {
       tenantId,
       id: entry.id,

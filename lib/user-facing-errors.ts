@@ -1,4 +1,5 @@
 import { AdapterError } from "@/lib/connectors/types";
+import { BRAND_NAME } from "@/lib/brand";
 import { credentialFieldsForEntry, getCatalogEntry } from "@/lib/integration-catalog";
 import type { IntegrationKind } from "@/lib/types";
 
@@ -53,7 +54,7 @@ const USER_FACING_PATTERNS = [
   /Indicator or user not found/i,
   /Enrichment refreshed for /i,
   /Credentials saved/i,
-  /ThreatGrid will verify/i,
+  /will verify/i,
   /Add credentials to connect/i,
   /Connection paused by admin/i,
   /Upstream timeout/i,
@@ -125,7 +126,7 @@ function fallbackForContext(context: UserFacingErrorContext, vendorName?: string
     case "connection_test":
       return "Couldn't verify the connection. Check your credentials and try again.";
     case "connector_sync":
-      return "Sync didn't complete. ThreatGrid will retry automatically.";
+      return `Sync didn't complete. ${BRAND_NAME} will retry automatically.`;
     case "splunk":
       return "Couldn't run the Splunk search. Try again in a moment.";
     case "agent":

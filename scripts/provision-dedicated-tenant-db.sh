@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Provision a dedicated Azure Postgres for one enterprise tenant (Path: dedicated deploy).
-# Requires: az login, subscription set, and threatgrid resource group or override below.
+# Requires: az login, subscription set, and Intellescope resource group or override below.
 #
 # Usage:
 #   ./scripts/provision-dedicated-tenant-db.sh contoso eastus2
 #
-# Then set Worker secrets:
+# Then set app secrets:
 #   TENANT_ISOLATION_MODE=dedicated
 #   PERSISTENCE_TENANT_ID=tenant_contoso_prod
 #   DATABASE_URL=<connection string printed below>
@@ -14,10 +14,10 @@ set -euo pipefail
 
 SLUG="${1:?tenant slug, e.g. contoso}"
 REGION="${2:-eastus2}"
-RG="${AZURE_RESOURCE_GROUP:-ThreatGrid}"
-SERVER="threatgrid-pg-${SLUG}"
+RG="${AZURE_RESOURCE_GROUP:-Intellescope}"
+SERVER="intellescope-pg-${SLUG}"
 DB="threat_intel"
-ADMIN_USER="threatgrid_admin"
+ADMIN_USER="intellescope_admin"
 
 echo "Registering PostgreSQL provider (idempotent)..."
 az provider register --namespace Microsoft.DBforPostgreSQL --wait >/dev/null 2>&1 || true
@@ -51,4 +51,4 @@ echo ""
 echo "Next:"
 echo "  DATABASE_URL=... npm run db:migrate:deploy"
 echo "  DATABASE_URL=... npm run db:seed:empty"
-echo "  npx wrangler secret put DATABASE_URL   # per-customer Worker"
+echo "  # set DATABASE_URL on the customer's Container App (or Worker, if edge tier is used)"

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LEGAL_DOCUMENTS, legalDocumentMeta } from "@/lib/legal/catalog";
 import { legalDocumentSections } from "@/lib/legal/content";
 import { LegalDocumentBody, LegalFooterLinks } from "@/components/legal/legal-document";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 export function generateStaticParams() {
   return LEGAL_DOCUMENTS.map((doc) => ({ documentId: doc.id }));
@@ -19,7 +20,7 @@ export default function LegalDocumentPage({ params }: { params: { documentId: st
       <header className="border-b border-white/10">
         <div className="mx-auto flex h-[72px] max-w-4xl items-center justify-between px-6">
           <Link href="/" className="text-[15px] font-semibold tracking-[0.04em]">
-            THREATGRID
+            {BRAND_WORDMARK}
           </Link>
           <Link href="/legal" className="text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]">
             All legal documents

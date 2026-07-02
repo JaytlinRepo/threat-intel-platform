@@ -19,6 +19,7 @@ import { customerOutcomeLine } from "@/lib/integrations/connection-state";
 import { adminLastSyncLine, PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
 import { IncludedEnrichmentCard } from "@/components/integrations/included-enrichment-card";
 import { ProfileAdminGate } from "@/components/profile/profile-detail-shared";
+import { BRAND_NAME } from "@/lib/brand";
 
 export default function ConnectorsHub() {
   const integrations = useStore((s) => s.integrations);
@@ -65,7 +66,7 @@ export default function ConnectorsHub() {
             Environment connectors
           </h2>
           <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Connect your SIEM or EDR once — ThreatGrid handles syncing and monitoring. Vendor
+            Connect your SIEM or EDR once — {BRAND_NAME} handles syncing and monitoring. Vendor
             enrichment is included separately; no API keys needed.
           </p>
         </div>
@@ -128,7 +129,7 @@ export default function ConnectorsHub() {
             <p className="text-[14px] text-[#D6D8D8]">
               <span className="font-mono tabular-nums">{connectedCount}</span> of{" "}
               <span className="font-mono tabular-nums">{visibleIntegrations.length}</span>{" "}
-              connectors connected. ThreatGrid monitors health and will reach out if anything needs
+              connectors connected. {BRAND_NAME} monitors health and will reach out if anything needs
               attention.
             </p>
           </div>

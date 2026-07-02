@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID, GLOBEX_DEMO_ADMIN_ID, GLOBEX_DEMO_USER_ID } from "@/lib/demo-session";
 import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
+import { BRAND_WORDMARK } from "@/lib/brand";
 import type { User } from "@/lib/types";
 
 const DEMO_USER_IDS = new Set([
@@ -24,12 +25,16 @@ export function LoginForm({
   entraEnabled,
   entraReady,
   entraRedirectUri,
+  passwordLoginEnabled,
+  signupEnabled,
   demoLoginEnabled,
   platformAdminLogin,
 }: {
   entraEnabled: boolean;
   entraReady: boolean;
   entraRedirectUri?: string;
+  passwordLoginEnabled: boolean;
+  signupEnabled: boolean;
   demoLoginEnabled: boolean;
   platformAdminLogin: User | null;
 }) {
@@ -39,6 +44,9 @@ export function LoginForm({
   const users = useStore((s) => s.users);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const callbackUrl = searchParams.get("callbackUrl") || "/home";
   const errorMessage = loginErrorMessage(searchParams.get("error"));
@@ -75,7 +83,26 @@ export function LoginForm({
     await signIn("azure-ad", { callbackUrl });
   }
 
-  const showAnyMethod = entraEnabled || demoLoginEnabled || platformAdminLogin;
+  async function signInWithPassword(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setPasswordError(null);
+    setBusy(true);
+    const result = await signIn("credentials", {
+      email: email.trim(),
+      password,
+      redirect: false,
+    });
+    if (result?.ok) {
+      router.push(callbackUrl);
+      return;
+    }
+    setPasswordError("Incorrect email or password.");
+    setBusy(false);
+  }
+
+  const showAnyMethod =
+    entraEnabled || passwordLoginEnabled || demoLoginEnabled || platformAdminLogin;
 
   return (
     <div className="min-h-screen bg-card text-[#D6D8D8] flex flex-col">
@@ -86,7 +113,7 @@ export function LoginForm({
               <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
               <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-card" />
             </span>
-            <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">THREATGRID</span>
+            <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">{BRAND_WORDMARK}</span>
           </Link>
         </div>
       </header>
@@ -136,6 +163,77 @@ export function LoginForm({
               {entraRedirectUri && process.env.NODE_ENV === "development" && (
                 <p className="mt-4 font-mono text-[11px] leading-relaxed text-[#D6D8D8]/45">
                   Entra redirect URI: {entraRedirectUri}
+                </p>
+              )}
+            </div>
+          )}
+
+          {passwordLoginEnabled && (
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+              <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                <KeyRound className="h-3 w-3" />
+                Email sign-in
+              </div>
+              <h2 className="mt-3 text-[22px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+                {entraEnabled ? "Or sign in with email" : "Sign in"}
+              </h2>
+              <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
+                Use the email and password provisioned for your account. No Microsoft
+                account required.
+              </p>
+              <form className="mt-6 space-y-3" onSubmit={signInWithPassword}>
+                <div>
+                  <label
+                    htmlFor="login-email"
+                    className="mb-1 block text-[13px] text-[#D6D8D8]/70"
+                  >
+                    Email
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="mb-1 block text-[13px] text-[#D6D8D8]/70"
+                  >
+                    Password
+                  </label>
+                  <input
+                    id="login-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+                  />
+                </div>
+                {passwordError && (
+                  <p className="text-[13px] text-red-100/90">{passwordError}</p>
+                )}
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Sign in
+                </button>
+              </form>
+              {signupEnabled && (
+                <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
+                  New here?{" "}
+                  <Link href="/signup" className="underline hover:text-[#D6D8D8]">
+                    Create an account
+                  </Link>
                 </p>
               )}
             </div>

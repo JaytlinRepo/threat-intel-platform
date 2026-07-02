@@ -3,6 +3,7 @@
 // (per §7.4 — role doesn't bypass validation).
 
 import type { Role, User } from "./types";
+import { BRAND_NAME } from "./brand";
 
 export type Action =
   | "indicator.read"
@@ -73,7 +74,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 export const ROLE_SUMMARY: Record<Role, string> = {
   user: "Full operational access within your tenant. Submit indicators, work cases, mark dispositions, review peers, override warnings.",
-  admin: "Tenant-wide settings for your organization — connectors, team permissions, audit destination, and identity. Does not grant ThreatGrid platform admin access.",
+  admin: `Tenant-wide settings for your organization — connectors, team permissions, audit destination, and identity. Does not grant ${BRAND_NAME} platform admin access.`,
 };
 
 export const ROLE_ORDER: Role[] = ["user", "admin"];

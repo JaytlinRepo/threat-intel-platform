@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Worker: threatgrid → https://threatgrid.app-demo.workers.dev
+  // Worker: threatgrid → https://threatgrid.app-demo.workers.dev (legacy workers.dev URL)
+  // Production domain: https://intellescope.io — attach as custom domain in Cloudflare dashboard
   // Account workers.dev subdomain is FIXED at app-demo (dashboard). Do not change it.
   "name": "threatgrid",
   "main": "worker.ts",
@@ -28,10 +29,10 @@
     "NEXT_PUBLIC_DEMO_DATA": "1",
     "NEXT_PUBLIC_USE_PERSISTENCE": "1",
     "VENDOR_ENRICHMENT_CACHE": "1",
-    "NEXTAUTH_URL": "https://threatgrid.app-demo.workers.dev",
+    "NEXTAUTH_URL": "https://intellescope.io",
     "OPS_CONSOLE_ENABLED": "1",
     "PLATFORM_OPERATOR_ALLOW_DEMO": "1",
-    "PLATFORM_OPERATOR_EMAILS": "platform.admin@threatgrid.app",
+    "PLATFORM_OPERATOR_EMAILS": "platform.admin@intellescope.io",
     "CLOUDFLARE_WORKER_BUILD": "1"
     // Edge UI — persistence + cron run on Azure (set after `scripts/azure-app-deploy.sh`):
     // PERSISTENCE_API_URL=https://threatgrid-api.<region>.azurecontainerapps.io

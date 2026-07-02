@@ -50,6 +50,6 @@ describe("customerConnectionState", () => {
   it("does not surface internal error counts in outcome copy", () => {
     const line = customerOutcomeLine(baseIntegration({ errorCount24h: 9, status: "degraded" }));
     expect(line).not.toMatch(/error/i);
-    expect(line).toContain("ThreatGrid");
+    expect(line).toContain("Intellescope");
   });
 });

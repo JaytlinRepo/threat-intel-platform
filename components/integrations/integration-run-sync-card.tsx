@@ -13,6 +13,7 @@ import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import type { IntegrationKind } from "@/lib/types";
 import { CheckCircle2, CircleAlert, RefreshCw } from "lucide-react";
+import { BRAND_NAME } from "@/lib/brand";
 
 export function IntegrationRunSyncCard({
   integrationId,
@@ -269,7 +270,7 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
     >
       <div className="flex items-center gap-2 font-medium">
         {ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}
-        {ok ? "Sync complete" : "Saved — ThreatGrid will verify"}
+        {ok ? "Sync complete" : `Saved — ${BRAND_NAME} will verify`}
         <span className="ml-auto font-mono text-[12px] opacity-70">{summary.durationMs} ms</span>
       </div>
       {ok ? (
@@ -297,7 +298,7 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
         </p>
       ) : (
         <p className="mt-1 text-[#D6D8D8]/85">
-          Credentials saved. ThreatGrid will verify the connection and start syncing — contact support
+          Credentials saved. {BRAND_NAME} will verify the connection and start syncing — contact support
           if indicators aren&apos;t flowing within a day.
         </p>
       )}

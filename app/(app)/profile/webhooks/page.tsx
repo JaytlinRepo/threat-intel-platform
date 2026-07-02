@@ -172,7 +172,7 @@ export default function WebhooksPage() {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 type="url"
-                placeholder="https://hooks.example.com/threatgrid"
+                placeholder="https://hooks.example.com/intellescope"
                 className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-[#D6D8D8] placeholder:text-[#D6D8D8]/55 focus:border-white/30 focus:outline-none"
                 required
               />

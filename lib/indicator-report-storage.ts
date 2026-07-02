@@ -1,6 +1,7 @@
 import type { IndicatorReportRecord } from "./indicator-report";
+import { BRAND_API_NAMESPACE } from "./brand";
 
-const STORAGE_KEY_PREFIX = "threatgrid:indicator-reports:";
+const STORAGE_KEY_PREFIX = `${BRAND_API_NAMESPACE}:indicator-reports:`;
 
 export function loadIndicatorReports(tenantId: string): IndicatorReportRecord[] {
   if (typeof window === "undefined") return [];

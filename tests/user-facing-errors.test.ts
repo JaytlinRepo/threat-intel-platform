@@ -36,7 +36,7 @@ describe("userFacingError", () => {
   it("sanitizes technical runner messages", () => {
     expect(
       userFacingSyncError('No adapter registered for kind "mandiant".', { vendorName: "Mandiant" })
-    ).toBe("Sync didn't complete. ThreatGrid will retry automatically.");
+    ).toBe("Sync didn't complete. Intellescope will retry automatically.");
   });
 
   it("preserves seeded operator-facing sync failures", () => {

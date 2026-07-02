@@ -1,0 +1,71 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "deploy" to confirm production deploy'
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.event.inputs.confirm == 'deploy'
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      SECRETS_ENCRYPTION_KEY: ${{ secrets.SECRETS_ENCRYPTION_KEY }}
+      VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+      GREYNOISE_API_KEY: ${{ secrets.GREYNOISE_API_KEY }}
+      ABUSEIPDB_API_KEY: ${{ secrets.ABUSEIPDB_API_KEY }}
+      AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+      AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+      AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+      PLATFORM_OPERATOR_EMAILS: ${{ secrets.PLATFORM_OPERATOR_EMAILS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Write env file
+        run: |
+          {
+            echo "INTELLESCOPE_ENV=production"
+            echo "NEXTAUTH_URL=https://intellescope.io"
+            echo "NEXT_PUBLIC_BRAND_DOMAIN=intellescope.io"
+            echo "DATABASE_URL=$DATABASE_URL"
+            echo "AUTH_SECRET=$AUTH_SECRET"
+            echo "SECRETS_ENCRYPTION_KEY=$SECRETS_ENCRYPTION_KEY"
+            echo "DEMO_LOGIN_ENABLED=0"
+            echo "NEXT_PUBLIC_DEMO_DATA=0"
+            echo "SIGNUP_ENABLED=0"
+            echo "PASSWORD_LOGIN_ENABLED=1"
+            echo "PLATFORM_OPERATOR_ALLOW_DEMO=0"
+            echo "OPS_CONSOLE_ENABLED=1"
+            echo "ENTRA_TENANT_ID=$ENTRA_TENANT_ID"
+            echo "ENTRA_CLIENT_ID=$ENTRA_CLIENT_ID"
+            echo "ENTRA_CLIENT_SECRET=$ENTRA_CLIENT_SECRET"
+            echo "VIRUSTOTAL_API_KEY=$VIRUSTOTAL_API_KEY"
+            echo "GREYNOISE_API_KEY=$GREYNOISE_API_KEY"
+            echo "ABUSEIPDB_API_KEY=$ABUSEIPDB_API_KEY"
+            echo "AZURE_OPENAI_ENDPOINT=$AZURE_OPENAI_ENDPOINT"
+            echo "AZURE_OPENAI_API_KEY=$AZURE_OPENAI_API_KEY"
+            echo "AZURE_OPENAI_DEPLOYMENT=$AZURE_OPENAI_DEPLOYMENT"
+            echo "PLATFORM_OPERATOR_EMAILS=$PLATFORM_OPERATOR_EMAILS"
+            echo "OPS_CONSOLE_ENABLED=1"
+          } > .env.production.local
+
+      - name: Deploy to Azure Container Apps
+        run: DEPLOY_ENV=production ./scripts/azure-app-deploy.sh
+
+      - name: Smoke test
+        run: |
+          curl -sf -o /dev/null -w "HTTP %{http_code}\n" "https://intellescope.io/"

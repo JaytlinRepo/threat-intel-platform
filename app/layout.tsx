@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { BRAND_NAME } from "@/lib/brand";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -11,9 +12,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Threat Intelligence Platform",
+  title: {
+    default: BRAND_NAME,
+    template: `%s · ${BRAND_NAME}`,
+  },
   description:
-    "Enterprise threat intelligence platform — evidence-first, closed-loop, per-tenant isolation.",
+    "Evidence-first threat intelligence — closed-loop disposition, per-tenant isolation, verdict transparency.",
+  applicationName: BRAND_NAME,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

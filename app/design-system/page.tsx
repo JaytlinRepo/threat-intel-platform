@@ -11,6 +11,7 @@ import {
   RelationshipLine,
 } from "@/components/design-system";
 import { REF } from "@/lib/reference-iocs";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 export default function DesignSystemPage() {
   return (
@@ -22,7 +23,7 @@ export default function DesignSystemPage() {
               Design system
             </div>
             <div className="text-[14px] font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              THREATGRID · primitives
+              {BRAND_WORDMARK} · primitives
             </div>
           </div>
           <a

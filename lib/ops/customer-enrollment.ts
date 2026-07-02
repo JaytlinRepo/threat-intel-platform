@@ -9,6 +9,8 @@ import {
 } from "@/lib/persistence/repositories/tenant";
 import type { TenantBootstrapMeta } from "@/lib/tenants/registry";
 import { createDemoTenantData, createEmptyTenantData } from "@/lib/tenant-bootstrap";
+import { setUserPassword } from "@/lib/auth/password-repository";
+import { generateTemporaryPassword } from "@/lib/auth/temporary-password";
 import type { User } from "@/lib/types";
 import {
   adminUserIdFromSlug,
@@ -24,6 +26,8 @@ export interface EnrollCustomerInput {
   adminFullName: string;
   adminEmail: string;
   seedMode: "empty" | "demo";
+  /** Initial password for the tenant admin. Omit to auto-generate a temporary one. */
+  adminPassword?: string;
 }
 
 export interface EnrolledCustomerResult {
@@ -33,6 +37,8 @@ export interface EnrolledCustomerResult {
   adminEmail: string;
   seedMode: "empty" | "demo";
   loginUrl: string;
+  /** Present only when a password was auto-generated — show once, then discard. */
+  temporaryPassword?: string;
 }
 
 export interface CustomerSummary {
@@ -122,11 +128,16 @@ export async function enrollCustomer(
     team: "Security",
   };
 
+  const providedPassword = input.adminPassword?.trim();
+  const temporaryPassword = providedPassword ? undefined : generateTemporaryPassword();
+  const initialPassword = providedPassword || temporaryPassword!;
+
   await withTenantContext(tenantId, async () => {
     await ensureTenant(meta);
     await seedTenantUsers(tenantId, [adminUser]);
     await replaceTenantCore(tenantId, bundleForTenant(tenantId, input.seedMode));
   });
+  await setUserPassword(tenantId, adminUser.id, initialPassword);
 
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -140,5 +151,6 @@ export async function enrollCustomer(
     adminEmail: email,
     seedMode: input.seedMode,
     loginUrl: `${baseUrl.replace(/\/$/, "")}/login`,
+    temporaryPassword,
   };
 }

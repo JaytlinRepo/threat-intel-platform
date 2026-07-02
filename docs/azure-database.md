@@ -46,8 +46,12 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST.postgres.database.azure.com:5432/t
 Apply schema in CI/CD or on a fresh database:
 
 ```bash
-npm run db:migrate:deploy
+npm run db:provision:azure
 ```
+
+This runs `prisma migrate deploy`, seeds multi-tenant production data (Acme demo + Globex empty + platform internal), and prints a verification summary.
+
+Or step by step:
 
 If the database already has the schema (e.g. after an earlier `db push`), mark the squashed migrations as applied without re-running DDL:
 

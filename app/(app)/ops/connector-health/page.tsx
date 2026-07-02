@@ -14,6 +14,7 @@ import { getConnectorHealthAction } from "@/lib/ops/connector-health-actions";
 import { connectorNeedsAttention } from "@/lib/ops/connector-health-attention";
 import type { ConnectorHealthSnapshot } from "@/lib/ops/connector-health";
 import { Activity, CircleAlert, Link2, XCircle } from "lucide-react";
+import { BRAND_NAME } from "@/lib/brand";
 
 export default function ConnectorHealthPage() {
   const user = useCurrentUser();
@@ -46,7 +47,7 @@ export default function ConnectorHealthPage() {
     <div className="space-y-6">
       <OpsPageHeader
         title="Connector health"
-        description="Environment connectors across all customer tenants — auth, sync failures, and quota. Operational detail for ThreatGrid administrators; not shown to tenant admins."
+        description={`Environment connectors across all customer tenants — auth, sync failures, and quota. Operational detail for ${BRAND_NAME} administrators; not shown to tenant admins.`}
       />
 
       {error && <OpsErrorBanner message={error} />}

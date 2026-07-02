@@ -1,11 +1,18 @@
+import {
+  BRAND_LEGAL_NAME,
+  BRAND_NAME,
+  brandLegalEmail,
+  brandPrivacyEmail,
+} from "@/lib/brand";
+
 /** Legal entity details — override via env for your operating company. */
 export function legalEntity() {
   return {
-    name: process.env.LEGAL_ENTITY_NAME?.trim() || "ThreatGrid, Inc.",
-    productName: process.env.LEGAL_PRODUCT_NAME?.trim() || "ThreatGrid",
-    privacyEmail: process.env.LEGAL_PRIVACY_EMAIL?.trim() || "privacy@threatgrid.app",
-    legalEmail: process.env.LEGAL_CONTACT_EMAIL?.trim() || "legal@threatgrid.app",
-    dpoEmail: process.env.LEGAL_DPO_EMAIL?.trim() || "privacy@threatgrid.app",
+    name: BRAND_LEGAL_NAME,
+    productName: process.env.LEGAL_PRODUCT_NAME?.trim() || BRAND_NAME,
+    privacyEmail: brandPrivacyEmail(),
+    legalEmail: brandLegalEmail(),
+    dpoEmail: process.env.LEGAL_DPO_EMAIL?.trim() || brandPrivacyEmail(),
     address:
       process.env.LEGAL_ENTITY_ADDRESS?.trim() ||
       "United States (principal place of business on file with counsel)",

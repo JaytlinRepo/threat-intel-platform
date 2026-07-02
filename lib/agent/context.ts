@@ -13,6 +13,7 @@ import {
   type AgentFocusMaterial,
 } from "./context-material";
 import type { AgentContextEntity, AgentPageContext } from "./types";
+import { BRAND_NAME } from "@/lib/brand";
 
 const DASHBOARD_VIEW_LABEL: Record<string, string> = {
   live: "Live activity",
@@ -93,7 +94,7 @@ function buildLocationLabel(input: {
     return "Profile & settings";
   }
   if (input.surface === "ops") return "Operations";
-  return "ThreatGrid";
+  return BRAND_NAME;
 }
 
 function buildNarrative(input: {

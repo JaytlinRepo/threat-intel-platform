@@ -1258,7 +1258,7 @@ export const seedWebhooks: WebhookSubscription[] = [
   {
     id: "wh_siem_correlator",
     name: "SIEM correlator",
-    url: "https://siem.acmefinancial.internal/hooks/threatgrid",
+    url: "https://siem.acmefinancial.internal/hooks/intellescope",
     events: ["verdict.computed", "verdict.recomputed", "disposition.updated"],
     status: "active",
     createdAt: daysAgo(75),
@@ -1284,7 +1284,7 @@ export const seedWebhooks: WebhookSubscription[] = [
   {
     id: "wh_ops_dashboard",
     name: "Internal ops dashboard",
-    url: "https://dashboards.acmefinancial.internal/threatgrid/events",
+    url: "https://dashboards.acmefinancial.internal/intellescope/events",
     events: ["disposition.updated", "source.reliability_changed"],
     status: "failing",
     createdAt: daysAgo(30),

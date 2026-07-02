@@ -69,8 +69,8 @@ describe("entraAuthConfigured", () => {
 
 describe("entraRedirectUri", () => {
   it("builds the Azure AD callback path", () => {
-    expect(entraRedirectUri("https://threatgrid.app-demo.workers.dev")).toBe(
-      "https://threatgrid.app-demo.workers.dev/api/auth/callback/azure-ad"
+    expect(entraRedirectUri("https://intellescope.io")).toBe(
+      "https://intellescope.io/api/auth/callback/azure-ad"
     );
     expect(entraRedirectUri("https://example.com/")).toBe(
       "https://example.com/api/auth/callback/azure-ad"

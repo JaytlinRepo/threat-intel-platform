@@ -15,6 +15,7 @@ import {
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { userFacingError } from "@/lib/user-facing-errors";
+import { BRAND_NAME, BRAND_WORDMARK } from "@/lib/brand";
 
 function readLocalAcceptancesFromStorage() {
   return readLocalAcceptances();
@@ -106,7 +107,7 @@ export function LegalAcceptForm() {
       <header className="border-b border-white/10">
         <div className="mx-auto flex h-[72px] max-w-2xl items-center px-6">
           <Link href="/" className="text-[15px] font-semibold tracking-[0.04em]">
-            THREATGRID
+            {BRAND_WORDMARK}
           </Link>
         </div>
       </header>
@@ -125,7 +126,7 @@ export function LegalAcceptForm() {
             </div>
             <h1 className="text-[28px] font-medium tracking-[-0.02em]">Review and accept</h1>
             <p className="text-[15px] text-[#D6D8D8]/70">
-              Before using ThreatGrid, confirm you have read and agree to the documents below.
+              Before using {BRAND_NAME}, confirm you have read and agree to the documents below.
               {user?.role === "admin"
                 ? " As a tenant administrator, you also accept the Data Processing Agreement on behalf of your organization."
                 : null}

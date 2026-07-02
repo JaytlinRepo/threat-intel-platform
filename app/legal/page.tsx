@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LEGAL_DOCUMENTS } from "@/lib/legal/catalog";
 import { LegalCounselNotice, LegalFooterLinks } from "@/components/legal/legal-document";
 import { legalEntity } from "@/lib/legal/entity";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 export default function LegalIndexPage() {
   const e = legalEntity();
@@ -11,7 +12,7 @@ export default function LegalIndexPage() {
       <header className="border-b border-white/10">
         <div className="mx-auto flex h-[72px] max-w-4xl items-center justify-between px-6">
           <Link href="/" className="text-[15px] font-semibold tracking-[0.04em]">
-            THREATGRID
+            {BRAND_WORDMARK}
           </Link>
           <Link href="/login" className="text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]">
             Sign in

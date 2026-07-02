@@ -1,4 +1,5 @@
 import type { Integration } from "@/lib/types";
+import { BRAND_NAME } from "@/lib/brand";
 
 /** Customer-facing connection state — no operational health semantics. */
 export type CustomerConnectionState = "setup_needed" | "paused" | "connected" | "sharing";
@@ -50,8 +51,8 @@ export function customerOutcomeLine(integration: Integration): string | null {
   }
 
   if (lastAt) {
-    return "Connected — ThreatGrid is managing sync in the background.";
+    return `Connected — ${BRAND_NAME} is managing sync in the background.`;
   }
 
-  return "Connected — ThreatGrid will start sharing once indicators flow.";
+  return `Connected — ${BRAND_NAME} will start sharing once indicators flow.`;
 }

@@ -4,30 +4,35 @@ import {
   Shield,
   ShieldCheck,
   Code2,
-  Database,
-  Eye,
   Lock,
   CheckCircle2,
   Workflow,
   ScrollText,
-  ChevronDown,
+  Plug,
+  Sparkles,
+  Radar,
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
+import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
 import { ParticleGlobe } from "@/components/design-system";
+import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
+import { BRAND_API_NAMESPACE, BRAND_NAME, BRAND_WORDMARK, brandDemoEmail } from "@/lib/brand";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0F1523. Type-color-at-low-alpha for hairlines. Severity color confined
 // to the score chip + a single 4px brand-gradient dot on the secondary CTA.
 
 export default function LandingPage() {
+  const preview = buildLandingPreview();
   return (
     <div className="min-h-screen bg-[#0F1523] text-[#D6D8D8]">
       <Nav />
       <main>
         <Hero />
+        <CoreServices />
         <CredibilityRow />
-        <PipelineTabs />
-        <ProductPreview />
+        <PipelineTabs preview={preview} />
+        <ProductPreview verdict={preview.verdict} />
         <DeveloperAPI />
         <ClosingCTA />
       </main>
@@ -45,14 +50,13 @@ function Nav() {
             <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
             <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-[#0F1523]" />
           </span>
-          <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">THREATGRID</span>
+          <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">{BRAND_WORDMARK}</span>
         </Link>
         <nav className="ml-auto hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
-          <NavItem label="Platform" hasMenu />
-          <NavItem label="Solutions" hasMenu />
-          <NavItem label="Developers" />
-          <NavItem label="Security" />
-          <NavItem label="Company" />
+          <NavItem label="Integrations" href="#integrations" />
+          <NavItem label="Threat intel" href="#threat-intel" />
+          <NavItem label="AI workflows" href="#ai" />
+          <NavItem label="Developers" href="#developers" />
         </nav>
         <Link
           href="/login"
@@ -72,12 +76,14 @@ function Nav() {
   );
 }
 
-function NavItem({ label, hasMenu = false }: { label: string; hasMenu?: boolean }) {
+function NavItem({ label, href }: { label: string; href: string }) {
   return (
-    <button className="inline-flex items-center gap-1 text-[#D6D8D8]/75 hover:text-[#D6D8D8] transition-colors">
+    <a
+      href={href}
+      className="inline-flex items-center text-[#D6D8D8]/75 hover:text-[#D6D8D8] transition-colors"
+    >
       {label}
-      {hasMenu && <ChevronDown className="h-3.5 w-3.5 opacity-60" />}
-    </button>
+    </a>
   );
 }
 
@@ -113,18 +119,19 @@ function Hero() {
               <span className="absolute inset-0 rounded-full bg-amber-500/80" />
               <span className="absolute inset-0 rounded-full bg-amber-500 animate-ping opacity-60" />
             </span>
-            Evidence-first · Closed-loop · Per-tenant
+            Integrations · Threat intel · AI-assisted workflows
           </div>
 
           <h1 className="mt-12 max-w-4xl text-[48px] leading-[0.98] md:text-[88px] md:leading-[0.95] font-medium tracking-[-0.025em] text-[#D6D8D8]">
-            The evidence-first
+            Threat intelligence
             <br />
-            threat platform.
+            that plugs in.
           </h1>
 
           <p className="mt-8 max-w-xl text-[15px] leading-relaxed text-[#D6D8D8]/75">
-            Every feed, every indicator, every analyst decision becomes auditable evidence.
-            Verdicts you can decompose to the source. Per-tenant by default.
+            Connect your SIEM, EDR, and feeds once — enrichment and closed-loop disposition
+            follow. Every indicator carries evidence you can inspect; AI assists submission and
+            investigation without replacing analyst judgment.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
@@ -169,6 +176,105 @@ function ComplianceBadge({ label, sub }: { label: string; sub?: string }) {
   );
 }
 
+function CoreServices() {
+  const pillars = [
+    {
+      id: "integrations",
+      icon: Plug,
+      title: "Seamless integration",
+      body:
+        "Splunk ES, Defender XDR, NGFW, email gateways, and commercial feeds connect through one hub. Pull encounters in, push indicators out, map bypass causes — monitored health, no bespoke scripts per vendor.",
+      bullets: [
+        "Connector catalog for SIEM, EDR, NGFW, feeds, and ISACs",
+        "Closed-loop disposition with categorized bypass causes",
+        "TAXII 2.1, webhooks, and service principals",
+      ],
+      href: "/profile/integrations",
+      cta: "See connectors",
+    },
+    {
+      icon: Radar,
+      title: "Threat intelligence",
+      body:
+        "Feeds, enrichment, and internal telemetry land as typed evidence — not flat IOC lists. Verdicts decompose to the source; threat groups, clusters, and intelligence requirements tune what rises for each analyst.",
+      bullets: [
+        "GreyNoise, VirusTotal, Mandiant, abuse.ch, MISP, and more",
+        "Evidence-first scoring with source agreement and completeness",
+        "Threat groups, campaigns, and infrastructure clusters",
+      ],
+      href: "/intelligence/threat-groups",
+      cta: "Browse intelligence",
+    },
+    {
+      id: "ai",
+      icon: Sparkles,
+      title: "AI-assisted workflows",
+      body:
+        "Bounded AI where analysts stay in control — submission coach, natural-language search, and an in-app agent for navigation and investigation. The platform presents data; it does not auto-publish AI conclusions.",
+      bullets: [
+        "Coach assesses narrative quality at submit time",
+        "NL search binds to structured facets you can edit",
+        "Agent rail for platform help and investigation tasks",
+      ],
+      href: "/submit",
+      cta: "Try submit + coach",
+    },
+  ];
+
+  return (
+    <section id="services" className="border-b border-white/10">
+      <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+        <div className="max-w-2xl">
+          <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            Core product
+          </div>
+          <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
+            Three services. One operational layer.
+          </h2>
+          <p className="mt-4 text-[15px] leading-relaxed text-[#D6D8D8]/70">
+            Integration, intelligence, and AI are not add-ons — they are how indicators enter,
+            get scored, and get worked. Each pillar is tenant-scoped and audit-logged.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {pillars.map((pillar) => (
+            <article
+              key={pillar.title}
+              id={pillar.id}
+              className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
+                <pillar.icon className="h-5 w-5 text-[#D6D8D8]" />
+              </div>
+              <h3 className="mt-5 text-xl font-medium tracking-tight text-[#D6D8D8]">
+                {pillar.title}
+              </h3>
+              <p className="mt-3 flex-1 text-[14px] leading-relaxed text-[#D6D8D8]/70">
+                {pillar.body}
+              </p>
+              <ul className="mt-5 space-y-2 text-[13px] text-[#D6D8D8]/80">
+                {pillar.bullets.map((bullet) => (
+                  <li key={bullet} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={pillar.href}
+                className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8] hover:underline"
+              >
+                {pillar.cta} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function CredibilityRow() {
   const sectors = [
     "Financial services",
@@ -195,14 +301,14 @@ function CredibilityRow() {
   );
 }
 
-function ProductPreview() {
+function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
-    <section id="preview" className="border-b border-white/10">
+    <section id="threat-intel" className="border-b border-white/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
             <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Verdict, decomposed
+              Threat intelligence · Verdict transparency
             </div>
             <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
               Every score is a paragraph you can read.
@@ -228,100 +334,20 @@ function ProductPreview() {
             </ul>
             <div>
               <Link
-                href="/home"
+                href="/dashboards?view=live"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D6D8D8] hover:underline"
               >
-                Walk the triage queue <ArrowRight className="h-3.5 w-3.5" />
+                See the live dashboard <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
-          <PreviewCard />
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 backdrop-blur-sm">
+            <LiveVerdictCard verdict={verdict} />
+          </div>
         </div>
       </div>
     </section>
-  );
-}
-
-function PreviewCard() {
-  const factors = [
-    { label: "internal_observation", weight: "+38.2", pos: true, w: 100 },
-    { label: "ir_alignment · APT", weight: "+21.7", pos: true, w: 72 },
-    { label: "source_agreement", weight: "+11.4", pos: true, w: 42 },
-    { label: "recency · 6h", weight: "+8.9", pos: true, w: 30 },
-    { label: "mass_scanner_signal", weight: "−12.1", pos: false, w: 42 },
-  ];
-  return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 backdrop-blur-sm">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-[#D6D8D8]">185.220.101.42</span>
-          <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            IP
-          </span>
-          <span className="rounded border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[12px] text-[#D6D8D8]">
-            Internal obs · 12
-          </span>
-        </div>
-        <span className="text-[12px] text-[#D6D8D8]/65">model v0.1.0</span>
-      </div>
-
-      <div className="mt-5">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</div>
-            <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="font-mono text-3xl font-semibold tracking-tight text-[#D6D8D8]">87</span>
-              <span className="text-xs uppercase tracking-[0.18em] text-[hsl(var(--sev-critical))]">
-                critical
-              </span>
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Completeness</div>
-            <div className="mt-0.5 font-mono text-sm text-[#D6D8D8]">84%</div>
-          </div>
-        </div>
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-          <div
-            className="h-full rounded-full bg-[hsl(var(--sev-critical))]"
-            style={{ width: "87%" }}
-          />
-        </div>
-      </div>
-
-      <div className="mt-6 space-y-2.5">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Decomposition</div>
-        {factors.map((f) => (
-          <div key={f.label} className="text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[#D6D8D8]/70">{f.label}</span>
-              <span className={f.pos ? "font-mono text-emerald-300" : "font-mono text-red-300"}>
-                {f.weight}
-              </span>
-            </div>
-            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
-              <div
-                className={f.pos ? "h-full bg-emerald-400" : "h-full bg-red-400"}
-                style={{ width: `${f.w}%` }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 text-[12px] text-[#D6D8D8]/70">
-        <span className="inline-flex items-center gap-1.5">
-          <Database className="h-3 w-3" /> 7 sources
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Eye className="h-3 w-3" /> 19 evidence
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Workflow className="h-3 w-3" /> pushed to EDR + NGFW
-        </span>
-      </div>
-    </div>
   );
 }
 
@@ -333,7 +359,7 @@ function DeveloperAPI() {
           <div className="rounded-xl border border-white/10 bg-black/40 p-5 font-mono text-xs leading-relaxed overflow-x-auto text-[#D6D8D8]/80">
             <div className="text-[#D6D8D8]/65">{`// Subscribe to typed events. No polling.`}</div>
             <div className="mt-2">
-              <span className="text-sky-300">await</span> tiplatform
+              <span className="text-sky-300">await</span> {BRAND_API_NAMESPACE}
               <span className="text-[#D6D8D8]/65">.</span>events
               <span className="text-[#D6D8D8]/65">.</span>on
               <span className="text-[#D6D8D8]/65">(</span>
@@ -346,7 +372,7 @@ function DeveloperAPI() {
               <span className="text-sky-300">if</span>{" "}
               <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">.</span>verdict
               <span className="text-[#D6D8D8]/65">.</span>score{" "}
-              <span className="text-[#D6D8D8]/65">&gt;=</span> 80
+              <span className="text-[#D6D8D8]/65">&gt;=</span> 800
               <span className="text-[#D6D8D8]/65">) {`{`}</span>
             </div>
             <div className="pl-8">
@@ -413,7 +439,7 @@ function ClosingCTA() {
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
-            href="mailto:demo@threatintel.example?subject=Platform%20demo"
+            href={`mailto:${brandDemoEmail()}?subject=Platform%20demo`}
             className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-6 py-3 text-sm font-medium text-[#0F1523] hover:bg-white"
           >
             Get a demo <ArrowRight className="h-4 w-4" />
@@ -437,11 +463,11 @@ function Footer() {
       <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#D6D8D8]/70">
         <div className="flex items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-[#D6D8D8]" />
-          <span className="font-semibold text-[#D6D8D8]">Threat Intel Platform</span>
+          <span className="font-semibold text-[#D6D8D8]">{BRAND_NAME}</span>
           <span>· evidence-first · per-tenant by default</span>
         </div>
         <div className="flex items-center gap-5">
-          <a href="#pillars" className="hover:text-[#D6D8D8]">Product</a>
+          <a href="#services" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
           <Link href="/legal" className="hover:text-[#D6D8D8]">Legal</Link>
           <Link href="/home" className="hover:text-[#D6D8D8]">Platform</Link>

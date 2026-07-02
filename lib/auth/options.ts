@@ -15,6 +15,9 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { getAuthSecret } from "./auth-secret";
 import { entraAuthConfigured } from "./entra-configured";
 import { demoLoginEnabled } from "./demo-login-enabled";
+import { passwordLoginEnabled } from "./password-login-enabled";
+import { getUserWithPasswordByEmail } from "./password-repository";
+import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
@@ -53,6 +56,39 @@ export const authOptions: NextAuthOptions = {
               params: {
                 scope: "openid profile email User.Read",
               },
+            },
+          }),
+        ]
+      : []),
+    ...(passwordLoginEnabled()
+      ? [
+          CredentialsProvider({
+            id: "credentials",
+            name: "Email and password",
+            credentials: {
+              email: { label: "Email", type: "email" },
+              password: { label: "Password", type: "password" },
+            },
+            async authorize(credentials) {
+              const email = credentials?.email?.trim();
+              const password = credentials?.password;
+              if (!email || !password) return null;
+              if (!isDatabaseConfigured()) return null;
+              const found = await getUserWithPasswordByEmail(email);
+              if (!found?.passwordHash || !found.user.tenantId) return null;
+              if (!verifyPassword(password, found.passwordHash)) return null;
+              const { user } = found;
+              const tenantId = user.tenantId!;
+              await withTenantContext(tenantId, () =>
+                ensureTenant(tenantMetaForId(tenantId))
+              );
+              return {
+                id: user.id,
+                email: user.email,
+                name: user.fullName,
+                tenantId,
+                role: user.role,
+              };
             },
           }),
         ]
@@ -108,11 +144,11 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
     async jwt({ token, user, account }) {
-      if (account?.provider === "demo" && user) {
-        const demoUser = user as { tenantId?: string; role?: Role; id?: string };
-        token.userId = demoUser.id;
-        token.role = demoUser.role;
-        token.tenantId = demoUser.tenantId;
+      if ((account?.provider === "demo" || account?.provider === "credentials") && user) {
+        const authedUser = user as { tenantId?: string; role?: Role; id?: string };
+        token.userId = authedUser.id;
+        token.role = authedUser.role;
+        token.tenantId = authedUser.tenantId;
         return token;
       }
       if (account?.provider === "azure-ad" && user?.email) {

@@ -19,6 +19,7 @@ import {
 import type { EnrolledCustomerResult } from "@/lib/ops/customer-enrollment";
 import { slugifyCustomerName } from "@/lib/ops/customer-slug";
 import { CUSTOMER_TENANT_ADMIN_HINT } from "@/lib/copy/admin-terminology";
+import { BRAND_NAME } from "@/lib/brand";
 import { ArrowLeft } from "lucide-react";
 
 const REGIONS = [
@@ -214,7 +215,7 @@ export default function EnrollCustomerPage() {
 
         <OpsFormField
           label="Tenant admin email"
-          hint="Customer sign-in — not ThreatGrid platform access"
+          hint={`Customer sign-in — not ${BRAND_NAME} platform access`}
           required
         >
           <input
