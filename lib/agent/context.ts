@@ -31,6 +31,7 @@ const INTELLIGENCE_TAB_LABEL: Record<string, string> = {
 };
 
 function surfaceFromPath(pathname: string): string {
+  if (pathname.startsWith("/ide")) return "analyst_ide";
   if (pathname.startsWith("/workbench")) return "workbench";
   if (pathname.startsWith("/intelligence")) return "intelligence";
   if (pathname.startsWith("/dashboards")) return "dashboards";
@@ -94,6 +95,12 @@ function buildLocationLabel(input: {
     return "Profile & settings";
   }
   if (input.surface === "ops") return "Operations";
+  if (input.surface === "analyst_ide") {
+    if (input.pathname.includes("/compare")) return "Compare";
+    if (input.pathname.includes("/bulk")) return "Bulk lookup";
+    if (input.pathname.includes("/account")) return "Account";
+    return "Lookup";
+  }
   return BRAND_NAME;
 }
 

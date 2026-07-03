@@ -17,19 +17,32 @@ import {
 } from "@/lib/scoring";
 import { useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
-import type { Verdict } from "@/lib/types";
+import type { Evidence, Source, Verdict } from "@/lib/types";
 import { SourcePill } from "@/components/design-system";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ChevronDown } from "lucide-react";
 
-export function VerdictDecomposition({ verdict }: { verdict: Verdict }) {
+/**
+ * `sources` / `evidence` default to the Zustand store (enterprise indicator page).
+ * Surfaces without a populated store — e.g. the Analyst IDE lookup — pass the
+ * verdict's own sources and evidence so Layer 1 can render source/claim detail.
+ */
+export function VerdictDecomposition({
+  verdict,
+  sources,
+  evidence,
+}: {
+  verdict: Verdict;
+  sources?: Record<string, Source>;
+  evidence?: Evidence[];
+}) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-[15px] font-semibold text-[#D6D8D8]">Decomposition</h3>
         <span className="font-mono text-[12px] text-[#D6D8D8]/70">model {verdict.modelVersion}</span>
       </div>
-      <Layer1PerEvidence verdict={verdict} />
+      <Layer1PerEvidence verdict={verdict} sources={sources} evidence={evidence} />
       <Layer2Aggregation verdict={verdict} />
       <Layer3Assembly verdict={verdict} />
     </div>
@@ -39,9 +52,19 @@ export function VerdictDecomposition({ verdict }: { verdict: Verdict }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Layer 1 — per-evidence factors (the math at the leaf)
 
-function Layer1PerEvidence({ verdict }: { verdict: Verdict }) {
-  const sources = useSourcesMap();
-  const evidence = useStore((s) => s.evidence);
+function Layer1PerEvidence({
+  verdict,
+  sources: sourcesProp,
+  evidence: evidenceProp,
+}: {
+  verdict: Verdict;
+  sources?: Record<string, Source>;
+  evidence?: Evidence[];
+}) {
+  const storeSources = useSourcesMap();
+  const storeEvidence = useStore((s) => s.evidence);
+  const sources = sourcesProp ?? storeSources;
+  const evidence = evidenceProp ?? storeEvidence;
   const factors = [...verdict.decomposition].sort(
     (a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)
   );

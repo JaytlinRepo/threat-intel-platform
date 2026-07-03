@@ -17,10 +17,17 @@ model Tenant {
   subscriptionId String?
   region         String?
   features       Json     @default("{}")
+  /// analyst_ide (individual research) vs enterprise (full platform).
+  productKind    String   @default("enterprise")
+  /// free | pro | max — only for analyst_ide tenants.
+  idePlan        String?
+  usagePeriodStart DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   users        User[]
+  lookupSessions LookupSession[]
+  usageEvents  UsageEvent[]
   indicators   Indicator[]
   evidence     Evidence[]
   cases        Case[]
@@ -78,6 +85,7 @@ model User {
   team                 String   @default("")
   /// Local password sign-in — scrypt hash; null when the user signs in via SSO only.
   passwordHash         String?
+  emailVerifiedAt      DateTime?
   canRead              Boolean  @default(true)
   canEdit              Boolean  @default(true)
   canSubmitIndicators  Boolean  @default(false)
@@ -85,10 +93,65 @@ model User {
   updatedAt            DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lookupSessions LookupSession[]
+  usageEvents    UsageEvent[]
+  emailVerificationTokens EmailVerificationToken[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
   @@index([tenantId, workspaceId])
+}
+
+/// Analyst IDE — ad-hoc IOC lookup session (no inventory required).
+model LookupSession {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  userId               String
+  indicatorType        String
+  value                String
+  normalizedValue      String
+  enrichmentJson       Json?
+  briefJson            Json?
+  mitreTechniqueIds    String[] @default([])
+  inferredActivityClass String?
+  notes                String?
+  createdAt            DateTime @default(now())
+  lastViewedAt         DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, lastViewedAt])
+  @@index([tenantId, normalizedValue])
+}
+
+/// Billable IDE actions for plan quotas.
+model UsageEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  kind      String
+  quantity  Int      @default(1)
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, kind, createdAt])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
 }
 
 model Indicator {
@@ -274,6 +337,23 @@ model VendorEnrichmentCache {
 
   @@unique([kind, indicatorType, indicatorValue, cacheKey])
   @@index([kind, expiresAt])
+}
+
+// Shared Analyst IDE brief library — synthesized from public vendor enrichment
+// only. Cross-tenant like VendorEnrichmentCache; IDE lookups carry no
+// tenant-private telemetry, cases, or submissions, so briefs are safe to share.
+model IdeBriefCache {
+  indicatorType         String
+  indicatorValue        String
+  payload               Json
+  expiresAt             DateTime
+  fetchedAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  /// Tenant that last generated this entry (audit only — lookup is not tenant-scoped).
+  lastFetchedByTenantId String?
+
+  @@id([indicatorType, indicatorValue])
+  @@index([expiresAt])
 }
 
 /// Per-user Bearer tokens for the read-only REST API (Phase B §6).

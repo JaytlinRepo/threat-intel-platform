@@ -146,8 +146,11 @@ describe("applyWorkspaceObservationScoring", () => {
       null,
       NOW
     );
+    // Internal telemetry still flags the indicator as tenant-observed (separate
+    // context), but no longer folds into the community score — a mass scanner
+    // stays capped so the number matches what the IDE computes from vendor data.
     expect(hasTenantThreatSignal(mergedIndicator, applied.evidenceToCreate)).toBe(true);
-    expect(verdict.score).toBeGreaterThan(350);
+    expect(verdict.score).toBeLessThanOrEqual(350);
   });
 
   it("skips consortium partner workspace observations for scoring", () => {

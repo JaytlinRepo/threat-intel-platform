@@ -9,13 +9,41 @@ import {
   strictDataSecurityEnabled,
 } from "@/lib/security/production-hardening";
 
-const PUBLIC_PREFIXES = ["/login", "/design-system", "/legal"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/design-system", "/legal"];
+
+const IDE_PUBLIC_PREFIXES = ["/ide/signup", "/ide/login", "/ide/verify-email"];
+
+const ENTERPRISE_PREFIXES = [
+  "/home",
+  "/dashboards",
+  "/workbench",
+  "/intelligence",
+  "/cases",
+  "/disposition",
+  "/audit",
+  "/ops",
+  "/profile",
+];
 
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/") return true;
   if (pathname.startsWith("/api/")) return true;
   if (pathname.startsWith("/_next/")) return true;
+  if (pathname === "/ide") return true;
+  if (IDE_PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return true;
+  }
   return PUBLIC_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+function isIdePath(pathname: string): boolean {
+  return pathname === "/ide" || pathname.startsWith("/ide/");
+}
+
+function isEnterprisePath(pathname: string): boolean {
+  return ENTERPRISE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
@@ -49,10 +77,29 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  const token = await getToken({ req: request, secret: getAuthSecret() });
+  const productKind = token?.productKind as string | undefined;
+  const emailVerified = token?.emailVerified as boolean | undefined;
+
+  if (token?.userId && productKind === "analyst_ide" && isEnterprisePath(pathname)) {
+    return withSecurityHeaders(request, NextResponse.redirect(new URL("/ide", request.url)));
+  }
+
+  if (
+    token?.userId &&
+    productKind === "analyst_ide" &&
+    isIdePath(pathname) &&
+    !emailVerified &&
+    !pathname.startsWith("/ide/verify-email")
+  ) {
+    const verify = new URL("/ide/verify-email", request.url);
+    return withSecurityHeaders(request, NextResponse.redirect(verify));
+  }
+
   if (shouldEnforceAppAuth() && !isPublicPath(pathname)) {
-    const token = await getToken({ req: request, secret: getAuthSecret() });
     if (!token?.userId) {
-      const login = new URL("/login", request.url);
+      const loginPath = isIdePath(pathname) ? "/ide/login" : "/login";
+      const login = new URL(loginPath, request.url);
       login.searchParams.set("callbackUrl", pathname);
       return withSecurityHeaders(request, NextResponse.redirect(login));
     }
@@ -67,13 +114,9 @@ export async function middleware(request: NextRequest) {
     return withSecurityHeaders(request, NextResponse.next());
   }
 
-  const token = await getToken({
-    req: request,
-    secret: getAuthSecret(),
-  });
-
   if (!token?.userId) {
-    const login = new URL("/login", request.url);
+    const loginPath = isIdePath(pathname) ? "/ide/login" : "/login";
+    const login = new URL(loginPath, request.url);
     login.searchParams.set("callbackUrl", pathname);
     return withSecurityHeaders(request, NextResponse.redirect(login));
   }

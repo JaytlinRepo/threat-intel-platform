@@ -19,6 +19,8 @@ import { passwordLoginEnabled } from "./password-login-enabled";
 import { getUserWithPasswordByEmail } from "./password-repository";
 import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
+import { loadSessionProfile } from "./session-profile";
+import type { IdePlan } from "@/lib/ide/plans";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -42,6 +44,18 @@ async function resolveUserById(userId: string): Promise<User | null> {
     const row = await getDb().user.findFirst({ where: { id: userId } });
     return row ? toUser(row) : null;
   });
+}
+
+async function attachProfileToToken(token: Record<string, unknown>) {
+  const userId = token.userId as string | undefined;
+  if (!userId) return token;
+  const profile = await loadSessionProfile(userId);
+  if (profile) {
+    token.productKind = profile.productKind;
+    token.idePlan = profile.idePlan;
+    token.emailVerified = profile.emailVerified;
+  }
+  return token;
 }
 
 export const authOptions: NextAuthOptions = {
@@ -149,7 +163,7 @@ export const authOptions: NextAuthOptions = {
         token.userId = authedUser.id;
         token.role = authedUser.role;
         token.tenantId = authedUser.tenantId;
-        return token;
+        return attachProfileToToken(token);
       }
       if (account?.provider === "azure-ad" && user?.email) {
         const platformUser = await resolveUserByEmail(user.email);
@@ -158,9 +172,11 @@ export const authOptions: NextAuthOptions = {
           token.role = platformUser.role;
           token.tenantId = platformUser.tenantId;
         }
-        return token;
+        return attachProfileToToken(token);
       }
-      if (token.userId && token.tenantId) return token;
+      if (token.userId && token.tenantId) {
+        return attachProfileToToken(token);
+      }
       const email = token.email ?? user?.email;
       if (email) {
         const platformUser = await resolveUserByEmail(email);
@@ -170,7 +186,7 @@ export const authOptions: NextAuthOptions = {
           token.tenantId = platformUser.tenantId;
         }
       }
-      return token;
+      return attachProfileToToken(token);
     },
     async session({ session, token }) {
       if (session.user) {
@@ -178,6 +194,9 @@ export const authOptions: NextAuthOptions = {
         session.userId = token.userId as string | undefined;
         session.role = token.role as Role | undefined;
         session.tenantId = token.tenantId as string | undefined;
+        session.productKind = token.productKind as string | undefined;
+        session.idePlan = token.idePlan as IdePlan | undefined;
+        session.emailVerified = token.emailVerified as boolean | undefined;
       }
       return session;
     },

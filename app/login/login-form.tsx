@@ -24,7 +24,6 @@ const DEMO_USER_IDS = new Set([
 export function LoginForm({
   entraEnabled,
   entraReady,
-  entraRedirectUri,
   passwordLoginEnabled,
   signupEnabled,
   demoLoginEnabled,
@@ -32,7 +31,6 @@ export function LoginForm({
 }: {
   entraEnabled: boolean;
   entraReady: boolean;
-  entraRedirectUri?: string;
   passwordLoginEnabled: boolean;
   signupEnabled: boolean;
   demoLoginEnabled: boolean;
@@ -130,104 +128,98 @@ export function LoginForm({
             </div>
           )}
 
-          {entraEnabled && (
+          {(entraEnabled || passwordLoginEnabled) && (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
-              <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-                <Shield className="h-3 w-3" />
-                Organization sign-in
-              </div>
-              <h1 className="mt-3 text-[28px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-                Sign in with Microsoft
+              <h1 className="text-[28px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+                Sign in
               </h1>
               <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-                Use your work account via Microsoft Entra ID. Your email must match a provisioned
-                platform user. Multi-factor authentication is enforced by your organization&apos;s
-                Entra Conditional Access policy.
+                {entraEnabled && passwordLoginEnabled
+                  ? "Use your organization Microsoft account, or sign in with email and password."
+                  : entraEnabled
+                    ? "Use your work account via Microsoft Entra ID. Your email must match a provisioned platform user."
+                    : "Use the email and password for your account."}
               </p>
-              {!entraReady && (
-                <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-[13px] text-amber-100/90">
-                  Entra credentials are set, but this deployment still needs{" "}
-                  <code className="font-mono text-[12px]">DATABASE_URL</code> so we can map your
-                  Microsoft email to a tenant user.
-                </p>
-              )}
-              <button
-                type="button"
-                disabled={busy || !entraReady}
-                onClick={() => void signInWithEntra()}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Continue with Microsoft
-              </button>
-              {entraRedirectUri && process.env.NODE_ENV === "development" && (
-                <p className="mt-4 font-mono text-[11px] leading-relaxed text-[#D6D8D8]/45">
-                  Entra redirect URI: {entraRedirectUri}
-                </p>
-              )}
-            </div>
-          )}
 
-          {passwordLoginEnabled && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
-              <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-                <KeyRound className="h-3 w-3" />
-                Email sign-in
-              </div>
-              <h2 className="mt-3 text-[22px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-                {entraEnabled ? "Or sign in with email" : "Sign in"}
-              </h2>
-              <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-                Use the email and password provisioned for your account. No Microsoft
-                account required.
-              </p>
-              <form className="mt-6 space-y-3" onSubmit={signInWithPassword}>
-                <div>
-                  <label
-                    htmlFor="login-email"
-                    className="mb-1 block text-[13px] text-[#D6D8D8]/70"
+              {entraEnabled && (
+                <>
+                  {!entraReady && (
+                    <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-[13px] text-amber-100/90">
+                      Entra credentials are set, but this deployment still needs{" "}
+                      <code className="font-mono text-[12px]">DATABASE_URL</code> so we can map your
+                      Microsoft email to a tenant user.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy || !entraReady}
+                    onClick={() => void signInWithEntra()}
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
                   >
-                    Email
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
-                  />
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Continue with Microsoft
+                  </button>
+                </>
+              )}
+
+              {entraEnabled && passwordLoginEnabled && (
+                <div className="my-6 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-white/10" />
+                  <span className="text-[13px] text-[#D6D8D8]/55">or</span>
+                  <span className="h-px flex-1 bg-white/10" />
                 </div>
-                <div>
-                  <label
-                    htmlFor="login-password"
-                    className="mb-1 block text-[13px] text-[#D6D8D8]/70"
+              )}
+
+              {passwordLoginEnabled && (
+                <form className="space-y-3" onSubmit={signInWithPassword}>
+                  <div>
+                    <label
+                      htmlFor="login-email"
+                      className="mb-1 block text-[13px] text-[#D6D8D8]/70"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="login-email"
+                      type="email"
+                      autoComplete="username"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="login-password"
+                      className="mb-1 block text-[13px] text-[#D6D8D8]/70"
+                    >
+                      Password
+                    </label>
+                    <input
+                      id="login-password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+                    />
+                  </div>
+                  {passwordError && (
+                    <p className="text-[13px] text-red-100/90">{passwordError}</p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
                   >
-                    Password
-                  </label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
-                  />
-                </div>
-                {passwordError && (
-                  <p className="text-[13px] text-red-100/90">{passwordError}</p>
-                )}
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
-                >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Sign in
-                </button>
-              </form>
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Sign in
+                  </button>
+                </form>
+              )}
+
               {signupEnabled && (
                 <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
                   New here?{" "}

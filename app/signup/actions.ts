@@ -1,11 +1,15 @@
 "use server";
 
-import { signupEnabled } from "@/lib/auth/signup-enabled";
-import { signUp, type SignupInput, type SignupResult } from "@/lib/auth/signup";
+import {
+  ideSignupEnabled,
+  signUpIdeAccount,
+  type IdeSignupInput,
+  type IdeSignupResult,
+} from "@/lib/ide/signup";
 
-export async function signUpAction(input: SignupInput): Promise<SignupResult> {
-  if (!signupEnabled()) {
+export async function signUpAction(input: IdeSignupInput): Promise<IdeSignupResult> {
+  if (!ideSignupEnabled()) {
     throw new Error("Signup is not enabled on this deployment");
   }
-  return signUp(input);
+  return signUpIdeAccount(input);
 }

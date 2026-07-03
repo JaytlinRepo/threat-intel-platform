@@ -104,9 +104,11 @@ describe("evaluateIndicatorThreatFocus alignment", () => {
       sources,
     });
 
+    // The community score stays capped for a mass scanner; tenant telemetry
+    // surfaces it through the separate threat-focus signals, not the number.
     expect(decision.tenantThreat).toBe(true);
     expect(decision.suppressInThreatFocusView).toBe(false);
-    expect(decision.verdict.score).toBeGreaterThan(SCORE_MASS_SCANNER_CEILING);
+    expect(decision.verdict.score).toBeLessThanOrEqual(SCORE_MASS_SCANNER_CEILING);
     expect(decision.recommendationAction).not.toBe("allow");
   });
 

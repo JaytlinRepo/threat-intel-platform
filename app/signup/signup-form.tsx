@@ -2,24 +2,43 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { AlertCircle, Loader2, UserPlus } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
-import { BRAND_WORDMARK } from "@/lib/brand";
+import { BRAND_NAME, BRAND_WORDMARK, brandDemoEmail } from "@/lib/brand";
+import { IDE_PLAN_LABEL, IDE_PLAN_LIMITS, type IdePlan } from "@/lib/ide/plans";
+import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
+
+const PLAN_OPTIONS: {
+  id: IdePlan;
+  summary: string;
+}[] = [
+  {
+    id: "free",
+    summary: `${IDE_PLAN_LIMITS.free.lookups} lookups/mo · compare · 7-day history`,
+  },
+  {
+    id: "pro",
+    summary: `${IDE_PLAN_LIMITS.pro.lookups} lookups/mo · bulk · 90-day history`,
+  },
+  {
+    id: "max",
+    summary: `${IDE_PLAN_LIMITS.max.lookups.toLocaleString()} lookups/mo · unlimited briefs & reports`,
+  },
+];
 
 export function SignupForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/home";
 
   const [fullName, setFullName] = useState("");
-  const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [plan, setPlan] = useState<IdePlan>("free");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [devLink, setDevLink] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -27,19 +46,20 @@ export function SignupForm() {
     setError(null);
     setBusy(true);
     try {
-      await signUpAction({
+      const result = await signUpAction({
         fullName: fullName.trim(),
         email: email.trim(),
-        companyName: companyName.trim() || undefined,
         password,
+        plan,
       });
-      const result = await signIn("credentials", {
+      if (result.devVerificationLink) setDevLink(result.devVerificationLink);
+      const signInResult = await signIn("credentials", {
         email: email.trim(),
         password,
         redirect: false,
       });
-      if (result?.ok) {
-        router.push(callbackUrl);
+      if (signInResult?.ok) {
+        router.push("/ide/verify-email");
         return;
       }
       setError("Account created, but automatic sign-in failed. Try signing in.");
@@ -67,7 +87,7 @@ export function SignupForm() {
       </header>
 
       <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="w-full max-w-md space-y-6">
+        <div className="w-full max-w-lg space-y-6">
           {error && (
             <div
               role="alert"
@@ -84,12 +104,50 @@ export function SignupForm() {
               Create account
             </div>
             <h1 className="mt-3 text-[28px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-              Set up your workspace
+              Choose your plan
             </h1>
             <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-              Create an account with email and password. You&apos;ll get your own
-              isolated workspace to explore the platform.
+              All plans include full multi-vendor enrichment. Verify your email before your first
+              lookup.
             </p>
+
+            <fieldset className="mt-6 space-y-2">
+              <legend className="sr-only">Plan</legend>
+              {PLAN_OPTIONS.map((option) => (
+                <label
+                  key={option.id}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition-colors",
+                    plan === option.id
+                      ? "border-[#D6D8D8]/40 bg-white/[0.06]"
+                      : "border-white/10 hover:border-white/20"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="plan"
+                    value={option.id}
+                    checked={plan === option.id}
+                    onChange={() => setPlan(option.id)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="block text-[15px] font-medium text-[#D6D8D8]">
+                      {IDE_PLAN_LABEL[option.id]}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] text-[#D6D8D8]/65">
+                      {option.summary}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+
+            {plan !== "free" && (
+              <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+                Pro and Max billing is not live yet — we&apos;ll confirm your tier after signup.
+              </p>
+            )}
 
             <form className="mt-6 space-y-3" onSubmit={onSubmit}>
               <Field label="Full name" htmlFor="signup-name">
@@ -103,17 +161,7 @@ export function SignupForm() {
                   className={INPUT_CLASS}
                 />
               </Field>
-              <Field label="Company (optional)" htmlFor="signup-company">
-                <input
-                  id="signup-company"
-                  type="text"
-                  autoComplete="organization"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </Field>
-              <Field label="Work email" htmlFor="signup-email">
+              <Field label="Email" htmlFor="signup-email">
                 <input
                   id="signup-email"
                   type="email"
@@ -124,7 +172,11 @@ export function SignupForm() {
                   className={INPUT_CLASS}
                 />
               </Field>
-              <Field label="Password" htmlFor="signup-password" hint="At least 12 characters, with a letter and a number.">
+              <Field
+                label="Password"
+                htmlFor="signup-password"
+                hint="At least 12 characters, with a letter and a number."
+              >
                 <input
                   id="signup-password"
                   type="password"
@@ -136,13 +188,18 @@ export function SignupForm() {
                   className={INPUT_CLASS}
                 />
               </Field>
+              {devLink && (
+                <p className="rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] break-all text-amber-100/90">
+                  Dev verification link: {devLink}
+                </p>
+              )}
               <button
                 type="submit"
                 disabled={busy}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Create account
+                Create {IDE_PLAN_LABEL[plan]} account
               </button>
             </form>
           </div>
@@ -152,6 +209,13 @@ export function SignupForm() {
             <Link href="/login" className="underline hover:text-[#D6D8D8]">
               Sign in
             </Link>
+          </p>
+          <p className="text-center text-[13px] text-[#D6D8D8]/55">
+            Need {BRAND_NAME} for your security team — cases, integrations, and tenant isolation?{" "}
+            <a href={`mailto:${brandDemoEmail()}`} className="underline hover:text-[#D6D8D8]/70">
+              Contact sales
+            </a>
+            .
           </p>
         </div>
       </main>

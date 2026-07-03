@@ -9,7 +9,7 @@ import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
 import { makeEvidence, makeIndicator, makeSource, NOW } from "./fixtures";
 
 describe("scoring signals", () => {
-  it("discounts vendor enrichment evidence in Layer 1", () => {
+  it("discounts vendor enrichment evidence in Layer 1 (full scope)", () => {
     const vendor = makeSource({ id: "src_greynoise", category: "vendor", reliability: 1 });
     const ev = makeEvidence({
       sourceId: vendor.id,
@@ -17,15 +17,16 @@ describe("scoring signals", () => {
       signal: "contradicting",
       chainOfCustody: [{ at: NOW.toISOString(), by: vendor.id, action: "enriched" }],
     });
-    const factor = computeVerdict(makeIndicator(), [ev], { [vendor.id]: vendor }, NOW)
-      .decomposition.find((f) => f.claimType === "greynoise_classification")!;
+    const factor = computeVerdict(makeIndicator(), [ev], { [vendor.id]: vendor }, NOW, {
+      scoringScope: "full",
+    }).decomposition.find((f) => f.claimType === "greynoise_classification")!;
     const recency = factor.recencyMultiplier;
     const rawWeight = 12 * vendor.reliability * recency * 1 * ev.sourceConfidence;
     expect(Math.abs(factor.contribution)).toBeCloseTo(rawWeight * VENDOR_EVIDENCE_WEIGHT, 4);
   });
 
-  it("does not cap mass scanners when tenant telemetry supports threat", () => {
-    const siem = makeSource({ id: "src_internal_siem", category: "detection_response", reliability: 0.9 });
+  it("does not cap mass scanners when tenant telemetry supports threat (full scope)", () => {
+    const siem = makeSource({ id: "src_internal_siem", category: "internal", reliability: 0.9 });
     const indicator = makeIndicator({
       isMassScanner: true,
       internalObservation: true,
@@ -50,10 +51,25 @@ describe("scoring signals", () => {
       [siem.id]: siem,
       src_a: makeSource({ id: "src_a", reliability: 1, independentDimension: "dim_a" }),
     };
-    const verdict = computeVerdict(indicator, evidence, sources, NOW);
-    expect(hasTenantThreatSignal(indicator, evidence)).toBe(true);
+    const verdict = computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "full" });
+    expect(hasTenantThreatSignal(indicator, evidence, { [siem.id]: siem, src_a: sources.src_a })).toBe(true);
     expect(verdict.score).toBeGreaterThan(SCORE_MASS_SCANNER_CEILING);
     expect(verdict.assembly.massScannerCeiling).toBeNull();
+  });
+
+  it("does not treat vendor network telemetry as tenant threat", () => {
+    const vt = makeSource({ id: "src_vt", category: "vendor" });
+    const indicator = makeIndicator({ internalObservation: false });
+    const evidence = [
+      makeEvidence({
+        id: "ev_vt_net",
+        claimType: "network_telemetry",
+        signal: "supporting",
+        sourceId: vt.id,
+        chainOfCustody: [{ at: NOW.toISOString(), by: vt.id, action: "enriched" }],
+      }),
+    ];
+    expect(hasTenantThreatSignal(indicator, evidence, { [vt.id]: vt })).toBe(false);
   });
 
   it("recommends monitor when tenant sightings conflict with vendor benign", () => {

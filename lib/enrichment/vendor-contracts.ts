@@ -189,13 +189,13 @@ export const ENRICHMENT_VENDOR_CONTRACTS: VendorEnrichmentContract[] = [
         indicatorValue: "203.0.113.50",
         claimSummary: "VirusTotal: 12 malicious · 3 suspicious · 45 harmless (74 engines)",
         signal: "supporting",
-        sourceConfidence: 0.35,
+        sourceConfidence: 0.94,
         hints: { tags: ["c2", "beacon"] },
       },
       display: {
         summary: "VirusTotal: 12 malicious · 3 suspicious · 45 harmless (74 engines)",
         claimTypeLabel: "reputation assertion",
-        confidencePct: 35,
+        confidencePct: 94,
         tags: ["c2", "beacon"],
       },
       storage: {

@@ -81,13 +81,16 @@ function activityHeadlineLabel(activityClass: string): string {
   }
 }
 
-function topVerdictReasons(verdict: Verdict, sources: Record<string, Source>): string[] {
+function topVerdictReasons(
+  verdict: Verdict,
+  sources: Record<string, Source>,
+  indicator: Indicator
+): string[] {
   const lines: string[] = [];
   const { assembly, aggregation, decomposition } = verdict;
 
-  if (indicatorInternalBonusLine(assembly.internalObservationBonus)) {
-    lines.push(indicatorInternalBonusLine(assembly.internalObservationBonus)!);
-  }
+  const internalLine = indicatorInternalObservationLine(indicator);
+  if (internalLine) lines.push(internalLine);
   if (assembly.massScannerCeiling != null) {
     lines.push(
       `Mass-scanner classification capped the score at ${assembly.massScannerCeiling} — treat relevance separately from maliciousness.`
@@ -118,9 +121,12 @@ function topVerdictReasons(verdict: Verdict, sources: Record<string, Source>): s
   return lines.slice(0, 5);
 }
 
-function indicatorInternalBonusLine(bonus: number): string | null {
-  if (bonus <= 0) return null;
-  return `Internal observation adds a strong positive signal — your environment has seen this IOC.`;
+function indicatorInternalObservationLine(indicator: Indicator): string | null {
+  if (!indicator.internalObservation) return null;
+  // Internal observation is tenant context shown alongside — not folded into
+  // the community score, which stays identical to what the IDE and the shared
+  // enrichment library compute from the same vendor data.
+  return `Internal observation: your environment has seen this IOC — tracked as context, separate from the community score.`;
 }
 
 function enrichmentSummaries(
@@ -208,7 +214,7 @@ export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): Ind
 
   const verdictLine = `Score ${Math.round(verdict.score)}/${SCORE_MAX}${uncertainty}${agreementNote}.`;
 
-  const reasoning = topVerdictReasons(verdict, sources);
+  const reasoning = topVerdictReasons(verdict, sources, indicator);
   if (reasoning.length === 0 && evidence.length === 0) {
     reasoning.push("No evidence claims yet — score reflects the neutral baseline until enrichment lands.");
   }

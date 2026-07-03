@@ -269,10 +269,23 @@ describe("executeQuery() — structured query → matching indicators", () => {
   });
 
   it("filters by scoreMin using computed verdict scores", () => {
+    // A recent, high-confidence supporting claim lifts the community score
+    // above the neutral 500 baseline of the other indicators.
+    const strongEvidence = [
+      makeEvidence({
+        id: "ev_strong",
+        subjectId: "ind_internal_c2",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 0.95,
+        observedAt: new Date().toISOString(),
+        assertedAt: new Date().toISOString(),
+      }),
+    ];
     const out = executeQuery(
-      { ...EMPTY_QUERY, scoreMin: 550 },
+      { ...EMPTY_QUERY, scoreMin: 520 },
       indicators,
-      evidence,
+      strongEvidence,
       sources
     );
     expect(out.map((i) => i.id)).toEqual(["ind_internal_c2"]);

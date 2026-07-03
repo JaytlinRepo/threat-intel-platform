@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { entraAuthConfigured } from "@/lib/auth/entra-configured";
-import { appBaseUrl, entraRedirectUri } from "@/lib/auth/entra-redirect-uri";
 import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
 import { passwordLoginEnabled } from "@/lib/auth/password-login-enabled";
-import { signupEnabled } from "@/lib/auth/signup-enabled";
+import { ideSignupEnabled } from "@/lib/ide/signup";
 import { platformAdminDemoLoginEnabled } from "@/lib/auth/platform-admin-login";
 import { isDatabaseConfigured } from "@/lib/db/config";
 import {
@@ -27,9 +26,8 @@ export default function LoginPage() {
       <LoginForm
         entraEnabled={entraEnabled}
         entraReady={entraReady}
-        entraRedirectUri={entraEnabled ? entraRedirectUri(appBaseUrl()) : undefined}
         passwordLoginEnabled={passwordLoginEnabled()}
-        signupEnabled={signupEnabled()}
+        signupEnabled={ideSignupEnabled()}
         demoLoginEnabled={demoLoginEnabled()}
         platformAdminLogin={platformAdminLogin}
       />

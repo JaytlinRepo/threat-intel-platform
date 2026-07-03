@@ -183,6 +183,25 @@ export async function fetchVirusTotalEnrichment(
   return { claims, metadata, associatedIndicators, quotaUsedPct };
 }
 
+// Confidence reflects AV *consensus strength*, not the raw malicious ratio:
+// dozens of engines report "undetected" simply because they lack the sample,
+// which would otherwise dilute a genuine multi-engine detection toward zero.
+// A saturating curve on the deciding side keeps a handful of engines meaningful
+// while capping any single vendor below certainty.
+const REPUTATION_CONSENSUS_DECAY = 0.75;
+
+function reputationConfidence(
+  signal: NormalizedClaim["signal"],
+  detections: number,
+  harmless: number
+): number {
+  if (signal === "neutral") return 0.35;
+  const decidingCount = signal === "contradicting" ? harmless : detections;
+  const consensus = 1 - Math.pow(REPUTATION_CONSENSUS_DECAY, decidingCount);
+  const confidence = Math.max(0.5, Math.min(0.95, 0.5 + 0.45 * consensus));
+  return Math.round(confidence * 100) / 100;
+}
+
 function reputationClaim(
   body: VTEntityResponse,
   value: string,
@@ -216,7 +235,7 @@ function reputationClaim(
     indicatorValue,
     claimType: "reputation_assertion",
     claimSummary: `VirusTotal: ${stats.malicious} malicious · ${stats.suspicious} suspicious · ${stats.harmless} harmless (${total} engines)`,
-    sourceConfidence: Math.max(0.35, Math.min(0.95, ratio)),
+    sourceConfidence: reputationConfidence(signal, malicious, stats.harmless),
     observedAt,
     assertedAt: observedAt,
     signal,

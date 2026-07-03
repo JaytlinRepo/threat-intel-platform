@@ -1,0 +1,60 @@
+/** Analyst IDE subscription tiers and monthly quotas. */
+
+export type IdePlan = "free" | "pro" | "max";
+
+export type UsageKind = "lookup" | "brief" | "report" | "agent_message" | "bulk_row";
+
+export interface IdePlanLimits {
+  lookups: number;
+  briefs: number;
+  reports: number;
+  agentMessages: number;
+  historyDays: number;
+  bulkLookup: boolean;
+  compare: boolean;
+}
+
+export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
+  free: {
+    lookups: 25,
+    briefs: 10,
+    reports: 3,
+    agentMessages: 20,
+    historyDays: 7,
+    bulkLookup: false,
+    compare: true,
+  },
+  pro: {
+    lookups: 500,
+    briefs: 200,
+    reports: 50,
+    agentMessages: 500,
+    historyDays: 90,
+    bulkLookup: true,
+    compare: true,
+  },
+  max: {
+    lookups: 5_000,
+    briefs: Number.POSITIVE_INFINITY,
+    reports: Number.POSITIVE_INFINITY,
+    agentMessages: Number.POSITIVE_INFINITY,
+    historyDays: 365,
+    bulkLookup: true,
+    compare: true,
+  },
+};
+
+export const IDE_PLAN_LABEL: Record<IdePlan, string> = {
+  free: "Free",
+  pro: "Pro",
+  max: "Max",
+};
+
+export function normalizeIdePlan(raw: string | null | undefined): IdePlan {
+  if (raw === "pro" || raw === "max") return raw;
+  return "free";
+}
+
+export function isUnlimited(limit: number): boolean {
+  return !Number.isFinite(limit);
+}

@@ -45,6 +45,27 @@ describe("selectScoringEvidence", () => {
     expect(v.decomposition[0]!.contribution).toBeLessThan(0);
   });
 
+  it("keeps distinct claim types from one source so a decisive reputation signal is not dropped by a later neutral record", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e_reputation",
+        sourceId: "src_vt",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        assertedAt: "2026-05-01T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e_passive_dns",
+        sourceId: "src_vt",
+        claimType: "passive_dns",
+        signal: "neutral",
+        assertedAt: "2026-05-02T00:00:00.000Z",
+      }),
+    ];
+    const selected = selectScoringEvidence("ind_test", evidence, NOW);
+    expect(selected.map((e) => e.id).sort()).toEqual(["e_passive_dns", "e_reputation"]);
+  });
+
   it("drops superseded and expired evidence", () => {
     const evidence = [
       makeEvidence({
@@ -288,11 +309,18 @@ describe("Layer 3 · verdict assembly", () => {
     expect(v.assembly.evidenceDelta).toBe(0);
   });
 
-  it("adds 80-point internal-observation bonus (§4.6)", () => {
+  it("adds 80-point internal-observation bonus (§4.6) in full scope", () => {
     const ind = makeIndicator({ internalObservation: true });
-    const v = computeVerdict(ind, [], {}, NOW);
+    const v = computeVerdict(ind, [], {}, NOW, { scoringScope: "full" });
     expect(v.assembly.internalObservationBonus).toBe(80);
     expect(v.score).toBe(580);
+  });
+
+  it("excludes the internal-observation bonus from the default community score", () => {
+    const ind = makeIndicator({ internalObservation: true });
+    const v = computeVerdict(ind, [], {}, NOW);
+    expect(v.assembly.internalObservationBonus).toBe(0);
+    expect(v.score).toBe(500);
   });
 
   it("clamps confirmed mass scanners to ≤350 when no tenant threat signal (§4.6)", () => {
@@ -310,7 +338,22 @@ describe("Layer 3 · verdict assembly", () => {
     expect(v.assembly.massScannerCeiling).not.toBeNull();
   });
 
-  it("does not clamp mass scanners when tenant telemetry supports threat", () => {
+  it("does not clamp mass scanners when tenant telemetry supports threat (full scope)", () => {
+    const source = makeSource({ reliability: 1.0 });
+    const evidence = Array.from({ length: 10 }, (_, i) =>
+      makeEvidence({
+        id: `e${i}`,
+        sourceId: "src_a",
+        claimType: "human_analyst_assertion",
+      })
+    );
+    const ind = makeIndicator({ isMassScanner: true, internalObservation: true });
+    const v = computeVerdict(ind, evidence, { src_a: source }, NOW, { scoringScope: "full" });
+    expect(v.score).toBeGreaterThan(350);
+    expect(v.assembly.massScannerCeiling).toBeNull();
+  });
+
+  it("clamps mass scanners in the community score even with internal observation", () => {
     const source = makeSource({ reliability: 1.0 });
     const evidence = Array.from({ length: 10 }, (_, i) =>
       makeEvidence({
@@ -321,8 +364,8 @@ describe("Layer 3 · verdict assembly", () => {
     );
     const ind = makeIndicator({ isMassScanner: true, internalObservation: true });
     const v = computeVerdict(ind, evidence, { src_a: source }, NOW);
-    expect(v.score).toBeGreaterThan(350);
-    expect(v.assembly.massScannerCeiling).toBeNull();
+    expect(v.score).toBeLessThanOrEqual(350);
+    expect(v.assembly.massScannerCeiling).not.toBeNull();
   });
 
   it("flags low confidence when completeness is low and score is ambiguous", () => {
@@ -357,6 +400,69 @@ describe("Layer 3 · verdict assembly", () => {
     const b = computeVerdict(makeIndicator(), [ev], { src_a: source }, NOW);
     expect(a.score).toBe(b.score);
     expect(a.aggregation.weightedTotal).toBe(b.aggregation.weightedTotal);
+  });
+});
+
+describe("External-only scoring scope", () => {
+  it("scores vendor enrichment at full weight without the tenant discount", () => {
+    const vendor = makeSource({ id: "src_vt", category: "vendor", reliability: 1 });
+    const ev = makeEvidence({
+      sourceId: vendor.id,
+      claimType: "reputation_assertion",
+      signal: "supporting",
+      chainOfCustody: [{ at: NOW.toISOString(), by: vendor.id, action: "enriched" }],
+    });
+    const external = computeVerdict(makeIndicator(), [ev], { [vendor.id]: vendor }, NOW, {
+      scoringScope: "external",
+    });
+    const full = computeVerdict(makeIndicator(), [ev], { [vendor.id]: vendor }, NOW, {
+      scoringScope: "full",
+    });
+    const factor = external.decomposition[0]!;
+    const recency = factor.recencyMultiplier;
+    const rawWeight = 9 * vendor.reliability * recency * 1 * ev.sourceConfidence;
+    expect(Math.abs(factor.contribution)).toBeCloseTo(rawWeight, 4);
+    expect(Math.abs(external.decomposition[0]!.contribution)).toBeGreaterThan(
+      Math.abs(full.decomposition[0]!.contribution)
+    );
+  });
+
+  it("drops internal and analyst evidence from scoring", () => {
+    const internal = makeSource({ id: "src_internal_siem", category: "internal", reliability: 0.95 });
+    const vendor = makeSource({ id: "src_vt", category: "vendor", reliability: 0.7 });
+    const evidence = [
+      makeEvidence({
+        id: "ev_internal",
+        sourceId: internal.id,
+        claimType: "network_telemetry",
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeEvidence({
+        id: "ev_vendor",
+        sourceId: vendor.id,
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        chainOfCustody: [{ at: NOW.toISOString(), by: vendor.id, action: "enriched" }],
+      }),
+    ];
+    const verdict = computeVerdict(makeIndicator(), evidence, { [internal.id]: internal, [vendor.id]: vendor }, NOW, {
+      scoringScope: "external",
+    });
+    expect(verdict.decomposition).toHaveLength(1);
+    expect(verdict.decomposition[0]!.sourceId).toBe(vendor.id);
+    expect(verdict.assembly.internalObservationBonus).toBe(0);
+  });
+
+  it("uses external completeness schema without analyst assertions", () => {
+    const ip = makeIndicator({ type: "ip" });
+    const evidence = [
+      makeEvidence({ claimType: "whois_record" }),
+      makeEvidence({ claimType: "passive_dns" }),
+      makeEvidence({ claimType: "reputation_assertion", sourceId: "src_vt" }),
+    ];
+    expect(computeCompleteness(ip, evidence, "external")).toBeCloseTo(3 / 6, 5);
+    expect(computeCompleteness(ip, evidence, "full")).toBeCloseTo(3 / 7, 5);
   });
 });
 

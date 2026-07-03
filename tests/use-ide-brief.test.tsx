@@ -1,0 +1,122 @@
+/** @vitest-environment jsdom */
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { useIdeBrief } from "@/components/ide/use-ide-brief";
+import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
+import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
+
+const ensureBriefMock = vi.fn((_sessionId: string): Promise<GenerateIndicatorBriefResponse> => {
+  throw new Error("not configured");
+});
+
+vi.mock("@/lib/ide/actions", () => ({
+  ideEnsureBriefAction: (sessionId: string) => ensureBriefMock(sessionId),
+}));
+
+const intelProfile: IndicatorIntelProfile = {
+  assessment: {
+    headline: "Block this IP",
+    summary: "Suspicious scanning host",
+    verdictLine: "Score 700/1000.",
+    reasoning: ["Seen scanning across many ports"],
+  },
+  platform: { links: [], linkCount: 0 },
+  external: { bullets: [], sourceLinks: [{ name: "GreyNoise", href: "https://gn" }], loading: false },
+  unifiedBullets: ["Seen scanning across many ports"],
+  suggestedSteps: [],
+};
+
+function makeSession(overrides: Partial<LookupSessionWithVerdict> = {}): LookupSessionWithVerdict {
+  return {
+    id: "sess_1",
+    indicatorType: "ip",
+    value: "203.0.113.10",
+    normalizedValue: "203.0.113.10",
+    enrichment: { indicatorType: "ip", indicatorValue: "203.0.113.10", sources: [], claims: [], filledClaimTypes: [], durationMs: 1 },
+    brief: null,
+    mitreTechniqueIds: [],
+    inferredActivityClass: "scanning",
+    notes: null,
+    createdAt: "2026-07-01T00:00:00Z",
+    lastViewedAt: "2026-07-01T00:00:00Z",
+    verdict: null,
+    verdictEvidence: [],
+    verdictSources: [],
+    verdictChip: null,
+    traits: [],
+    intelProfile,
+    ...overrides,
+  };
+}
+
+const azureResult: GenerateIndicatorBriefResponse = {
+  brief: { headline: "AI: Block this IP", summary: "Synthesized", bullets: ["Scanner"], sourceLinks: [] },
+  suggestedSteps: [],
+  thinkingTrace: "",
+  source: "azure",
+  stepsSource: "azure",
+  configured: true,
+};
+
+describe("useIdeBrief", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows thinking before the AI brief resolves", async () => {
+    ensureBriefMock.mockResolvedValue(azureResult);
+    const { result } = renderHook(() => useIdeBrief(makeSession()));
+
+    await waitFor(() => expect(result.current.thinkingActive).toBe(true));
+    expect(result.current.showThinkingBlock).toBe(true);
+    expect(result.current.brief).toBeNull();
+    expect(result.current.thinkingTarget.length).toBeGreaterThan(0);
+  });
+
+  it("reveals the AI synthesis after the minimum thinking window", async () => {
+    ensureBriefMock.mockResolvedValue(azureResult);
+    const { result } = renderHook(() => useIdeBrief(makeSession()));
+
+    await waitFor(() => expect(result.current.thinkingActive).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2900));
+    });
+
+    await waitFor(() => expect(result.current.brief?.headline).toBe("AI: Block this IP"));
+    expect(result.current.source).toBe("azure");
+    expect(result.current.thinkingActive).toBe(false);
+    expect(result.current.thinkingDurationMs).toBeGreaterThan(0);
+  }, 10000);
+
+  it("shows a persisted session brief immediately without synthesizing", async () => {
+    const { result } = renderHook(() => useIdeBrief(makeSession({ brief: azureResult })));
+
+    await waitFor(() => expect(result.current.brief?.headline).toBe("AI: Block this IP"));
+    expect(result.current.thinkingActive).toBe(false);
+    expect(result.current.showThinkingBlock).toBe(false);
+    expect(ensureBriefMock).not.toHaveBeenCalled();
+  });
+
+  it("runs synthesis exactly once for a stable session", async () => {
+    ensureBriefMock.mockResolvedValue(azureResult);
+    const session = makeSession();
+    const { rerender } = renderHook(({ s }: { s: LookupSessionWithVerdict }) => useIdeBrief(s), {
+      initialProps: { s: session },
+    });
+
+    await waitFor(() => expect(ensureBriefMock).toHaveBeenCalledTimes(1));
+    rerender({ s: session });
+    rerender({ s: { ...session } });
+    expect(ensureBriefMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not synthesize when the session has no intel profile", async () => {
+    const { result } = renderHook(() => useIdeBrief(makeSession({ intelProfile: null })));
+
+    await waitFor(() => expect(result.current.synthesisLoading).toBe(false));
+    expect(result.current.brief).toBeNull();
+    expect(ensureBriefMock).not.toHaveBeenCalled();
+  });
+});

@@ -11,12 +11,15 @@ export function SourceResourcesView({
   footer,
   unfilledClaims,
   loadError,
+  hideUnavailableSources = false,
 }: {
   enrichment: EnrichmentResult | null;
   loading?: boolean;
   footer?: string;
   unfilledClaims?: string[];
   loadError?: string | null;
+  /** Drop vendors that returned nothing because they aren't configured (status: skipped). */
+  hideUnavailableSources?: boolean;
 }) {
   if (loading) {
     return (
@@ -50,6 +53,19 @@ export function SourceResourcesView({
     );
   }
 
+  const visibleSources = hideUnavailableSources
+    ? enrichment.sources.filter((source) => source.status !== "skipped")
+    : enrichment.sources;
+
+  if (visibleSources.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-white/15 px-3 py-3 text-[13px] text-[#D6D8D8]/55">
+        No configured sources returned data for{" "}
+        <span className="font-mono text-[#D6D8D8]/80">{enrichment.indicatorValue}</span>.
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <p className="text-[13px] text-[#D6D8D8]/65">
@@ -59,7 +75,7 @@ export function SourceResourcesView({
       </p>
 
       <ul className="space-y-2">
-        {enrichment.sources.map((source) => (
+        {visibleSources.map((source) => (
           <li
             key={source.kind}
             className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2.5"

@@ -18,6 +18,8 @@ describe("prisma migrations", () => {
       "20260630000002_legal_acceptance",
       "20260630000003_production_multi_tenant",
       "20260702000001_user_password",
+      "20260702200001_analyst_ide",
+      "20260702210001_ide_brief_cache",
     ]);
   });
 

@@ -2,7 +2,7 @@
 // Layer 1: per-evidence contribution. Layer 2: independence-weighted aggregation.
 // Layer 3: verdict assembly with completeness adjustment.
 
-import { hasTenantThreatSignal, vendorEvidenceWeight } from "./scoring-signals";
+import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvidence } from "./scoring-signals";
 import { describeEvidenceContribution } from "./verdict-display";
 import type {
   AggregationBreakdown,
@@ -46,7 +46,7 @@ const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   malware_association: 16,
   infrastructure_overlap: 8, // transitive-leaning
   victimology: 10,
-  reputation_assertion: 6, // many feeds echo each other — vendor rows discounted further in Layer 1
+  reputation_assertion: 9, // AV-aggregator consensus; vendor rows still discounted in Layer 1
   greynoise_classification: 12, // external context; tenant telemetry can outweigh
   passive_dns: 4,
   resolution: 3,
@@ -123,6 +123,16 @@ export const EXPECTED_EVIDENCE: Record<IndicatorType, ClaimType[]> = {
   email: ["reputation_assertion", "human_analyst_assertion", "ttp_observation"],
 };
 
+/** Completeness schema when only external intelligence is available (IDE lookups). */
+export const EXTERNAL_EXPECTED_EVIDENCE: Record<IndicatorType, ClaimType[]> = Object.fromEntries(
+  Object.entries(EXPECTED_EVIDENCE).map(([type, claims]) => [
+    type,
+    claims.filter((claim) => claim !== "human_analyst_assertion"),
+  ])
+) as Record<IndicatorType, ClaimType[]>;
+
+export type ScoringScope = "full" | "external";
+
 function recencyMultiplier(observedAt: string, claimType: ClaimType, now: Date): number {
   const observed = new Date(observedAt).getTime();
   const days = (now.getTime() - observed) / (1000 * 60 * 60 * 24);
@@ -135,7 +145,8 @@ function recencyMultiplier(observedAt: string, claimType: ClaimType, now: Date):
 export function computeContribution(
   ev: Evidence,
   source: Source,
-  now: Date = new Date()
+  now: Date = new Date(),
+  scope: ScoringScope = "full"
 ): VerdictFactor {
   const baseWeight = CLAIM_WEIGHTS[ev.claimType] ?? 5;
   const recency = recencyMultiplier(ev.observedAt, ev.claimType, now);
@@ -143,6 +154,7 @@ export function computeContribution(
   const direction = ev.signal === "supporting" ? 1 : ev.signal === "contradicting" ? -1 : 0;
   const transitivePenalty = ev.isTransitive ? 0.4 : 1.0;
   const sourceConfidence = ev.sourceConfidence;
+  const externalOnly = scope === "external";
 
   const contribution =
     direction *
@@ -151,7 +163,7 @@ export function computeContribution(
     recency *
     transitivePenalty *
     sourceConfidence *
-    vendorEvidenceWeight(ev, source);
+    vendorEvidenceWeight(ev, source, { externalOnly });
 
   return {
     evidenceId: ev.id,
@@ -166,7 +178,12 @@ export function computeContribution(
 
 /**
  * Evidence eligible for scoring — matches source-agreement semantics:
- * drop superseded/expired claims, then keep each source's latest assertion.
+ * drop superseded/expired claims, then keep each source's latest assertion
+ * per claim type. Keying by (source, claimType) — not source alone — is
+ * deliberate: multi-claim vendors like VirusTotal emit several claim types in
+ * one pull (reputation_assertion + network_telemetry + passive_dns), and
+ * collapsing to a single row per source would silently drop the decisive
+ * reputation signal whenever a neutral record happened to be asserted later.
  */
 export function selectScoringEvidence(
   indicatorId: string,
@@ -188,15 +205,16 @@ export function selectScoringEvidence(
     active.push(ev);
   }
 
-  const latestBySource = new Map<string, Evidence>();
+  const latestBySourceClaim = new Map<string, Evidence>();
   for (const ev of active) {
-    const prev = latestBySource.get(ev.sourceId);
+    const key = `${ev.sourceId}::${ev.claimType}`;
+    const prev = latestBySourceClaim.get(key);
     if (!prev || new Date(ev.assertedAt).getTime() > new Date(prev.assertedAt).getTime()) {
-      latestBySource.set(ev.sourceId, ev);
+      latestBySourceClaim.set(key, ev);
     }
   }
 
-  return [...latestBySource.values()];
+  return [...latestBySourceClaim.values()];
 }
 
 function uncertaintyWithCompleteness(
@@ -300,6 +318,15 @@ function computeDisagreement(factors: VerdictFactor[]): number {
 export interface VerdictOptions {
   /** Assembly-layer bonus when indicator is linked to KEV / exploitation CVE context. */
   cveScoreBonus?: number;
+  /**
+   * Which evidence the score is computed from. Defaults to "external": the
+   * community/vendor score shown identically in the IDE and on the enterprise
+   * indicator page. Tenant telemetry, analyst assertions, and the internal-
+   * observation bonus are shown as separate context but never fold into the
+   * number, so the same enrichment data always yields the same score. Pass
+   * "full" to opt into tenant-weighted scoring (internal evidence + bonuses).
+   */
+  scoringScope?: ScoringScope;
 }
 
 export function computeVerdict(
@@ -309,27 +336,29 @@ export function computeVerdict(
   now: Date = new Date(),
   options?: VerdictOptions
 ): Verdict {
-  const scoringEvidence = selectScoringEvidence(indicator.id, evidence, now);
+  const scope = options?.scoringScope ?? "external";
+  const scopedEvidence =
+    scope === "external" ? filterExternalScoringEvidence(evidence, sources) : evidence;
+  const scoringEvidence = selectScoringEvidence(indicator.id, scopedEvidence, now);
   const factors = scoringEvidence.map((ev) =>
-    computeContribution(ev, sources[ev.sourceId], now)
+    computeContribution(ev, sources[ev.sourceId], now, scope)
   );
-  const completeness = computeCompleteness(indicator, scoringEvidence);
+  const completeness = computeCompleteness(indicator, scoringEvidence, scope);
   const { uncertainty: baseUncertainty, breakdown } = aggregate(factors, sources);
 
-  // Map signed contribution total into a 0..1000 verdict score.
-  // Internal observation in §4.6 is the strongest signal; mass scanner classification
-  // acts as a near-veto on the score (but doesn't suppress relevance — handled separately).
   const base = SCORE_BASE;
   const evidenceDelta = breakdown.weightedTotal * SCORE_EVIDENCE_COEFFICIENT;
-  const internalObservationBonus = indicator.internalObservation ? SCORE_INTERNAL_OBSERVATION_BONUS : 0;
+  const internalObservationBonus =
+    scope === "external" ? 0 : indicator.internalObservation ? SCORE_INTERNAL_OBSERVATION_BONUS : 0;
   const cveLinkBonus = Math.max(0, Math.min(80, options?.cveScoreBonus ?? 0));
   let raw = base + evidenceDelta + internalObservationBonus + cveLinkBonus;
+  // Mass-scanner ceiling is a community-relevance signal, so it applies in both
+  // scopes. The tenant override (internal telemetry can lift the cap) only makes
+  // sense in "full" scope — community scoring never sees tenant signal.
+  const tenantThreat =
+    scope === "external" ? false : hasTenantThreatSignal(indicator, scoringEvidence, sources);
   let massScannerCeiling: number | null = null;
-  if (
-    indicator.isMassScanner &&
-    !hasTenantThreatSignal(indicator, scoringEvidence) &&
-    raw > SCORE_MASS_SCANNER_CEILING
-  ) {
+  if (indicator.isMassScanner && !tenantThreat && raw > SCORE_MASS_SCANNER_CEILING) {
     massScannerCeiling = raw;
     raw = SCORE_MASS_SCANNER_CEILING;
   }
@@ -367,8 +396,13 @@ export function computeVerdict(
 }
 
 // Completeness = fraction of expected evidence types present (§4.3).
-export function computeCompleteness(indicator: Indicator, evidence: Evidence[]): number {
-  const expected = EXPECTED_EVIDENCE[indicator.type];
+export function computeCompleteness(
+  indicator: Indicator,
+  evidence: Evidence[],
+  scope: ScoringScope = "full"
+): number {
+  const expected =
+    scope === "external" ? EXTERNAL_EXPECTED_EVIDENCE[indicator.type] : EXPECTED_EVIDENCE[indicator.type];
   if (!expected || expected.length === 0) return 1;
   const present = new Set(evidence.map((e) => e.claimType));
   const matches = expected.filter((c) => present.has(c)).length;

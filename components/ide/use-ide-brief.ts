@@ -1,0 +1,241 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  BRIEF_BEAT_INTERVAL_MS,
+  BRIEF_HOLDING_AFTER_BEATS_MS,
+  INDICATOR_BRIEF_GENERATION_TIMEOUT_MS,
+  appendBriefBeat,
+  waitMs,
+} from "@/components/indicators/indicator-brief-hook-helpers";
+import {
+  computeThinkingRevealDelay,
+  nextHoldingLine,
+} from "@/lib/indicator-brief-thinking-trace";
+import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
+import { ideEnsureBriefAction } from "@/lib/ide/actions";
+import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
+
+/** Opening thinking beats for an IDE lookup, drawn from the derived intel profile. */
+function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
+  const profile = session.intelProfile;
+  const activity = (session.inferredActivityClass ?? "unknown").replace(/_/g, " ");
+  const beats: string[] = [
+    `Looking at ${session.normalizedValue} — associated with ${activity}. I'll pull together what the sources say and what it means.`,
+  ];
+
+  for (const reason of profile?.assessment.reasoning.slice(0, 2) ?? []) {
+    beats.push(reason);
+  }
+
+  const sourceNames = (profile?.external.sourceLinks ?? [])
+    .map((link) => link.name)
+    .slice(0, 2)
+    .join(" and ");
+  if (sourceNames) {
+    beats.push(`Reading what ${sourceNames} reported so I only use real findings.`);
+  }
+
+  beats.push("Turning these facts into a short brief and practical next steps.");
+  beats.push("Finishing up — the write-up should appear in just a moment.");
+  return beats;
+}
+
+function resetBriefState(setters: {
+  setBrief: (v: IndicatorAgentBrief | null) => void;
+  setSource: (v: IndicatorBriefSource) => void;
+  setSynthesisLoading: (v: boolean) => void;
+  setThinkingActive: (v: boolean) => void;
+  setThinkingTarget: (v: string) => void;
+  setThinkingDurationMs: (v: number) => void;
+}) {
+  setters.setBrief(null);
+  setters.setSource("deterministic");
+  setters.setSynthesisLoading(false);
+  setters.setThinkingActive(false);
+  setters.setThinkingTarget("");
+  setters.setThinkingDurationMs(0);
+}
+
+/**
+ * Drives the IDE lookup brief the same way the enterprise indicator page does:
+ * show an animated thinking trace while the LLM synthesizes, then reveal the
+ * AI brief when it completes. Falls back to the deterministic brief only when
+ * Azure is unavailable or the synthesis fails.
+ */
+export function useIdeBrief(session: LookupSessionWithVerdict | null) {
+  const sessionId = session?.id ?? null;
+  const sessionBrief = session?.brief ?? null;
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  const [brief, setBrief] = useState<IndicatorAgentBrief | null>(null);
+  const [source, setSource] = useState<IndicatorBriefSource>("deterministic");
+  const [synthesisLoading, setSynthesisLoading] = useState(false);
+  const [thinkingTarget, setThinkingTarget] = useState("");
+  const [thinkingActive, setThinkingActive] = useState(false);
+  const [thinkingDurationMs, setThinkingDurationMs] = useState(0);
+  const [showThinking, setShowThinking] = useState(false);
+
+  const beatsRef = useRef<string[]>([]);
+  const beatIndexRef = useRef(0);
+  const beatsDoneRef = useRef(false);
+  const lastHoldingRef = useRef("");
+  const thinkingStartedAtRef = useRef<number | null>(null);
+  const generationRef = useRef(0);
+  const synthesisStartedRef = useRef(false);
+  const activeSessionRef = useRef<string | null>(null);
+
+  const resetSetters = {
+    setBrief,
+    setSource,
+    setSynthesisLoading,
+    setThinkingActive,
+    setThinkingTarget,
+    setThinkingDurationMs,
+  };
+
+  // Stream additional beats (then rotating holding lines) while thinking runs.
+  useEffect(() => {
+    if (!thinkingActive) return;
+    let timeout: number | undefined;
+
+    const tick = () => {
+      const beats = beatsRef.current;
+      const nextIdx = beatIndexRef.current + 1;
+      if (!beatsDoneRef.current && nextIdx < beats.length) {
+        beatIndexRef.current = nextIdx;
+        setThinkingTarget((prev) => appendBriefBeat(prev, beats[nextIdx]!));
+        timeout = window.setTimeout(tick, BRIEF_BEAT_INTERVAL_MS);
+        return;
+      }
+      beatsDoneRef.current = true;
+      const holding = nextHoldingLine(lastHoldingRef.current);
+      lastHoldingRef.current = holding;
+      setThinkingTarget((prev) => appendBriefBeat(prev, holding));
+      timeout = window.setTimeout(tick, BRIEF_HOLDING_AFTER_BEATS_MS);
+    };
+
+    timeout = window.setTimeout(tick, BRIEF_BEAT_INTERVAL_MS);
+    return () => window.clearTimeout(timeout);
+  }, [thinkingActive]);
+
+  useEffect(() => {
+    if (!sessionId) {
+      resetBriefState(resetSetters);
+      setShowThinking(false);
+      activeSessionRef.current = null;
+      synthesisStartedRef.current = false;
+      return;
+    }
+
+    const currentSession = sessionRef.current;
+    if (!currentSession) return;
+
+    if (activeSessionRef.current !== sessionId) {
+      activeSessionRef.current = sessionId;
+      synthesisStartedRef.current = false;
+      generationRef.current += 1;
+    }
+
+    // Brief already on the session (per-user or hydrated from shared cache).
+    if (sessionBrief) {
+      setBrief(sessionBrief.brief);
+      setSource(sessionBrief.source);
+      setSynthesisLoading(false);
+      setThinkingActive(false);
+      setShowThinking(false);
+      setThinkingTarget("");
+      synthesisStartedRef.current = true;
+      return;
+    }
+
+    // Without a derived profile there are no facts to synthesize or fall back to.
+    const intelProfile = currentSession.intelProfile;
+    if (!intelProfile) {
+      resetBriefState(resetSetters);
+      setShowThinking(false);
+      return;
+    }
+
+    if (synthesisStartedRef.current) return;
+    synthesisStartedRef.current = true;
+
+    const generation = ++generationRef.current;
+    const isStale = () => generation !== generationRef.current;
+
+    const beats = buildLookupThinkingBeats(currentSession);
+    beatsRef.current = beats;
+    beatIndexRef.current = 0;
+    beatsDoneRef.current = false;
+    lastHoldingRef.current = "";
+    thinkingStartedAtRef.current = Date.now();
+    setBrief(null);
+    setThinkingTarget(beats[0] ?? "Reviewing this indicator and preparing a summary for you.");
+    setThinkingDurationMs(0);
+    setSynthesisLoading(true);
+    setThinkingActive(true);
+    setShowThinking(true);
+
+    const revealBrief = (result: {
+      brief: IndicatorAgentBrief;
+      source: IndicatorBriefSource;
+      thinkingTrace?: string;
+    }) => {
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      if (result.thinkingTrace) {
+        setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace!));
+      }
+      setThinkingDurationMs(Date.now() - started);
+      setThinkingActive(false);
+      setSynthesisLoading(false);
+      setBrief(result.brief);
+      setSource(result.source);
+    };
+
+    const timeoutPromise = waitMs(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).then(
+      () => "timeout" as const
+    );
+
+    void Promise.race([ideEnsureBriefAction(sessionId), timeoutPromise])
+      .then(async (result) => {
+        if (isStale()) return;
+        const started = thinkingStartedAtRef.current ?? Date.now();
+        const delay = computeThinkingRevealDelay(Date.now() - started);
+        if (delay > 0) await waitMs(delay);
+        if (isStale()) return;
+        // Server hung past the timeout — show a deterministic brief so the UI
+        // never sticks on "Thinking…" indefinitely.
+        if (result === "timeout") {
+          revealBrief({ brief: buildDeterministicAgentBrief(intelProfile), source: "deterministic" });
+          return;
+        }
+        revealBrief(result);
+      })
+      .catch(() => {
+        if (isStale()) return;
+        synthesisStartedRef.current = false;
+        setThinkingActive(false);
+        setSynthesisLoading(false);
+        setShowThinking(false);
+      });
+
+    return () => {
+      generationRef.current += 1;
+    };
+  }, [sessionId, sessionBrief]);
+
+  const showThinkingBlock =
+    Boolean(thinkingTarget) && (showThinking || (synthesisLoading && !brief));
+
+  return {
+    brief,
+    source,
+    synthesisLoading,
+    thinkingTarget,
+    thinkingActive,
+    thinkingDurationMs,
+    showThinkingBlock,
+  };
+}

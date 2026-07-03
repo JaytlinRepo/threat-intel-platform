@@ -35,6 +35,7 @@ import { buildThinkingSteps, THINKING_STEP_MS } from "@/lib/agent/thinking";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
+import { ideRecordAgentMessageAction } from "@/lib/ide/actions";
 import { userFacingError } from "@/lib/user-facing-errors";
 import type { CaseTemplateKind } from "@/lib/types";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
@@ -515,6 +516,10 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       };
 
       updateThreadMessages(threadId, (prev) => [...prev, userMessage]);
+
+      if (pathname.startsWith("/ide")) {
+        void ideRecordAgentMessageAction().catch(() => undefined);
+      }
 
       const steps = buildThinkingSteps({
         question: trimmed,

@@ -45,6 +45,8 @@ interface ScoreChipProps {
   /** Computed severity bucket. If omitted, derived from score. */
   severity?: ScoreSeverity;
   variant?: ScoreChipVariant;
+  /** Header label for the full variant. Defaults to "Verdict". */
+  label?: string;
   /** Optional href — if provided, the chip is a Link, otherwise a span. */
   href?: string;
   className?: string;
@@ -114,6 +116,7 @@ export function ScoreChip({
   completeness,
   severity,
   variant = "compact",
+  label = "Verdict",
   href,
   className,
 }: ScoreChipProps) {
@@ -191,7 +194,7 @@ export function ScoreChip({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Verdict</span>
+        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</span>
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-mono tabular-nums text-[44px] leading-none font-semibold text-[#D6D8D8]">
             {Math.round(score)}
