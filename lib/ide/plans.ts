@@ -1,4 +1,4 @@
-/** Analyst IDE subscription tiers and monthly quotas. */
+/** Lookup subscription tiers and monthly quotas. */
 
 export type IdePlan = "free" | "pro" | "max";
 

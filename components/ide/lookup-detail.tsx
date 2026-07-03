@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { MitrePanel } from "@/components/ide/mitre-panel";
+import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
 import { IndicatorBriefThinkingBlock } from "@/components/indicators/indicator-brief-thinking-block";
 import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
+import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
@@ -24,8 +26,10 @@ const DETAIL_TABS: { id: DetailTab; label: string }[] = [
 ];
 
 export function LookupDetail({ session }: { session: LookupSessionWithVerdict }) {
+  const lookup = useIdeLookup();
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [notes, setNotes] = useState(session.notes ?? "");
+  const [refreshBusy, setRefreshBusy] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [report, setReport] = useState<Awaited<ReturnType<typeof ideGenerateReportAction>> | null>(
@@ -125,6 +129,20 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
+            disabled={refreshBusy || lookup?.busy}
+            onClick={() => {
+              if (!lookup?.refreshSession) return;
+              setRefreshBusy(true);
+              void lookup
+                .refreshSession(session.id, session.normalizedValue)
+                .finally(() => setRefreshBusy(false));
+            }}
+            className="rounded-md px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-50"
+          >
+            {refreshBusy ? "Refreshing…" : "Refresh from sources"}
+          </button>
+          <button
+            type="button"
             disabled={reportBusy}
             onClick={() => void runReport()}
             className="rounded-md px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
@@ -185,6 +203,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <p className="mt-2 text-[13px] text-[#D6D8D8]/60">{openContext.verdictLine}</p>
               </section>
             )}
+            <LookupCommunityRemarks session={session} />
             <section>
               <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
                 Your notes
@@ -217,7 +236,11 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
               MITRE ATT&CK
             </h3>
-            <MitrePanel techniqueIds={session.mitreTechniqueIds} />
+            <MitrePanel
+              techniqueIds={session.mitreTechniqueIds}
+              activityClass={session.inferredActivityClass}
+              hasEnrichment={Boolean(session.enrichment)}
+            />
           </section>
         )}
 

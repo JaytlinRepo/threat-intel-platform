@@ -1,0 +1,191 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  ideListCommunityRemarksAction,
+  idePostCommunityRemarkAction,
+} from "@/lib/ide/actions";
+import {
+  LOOKUP_REMARK_BODY_MIN_LENGTH,
+  LOOKUP_REMARK_KIND_LABEL,
+  LOOKUP_REMARK_KINDS,
+  type LookupCommunityRemarkRecord,
+  type LookupRemarkKind,
+} from "@/lib/ide/community-remarks";
+import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import { cn, relativeTime } from "@/lib/utils";
+
+const REMARK_KIND_STYLES: Record<LookupRemarkKind, string> = {
+  malicious_activity: "border-red-400/30 bg-red-500/10 text-red-200/90",
+  benign: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200/90",
+  context: "border-sky-400/30 bg-sky-500/10 text-sky-200/90",
+  false_positive: "border-amber-400/30 bg-amber-500/10 text-amber-200/90",
+  other: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/75",
+};
+
+function RemarkKindPill({ kind }: { kind: LookupRemarkKind }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.08em]",
+        REMARK_KIND_STYLES[kind]
+      )}
+    >
+      {LOOKUP_REMARK_KIND_LABEL[kind]}
+    </span>
+  );
+}
+
+export function LookupCommunityRemarks({ session }: { session: LookupSessionWithVerdict }) {
+  const [remarks, setRemarks] = useState<LookupCommunityRemarkRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [posting, setPosting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [remarkKind, setRemarkKind] = useState<LookupRemarkKind>("context");
+  const [body, setBody] = useState("");
+  const [observedAt, setObservedAt] = useState("");
+
+  const loadRemarks = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const rows = await ideListCommunityRemarksAction({
+        indicatorType: session.indicatorType,
+        normalizedValue: session.normalizedValue,
+      });
+      setRemarks(rows);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [session.indicatorType, session.normalizedValue]);
+
+  useEffect(() => {
+    void loadRemarks();
+  }, [loadRemarks]);
+
+  async function submitRemark() {
+    setPosting(true);
+    setError(null);
+    try {
+      const created = await idePostCommunityRemarkAction({
+        sessionId: session.id,
+        remarkKind,
+        body,
+        observedAt: observedAt || null,
+      });
+      setRemarks((prev) => {
+        const withoutDup = prev.filter((row) => row.id !== created.id);
+        return [created, ...withoutDup];
+      });
+      setBody("");
+      setObservedAt("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  const bodyLength = body.trim().length;
+  const canSubmit = bodyLength >= LOOKUP_REMARK_BODY_MIN_LENGTH && !posting;
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Community</h3>
+        <p className="mt-1 text-[13px] text-[#D6D8D8]/60">
+          Shared remarks from other Lookup users on this indicator — like VirusTotal comments or
+          AbuseIPDB reports. Do not include personal data, credentials, or internal hostnames.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {LOOKUP_REMARK_KINDS.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => setRemarkKind(kind)}
+              className={cn(
+                "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+                remarkKind === kind
+                  ? REMARK_KIND_STYLES[kind]
+                  : "border-white/10 text-[#D6D8D8]/55 hover:border-white/20 hover:text-[#D6D8D8]/80"
+              )}
+            >
+              {LOOKUP_REMARK_KIND_LABEL[kind]}
+            </button>
+          ))}
+        </div>
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          rows={4}
+          placeholder="What did you observe? Include activity type, ports, campaign context, or why you believe it is benign — at least 40 characters."
+          className="w-full rounded-lg bg-white/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-[#D6D8D8]/40 focus:bg-white/[0.05]"
+        />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <label className="block text-[12px] text-[#D6D8D8]/55">
+            Observed (optional)
+            <input
+              type="date"
+              value={observedAt}
+              onChange={(e) => setObservedAt(e.target.value)}
+              className="mt-1 block rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-[13px] text-[#D6D8D8]"
+            />
+          </label>
+          <div className="flex items-center gap-3">
+            <span className="text-[12px] text-[#D6D8D8]/45">
+              {bodyLength}/{LOOKUP_REMARK_BODY_MIN_LENGTH} min
+            </span>
+            <button
+              type="button"
+              disabled={!canSubmit}
+              onClick={() => void submitRemark()}
+              className="rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#1a1c1e] disabled:opacity-40"
+            >
+              {posting ? "Posting…" : "Share remark"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-100/90">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="text-[13px] text-[#D6D8D8]/55">Loading community remarks…</p>
+      ) : remarks.length === 0 ? (
+        <p className="text-[13px] text-[#D6D8D8]/55">
+          No community remarks yet. Be the first to share what you know about this indicator.
+        </p>
+      ) : (
+        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10">
+          {remarks.map((remark) => (
+            <li key={remark.id} className="space-y-2 px-4 py-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] font-medium text-[#D6D8D8]/90">{remark.authorName}</span>
+                <RemarkKindPill kind={remark.remarkKind} />
+                <span className="text-[12px] text-[#D6D8D8]/45">
+                  {relativeTime(remark.createdAt)}
+                  {remark.observedAt && (
+                    <>
+                      <span className="mx-1.5">·</span>
+                      observed {relativeTime(remark.observedAt)}
+                    </>
+                  )}
+                </span>
+              </div>
+              <p className="text-[14px] leading-relaxed text-[#D6D8D8]/80">{remark.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

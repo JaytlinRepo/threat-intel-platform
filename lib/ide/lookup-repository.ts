@@ -99,6 +99,8 @@ export async function updateLookupSession(input: {
   /** Pass `null` to clear a stale brief (e.g. after enrichment is refreshed). */
   brief?: GenerateIndicatorBriefResponse | null;
   notes?: string;
+  mitreTechniqueIds?: string[];
+  inferredActivityClass?: ActivityClass;
 }): Promise<LookupSessionRecord> {
   return withTenantContext(input.tenantId, async () => {
     const row = await getDb().lookupSession.update({
@@ -117,6 +119,12 @@ export async function updateLookupSession(input: {
             }
           : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        ...(input.mitreTechniqueIds !== undefined
+          ? { mitreTechniqueIds: input.mitreTechniqueIds }
+          : {}),
+        ...(input.inferredActivityClass !== undefined
+          ? { inferredActivityClass: input.inferredActivityClass }
+          : {}),
       },
     });
     if (row.userId !== input.userId) throw new Error("Lookup session not found");

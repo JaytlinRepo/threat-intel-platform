@@ -1,258 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
-import { Columns2, Globe, ListChecks, Loader2, Search, X } from "lucide-react";
+import { Columns2, ListChecks, Search, X } from "lucide-react";
 import { LookupDetail } from "@/components/ide/lookup-detail";
-import { BrowserTab } from "@/components/ide/browser-tab";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
-import type {
-  LookupSessionRecord,
-  LookupSessionWithVerdict,
-} from "@/lib/ide/lookup-repository";
-import {
-  ideBulkLookupAction,
-  ideCompareAction,
-  ideGetSessionAction,
-  ideHistoryAction,
-  ideLookupAction,
-  ideRemoveHistoryAction,
-} from "@/lib/ide/actions";
-import { IDE_PLAN_LIMITS, normalizeIdePlan } from "@/lib/ide/plans";
+import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { cn } from "@/lib/utils";
-
-type CompareResult = Awaited<ReturnType<typeof ideCompareAction>>;
-type BulkResult = Awaited<ReturnType<typeof ideBulkLookupAction>>["results"][number];
-type SearchMode = "lookup" | "compare" | "browse";
-
-type WorkspaceTab =
-  | { id: string; kind: "lookup"; sessionId: string; title: string; session: LookupSessionWithVerdict }
-  | { id: string; kind: "browser"; title: string; url: string }
-  | { id: string; kind: "compare"; title: string; result: CompareResult }
-  | { id: string; kind: "bulk"; title: string; results: BulkResult[] };
 
 const TAB_ICONS = {
   lookup: Search,
-  browser: Globe,
   compare: Columns2,
   bulk: ListChecks,
 } as const;
 
-function hostnameFor(url: string): string {
-  const withScheme = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-  try {
-    return new URL(withScheme).hostname || url;
-  } catch {
-    return url;
-  }
-}
+export function LookupWorkspace() {
+  const ctx = useIdeLookup();
+  if (!ctx) return null;
 
-const SEARCH_MODES: { id: SearchMode; label: string }[] = [
-  { id: "lookup", label: "Lookup" },
-  { id: "compare", label: "Compare" },
-  { id: "browse", label: "Browse" },
-];
-
-export function LookupWorkspace({
-  initialSessionId,
-  initialMode = "lookup",
-}: {
-  initialSessionId?: string;
-  initialMode?: SearchMode;
-}) {
-  const { data: authSession } = useSession();
-  const bulkAllowed = IDE_PLAN_LIMITS[normalizeIdePlan(authSession?.idePlan)].bulkLookup;
-
-  const [searchMode, setSearchMode] = useState<SearchMode>(initialMode);
-  const [query, setQuery] = useState("");
-  const [compareLeft, setCompareLeft] = useState("");
-  const [compareRight, setCompareRight] = useState("");
-  const [browseUrl, setBrowseUrl] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<LookupSessionRecord[]>([]);
-
-  const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-
-  const tabsRef = useRef<WorkspaceTab[]>([]);
-  tabsRef.current = tabs;
-  const activeIdRef = useRef<string | null>(null);
-  activeIdRef.current = activeId;
-  const idRef = useRef(0);
-  const newId = () => `tab-${(idRef.current += 1)}`;
-
-  const refreshMeta = useCallback(async () => {
-    setHistory(await ideHistoryAction());
-  }, []);
-
-  useEffect(() => {
-    void refreshMeta();
-  }, [refreshMeta]);
-
-  const openLookupTab = useCallback((session: LookupSessionWithVerdict) => {
-    const existing = tabsRef.current.find(
-      (tab) => tab.kind === "lookup" && tab.sessionId === session.id
-    );
-    if (existing) {
-      setTabs((prev) =>
-        prev.map((tab) =>
-          tab.id === existing.id
-            ? {
-                id: existing.id,
-                kind: "lookup" as const,
-                sessionId: session.id,
-                title: session.normalizedValue,
-                session,
-              }
-            : tab
-        )
-      );
-      setActiveId(existing.id);
-      return;
-    }
-    const id = newId();
-    setTabs((prev) => [
-      ...prev,
-      { id, kind: "lookup", sessionId: session.id, title: session.normalizedValue, session },
-    ]);
-    setActiveId(id);
-  }, []);
-
-  const openBrowserTab = useCallback((url: string) => {
-    const id = newId();
-    setTabs((prev) => [...prev, { id, kind: "browser", title: hostnameFor(url), url }]);
-    setActiveId(id);
-  }, []);
-
-  function updateTabTitle(id: string, title: string) {
-    setTabs((prev) => prev.map((tab) => (tab.id === id ? { ...tab, title } : tab)));
-  }
-
-  function closeTab(id: string) {
-    const index = tabsRef.current.findIndex((tab) => tab.id === id);
-    const next = tabsRef.current.filter((tab) => tab.id !== id);
-    if (activeIdRef.current === id) {
-      const fallback = next[index] ?? next[index - 1] ?? null;
-      setActiveId(fallback ? fallback.id : null);
-    }
-    setTabs(next);
-  }
-
-  useEffect(() => {
-    if (!initialSessionId) return;
-    void ideGetSessionAction(initialSessionId).then((row) => {
-      if (row) openLookupTab(row);
-    });
-  }, [initialSessionId, openLookupTab]);
-
-  async function openSession(sessionId: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      const row = await ideGetSessionAction(sessionId);
-      if (row) openLookupTab(row);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function runLookup() {
-    const target = query.trim();
-    if (!target) return;
-    const values = target
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (values.length > 1) {
-      await runBulkLookup(values);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const record = await ideLookupAction({ value: target });
-      openLookupTab(record);
-      setQuery("");
-      await refreshMeta();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function runBulkLookup(values: string[]) {
-    if (!bulkAllowed) {
-      setError(
-        "Bulk lookup requires the Pro or Max plan — upgrade to look up multiple indicators at once."
-      );
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const { results } = await ideBulkLookupAction(values);
-      const id = newId();
-      setTabs((prev) => [
-        ...prev,
-        { id, kind: "bulk", title: `Bulk (${results.length})`, results },
-      ]);
-      setActiveId(id);
-      setQuery("");
-      await refreshMeta();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function runCompare() {
-    const left = compareLeft.trim();
-    const right = compareRight.trim();
-    if (!left || !right) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await ideCompareAction({ left, right });
-      const id = newId();
-      setTabs((prev) => [
-        ...prev,
-        { id, kind: "compare", title: `${result.left.value} vs ${result.right.value}`, result },
-      ]);
-      setActiveId(id);
-      setCompareLeft("");
-      setCompareRight("");
-      await refreshMeta();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function runBrowse() {
-    const url = browseUrl.trim();
-    if (!url) return;
-    setError(null);
-    openBrowserTab(url);
-    setBrowseUrl("");
-  }
-
-  async function removeFromHistory(sessionId: string) {
-    setError(null);
-    try {
-      await ideRemoveHistoryAction(sessionId);
-      const tab = tabsRef.current.find((t) => t.kind === "lookup" && t.sessionId === sessionId);
-      if (tab) closeTab(tab.id);
-      await refreshMeta();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }
+  const {
+    history,
+    tabs,
+    activeId,
+    setActiveId,
+    closeTab,
+    openSession,
+    removeFromHistory,
+    error,
+  } = ctx;
 
   return (
     <div className="flex h-full min-h-0">
@@ -287,134 +60,20 @@ export function LookupWorkspace({
               </li>
             );
           })}
+          {history.length === 0 && (
+            <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">No lookups yet.</li>
+          )}
         </ul>
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="shrink-0 space-y-4 p-4 pb-3 md:p-6 md:pb-3">
-          <div className="flex items-center gap-1">
-            {SEARCH_MODES.map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => {
-                  setSearchMode(mode.id);
-                  setError(null);
-                }}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-[13px] transition-colors",
-                  searchMode === mode.id
-                    ? "bg-white/[0.08] text-[#D6D8D8]"
-                    : "text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
-                )}
-              >
-                {mode.label}
-              </button>
-            ))}
-          </div>
-
-          {searchMode === "lookup" && (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void runLookup();
-              }}
-            >
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/45" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={
-                    bulkAllowed
-                      ? "IP, domain, URL, hash, or email — separate with commas for bulk"
-                      : "IP, domain, URL, hash, or email"
-                  }
-                  className="w-full rounded-lg border border-white/10 bg-card py-2.5 pl-10 pr-3 text-[15px] outline-none focus:border-white/25"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-lg bg-[#D6D8D8] px-4 text-[14px] font-medium text-[#0F1523] disabled:opacity-60"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Lookup"}
-              </button>
-            </form>
-          )}
-
-          {searchMode === "compare" && (
-            <form
-              className="grid gap-2 md:grid-cols-[1fr_1fr_auto]"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void runCompare();
-              }}
-            >
-              <input
-                value={compareLeft}
-                onChange={(e) => setCompareLeft(e.target.value)}
-                placeholder="First indicator"
-                className="min-w-0 rounded-lg border border-white/10 bg-card px-3 py-2.5 text-[15px] outline-none focus:border-white/25"
-                required
-              />
-              <input
-                value={compareRight}
-                onChange={(e) => setCompareRight(e.target.value)}
-                placeholder="Second indicator"
-                className="min-w-0 rounded-lg border border-white/10 bg-card px-3 py-2.5 text-[15px] outline-none focus:border-white/25"
-                required
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-lg bg-[#D6D8D8] px-4 py-2.5 text-[14px] font-medium text-[#0F1523] disabled:opacity-60"
-              >
-                {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : "Compare"}
-              </button>
-            </form>
-          )}
-
-          {searchMode === "browse" && (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                runBrowse();
-              }}
-            >
-              <div className="relative min-w-0 flex-1">
-                <Globe className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/45" />
-                <input
-                  value={browseUrl}
-                  onChange={(e) => setBrowseUrl(e.target.value)}
-                  placeholder="Open a URL in a research tab (reader view)"
-                  spellCheck={false}
-                  className="w-full rounded-lg border border-white/10 bg-card py-2.5 pl-10 pr-3 text-[15px] outline-none focus:border-white/25"
-                />
-              </div>
-              <button
-                type="submit"
-                className="rounded-lg bg-[#D6D8D8] px-4 text-[14px] font-medium text-[#0F1523]"
-              >
-                Browse
-              </button>
-            </form>
-          )}
-
-          {searchMode === "compare" && (
-            <p className="text-[13px] text-[#D6D8D8]/55">
-              Side-by-side vendor enrichment. Counts as two lookups against your monthly quota.
-            </p>
-          )}
-
-          {error && (
+        {error && (
+          <div className="shrink-0 px-4 pt-4 md:px-6">
             <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-100/90">
               {error}
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {tabs.length > 0 && (
           <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/[0.06] px-4 md:px-6">
@@ -454,35 +113,14 @@ export function LookupWorkspace({
         )}
 
         <div className="relative min-h-0 flex-1">
-          {tabs.length === 0 && (
-            <div className="flex h-full min-h-[16rem] items-center justify-center p-8 text-center text-[15px] text-[#D6D8D8]/55">
-              {searchMode === "browse"
-                ? "Open a URL to research it in reader view, alongside your lookups."
-                : searchMode === "compare"
-                  ? "Enter two indicators to compare vendor findings side by side."
-                  : "Enter an indicator to query all configured vendors. Full enrichment on every plan."}
-            </div>
-          )}
-
           {tabs.map((tab) => {
             const active = tab.id === activeId;
             return (
               <div
                 key={tab.id}
-                className={cn(
-                  "absolute inset-0",
-                  tab.kind === "browser" ? "p-4 md:p-6" : "overflow-y-auto p-4 md:p-6",
-                  active ? "" : "hidden"
-                )}
+                className={cn("absolute inset-0 overflow-y-auto p-4 md:p-6", active ? "" : "hidden")}
               >
                 {tab.kind === "lookup" && <LookupDetail session={tab.session} />}
-                {tab.kind === "browser" && (
-                  <BrowserTab
-                    initialUrl={tab.url}
-                    onTitleChange={(title) => updateTabTitle(tab.id, title)}
-                    onOpenInNewTab={openBrowserTab}
-                  />
-                )}
                 {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
                 {tab.kind === "bulk" && (
                   <ul className="divide-y divide-white/[0.06]">

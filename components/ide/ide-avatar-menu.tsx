@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { IDE_PLAN_LABEL } from "@/lib/ide/plans";
+import { LOOKUP_ACCOUNT_PATH, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -59,7 +60,7 @@ export function IdeAvatarMenu() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          <Link href="/ide/account" className="flex items-center gap-2 text-[15px]">
+          <Link href={LOOKUP_ACCOUNT_PATH} className="flex items-center gap-2 text-[15px]">
             <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
             Account
           </Link>
@@ -70,7 +71,7 @@ export function IdeAvatarMenu() {
         <DropdownMenuItem
           onSelect={(e) => {
             e.preventDefault();
-            void signOut({ callbackUrl: "/ide" });
+            void signOut({ callbackUrl: LOOKUP_HOME_PATH });
           }}
           className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"
         >

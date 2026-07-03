@@ -356,6 +356,24 @@ model IdeBriefCache {
   @@index([expiresAt])
 }
 
+/// Cross-tenant community remarks on Lookup indicators (VirusTotal-style comments).
+/// No RLS — shared across all Lookup users, keyed by normalized indicator value.
+model LookupCommunityRemark {
+  id              String    @id @default(cuid())
+  indicatorType   String
+  normalizedValue String
+  userId          String
+  authorName      String
+  remarkKind      String
+  body            String
+  observedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([indicatorType, normalizedValue, createdAt(sort: Desc)])
+  @@index([userId, indicatorType, normalizedValue, createdAt(sort: Desc)])
+}
+
 /// Per-user Bearer tokens for the read-only REST API (Phase B §6).
 model PersonalApiKey {
   id         String   @id

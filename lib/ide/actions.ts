@@ -2,18 +2,15 @@
 
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
 import { verifyEmailToken } from "@/lib/auth/email-verification";
-import { inferIndicatorType } from "@/lib/bulk-submit";
 import { enrichIndicator } from "@/lib/enrichment/orchestrator";
 import {
   isServerConfiguredForKind,
   resolveServerCredentialsForKind,
 } from "@/lib/server/tenant-credentials";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
-import { withTenantContext } from "@/lib/db/tenant-context";
+import { withTenantContext, withAuthLookupContext } from "@/lib/db/tenant-context";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
-import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
-import { matchesType } from "@/lib/validation";
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
 import { generateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
@@ -39,6 +36,7 @@ import {
 } from "./lookup-repository";
 import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
+import { resolveLookupSessionMitre } from "./lookup-mitre";
 import {
   assertUsageAllowed,
   getIdeTenantContext,
@@ -47,31 +45,26 @@ import {
 } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
 import { buildIdeLookupReport } from "./report";
-import { fetchReadablePage, type BrowseResult } from "./browse";
 import { IDE_PLAN_LIMITS } from "./plans";
+import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
+import {
+  formatLookupAuthorName,
+  validateLookupRemarkInput,
+  type LookupCommunityRemarkRecord,
+} from "./community-remarks";
+import {
+  listLookupCommunityRemarks,
+  postLookupCommunityRemark,
+} from "./community-remark-repository";
 
 async function requireIdeSession() {
   const session = await getSessionAuth();
   if (!session) throw new Error("Sign in required");
   const ctx = await getIdeTenantContext(session.userId);
   if (!ctx || ctx.productKind !== "analyst_ide") {
-    throw new Error("Analyst IDE account required");
+    throw new Error("Lookup account required");
   }
   return { session, ctx };
-}
-
-function parseLookupValue(raw: string, explicitType?: IndicatorType): {
-  type: IndicatorType;
-  value: string;
-} {
-  const trimmed = raw.trim();
-  const inferred = explicitType ?? inferIndicatorType(trimmed);
-  if (!inferred) throw new Error("Could not determine indicator type — use IP, domain, URL, hash, or email");
-  const value = normalizeIndicatorValue(inferred, trimmed);
-  if (!matchesType(inferred, value)) {
-    throw new Error(`Value is not a valid ${inferred.replace(/_/g, " ")}`);
-  }
-  return { type: inferred, value };
 }
 
 async function runEnrichment(tenantId: string, type: IndicatorType, value: string) {
@@ -151,10 +144,16 @@ export async function ideRemoveHistoryAction(sessionId: string): Promise<void> {
 
 /** Attach the derived (non-persisted) verdict, traits, and intel profile to a record. */
 function withDerivedView(record: LookupSessionRecord): LookupSessionWithVerdict {
-  const bundle = buildLookupVerdict(record);
-  const intel = buildLookupIntel(record);
-  return {
+  const mitre = resolveLookupSessionMitre(record);
+  const normalized: LookupSessionRecord = {
     ...record,
+    mitreTechniqueIds: mitre.mitreTechniqueIds,
+    inferredActivityClass: mitre.inferredActivityClass,
+  };
+  const bundle = buildLookupVerdict(normalized);
+  const intel = buildLookupIntel(normalized);
+  return {
+    ...normalized,
     verdict: bundle?.verdict ?? null,
     verdictEvidence: bundle?.evidence ?? [],
     verdictSources: bundle?.sources ?? [],
@@ -168,55 +167,66 @@ export async function ideLookupAction(input: {
   value: string;
   indicatorType?: IndicatorType;
   sessionId?: string;
+  /** When true, re-query vendors and bill one lookup even if a session already exists. */
+  refresh?: boolean;
 }): Promise<LookupSessionWithVerdict> {
   const { session, ctx } = await requireIdeSession();
-  const { tenantId } = await assertUsageAllowed(session.userId, "lookup");
-  const { type, value } = parseLookupValue(input.value, input.indicatorType);
+  const { tenantId } = ctx;
+  const { type, value } = parseLookupInput(input.value, input.indicatorType);
+
+  let existing: LookupSessionRecord | null = null;
+  if (input.sessionId) {
+    existing = await getLookupSession(tenantId, session.userId, input.sessionId);
+    if (!existing) throw new Error("Lookup session not found");
+  } else {
+    existing = await findLookupSessionByValue(tenantId, session.userId, value);
+  }
+
+  const shouldEnrich = !existing || Boolean(input.refresh);
+  if (!shouldEnrich && existing) {
+    const record = await updateLookupSession({
+      tenantId,
+      sessionId: existing.id,
+      userId: session.userId,
+    });
+    return withDerivedView(record);
+  }
+
+  await assertUsageAllowed(session.userId, "lookup");
 
   const enrichment = await runEnrichment(tenantId, type, value);
   const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
 
   let record: LookupSessionRecord;
-  if (input.sessionId) {
-    const existing = await getLookupSession(tenantId, session.userId, input.sessionId);
-    if (!existing) throw new Error("Lookup session not found");
-    // Fresh enrichment invalidates any prior brief — clear it so it re-synthesizes.
+  if (existing) {
     record = await updateLookupSession({
       tenantId,
-      sessionId: input.sessionId,
+      sessionId: existing.id,
       userId: session.userId,
       enrichment,
       brief: null,
+      mitreTechniqueIds: techniqueIds,
+      inferredActivityClass: activityClass,
     });
   } else {
-    const existing = await findLookupSessionByValue(tenantId, session.userId, value);
-    if (existing) {
-      record = await updateLookupSession({
-        tenantId,
-        sessionId: existing.id,
-        userId: session.userId,
-        enrichment,
-        brief: null,
-      });
-    } else {
-      record = await createLookupSession({
-        tenantId,
-        userId: session.userId,
-        indicatorType: type,
-        value: input.value.trim(),
-        normalizedValue: value,
-        enrichment,
-        mitreTechniqueIds: techniqueIds,
-        inferredActivityClass: activityClass,
-      });
-    }
-    await recordUsageEvent({
+    record = await createLookupSession({
       tenantId,
       userId: session.userId,
-      kind: "lookup",
-      metadata: { sessionId: record.id, value },
+      indicatorType: type,
+      value: input.value.trim(),
+      normalizedValue: value,
+      enrichment,
+      mitreTechniqueIds: techniqueIds,
+      inferredActivityClass: activityClass,
     });
   }
+
+  await recordUsageEvent({
+    tenantId,
+    userId: session.userId,
+    kind: "lookup",
+    metadata: { sessionId: record.id, value, refresh: Boolean(input.refresh) },
+  });
 
   return withDerivedView(record);
 }
@@ -225,9 +235,9 @@ export async function ideGetSessionAction(
   sessionId: string
 ): Promise<LookupSessionWithVerdict | null> {
   const { session, ctx } = await requireIdeSession();
-  const record = await getLookupSession(ctx.tenantId, session.userId, sessionId);
-  if (!record) return null;
-  await updateLookupSession({
+  const existing = await getLookupSession(ctx.tenantId, session.userId, sessionId);
+  if (!existing) return null;
+  const record = await updateLookupSession({
     tenantId: ctx.tenantId,
     sessionId,
     userId: session.userId,
@@ -243,6 +253,55 @@ export async function ideSaveNotesAction(sessionId: string, notes: string): Prom
     userId: session.userId,
     notes,
   });
+}
+
+export async function ideListCommunityRemarksAction(input: {
+  indicatorType: IndicatorType;
+  normalizedValue: string;
+}): Promise<LookupCommunityRemarkRecord[]> {
+  await requireIdeSession();
+  return listLookupCommunityRemarks({
+    indicatorType: input.indicatorType,
+    normalizedValue: input.normalizedValue,
+  });
+}
+
+export async function idePostCommunityRemarkAction(input: {
+  sessionId: string;
+  remarkKind: string;
+  body: string;
+  observedAt?: string | null;
+}): Promise<LookupCommunityRemarkRecord> {
+  const { session, ctx } = await requireIdeSession();
+  const record = await getLookupSession(ctx.tenantId, session.userId, input.sessionId);
+  if (!record) throw new Error("Lookup session not found");
+
+  const validated = validateLookupRemarkInput({
+    remarkKind: input.remarkKind,
+    body: input.body,
+    observedAt: input.observedAt,
+  });
+  if (!validated.ok) throw new Error(validated.error);
+
+  const { getDb } = await import("@/lib/db/transaction-context");
+  const profile = await withAuthLookupContext(session.userId, async () =>
+    getDb().user.findFirst({
+      where: { id: session.userId },
+      select: { fullName: true },
+    })
+  );
+  const authorName = formatLookupAuthorName(profile?.fullName ?? "");
+
+  const { record: remark } = await postLookupCommunityRemark({
+    indicatorType: record.indicatorType,
+    normalizedValue: record.normalizedValue,
+    userId: session.userId,
+    authorName,
+    remarkKind: validated.remarkKind,
+    body: validated.body,
+    observedAt: validated.observedAt,
+  });
+  return remark;
 }
 
 /**
@@ -345,8 +404,8 @@ export async function ideCompareAction(input: { left: string; right: string }) {
   if (!IDE_PLAN_LIMITS[ctx.plan].compare) {
     throw new Error("Compare is not available on your plan");
   }
-  const leftParsed = parseLookupValue(input.left);
-  const rightParsed = parseLookupValue(input.right);
+  const leftParsed = parseLookupInput(input.left);
+  const rightParsed = parseLookupInput(input.right);
   await assertUsageAllowed(session.userId, "lookup", 2);
 
   const [leftEnrichment, rightEnrichment] = await Promise.all([
@@ -393,6 +452,21 @@ export async function ideCompareAction(input: { left: string; right: string }) {
   };
 }
 
+async function countChargeableLookups(
+  tenantId: string,
+  userId: string,
+  rawValues: string[]
+): Promise<number> {
+  const existingNormalized = new Set<string>();
+  for (const raw of rawValues) {
+    const { value } = parseLookupInput(raw);
+    if (existingNormalized.has(value)) continue;
+    const row = await findLookupSessionByValue(tenantId, userId, value);
+    if (row) existingNormalized.add(value);
+  }
+  return countChargeableLookupInputs(rawValues, existingNormalized);
+}
+
 export async function ideBulkLookupAction(lines: string[]): Promise<{
   results: Array<{ line: number; value: string; sessionId?: string; error?: string }>;
 }> {
@@ -408,7 +482,14 @@ export async function ideBulkLookupAction(lines: string[]): Promise<{
   if (values.length === 0) throw new Error("Paste at least one indicator");
   if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
 
-  await assertUsageAllowed(session.userId, "lookup", values.length);
+  const chargeable = await countChargeableLookups(
+    ctx.tenantId,
+    session.userId,
+    values.map((row) => row.raw)
+  );
+  if (chargeable > 0) {
+    await assertUsageAllowed(session.userId, "lookup", chargeable);
+  }
 
   const results: Array<{ line: number; value: string; sessionId?: string; error?: string }> = [];
   for (const row of values) {
@@ -444,11 +525,6 @@ export async function ideConfiguredVendorsAction(): Promise<
     })
   );
   return rows;
-}
-
-export async function ideBrowseAction(url: string): Promise<BrowseResult> {
-  await requireIdeSession();
-  return fetchReadablePage(url);
 }
 
 export async function ideRecordAgentMessageAction(): Promise<void> {

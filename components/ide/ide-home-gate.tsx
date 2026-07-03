@@ -3,7 +3,9 @@
 import { useSession } from "next-auth/react";
 import { IdeAppShell } from "@/components/ide/ide-app-shell";
 import { IdeLanding } from "@/components/ide/ide-landing";
+import { LookupProvider } from "@/components/ide/lookup-provider";
 import { LookupWorkspace } from "@/components/ide/lookup-workspace";
+import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 
 export function IdeHomeGate({
   initialSessionId,
@@ -28,14 +30,19 @@ export function IdeHomeGate({
 
   if (!session.emailVerified) {
     if (typeof window !== "undefined") {
-      window.location.href = "/ide/verify-email";
+      window.location.href = LOOKUP_VERIFY_EMAIL_PATH;
     }
     return null;
   }
 
   return (
-    <IdeAppShell>
-      <LookupWorkspace initialSessionId={initialSessionId} initialMode={initialMode} />
-    </IdeAppShell>
+    <LookupProvider
+      initialSessionId={initialSessionId}
+      initialCompareOpen={initialMode === "compare"}
+    >
+      <IdeAppShell>
+        <LookupWorkspace />
+      </IdeAppShell>
+    </LookupProvider>
   );
 }

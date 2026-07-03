@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { AlertCircle, Loader2, UserPlus } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
-import { BRAND_NAME, BRAND_WORDMARK, brandDemoEmail } from "@/lib/brand";
+import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
+import { LOOKUP_WORDMARK } from "@/lib/lookup-product";
 import { IDE_PLAN_LABEL, IDE_PLAN_LIMITS, type IdePlan } from "@/lib/ide/plans";
+import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
 
@@ -59,7 +61,7 @@ export function SignupForm() {
         redirect: false,
       });
       if (signInResult?.ok) {
-        router.push("/ide/verify-email");
+        router.push(LOOKUP_VERIFY_EMAIL_PATH);
         return;
       }
       setError("Account created, but automatic sign-in failed. Try signing in.");
@@ -79,8 +81,8 @@ export function SignupForm() {
               <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
               <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-card" />
             </span>
-            <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              {BRAND_WORDMARK}
+            <span className="text-base font-semibold tracking-[0.14em] text-[#D6D8D8]">
+              {LOOKUP_WORDMARK}
             </span>
           </Link>
         </div>

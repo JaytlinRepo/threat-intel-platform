@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import {
+  countChargeableLookupInputs,
+  shouldRunLookupEnrichment,
+} from "@/lib/ide/lookup-quota";
+
+describe("lookup quota helpers", () => {
+  it("skips duplicate normalized values in a bulk batch", () => {
+    const chargeable = countChargeableLookupInputs(
+      ["203.0.113.1", "203.0.113.1", "evil.example"],
+      new Set()
+    );
+    expect(chargeable).toBe(2);
+  });
+
+  it("does not count values that already have sessions", () => {
+    const chargeable = countChargeableLookupInputs(
+      ["203.0.113.1", "evil.example"],
+      new Set(["203.0.113.1"])
+    );
+    expect(chargeable).toBe(1);
+  });
+
+  it("reopens cached sessions without enrichment", () => {
+    expect(
+      shouldRunLookupEnrichment({ hasExistingSession: true, refresh: false })
+    ).toBe(false);
+  });
+
+  it("re-enriches when refresh is requested", () => {
+    expect(
+      shouldRunLookupEnrichment({ hasExistingSession: true, refresh: true })
+    ).toBe(true);
+  });
+
+  it("enriches new indicators", () => {
+    expect(
+      shouldRunLookupEnrichment({ hasExistingSession: false, refresh: false })
+    ).toBe(true);
+  });
+});

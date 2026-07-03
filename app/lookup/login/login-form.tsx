@@ -6,11 +6,12 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { IdeShell } from "@/components/ide/ide-shell";
+import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 export default function IdeLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/ide";
+  const callbackUrl = searchParams.get("callbackUrl") || LOOKUP_HOME_PATH;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

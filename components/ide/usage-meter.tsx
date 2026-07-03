@@ -36,7 +36,6 @@ export function UsageMeter({ summary }: { summary: UsageSummary }) {
         <span className="text-[13px] font-medium">{IDE_PLAN_LABEL[summary.plan]} plan</span>
       </div>
       <MeterBar label="Lookups" used={summary.used.lookup} limit={summary.limits.lookup} />
-      <MeterBar label="Briefs" used={summary.used.brief} limit={summary.limits.brief} />
       <MeterBar label="Reports" used={summary.used.report} limit={summary.limits.report} />
       <MeterBar
         label="Agent messages"

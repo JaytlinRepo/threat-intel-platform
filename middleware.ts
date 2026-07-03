@@ -3,6 +3,14 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { getAuthSecret } from "@/lib/auth/auth-secret";
+import {
+  LOOKUP_HOME_PATH,
+  LOOKUP_LOGIN_PATH,
+  LOOKUP_VERIFY_EMAIL_PATH,
+  isLookupPath,
+  isLookupPublicPath,
+  legacyIdeRedirectPath,
+} from "@/lib/lookup-product";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
 import {
   requireSessionForSensitiveRoutes,
@@ -10,8 +18,6 @@ import {
 } from "@/lib/security/production-hardening";
 
 const PUBLIC_PREFIXES = ["/login", "/signup", "/design-system", "/legal"];
-
-const IDE_PUBLIC_PREFIXES = ["/ide/signup", "/ide/login", "/ide/verify-email"];
 
 const ENTERPRISE_PREFIXES = [
   "/home",
@@ -29,17 +35,10 @@ function isPublicPath(pathname: string): boolean {
   if (pathname === "/") return true;
   if (pathname.startsWith("/api/")) return true;
   if (pathname.startsWith("/_next/")) return true;
-  if (pathname === "/ide") return true;
-  if (IDE_PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    return true;
-  }
+  if (isLookupPublicPath(pathname)) return true;
   return PUBLIC_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
-}
-
-function isIdePath(pathname: string): boolean {
-  return pathname === "/ide" || pathname.startsWith("/ide/");
 }
 
 function isEnterprisePath(pathname: string): boolean {
@@ -63,6 +62,13 @@ function withSecurityHeaders(request: NextRequest, response: NextResponse): Next
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  const legacyLookup = legacyIdeRedirectPath(pathname);
+  if (legacyLookup) {
+    const redirectUrl = new URL(legacyLookup, request.url);
+    redirectUrl.search = request.nextUrl.search;
+    return withSecurityHeaders(request, NextResponse.redirect(redirectUrl, 308));
+  }
+
   if (pathname.startsWith("/ops") && process.env.OPS_CONSOLE_ENABLED !== "1") {
     return withSecurityHeaders(request, NextResponse.redirect(new URL("/home", request.url)));
   }
@@ -82,23 +88,26 @@ export async function middleware(request: NextRequest) {
   const emailVerified = token?.emailVerified as boolean | undefined;
 
   if (token?.userId && productKind === "analyst_ide" && isEnterprisePath(pathname)) {
-    return withSecurityHeaders(request, NextResponse.redirect(new URL("/ide", request.url)));
+    return withSecurityHeaders(
+      request,
+      NextResponse.redirect(new URL(LOOKUP_HOME_PATH, request.url))
+    );
   }
 
   if (
     token?.userId &&
     productKind === "analyst_ide" &&
-    isIdePath(pathname) &&
+    isLookupPath(pathname) &&
     !emailVerified &&
-    !pathname.startsWith("/ide/verify-email")
+    !pathname.startsWith(LOOKUP_VERIFY_EMAIL_PATH)
   ) {
-    const verify = new URL("/ide/verify-email", request.url);
+    const verify = new URL(LOOKUP_VERIFY_EMAIL_PATH, request.url);
     return withSecurityHeaders(request, NextResponse.redirect(verify));
   }
 
   if (shouldEnforceAppAuth() && !isPublicPath(pathname)) {
     if (!token?.userId) {
-      const loginPath = isIdePath(pathname) ? "/ide/login" : "/login";
+      const loginPath = isLookupPath(pathname) ? LOOKUP_LOGIN_PATH : "/login";
       const login = new URL(loginPath, request.url);
       login.searchParams.set("callbackUrl", pathname);
       return withSecurityHeaders(request, NextResponse.redirect(login));
@@ -115,7 +124,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!token?.userId) {
-    const loginPath = isIdePath(pathname) ? "/ide/login" : "/login";
+    const loginPath = isLookupPath(pathname) ? LOOKUP_LOGIN_PATH : "/login";
     const login = new URL(loginPath, request.url);
     login.searchParams.set("callbackUrl", pathname);
     return withSecurityHeaders(request, NextResponse.redirect(login));

@@ -35,7 +35,11 @@ export function IdeCompareResults({ result }: { result: CompareResult }) {
                 MITRE ATT&CK
               </h3>
               <div className="mt-3">
-                <MitrePanel techniqueIds={pane.mitreTechniqueIds} />
+                <MitrePanel
+                  techniqueIds={pane.mitreTechniqueIds}
+                  activityClass={pane.activityClass}
+                  hasEnrichment={Boolean(pane.enrichment)}
+                />
               </div>
             </div>
           </section>

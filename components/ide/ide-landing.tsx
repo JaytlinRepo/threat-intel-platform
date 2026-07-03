@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BRAND_NAME, BRAND_WORDMARK, brandDemoEmail } from "@/lib/brand";
+import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
+import { LOOKUP_LOGIN_PATH, LOOKUP_WORDMARK } from "@/lib/lookup-product";
 
 export function IdeLanding() {
   return (
@@ -11,12 +12,12 @@ export function IdeLanding() {
               <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
               <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-card" />
             </span>
-            <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              {BRAND_WORDMARK}
+            <span className="text-base font-semibold tracking-[0.14em] text-[#D6D8D8]">
+              {LOOKUP_WORDMARK}
             </span>
           </Link>
           <Link
-            href="/ide/login"
+            href={LOOKUP_LOGIN_PATH}
             className="ml-auto text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
           >
             Sign in
@@ -25,7 +26,7 @@ export function IdeLanding() {
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-        <p className="text-[13px] uppercase tracking-[0.2em] text-[#D6D8D8]/55">{BRAND_WORDMARK}</p>
+        <p className="text-[13px] uppercase tracking-[0.2em] text-[#D6D8D8]/55">{LOOKUP_WORDMARK}</p>
         <h1 className="mt-4 max-w-2xl text-[32px] font-medium tracking-[-0.02em] md:text-[40px]">
           Research any indicator. See what every vendor reports.
         </h1>
@@ -41,7 +42,7 @@ export function IdeLanding() {
             Create account
           </Link>
           <Link
-            href="/ide/login"
+            href={LOOKUP_LOGIN_PATH}
             className="rounded-lg border border-white/15 px-5 py-2.5 text-[15px] text-[#D6D8D8]/85"
           >
             Sign in

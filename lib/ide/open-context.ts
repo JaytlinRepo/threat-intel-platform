@@ -1,4 +1,4 @@
-// Vendor-only open context for Analyst IDE lookups — no org telemetry or cases.
+// Vendor-only open context for Lookup sessions — no org telemetry or cases.
 
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { buildExternalIntelSummary } from "@/lib/vendor-intel-snapshot";
@@ -66,7 +66,7 @@ export function buildIdeOpenContext(input: {
     links: [],
     suggestedActions: [
       "Review each vendor claim in Source resources before concluding.",
-      "Generate a report when you need to share findings outside the IDE.",
+      "Generate a report when you need to share findings outside Lookup.",
     ],
   };
 }

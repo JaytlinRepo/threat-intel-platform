@@ -14,6 +14,7 @@ import {
 } from "./context-material";
 import type { AgentContextEntity, AgentPageContext } from "./types";
 import { BRAND_NAME } from "@/lib/brand";
+import { isLookupPath } from "@/lib/lookup-product";
 
 const DASHBOARD_VIEW_LABEL: Record<string, string> = {
   live: "Live activity",
@@ -31,7 +32,7 @@ const INTELLIGENCE_TAB_LABEL: Record<string, string> = {
 };
 
 function surfaceFromPath(pathname: string): string {
-  if (pathname.startsWith("/ide")) return "analyst_ide";
+  if (isLookupPath(pathname)) return "analyst_ide";
   if (pathname.startsWith("/workbench")) return "workbench";
   if (pathname.startsWith("/intelligence")) return "intelligence";
   if (pathname.startsWith("/dashboards")) return "dashboards";

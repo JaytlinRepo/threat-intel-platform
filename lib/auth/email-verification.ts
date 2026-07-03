@@ -6,6 +6,7 @@ import {
 } from "@/lib/ide/usage";
 import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
 import { BRAND_APP_URL } from "@/lib/brand";
+import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 
 const TOKEN_TTL_HOURS = 48;
 
@@ -48,7 +49,7 @@ export async function verifyEmailToken(token: string): Promise<{ userId: string;
 
 export function verificationLink(token: string): string {
   const base = BRAND_APP_URL.replace(/\/$/, "");
-  return `${base}/ide/verify-email?token=${encodeURIComponent(token)}`;
+  return `${base}${LOOKUP_VERIFY_EMAIL_PATH}?token=${encodeURIComponent(token)}`;
 }
 
 export async function sendVerificationEmail(input: {
@@ -82,7 +83,7 @@ export async function sendVerificationEmail(input: {
   }
 
   if (process.env.NODE_ENV === "development" || process.env.EMAIL_VERIFICATION_DEV_MODE === "1") {
-    console.info(`[IDE] Email verification link for ${input.email}: ${link}`);
+    console.info(`[Lookup] Email verification link for ${input.email}: ${link}`);
     return { delivered: false, devLink: link };
   }
 

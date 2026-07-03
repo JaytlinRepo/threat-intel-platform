@@ -99,7 +99,7 @@ export async function assertUsageAllowed(
   const ctx = await getIdeTenantContext(userId);
   if (!ctx) throw new Error("Account not found");
   if (ctx.productKind !== "analyst_ide") {
-    throw new Error("This action is only available on Analyst IDE accounts");
+    throw new Error("This action is only available on Lookup accounts");
   }
   if (!ctx.emailVerifiedAt) {
     throw new Error("Verify your email before running lookups");
