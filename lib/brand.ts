@@ -28,6 +28,10 @@ export function brandDemoEmail(): string {
   return process.env.BRAND_DEMO_EMAIL?.trim() || `demo@${BRAND_DOMAIN}`;
 }
 
+export function brandSupportEmail(): string {
+  return process.env.BRAND_SUPPORT_EMAIL?.trim() || `support@${BRAND_DOMAIN}`;
+}
+
 export function brandPrivacyEmail(): string {
   return process.env.LEGAL_PRIVACY_EMAIL?.trim() || `privacy@${BRAND_DOMAIN}`;
 }

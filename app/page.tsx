@@ -59,8 +59,14 @@ function Nav() {
           <NavItem label="Developers" href="#developers" />
         </nav>
         <Link
-          href="/login"
+          href="/contact"
           className="ml-9 hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
+        >
+          Contact
+        </Link>
+        <Link
+          href="/login"
+          className="ml-6 hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
         >
           Sign in
         </Link>
@@ -469,6 +475,7 @@ function Footer() {
         <div className="flex items-center gap-5">
           <a href="#services" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
+          <Link href="/contact" className="hover:text-[#D6D8D8]">Contact</Link>
           <Link href="/legal" className="hover:text-[#D6D8D8]">Legal</Link>
           <Link href="/home" className="hover:text-[#D6D8D8]">Platform</Link>
         </div>
