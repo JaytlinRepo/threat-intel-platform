@@ -16,7 +16,7 @@ export interface IdePlanLimits {
 
 export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
   free: {
-    lookups: 25,
+    lookups: 5,
     briefs: 10,
     reports: 3,
     agentMessages: 20,
@@ -25,7 +25,7 @@ export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
     compare: true,
   },
   pro: {
-    lookups: 500,
+    lookups: 100,
     briefs: 200,
     reports: 50,
     agentMessages: 500,
@@ -34,7 +34,7 @@ export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
     compare: true,
   },
   max: {
-    lookups: 5_000,
+    lookups: 1_000,
     briefs: Number.POSITIVE_INFINITY,
     reports: Number.POSITIVE_INFINITY,
     agentMessages: Number.POSITIVE_INFINITY,

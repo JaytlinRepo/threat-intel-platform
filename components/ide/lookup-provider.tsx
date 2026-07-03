@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   ideBulkLookupAction,
@@ -19,6 +20,7 @@ import {
   IdeLookupContextProvider,
   type WorkspaceTab,
 } from "@/components/ide/ide-lookup-context";
+import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 export function LookupProvider({
   initialSessionId,
@@ -30,6 +32,7 @@ export function LookupProvider({
   children: React.ReactNode;
 }) {
   const { data: authSession } = useSession();
+  const router = useRouter();
   const plan = normalizeIdePlan(authSession?.idePlan);
   const bulkAllowed = IDE_PLAN_LIMITS[plan].bulkLookup;
   const compareAllowed = IDE_PLAN_LIMITS[plan].compare;
@@ -39,6 +42,7 @@ export function LookupProvider({
   const [history, setHistory] = useState<LookupSessionRecord[]>([]);
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [hydrating, setHydrating] = useState(Boolean(initialSessionId));
 
   const tabsRef = useRef<WorkspaceTab[]>([]);
   tabsRef.current = tabs;
@@ -94,6 +98,31 @@ export function LookupProvider({
     setTabs(next);
   }, []);
 
+  const showHome = useCallback(() => {
+    setActiveId(null);
+    setError(null);
+  }, []);
+
+  const activeLookupSessionId = useMemo(() => {
+    const active = tabs.find((tab) => tab.id === activeId);
+    return active?.kind === "lookup" ? active.sessionId : null;
+  }, [tabs, activeId]);
+
+  // Reflect the active lookup in the URL so a browser refresh rehydrates it via
+  // `initialSessionId` instead of dropping back to the idle view. Skip the first
+  // run while a deep-linked session is still loading, so we don't strip its param.
+  const urlHydratedRef = useRef(false);
+  useEffect(() => {
+    if (!urlHydratedRef.current) {
+      urlHydratedRef.current = true;
+      if (initialSessionId && !activeLookupSessionId) return;
+    }
+    const target = activeLookupSessionId
+      ? `${LOOKUP_HOME_PATH}?session=${encodeURIComponent(activeLookupSessionId)}`
+      : LOOKUP_HOME_PATH;
+    router.replace(target);
+  }, [activeLookupSessionId, initialSessionId, router]);
+
   const openSession = useCallback(
     async (sessionId: string) => {
       setBusy(true);
@@ -108,23 +137,6 @@ export function LookupProvider({
       }
     },
     [openLookupTab]
-  );
-
-  const refreshSession = useCallback(
-    async (sessionId: string, value: string) => {
-      setBusy(true);
-      setError(null);
-      try {
-        const record = await ideLookupAction({ value, sessionId, refresh: true });
-        openLookupTab(record);
-        await refreshMeta();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [openLookupTab, refreshMeta]
   );
 
   const runBulkLookup = useCallback(
@@ -231,9 +243,17 @@ export function LookupProvider({
 
   useEffect(() => {
     if (!initialSessionId) return;
-    void ideGetSessionAction(initialSessionId).then((row) => {
-      if (row) openLookupTab(row);
-    });
+    let cancelled = false;
+    void ideGetSessionAction(initialSessionId)
+      .then((row) => {
+        if (row && !cancelled) openLookupTab(row);
+      })
+      .finally(() => {
+        if (!cancelled) setHydrating(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [initialSessionId, openLookupTab]);
 
   return (
@@ -249,11 +269,12 @@ export function LookupProvider({
         history,
         tabs,
         activeId,
+        hydrating,
         setActiveId,
         closeTab,
         openSession,
-        refreshSession,
         removeFromHistory,
+        showHome,
       }}
     >
       {children}

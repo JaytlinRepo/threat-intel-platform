@@ -42,6 +42,9 @@ export interface IndicatorReport {
   assessmentBullets: string[];
   environmentParagraph: string;
   tableRows: IndicatorReportTableRow[];
+  /** Optional analyst brief carried from Lookup (narrative synthesis + bullets). */
+  briefSummary?: string;
+  briefBullets?: string[];
 }
 
 /** Persisted snapshot when an analyst generates a report for an indicator. */
@@ -449,6 +452,17 @@ function reportBodyHtml(report: IndicatorReport): string {
 
   const tlp = reportSensitivityFromReport(report) ?? "";
 
+  const briefBullets = (report.briefBullets ?? [])
+    .map((b) => `<li>${escapeHtml(b)}</li>`)
+    .join("");
+  const briefSection =
+    report.briefSummary || briefBullets
+      ? `
+  <h2>Intel brief</h2>
+  ${report.briefSummary ? `<p>${escapeHtml(report.briefSummary)}</p>` : ""}
+  ${briefBullets ? `<ul class="findings">${briefBullets}</ul>` : ""}`
+      : "";
+
   return `
   ${tlp ? `<div class="tlp-banner">${escapeHtml(tlp)}</div>` : ""}
   <h1>${escapeHtml(report.title)}</h1>
@@ -458,6 +472,7 @@ function reportBodyHtml(report: IndicatorReport): string {
     <div class="key-finding-label">Key finding</div>
     <div class="key-finding-text">${escapeHtml(report.headline)}</div>
   </div>
+  ${briefSection}
 
   <h2>Indicator profile</h2>
   <table class="profile">
@@ -632,20 +647,49 @@ export function indicatorReportFilename(
   return `indicator-report-${slug || "ioc"}-${date}.${extension}`;
 }
 
-/** Opens a print-ready view — user chooses Save as PDF in the print dialog. */
+/**
+ * Opens the print dialog for a report — user chooses "Save as PDF". Renders into
+ * a hidden same-origin iframe rather than `window.open`, because browsers block
+ * top-level navigation to `blob:`/`data:` URLs and can misroute the raw URL to a
+ * search engine when the popup is blocked.
+ */
 export function openIndicatorReportPdf(report: IndicatorReport): void {
+  if (typeof document === "undefined") return;
   const html = indicatorReportHtml(report);
-  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, "_blank");
-  if (!win) {
-    URL.revokeObjectURL(url);
-    return;
-  }
-  const cleanup = () => URL.revokeObjectURL(url);
-  win.addEventListener("load", () => {
-    win.print();
+
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  document.body.appendChild(iframe);
+
+  const cleanup = () => {
+    window.setTimeout(() => iframe.remove(), 1000);
+  };
+
+  iframe.addEventListener("load", () => {
+    const frameWindow = iframe.contentWindow;
+    if (!frameWindow) {
+      cleanup();
+      return;
+    }
+    frameWindow.addEventListener("afterprint", cleanup);
+    frameWindow.focus();
+    frameWindow.print();
+    // Safety net: some browsers never fire afterprint.
     window.setTimeout(cleanup, 60_000);
   });
-  win.addEventListener("beforeunload", cleanup);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) {
+    iframe.remove();
+    return;
+  }
+  doc.open();
+  doc.write(html);
+  doc.close();
 }

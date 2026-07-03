@@ -33,11 +33,13 @@ export interface IdeLookupContextValue {
   history: LookupSessionRecord[];
   tabs: WorkspaceTab[];
   activeId: string | null;
-  setActiveId: (id: string) => void;
+  /** True while a deep-linked/refreshed session is loading, before its tab exists. */
+  hydrating: boolean;
+  setActiveId: (id: string | null) => void;
   closeTab: (id: string) => void;
   openSession: (sessionId: string) => Promise<void>;
-  refreshSession: (sessionId: string, value: string) => Promise<void>;
   removeFromHistory: (sessionId: string) => Promise<void>;
+  showHome: () => void;
 }
 
 const IdeLookupContext = createContext<IdeLookupContextValue | null>(null);

@@ -50,7 +50,8 @@ import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
 import {
   formatLookupAuthorName,
   validateLookupRemarkInput,
-  type LookupCommunityRemarkRecord,
+  type LookupRemarkListResult,
+  type LookupRemarkPostResult,
 } from "./community-remarks";
 import {
   listLookupCommunityRemarks,
@@ -258,12 +259,18 @@ export async function ideSaveNotesAction(sessionId: string, notes: string): Prom
 export async function ideListCommunityRemarksAction(input: {
   indicatorType: IndicatorType;
   normalizedValue: string;
-}): Promise<LookupCommunityRemarkRecord[]> {
+}): Promise<LookupRemarkListResult> {
   await requireIdeSession();
-  return listLookupCommunityRemarks({
-    indicatorType: input.indicatorType,
-    normalizedValue: input.normalizedValue,
-  });
+  try {
+    const remarks = await listLookupCommunityRemarks({
+      indicatorType: input.indicatorType,
+      normalizedValue: input.normalizedValue,
+    });
+    return { remarks, unavailable: false };
+  } catch (error) {
+    console.error("[ide] failed to list community remarks:", error);
+    return { remarks: [], unavailable: true };
+  }
 }
 
 export async function idePostCommunityRemarkAction(input: {
@@ -271,37 +278,44 @@ export async function idePostCommunityRemarkAction(input: {
   remarkKind: string;
   body: string;
   observedAt?: string | null;
-}): Promise<LookupCommunityRemarkRecord> {
+}): Promise<LookupRemarkPostResult> {
   const { session, ctx } = await requireIdeSession();
-  const record = await getLookupSession(ctx.tenantId, session.userId, input.sessionId);
-  if (!record) throw new Error("Lookup session not found");
 
   const validated = validateLookupRemarkInput({
     remarkKind: input.remarkKind,
     body: input.body,
     observedAt: input.observedAt,
   });
-  if (!validated.ok) throw new Error(validated.error);
+  if (!validated.ok) return { ok: false, error: validated.error };
 
-  const { getDb } = await import("@/lib/db/transaction-context");
-  const profile = await withAuthLookupContext(session.userId, async () =>
-    getDb().user.findFirst({
-      where: { id: session.userId },
-      select: { fullName: true },
-    })
-  );
-  const authorName = formatLookupAuthorName(profile?.fullName ?? "");
+  try {
+    const record = await getLookupSession(ctx.tenantId, session.userId, input.sessionId);
+    if (!record) return { ok: false, error: "This lookup is no longer available." };
 
-  const { record: remark } = await postLookupCommunityRemark({
-    indicatorType: record.indicatorType,
-    normalizedValue: record.normalizedValue,
-    userId: session.userId,
-    authorName,
-    remarkKind: validated.remarkKind,
-    body: validated.body,
-    observedAt: validated.observedAt,
-  });
-  return remark;
+    const { getDb } = await import("@/lib/db/transaction-context");
+    const profile = await withAuthLookupContext(session.userId, async () =>
+      getDb().user.findFirst({
+        where: { id: session.userId },
+        select: { fullName: true },
+      })
+    );
+    const authorName = formatLookupAuthorName(profile?.fullName ?? "");
+
+    const result = await postLookupCommunityRemark({
+      indicatorType: record.indicatorType,
+      normalizedValue: record.normalizedValue,
+      userId: session.userId,
+      authorName,
+      remarkKind: validated.remarkKind,
+      body: validated.body,
+      observedAt: validated.observedAt,
+    });
+    if (!result.ok) return result;
+    return { ok: true, remark: result.record, deduped: result.deduped };
+  } catch (error) {
+    console.error("[ide] failed to post community remark:", error);
+    return { ok: false, error: "Couldn't save your remark. Please try again." };
+  }
 }
 
 /**
@@ -373,7 +387,10 @@ export async function ideEnsureBriefAction(
   return deterministic;
 }
 
-export async function ideGenerateReportAction(sessionId: string) {
+export async function ideGenerateReportAction(
+  sessionId: string,
+  reportSensitivity?: import("@/lib/types").Sensitivity
+) {
   const { session, ctx } = await requireIdeSession();
   const { tenantId } = await assertUsageAllowed(session.userId, "report");
   const record = await getLookupSession(tenantId, session.userId, sessionId);
@@ -386,6 +403,14 @@ export async function ideGenerateReportAction(sessionId: string) {
     activityClass: record.inferredActivityClass ?? "unknown",
   });
 
+  let brief = record.brief;
+  if (!brief) {
+    brief = await ideEnsureBriefAction(sessionId).catch((error: unknown) => {
+      console.error("[ide] brief unavailable for report, continuing without it:", error);
+      return null;
+    });
+  }
+
   const report = buildIdeLookupReport({
     indicatorType: record.indicatorType,
     indicatorValue: record.normalizedValue,
@@ -393,6 +418,8 @@ export async function ideGenerateReportAction(sessionId: string) {
     mitreTechniqueIds: record.mitreTechniqueIds,
     openContext,
     enrichment: record.enrichment,
+    reportSensitivity,
+    brief,
   });
 
   await recordUsageEvent({ tenantId, userId: session.userId, kind: "report", metadata: { sessionId } });

@@ -37,6 +37,21 @@ export interface LookupCommunityRemarkRecord {
   updatedAt: string;
 }
 
+/**
+ * Result of posting a remark. Expected outcomes (validation, cooldown, an
+ * unavailable session) are returned rather than thrown so their messages reach
+ * the client — thrown errors are replaced by a generic digest in production.
+ */
+export type LookupRemarkPostResult =
+  | { ok: true; remark: LookupCommunityRemarkRecord; deduped: boolean }
+  | { ok: false; error: string };
+
+/** Reads degrade to `unavailable` instead of surfacing raw datastore errors. */
+export interface LookupRemarkListResult {
+  remarks: LookupCommunityRemarkRecord[];
+  unavailable: boolean;
+}
+
 export function isLookupRemarkKind(value: string): value is LookupRemarkKind {
   return (LOOKUP_REMARK_KINDS as readonly string[]).includes(value);
 }

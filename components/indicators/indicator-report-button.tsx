@@ -16,9 +16,11 @@ import type { Sensitivity } from "@/lib/types";
 export function IndicatorReportButton({
   defaultSensitivity,
   onGenerate,
+  disabled = false,
 }: {
   defaultSensitivity: Sensitivity;
   onGenerate: (sensitivity: Sensitivity) => void;
+  disabled?: boolean;
 }) {
   const [sensitivity, setSensitivity] = useState(defaultSensitivity);
 
@@ -46,7 +48,7 @@ export function IndicatorReportButton({
           ))}
         </SelectContent>
       </Select>
-      <Button variant="outline" size="sm" onClick={() => onGenerate(sensitivity)}>
+      <Button variant="outline" size="sm" disabled={disabled} onClick={() => onGenerate(sensitivity)}>
         <FileText className="h-3.5 w-3.5" />
         Report
       </Button>

@@ -10,7 +10,6 @@ import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 export function IndicatorIntelSynthesis({
   profile,
   brief,
-  briefSource,
   suggestedSteps,
   stepsSource,
   synthesisLoading,
@@ -21,7 +20,6 @@ export function IndicatorIntelSynthesis({
 }: {
   profile: IndicatorIntelProfile;
   brief: IndicatorAgentBrief | null;
-  briefSource: IndicatorBriefSource;
   suggestedSteps: IndicatorSuggestedStep[];
   stepsSource: IndicatorBriefSource;
   synthesisLoading: boolean;
@@ -52,7 +50,6 @@ export function IndicatorIntelSynthesis({
           <IndicatorIntelBrief
             profile={profile}
             agentBrief={brief}
-            briefSource={briefSource}
           />
           <IndicatorSuggestedSteps
             steps={suggestedSteps}

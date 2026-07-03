@@ -16,7 +16,7 @@ export function MitrePanel({
     if (!hasEnrichment) {
       return (
         <p className="text-[13px] text-[#D6D8D8]/55">
-          No vendor enrichment yet. Refresh from sources to map ATT&CK techniques.
+          No vendor enrichment yet. Run the lookup again to map ATT&CK techniques.
         </p>
       );
     }

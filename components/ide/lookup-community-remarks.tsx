@@ -39,6 +39,7 @@ function RemarkKindPill({ kind }: { kind: LookupRemarkKind }) {
 export function LookupCommunityRemarks({ session }: { session: LookupSessionWithVerdict }) {
   const [remarks, setRemarks] = useState<LookupCommunityRemarkRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [remarkKind, setRemarkKind] = useState<LookupRemarkKind>("context");
@@ -47,15 +48,16 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
 
   const loadRemarks = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
-      const rows = await ideListCommunityRemarksAction({
+      const result = await ideListCommunityRemarksAction({
         indicatorType: session.indicatorType,
         normalizedValue: session.normalizedValue,
       });
-      setRemarks(rows);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setRemarks(result.remarks);
+      setUnavailable(result.unavailable);
+    } catch {
+      setRemarks([]);
+      setUnavailable(true);
     } finally {
       setLoading(false);
     }
@@ -69,20 +71,26 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
     setPosting(true);
     setError(null);
     try {
-      const created = await idePostCommunityRemarkAction({
+      const result = await idePostCommunityRemarkAction({
         sessionId: session.id,
         remarkKind,
         body,
         observedAt: observedAt || null,
       });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const created = result.remark;
       setRemarks((prev) => {
         const withoutDup = prev.filter((row) => row.id !== created.id);
         return [created, ...withoutDup];
       });
+      setUnavailable(false);
       setBody("");
       setObservedAt("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setError("Couldn't save your remark. Please try again.");
     } finally {
       setPosting(false);
     }
@@ -96,8 +104,8 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
       <div>
         <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Community</h3>
         <p className="mt-1 text-[13px] text-[#D6D8D8]/60">
-          Shared remarks from other Lookup users on this indicator — like VirusTotal comments or
-          AbuseIPDB reports. Do not include personal data, credentials, or internal hostnames.
+          Shared remarks from other Lookup users on this indicator. Do not include personal data,
+          credentials, or internal hostnames.
         </p>
       </div>
 
@@ -146,7 +154,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
               onClick={() => void submitRemark()}
               className="rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#1a1c1e] disabled:opacity-40"
             >
-              {posting ? "Posting…" : "Share remark"}
+              {posting ? "Submitting…" : "Submit"}
             </button>
           </div>
         </div>
@@ -160,6 +168,10 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
 
       {loading ? (
         <p className="text-[13px] text-[#D6D8D8]/55">Loading community remarks…</p>
+      ) : unavailable ? (
+        <p className="text-[13px] text-[#D6D8D8]/55">
+          Community remarks are temporarily unavailable. Your submission will still be saved.
+        </p>
       ) : remarks.length === 0 ? (
         <p className="text-[13px] text-[#D6D8D8]/55">
           No community remarks yet. Be the first to share what you know about this indicator.

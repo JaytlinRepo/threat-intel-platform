@@ -5,7 +5,7 @@ import { EntityLink } from "@/components/shell/entity-overlay";
 import type { ContextLink } from "@/lib/indicator-open-context";
 import { nonAssociationPlatformLinks } from "@/lib/indicator-association-links";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
-import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
+import type { IndicatorAgentBrief } from "@/lib/indicator-brief-types";
 import { mergeBulletLists } from "@/lib/vendor-intel-snapshot";
 import type { EntityKind } from "@/lib/entity-overlay-paths";
 import {
@@ -93,14 +93,10 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
 export function IndicatorIntelBrief({
   profile,
   agentBrief,
-  briefSource,
-  briefLoading,
   embedded = false,
 }: {
   profile: IndicatorIntelProfile;
   agentBrief: IndicatorAgentBrief | null;
-  briefSource: IndicatorBriefSource;
-  briefLoading?: boolean;
   /** When nested inside a parent card, skip chrome and duplicate headline. */
   embedded?: boolean;
 }) {
@@ -117,17 +113,9 @@ export function IndicatorIntelBrief({
   return (
     <Wrapper className={embedded ? undefined : "rounded-xl border border-sky-400/20 bg-sky-400/[0.03] overflow-hidden"}>
       {!embedded && (
-        <div className="border-b border-white/10 px-4 py-3 md:px-5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
-              Intel brief
-            </span>
-          </div>
-          <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/45">
-            {briefSource === "azure" ? "AI synthesis" : "Rules-based"}
-            {briefLoading && (
-              <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" />
-            )}
+        <div className="border-b border-white/10 px-4 py-3 md:px-5">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
+            Intel brief
           </span>
         </div>
       )}

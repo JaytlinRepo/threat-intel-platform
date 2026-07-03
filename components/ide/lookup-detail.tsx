@@ -1,20 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { FileDown } from "lucide-react";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { MitrePanel } from "@/components/ide/mitre-panel";
-import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
 import { IndicatorBriefThinkingBlock } from "@/components/indicators/indicator-brief-thinking-block";
+import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
+import { TLP_OPTIONS } from "@/components/profile/submit-indicator/submit-indicator-shared";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
-import { cn, relativeTime } from "@/lib/utils";
+import { downloadFile } from "@/lib/export";
+import {
+  indicatorReportDoc,
+  indicatorReportFilename,
+  withReportSensitivity,
+} from "@/lib/indicator-report";
+import { downloadIndicatorReportPdf } from "@/lib/report-pdf";
+import type { Sensitivity } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type DetailTab = "overview" | "intelligence" | "attack" | "reports";
 
@@ -26,18 +43,18 @@ const DETAIL_TABS: { id: DetailTab; label: string }[] = [
 ];
 
 export function LookupDetail({ session }: { session: LookupSessionWithVerdict }) {
-  const lookup = useIdeLookup();
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [notes, setNotes] = useState(session.notes ?? "");
-  const [refreshBusy, setRefreshBusy] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [report, setReport] = useState<Awaited<ReturnType<typeof ideGenerateReportAction>> | null>(
     null
   );
+  const [reportSensitivity, setReportSensitivity] = useState<Sensitivity>("TLP:AMBER");
+  const [notesStatus, setNotesStatus] = useState<"saved" | "error" | null>(null);
   const {
     brief,
-    source,
     synthesisLoading,
     thinkingTarget,
     thinkingActive,
@@ -54,24 +71,34 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       })
     : null;
 
-  const vendorsQueried = session.enrichment
-    ? session.enrichment.sources.filter((entry) => entry.status === "success").length
-    : 0;
-
   async function saveNotes() {
-    await ideSaveNotesAction(session.id, notes);
+    try {
+      await ideSaveNotesAction(session.id, notes);
+      setNotesStatus("saved");
+    } catch {
+      setNotesStatus("error");
+    }
   }
 
-  async function runReport() {
+  async function runReport(sensitivity: Sensitivity) {
     setReportBusy(true);
+    setReportError(null);
+    setReportSensitivity(sensitivity);
     try {
-      const result = await ideGenerateReportAction(session.id);
+      const result = await ideGenerateReportAction(session.id, sensitivity);
       setReport(result);
       setReportOpen(true);
+    } catch {
+      setReportError("Couldn't generate the report. Please try again.");
     } finally {
       setReportBusy(false);
     }
   }
+
+  const displayReport = useMemo(
+    () => (report ? withReportSensitivity(report, reportSensitivity) : null),
+    [report, reportSensitivity]
+  );
 
   if (!openContext) {
     return (
@@ -105,11 +132,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <IndicatorTraitsStrip traits={session.traits} bare />
               </div>
             )}
-            <p className="text-[13px] text-[#D6D8D8]/55">
-              Looked up {relativeTime(session.lastViewedAt)}
-              <span className="mx-1.5">·</span>
-              {vendorsQueried} vendor{vendorsQueried === 1 ? "" : "s"} queried
-            </p>
           </div>
           {session.verdictChip && (
             <div className="shrink-0 md:pt-1">
@@ -125,30 +147,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               />
             </div>
           )}
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={refreshBusy || lookup?.busy}
-            onClick={() => {
-              if (!lookup?.refreshSession) return;
-              setRefreshBusy(true);
-              void lookup
-                .refreshSession(session.id, session.normalizedValue)
-                .finally(() => setRefreshBusy(false));
-            }}
-            className="rounded-md px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-50"
-          >
-            {refreshBusy ? "Refreshing…" : "Refresh from sources"}
-          </button>
-          <button
-            type="button"
-            disabled={reportBusy}
-            onClick={() => void runReport()}
-            className="rounded-md px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
-          >
-            Export report
-          </button>
         </div>
       </header>
 
@@ -189,7 +187,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                   <IndicatorIntelBrief
                     profile={session.intelProfile}
                     agentBrief={brief}
-                    briefSource={source}
                   />
                 )}
               </div>
@@ -210,12 +207,23 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               </h3>
               <textarea
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  if (notesStatus) setNotesStatus(null);
+                }}
                 onBlur={() => void saveNotes()}
                 rows={4}
                 className="w-full rounded-lg bg-white/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-[#D6D8D8]/40 focus:bg-white/[0.05]"
                 placeholder="Analyst notes for this lookup — saved to your account."
               />
+              {notesStatus === "saved" && (
+                <p className="mt-1.5 text-[12px] text-[#D6D8D8]/55">Saved.</p>
+              )}
+              {notesStatus === "error" && (
+                <p className="mt-1.5 text-[12px] text-red-200/80">
+                  Couldn&apos;t save your notes. Try again.
+                </p>
+              )}
             </section>
           </div>
         )}
@@ -250,31 +258,82 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
               Generate a shareable report from this lookup&apos;s vendor findings.
             </p>
-            <button
-              type="button"
-              disabled={reportBusy}
-              onClick={() => void runReport()}
-              className="mt-4 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0F1523] disabled:opacity-60"
-            >
-              Export report
-            </button>
+            <div className="mt-4">
+              <IndicatorReportButton
+                defaultSensitivity={reportSensitivity}
+                disabled={reportBusy}
+                onGenerate={(sensitivity) => void runReport(sensitivity)}
+              />
+              {reportBusy && (
+                <p className="mt-2 text-[13px] text-[#D6D8D8]/55">Generating…</p>
+              )}
+            </div>
+            {reportError && (
+              <p className="mt-2 text-[13px] text-red-200/80">{reportError}</p>
+            )}
           </section>
         )}
       </div>
 
-      {reportOpen && report && (
+      {reportOpen && displayReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-white/10 bg-card p-6">
-            <div className="mb-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setReportOpen(false)}
-                className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#1a1c1e] shadow-2xl">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+              <Select
+                value={reportSensitivity}
+                onValueChange={(value) => setReportSensitivity(value as Sensitivity)}
               >
-                Close
-              </button>
+                <SelectTrigger
+                  className="h-8 w-[10.5rem] border-white/15 bg-white/[0.03] text-[12px] font-mono"
+                  aria-label="Report TLP marking"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TLP_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      <span className="font-mono">{opt.label}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadIndicatorReportPdf(displayReport)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                >
+                  <FileDown className="h-3.5 w-3.5" />
+                  PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadFile(
+                      indicatorReportFilename(displayReport, "doc"),
+                      indicatorReportDoc(displayReport),
+                      "application/msword"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                >
+                  <FileDown className="h-3.5 w-3.5" />
+                  Word (.doc)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(false)}
+                  className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                >
+                  Close
+                </button>
+              </div>
             </div>
-            <IndicatorReportPreview report={report} />
+            <div className="min-h-0 flex-1 overflow-y-auto bg-[#e8eaed]">
+              <div className="mx-auto my-4 max-w-[52rem] shadow-lg">
+                <IndicatorReportPreview report={displayReport} />
+              </div>
+            </div>
           </div>
         </div>
       )}

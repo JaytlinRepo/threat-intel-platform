@@ -70,7 +70,10 @@ export async function postLookupCommunityRemark(input: {
   remarkKind: LookupRemarkKind;
   body: string;
   observedAt: Date | null;
-}): Promise<{ record: LookupCommunityRemarkRecord; deduped: boolean }> {
+}): Promise<
+  | { ok: true; record: LookupCommunityRemarkRecord; deduped: boolean }
+  | { ok: false; error: string }
+> {
   const now = Date.now();
   const recent = await prisma.lookupCommunityRemark.findFirst({
     where: {
@@ -91,16 +94,17 @@ export async function postLookupCommunityRemark(input: {
         updatedAt: new Date(),
       },
     });
-    return { record: mapRow(row), deduped: true };
+    return { ok: true, record: mapRow(row), deduped: true };
   }
 
   if (recent && now - recent.createdAt.getTime() < LOOKUP_REMARK_COOLDOWN_MS) {
     const minutesLeft = Math.ceil(
       (LOOKUP_REMARK_COOLDOWN_MS - (now - recent.createdAt.getTime())) / 60_000
     );
-    throw new Error(
-      `Wait ${minutesLeft} minute${minutesLeft === 1 ? "" : "s"} before adding another remark on this indicator.`
-    );
+    return {
+      ok: false,
+      error: `Wait ${minutesLeft} minute${minutesLeft === 1 ? "" : "s"} before adding another remark on this indicator.`,
+    };
   }
 
   const row = await prisma.lookupCommunityRemark.create({
@@ -114,5 +118,5 @@ export async function postLookupCommunityRemark(input: {
       observedAt: input.observedAt,
     },
   });
-  return { record: mapRow(row), deduped: false };
+  return { ok: true, record: mapRow(row), deduped: false };
 }

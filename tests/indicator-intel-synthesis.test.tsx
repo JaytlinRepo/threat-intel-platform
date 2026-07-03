@@ -28,7 +28,6 @@ describe("IndicatorIntelSynthesis", () => {
       <IndicatorIntelSynthesis
         profile={profile}
         brief={null}
-        briefSource="deterministic"
         suggestedSteps={[]}
         stepsSource="deterministic"
         synthesisLoading
@@ -53,7 +52,6 @@ describe("IndicatorIntelSynthesis", () => {
           bullets: ["Seen in your network"],
           sourceLinks: [],
         }}
-        briefSource="azure"
         suggestedSteps={[]}
         stepsSource="azure"
         synthesisLoading={false}

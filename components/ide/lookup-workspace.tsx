@@ -1,8 +1,9 @@
 "use client";
 
-import { Columns2, ListChecks, Search, X } from "lucide-react";
+import { Columns2, ListChecks, Loader2, Search, X } from "lucide-react";
 import { LookupDetail } from "@/components/ide/lookup-detail";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
+import { LookupIdleView } from "@/components/ide/lookup-idle-view";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export function LookupWorkspace() {
     history,
     tabs,
     activeId,
+    hydrating,
     setActiveId,
     closeTab,
     openSession,
@@ -113,43 +115,53 @@ export function LookupWorkspace() {
         )}
 
         <div className="relative min-h-0 flex-1">
-          {tabs.map((tab) => {
-            const active = tab.id === activeId;
-            return (
-              <div
-                key={tab.id}
-                className={cn("absolute inset-0 overflow-y-auto p-4 md:p-6", active ? "" : "hidden")}
-              >
-                {tab.kind === "lookup" && <LookupDetail session={tab.session} />}
-                {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
-                {tab.kind === "bulk" && (
-                  <ul className="divide-y divide-white/[0.06]">
-                    {tab.results.map((row) => (
-                      <li
-                        key={`${row.line}-${row.value}`}
-                        className="flex items-center justify-between gap-3 py-2.5"
-                      >
-                        <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#D6D8D8]/85">
-                          {row.value}
-                        </span>
-                        {row.sessionId ? (
-                          <button
-                            type="button"
-                            onClick={() => void openSession(row.sessionId as string)}
-                            className="shrink-0 rounded-md px-2.5 py-1 text-[12px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
-                          >
-                            Open
-                          </button>
-                        ) : (
-                          <span className="shrink-0 text-[12px] text-red-200/80">{row.error}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
+          {!activeId && hydrating && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <Loader2 className="h-5 w-5 animate-spin text-[#D6D8D8]/45" />
+            </div>
+          )}
+          {!activeId && !hydrating && <LookupIdleView />}
+          {activeId &&
+            tabs.map((tab) => {
+              const active = tab.id === activeId;
+              return (
+                <div
+                  key={tab.id}
+                  className={cn(
+                    "absolute inset-0 overflow-y-auto p-4 md:p-6",
+                    active ? "" : "hidden"
+                  )}
+                >
+                  {tab.kind === "lookup" && <LookupDetail session={tab.session} />}
+                  {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
+                  {tab.kind === "bulk" && (
+                    <ul className="divide-y divide-white/[0.06]">
+                      {tab.results.map((row) => (
+                        <li
+                          key={`${row.line}-${row.value}`}
+                          className="flex items-center justify-between gap-3 py-2.5"
+                        >
+                          <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#D6D8D8]/85">
+                            {row.value}
+                          </span>
+                          {row.sessionId ? (
+                            <button
+                              type="button"
+                              onClick={() => void openSession(row.sessionId as string)}
+                              className="shrink-0 rounded-md px-2.5 py-1 text-[12px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                            >
+                              Open
+                            </button>
+                          ) : (
+                            <span className="shrink-0 text-[12px] text-red-200/80">{row.error}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
         </div>
       </div>
     </div>

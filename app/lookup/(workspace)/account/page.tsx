@@ -2,20 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { UsageMeter } from "@/components/ide/usage-meter";
-import { ideConfiguredVendorsAction, ideUsageSummaryAction } from "@/lib/ide/actions";
+import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import type { UsageSummary } from "@/lib/ide/usage-math";
-import { IDE_PLAN_LABEL } from "@/lib/ide/plans";
+import { IDE_PLAN_LABEL, IDE_PLAN_LIMITS } from "@/lib/ide/plans";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 
 export default function IdeAccountPage() {
   const [usage, setUsage] = useState<UsageSummary | null>(null);
-  const [vendors, setVendors] = useState<
-    Awaited<ReturnType<typeof ideConfiguredVendorsAction>>
-  >([]);
 
   useEffect(() => {
     void ideUsageSummaryAction().then(setUsage);
-    void ideConfiguredVendorsAction().then(setVendors);
   }, []);
 
   return (
@@ -32,9 +28,16 @@ export default function IdeAccountPage() {
             {usage ? IDE_PLAN_LABEL[usage.plan] : "—"}
           </p>
           <ul className="mt-4 space-y-2 text-[13px] text-[#D6D8D8]/70">
-            <li>Free — 25 lookups/mo, compare, 7-day history</li>
-            <li>Pro — 500 lookups, bulk paste, 90-day history</li>
-            <li>Max — 5,000 lookups, unlimited briefs & reports</li>
+            <li>
+              Free — {IDE_PLAN_LIMITS.free.lookups} lookups/mo, compare, 7-day history
+            </li>
+            <li>
+              Pro — {IDE_PLAN_LIMITS.pro.lookups} lookups/mo, bulk paste, 90-day history
+            </li>
+            <li>
+              Max — {IDE_PLAN_LIMITS.max.lookups.toLocaleString()} lookups/mo, unlimited briefs &
+              reports
+            </li>
           </ul>
           <p className="mt-4 text-[12px] text-[#D6D8D8]/50">
             Need a different tier? Change plans at signup anytime before billing goes live, or{" "}
@@ -58,27 +61,6 @@ export default function IdeAccountPage() {
           </a>
         </div>
       </div>
-      <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
-          Platform vendor coverage
-        </h2>
-        <p className="mt-2 text-[13px] text-[#D6D8D8]/65">
-          Every lookup queries all applicable vendors below when platform keys are configured.
-        </p>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-          {vendors.map((vendor) => (
-            <li
-              key={vendor.kind}
-              className="flex items-center justify-between rounded-md border border-white/10 px-3 py-2 text-[13px]"
-            >
-              <span>{vendor.displayName}</span>
-              <span className={vendor.configured ? "text-emerald-300/90" : "text-[#D6D8D8]/45"}>
-                {vendor.configured ? "Active" : "Not configured"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

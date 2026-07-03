@@ -105,7 +105,6 @@ export function IndicatorPanelHeader({
     recommendation,
     enrichedProfile,
     brief,
-    source,
     suggestedSteps,
     stepsSource,
     synthesisLoading,
@@ -190,7 +189,6 @@ export function IndicatorPanelHeader({
       <IndicatorIntelSynthesis
         profile={enrichedProfile}
         brief={brief}
-        briefSource={source}
         suggestedSteps={suggestedSteps}
         stepsSource={stepsSource}
         synthesisLoading={synthesisLoading}
