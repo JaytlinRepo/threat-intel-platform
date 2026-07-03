@@ -32,7 +32,7 @@ const DEMO_PERSONAS = [
 
 export function AvatarMenu() {
   const router = useRouter();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const users = useStore((s) => s.users);
   const currentUserId = useStore((s) => s.currentUserId);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
@@ -49,7 +49,8 @@ export function AvatarMenu() {
   async function handleSignOut() {
     signOutDemo();
     if (status === "authenticated") {
-      await signOut({ callbackUrl: "/login" });
+      const callbackUrl = session?.productKind === "analyst_ide" ? "/ide" : "/login";
+      await signOut({ callbackUrl });
       return;
     }
     router.push("/");
