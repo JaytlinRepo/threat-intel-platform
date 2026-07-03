@@ -5,7 +5,13 @@ import { IdeAppShell } from "@/components/ide/ide-app-shell";
 import { IdeLanding } from "@/components/ide/ide-landing";
 import { LookupWorkspace } from "@/components/ide/lookup-workspace";
 
-export function IdeHomeGate({ initialSessionId }: { initialSessionId?: string }) {
+export function IdeHomeGate({
+  initialSessionId,
+  initialMode = "lookup",
+}: {
+  initialSessionId?: string;
+  initialMode?: "lookup" | "compare";
+}) {
   const { data: session, status } = useSession();
 
   if (status === "loading") {
@@ -29,7 +35,7 @@ export function IdeHomeGate({ initialSessionId }: { initialSessionId?: string })
 
   return (
     <IdeAppShell>
-      <LookupWorkspace initialSessionId={initialSessionId} />
+      <LookupWorkspace initialSessionId={initialSessionId} initialMode={initialMode} />
     </IdeAppShell>
   );
 }

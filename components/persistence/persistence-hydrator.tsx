@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
+import { demoDataEnabled } from "@/lib/demo-data-enabled";
 import { clearIndicatorBriefCache } from "@/lib/indicator-brief-cache";
 import { useStore } from "@/lib/store";
 
@@ -10,6 +11,7 @@ import { useStore } from "@/lib/store";
 export function PersistenceHydrator() {
   const hydratedFor = useRef<string | null>(null);
   const hydratePersistenceCore = useStore((s) => s.hydratePersistenceCore);
+  const loadDemoDataset = useStore((s) => s.loadDemoDataset);
   const currentUserId = useStore((s) => s.currentUserId);
   const currentTenantId = useStore((s) => s.currentTenantId);
   const { data: session, status } = useSession();
@@ -38,16 +40,24 @@ export function PersistenceHydrator() {
             payload?: Parameters<typeof hydratePersistenceCore>[0];
           } | null
         ) => {
-          if (body?.enabled && body.payload) {
-            clearIndicatorBriefCache();
-            hydratePersistenceCore(body.payload);
+          if (!body?.enabled || !body.payload) return;
+          const snapshot = body.payload.snapshot;
+          const isEmptyTenant =
+            snapshot.indicators.length === 0 &&
+            snapshot.cases.length === 0 &&
+            snapshot.evidence.length === 0;
+          if (isEmptyTenant && demoDataEnabled()) {
+            loadDemoDataset();
+            return;
           }
+          clearIndicatorBriefCache();
+          hydratePersistenceCore(body.payload);
         }
       )
       .catch((err) => {
         console.error("Persistence hydration failed", err);
       });
-  }, [actorId, tenantKey, hydratePersistenceCore, status, session?.tenantId]);
+  }, [actorId, tenantKey, hydratePersistenceCore, loadDemoDataset, status, session?.tenantId]);
 
   return null;
 }

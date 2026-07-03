@@ -24,6 +24,7 @@ import {
   seedWatchlists,
 } from "./seed";
 import { globexSeedUsers } from "./seed-globex";
+import { demoDataEnabled } from "./demo-data-enabled";
 import { seedTenantAssets } from "./seed-org-assets";
 import { buildSeedIndicatorCveLinks } from "./seed-indicator-cve-links";
 import { buildTenantCveStateFromLinks } from "./vulnerabilities/indicator-cve";
@@ -182,10 +183,7 @@ export function createDemoTenantData(): TenantDataBundle {
 }
 
 export function shouldBootstrapDemoData(): boolean {
-  const flag = process.env.NEXT_PUBLIC_DEMO_DATA;
-  if (flag === "0") return false;
-  // Default on — public preview and local dev ship with sample intel unless opted out.
-  return true;
+  return demoDataEnabled();
 }
 
 export function resolveInitialTenantData(): TenantDataBundle {

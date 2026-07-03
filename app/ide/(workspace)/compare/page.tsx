@@ -1,5 +1,5 @@
-import { CompareWorkspace } from "@/components/ide/compare-workspace";
+import { redirect } from "next/navigation";
 
 export default function IdeComparePage() {
-  return <CompareWorkspace />;
+  redirect("/ide?mode=compare");
 }

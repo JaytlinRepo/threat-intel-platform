@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
+import { demoDataEnabled } from "@/lib/demo-data-enabled";
 import { useStore } from "@/lib/store";
 
 /** Boot the full sample dataset when persistence is off and the tenant is still empty. */
@@ -10,7 +11,8 @@ export function DemoDataHydrator() {
   const loadDemoDataset = useStore((s) => s.loadDemoDataset);
 
   useEffect(() => {
-    if (hydrated.current || isPersistenceEnabledClient()) return;
+    if (!demoDataEnabled() || hydrated.current) return;
+    if (isPersistenceEnabledClient()) return;
     hydrated.current = true;
 
     const { indicators } = useStore.getState();

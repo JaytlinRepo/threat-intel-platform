@@ -47,6 +47,7 @@ import {
 } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
 import { buildIdeLookupReport } from "./report";
+import { fetchReadablePage, type BrowseResult } from "./browse";
 import { IDE_PLAN_LIMITS } from "./plans";
 
 async function requireIdeSession() {
@@ -443,6 +444,11 @@ export async function ideConfiguredVendorsAction(): Promise<
     })
   );
   return rows;
+}
+
+export async function ideBrowseAction(url: string): Promise<BrowseResult> {
+  await requireIdeSession();
+  return fetchReadablePage(url);
 }
 
 export async function ideRecordAgentMessageAction(): Promise<void> {

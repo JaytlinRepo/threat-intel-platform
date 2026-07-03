@@ -20,6 +20,8 @@ import { getUserWithPasswordByEmail } from "./password-repository";
 import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 import { loadSessionProfile } from "./session-profile";
+import { resolveDemoSeedUser } from "./resolve-demo-user";
+import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
 import type { IdePlan } from "@/lib/ide/plans";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
@@ -118,18 +120,27 @@ export const authOptions: NextAuthOptions = {
             async authorize(credentials) {
               const userId = credentials?.userId?.trim();
               if (!userId) return null;
-              if (!isDatabaseConfigured()) return null;
-              const user = await resolveUserById(userId);
+
+              let user: User | null = null;
+              if (isDatabaseConfigured()) {
+                user = await resolveUserById(userId);
+              }
+              if (!user && !strictDataSecurityEnabled()) {
+                user = resolveDemoSeedUser(userId);
+              }
               if (!user?.tenantId) return null;
+
               const tenantId = user.tenantId;
-              await withTenantContext(tenantId, () =>
-                ensureTenant(tenantMetaForId(tenantId))
-              );
+              if (isDatabaseConfigured()) {
+                await withTenantContext(tenantId, () =>
+                  ensureTenant(tenantMetaForId(tenantId))
+                );
+              }
               return {
                 id: user.id,
                 email: user.email,
                 name: user.fullName,
-                tenantId: user.tenantId,
+                tenantId,
                 role: user.role,
               };
             },

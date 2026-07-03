@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import { useStore } from "@/lib/store";
 import {
   DropdownMenu,
@@ -23,6 +23,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
+import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
 
 const DEMO_PERSONAS = [
   { id: DEFAULT_DEMO_USER_ID, label: "Analyst view" },
@@ -37,6 +38,13 @@ export function AvatarMenu() {
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const signOutDemo = useStore((s) => s.signOutDemo);
   const user = users.find((u) => u.id === currentUserId);
+
+  async function switchDemoPersona(userId: string) {
+    setCurrentUser(userId);
+    if (status === "authenticated" && demoLoginEnabled()) {
+      await signIn("demo", { userId, redirect: false });
+    }
+  }
 
   async function handleSignOut() {
     signOutDemo();
@@ -151,7 +159,7 @@ export function AvatarMenu() {
           return (
             <DropdownMenuItem
               key={id}
-              onClick={() => setCurrentUser(id)}
+              onClick={() => void switchDemoPersona(id)}
               disabled={active}
               className="flex items-center justify-between gap-2 py-1.5 text-[14px]"
             >
