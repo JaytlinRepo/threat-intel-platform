@@ -53,9 +53,9 @@ function Nav() {
           <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">{BRAND_WORDMARK}</span>
         </Link>
         <nav className="ml-auto hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
-          <NavItem label="Integrations" href="#integrations" />
+          <NavItem label="Integrations" href="#pipeline" />
           <NavItem label="Threat intel" href="#threat-intel" />
-          <NavItem label="AI workflows" href="#ai" />
+          <NavItem label="AI workflows" href="#ai-workflows" />
           <NavItem label="Developers" href="#developers" />
         </nav>
         <Link
@@ -212,7 +212,7 @@ function CoreServices() {
       cta: "Browse intelligence",
     },
     {
-      id: "ai",
+      id: "ai-workflows",
       icon: Sparkles,
       title: "AI-assisted workflows",
       body:
@@ -243,12 +243,12 @@ function CoreServices() {
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="mt-12 flex flex-col gap-16">
           {pillars.map((pillar) => (
             <article
               key={pillar.title}
               id={pillar.id}
-              className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6"
+              className="scroll-mt-24 flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6 lg:max-w-3xl"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
                 <pillar.icon className="h-5 w-5 text-[#D6D8D8]" />
@@ -309,7 +309,7 @@ function CredibilityRow() {
 
 function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
-    <section id="threat-intel" className="border-b border-white/10">
+    <section id="threat-intel" className="scroll-mt-24 border-b border-white/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
@@ -359,7 +359,7 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
 
 function DeveloperAPI() {
   return (
-    <section id="developers" className="border-b border-white/10">
+    <section id="developers" className="scroll-mt-24 border-b border-white/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="rounded-xl border border-white/10 bg-black/40 p-5 font-mono text-xs leading-relaxed overflow-x-auto text-[#D6D8D8]/80">
