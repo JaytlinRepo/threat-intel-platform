@@ -17,7 +17,7 @@ import {
   strictDataSecurityEnabled,
 } from "@/lib/security/production-hardening";
 
-const PUBLIC_PREFIXES = ["/login", "/signup", "/design-system", "/legal"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/contact", "/design-system", "/legal"];
 
 const ENTERPRISE_PREFIXES = [
   "/home",

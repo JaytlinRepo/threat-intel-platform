@@ -321,12 +321,6 @@ export function LoginForm({
             </div>
           )}
 
-          {entraEnabled && !demoLoginEnabled && (
-            <p className="text-center text-[13px] text-[#D6D8D8]/55">
-              Demo persona login is disabled for this deployment.
-            </p>
-          )}
-
           <p className="text-center text-[13px] leading-relaxed text-[#D6D8D8]/55">
             By signing in you agree to our{" "}
             <Link href="/legal/terms" className="underline hover:text-[#D6D8D8]/80">

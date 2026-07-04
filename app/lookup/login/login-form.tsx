@@ -19,14 +19,23 @@ export default function IdeLoginForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await signIn("credentials", { email, password, redirect: false });
-    if (result?.ok) {
-      router.push(callbackUrl);
-      return;
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim(),
+        password,
+        redirect: false,
+      });
+      if (result?.ok) {
+        router.push(callbackUrl);
+        return;
+      }
+      setError("Incorrect email or password.");
+    } catch {
+      setError("Sign-in is temporarily unavailable. Please try again.");
     }
-    setError("Incorrect email or password.");
     setBusy(false);
   }
 
