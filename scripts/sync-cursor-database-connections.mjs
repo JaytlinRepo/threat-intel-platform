@@ -8,7 +8,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, basename } from "node:path";
 import pg from "pg";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -126,6 +126,18 @@ function quoteIdent(name) {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
+function isLocalHost(server) {
+  return server === "localhost" || server === "127.0.0.1";
+}
+
+function connectionLabel(target, envPath) {
+  const base = basename(envPath);
+  if (isLocalHost(target.server)) return "Intellescope Local (read-only)";
+  if (target.server.includes("intellescope-pg-dev")) return "Intellescope Azure Dev (read-only)";
+  if (target.server.includes("intellescope-pg-platform")) return "Intellescope Production (read-only)";
+  return `Intellescope ${base} (read-only)`;
+}
+
 function buildSqlToolsConnection(name, target, viewerPassword) {
   return {
     name,
@@ -152,7 +164,7 @@ async function writeWorkspaceConfig(connections) {
   const settings = {
     "sqltools.useNodeRuntime": true,
     "sqltools.autoConnectTo": connections
-      .filter((c) => !c.name.includes("Production"))
+      .filter((c) => c.name.includes("Local"))
       .map((c) => c.name),
     "sqltools.connections": connections,
     "sqltools.results.limit": 500,
@@ -190,19 +202,33 @@ async function main() {
   const devEnv = await readDatabaseUrl(join(ROOT, ".env.dev.local"));
   const prodEnv = await readDatabaseUrl(join(ROOT, ".env.production.local"));
 
-  if (devLocal) targets.push({ ...devLocal, connectionName: "Intellescope Dev (read-only)" });
+  if (devLocal) {
+    targets.push({
+      ...devLocal,
+      connectionName: connectionLabel(devLocal, ".env.local"),
+      optional: !isLocalHost(devLocal.server),
+    });
+  }
   if (
     prodEnv &&
     (!devLocal || prodEnv.server !== devLocal.server || prodEnv.database !== devLocal.database)
   ) {
-    targets.push({ ...prodEnv, connectionName: "Intellescope Production (read-only)", optional: true });
+    targets.push({
+      ...prodEnv,
+      connectionName: connectionLabel(prodEnv, ".env.production.local"),
+      optional: true,
+    });
   }
   if (
     devEnv &&
     devEnv.server !== devLocal?.server &&
     !targets.some((t) => t.server === devEnv.server)
   ) {
-    targets.push({ ...devEnv, connectionName: "Intellescope Dev (.env.dev.local)" });
+    targets.push({
+      ...devEnv,
+      connectionName: connectionLabel(devEnv, ".env.dev.local"),
+      optional: true,
+    });
   }
 
   if (targets.length === 0) {
@@ -248,8 +274,10 @@ async function main() {
   console.log("Next in Cursor:");
   console.log("  1. Install extensions when prompted (SQLTools + PostgreSQL driver)");
   console.log("  2. Reload window");
-  console.log("  3. Open SQLTools sidebar (database icon) — connections auto-connect");
+  console.log("  3. Open SQLTools sidebar (database icon) — local connections auto-connect");
   console.log("  4. Open .vscode/explore-intellescope.sql and run queries");
+  console.log("");
+  console.log("While coding: close SQLTools / Prisma Studio — use npm run dev:local alone.");
 }
 
 main().catch((error) => {

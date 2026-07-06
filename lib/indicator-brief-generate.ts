@@ -8,6 +8,7 @@ import type {
 } from "./indicator-brief-types";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import { isAzureOpenAiConfigured } from "./server/azure-openai";
+import { isIdeBriefDeterministicOnly } from "@/lib/ide/local-dev-flags";
 
 export function deterministicBriefFromToolContext(
   ctx: IndicatorBriefToolContext
@@ -48,14 +49,16 @@ export async function generateIndicatorBriefResponse(
   const fallback = deterministicBriefFromToolContext(toolContext);
   const configured = isAzureOpenAiConfigured();
 
-  if (!configured) {
+  if (!configured || isIdeBriefDeterministicOnly()) {
     return {
       brief: fallback,
       suggestedSteps: deterministicSteps,
-      thinkingTrace: buildSynthesisThinkingTrace(toolContext, { azureConfigured: false }),
+      thinkingTrace: buildSynthesisThinkingTrace(toolContext, {
+        azureConfigured: configured && !isIdeBriefDeterministicOnly(),
+      }),
       source: "deterministic",
       stepsSource: "deterministic",
-      configured: false,
+      configured,
     };
   }
 

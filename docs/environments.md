@@ -12,6 +12,16 @@ Both hosted environments share one resource group (`Intellescope`) and one conta
 
 ## Local development
 
+**Light local (recommended on your laptop):** see [local-dev-light.md](./local-dev-light.md).
+
+```bash
+cp env/local.env.example .env.local
+npm run db:local:provision
+npm run dev:local
+```
+
+**Classic local:**
+
 ```bash
 docker compose up -d
 cp .env.example .env.local
