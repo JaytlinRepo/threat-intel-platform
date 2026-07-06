@@ -6,6 +6,7 @@ const VALID_JOBS = new Set<ScheduledCronJob>([
   "connector-sync",
   "platform-feeds-sync",
   "vendor-cache-flush",
+  "openai-ping",
 ]);
 
 function authorizeCron(request: Request): boolean {

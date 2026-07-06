@@ -15,6 +15,7 @@ import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministi
 import { generateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { isAzureOpenAiConfigured } from "@/lib/server/azure-openai";
+import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
 import {
   getIdeBriefCache,
   upsertIdeBriefCache,
@@ -353,7 +354,10 @@ export async function ideEnsureBriefAction(
   if (record.brief) return record.brief;
 
   const cached = await getIdeBriefCache(record.indicatorType, record.normalizedValue);
-  if (cached) {
+  if (
+    cached &&
+    shouldReuseCachedBrief(cached.source, cached.stepsSource, isAzureOpenAiConfigured())
+  ) {
     await updateLookupSession({ tenantId, sessionId, userId: session.userId, brief: cached });
     return cached;
   }

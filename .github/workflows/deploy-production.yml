@@ -79,3 +79,11 @@ jobs:
       - name: Smoke test
         run: |
           curl -sf -o /dev/null -w "HTTP %{http_code}\n" "https://intellescope.io/"
+
+      - name: LLM smoke test
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          result=$(curl -sf -X POST -H "Authorization: Bearer $CRON_SECRET" "https://intellescope.io/api/cron/openai-ping")
+          echo "$result"
+          echo "$result" | grep -q '"ok":true' || (echo "Azure OpenAI ping failed" && exit 1)

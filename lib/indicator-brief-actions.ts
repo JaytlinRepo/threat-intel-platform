@@ -16,7 +16,8 @@ import {
   getPersistedIndicatorBrief,
   savePersistedIndicatorBrief,
 } from "@/lib/persistence/repositories/indicator-brief-cache";
-import { isAzureOpenAiConfigured } from "./server/azure-openai";
+import { isAzureOpenAiConfigured } from "@/lib/server/azure-openai";
+import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
 
 export type { GenerateIndicatorBriefResponse } from "./indicator-brief-generate";
 
@@ -55,7 +56,16 @@ export async function runIndicatorBriefGenerationAction(
       const cached = await withTenantContext(tenantId, () =>
         getPersistedIndicatorBrief(tenantId, indicatorId)
       );
-      if (cached) return briefResponseFromCacheEntry(cached);
+      if (
+        cached &&
+        shouldReuseCachedBrief(
+          cached.source,
+          cached.stepsSource,
+          isAzureOpenAiConfigured()
+        )
+      ) {
+        return briefResponseFromCacheEntry(cached);
+      }
     } catch (error) {
       console.warn("Indicator brief cache read skipped:", error);
     }
@@ -95,7 +105,20 @@ export async function getPersistedIndicatorBriefAction(
   }
 
   try {
-    return await withTenantContext(tenantId, () => getPersistedIndicatorBrief(tenantId, indicatorId));
+    const cached = await withTenantContext(tenantId, () =>
+      getPersistedIndicatorBrief(tenantId, indicatorId)
+    );
+    if (
+      cached &&
+      shouldReuseCachedBrief(
+        cached.source,
+        cached.stepsSource,
+        isAzureOpenAiConfigured()
+      )
+    ) {
+      return cached;
+    }
+    return null;
   } catch (error) {
     console.warn("Indicator brief cache read skipped:", error);
     return null;

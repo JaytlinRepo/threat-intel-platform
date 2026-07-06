@@ -36,6 +36,7 @@ import type {
 } from "@/lib/indicator-brief-types";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
+import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
 
 export function useIndicatorAgentBrief(input: {
   tenantId: string;
@@ -153,12 +154,6 @@ export function useIndicatorAgentBrief(input: {
 
     const generation = ++generationRef.current;
     const isStale = () => generation !== generationRef.current;
-
-    const cached = getStoredIndicatorBrief(tenantId, indicatorId);
-    if (applyBriefCacheEntry(cached, cacheSetters)) {
-      thinkingStartedAtRef.current = null;
-      return;
-    }
 
     let cancelled = false;
     let vendorWaitTimer: number | undefined;
@@ -302,6 +297,20 @@ export function useIndicatorAgentBrief(input: {
     beginThinking(BRIEF_CACHE_PROBE_BEATS);
 
     void (async () => {
+      const { configured: azureConfigured } = await getIndicatorBriefAzureStatusAction();
+      if (cancelled || isStale()) return;
+      azureConfiguredRef.current = azureConfigured;
+
+      const localCached = getStoredIndicatorBrief(tenantId, indicatorId);
+      if (
+        localCached &&
+        shouldReuseCachedBrief(localCached.source, localCached.stepsSource, azureConfigured) &&
+        applyBriefCacheEntry(localCached, cacheSetters)
+      ) {
+        thinkingStartedAtRef.current = null;
+        return;
+      }
+
       if (isPersistenceEnabledClient()) {
         try {
           const serverCached = await getPersistedIndicatorBriefAction(indicatorId);
