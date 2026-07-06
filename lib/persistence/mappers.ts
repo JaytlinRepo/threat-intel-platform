@@ -40,7 +40,7 @@ import type {
   WorkspaceObservation,
 } from "@/lib/types";
 import { canonicalizeIndicator } from "@/lib/indicator-normalize";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import type {
   AuditEntry as PrismaAudit,
   Campaign as PrismaCampaign,
@@ -636,7 +636,9 @@ export function watchlistCreateData(tenantId: string, watchlist: Watchlist) {
     scope: watchlist.scope ?? "personal",
     values: watchlist.values,
     naturalLanguage: watchlist.naturalLanguage ?? null,
-    query: watchlist.query ? (watchlist.query as Prisma.InputJsonValue) : null,
+    query: watchlist.query
+      ? (watchlist.query as Prisma.InputJsonValue)
+      : Prisma.DbNull,
     savedSearchId: watchlist.savedSearchId ?? null,
     matchThresholdScore: watchlist.matchThresholdScore ?? null,
     lastAcknowledgedAt: watchlist.lastAcknowledgedAt

@@ -17,7 +17,7 @@ import {
 } from "@/components/workbench/workbench-indicator-query-types";
 import { ChevronDown, PanelLeftClose } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { cloneQuery } from "@/lib/saved-searches";
+import { cloneQuery, toStructuredQuery } from "@/lib/saved-searches";
 
 export function WorkbenchIndicatorFacets({
   query,
@@ -73,7 +73,7 @@ export function WorkbenchIndicatorFacets({
       description: "Query watchlist — new matches surface on Live activity.",
       scope: saved.scope ?? "personal",
       values: [],
-      query: cloneQuery(saved.query),
+      query: cloneQuery(toStructuredQuery(saved.query)),
       naturalLanguage: saved.naturalLanguage,
       savedSearchId: saved.id,
       matchThresholdScore,
