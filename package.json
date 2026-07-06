@@ -32,6 +32,7 @@
     "azure:deploy": "./scripts/azure-app-deploy.sh",
     "azure:deploy:dev": "DEPLOY_ENV=dev ./scripts/azure-app-deploy.sh",
     "azure:deploy:production": "DEPLOY_ENV=production ./scripts/azure-app-deploy.sh",
+    "azure:cron:production": "DEPLOY_ENV=production ./scripts/provision-azure-cron-jobs.sh",
     "db:provision:dev": "set -a && . ./.env.dev.local && set +a && npx prisma migrate deploy && NEXT_PUBLIC_DEMO_DATA=1 npx tsx prisma/seed.ts",
     "db:provision:production": "set -a && . ./.env.production.local && set +a && npx prisma migrate deploy && NEXT_PUBLIC_DEMO_DATA=0 npx tsx prisma/seed.ts",
     "db:reset:production": "set -a && . ./.env.production.local && set +a && npx tsx scripts/reset-production-database.ts",

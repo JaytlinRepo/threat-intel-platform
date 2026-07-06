@@ -30,6 +30,8 @@ jobs:
       ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
       ENTRA_CLIENT_ID: ${{ secrets.ENTRA_CLIENT_ID }}
       ENTRA_CLIENT_SECRET: ${{ secrets.ENTRA_CLIENT_SECRET }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      PERSISTENCE_API_SECRET: ${{ secrets.PERSISTENCE_API_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,11 +65,16 @@ jobs:
             echo "AZURE_OPENAI_API_KEY=$AZURE_OPENAI_API_KEY"
             echo "AZURE_OPENAI_DEPLOYMENT=$AZURE_OPENAI_DEPLOYMENT"
             echo "PLATFORM_OPERATOR_EMAILS=$PLATFORM_OPERATOR_EMAILS"
+            echo "CRON_SECRET=$CRON_SECRET"
+            echo "PERSISTENCE_API_SECRET=$PERSISTENCE_API_SECRET"
             echo "OPS_CONSOLE_ENABLED=1"
           } > .env.production.local
 
       - name: Deploy to Azure Container Apps
         run: DEPLOY_ENV=production ./scripts/azure-app-deploy.sh
+
+      - name: Provision cron jobs
+        run: DEPLOY_ENV=production ./scripts/provision-azure-cron-jobs.sh
 
       - name: Smoke test
         run: |

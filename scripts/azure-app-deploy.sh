@@ -84,6 +84,7 @@ SECRET_ARGS=(
   "auth-secret=$AUTH_SECRET"
   "persistence-api-secret=$PERSISTENCE_API_SECRET"
 )
+[[ -n "${CRON_SECRET:-}" ]] && SECRET_ARGS+=("cron-secret=$CRON_SECRET")
 [[ -n "${SECRETS_ENCRYPTION_KEY:-}" ]] && SECRET_ARGS+=("secrets-encryption-key=$SECRETS_ENCRYPTION_KEY")
 [[ -n "${ENTRA_TENANT_ID:-}" ]] && SECRET_ARGS+=("entra-tenant-id=$ENTRA_TENANT_ID")
 [[ -n "${ENTRA_CLIENT_ID:-}" ]] && SECRET_ARGS+=("entra-client-id=$ENTRA_CLIENT_ID")
@@ -117,6 +118,8 @@ ENV_ARGS=(
 [[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_API_KEY=secretref:azure-openai-api-key")
 [[ -n "${AZURE_OPENAI_ENDPOINT:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}")
 [[ -n "${AZURE_OPENAI_DEPLOYMENT:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT}")
+[[ -n "${CRON_SECRET:-}" ]] && ENV_ARGS+=("CRON_SECRET=secretref:cron-secret")
+[[ -n "${PLATFORM_OPERATOR_EMAILS:-}" ]] && ENV_ARGS+=("PLATFORM_OPERATOR_EMAILS=${PLATFORM_OPERATOR_EMAILS}")
 
 if az containerapp show --name "$APP" --resource-group "$RG" &>/dev/null; then
   echo "Updating Container App $APP..."
