@@ -13,6 +13,7 @@ import {
   nextHoldingLine,
 } from "@/lib/indicator-brief-thinking-trace";
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
+import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { ideEnsureBriefAction } from "@/lib/ide/actions";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
