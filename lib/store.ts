@@ -394,6 +394,7 @@ interface StoreState {
   removeClusterDefinition: (id: string) => void;
   addWatchlist: (w: Watchlist) => void;
   removeWatchlist: (id: string) => void;
+  acknowledgeWatchlist: (id: string) => void;
 
   /** Replace core entities from Postgres hydration (persistence mode). */
   hydratePersistenceCore: (payload: TenantHydrationPayload) => void;
@@ -986,6 +987,14 @@ export const useStore = create<StoreState>((set, get) => ({
       watchlists: s.watchlists.filter((w) => w.id !== id),
     }));
     void syncRemoveWatchlist({ actorId: get().currentUserId, watchlistId: id });
+  },
+  acknowledgeWatchlist: (id) => {
+    const now = new Date().toISOString();
+    set((s) => ({
+      watchlists: s.watchlists.map((watchlist) =>
+        watchlist.id === id ? { ...watchlist, lastAcknowledgedAt: now } : watchlist
+      ),
+    }));
   },
 
   updateUserProfile: (id, patch) => {

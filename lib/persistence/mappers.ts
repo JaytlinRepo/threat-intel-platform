@@ -589,6 +589,7 @@ export function toSavedSearch(row: PrismaSavedSearch): SavedSearch {
   return {
     id: row.id,
     name: row.name,
+    scope: (row.scope as SavedSearch["scope"]) ?? "personal",
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
     naturalLanguage: row.naturalLanguage ?? undefined,
@@ -601,6 +602,7 @@ export function savedSearchCreateData(tenantId: string, search: SavedSearch) {
     id: search.id,
     tenantId,
     name: search.name,
+    scope: search.scope ?? "personal",
     createdBy: search.createdBy,
     naturalLanguage: search.naturalLanguage ?? null,
     query: search.query as Prisma.InputJsonValue,
@@ -613,7 +615,13 @@ export function toWatchlist(row: PrismaWatchlist): Watchlist {
     id: row.id,
     name: row.name,
     description: row.description ?? undefined,
+    scope: (row.scope as Watchlist["scope"]) ?? "personal",
     values: row.values,
+    naturalLanguage: row.naturalLanguage ?? undefined,
+    query: row.query ? (row.query as Watchlist["query"]) : undefined,
+    savedSearchId: row.savedSearchId ?? undefined,
+    matchThresholdScore: row.matchThresholdScore ?? undefined,
+    lastAcknowledgedAt: row.lastAcknowledgedAt?.toISOString(),
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
   };
@@ -625,7 +633,15 @@ export function watchlistCreateData(tenantId: string, watchlist: Watchlist) {
     tenantId,
     name: watchlist.name,
     description: watchlist.description ?? null,
+    scope: watchlist.scope ?? "personal",
     values: watchlist.values,
+    naturalLanguage: watchlist.naturalLanguage ?? null,
+    query: watchlist.query ? (watchlist.query as Prisma.InputJsonValue) : null,
+    savedSearchId: watchlist.savedSearchId ?? null,
+    matchThresholdScore: watchlist.matchThresholdScore ?? null,
+    lastAcknowledgedAt: watchlist.lastAcknowledgedAt
+      ? new Date(watchlist.lastAcknowledgedAt)
+      : null,
     createdBy: watchlist.createdBy,
     createdAt: new Date(watchlist.createdAt),
   };

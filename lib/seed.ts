@@ -1303,6 +1303,7 @@ export const seedSavedSearches: SavedSearch[] = [
   {
     id: "ss_internal_24h",
     name: "Internally observed last 24h",
+    scope: "team",
     createdBy: "u_priya",
     createdAt: daysAgo(12),
     naturalLanguage: "internally observed last 24h",
@@ -1319,6 +1320,7 @@ export const seedSavedSearches: SavedSearch[] = [
   {
     id: "ss_c2_high",
     name: "High-confidence C2 IPs",
+    scope: "team",
     createdBy: "u_kira",
     createdAt: daysAgo(30),
     query: {
@@ -1400,9 +1402,22 @@ export const seedClusterDefinitions: ClusterDefinition[] = [
 
 export const seedWatchlists: Watchlist[] = [
   {
+    id: "wl_c2_high_alert",
+    name: "High-confidence C2 alert",
+    description: "Saved-search watchlist — new C2 IPs scoring ≥500 surface on Live activity.",
+    scope: "team",
+    values: [],
+    savedSearchId: "ss_c2_high",
+    matchThresholdScore: 500,
+    lastAcknowledgedAt: daysAgo(3),
+    createdBy: "u_kira",
+    createdAt: daysAgo(14),
+  },
+  {
     id: "wl_volt_typhoon",
     name: "Volt Typhoon infrastructure",
     description: "Partner ISAC share — track for internal observation gaps.",
+    scope: "team",
     values: [REF.voltStaging, "92.118.39.45", REF.provisionalDomain, "198.51.100.44", REF.nobeliumPhishDomain],
     createdBy: "u_priya",
     createdAt: daysAgo(45),
@@ -1411,6 +1426,7 @@ export const seedWatchlists: Watchlist[] = [
     id: "wl_partner_isac",
     name: "Q2 partner ISAC watch",
     description: "Weekly ransomware bulletin IOCs.",
+    scope: "personal",
     values: [REF.censysScanner, REF.nobeliumPhishDomain, REF.pdfLureDomain],
     createdBy: "u_kira",
     createdAt: daysAgo(8),

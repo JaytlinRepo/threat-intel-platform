@@ -1,7 +1,49 @@
-import type { Indicator, SavedSearch, Watchlist } from "./types";
+import type { Indicator, SavedSearch, SearchScope, Watchlist } from "./types";
 import type { StructuredQuery } from "./search-query";
 import { refangIndicatorValue } from "./indicator-normalize";
 import { renderQuery } from "./search-query";
+
+export function visibleByScope<T extends { scope?: SearchScope; createdBy: string }>(
+  items: T[],
+  userId: string
+): T[] {
+  return items.filter((item) => {
+    const scope = item.scope ?? "personal";
+    return scope === "team" || item.createdBy === userId;
+  });
+}
+
+export function isQueryWatchlist(watchlist: Watchlist): boolean {
+  return Boolean(watchlist.query || watchlist.savedSearchId);
+}
+
+export function resolveWatchlistQuery(
+  watchlist: Watchlist,
+  savedSearches: SavedSearch[]
+): StructuredQuery | null {
+  if (watchlist.query) return toStructuredQuery(watchlist.query);
+  if (watchlist.savedSearchId) {
+    const saved = savedSearches.find((entry) => entry.id === watchlist.savedSearchId);
+    if (saved) return toStructuredQuery(saved.query);
+  }
+  return null;
+}
+
+export function watchlistSummary(watchlist: Watchlist, savedSearches: SavedSearch[]): string {
+  if (!isQueryWatchlist(watchlist)) {
+    return `${watchlist.values.length} IOC value${watchlist.values.length === 1 ? "" : "s"}`;
+  }
+  if (watchlist.naturalLanguage?.trim()) return watchlist.naturalLanguage.trim();
+  const structuredQuery = resolveWatchlistQuery(watchlist, savedSearches);
+  if (structuredQuery) {
+    const rendered = renderQuery(structuredQuery);
+    if (rendered) return rendered;
+  }
+  const linked = watchlist.savedSearchId
+    ? savedSearches.find((entry) => entry.id === watchlist.savedSearchId)?.name
+    : undefined;
+  return linked ? `Saved search: ${linked}` : "Structured query alert";
+}
 
 export function cloneQuery(q: StructuredQuery): SavedSearch["query"] {
   return {
@@ -76,6 +118,7 @@ export function watchlistMatches(
   watchlist: Watchlist,
   indicators: Indicator[]
 ): Indicator[] {
+  if (isQueryWatchlist(watchlist)) return [];
   const needles = new Set(watchlist.values.map(normalizeWatchlistValue));
   return indicators.filter((i) => needles.has(normalizeWatchlistValue(i.value)));
 }

@@ -23,6 +23,8 @@ import { CAMPAIGN_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { CASE_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { EVENT_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { WATCHLIST_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
+import { isQueryWatchlist, watchlistSummary } from "@/lib/saved-searches";
+import type { SavedSearch } from "@/lib/types";
 import type {
   Campaign,
   Case,
@@ -348,15 +350,21 @@ export function EventsListTable({
 export function WatchlistsListTable({
   rows,
   visibleColumns,
+  savedSearches,
   matchCountByWatchlist,
+  newMatchCountByWatchlist,
   unmatchedCountByWatchlist,
   onRemove,
+  onAcknowledge,
 }: {
   rows: Watchlist[];
   visibleColumns: WatchlistListColumnId[];
+  savedSearches: SavedSearch[];
   matchCountByWatchlist: Map<string, number>;
+  newMatchCountByWatchlist: Map<string, number>;
   unmatchedCountByWatchlist: Map<string, number>;
   onRemove?: (id: string) => void;
+  onAcknowledge?: (id: string) => void;
 }) {
   return (
     <table
@@ -375,7 +383,14 @@ export function WatchlistsListTable({
               <WorkbenchTableCell key={id}>
                 {id === "name" && (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-[#D6D8D8]">{wl.name}</span>
+                    <div className="min-w-0">
+                      <div className="font-medium text-[#D6D8D8]">{wl.name}</div>
+                      {(wl.scope ?? "personal") === "team" && (
+                        <div className="mt-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                          Team
+                        </div>
+                      )}
+                    </div>
                     {onRemove && (
                       <button
                         type="button"
@@ -396,14 +411,38 @@ export function WatchlistsListTable({
                     {wl.description || "—"}
                   </span>
                 )}
-                {id === "values" && (
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
-                    {wl.values.length}
+                {id === "source" && (
+                  <span
+                    className="block max-w-[18rem] truncate text-[#D6D8D8]/75"
+                    title={watchlistSummary(wl, savedSearches)}
+                  >
+                    {watchlistSummary(wl, savedSearches)}
+                    {isQueryWatchlist(wl) && wl.matchThresholdScore !== undefined && (
+                      <span className="ml-1 font-mono text-[#D6D8D8]/55">
+                        ≥{wl.matchThresholdScore}
+                      </span>
+                    )}
                   </span>
                 )}
                 {id === "matches" && (
                   <span className="font-mono tabular-nums text-[#D6D8D8]/75">
                     {matchCountByWatchlist.get(wl.id) ?? 0}
+                  </span>
+                )}
+                {id === "newMatches" && (
+                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
+                    {(newMatchCountByWatchlist.get(wl.id) ?? 0) > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => onAcknowledge?.(wl.id)}
+                        className="rounded-full border border-amber-300/40 px-2 py-0.5 text-amber-200 hover:border-amber-200/70"
+                        title="Acknowledge new matches"
+                      >
+                        {newMatchCountByWatchlist.get(wl.id)}
+                      </button>
+                    ) : (
+                      "0"
+                    )}
                   </span>
                 )}
                 {id === "unmatched" && (

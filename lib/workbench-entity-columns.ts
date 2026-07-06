@@ -90,22 +90,24 @@ export const EVENT_LIST_COLUMNS = createWorkbenchColumnStore<EventListColumnId>(
 export type WatchlistListColumnId =
   | "name"
   | "description"
-  | "values"
+  | "source"
   | "matches"
+  | "newMatches"
   | "unmatched"
   | "created";
 
 export const WATCHLIST_LIST_COLUMNS = createWorkbenchColumnStore<WatchlistListColumnId>({
-  order: ["name", "description", "values", "matches", "unmatched", "created"],
+  order: ["name", "description", "source", "matches", "newMatches", "unmatched", "created"],
   labels: {
     name: "Watchlist",
     description: "Description",
-    values: "Values",
+    source: "Source",
     matches: "In inventory",
+    newMatches: "New",
     unmatched: "Not observed",
     created: "Created",
   },
-  defaultVisible: ["name", "description", "values", "matches", "unmatched", "created"],
+  defaultVisible: ["name", "description", "source", "matches", "newMatches", "created"],
   storageKey: "tg:workbench:watchlists-columns",
   requiredColumn: "name",
 });

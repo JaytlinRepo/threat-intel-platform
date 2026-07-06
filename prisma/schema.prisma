@@ -457,6 +457,7 @@ model SavedSearch {
   id              String   @id
   tenantId        String
   name            String
+  scope           String   @default("personal")
   createdBy       String
   naturalLanguage String?
   query           Json     @default("{}")
@@ -469,13 +470,19 @@ model SavedSearch {
 
 /// Curated IOC values the analyst monitors.
 model Watchlist {
-  id          String   @id
-  tenantId    String
-  name        String
-  description String?
-  values      String[] @default([])
-  createdBy   String
-  createdAt   DateTime @default(now())
+  id                   String    @id
+  tenantId             String
+  name                 String
+  description          String?
+  scope                String    @default("personal")
+  values               String[]  @default([])
+  naturalLanguage      String?
+  query                Json?
+  savedSearchId        String?
+  matchThresholdScore  Int?
+  lastAcknowledgedAt   DateTime?
+  createdBy            String
+  createdAt            DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 

@@ -29,6 +29,7 @@ import {
   computeLiveDashboardActiveGroups,
   computeLiveDashboardIRCoverage,
 } from "@/lib/live-dashboard";
+import { collectWatchlistQueueHits } from "@/lib/watchlist-alerts";
 import { countKevVulnerabilities } from "@/lib/platform-feeds/kev-display";
 import { LiveViewAdminOnboardingBanner } from "@/components/dashboard/live-view-onboarding-banner";
 import { LiveViewActiveQueue } from "@/components/dashboard/live-view-active-queue";
@@ -51,6 +52,9 @@ export function LiveView() {
   const workspaces = useStore((s) => s.workspaces);
   const workspaceObservations = useStore((s) => s.workspaceObservations);
   const tenantAssets = useStore((s) => s.tenantAssets);
+  const watchlists = useStore((s) => s.watchlists);
+  const savedSearches = useStore((s) => s.savedSearches);
+  const acknowledgeWatchlist = useStore((s) => s.acknowledgeWatchlist);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [multiPartnerOnly, setMultiPartnerOnly] = useState(false);
   const [kevLinkedOnly, setKevLinkedOnly] = useState(false);
@@ -174,6 +178,22 @@ export function LiveView() {
     return aboveFloor.filter((r) => new Date(r.i.createdAt).getTime() > cutoff).length;
   }, [aboveFloor, lastLook]);
 
+  const watchlistHits = useMemo(
+    () =>
+      user
+        ? collectWatchlistQueueHits({
+            watchlists,
+            savedSearches,
+            indicators,
+            evidence,
+            sources,
+            userId: user.id,
+            newOnly: true,
+          })
+        : [],
+    [watchlists, savedSearches, indicators, evidence, sources, user]
+  );
+
   const morningPriorities = useMemo(
     () =>
       user
@@ -214,6 +234,9 @@ export function LiveView() {
         <LiveViewActiveQueue
           lastLook={lastLook}
           newSinceLastLook={newSinceLastLook}
+          watchlistHits={watchlistHits}
+          onAcknowledgeWatchlist={acknowledgeWatchlist}
+          onOpenIndicator={openIndicator}
           aboveFloor={aboveFloor}
           belowFloor={belowFloor}
           visible={visible}

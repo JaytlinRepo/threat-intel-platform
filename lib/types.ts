@@ -933,10 +933,14 @@ export interface ClusterDefinition {
   createdAt: string;
 }
 
+/** Personal = creator only; team = visible to all tenant analysts. */
+export type SearchScope = "personal" | "team";
+
 /** Analyst-pinned search — stores a structured query snapshot plus optional NL label. */
 export interface SavedSearch {
   id: string;
   name: string;
+  scope?: SearchScope;
   createdBy: string;
   createdAt: string;
   /** Original smart-search bar input, when the query started from NL. */
@@ -958,12 +962,22 @@ export interface SavedSearch {
   };
 }
 
-/** Curated IOC values the analyst monitors — matches inventory on value equality. */
+/** Curated IOC values or a saved-search alert the analyst monitors. */
 export interface Watchlist {
   id: string;
   name: string;
   description?: string;
+  scope?: SearchScope;
+  /** Value-list watchlists — matches inventory on value equality. */
   values: string[];
+  /** Query watchlist — runs a structured search + optional score floor. */
+  query?: SavedSearch["query"];
+  naturalLanguage?: string;
+  savedSearchId?: string;
+  /** Verdict score floor (0–1000) for query watchlists. */
+  matchThresholdScore?: number;
+  /** Indicators created after this timestamp count as "new" queue hits. */
+  lastAcknowledgedAt?: string;
   createdBy: string;
   createdAt: string;
 }

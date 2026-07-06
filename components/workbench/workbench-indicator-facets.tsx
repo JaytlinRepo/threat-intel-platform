@@ -7,7 +7,7 @@ import {
   SCORE_FLOOR_MEDIUM,
 } from "@/lib/scoring";
 import { SavedSearchesPanel } from "@/components/search/saved-searches-panel";
-import type { ActivityClass, Indicator, IndicatorType } from "@/lib/types";
+import type { ActivityClass, Indicator, SavedSearch, IndicatorType } from "@/lib/types";
 import type { StructuredQuery } from "@/lib/search-query";
 import {
   INDICATOR_FACET_ACTIVITIES,
@@ -16,6 +16,8 @@ import {
   type IndicatorFacetHandlers,
 } from "@/components/workbench/workbench-indicator-query-types";
 import { ChevronDown, PanelLeftClose } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { cloneQuery } from "@/lib/saved-searches";
 
 export function WorkbenchIndicatorFacets({
   query,
@@ -42,6 +44,9 @@ export function WorkbenchIndicatorFacets({
   onLoadSavedSearch: (id: string) => void;
   onCollapse: () => void;
 }) {
+  const addWatchlist = useStore((s) => s.addWatchlist);
+  const currentUserId = useStore((s) => s.currentUserId);
+
   const counts = useMemo(() => {
     return {
       types: INDICATOR_FACET_TYPES.reduce(
@@ -60,6 +65,22 @@ export function WorkbenchIndicatorFacets({
       ),
     };
   }, [indicators]);
+
+  function handleCreateWatchlist(saved: SavedSearch, matchThresholdScore: number) {
+    addWatchlist({
+      id: `wl_${Date.now()}`,
+      name: `${saved.name} alert`,
+      description: "Query watchlist — new matches surface on Live activity.",
+      scope: saved.scope ?? "personal",
+      values: [],
+      query: cloneQuery(saved.query),
+      naturalLanguage: saved.naturalLanguage,
+      savedSearchId: saved.id,
+      matchThresholdScore,
+      createdBy: currentUserId,
+      createdAt: new Date().toISOString(),
+    });
+  }
 
   return (
     <aside className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-6rem)]">
@@ -198,6 +219,7 @@ export function WorkbenchIndicatorFacets({
           query={query}
           naturalLanguage={typingQ || urlQ}
           onLoad={onLoadSavedSearch}
+          onCreateWatchlist={handleCreateWatchlist}
         />
       </div>
     </aside>

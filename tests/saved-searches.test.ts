@@ -65,6 +65,7 @@ describe("saved search helpers", () => {
     const href = savedSearchHref({
       id: "ss_1",
       name: "Test",
+      scope: "personal",
       createdBy: "u_priya",
       createdAt: "2026-01-01T00:00:00.000Z",
       naturalLanguage: "internally observed last 24h",

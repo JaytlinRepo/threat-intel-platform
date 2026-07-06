@@ -14,12 +14,16 @@ import {
   formatLiveDashboardClock,
   formatLiveDashboardHours,
 } from "@/lib/live-dashboard";
+import type { WatchlistQueueHit } from "@/lib/watchlist-alerts";
 import type { LiveRankedIndicator } from "@/components/dashboard/use-live-dashboard-queue";
 import { cn } from "@/lib/utils";
 
 export function LiveViewActiveQueue({
   lastLook,
   newSinceLastLook,
+  watchlistHits,
+  onAcknowledgeWatchlist,
+  onOpenIndicator,
   aboveFloor,
   belowFloor,
   visible,
@@ -40,6 +44,9 @@ export function LiveViewActiveQueue({
 }: {
   lastLook: Date | null;
   newSinceLastLook: number | null;
+  watchlistHits: WatchlistQueueHit[];
+  onAcknowledgeWatchlist: (watchlistId: string) => void;
+  onOpenIndicator: (indicatorId: string) => void;
   aboveFloor: LiveRankedIndicator[];
   belowFloor: LiveRankedIndicator[];
   visible: LiveRankedIndicator[];
@@ -77,6 +84,54 @@ export function LiveViewActiveQueue({
               </span>
             </span>
           )}
+        </div>
+      )}
+
+      {watchlistHits.length > 0 && (
+        <div className="mb-6 rounded-xl border border-amber-300/25 bg-amber-300/[0.04] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[12px] uppercase tracking-[0.14em] text-amber-200/80">
+                Watchlist matches
+              </div>
+              <p className="mt-1 text-[14px] text-[#D6D8D8]/80">
+                {watchlistHits.length} new indicator{watchlistHits.length === 1 ? "" : "s"} from
+                saved-search watchlists
+              </p>
+            </div>
+            <Link
+              href="/workbench/watchlists"
+              className="text-[13px] text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline"
+            >
+              Manage watchlists
+            </Link>
+          </div>
+          <ul className="mt-4 space-y-2">
+            {watchlistHits.slice(0, 5).map((hit) => (
+              <li
+                key={`${hit.watchlistId}:${hit.indicator.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-black/20 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpenIndicator(hit.indicator.id)}
+                    className="font-mono text-[14px] text-[#D6D8D8] hover:underline"
+                  >
+                    {hit.indicator.value}
+                  </button>
+                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">{hit.watchlistName}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onAcknowledgeWatchlist(hit.watchlistId)}
+                  className="rounded-full border border-white/15 px-2.5 py-0.5 text-[12px] text-[#D6D8D8]/75 hover:border-white/30"
+                >
+                  Acknowledge
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

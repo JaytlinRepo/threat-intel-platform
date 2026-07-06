@@ -66,7 +66,8 @@ export function WorkbenchIndicatorsView() {
           without syntax.
         </TeachingStep>
         <TeachingStep n={2}>
-          Pin frequent queries as saved searches, or{" "}
+          Pin frequent queries as saved searches (personal or team), create watchlist alerts from the
+          bell icon, or{" "}
           <TeachingLink href="/profile/submit-indicator">submit a new IOC</TeachingLink>.
         </TeachingStep>
       </TeachingCard>
