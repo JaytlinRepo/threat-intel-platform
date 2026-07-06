@@ -1,0 +1,138 @@
+"use client";
+
+import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { Loader2 } from "lucide-react";
+import { ideChangePlanAction } from "@/lib/ide/actions";
+import { compareIdePlans } from "@/lib/ide/plan-upgrade";
+import {
+  IDE_PLAN_LABEL,
+  IDE_PLAN_LIMITS,
+  type IdePlan,
+} from "@/lib/ide/plans";
+import { cn } from "@/lib/utils";
+
+const PLAN_DETAILS: { id: IdePlan; summary: string }[] = [
+  {
+    id: "free",
+    summary: `${IDE_PLAN_LIMITS.free.lookups} lookups/mo · compare · 7-day history`,
+  },
+  {
+    id: "pro",
+    summary: `${IDE_PLAN_LIMITS.pro.lookups} lookups/mo · bulk paste · 90-day history`,
+  },
+  {
+    id: "max",
+    summary: `${IDE_PLAN_LIMITS.max.lookups.toLocaleString()} lookups/mo · unlimited briefs & reports`,
+  },
+];
+
+export function PlanUpgradePanel({
+  currentPlan,
+  onChanged,
+}: {
+  currentPlan: IdePlan;
+  onChanged: () => void;
+}) {
+  const { update } = useSession();
+  const [busyPlan, setBusyPlan] = useState<IdePlan | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  async function changePlan(targetPlan: IdePlan) {
+    if (busyPlan) return;
+    setError(null);
+    setSuccess(null);
+    setBusyPlan(targetPlan);
+    try {
+      const result = await ideChangePlanAction(targetPlan);
+      await update();
+      const verb = result.direction === "upgrade" ? "Upgraded" : "Downgraded";
+      setSuccess(
+        `${verb} from ${IDE_PLAN_LABEL[result.previousPlan]} to ${IDE_PLAN_LABEL[result.plan]}. New limits apply immediately.`
+      );
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyPlan(null);
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+      <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Your plan</h2>
+      <p className="mt-2 text-[20px] font-medium">{IDE_PLAN_LABEL[currentPlan]}</p>
+      <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+        Change your tier anytime — new limits apply immediately. Billing is not live yet; we will
+        add payment before charging for paid tiers.
+      </p>
+
+      <ul className="mt-4 space-y-3">
+        {PLAN_DETAILS.map((plan) => {
+          const relation = compareIdePlans(currentPlan, plan.id);
+          const isCurrent = relation === 0;
+          const isUpgrade = relation < 0;
+          const isDowngrade = relation > 0;
+
+          return (
+            <li
+              key={plan.id}
+              className={cn(
+                "rounded-lg border px-3 py-3",
+                isCurrent
+                  ? "border-[hsl(var(--brand-cyan))]/35 bg-[hsl(var(--brand-cyan))]/[0.06]"
+                  : "border-white/10 bg-card/40"
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[15px] font-medium text-[#D6D8D8]">
+                    {IDE_PLAN_LABEL[plan.id]}
+                    {isCurrent && (
+                      <span className="ml-2 text-[12px] font-normal text-[#D6D8D8]/60">
+                        Current
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{plan.summary}</p>
+                </div>
+                {isUpgrade && (
+                  <button
+                    type="button"
+                    disabled={Boolean(busyPlan)}
+                    onClick={() => void changePlan(plan.id)}
+                    className="shrink-0 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-60"
+                  >
+                    {busyPlan === plan.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      `Upgrade to ${IDE_PLAN_LABEL[plan.id]}`
+                    )}
+                  </button>
+                )}
+                {isDowngrade && (
+                  <button
+                    type="button"
+                    disabled={Boolean(busyPlan)}
+                    onClick={() => void changePlan(plan.id)}
+                    className="shrink-0 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/30 hover:text-[#D6D8D8] disabled:opacity-60"
+                  >
+                    {busyPlan === plan.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      `Switch to ${IDE_PLAN_LABEL[plan.id]}`
+                    )}
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {error && <p className="mt-4 text-[13px] text-red-100/90">{error}</p>}
+      {success && <p className="mt-4 text-[13px] text-emerald-200/90">{success}</p>}
+    </div>
+  );
+}

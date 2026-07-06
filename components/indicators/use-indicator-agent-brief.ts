@@ -19,8 +19,8 @@ import {
   BRIEF_BEAT_INTERVAL_MS,
   BRIEF_CACHE_PROBE_BEATS,
   BRIEF_HOLDING_AFTER_BEATS_MS,
-  INDICATOR_BRIEF_GENERATION_TIMEOUT_MS,
   INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS,
+  scheduleBriefSynthesisWithSoftTimeout,
   waitMs,
 } from "@/components/indicators/indicator-brief-hook-helpers";
 import {
@@ -257,22 +257,34 @@ export function useIndicatorAgentBrief(input: {
       );
       setThinkingDurationMs(0);
 
-      const generationPromise = runIndicatorBriefGenerationAction(ctx, deterministicStepsRef.current);
-      const timeoutPromise = waitMs(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).then(() => {
-        throw new Error("Indicator brief generation timed out");
+      const profile = intelProfileRef.current;
+      if (!profile) return;
+
+      const buildInterimResponse = () => ({
+        brief: buildDeterministicAgentBrief(profile),
+        suggestedSteps: deterministicStepsRef.current,
+        thinkingTrace: "",
+        source: "deterministic" as const,
+        stepsSource: "deterministic" as const,
+        configured: azureConfiguredRef.current,
       });
 
-      void Promise.race([generationPromise, timeoutPromise])
-        .then((result) => {
-          if (cancelled || isStale()) return;
-          void applyFreshBrief(result);
-        })
-        .catch((error) => {
-          if (cancelled || isStale() || isBriefGenerationAborted(error)) {
+      scheduleBriefSynthesisWithSoftTimeout({
+        generationPromise: runIndicatorBriefGenerationAction(ctx, deterministicStepsRef.current),
+        interimFallback: buildInterimResponse,
+        isStale: () => cancelled || isStale(),
+        reveal: async (result, { interim }) => {
+          if (interim && result.source === "deterministic") {
+            await applyDeterministicFallback();
             return;
           }
-          void applyDeterministicFallback();
-        });
+          await applyFreshBrief(result);
+        },
+        onGenerationError: async (error) => {
+          if (cancelled || isStale() || isBriefGenerationAborted(error)) return;
+          await applyDeterministicFallback();
+        },
+      });
     };
 
     const runSynthesisOnce = () => {

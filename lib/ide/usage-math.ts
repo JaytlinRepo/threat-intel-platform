@@ -30,6 +30,8 @@ export function usageLimitForPlan(plan: IdePlan, kind: UsageKind): number {
       return limits.agentMessages;
     case "bulk_row":
       return limits.bulkLookup ? limits.lookups : 0;
+    case "plan_change":
+      return 0;
     default:
       return 0;
   }

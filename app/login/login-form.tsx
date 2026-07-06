@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { AlertCircle, ArrowRight, KeyRound, Loader2, Shield } from "lucide-react";
+import { PasswordInput } from "@/components/auth/password-input";
 import { AppFooter } from "@/components/shell/app-footer";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
 import { useStore } from "@/lib/store";
@@ -196,14 +197,12 @@ export function LoginForm({
                     >
                       Password
                     </label>
-                    <input
+                    <PasswordInput
                       id="login-password"
-                      type="password"
                       autoComplete="current-password"
                       required
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+                      onChange={setPassword}
                     />
                   </div>
                   {passwordError && (

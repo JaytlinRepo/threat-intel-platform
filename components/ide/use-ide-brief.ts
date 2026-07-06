@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   BRIEF_BEAT_INTERVAL_MS,
   BRIEF_HOLDING_AFTER_BEATS_MS,
-  INDICATOR_BRIEF_GENERATION_TIMEOUT_MS,
+  scheduleBriefSynthesisWithSoftTimeout,
   appendBriefBeat,
   waitMs,
 } from "@/components/indicators/indicator-brief-hook-helpers";
@@ -63,6 +63,10 @@ function resetBriefState(setters: {
  * show an animated thinking trace while the LLM synthesizes, then reveal the
  * AI brief when it completes. Falls back to the deterministic brief only when
  * Azure is unavailable or the synthesis fails.
+ *
+ * Brief synthesis uses `scheduleBriefSynthesisWithSoftTimeout` — do not race
+ * `ideEnsureBriefAction` against the client deadline or late LLM responses
+ * are silently dropped.
  */
 export function useIdeBrief(session: LookupSessionWithVerdict | null) {
   const sessionId = session?.id ?? null;
@@ -183,6 +187,8 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       source: IndicatorBriefSource;
       thinkingTrace?: string;
     }) => {
+      if (isStale()) return;
+
       const started = thinkingStartedAtRef.current ?? Date.now();
       if (result.thinkingTrace) {
         setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace!));
@@ -190,39 +196,48 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       setThinkingDurationMs(Date.now() - started);
       setThinkingActive(false);
       setSynthesisLoading(false);
+      setShowThinking(false);
       setBrief(result.brief);
       setSource(result.source);
     };
 
-    const timeoutPromise = waitMs(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).then(
-      () => "timeout" as const
-    );
+    const revealFromServer = async (result: {
+      brief: IndicatorAgentBrief;
+      source: IndicatorBriefSource;
+      thinkingTrace?: string;
+    }) => {
+      if (isStale()) return;
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      const delay = computeThinkingRevealDelay(Date.now() - started);
+      if (delay > 0) await waitMs(delay);
+      if (isStale()) return;
+      revealBrief(result);
+    };
 
-    void Promise.race([ideEnsureBriefAction(sessionId), timeoutPromise])
-      .then(async (result) => {
-        if (isStale()) return;
-        const started = thinkingStartedAtRef.current ?? Date.now();
-        const delay = computeThinkingRevealDelay(Date.now() - started);
-        if (delay > 0) await waitMs(delay);
-        if (isStale()) return;
-        // Server hung past the timeout — show a deterministic brief so the UI
-        // never sticks on "Thinking…" indefinitely.
-        if (result === "timeout") {
-          revealBrief({ brief: buildDeterministicAgentBrief(intelProfile), source: "deterministic" });
-          return;
-        }
-        revealBrief(result);
-      })
-      .catch(() => {
-        if (isStale()) return;
-        synthesisStartedRef.current = false;
-        setThinkingActive(false);
-        setSynthesisLoading(false);
-        setShowThinking(false);
-      });
+    const buildInterimResponse = (): GenerateIndicatorBriefResponse => ({
+      brief: buildDeterministicAgentBrief(intelProfile),
+      suggestedSteps: [],
+      thinkingTrace: "",
+      source: "deterministic",
+      stepsSource: "deterministic",
+      configured: true,
+    });
+
+    scheduleBriefSynthesisWithSoftTimeout({
+      generationPromise: ideEnsureBriefAction(sessionId),
+      interimFallback: buildInterimResponse,
+      isStale,
+      reveal: (result) =>
+        revealFromServer({
+          brief: result.brief,
+          source: result.source,
+          thinkingTrace: result.thinkingTrace,
+        }),
+    });
 
     return () => {
       generationRef.current += 1;
+      synthesisStartedRef.current = false;
     };
   }, [sessionId, sessionBrief]);
 

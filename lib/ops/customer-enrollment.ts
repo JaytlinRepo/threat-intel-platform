@@ -10,6 +10,7 @@ import {
 import type { TenantBootstrapMeta } from "@/lib/tenants/registry";
 import { createDemoTenantData, createEmptyTenantData } from "@/lib/tenant-bootstrap";
 import { setUserPassword } from "@/lib/auth/password-repository";
+import { markTenantEnterpriseAccount } from "@/lib/auth/email-verification";
 import { generateTemporaryPassword } from "@/lib/auth/temporary-password";
 import type { User } from "@/lib/types";
 import {
@@ -44,12 +45,17 @@ export interface EnrolledCustomerResult {
 export interface CustomerSummary {
   id: string;
   name: string;
+  productKind: string;
+  idePlan: string | null;
   region: string | null;
   subscriptionId: string | null;
   createdAt: string;
   userCount: number;
   indicatorCount: number;
+  lookupSessionCount: number;
 }
+
+export type CustomerListFilter = "all" | "enterprise" | "analyst_ide";
 
 function bundleForTenant(tenantId: string, mode: "empty" | "demo") {
   const bundle = mode === "demo" ? createDemoTenantData() : createEmptyTenantData();
@@ -72,21 +78,30 @@ async function isEmailTaken(email: string): Promise<boolean> {
   });
 }
 
-export async function listCustomers(): Promise<CustomerSummary[]> {
+export async function listCustomers(
+  filter: CustomerListFilter = "all"
+): Promise<CustomerSummary[]> {
   const rows = await prisma.tenant.findMany({
+    where:
+      filter === "all"
+        ? undefined
+        : { productKind: filter === "enterprise" ? "enterprise" : "analyst_ide" },
     orderBy: { createdAt: "desc" },
     include: {
-      _count: { select: { users: true, indicators: true } },
+      _count: { select: { users: true, indicators: true, lookupSessions: true } },
     },
   });
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    productKind: row.productKind,
+    idePlan: row.idePlan,
     region: row.region,
     subscriptionId: row.subscriptionId,
     createdAt: row.createdAt.toISOString(),
     userCount: row._count.users,
     indicatorCount: row._count.indicators,
+    lookupSessionCount: row._count.lookupSessions,
   }));
 }
 
@@ -138,6 +153,7 @@ export async function enrollCustomer(
     await replaceTenantCore(tenantId, bundleForTenant(tenantId, input.seedMode));
   });
   await setUserPassword(tenantId, adminUser.id, initialPassword);
+  await markTenantEnterpriseAccount(tenantId);
 
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||

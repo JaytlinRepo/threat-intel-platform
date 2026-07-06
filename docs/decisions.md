@@ -388,3 +388,64 @@ no-summaries commitment.
 from vendors, we'd expose it as an optional analyst-facing rollup with full
 decomposition still available — never as a hidden input to the platform
 verdict without explicit evidence rows per source.
+
+---
+
+## §14 — Soft client timeout for LLM brief synthesis (2026-07-06)
+
+**Decision:** brief synthesis hooks use a **soft** client deadline
+(`INDICATOR_BRIEF_GENERATION_TIMEOUT_MS`, 45s). When the deadline passes
+while the server action is still running, show an interim **deterministic**
+brief — but **keep awaiting** the server action and upgrade to the Azure
+brief when it arrives. Never use `Promise.race` against the generation
+promise.
+
+**Why:** three parallel Azure LLM calls routinely finish just after the
+45s client deadline (~47s observed locally). Racing the promises discarded
+the Azure response and left lookup results without the LLM intel brief.
+
+**Implementation:** `scheduleBriefSynthesisWithSoftTimeout` in
+`components/indicators/indicator-brief-hook-helpers.ts`, shared by
+`useIdeBrief` and `useIndicatorAgentBrief`. Regression tests in
+`tests/indicator-brief-hook-helpers.test.ts` and `tests/use-ide-brief.test.tsx`.
+
+**What would flip this:** if synthesis latency drops well below the interim
+deadline, the interim deterministic flash could be removed. If latency grows,
+raise the constant but keep the soft-timeout coordinator — do not revert to
+hard `Promise.race`.
+
+---
+
+## §15 — Lookup and enterprise are separate accounts (2026-07-06)
+
+**Decision:** Individual Lookup / IDE (`productKind: analyst_ide`) and
+enterprise (`productKind: enterprise`) are **different products with
+different tenants**. There is no in-place upgrade from a personal Lookup
+account to an enterprise deployment.
+
+**Why:** blast-radius, billing, and data ownership differ. Enterprise
+customers need org-scoped provisioning (ops enrollment, SSO, team RBAC).
+Merging a personal IDE tenant into an enterprise org would conflate
+individual research history with regulated corporate intel and complicate
+tenant isolation guarantees.
+
+**What this means in product:**
+
+- Lookup signup at `/signup` always creates `analyst_ide` tenants only.
+- Enterprise customers are enrolled via `/ops` (or sales-led provisioning)
+  as new `enterprise` tenants with a new admin user.
+- Same person may hold both accounts (different emails recommended; global
+  email uniqueness is enforced at login today).
+- Lookup account page directs enterprise interest to sales — not an upgrade
+  button.
+
+**Individual tier changes (Lookup plans):** `free` ↔ `pro` ↔ `max` on the
+same `analyst_ide` tenant via `/lookup/account` (`ideChangePlanAction`).
+Upgrades and downgrades allowed. Billing not live — limits apply
+immediately; payment integration hooks in later. Enterprise conversion is
+still a separate account (above).
+
+**What would flip this:** if design partners need a guided migration
+(export Lookup history → import into new enterprise tenant), build that as
+an explicit export/import workflow — not a `productKind` flip on the same
+`tenantId`.

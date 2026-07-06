@@ -48,6 +48,7 @@ import {
   createSavedSearch,
   removeSavedSearch,
 } from "@/lib/persistence/repositories/saved-searches";
+import { createDisposition as createDispositionRepo } from "@/lib/persistence/repositories/dispositions";
 import {
   createIntelligenceRequirement,
   updateIntelligenceRequirement,
@@ -74,6 +75,7 @@ import type { IntelligenceRequirement, ThreatGroup } from "@/lib/types";
 import type {
   AuditEntry,
   Case,
+  Disposition,
   Evidence,
   Indicator,
   Integration,
@@ -584,4 +586,21 @@ export async function updateThreatGroupPersistenceAction(input: {
 }): Promise<void> {
   if (!isPersistenceEnabled()) return;
   await persist(input, (ctx) => updateThreatGroupRepo(ctx, input.group));
+}
+
+export async function recordDispositionPersistenceAction(input: {
+  actorId: string;
+  tenantId?: string;
+  disposition: Disposition;
+  auditEntry: AuditEntry;
+  platformEvent: PlatformEvent;
+}): Promise<void> {
+  if (!isPersistenceEnabled()) return;
+  await persist(input, async (ctx) => {
+    await createDispositionRepo(ctx, input.disposition);
+    await appendAuditEntry(ctx, input.auditEntry);
+    await appendPlatformEvent(ctx, input.platformEvent);
+    void mirrorAuditEntry(input.auditEntry, ctx.tenantId);
+    void dispatchPlatformEventWebhooks(input.platformEvent, ctx.tenantId);
+  });
 }

@@ -43,6 +43,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:baseline-existing": "node scripts/db-baseline-existing.mjs",
     "db:studio": "prisma studio",
+    "db:cursor:connect": "node scripts/sync-cursor-database-connections.mjs",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:empty": "NEXT_PUBLIC_DEMO_DATA=0 tsx prisma/seed.ts",
     "db:seed:demo": "NEXT_PUBLIC_DEMO_DATA=1 tsx prisma/seed.ts",

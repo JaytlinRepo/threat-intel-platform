@@ -90,6 +90,19 @@ export async function sendVerificationEmail(input: {
   throw new Error("Email delivery is not configured (set RESEND_API_KEY or EMAIL_VERIFICATION_DEV_MODE=1)");
 }
 
+export async function markTenantEnterpriseAccount(tenantId: string): Promise<void> {
+  await withTenantContext(tenantId, async () => {
+    await getDb().tenant.update({
+      where: { id: tenantId },
+      data: {
+        productKind: "enterprise",
+        idePlan: null,
+        usagePeriodStart: null,
+      },
+    });
+  });
+}
+
 export async function markTenantIdeAccount(tenantId: string, plan: "free" | "pro" | "max" = "free"): Promise<void> {
   await withTenantContext(tenantId, async () => {
     await getDb().tenant.update({

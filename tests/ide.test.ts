@@ -17,8 +17,8 @@ describe("IDE plan quotas", () => {
   });
 
   it("detects quota exhaustion", () => {
-    expect(quotaExceeded("free", "lookup", 25)).toBe(true);
-    expect(quotaExceeded("free", "lookup", 24, 1)).toBe(false);
+    expect(quotaExceeded("free", "lookup", 5)).toBe(true);
+    expect(quotaExceeded("free", "lookup", 4, 1)).toBe(false);
     expect(quotaRemaining("max", "brief", 100)).toBe(Number.POSITIVE_INFINITY);
   });
 
@@ -30,7 +30,7 @@ describe("IDE plan quotas", () => {
       used: { lookup: 3 },
     });
     expect(summary.used.lookup).toBe(3);
-    expect(summary.limits.lookup).toBe(25);
+    expect(summary.limits.lookup).toBe(5);
   });
 });
 

@@ -76,6 +76,7 @@ export async function countUsageInPeriod(
       report: used.report ?? 0,
       agent_message: used.agent_message ?? 0,
       bulk_row: used.bulk_row ?? 0,
+      plan_change: used.plan_change ?? 0,
     };
   });
 }

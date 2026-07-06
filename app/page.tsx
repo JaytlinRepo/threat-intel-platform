@@ -53,9 +53,8 @@ function Nav() {
           <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">{BRAND_WORDMARK}</span>
         </Link>
         <nav className="ml-auto hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
-          <NavItem label="Integrations" href="#pipeline" />
-          <NavItem label="Threat intel" href="#threat-intel" />
-          <NavItem label="AI workflows" href="#ai-workflows" />
+          <NavItem label="Threat Intel" href="#threat-intel" />
+          <NavItem label="AI Integrations" href="#ai-integrations" />
           <NavItem label="Developers" href="#developers" />
         </nav>
         <Link
@@ -68,7 +67,7 @@ function Nav() {
           href="/login"
           className="ml-6 hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
         >
-          Sign in
+          Sign In
         </Link>
         <a
           href="#demo"
@@ -125,7 +124,7 @@ function Hero() {
               <span className="absolute inset-0 rounded-full bg-amber-500/80" />
               <span className="absolute inset-0 rounded-full bg-amber-500 animate-ping opacity-60" />
             </span>
-            Integrations · Threat intel · AI-assisted workflows
+            Integrations · Threat Intel · AI-assisted workflows
           </div>
 
           <h1 className="mt-12 max-w-4xl text-[48px] leading-[0.98] md:text-[88px] md:leading-[0.95] font-medium tracking-[-0.025em] text-[#D6D8D8]">
@@ -212,7 +211,7 @@ function CoreServices() {
       cta: "Browse intelligence",
     },
     {
-      id: "ai-workflows",
+      id: "ai-integrations",
       icon: Sparkles,
       title: "AI-assisted workflows",
       body:
@@ -243,12 +242,12 @@ function CoreServices() {
           </p>
         </div>
 
-        <div className="mt-12 flex flex-col gap-16">
+        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {pillars.map((pillar) => (
             <article
               key={pillar.title}
               id={pillar.id}
-              className="scroll-mt-24 flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6 lg:max-w-3xl"
+              className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
                 <pillar.icon className="h-5 w-5 text-[#D6D8D8]" />

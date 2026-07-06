@@ -60,6 +60,7 @@ import {
   syncApplyIndicatorEnrichment,
   syncAppendAudit,
   syncAppendEvent,
+  syncRecordDisposition,
   syncCreateCase,
   syncCreateIntegration,
   syncIngestNormalizedClaims,
@@ -1619,8 +1620,12 @@ export const useStore = create<StoreState>((set, get) => ({
       }),
     });
 
-    void syncAppendAudit({ actorId: s.currentUserId, auditEntry });
-    void syncAppendEvent({ actorId: s.currentUserId, platformEvent });
+    void syncRecordDisposition({
+      actorId: s.currentUserId,
+      disposition,
+      auditEntry,
+      platformEvent,
+    });
   },
 
   updateIndicator: (id, patch) => {

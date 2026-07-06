@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { PasswordInput } from "@/components/auth/password-input";
 import { IdeShell } from "@/components/ide/ide-shell";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
@@ -52,13 +53,12 @@ export default function IdeLoginForm() {
             placeholder="Email"
             className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px]"
           />
-          <input
+          <PasswordInput
             required
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
             placeholder="Password"
-            className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px]"
+            aria-label="Password"
+            value={password}
+            onChange={setPassword}
           />
           {error && <p className="text-[13px] text-red-100/90">{error}</p>}
           <button

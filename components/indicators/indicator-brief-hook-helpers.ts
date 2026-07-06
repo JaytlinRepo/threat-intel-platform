@@ -12,8 +12,76 @@ export const BRIEF_HOLDING_AFTER_BEATS_MS = 3200;
 /** Stop waiting for vendor enrichment and write the brief anyway. */
 export const INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS = 15_000;
 
-/** Fall back to deterministic brief if Azure synthesis hangs. */
+/**
+ * Interim deadline before showing a deterministic brief while Azure synthesis
+ * continues. This is a **soft** client deadline only — never race or cancel the
+ * server action against it.
+ *
+ * Observed local synthesis (3 parallel LLM calls) can exceed this (~47s).
+ * Callers must use `scheduleBriefSynthesisWithSoftTimeout` so a late Azure
+ * response upgrades the UI instead of being discarded.
+ */
 export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 45_000;
+
+export type BriefSynthesisSource = "azure" | "deterministic";
+
+export type ScheduleBriefSynthesisWithSoftTimeoutOptions<T extends { source: BriefSynthesisSource }> = {
+  generationPromise: Promise<T>;
+  timeoutMs?: number;
+  interimFallback: () => T;
+  isStale: () => boolean;
+  reveal: (result: T, meta: { interim: boolean }) => void | Promise<void>;
+  onGenerationError?: (error: unknown) => void | Promise<void>;
+};
+
+/**
+ * Runs brief synthesis with a soft client timeout.
+ *
+ * **Do not replace this with `Promise.race`.** Racing the generation promise
+ * against the timeout discards late Azure responses when synthesis finishes
+ * just after the deadline (seen in prod/dev at ~47s vs 45s).
+ *
+ * Behavior:
+ * - Before timeout: only the server result is revealed.
+ * - After timeout (if server still pending): reveal interim deterministic once.
+ * - When server resolves: always reveal; upgrades interim deterministic → azure.
+ * - Never downgrade azure → deterministic once azure was shown.
+ */
+export function scheduleBriefSynthesisWithSoftTimeout<T extends { source: BriefSynthesisSource }>(
+  options: ScheduleBriefSynthesisWithSoftTimeoutOptions<T>
+): void {
+  const timeoutMs = options.timeoutMs ?? INDICATOR_BRIEF_GENERATION_TIMEOUT_MS;
+  let serverResolved = false;
+  let revealedSource: BriefSynthesisSource | null = null;
+
+  const guardedReveal = async (result: T, meta: { interim: boolean }) => {
+    if (options.isStale()) return;
+    if (meta.interim && serverResolved) return;
+    if (revealedSource === "azure" && result.source === "deterministic") return;
+    await options.reveal(result, meta);
+    revealedSource = result.source;
+  };
+
+  void waitMs(timeoutMs).then(() => {
+    if (options.isStale() || serverResolved) return;
+    void guardedReveal(options.interimFallback(), { interim: true });
+  });
+
+  void options.generationPromise
+    .then((result) => {
+      serverResolved = true;
+      return guardedReveal(result, { interim: false });
+    })
+    .catch(async (error: unknown) => {
+      if (options.isStale()) return;
+      serverResolved = true;
+      if (options.onGenerationError) {
+        await options.onGenerationError(error);
+        return;
+      }
+      await guardedReveal(options.interimFallback(), { interim: false });
+    });
+}
 
 export const BRIEF_CACHE_PROBE_BEATS = [
   "Checking whether we already wrote a brief for this indicator this week…",

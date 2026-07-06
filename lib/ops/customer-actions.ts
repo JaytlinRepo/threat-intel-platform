@@ -5,6 +5,7 @@ import { isCustomerEnrollmentUiEnabled } from "@/lib/ops/console-enabled";
 import {
   enrollCustomer,
   listCustomers,
+  type CustomerListFilter,
   type EnrollCustomerInput,
   type EnrolledCustomerResult,
   type CustomerSummary,
@@ -21,11 +22,12 @@ function assertEnrollmentUi(): void {
 
 export async function listCustomersAction(input: {
   userId: string;
+  filter?: CustomerListFilter;
 }): Promise<CustomerSummary[]> {
   assertEnrollmentUi();
   await requirePlatformOperator(input.userId);
   if (!isPersistenceEnabled()) return [];
-  return listCustomers();
+  return listCustomers(input.filter ?? "all");
 }
 
 export async function enrollCustomerAction(

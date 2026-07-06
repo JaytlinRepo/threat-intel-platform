@@ -25,10 +25,12 @@ import {
   createIntelligenceRequirementPersistenceAction,
   updateIntelligenceRequirementPersistenceAction,
   updateThreatGroupPersistenceAction,
+  recordDispositionPersistenceAction,
 } from "@/lib/persistence/actions";
 import type {
   AuditEntry,
   Case,
+  Disposition,
   Evidence,
   Indicator,
   Integration,
@@ -272,4 +274,14 @@ export async function syncUpdateThreatGroup(input: {
 }) {
   if (!shouldSync()) return;
   await updateThreatGroupPersistenceAction({ ...input, ...persistActor(input.actorId) });
+}
+
+export async function syncRecordDisposition(input: {
+  actorId: string;
+  disposition: Disposition;
+  auditEntry: AuditEntry;
+  platformEvent: PlatformEvent;
+}) {
+  if (!shouldSync()) return;
+  await recordDispositionPersistenceAction({ ...input, ...persistActor(input.actorId) });
 }

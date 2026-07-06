@@ -2,7 +2,7 @@
 
 export type IdePlan = "free" | "pro" | "max";
 
-export type UsageKind = "lookup" | "brief" | "report" | "agent_message" | "bulk_row";
+export type UsageKind = "lookup" | "brief" | "report" | "agent_message" | "bulk_row" | "plan_change";
 
 export interface IdePlanLimits {
   lookups: number;

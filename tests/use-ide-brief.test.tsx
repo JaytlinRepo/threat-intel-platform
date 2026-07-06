@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
+import { INDICATOR_BRIEF_GENERATION_TIMEOUT_MS } from "@/components/indicators/indicator-brief-hook-helpers";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
@@ -63,6 +64,7 @@ const azureResult: GenerateIndicatorBriefResponse = {
 describe("useIdeBrief", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   it("shows thinking before the AI brief resolves", async () => {
@@ -118,5 +120,87 @@ describe("useIdeBrief", () => {
     await waitFor(() => expect(result.current.synthesisLoading).toBe(false));
     expect(result.current.brief).toBeNull();
     expect(ensureBriefMock).not.toHaveBeenCalled();
+  });
+
+  it("retries synthesis after effect cleanup (React strict-mode remount)", async () => {
+    ensureBriefMock.mockResolvedValue(azureResult);
+    const { result, unmount } = renderHook(() => useIdeBrief(makeSession()));
+
+    await waitFor(() => expect(result.current.thinkingActive).toBe(true));
+    unmount();
+
+    const { result: remounted } = renderHook(() => useIdeBrief(makeSession()));
+    await waitFor(() => expect(ensureBriefMock).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2900));
+    });
+    await waitFor(() => expect(remounted.current.brief?.headline).toBe("AI: Block this IP"));
+  }, 10000);
+
+  it("falls back to a deterministic brief when synthesis fails", async () => {
+    ensureBriefMock.mockRejectedValue(new Error("Azure unavailable"));
+    const { result } = renderHook(() => useIdeBrief(makeSession()));
+
+    await waitFor(() => expect(result.current.thinkingActive).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2900));
+    });
+    await waitFor(() => expect(result.current.brief?.headline).toBe("Block this IP"));
+    expect(result.current.source).toBe("deterministic");
+    expect(result.current.thinkingActive).toBe(false);
+  }, 10000);
+
+  it("upgrades to Azure when synthesis finishes after the soft timeout", async () => {
+    vi.useFakeTimers();
+    let resolveGeneration!: (value: GenerateIndicatorBriefResponse) => void;
+    ensureBriefMock.mockImplementation(
+      () =>
+        new Promise<GenerateIndicatorBriefResponse>((resolve) => {
+          resolveGeneration = resolve;
+        })
+    );
+
+    const { result } = renderHook(() => useIdeBrief(makeSession()));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(result.current.thinkingActive).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS + 3_000);
+    });
+
+    expect(result.current.brief?.headline).toBe("Block this IP");
+    expect(result.current.source).toBe("deterministic");
+
+    await act(async () => {
+      resolveGeneration(azureResult);
+      await vi.runAllTimersAsync();
+    });
+
+    expect(result.current.brief?.headline).toBe("AI: Block this IP");
+    expect(result.current.source).toBe("azure");
+  });
+
+  it("does not downgrade Azure when the soft timeout fires later", async () => {
+    vi.useFakeTimers();
+    ensureBriefMock.mockResolvedValue(azureResult);
+
+    const { result } = renderHook(() => useIdeBrief(makeSession()));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+
+    expect(result.current.source).toBe("azure");
+    expect(result.current.brief?.headline).toBe("AI: Block this IP");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS);
+    });
+
+    expect(result.current.source).toBe("azure");
+    expect(result.current.brief?.headline).toBe("AI: Block this IP");
   });
 });

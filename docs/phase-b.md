@@ -66,7 +66,7 @@ Audit mirror         →  Azure Log Analytics (existing settings UI)
 
 ## Persistence migration plan
 
-### Schema (landed)
+See also [wiring-matrix.md](./wiring-matrix.md) for tier × table × persistence status.
 
 Core tables in `prisma/schema.prisma`:
 

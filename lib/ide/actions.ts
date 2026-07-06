@@ -46,6 +46,8 @@ import {
 import { buildIdeBriefToolContext } from "./brief-context";
 import { buildIdeLookupReport } from "./report";
 import { IDE_PLAN_LIMITS } from "./plans";
+import type { IdePlan } from "./plans";
+import { changeIdeTenantPlan } from "./plan-upgrade-service";
 import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
 import {
   formatLookupAuthorName,
@@ -123,6 +125,22 @@ export async function ideUsageSummaryAction() {
   const { session } = await requireIdeSession();
   return getUsageSummaryForUser(session.userId);
 }
+
+export async function ideChangePlanAction(targetPlan: IdePlan) {
+  const { session, ctx } = await requireIdeSession();
+  if (!ctx.emailVerifiedAt) {
+    throw new Error("Verify your email before changing your plan");
+  }
+  return changeIdeTenantPlan({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    currentPlan: ctx.plan,
+    targetPlan,
+  });
+}
+
+/** @deprecated Use ideChangePlanAction */
+export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<LookupSessionRecord[]> {
   const { session, ctx } = await requireIdeSession();
@@ -371,14 +389,18 @@ export async function ideEnsureBriefAction(
         return null;
       }
     );
-    if (generated?.source === "azure") {
+    if (generated) {
+      // Persist every synthesis result (azure or deterministic) so revisiting the
+      // lookup loads the brief without re-running the client hook race.
       await updateLookupSession({ tenantId, sessionId, userId: session.userId, brief: generated });
-      await upsertIdeBriefCache({
-        indicatorType: record.indicatorType,
-        indicatorValue: record.normalizedValue,
-        result: generated,
-        lastFetchedByTenantId: tenantId,
-      });
+      if (generated.source === "azure") {
+        await upsertIdeBriefCache({
+          indicatorType: record.indicatorType,
+          indicatorValue: record.normalizedValue,
+          result: generated,
+          lastFetchedByTenantId: tenantId,
+        });
+      }
       return generated;
     }
   }

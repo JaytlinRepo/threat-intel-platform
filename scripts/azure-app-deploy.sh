@@ -110,6 +110,7 @@ ENV_ARGS=(
   "NEXT_PUBLIC_BRAND_NAME=${NEXT_PUBLIC_BRAND_NAME:-Intellescope}"
   "NEXT_PUBLIC_BRAND_DOMAIN=${NEXT_PUBLIC_BRAND_DOMAIN:-intellescope.io}"
 )
+[[ -n "${SECRETS_ENCRYPTION_KEY:-}" ]] && ENV_ARGS+=("SECRETS_ENCRYPTION_KEY=secretref:secrets-encryption-key")
 [[ -n "${VIRUSTOTAL_API_KEY:-}" ]] && ENV_ARGS+=("VIRUSTOTAL_API_KEY=secretref:virustotal-api-key")
 [[ -n "${GREYNOISE_API_KEY:-}" ]] && ENV_ARGS+=("GREYNOISE_API_KEY=secretref:greynoise-api-key")
 [[ -n "${ABUSEIPDB_API_KEY:-}" ]] && ENV_ARGS+=("ABUSEIPDB_API_KEY=secretref:abuseipdb-api-key")
