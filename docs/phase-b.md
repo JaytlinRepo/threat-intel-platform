@@ -79,13 +79,17 @@ JSON columns hold nested shapes (chain of custody, case notes) until normalized 
 
 ### Vendor enrichment cache
 
-When `DATABASE_URL` is set, **Refresh from sources**, submit-time enrichment, and integration sync read/write `VendorEnrichmentCache` before calling vendor APIs. Entries are **shared across all tenants** connected to the same database — one company's pull benefits every other company looking at the same indicator (same vendor, type, value, and cache partition).
+When `DATABASE_URL` is set, **Refresh from sources**, submit-time enrichment, and integration sync use a two-tier vendor cache before calling live APIs:
+
+1. **In-process staging** — live pulls are staged in memory for the current app instance (default `VENDOR_ENRICHMENT_CACHE_WRITE_MODE=weekly`).
+2. **Postgres `VendorEnrichmentCache`** — shared across all tenants; read on cache miss; bulk-flushed weekly via the `vendor-cache-flush` cron job (`0 3 * * 0`).
 
 | Env | Purpose |
 |-----|---------|
 | `DATABASE_URL` | Required — Azure Postgres or local Docker |
 | `VENDOR_ENRICHMENT_CACHE=0` | Disable cache (always call vendors) |
-| `VENDOR_ENRICHMENT_CACHE_BYPASS=1` | One-off live pull; still writes cache after |
+| `VENDOR_ENRICHMENT_CACHE_WRITE_MODE` | `weekly` (default) or `immediate` (legacy per-pull upsert) |
+| `VENDOR_ENRICHMENT_CACHE_BYPASS=1` | One-off live pull; still stages/writes cache after |
 | `VENDOR_CACHE_TTL_HOURS` | Success TTL (default 168h) |
 | `VENDOR_CACHE_EMPTY_TTL_HOURS` | Empty-result TTL (default 6h) |
 

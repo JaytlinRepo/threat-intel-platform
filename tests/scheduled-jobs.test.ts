@@ -20,6 +20,8 @@ describe("SCHEDULED_CONNECTOR_KINDS", () => {
 describe("cronJobForSchedule", () => {
   it("maps wrangler cron expressions to job names", () => {
     expect(cronJobForSchedule("0 * * * *")).toBe("connector-sync");
+    expect(cronJobForSchedule("0 6 * * *")).toBe("platform-feeds-sync");
+    expect(cronJobForSchedule("0 3 * * 0")).toBe("vendor-cache-flush");
     expect(cronJobForSchedule("0 3 * * *")).toBeNull();
   });
 });

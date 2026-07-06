@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { runScheduledJob } from "@/lib/jobs/handle-scheduled";
 import type { ScheduledCronJob } from "@/lib/jobs/schedule";
 
-const VALID_JOBS = new Set<ScheduledCronJob>(["connector-sync", "platform-feeds-sync"]);
+const VALID_JOBS = new Set<ScheduledCronJob>([
+  "connector-sync",
+  "platform-feeds-sync",
+  "vendor-cache-flush",
+]);
 
 function authorizeCron(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();

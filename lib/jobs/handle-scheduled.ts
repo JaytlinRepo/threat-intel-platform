@@ -1,5 +1,6 @@
 import { runScheduledConnectorSyncsJob } from "./run-scheduled-connector-syncs";
 import { runPlatformFeedsSyncJob } from "./run-platform-feeds-sync";
+import { flushVendorEnrichmentCacheJob } from "./flush-vendor-enrichment-cache";
 import type { ScheduledCronJob } from "./schedule";
 
 export type ScheduledJobOutcome =
@@ -10,6 +11,10 @@ export type ScheduledJobOutcome =
   | {
       job: "platform-feeds-sync";
       result: Awaited<ReturnType<typeof runPlatformFeedsSyncJob>>;
+    }
+  | {
+      job: "vendor-cache-flush";
+      result: Awaited<ReturnType<typeof flushVendorEnrichmentCacheJob>>;
     };
 
 async function runJobOnPersistenceApi(job: ScheduledCronJob): Promise<ScheduledJobOutcome> {
@@ -44,6 +49,9 @@ export async function runScheduledJob(job: ScheduledCronJob): Promise<ScheduledJ
 
   if (job === "platform-feeds-sync") {
     return { job, result: await runPlatformFeedsSyncJob() };
+  }
+  if (job === "vendor-cache-flush") {
+    return { job, result: await flushVendorEnrichmentCacheJob() };
   }
   return { job, result: await runScheduledConnectorSyncsJob() };
 }

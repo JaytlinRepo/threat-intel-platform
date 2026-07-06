@@ -12,6 +12,10 @@ import type { IndicatorType, IntegrationKind } from "../types";
 import { vendorEnrichmentCacheKey } from "./vendor-cache-keys";
 import { coalesceInFlight, inFlightCoalesceKey } from "./in-flight-coalesce";
 import { normalizeIndicatorValue } from "../indicator-normalize";
+import {
+  readStagingVendorCache,
+  writeStagingVendorCache,
+} from "./staging-cache";
 
 const DEFAULT_SUCCESS_TTL_HOURS = 168; // 7 days
 const DEFAULT_EMPTY_TTL_HOURS = 6;
@@ -19,6 +23,14 @@ const DEFAULT_EMPTY_TTL_HOURS = 6;
 export function isVendorEnrichmentCacheEnabled(): boolean {
   if (process.env.VENDOR_ENRICHMENT_CACHE === "0") return false;
   return isDatabaseConfigured();
+}
+
+/** weekly (default) — stage in memory, flush to Postgres on cron; immediate — legacy per-pull upsert. */
+export function isWeeklyVendorCacheWriteMode(): boolean {
+  const mode = process.env.VENDOR_ENRICHMENT_CACHE_WRITE_MODE?.trim().toLowerCase();
+  if (mode === "immediate") return false;
+  if (mode === "weekly") return true;
+  return true;
 }
 
 function ttlHoursForResult(claims: NormalizedClaim[]): number {
@@ -41,6 +53,17 @@ export async function readVendorEnrichmentCache(input: {
   if (!isVendorEnrichmentCacheEnabled()) return null;
   const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
+
+  if (isWeeklyVendorCacheWriteMode()) {
+    const staged = readStagingVendorCache({
+      kind: input.kind,
+      indicatorType: input.indicatorType,
+      indicatorValue,
+      cacheKey,
+    });
+    if (staged) return staged;
+  }
+
   return getVendorEnrichmentCache(
     input.kind,
     input.indicatorType,
@@ -61,6 +84,22 @@ export async function writeVendorEnrichmentCache(input: {
   if (!isVendorEnrichmentCacheEnabled()) return;
   const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
+  const expiresAt = vendorCacheExpiresAt(input.claims);
+
+  if (isWeeklyVendorCacheWriteMode()) {
+    writeStagingVendorCache({
+      kind: input.kind,
+      indicatorType: input.indicatorType,
+      indicatorValue,
+      cacheKey,
+      claims: input.claims,
+      quotaUsedPct: input.quotaUsedPct,
+      expiresAt,
+      lastFetchedByTenantId: input.lastFetchedByTenantId,
+    });
+    return;
+  }
+
   await upsertVendorEnrichmentCache({
     kind: input.kind,
     indicatorType: input.indicatorType,
@@ -68,7 +107,7 @@ export async function writeVendorEnrichmentCache(input: {
     cacheKey,
     claims: input.claims,
     quotaUsedPct: input.quotaUsedPct,
-    expiresAt: vendorCacheExpiresAt(input.claims),
+    expiresAt,
     lastFetchedByTenantId: input.lastFetchedByTenantId,
   });
 }

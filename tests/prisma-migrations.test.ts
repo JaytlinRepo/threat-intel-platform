@@ -20,6 +20,7 @@ describe("prisma migrations", () => {
       "20260702000001_user_password",
       "20260702200001_analyst_ide",
       "20260702210001_ide_brief_cache",
+      "20260703140000_lookup_community_remarks",
     ]);
   });
 

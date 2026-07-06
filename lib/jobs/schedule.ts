@@ -9,11 +9,12 @@ export const SCHEDULED_CONNECTOR_KINDS: readonly IntegrationKind[] = [
 
 export const DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS = 3600;
 
-export type ScheduledCronJob = "connector-sync" | "platform-feeds-sync";
+export type ScheduledCronJob = "connector-sync" | "platform-feeds-sync" | "vendor-cache-flush";
 
 const CRON_TO_JOB: Record<string, ScheduledCronJob> = {
   "0 * * * *": "connector-sync",
   "0 6 * * *": "platform-feeds-sync",
+  "0 3 * * 0": "vendor-cache-flush",
 };
 
 export function cronJobForSchedule(cron: string): ScheduledCronJob | null {
