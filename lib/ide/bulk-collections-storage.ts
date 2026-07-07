@@ -64,21 +64,23 @@ export function parsePersistedBulkCollections(raw: string): PersistedBulkCollect
   if (!Array.isArray(parsed)) return [];
 
   return parsed
-    .map((item) => {
+    .map((item): PersistedBulkCollection | null => {
       if (!item || typeof item !== "object") return null;
       const record = item as Partial<PersistedBulkCollection>;
       if (typeof record.id !== "string" || typeof record.createdAt !== "string") return null;
       if (!Array.isArray(record.results)) return null;
-      return {
+      const entry: PersistedBulkCollection = {
         id: record.id,
         createdAt: record.createdAt,
-        customTitle:
-          typeof record.customTitle === "string" ? record.customTitle : undefined,
         results: record.results.filter(
           (row): row is Omit<IdeBulkLookupRow, "session" | "pending"> =>
             Boolean(row && typeof row === "object" && typeof (row as IdeBulkLookupRow).line === "number")
         ),
       };
+      if (typeof record.customTitle === "string") {
+        entry.customTitle = record.customTitle;
+      }
+      return entry;
     })
     .filter((entry): entry is PersistedBulkCollection => entry != null)
     .slice(0, MAX_SAVED_BULK_COLLECTIONS);
