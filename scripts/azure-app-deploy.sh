@@ -89,10 +89,14 @@ SECRET_ARGS=(
 [[ -n "${ENTRA_TENANT_ID:-}" ]] && SECRET_ARGS+=("entra-tenant-id=$ENTRA_TENANT_ID")
 [[ -n "${ENTRA_CLIENT_ID:-}" ]] && SECRET_ARGS+=("entra-client-id=$ENTRA_CLIENT_ID")
 [[ -n "${ENTRA_CLIENT_SECRET:-}" ]] && SECRET_ARGS+=("entra-client-secret=$ENTRA_CLIENT_SECRET")
-[[ -n "${VIRUSTOTAL_API_KEY:-}" ]] && SECRET_ARGS+=("virustotal-api-key=$VIRUSTOTAL_API_KEY")
-[[ -n "${GREYNOISE_API_KEY:-}" ]] && SECRET_ARGS+=("greynoise-api-key=$GREYNOISE_API_KEY")
-[[ -n "${ABUSEIPDB_API_KEY:-}" ]] && SECRET_ARGS+=("abuseipdb-api-key=$ABUSEIPDB_API_KEY")
 [[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("azure-openai-api-key=$AZURE_OPENAI_API_KEY")
+
+while IFS=$'\t' read -r _int_var _int_secret; do
+  _int_val="${!_int_var:-}"
+  if [[ -n "$_int_val" ]]; then
+    SECRET_ARGS+=("${_int_secret}=${_int_val}")
+  fi
+done < <(node "$ROOT/scripts/integration-secrets.mjs" list-deploy-pairs)
 
 ENV_ARGS=(
   "NODE_ENV=production"
@@ -112,9 +116,14 @@ ENV_ARGS=(
   "NEXT_PUBLIC_BRAND_DOMAIN=${NEXT_PUBLIC_BRAND_DOMAIN:-intellescope.io}"
 )
 [[ -n "${SECRETS_ENCRYPTION_KEY:-}" ]] && ENV_ARGS+=("SECRETS_ENCRYPTION_KEY=secretref:secrets-encryption-key")
-[[ -n "${VIRUSTOTAL_API_KEY:-}" ]] && ENV_ARGS+=("VIRUSTOTAL_API_KEY=secretref:virustotal-api-key")
-[[ -n "${GREYNOISE_API_KEY:-}" ]] && ENV_ARGS+=("GREYNOISE_API_KEY=secretref:greynoise-api-key")
-[[ -n "${ABUSEIPDB_API_KEY:-}" ]] && ENV_ARGS+=("ABUSEIPDB_API_KEY=secretref:abuseipdb-api-key")
+
+while IFS=$'\t' read -r _int_var _int_secret; do
+  _int_val="${!_int_var:-}"
+  if [[ -n "$_int_val" ]]; then
+    ENV_ARGS+=("${_int_var}=secretref:${_int_secret}")
+  fi
+done < <(node "$ROOT/scripts/integration-secrets.mjs" list-deploy-pairs)
+
 [[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_API_KEY=secretref:azure-openai-api-key")
 [[ -n "${AZURE_OPENAI_ENDPOINT:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}")
 [[ -n "${AZURE_OPENAI_DEPLOYMENT:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT}")

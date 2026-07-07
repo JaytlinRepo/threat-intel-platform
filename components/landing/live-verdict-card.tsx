@@ -40,6 +40,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
         uncertaintyLow={verdict.uncertaintyLow}
         uncertaintyHigh={verdict.uncertaintyHigh}
         completeness={verdict.completeness}
+        confidence={verdict.confidence}
         variant="full"
       />
 

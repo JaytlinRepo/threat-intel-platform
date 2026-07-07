@@ -11,10 +11,7 @@
 // The view is collapsible per layer so analysts who only want the answer
 // don't have to scroll the math, but it's always one click away.
 
-import {
-  SCORE_MASS_SCANNER_CEILING,
-  SCORE_EVIDENCE_COEFFICIENT,
-} from "@/lib/scoring";
+import { SCORE_MASS_SCANNER_CEILING } from "@/lib/scoring";
 import { useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Evidence, Source, Verdict } from "@/lib/types";
@@ -277,8 +274,17 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
           label="Evidence delta"
           value={a.evidenceDelta}
           signed
-          note={`aggregated factors × ${SCORE_EVIDENCE_COEFFICIENT} mapping coefficient`}
+          note="aggregated factors × mapping coefficient"
         />
+        {a.hashVendorConsensusBonus > 0 && (
+          <AssemblyRow
+            label="Hash AV consensus bonus"
+            value={a.hashVendorConsensusBonus}
+            signed
+            note="strong vendor engine consensus on file hash — reputation weighted higher when enrichment is vendor-only"
+            accent="amber"
+          />
+        )}
         {a.internalObservationBonus > 0 && (
           <AssemblyRow
             label="Internal observation bonus"
@@ -290,7 +296,13 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
         )}
         <AssemblyRow
           label="Subtotal"
-          value={a.base + a.evidenceDelta + a.internalObservationBonus}
+          value={
+            a.base +
+            a.evidenceDelta +
+            a.hashVendorConsensusBonus +
+            a.internalObservationBonus +
+            a.cveLinkBonus
+          }
           subtotal
         />
         {ceilingApplied && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeSourceAgreement } from "@/lib/source-agreement";
 import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
 import { correlateIndicatorToAssets } from "@/lib/org-context";
@@ -37,7 +37,7 @@ describe("buildIndicatorSuggestedSteps", () => {
     const sources = {
       src_internal: makeSource({ id: "src_internal", name: "Internal SIEM", category: "internal" }),
     };
-    const verdict = computeVerdict(indicator, evidence, sources);
+    const verdict = computeIndicatorVerdict(indicator, evidence, sources);
     const orgContext = correlateIndicatorToAssets(indicator, []);
     const recommendation = computeIndicatorRecommendation(
       indicator,
@@ -85,7 +85,7 @@ describe("buildIndicatorSuggestedSteps", () => {
     ];
     const evidence: never[] = [];
     const sources = {};
-    const verdict = computeVerdict(indicator, evidence, sources);
+    const verdict = computeIndicatorVerdict(indicator, evidence, sources);
     const orgContext = correlateIndicatorToAssets(indicator, []);
     const recommendation = computeIndicatorRecommendation(
       indicator,

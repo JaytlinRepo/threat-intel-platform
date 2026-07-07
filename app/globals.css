@@ -112,3 +112,12 @@
     @apply bg-red-500/10 text-red-300 border-red-500/25;
   }
 }
+
+@keyframes lookup-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import type { NormalizedClaim } from "@/lib/connectors/types";
+import { refangIndicatorValue } from "@/lib/indicator-normalize";
 import { normalizeIndicatorValue } from "@/lib/enrichment/vendor-cache-normalize";
 import {
   groupVendorCacheRowsForRefresh,
@@ -73,6 +74,40 @@ export async function listVendorCacheIndicatorsDueForRefresh(opts: {
     take: Math.max(opts.limit * 8, opts.limit),
   });
   return groupVendorCacheRowsForRefresh(rows, opts.limit);
+}
+
+/** Prefix search over non-expired vendor enrichment cache rows (shared library). */
+export async function searchVendorEnrichmentIndicatorsByPrefix(opts: {
+  prefix: string;
+  limit: number;
+}): Promise<Array<{ indicatorType: IndicatorType; indicatorValue: string }>> {
+  const prefix = refangIndicatorValue(opts.prefix).trim().toLowerCase();
+  if (!prefix) return [];
+
+  const now = new Date();
+  const rows = await prisma.vendorEnrichmentCache.findMany({
+    where: {
+      expiresAt: { gt: now },
+      indicatorValue: { contains: prefix, mode: "insensitive" },
+    },
+    select: { indicatorType: true, indicatorValue: true, fetchedAt: true },
+    orderBy: { fetchedAt: "desc" },
+    take: Math.max(opts.limit * 6, opts.limit),
+  });
+
+  const seen = new Set<string>();
+  const out: Array<{ indicatorType: IndicatorType; indicatorValue: string }> = [];
+  for (const row of rows) {
+    const key = `${row.indicatorType}:${row.indicatorValue}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      indicatorType: row.indicatorType as IndicatorType,
+      indicatorValue: row.indicatorValue,
+    });
+    if (out.length >= opts.limit) break;
+  }
+  return out;
 }
 
 export async function upsertVendorEnrichmentCache(

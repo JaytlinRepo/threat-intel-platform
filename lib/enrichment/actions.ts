@@ -130,6 +130,7 @@ export async function enrichIndicatorAction(input: {
       indicatorValue,
       resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
       bypassCache: mode === "manual",
+      toolPlanMode: mode === "manual" ? "comprehensive" : "standard",
     });
 
     if (mode === "manual" && input.indicatorId) {

@@ -67,7 +67,9 @@ describe("priorityHeadline", () => {
     const indicator = makeIndicator({ internalObservation: true, activityClass: "c2" });
     const source = makeSource();
     const evidence = [makeEvidence({ sourceId: source.id })];
-    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW, {
+      scoringScope: "full",
+    });
     const rec = computeIndicatorRecommendation(indicator, verdict, evidence, { [source.id]: source });
     const orgContext = correlateIndicatorToAssets(indicator, seedTenantAssets);
     const headline = priorityHeadline(indicator, rec, [], orgContext);

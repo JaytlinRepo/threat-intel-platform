@@ -183,7 +183,11 @@ async function pullIndicatorLookup(
       signal: ctx.signal,
     });
     await assertAbuseOk(res, "URLhaus");
-    const body = (await res.json()) as UrlhausUrlResponse;
+    const raw = await res.text();
+    if (!raw.trim()) {
+      return { claims: [], newestObservedAt: undefined };
+    }
+    const body = JSON.parse(raw) as UrlhausUrlResponse;
     if (body.query_status !== "ok" || !body.url) {
       return { claims: [], newestObservedAt: undefined };
     }

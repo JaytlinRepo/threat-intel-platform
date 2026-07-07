@@ -40,4 +40,21 @@ describe("abuseChAdapter lookup", () => {
     expect(result.claims[0]?.claimSummary).toContain("ThreatFox");
     expect(result.claims[0]?.claimSummary).toContain("QakBot");
   });
+
+  it("treats empty URLhaus body as no record", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("", { status: 200 }));
+
+    const result = await abuseChAdapter.pull({
+      tenantId: "tenant_test",
+      config: {
+        apiKey: "abuse_test",
+        enrichmentMode: "lookup",
+        lookupType: "url",
+        lookupValue: "https://example.test/missing",
+      },
+      fetch: fetchMock,
+    });
+
+    expect(result.claims).toHaveLength(0);
+  });
 });

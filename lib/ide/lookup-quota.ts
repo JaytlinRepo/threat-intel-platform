@@ -38,6 +38,8 @@ export function countChargeableLookupInputs(
 export function shouldRunLookupEnrichment(input: {
   hasExistingSession: boolean;
   refresh: boolean;
+  needsRecovery?: boolean;
 }): boolean {
-  return !input.hasExistingSession || input.refresh;
+  if (!input.hasExistingSession) return true;
+  return input.refresh || Boolean(input.needsRecovery);
 }

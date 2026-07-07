@@ -2,6 +2,7 @@
 
 import type { IndicatorIntelProfile } from "./indicator-intel-profile";
 import { runBriefAgentTools } from "./indicator-brief-agent-tools";
+import { buildEnrichmentAgentToolContext } from "./enrichment/enrichment-agent-tools";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorRecommendation } from "./indicator-recommendation";
 import { suggestedStepsToLabels } from "./indicator-suggested-actions";
@@ -89,6 +90,15 @@ export function buildIndicatorBriefToolContext(input: {
     externalToolFacts: intelProfile.external.bullets,
     vendorEnrichmentFacts,
     sourceLinks: mergedSourceLinks,
-    agentTools: runBriefAgentTools({ indicator, threatGroups, evidence, sources }),
+    agentTools: runBriefAgentTools({
+      indicator,
+      threatGroups,
+      evidence,
+      sources,
+      enrichmentTools: buildEnrichmentAgentToolContext({
+        indicatorType: indicator.type,
+        enrichment: intelProfile.enrichmentResult,
+      }),
+    }),
   };
 }

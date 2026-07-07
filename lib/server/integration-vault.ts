@@ -120,10 +120,12 @@ export async function saveVendorCredentials(
   const merged = mergeAuthConfig(existing, config);
   vendorByKind.set(tenantKey(tenantId, kind), merged);
 
-  if (!isPersistenceEnabled() || integrationIds.length === 0) return;
+  if (!isPersistenceEnabled()) return;
 
   const vault = getSecretVault();
   await vault.writeScope(tenantId, vendorScope(kind), merged);
+
+  if (integrationIds.length === 0) return;
 
   for (const id of integrationIds) {
     if (activeSecretsBackend() !== "legacy") {
@@ -246,4 +248,13 @@ export function defaultTenant(): string {
 export function clearIntegrationVaultForTests(): void {
   vendorByKind.clear();
   authByIntegration.clear();
+}
+
+/** Seed in-memory vault rows in unit tests (e.g. blank placeholder keys). */
+export function seedVendorCredentialsForTests(
+  tenantId: string,
+  kind: IntegrationKind,
+  config: Record<string, string>
+): void {
+  vendorByKind.set(tenantKey(tenantId, kind), { ...config });
 }

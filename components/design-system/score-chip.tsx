@@ -42,6 +42,8 @@ interface ScoreChipProps {
   uncertaintyHigh?: number;
   /** 0..1 — fraction of expected evidence present */
   completeness: number;
+  /** 0..1 — how well the score reflects the evidence (full variant "Confidence" gauge) */
+  confidence?: number;
   /** Computed severity bucket. If omitted, derived from score. */
   severity?: ScoreSeverity;
   variant?: ScoreChipVariant;
@@ -114,6 +116,7 @@ export function ScoreChip({
   uncertaintyLow,
   uncertaintyHigh,
   completeness,
+  confidence,
   severity,
   variant = "compact",
   label = "Verdict",
@@ -228,12 +231,18 @@ export function ScoreChip({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col items-center justify-center border-l border-white/10 pl-8">
-        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Confidence</span>
-        <div className="mt-3">
-          <CompletenessGauge value={completeness} size="lg" />
+      {confidence != null && (
+        <div className="flex shrink-0 flex-col items-center justify-center border-l border-white/10 pl-8">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Confidence</span>
+          <div className="mt-3">
+            <CompletenessGauge
+              value={confidence}
+              size="lg"
+              label={`Score confidence ${Math.round(confidence * 100)} percent`}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </Root>
   );
 }

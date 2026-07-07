@@ -6,6 +6,7 @@ import type { IndicatorType } from "../types";
 import type { NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
 import { normalizeIndicatorValue } from "../indicator-normalize";
+import { resolveVtReputationSignal } from "../vt-reputation";
 
 export const VT_BASE = "https://www.virustotal.com/api/v3";
 export const VT_RESOLUTIONS_LIMIT = 5;
@@ -77,14 +78,14 @@ interface VTResolutionResponse {
 export function entityRoute(value: string): string | null {
   const type = indicatorTypeForValue(value);
   const normalized = normalizeIndicatorValue(type, value);
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(normalized) || /^[0-9a-fA-F:]+$/.test(normalized)) {
-    return `ip_addresses/${encodeURIComponent(normalized)}`;
-  }
   if (/^[a-fA-F0-9]{64}$/.test(normalized)) {
     return `files/${normalized}`;
   }
   if (/^[a-fA-F0-9]{32}$/.test(normalized)) {
     return `files/${normalized}`;
+  }
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(normalized) || isIpv6Literal(normalized)) {
+    return `ip_addresses/${encodeURIComponent(normalized)}`;
   }
   if (/^https?:\/\//i.test(normalized)) {
     return `urls/${urlId(normalized)}`;
@@ -100,11 +101,15 @@ export function entityRoute(value: string): string | null {
 
 export function indicatorTypeForValue(value: string): IndicatorType {
   const trimmed = value.trim();
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed) || /^[0-9a-fA-F:]+$/.test(trimmed)) return "ip";
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed) || isIpv6Literal(trimmed)) return "ip";
   if (/^[a-fA-F0-9]{64}$/.test(trimmed)) return "hash_sha256";
   if (/^[a-fA-F0-9]{32}$/.test(trimmed)) return "hash_md5";
   if (/^https?:\/\//i.test(trimmed)) return "url";
   return "domain";
+}
+
+function isIpv6Literal(value: string): boolean {
+  return /^[0-9a-fA-F:]+$/.test(value) && value.includes(":");
 }
 
 export function resolutionsSupported(route: string): boolean {
@@ -183,25 +188,6 @@ export async function fetchVirusTotalEnrichment(
   return { claims, metadata, associatedIndicators, quotaUsedPct };
 }
 
-// Confidence reflects AV *consensus strength*, not the raw malicious ratio:
-// dozens of engines report "undetected" simply because they lack the sample,
-// which would otherwise dilute a genuine multi-engine detection toward zero.
-// A saturating curve on the deciding side keeps a handful of engines meaningful
-// while capping any single vendor below certainty.
-const REPUTATION_CONSENSUS_DECAY = 0.75;
-
-function reputationConfidence(
-  signal: NormalizedClaim["signal"],
-  detections: number,
-  harmless: number
-): number {
-  if (signal === "neutral") return 0.35;
-  const decidingCount = signal === "contradicting" ? harmless : detections;
-  const consensus = 1 - Math.pow(REPUTATION_CONSENSUS_DECAY, decidingCount);
-  const confidence = Math.max(0.5, Math.min(0.95, 0.5 + 0.45 * consensus));
-  return Math.round(confidence * 100) / 100;
-}
-
 function reputationClaim(
   body: VTEntityResponse,
   value: string,
@@ -219,12 +205,14 @@ function reputationClaim(
     return null;
   }
 
-  const malicious = stats.malicious + stats.suspicious;
-  const total = malicious + stats.harmless + stats.undetected;
-  const ratio = total > 0 ? malicious / total : 0;
-
-  const signal: NormalizedClaim["signal"] =
-    ratio >= 0.15 ? "supporting" : ratio <= 0.02 ? "contradicting" : "neutral";
+  const total =
+    stats.malicious + stats.suspicious + stats.harmless + stats.undetected;
+  const reputation = resolveVtReputationSignal({
+    malicious: stats.malicious,
+    suspicious: stats.suspicious,
+    harmless: stats.harmless,
+    undetected: stats.undetected,
+  });
 
   const indicatorType = indicatorTypeForValue(value);
   const indicatorValue = normalizeIndicatorValue(indicatorType, value);
@@ -235,10 +223,10 @@ function reputationClaim(
     indicatorValue,
     claimType: "reputation_assertion",
     claimSummary: `VirusTotal: ${stats.malicious} malicious · ${stats.suspicious} suspicious · ${stats.harmless} harmless (${total} engines)`,
-    sourceConfidence: reputationConfidence(signal, malicious, stats.harmless),
+    sourceConfidence: reputation.sourceConfidence,
     observedAt,
     assertedAt: observedAt,
-    signal,
+    signal: reputation.signal,
     hints: { tags: attrs.tags ?? [] },
   };
 }

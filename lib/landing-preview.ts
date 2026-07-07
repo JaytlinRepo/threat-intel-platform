@@ -7,7 +7,7 @@
 // Server-only by intent (imports the full seed). Call from a server component
 // and pass the plain result into client props.
 
-import { computeVerdict } from "./scoring";
+import { computeScoreConfidence, computeVerdict } from "./scoring";
 import { formatVerdictScore } from "./verdict-display";
 import { computeSourceAgreement, type SourceAgreement } from "./source-agreement";
 import {
@@ -53,6 +53,7 @@ export interface LandingVerdictPreview {
   uncertaintyLow: number;
   uncertaintyHigh: number;
   completeness: number;
+  confidence: number;
   modelVersion: string;
   evidenceCount: number;
   sourceCount: number;
@@ -131,6 +132,7 @@ function buildVerdictPreview(): LandingVerdictPreview {
     uncertaintyLow: verdict.uncertaintyLow,
     uncertaintyHigh: verdict.uncertaintyHigh,
     completeness: verdict.completeness,
+    confidence: computeScoreConfidence(verdict),
     modelVersion: verdict.modelVersion,
     evidenceCount: indicatorEvidence.length,
     sourceCount: contributingSourceIds.size,

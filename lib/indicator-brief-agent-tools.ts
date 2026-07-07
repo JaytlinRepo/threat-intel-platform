@@ -2,6 +2,8 @@
 // MITRE technique resolution + document/evidence review (no live web calls).
 
 import { groupTechniquesByTactic, lookupTechnique, mitreUrl, TACTIC_LABEL } from "./mitre";
+import { buildEnrichmentAgentToolContext } from "./enrichment/enrichment-agent-tools";
+import type { IndicatorBriefEnrichmentTools } from "./enrichment/enrichment-agent-tools";
 import type { Evidence, Indicator, Source, ThreatGroup } from "./types";
 
 const DOCUMENT_CLAIM_TYPES = new Set<Evidence["claimType"]>([
@@ -40,6 +42,8 @@ export interface IndicatorBriefAgentTools {
     analystDescription?: string;
     evidenceNotes: IndicatorBriefDocumentEntry[];
   };
+  /** Vendor enrichment tools — available vs invoked for this lookup (MCP-style). */
+  enrichment: IndicatorBriefEnrichmentTools;
 }
 
 function resolveMitreTechnique(
@@ -116,6 +120,7 @@ export function runBriefAgentTools(input: {
   threatGroups: ThreatGroup[];
   evidence: Evidence[];
   sources: Record<string, Source>;
+  enrichmentTools?: IndicatorBriefEnrichmentTools;
 }): IndicatorBriefAgentTools {
   const techniques = gatherMitreToolFacts({
     indicator: input.indicator,
@@ -142,5 +147,11 @@ export function runBriefAgentTools(input: {
       analystDescription,
       evidenceNotes,
     },
+    enrichment:
+      input.enrichmentTools ??
+      buildEnrichmentAgentToolContext({
+        indicatorType: input.indicator.type,
+        enrichment: null,
+      }),
   };
 }

@@ -111,11 +111,11 @@ export function IndicatorIntelBrief({
   const Wrapper = embedded ? "div" : "section";
 
   return (
-    <Wrapper className={embedded ? undefined : "rounded-xl border border-sky-400/20 bg-sky-400/[0.03] overflow-hidden"}>
+    <Wrapper className={embedded ? undefined : "rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden"}>
       {!embedded && (
-        <div className="border-b border-white/10 px-4 py-3 md:px-5">
-          <span className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
-            Intel brief
+        <div className="border-b border-white/[0.08] px-4 py-3 md:px-5">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+            Assessment
           </span>
         </div>
       )}
@@ -139,7 +139,7 @@ export function IndicatorIntelBrief({
             {profile.external.loading && externalBullets.length === 0 && (
               <li className="flex items-center gap-2 text-[#D6D8D8]/55">
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                <span>Pulling vendor intelligence…</span>
+                <span>Loading vendor findings…</span>
               </li>
             )}
           </ul>

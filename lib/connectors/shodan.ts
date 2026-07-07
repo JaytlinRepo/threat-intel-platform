@@ -102,6 +102,20 @@ function resolvePullTargets(config: ShodanConfig): string[] {
   return out;
 }
 
+async function shodanAccessDeniedMessage(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: string };
+    const detail = body.error?.trim();
+    if (detail?.toLowerCase().includes("membership")) {
+      return "Shodan host lookup requires a Membership API key with query credits — enable Membership (free tier available) at https://account.shodan.io";
+    }
+    if (detail) return detail;
+  } catch {
+    // Response body was not JSON — fall through to generic message.
+  }
+  return "Shodan denied host lookup for this API key — check plan and query credits at https://account.shodan.io";
+}
+
 async function pullHost(
   ip: string,
   apiKey: string,
@@ -113,8 +127,11 @@ async function pullHost(
     { headers: { accept: "application/json" }, signal }
   );
 
-  if (res.status === 401 || res.status === 403) {
-    throw new AdapterError("auth", "Shodan rejected the API key");
+  if (res.status === 401) {
+    throw new AdapterError("auth", "Shodan rejected the API key — verify it at https://account.shodan.io");
+  }
+  if (res.status === 403) {
+    throw new AdapterError("auth", await shodanAccessDeniedMessage(res));
   }
   if (res.status === 404) {
     return null;

@@ -55,10 +55,18 @@ export function inferActivityFromEnrichment(
   enrichment: EnrichmentResult
 ): ActivityClass {
   const { haystack } = collectEnrichmentSignals(enrichment);
+  const hasSupportingReputation = enrichment.sources.some((source) =>
+    source.claims.some(
+      (claim) => claim.claimType === "reputation_assertion" && claim.signal === "supporting"
+    )
+  );
+
   for (const hint of TAG_ACTIVITY_HINTS) {
     if (hint.pattern.test(haystack)) return hint.activity;
   }
-  if (parseVtMaliciousEngineCount(haystack) >= 3) return "malware_distribution";
+  if (hasSupportingReputation && parseVtMaliciousEngineCount(haystack) >= 3) {
+    return "malware_distribution";
+  }
   const maliciousSources = enrichment.sources.filter((s) =>
     s.claims.some((c) => c.signal === "supporting")
   );

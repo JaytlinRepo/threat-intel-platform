@@ -85,6 +85,7 @@ const toolContext: IndicatorBriefToolContext = {
   agentTools: {
     mitre: { techniques: [], byTactic: [] },
     documents: { evidenceNotes: [] },
+    enrichment: { planMode: "standard", rationale: "test", available: [], invoked: [] },
   },
 };
 

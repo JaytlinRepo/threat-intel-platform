@@ -7,6 +7,7 @@ import type { IndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-sig
 import {
   bucketFromScore,
   bucketLabel,
+  computeScoreConfidence,
   computeVerdict,
   type VerdictOptions,
 } from "@/lib/scoring";
@@ -27,7 +28,11 @@ export function mergeEnrichmentForScoring(
   evidence: Evidence[],
   enrichment?: EnrichmentResult | null
 ): { indicator: Indicator; evidence: Evidence[] } {
-  if (!enrichment || enrichment.claims.length === 0) {
+  const hasEnrichmentClaims =
+    enrichment != null &&
+    (enrichment.claims.length > 0 ||
+      enrichment.sources.some((source) => source.claims.length > 0));
+  if (!hasEnrichmentClaims) {
     return { indicator, evidence };
   }
   const applied = applyEnrichmentToIndicator(indicator, evidence, enrichment);
@@ -46,9 +51,12 @@ export function computeIndicatorVerdict(
   cveSignal?: IndicatorCveSignal | null
 ): Verdict {
   const merged = mergeEnrichmentForScoring(indicator, evidence, enrichment);
-  const options: VerdictOptions | undefined = cveSignal?.scoreBonus
-    ? { cveScoreBonus: cveSignal.scoreBonus }
-    : undefined;
+  const options: VerdictOptions = {
+    ...(cveSignal?.scoreBonus ? { cveScoreBonus: cveSignal.scoreBonus } : {}),
+    scoringScope: hasTenantThreatSignal(merged.indicator, merged.evidence, sources)
+      ? "full"
+      : "external",
+  };
   return computeVerdict(merged.indicator, merged.evidence, sources, now, options);
 }
 
@@ -100,6 +108,7 @@ export function verdictChipPropsForIndicator(
     uncertaintyLow: verdict.uncertaintyLow,
     uncertaintyHigh: verdict.uncertaintyHigh,
     completeness: verdict.completeness,
+    confidence: computeScoreConfidence(verdict),
     severity: presentation.severity,
   };
 }

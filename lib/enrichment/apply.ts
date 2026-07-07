@@ -15,7 +15,11 @@ export interface ApplyEnrichmentResult {
 }
 
 export function vendorClaimsFromEnrichment(result: EnrichmentResult): NormalizedClaim[] {
-  return result.claims.filter((c) => kindFromClaimExternalId(c.externalId));
+  const claims =
+    result.claims.length > 0
+      ? result.claims
+      : result.sources.flatMap((source) => source.claims);
+  return claims.filter((c) => kindFromClaimExternalId(c.externalId));
 }
 
 export function mergeEnrichmentHints(

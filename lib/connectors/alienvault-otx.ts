@@ -169,17 +169,29 @@ const OTX_LOOKUP_TYPE: Partial<Record<IndicatorType, string>> = {
   ip: "IPv4",
   domain: "domain",
   url: "url",
-  hash_md5: "FileHash-MD5",
-  hash_sha256: "FileHash-SHA256",
+  hash_md5: "file",
+  hash_sha256: "file",
 };
+
+interface OtxPulseSummary {
+  name: string;
+  tags?: string[];
+  malware_families?: Array<string | { id?: string; display_name?: string }>;
+  attack_ids?: Array<string | { id?: string; display_name?: string; name?: string }>;
+  adversary?: string;
+}
 
 interface OtxGeneralResponse {
   reputation?: number;
+  false_positive?: unknown[];
   pulse_info?: {
     count?: number;
-    pulses?: Array<{ name: string; tags?: string[] }>;
+    pulses?: OtxPulseSummary[];
   };
   validation?: Array<{ source: string; message: string }>;
+  asn?: string;
+  country_name?: string;
+  city?: string;
 }
 
 async function pullIndicatorGeneral(
@@ -223,22 +235,39 @@ async function pullIndicatorGeneral(
 
   const body = (await res.json()) as OtxGeneralResponse;
   const pulseCount = body.pulse_info?.count ?? 0;
-  if (pulseCount === 0 && (body.reputation ?? 0) === 0) {
+  const falsePositive = (body.false_positive?.length ?? 0) > 0;
+  if (pulseCount === 0 && (body.reputation ?? 0) === 0 && !falsePositive) {
     return { claims: [], newestObservedAt: undefined };
   }
 
-  const pulseNames = (body.pulse_info?.pulses ?? [])
+  const pulses = body.pulse_info?.pulses ?? [];
+  const pulseNames = pulses
     .slice(0, 3)
     .map((p) => p.name)
     .filter(Boolean);
-  const tags = (body.pulse_info?.pulses ?? []).flatMap((p) => p.tags ?? []).slice(0, 8);
+  const tags = pulses.flatMap((p) => p.tags ?? []).slice(0, 8);
+  const malwareFamilies = [
+    ...new Set(pulses.flatMap((pulse) => otxMalwareFamilyNames(pulse.malware_families))),
+  ].slice(0, 4);
+  const mitreTechniques = [
+    ...new Set(pulses.flatMap((pulse) => otxAttackIds(pulse.attack_ids))),
+  ].slice(0, 6);
+  const adversaries = [
+    ...new Set(pulses.map((p) => p.adversary?.trim()).filter(Boolean) as string[]),
+  ].slice(0, 2);
   const reputation = body.reputation ?? 0;
   const now = new Date().toISOString();
 
+  const geoParts = [body.country_name, body.city, body.asn].filter(Boolean);
   const summaryParts = [
     `${pulseCount} community pulse${pulseCount === 1 ? "" : "s"}`,
     reputation > 0 ? `reputation ${reputation}` : undefined,
+    malwareFamilies.length > 0 ? `malware: ${malwareFamilies.join(", ")}` : undefined,
+    adversaries.length > 0 ? `adversary: ${adversaries.join(", ")}` : undefined,
+    mitreTechniques.length > 0 ? `ATT&CK: ${mitreTechniques.join(", ")}` : undefined,
     pulseNames.length > 0 ? pulseNames.join("; ") : undefined,
+    geoParts.length > 0 ? geoParts.join(" · ") : undefined,
+    falsePositive ? "community false-positive flags" : undefined,
   ].filter(Boolean);
 
   const claim: NormalizedClaim = {
@@ -250,11 +279,42 @@ async function pullIndicatorGeneral(
     sourceConfidence: Math.min(0.9, 0.5 + pulseCount * 0.05),
     observedAt: now,
     assertedAt: now,
-    signal: pulseCount > 0 || reputation > 0 ? "supporting" : "neutral",
-    hints: { tags: [...new Set(tags)] },
+    signal: falsePositive
+      ? "contradicting"
+      : pulseCount > 0 || reputation > 0
+        ? "supporting"
+        : "neutral",
+    hints: {
+      tags: [...new Set([...tags, ...malwareFamilies.map((name) => name.toLowerCase())])],
+      mitreTechniques,
+    },
   };
 
   return { claims: [claim], newestObservedAt: now };
+}
+
+function otxMalwareFamilyNames(
+  families: OtxPulseSummary["malware_families"] | undefined
+): string[] {
+  return (families ?? [])
+    .map((entry) => {
+      if (typeof entry === "string") return entry.trim();
+      if (entry && typeof entry === "object") {
+        return (entry.display_name ?? entry.id ?? "").trim();
+      }
+      return "";
+    })
+    .filter(Boolean);
+}
+
+function otxAttackIds(attacks: OtxPulseSummary["attack_ids"] | undefined): string[] {
+  return (attacks ?? [])
+    .map((entry) => {
+      if (typeof entry === "string") return entry.trim();
+      if (entry && typeof entry === "object") return (entry.id ?? "").trim();
+      return "";
+    })
+    .filter(Boolean);
 }
 
 function fixtureResult(): AdapterResult {

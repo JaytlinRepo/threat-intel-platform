@@ -8,6 +8,7 @@ import { hasAdapterCredentials } from "../enrichment/credentials";
 import {
   loadIntegrationAuth,
   loadVendorCredentials,
+  mergeAuthConfig,
 } from "./integration-vault";
 import type { IntegrationKind } from "../types";
 
@@ -49,11 +50,11 @@ export async function resolveServerCredentialsForKind(
   integrationIds: string[]
 ): Promise<Record<string, string>> {
   let merged = { ...envCredentialsForKind(kind) };
-  merged = { ...merged, ...(await loadVendorCredentials(tenantId, kind)) };
+  merged = mergeAuthConfig(merged, await loadVendorCredentials(tenantId, kind));
 
   if (integrationIds.length > 0) {
     const perIntegration = await loadIntegrationAuth(tenantId, integrationIds[0]);
-    merged = { ...merged, ...perIntegration };
+    merged = mergeAuthConfig(merged, perIntegration);
   }
 
   return merged;

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  entityRoute,
   fetchVirusTotalEnrichment,
   indicatorTypeForValue,
 } from "@/lib/connectors/virustotal-enrichment";
@@ -207,6 +208,14 @@ describe("indicatorTypeForValue", () => {
   it("maps common IOC shapes", () => {
     expect(indicatorTypeForValue("185.220.101.42")).toBe("ip");
     expect(indicatorTypeForValue("evil.example.com")).toBe("domain");
+  });
+
+  it("classifies SHA-256 before the loose IPv6 hex pattern", () => {
+    const sha256 = "8cbd47119356081e70fc023d3ac78af560651e7932636adeca7bec96b09e0e95";
+    expect(indicatorTypeForValue(sha256)).toBe("hash_sha256");
+    expect(entityRoute(sha256)).toBe(
+      `files/${sha256}`
+    );
   });
 });
 

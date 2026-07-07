@@ -2,6 +2,7 @@
 
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { formatClaimForDisplay } from "@/lib/enrichment/format";
+import { filterEnrichmentSourcesForResourceList } from "@/lib/enrichment/vendor-display";
 import { userFacingError } from "@/lib/user-facing-errors";
 import { CheckCircle2, CircleAlert, Info, Loader2, MinusCircle } from "lucide-react";
 
@@ -53,9 +54,9 @@ export function SourceResourcesView({
     );
   }
 
-  const visibleSources = hideUnavailableSources
-    ? enrichment.sources.filter((source) => source.status !== "skipped")
-    : enrichment.sources;
+  const visibleSources = filterEnrichmentSourcesForResourceList(enrichment.sources, {
+    hideUnavailable: hideUnavailableSources,
+  });
 
   if (visibleSources.length === 0) {
     return (
@@ -70,8 +71,7 @@ export function SourceResourcesView({
     <div className="space-y-4">
       <p className="text-[13px] text-[#D6D8D8]/65">
         What external sources reported for{" "}
-        <span className="font-mono text-[#D6D8D8]">{enrichment.indicatorValue}</span>. These are
-        inputs to your decision — not platform conclusions.
+        <span className="font-mono text-[#D6D8D8]">{enrichment.indicatorValue}</span>.
       </p>
 
       <ul className="space-y-2">
@@ -137,14 +137,12 @@ export function SourceResourcesView({
                 );
               })}
 
-            {source.message && (
+            {source.message && source.status !== "success" && (
               <p
                 className={`mt-2 text-[12px] leading-relaxed ${
-                  source.status === "success"
-                    ? "text-amber-200/75"
-                    : source.status === "skipped"
-                      ? "text-amber-200/80"
-                      : "text-[#D6D8D8]/55"
+                  source.status === "skipped"
+                    ? "text-amber-200/80"
+                    : "text-[#D6D8D8]/55"
                 }`}
               >
                 {source.message}

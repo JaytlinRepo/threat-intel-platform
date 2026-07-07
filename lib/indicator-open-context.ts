@@ -216,7 +216,7 @@ export function buildIndicatorOpenContext(input: IndicatorOpenContextInput): Ind
 
   const reasoning = topVerdictReasons(verdict, sources, indicator);
   if (reasoning.length === 0 && evidence.length === 0) {
-    reasoning.push("No evidence claims yet — score reflects the neutral baseline until enrichment lands.");
+    reasoning.push("No evidence claims yet — score starts at 0 until enrichment demonstrates threat.");
   }
 
   const links = buildLinks(input);

@@ -11,6 +11,7 @@ import {
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
+import { getIndicatorBriefAzureStatusAction } from "@/lib/indicator-brief-actions";
 
 const ensureBriefMock = vi.fn((_sessionId: string): Promise<GenerateIndicatorBriefResponse> => {
   throw new Error("not configured");
@@ -66,36 +67,49 @@ const azureResult: GenerateIndicatorBriefResponse = {
   configured: true,
 };
 
+function pendingAzureResult(): {
+  promise: Promise<GenerateIndicatorBriefResponse>;
+  resolve: (value: GenerateIndicatorBriefResponse) => void;
+} {
+  let resolve!: (value: GenerateIndicatorBriefResponse) => void;
+  const promise = new Promise<GenerateIndicatorBriefResponse>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
 describe("useIdeBrief", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getIndicatorBriefAzureStatusAction).mockResolvedValue({ configured: true });
     vi.useRealTimers();
   });
 
   it("shows thinking before the AI brief resolves", async () => {
-    ensureBriefMock.mockResolvedValue(azureResult);
+    const pending = pendingAzureResult();
+    ensureBriefMock.mockReturnValue(pending.promise);
     const { result } = renderHook(() => useIdeBrief(makeSession()));
 
     await waitFor(() => expect(result.current.thinkingActive).toBe(true));
     expect(result.current.showThinkingBlock).toBe(true);
     expect(result.current.brief).toBeNull();
     expect(result.current.thinkingTarget.length).toBeGreaterThan(0);
+
+    await act(async () => {
+      pending.resolve(azureResult);
+      await pending.promise;
+    });
   });
 
-  it("reveals the AI synthesis after the minimum thinking window", async () => {
+  it("reveals the AI synthesis when generation completes", async () => {
     ensureBriefMock.mockResolvedValue(azureResult);
     const { result } = renderHook(() => useIdeBrief(makeSession()));
-
-    await waitFor(() => expect(result.current.thinkingActive).toBe(true));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 2900));
-    });
 
     await waitFor(() => expect(result.current.brief?.headline).toBe("AI: Block this IP"));
     expect(result.current.source).toBe("azure");
     expect(result.current.thinkingActive).toBe(false);
-    expect(result.current.thinkingDurationMs).toBeGreaterThan(0);
-  }, 10000);
+    expect(result.current.thinkingDurationMs).toBeGreaterThanOrEqual(0);
+  });
 
   it("shows a persisted session brief immediately without synthesizing", async () => {
     const { result } = renderHook(() => useIdeBrief(makeSession({ brief: azureResult })));
@@ -128,19 +142,18 @@ describe("useIdeBrief", () => {
   });
 
   it("retries synthesis after effect cleanup (React strict-mode remount)", async () => {
-    ensureBriefMock.mockResolvedValue(azureResult);
+    const pending = pendingAzureResult();
+    ensureBriefMock.mockReturnValue(pending.promise);
     const { result, unmount } = renderHook(() => useIdeBrief(makeSession()));
 
     await waitFor(() => expect(result.current.thinkingActive).toBe(true));
     unmount();
 
+    ensureBriefMock.mockResolvedValue(azureResult);
     const { result: remounted } = renderHook(() => useIdeBrief(makeSession()));
     await waitFor(() => expect(ensureBriefMock).toHaveBeenCalledTimes(2));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 2900));
-    });
     await waitFor(() => expect(remounted.current.brief?.headline).toBe("AI: Block this IP"));
-  }, 10000);
+  });
 
   it("falls back to a deterministic brief when synthesis fails", async () => {
     ensureBriefMock.mockRejectedValue(new Error("Azure unavailable"));
@@ -149,7 +162,7 @@ describe("useIdeBrief", () => {
     await waitFor(() => expect(result.current.brief?.headline).toBe("Block this IP"));
     expect(result.current.source).toBe("deterministic");
     expect(result.current.thinkingActive).toBe(false);
-  }, 10000);
+  });
 
   it("upgrades to Azure when synthesis finishes after the soft timeout", async () => {
     vi.useFakeTimers();

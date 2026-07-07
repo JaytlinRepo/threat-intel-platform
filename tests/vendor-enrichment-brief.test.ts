@@ -33,7 +33,7 @@ const verdict = {
   uncertaintyHigh: 90,
   completeness: 0.85,
   flaggedLowConfidence: false,
-  assembly: { internalObservationBonus: 0, massScannerCeiling: null },
+  assembly: { internalObservationBonus: 0, hashVendorConsensusBonus: 0, massScannerCeiling: null },
   aggregation: { disagreement: 0.1, effectiveN: 2 },
   decomposition: [],
   indicatorId: "ind1",

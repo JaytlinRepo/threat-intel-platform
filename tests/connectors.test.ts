@@ -401,6 +401,32 @@ describe("abuseipdbAdapter — check API (mocked)", () => {
     expect(res.claims.some((c) => c.claimType === "network_telemetry")).toBe(true);
     expect(res.claims.some((c) => c.claimType === "human_analyst_assertion")).toBe(true);
   });
+
+  it("maps zero abuse confidence with no reports to contradicting reputation", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            ipAddress: "61.110.31.24",
+            abuseConfidenceScore: 0,
+            totalReports: 0,
+            countryCode: "KR",
+            usageType: "Fixed Line ISP",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    const res = await abuseipdbAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "fake-key", watchlistIps: ["61.110.31.24"] },
+    });
+
+    const reputation = res.claims.find((c) => c.claimType === "reputation_assertion");
+    expect(reputation?.signal).toBe("contradicting");
+    expect(reputation?.sourceConfidence).toBeGreaterThan(0.7);
+  });
 });
 
 describe("AdapterError", () => {

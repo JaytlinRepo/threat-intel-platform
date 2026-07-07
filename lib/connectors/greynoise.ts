@@ -258,7 +258,7 @@ function normalizeCommunity(
   const signal: NormalizedClaim["signal"] =
     classification === "malicious"
       ? "supporting"
-      : classification === "benign"
+      : classification === "benign" || (classification === "unknown" && body.noise)
         ? "contradicting"
         : "neutral";
 
@@ -304,14 +304,15 @@ function normalizeEnterprise(
     return null;
   }
 
+  const isMassScanner = body.metadata?.category === "mass_scanner";
+
   const signal: NormalizedClaim["signal"] =
     body.classification === "malicious"
       ? "supporting"
-      : body.classification === "benign"
+      : body.classification === "benign" ||
+          (body.classification === "unknown" && isMassScanner)
         ? "contradicting"
         : "neutral";
-
-  const isMassScanner = body.metadata?.category === "mass_scanner";
 
   return {
     externalId: `greynoise:enterprise:${body.ip}:${observedAt}`,

@@ -30,6 +30,7 @@ export type LookupSessionWithVerdict = LookupSessionRecord & {
     uncertaintyLow: number;
     uncertaintyHigh: number;
     completeness: number;
+    confidence: number;
     severity: import("@/lib/types").Bucket;
   } | null;
   traits: import("@/lib/indicator-traits").IndicatorTrait[];
@@ -162,6 +163,39 @@ export async function findLookupSessionByValue(
       orderBy: { lastViewedAt: "desc" },
     });
     return row ? mapRow(row) : null;
+  });
+}
+
+export async function searchLookupHistoryByPrefix(input: {
+  tenantId: string;
+  userId: string;
+  prefix: string;
+  limit: number;
+}): Promise<
+  Array<{ indicatorType: IndicatorType; value: string; normalizedValue: string }>
+> {
+  const prefix = input.prefix.trim().toLowerCase();
+  if (!prefix) return [];
+
+  return withTenantContext(input.tenantId, async () => {
+    const rows = await getDb().lookupSession.findMany({
+      where: {
+        userId: input.userId,
+        normalizedValue: { contains: prefix, mode: "insensitive" },
+      },
+      select: {
+        indicatorType: true,
+        value: true,
+        normalizedValue: true,
+      },
+      orderBy: { lastViewedAt: "desc" },
+      take: input.limit,
+    });
+    return rows.map((row) => ({
+      indicatorType: row.indicatorType as IndicatorType,
+      value: row.value,
+      normalizedValue: row.normalizedValue,
+    }));
   });
 }
 

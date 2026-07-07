@@ -3,10 +3,11 @@
 
 import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
 import {
+  computeIndicatorVerdict,
   isMassScannerWithoutInternalObservation,
   verdictPresentation,
 } from "@/lib/indicator-verdict";
-import { computeVerdict, SCORE_FLOOR_MEDIUM } from "@/lib/scoring";
+import { SCORE_FLOOR_MEDIUM } from "@/lib/scoring";
 import {
   hasTenantThreatSignal,
   hasVendorBenignSignal,
@@ -64,7 +65,7 @@ export function evaluateIndicatorThreatFocus(input: {
 }): IndicatorThreatFocusDecision {
   const { indicator, sources } = input;
   const scoped = scopeEvidence(indicator.id, input.evidence);
-  const verdict = computeVerdict(indicator, scoped, sources);
+  const verdict = computeIndicatorVerdict(indicator, scoped, sources);
   const tenantThreat = hasTenantThreatSignal(indicator, scoped);
   const vendorBenign = hasVendorBenignSignal(scoped, sources);
   const tenantVendorConflict = tenantVendorThreatConflict(indicator, scoped, sources);

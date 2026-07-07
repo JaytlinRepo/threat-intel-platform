@@ -39,7 +39,7 @@ describe("IndicatorIntelSynthesis", () => {
     );
 
     expect(screen.getByText("Thinking…")).toBeInTheDocument();
-    expect(screen.queryByText("Intel brief")).not.toBeInTheDocument();
+    expect(screen.queryByText("Assessment")).not.toBeInTheDocument();
   });
 
   it("shows the brief after synthesis completes", () => {
@@ -62,7 +62,7 @@ describe("IndicatorIntelSynthesis", () => {
       />
     );
 
-    expect(screen.getByText("Intel brief")).toBeInTheDocument();
+    expect(screen.getByText("Assessment")).toBeInTheDocument();
     expect(screen.getByText("Block this IP")).toBeInTheDocument();
     expect(screen.getByText("Thought for 3s")).toBeInTheDocument();
     expect(screen.queryByText("Finished synthesis.")).not.toBeInTheDocument();

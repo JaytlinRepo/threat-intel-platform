@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import { ideChangePlanAction } from "@/lib/ide/actions";
-import { compareIdePlans } from "@/lib/ide/plan-upgrade";
+import { isIdePlanDowngrade, isIdePlanUpgrade } from "@/lib/ide/plan-upgrade";
 import {
   IDE_PLAN_LABEL,
   IDE_PLAN_LIMITS,
@@ -70,10 +70,9 @@ export function PlanUpgradePanel({
 
       <ul className="mt-4 space-y-3">
         {PLAN_DETAILS.map((plan) => {
-          const relation = compareIdePlans(currentPlan, plan.id);
-          const isCurrent = relation === 0;
-          const isUpgrade = relation < 0;
-          const isDowngrade = relation > 0;
+          const isCurrent = plan.id === currentPlan;
+          const isUpgrade = isIdePlanUpgrade(currentPlan, plan.id);
+          const isDowngrade = isIdePlanDowngrade(currentPlan, plan.id);
 
           return (
             <li

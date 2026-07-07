@@ -74,6 +74,7 @@ describe("applicableEnrichmentKinds", () => {
     ]);
     expect(applicableEnrichmentKinds("url")).toEqual([
       "virustotal",
+      "alienvault_otx",
       "abuse_ch",
       "mandiant",
       "recorded_future",
@@ -314,13 +315,13 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
     const gn = result.sources.find((s) => s.kind === "greynoise")!;
     expect(gn.status).toBe("success");
     expect(gn.claims[0].claimSummary).toContain("malicious");
-    expect(gn.message).toContain("Community");
+    expect(gn.message).toBeUndefined();
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("greynoise.io/v3/community"))).toBe(
       true
     );
   });
 
-  it("skips non-GreyNoise vendors without credentials instead of using fixtures", async () => {
+  it("standard plan omits premium vendors without credentials instead of using fixtures", async () => {
     stubVendorVault({});
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     fetchMock.mockImplementation(async (url: string) => {
@@ -339,9 +340,11 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
       integrations: [],
     });
 
-    expect(result.sources.find((s) => s.kind === "mandiant")?.status).toBe("skipped");
-    expect(result.sources.find((s) => s.kind === "recorded_future")?.status).toBe("skipped");
-    expect(result.sources.find((s) => s.kind === "misp")?.status).toBe("skipped");
+    expect(result.toolPlan?.mode).toBe("standard");
+    expect(result.sources.find((s) => s.kind === "mandiant")).toBeUndefined();
+    expect(result.sources.find((s) => s.kind === "recorded_future")).toBeUndefined();
+    expect(result.sources.find((s) => s.kind === "misp")).toBeUndefined();
+    expect(result.sources.find((s) => s.kind === "shodan")).toBeUndefined();
     expect(result.sources.find((s) => s.kind === "greynoise")?.status).not.toBe("skipped");
   });
 

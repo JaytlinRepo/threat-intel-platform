@@ -22,7 +22,7 @@ const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
     "recorded_future",
     "misp",
   ],
-  url: ["virustotal", "abuse_ch", "mandiant", "recorded_future", "misp"],
+  url: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "recorded_future", "misp"],
   hash_sha256: [
     "virustotal",
     "alienvault_otx",

@@ -269,8 +269,7 @@ describe("executeQuery() — structured query → matching indicators", () => {
   });
 
   it("filters by scoreMin using computed verdict scores", () => {
-    // A recent, high-confidence supporting claim lifts the community score
-    // above the neutral 500 baseline of the other indicators.
+    // Internal observation plus supporting evidence builds the score above the floor.
     const strongEvidence = [
       makeEvidence({
         id: "ev_strong",

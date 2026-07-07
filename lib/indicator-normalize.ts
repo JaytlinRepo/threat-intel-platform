@@ -1,5 +1,6 @@
 import type { NormalizedClaim } from "./connectors/types";
 import type { Indicator, IndicatorType } from "./types";
+import { refreshVtReputationSignal } from "./vt-reputation";
 
 /**
  * Canonical indicator value for dedup, cache keys, and external API requests.
@@ -96,20 +97,22 @@ export function canonicalizeIndicator(indicator: Indicator): Indicator {
 export function canonicalizeNormalizedClaim(claim: NormalizedClaim): NormalizedClaim {
   const indicatorValue = normalizeIndicatorValue(claim.indicatorType, claim.indicatorValue);
   const hints = claim.hints;
-  if (!hints?.associatedIndicators?.length) {
-    return { ...claim, indicatorValue };
-  }
-  return {
-    ...claim,
-    indicatorValue,
-    hints: {
-      ...hints,
-      associatedIndicators: hints.associatedIndicators.map((linked) => ({
-        ...linked,
-        value: normalizeIndicatorValue(linked.type, linked.value),
-      })),
-    },
-  };
+  const withValue =
+    !hints?.associatedIndicators?.length
+      ? { ...claim, indicatorValue }
+      : {
+          ...claim,
+          indicatorValue,
+          hints: {
+            ...hints,
+            associatedIndicators: hints.associatedIndicators.map((linked) => ({
+              ...linked,
+              value: normalizeIndicatorValue(linked.type, linked.value),
+            })),
+          },
+        };
+
+  return refreshVtReputationSignal(withValue);
 }
 
 /** Stable key for workspace observation dedup (per integration + indicator). */

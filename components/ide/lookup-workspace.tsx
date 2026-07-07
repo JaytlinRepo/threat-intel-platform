@@ -1,8 +1,12 @@
 "use client";
 
-import { Columns2, ListChecks, Loader2, Search, X } from "lucide-react";
+import { useMemo } from "react";
+import { Columns2, ListChecks, Search, X } from "lucide-react";
 import { LookupDetail } from "@/components/ide/lookup-detail";
+import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
+import { LookupBulkResults } from "@/components/ide/lookup-bulk-results";
+import { LookupBulkSkeleton } from "@/components/ide/lookup-bulk-skeleton";
 import { LookupIdleView } from "@/components/ide/lookup-idle-view";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { cn } from "@/lib/utils";
@@ -15,45 +19,88 @@ const TAB_ICONS = {
 
 export function LookupWorkspace() {
   const ctx = useIdeLookup();
+  const history = ctx?.history ?? [];
+  const collections = ctx?.collections ?? [];
+
+  const historyLines = useMemo(
+    () =>
+      [...history]
+        .map((row) => ({
+          id: row.id,
+          at: row.lastViewedAt,
+          label: row.normalizedValue,
+          verdictChip: row.verdictChip,
+        }))
+        .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()),
+    [history]
+  );
+
+  const collectionLines = useMemo(
+    () =>
+      [...collections].sort(
+        (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+      ),
+    [collections]
+  );
+
   if (!ctx) return null;
 
   const {
-    history,
     tabs,
     activeId,
     hydrating,
-    setActiveId,
+    activateTab,
     closeTab,
     openSession,
+    openBulkHistory,
     removeFromHistory,
+    removeCollection,
+    addToBulkCollection,
+    renameBulkCollection,
     error,
+    busy,
+    busyKind,
   } = ctx;
 
   return (
     <div className="flex h-full min-h-0">
       <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
         <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">History</div>
-        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {history.map((row) => {
-            const isOpen = tabs.some(
-              (tab) => tab.kind === "lookup" && tab.sessionId === row.id
-            );
+        <ul className="min-h-0 max-h-[42%] space-y-1 overflow-y-auto">
+          {historyLines.map((row) => {
+            const isOpen = tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
+
             return (
               <li key={row.id} className="group flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => void openSession(row.id)}
                   className={cn(
-                    "min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
+                    "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
                     isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
                   )}
                 >
-                  {row.normalizedValue}
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Search className="h-3 w-3 shrink-0 opacity-60" />
+                    <span className="truncate">{row.label}</span>
+                  </span>
+                  {row.verdictChip && (
+                    <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
+                      {Math.round(row.verdictChip.score)}
+                      <span className="ml-1.5 uppercase tracking-wider">
+                        {row.verdictChip.severity === "benign"
+                          ? "Benign"
+                          : row.verdictChip.severity === "unknown"
+                            ? "—"
+                            : row.verdictChip.severity}
+                      </span>
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
                   onClick={() => void removeFromHistory(row.id)}
-                  aria-label={`Remove ${row.normalizedValue} from history`}
+                  aria-label={`Remove ${row.label} from history`}
                   title="Remove from history"
                   className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
                 >
@@ -62,8 +109,55 @@ export function LookupWorkspace() {
               </li>
             );
           })}
-          {history.length === 0 && (
+          {historyLines.length === 0 && (
             <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">No lookups yet.</li>
+          )}
+        </ul>
+
+        <div className="my-3 border-t border-white/[0.06]" />
+
+        <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+          Collections
+        </div>
+        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+          {collectionLines.map((row) => {
+            const isOpen = tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
+
+            return (
+              <li key={row.id} className="group flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openBulkHistory(row.id)}
+                  className={cn(
+                    "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
+                    isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
+                  )}
+                >
+                  <span className="flex items-center gap-1.5 truncate">
+                    <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
+                    <span className="truncate">{row.title}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[10px] text-[#D6D8D8]/50">
+                    {row.results.length} indicators
+                    {row.failed > 0 ? ` · ${row.failed} failed` : ""}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeCollection(row.id)}
+                  aria-label={`Remove ${row.title} from collections`}
+                  title="Remove from collections"
+                  className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </li>
+            );
+          })}
+          {collectionLines.length === 0 && (
+            <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/55">
+              Bulk lookups you run are saved here.
+            </li>
           )}
         </ul>
       </aside>
@@ -94,7 +188,7 @@ export function LookupWorkspace() {
                 >
                   <button
                     type="button"
-                    onClick={() => setActiveId(tab.id)}
+                    onClick={() => activateTab(tab.id)}
                     className="flex min-w-0 items-center gap-1.5"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
@@ -115,12 +209,25 @@ export function LookupWorkspace() {
         )}
 
         <div className="relative min-h-0 flex-1">
-          {!activeId && hydrating && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-[#D6D8D8]/45" />
+          {busy && (
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px overflow-hidden"
+              aria-hidden
+            >
+              <div className="h-full w-1/3 animate-[lookup-progress_1.1s_ease-in-out_infinite] bg-[#D6D8D8]/50" />
             </div>
           )}
-          {!activeId && !hydrating && <LookupIdleView />}
+          {!activeId && hydrating && (
+            <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
+              <LookupDetailSkeleton />
+            </div>
+          )}
+          {!activeId && !hydrating && busy && (
+            <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
+              {busyKind === "bulk" ? <LookupBulkSkeleton /> : <LookupDetailSkeleton />}
+            </div>
+          )}
+          {!activeId && !hydrating && !busy && <LookupIdleView />}
           {activeId &&
             tabs.map((tab) => {
               const active = tab.id === activeId;
@@ -128,36 +235,22 @@ export function LookupWorkspace() {
                 <div
                   key={tab.id}
                   className={cn(
-                    "absolute inset-0 overflow-y-auto p-4 md:p-6",
+                    "absolute inset-0",
+                    tab.kind === "bulk" ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto p-4 md:p-6",
                     active ? "" : "hidden"
                   )}
                 >
                   {tab.kind === "lookup" && active && <LookupDetail session={tab.session} />}
                   {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
                   {tab.kind === "bulk" && (
-                    <ul className="divide-y divide-white/[0.06]">
-                      {tab.results.map((row) => (
-                        <li
-                          key={`${row.line}-${row.value}`}
-                          className="flex items-center justify-between gap-3 py-2.5"
-                        >
-                          <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#D6D8D8]/85">
-                            {row.value}
-                          </span>
-                          {row.sessionId ? (
-                            <button
-                              type="button"
-                              onClick={() => void openSession(row.sessionId as string)}
-                              className="shrink-0 rounded-md px-2.5 py-1 text-[12px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
-                            >
-                              Open
-                            </button>
-                          ) : (
-                            <span className="shrink-0 text-[12px] text-red-200/80">{row.error}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                    <LookupBulkResults
+                      tabId={tab.id}
+                      title={tab.title}
+                      customTitle={tab.customTitle}
+                      results={tab.results}
+                      onRename={(nextTitle) => renameBulkCollection(tab.id, nextTitle)}
+                      onAdd={(raw) => addToBulkCollection(tab.id, raw)}
+                    />
                   )}
                 </div>
               );

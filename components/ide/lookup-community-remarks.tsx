@@ -18,7 +18,7 @@ import { cn, relativeTime } from "@/lib/utils";
 const REMARK_KIND_STYLES: Record<LookupRemarkKind, string> = {
   malicious_activity: "border-red-400/30 bg-red-500/10 text-red-200/90",
   benign: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200/90",
-  context: "border-sky-400/30 bg-sky-500/10 text-sky-200/90",
+  context: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/75",
   false_positive: "border-amber-400/30 bg-amber-500/10 text-amber-200/90",
   other: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/75",
 };
@@ -167,7 +167,11 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
       )}
 
       {loading ? (
-        <p className="text-[13px] text-[#D6D8D8]/55">Loading community remarks…</p>
+        <div className="space-y-2 rounded-xl border border-white/10 p-4" aria-hidden>
+          <div className="h-3 w-40 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-4 w-full animate-pulse rounded bg-white/[0.05]" />
+          <div className="h-4 w-11/12 animate-pulse rounded bg-white/[0.05]" />
+        </div>
       ) : unavailable ? (
         <p className="text-[13px] text-[#D6D8D8]/55">
           Community remarks are temporarily unavailable. Your submission will still be saved.
