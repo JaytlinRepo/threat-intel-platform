@@ -30,6 +30,7 @@ export type LookupSessionWithVerdict = LookupSessionRecord & {
     uncertaintyLow: number;
     uncertaintyHigh: number;
     completeness: number;
+    confidence: number;
     severity: import("@/lib/types").Bucket;
   } | null;
   traits: import("@/lib/indicator-traits").IndicatorTrait[];

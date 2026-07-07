@@ -1,4 +1,5 @@
 import type { ActivityClass, IndicatorType } from "@/lib/types";
+import { lookupSegmentKey } from "./lookup-search-input";
 import type { LookupSessionWithVerdict } from "./lookup-repository";
 
 export interface IdeBulkLookupRow {
@@ -19,6 +20,65 @@ export interface IdeBulkLookupRow {
 
 /** How many indicators to enrich at once in a bulk batch. */
 export const BULK_LOOKUP_CONCURRENCY = 4;
+export const BULK_LOOKUP_MAX_SIZE = 50;
+
+export function defaultBulkCollectionTitle(count: number): string {
+  return `Bulk (${count})`;
+}
+
+export function normalizeBulkCollectionTitle(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  return trimmed.slice(0, 80);
+}
+
+export function bulkCollectionDisplayTitle(count: number, customTitle?: string | null): string {
+  const normalized = normalizeBulkCollectionTitle(customTitle ?? "");
+  if (normalized) return normalized;
+  return defaultBulkCollectionTitle(count);
+}
+
+export function maxBulkLookupLine(rows: IdeBulkLookupRow[]): number {
+  return rows.reduce((max, row) => Math.max(max, row.line), 0);
+}
+
+export function remapBulkLookupLines(
+  rows: IdeBulkLookupRow[],
+  lineOffset: number
+): IdeBulkLookupRow[] {
+  if (lineOffset === 0) return rows;
+  return rows.map((row) => ({ ...row, line: row.line + lineOffset }));
+}
+
+export function partitionBulkAddSegments(
+  segments: string[],
+  existingRows: IdeBulkLookupRow[]
+): { accepted: string[]; duplicates: string[] } {
+  const existingKeys = new Set(
+    existingRows
+      .map((row) => lookupSegmentKey(row.normalizedValue ?? row.value))
+      .filter((key): key is string => Boolean(key))
+  );
+  const seen = new Set<string>();
+  const accepted: string[] = [];
+  const duplicates: string[] = [];
+
+  for (const segment of segments) {
+    const key = lookupSegmentKey(segment);
+    if (!key) {
+      accepted.push(segment);
+      continue;
+    }
+    if (existingKeys.has(key) || seen.has(key)) {
+      duplicates.push(segment);
+      continue;
+    }
+    seen.add(key);
+    accepted.push(segment);
+  }
+
+  return { accepted, duplicates };
+}
 
 export type IdeBulkLookupFilter = "all" | "success" | "failed";
 export type IdeBulkLookupSort = "line" | "score" | "value";
@@ -37,6 +97,29 @@ export function filterBulkLookupRows(
   if (filter === "all") return rows;
   if (filter === "success") return rows.filter((row) => row.sessionId && !row.error);
   return rows.filter((row) => row.error || !row.sessionId);
+}
+
+/** Substring filter for narrowing a bulk batch without leaving the tab. */
+export function searchBulkLookupRows(
+  rows: IdeBulkLookupRow[],
+  query: string
+): IdeBulkLookupRow[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return rows;
+
+  return rows.filter((row) => {
+    const haystacks = [
+      row.value,
+      row.normalizedValue,
+      row.headline,
+      row.error,
+      row.indicatorType?.replace(/_/g, " "),
+      row.inferredActivityClass?.replace(/_/g, " "),
+      row.verdictChip?.severity,
+      row.verdictChip != null ? String(Math.round(row.verdictChip.score)) : undefined,
+    ];
+    return haystacks.some((part) => part?.toLowerCase().includes(needle));
+  });
 }
 
 export function sortBulkLookupRows(

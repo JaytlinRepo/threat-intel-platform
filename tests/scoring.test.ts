@@ -546,6 +546,7 @@ describe("verdictChipProps adapter", () => {
     expect(props).toHaveProperty("uncertaintyLow");
     expect(props).toHaveProperty("uncertaintyHigh");
     expect(props).toHaveProperty("completeness");
+    expect(props).toHaveProperty("confidence");
     expect(props).toHaveProperty("severity");
   });
 });

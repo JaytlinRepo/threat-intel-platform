@@ -479,6 +479,46 @@ export function bucketLabel(b: Bucket): string {
   }[b];
 }
 
+/** 0..1 — how well the score reflects the evidence (not source agreement). */
+export function computeScoreConfidence(verdict: Verdict): number {
+  if (verdict.decomposition.length === 0) return 0;
+
+  const {
+    score,
+    completeness,
+    uncertaintyLow,
+    uncertaintyHigh,
+    aggregation,
+    assembly,
+    flaggedLowConfidence,
+  } = verdict;
+
+  const coverage = completeness;
+  const bandWidth = (uncertaintyHigh - uncertaintyLow) / SCORE_MAX;
+  const tightness = 1 - Math.min(1, bandWidth * 1.25);
+  const grounding = Math.min(1, aggregation.effectiveN / 2);
+
+  const scoreAboveBase = score - SCORE_BASE;
+  const evidenceDelta = assembly.evidenceDelta;
+  let alignment = 1;
+  if (Math.abs(scoreAboveBase) > 50 && Math.abs(evidenceDelta) > 5) {
+    alignment = (scoreAboveBase > 0) === (evidenceDelta > 0) ? 1 : 0.55;
+  }
+
+  let confidence =
+    coverage * 0.4 + tightness * 0.35 + grounding * 0.15 + alignment * 0.1;
+
+  if (flaggedLowConfidence) {
+    confidence *= 0.75;
+  }
+
+  return Math.max(0, Math.min(1, confidence));
+}
+
+export function scoreConfidencePct(verdict: Verdict): number {
+  return Math.round(computeScoreConfidence(verdict) * 100);
+}
+
 // Adapter — spread into a design-system ScoreChip. Keeps the primitive ignorant
 // of the Verdict domain object (per components/design-system/ rule).
 export function verdictChipProps(v: Verdict) {
@@ -487,6 +527,7 @@ export function verdictChipProps(v: Verdict) {
     uncertaintyLow: v.uncertaintyLow,
     uncertaintyHigh: v.uncertaintyHigh,
     completeness: v.completeness,
+    confidence: computeScoreConfidence(v),
     severity: bucketFromScore(v.score),
   };
 }

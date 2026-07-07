@@ -20,28 +20,28 @@ const TAB_ICONS = {
 export function LookupWorkspace() {
   const ctx = useIdeLookup();
   const history = ctx?.history ?? [];
-  const bulkHistory = ctx?.bulkHistory ?? [];
+  const collections = ctx?.collections ?? [];
 
-  const historyLines = useMemo(() => {
-    const singles = history.map((row) => ({
-      kind: "lookup" as const,
-      id: row.id,
-      at: row.lastViewedAt,
-      label: row.normalizedValue,
-      verdictChip: row.verdictChip,
-    }));
-    const bulks = bulkHistory.map((row) => ({
-      kind: "bulk" as const,
-      id: row.id,
-      at: row.createdAt,
-      label: row.title,
-      succeeded: row.succeeded,
-      failed: row.failed,
-    }));
-    return [...singles, ...bulks].sort(
-      (left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()
-    );
-  }, [history, bulkHistory]);
+  const historyLines = useMemo(
+    () =>
+      [...history]
+        .map((row) => ({
+          id: row.id,
+          at: row.lastViewedAt,
+          label: row.normalizedValue,
+          verdictChip: row.verdictChip,
+        }))
+        .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()),
+    [history]
+  );
+
+  const collectionLines = useMemo(
+    () =>
+      [...collections].sort(
+        (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+      ),
+    [collections]
+  );
 
   if (!ctx) return null;
 
@@ -54,7 +54,9 @@ export function LookupWorkspace() {
     openSession,
     openBulkHistory,
     removeFromHistory,
-    removeBulkFromHistory,
+    removeCollection,
+    addToBulkCollection,
+    renameBulkCollection,
     error,
     busy,
     busyKind,
@@ -64,36 +66,25 @@ export function LookupWorkspace() {
     <div className="flex h-full min-h-0">
       <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
         <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">History</div>
-        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+        <ul className="min-h-0 max-h-[42%] space-y-1 overflow-y-auto">
           {historyLines.map((row) => {
-            const isOpen =
-              row.kind === "lookup"
-                ? tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id)
-                : tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
+            const isOpen = tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
 
             return (
-              <li key={`${row.kind}-${row.id}`} className="group flex items-center gap-1">
+              <li key={row.id} className="group flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    row.kind === "lookup"
-                      ? void openSession(row.id)
-                      : openBulkHistory(row.id)
-                  }
+                  onClick={() => void openSession(row.id)}
                   className={cn(
                     "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
                     isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
                   )}
                 >
                   <span className="flex items-center gap-1.5 truncate">
-                    {row.kind === "bulk" ? (
-                      <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
-                    ) : (
-                      <Search className="h-3 w-3 shrink-0 opacity-60" />
-                    )}
+                    <Search className="h-3 w-3 shrink-0 opacity-60" />
                     <span className="truncate">{row.label}</span>
                   </span>
-                  {row.kind === "lookup" && row.verdictChip && (
+                  {row.verdictChip && (
                     <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
                       {Math.round(row.verdictChip.score)}
                       <span className="ml-1.5 uppercase tracking-wider">
@@ -105,20 +96,10 @@ export function LookupWorkspace() {
                       </span>
                     </span>
                   )}
-                  {row.kind === "bulk" && (
-                    <span className="mt-0.5 block text-[10px] text-[#D6D8D8]/50">
-                      {row.succeeded} enriched
-                      {row.failed > 0 ? ` · ${row.failed} failed` : ""}
-                    </span>
-                  )}
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    row.kind === "lookup"
-                      ? void removeFromHistory(row.id)
-                      : removeBulkFromHistory(row.id)
-                  }
+                  onClick={() => void removeFromHistory(row.id)}
                   aria-label={`Remove ${row.label} from history`}
                   title="Remove from history"
                   className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
@@ -130,6 +111,53 @@ export function LookupWorkspace() {
           })}
           {historyLines.length === 0 && (
             <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">No lookups yet.</li>
+          )}
+        </ul>
+
+        <div className="my-3 border-t border-white/[0.06]" />
+
+        <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+          Collections
+        </div>
+        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+          {collectionLines.map((row) => {
+            const isOpen = tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
+
+            return (
+              <li key={row.id} className="group flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openBulkHistory(row.id)}
+                  className={cn(
+                    "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
+                    isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
+                  )}
+                >
+                  <span className="flex items-center gap-1.5 truncate">
+                    <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
+                    <span className="truncate">{row.title}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[10px] text-[#D6D8D8]/50">
+                    {row.results.length} indicators
+                    {row.failed > 0 ? ` · ${row.failed} failed` : ""}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeCollection(row.id)}
+                  aria-label={`Remove ${row.title} from collections`}
+                  title="Remove from collections"
+                  className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </li>
+            );
+          })}
+          {collectionLines.length === 0 && (
+            <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/55">
+              Bulk lookups you run are saved here.
+            </li>
           )}
         </ul>
       </aside>
@@ -214,7 +242,16 @@ export function LookupWorkspace() {
                 >
                   {tab.kind === "lookup" && <LookupDetail session={tab.session} />}
                   {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
-                  {tab.kind === "bulk" && <LookupBulkResults results={tab.results} />}
+                  {tab.kind === "bulk" && (
+                    <LookupBulkResults
+                      tabId={tab.id}
+                      title={tab.title}
+                      customTitle={tab.customTitle}
+                      results={tab.results}
+                      onRename={(nextTitle) => renameBulkCollection(tab.id, nextTitle)}
+                      onAdd={(raw) => addToBulkCollection(tab.id, raw)}
+                    />
+                  )}
                 </div>
               );
             })}

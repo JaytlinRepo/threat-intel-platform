@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { FileDown } from "lucide-react";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
-import { EnrichmentCoveragePanel } from "@/components/enrichment/enrichment-coverage-panel";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { ScoreChip } from "@/components/design-system";
@@ -165,6 +164,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 uncertaintyLow={session.verdictChip.uncertaintyLow}
                 uncertaintyHigh={session.verdictChip.uncertaintyHigh}
                 completeness={session.verdictChip.completeness}
+                confidence={session.verdictChip.confidence}
                 severity={session.verdictChip.severity}
                 variant="full"
                 label="Threat Score"
@@ -280,11 +280,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
                 Source resources
               </h3>
-              <div className="mt-3 space-y-4">
-                <EnrichmentCoveragePanel
-                  indicatorType={session.indicatorType}
-                  enrichment={session.enrichment}
-                />
+              <div className="mt-3">
                 <SourceResourcesView enrichment={session.enrichment} />
               </div>
             </div>

@@ -7,6 +7,7 @@ import type { IndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-sig
 import {
   bucketFromScore,
   bucketLabel,
+  computeScoreConfidence,
   computeVerdict,
   type VerdictOptions,
 } from "@/lib/scoring";
@@ -107,6 +108,7 @@ export function verdictChipPropsForIndicator(
     uncertaintyLow: verdict.uncertaintyLow,
     uncertaintyHigh: verdict.uncertaintyHigh,
     completeness: verdict.completeness,
+    confidence: computeScoreConfidence(verdict),
     severity: presentation.severity,
   };
 }

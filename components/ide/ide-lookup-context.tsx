@@ -1,19 +1,21 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { ideBulkLookupAction, ideCompareAction } from "@/lib/ide/actions";
+import type { ideCompareAction } from "@/lib/ide/actions";
+import type { IdeBulkLookupRow } from "@/lib/ide/bulk-lookup";
 import type {
   LookupHistoryEntry,
   LookupSessionWithVerdict,
 } from "@/lib/ide/lookup-repository";
 
 export type CompareResult = Awaited<ReturnType<typeof ideCompareAction>>;
-export type BulkResult = Awaited<ReturnType<typeof ideBulkLookupAction>>["results"][number];
+export type BulkResult = IdeBulkLookupRow;
 
 export type BulkHistoryEntry = {
   id: string;
   createdAt: string;
   title: string;
+  customTitle?: string;
   results: BulkResult[];
   succeeded: number;
   failed: number;
@@ -28,7 +30,11 @@ export type WorkspaceTab =
       session: LookupSessionWithVerdict;
     }
   | { id: string; kind: "compare"; title: string; result: CompareResult }
-  | { id: string; kind: "bulk"; title: string; results: BulkResult[] };
+  | { id: string; kind: "bulk"; title: string; customTitle?: string; results: BulkResult[] };
+
+export type BulkCollectionMutationResult =
+  | { ok: true }
+  | { ok: false; message: string };
 
 /** Shared lookup state so the top-nav search and the workspace body stay in sync. */
 export interface IdeLookupContextValue {
@@ -45,7 +51,8 @@ export interface IdeLookupContextValue {
   compareAllowed: boolean;
   initialCompareOpen: boolean;
   history: LookupHistoryEntry[];
-  bulkHistory: BulkHistoryEntry[];
+  /** Saved bulk indicator collections (persisted per user). */
+  collections: BulkHistoryEntry[];
   tabs: WorkspaceTab[];
   activeId: string | null;
   /** True while a deep-linked/refreshed session is loading, before its tab exists. */
@@ -55,7 +62,9 @@ export interface IdeLookupContextValue {
   openSession: (sessionId: string) => Promise<void>;
   openBulkHistory: (entryId: string) => void;
   removeFromHistory: (sessionId: string) => Promise<void>;
-  removeBulkFromHistory: (entryId: string) => void;
+  removeCollection: (entryId: string) => void;
+  addToBulkCollection: (tabId: string, raw: string) => Promise<BulkCollectionMutationResult>;
+  renameBulkCollection: (tabId: string, title: string) => void;
   showHome: () => void;
 }
 

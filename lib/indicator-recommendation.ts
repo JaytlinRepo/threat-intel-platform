@@ -3,6 +3,7 @@
 
 import type { Evidence, Indicator, IndicatorOrgContext, Source, Verdict } from "./types";
 import type { IndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
+import { computeScoreConfidence } from "@/lib/scoring";
 import {
   hasTenantThreatSignal,
   hasVendorBenignSignal,
@@ -114,10 +115,8 @@ export function computeIndicatorRecommendation(
     action = "monitor";
   }
 
-  const scoreFactor = verdict.score / SCORE_MAX;
-  const agreementFactor = 1 - disagreement * 0.5;
   let confidencePct = Math.round(
-    Math.min(92, Math.max(35, scoreFactor * 100 * verdict.completeness * agreementFactor))
+    Math.min(92, Math.max(35, computeScoreConfidence(verdict) * 100))
   );
   if (verdict.score >= SCORE_FLOOR_CRITICAL) {
     confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_CRITICAL);

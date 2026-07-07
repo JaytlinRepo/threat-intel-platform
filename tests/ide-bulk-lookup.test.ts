@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  bulkCollectionDisplayTitle,
+  defaultBulkCollectionTitle,
   filterBulkLookupRows,
   firstBulkLookupRowWithSession,
   mapWithConcurrency,
+  maxBulkLookupLine,
+  normalizeBulkCollectionTitle,
+  partitionBulkAddSegments,
+  remapBulkLookupLines,
+  searchBulkLookupRows,
   sortBulkLookupRows,
   summarizeBulkLookupRows,
 } from "@/lib/ide/bulk-lookup";
@@ -92,6 +99,14 @@ describe("bulk lookup helpers", () => {
     expect(withSession?.line).toBe(2);
   });
 
+  it("filters rows by substring across value, type, and headline", () => {
+    expect(searchBulkLookupRows(rows, "evil")).toHaveLength(1);
+    expect(searchBulkLookupRows(rows, "evil")[0]?.value).toBe("evil.example");
+    expect(searchBulkLookupRows(rows, "domain")).toHaveLength(1);
+    expect(searchBulkLookupRows(rows, "medium-risk")).toHaveLength(1);
+    expect(searchBulkLookupRows(rows, "")).toEqual(rows);
+  });
+
   it("runs work with bounded concurrency", async () => {
     const startedAt: number[] = [];
     const results = await mapWithConcurrency([1, 2, 3, 4, 5], 2, async (value, index) => {
@@ -101,5 +116,36 @@ describe("bulk lookup helpers", () => {
     });
     expect(results).toEqual([0, 1, 2, 3, 4]);
     expect(startedAt.length).toBe(5);
+  });
+
+  it("uses default bulk title when no custom name is set", () => {
+    expect(defaultBulkCollectionTitle(3)).toBe("Bulk (3)");
+    expect(bulkCollectionDisplayTitle(3)).toBe("Bulk (3)");
+    expect(bulkCollectionDisplayTitle(3, "  ")).toBe("Bulk (3)");
+  });
+
+  it("prefers a trimmed custom collection title", () => {
+    expect(bulkCollectionDisplayTitle(5, "  Phishing wave  ")).toBe("Phishing wave");
+    expect(normalizeBulkCollectionTitle("  ")).toBeUndefined();
+  });
+
+  it("remaps appended row line numbers after an existing batch", () => {
+    const existing = [{ line: 1, value: "1.2.3.4" }, { line: 2, value: "8.8.8.8" }];
+    const appended = [{ line: 1, value: "evil.example" }];
+    expect(maxBulkLookupLine(existing)).toBe(2);
+    expect(remapBulkLookupLines(appended, 2)).toEqual([{ line: 3, value: "evil.example" }]);
+  });
+
+  it("rejects duplicate segments when adding to a collection", () => {
+    const existing = [
+      { line: 1, value: "1.2.3.4", normalizedValue: "1.2.3.4" },
+      { line: 2, value: "evil.example", normalizedValue: "evil.example" },
+    ];
+    expect(
+      partitionBulkAddSegments(["8.8.8.8", "1.2.3.4", "8.8.8.8"], existing)
+    ).toEqual({
+      accepted: ["8.8.8.8"],
+      duplicates: ["1.2.3.4", "8.8.8.8"],
+    });
   });
 });
