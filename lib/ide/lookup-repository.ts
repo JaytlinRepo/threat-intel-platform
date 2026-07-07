@@ -33,7 +33,13 @@ export type LookupSessionWithVerdict = LookupSessionRecord & {
     severity: import("@/lib/types").Bucket;
   } | null;
   traits: import("@/lib/indicator-traits").IndicatorTrait[];
+  tags: string[];
   intelProfile: import("@/lib/indicator-intel-profile").IndicatorIntelProfile | null;
+};
+
+/** History row with a freshly derived score chip (not persisted). */
+export type LookupHistoryEntry = LookupSessionRecord & {
+  verdictChip: LookupSessionWithVerdict["verdictChip"];
 };
 
 function mapRow(row: {

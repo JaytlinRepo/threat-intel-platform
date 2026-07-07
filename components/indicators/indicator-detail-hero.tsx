@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { verdictChipPropsForIndicator } from "@/lib/indicator-verdict";
 import type { Indicator, User, Verdict, Evidence } from "@/lib/types";
 import type { IndicatorTrait } from "@/lib/indicator-traits";
-import { EditableIndicatorTags } from "@/components/indicators/indicator-curation-fields";
+import { EditableIndicatorTags, IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { relativeTime } from "@/lib/utils";
@@ -83,17 +83,21 @@ export function IndicatorDetailHero({
           {(hasTraits || showTags) && (
             <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
               {hasTraits && <IndicatorTraitsStrip traits={traits!} bare />}
-              {showTags && onTagsSave && (
+              {showTags && (
                 <div>
                   <div className="mb-1.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
                     Tags
                   </div>
-                  <EditableIndicatorTags
-                    indicatorId={indicator.id}
-                    tags={indicator.tags}
-                    readOnly={tagsReadOnly}
-                    onSave={onTagsSave}
-                  />
+                  {onTagsSave ? (
+                    <EditableIndicatorTags
+                      indicatorId={indicator.id}
+                      tags={indicator.tags}
+                      readOnly={tagsReadOnly}
+                      onSave={onTagsSave}
+                    />
+                  ) : (
+                    <IndicatorTagsList tags={indicator.tags} />
+                  )}
                 </div>
               )}
             </div>

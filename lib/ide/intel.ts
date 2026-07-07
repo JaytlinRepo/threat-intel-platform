@@ -7,17 +7,19 @@ import {
   type IndicatorIntelProfile,
 } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits, type IndicatorTrait } from "@/lib/indicator-traits";
+import { enrichmentTagsFromResult } from "@/lib/enrichment/format";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
 import { abuseipdbContextFromEnrichment } from "@/lib/enrichment/abuseipdb-display";
 import type { LookupSessionRecord } from "./lookup-repository";
 
 export interface LookupIntelBundle {
   traits: IndicatorTrait[];
+  tags: string[];
   intelProfile: IndicatorIntelProfile | null;
 }
 
 export function buildLookupIntel(session: LookupSessionRecord): LookupIntelBundle {
-  if (!session.enrichment) return { traits: [], intelProfile: null };
+  if (!session.enrichment) return { traits: [], tags: [], intelProfile: null };
 
   const virustotalContext = virustotalContextFromEnrichment(session.enrichment, []);
   const abuseipdbContext =
@@ -45,5 +47,9 @@ export function buildLookupIntel(session: LookupSessionRecord): LookupIntelBundl
     abuseipdbContext,
   });
 
-  return { traits, intelProfile };
+  return {
+    traits,
+    tags: enrichmentTagsFromResult(session.enrichment),
+    intelProfile,
+  };
 }

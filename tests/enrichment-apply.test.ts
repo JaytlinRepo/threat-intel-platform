@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEnrichmentToIndicator, mergeEnrichmentHints } from "@/lib/enrichment/apply";
+import { enrichmentTagsFromResult } from "@/lib/enrichment/format";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { Evidence, Indicator } from "@/lib/types";
 import { useStore } from "@/lib/store";
@@ -59,6 +60,12 @@ describe("mergeEnrichmentHints", () => {
     const merged = mergeEnrichmentHints(baseIndicator, enrichmentResult.claims);
     expect(merged.tags).toEqual(expect.arrayContaining(["existing-tag", "botnet", "c2"]));
     expect(merged.isMassScanner).toBe(false);
+  });
+});
+
+describe("enrichmentTagsFromResult", () => {
+  it("dedupes vendor tag hints from enrichment claims", () => {
+    expect(enrichmentTagsFromResult(enrichmentResult)).toEqual(["botnet", "c2"]);
   });
 });
 
