@@ -218,6 +218,9 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
   let signal: NormalizedClaim["signal"] = "neutral";
   if (data.isWhitelisted) signal = "contradicting";
   else if (score >= 25) signal = "supporting";
+  else if (score === 0 && reportCount === 0) signal = "contradicting";
+
+  const isCleanConsensus = signal === "contradicting" && score === 0 && reportCount === 0;
 
   const claims: NormalizedClaim[] = [
     {
@@ -226,7 +229,7 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
       indicatorValue: data.ipAddress,
       claimType: "reputation_assertion",
       claimSummary: summaryParts.join(" · "),
-      sourceConfidence: Math.min(1, Math.max(0, score / 100)),
+      sourceConfidence: isCleanConsensus ? 0.82 : Math.min(1, Math.max(0, score / 100)),
       observedAt,
       assertedAt,
       signal,

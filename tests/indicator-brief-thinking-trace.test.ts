@@ -70,6 +70,7 @@ describe("indicator brief thinking trace", () => {
         agentTools: {
           mitre: { techniques: [], byTactic: [] },
           documents: { evidenceNotes: [] },
+          enrichment: { planMode: "standard", rationale: "test", available: [], invoked: [] },
         },
       },
     });

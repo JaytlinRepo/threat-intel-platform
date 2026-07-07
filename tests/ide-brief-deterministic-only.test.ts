@@ -35,7 +35,7 @@ const toolContext: IndicatorBriefToolContext = {
   externalToolFacts: [],
   vendorEnrichmentFacts: [],
   sourceLinks: [],
-  agentTools: { mitre: { techniques: [], byTactic: [] }, documents: { evidenceNotes: [] } },
+  agentTools: { mitre: { techniques: [], byTactic: [] }, documents: { evidenceNotes: [] }, enrichment: { planMode: "standard", rationale: "test", available: [], invoked: [] } },
 };
 
 describe("IDE_BRIEF_DETERMINISTIC_ONLY", () => {

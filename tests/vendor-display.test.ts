@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildVendorDisplayPanels,
   enrichmentSourceHasDisplayableData,
+  filterEnrichmentSourcesForResourceList,
   hasVendorDisplayData,
+  isEnrichmentSourceVisibleInResourceList,
 } from "@/lib/enrichment/vendor-display";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 
@@ -35,7 +37,35 @@ const successSource = {
   ],
 };
 
+const emptySource = {
+  kind: "abuse_ch" as const,
+  displayName: "Abuse.ch (URLhaus · ThreatFox · MalwareBazaar)",
+  vendor: "Abuse.ch",
+  status: "empty" as const,
+  claims: [],
+  message: "Source returned no records for this indicator.",
+};
+
 describe("vendor display filters", () => {
+  it("hides skipped, empty, and error sources from resource lists when unavailable", () => {
+    expect(isEnrichmentSourceVisibleInResourceList(skippedSource, { hideUnavailable: true })).toBe(
+      false
+    );
+    expect(isEnrichmentSourceVisibleInResourceList(emptySource)).toBe(false);
+    expect(
+      isEnrichmentSourceVisibleInResourceList(
+        { ...emptySource, status: "error", message: "Shodan rejected the API key" },
+        {}
+      )
+    ).toBe(false);
+    expect(isEnrichmentSourceVisibleInResourceList(successSource)).toBe(true);
+    expect(
+      filterEnrichmentSourcesForResourceList([skippedSource, emptySource, successSource], {
+        hideUnavailable: true,
+      }).map((s) => s.kind)
+    ).toEqual(["greynoise"]);
+  });
+
   it("hides skipped and error sources", () => {
     expect(enrichmentSourceHasDisplayableData(skippedSource)).toBe(false);
     expect(enrichmentSourceHasDisplayableData(successSource)).toBe(true);

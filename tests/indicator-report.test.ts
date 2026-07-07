@@ -41,6 +41,8 @@ const verdict = {
     base: 500,
     evidenceDelta: 180,
     internalObservationBonus: 40,
+    cveLinkBonus: 0,
+    hashVendorConsensusBonus: 0,
     massScannerCeiling: null,
     finalScore: 720,
   },

@@ -16,6 +16,8 @@ export interface EnrichmentSourceResult {
   libraryFetchedAt?: string;
 }
 
+import type { EnrichmentToolPlan } from "./vendor-tools";
+
 export interface EnrichmentResult {
   indicatorType: import("../types").IndicatorType;
   indicatorValue: string;
@@ -27,4 +29,6 @@ export interface EnrichmentResult {
   durationMs: number;
   /** Served from the platform-wide vendor library (no live API call). */
   fromVendorLibrary?: boolean;
+  /** Which vendor tools were selected for this run (MCP-style plan). */
+  toolPlan?: EnrichmentToolPlan;
 }

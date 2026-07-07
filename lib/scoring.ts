@@ -2,6 +2,13 @@
 // Layer 1: per-evidence contribution. Layer 2: independence-weighted aggregation.
 // Layer 3: verdict assembly with completeness adjustment.
 
+import {
+  hashEvidenceCoefficient,
+  hashReputationWeightMultiplier,
+  hashVendorConsensusBonus,
+  HASH_EXTERNAL_EXPECTED_EVIDENCE,
+} from "./scoring-hash";
+import { ipEvidenceCoefficient, ipReputationWeightMultiplier } from "./scoring-ip";
 import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvidence } from "./scoring-signals";
 import { describeEvidenceContribution } from "./verdict-display";
 import type {
@@ -131,6 +138,10 @@ export const EXTERNAL_EXPECTED_EVIDENCE: Record<IndicatorType, ClaimType[]> = Ob
   ])
 ) as Record<IndicatorType, ClaimType[]>;
 
+// Hashes: external enrichment is reputation-first — don't penalize missing sandbox/yara.
+EXTERNAL_EXPECTED_EVIDENCE.hash_sha256 = HASH_EXTERNAL_EXPECTED_EVIDENCE;
+EXTERNAL_EXPECTED_EVIDENCE.hash_md5 = HASH_EXTERNAL_EXPECTED_EVIDENCE;
+
 export type ScoringScope = "full" | "external";
 
 function recencyMultiplier(observedAt: string, claimType: ClaimType, now: Date): number {
@@ -146,7 +157,8 @@ export function computeContribution(
   ev: Evidence,
   source: Source,
   now: Date = new Date(),
-  scope: ScoringScope = "full"
+  scope: ScoringScope = "full",
+  indicatorType?: IndicatorType
 ): VerdictFactor {
   const baseWeight = CLAIM_WEIGHTS[ev.claimType] ?? 5;
   const recency = recencyMultiplier(ev.observedAt, ev.claimType, now);
@@ -155,6 +167,14 @@ export function computeContribution(
   const transitivePenalty = ev.isTransitive ? 0.4 : 1.0;
   const sourceConfidence = ev.sourceConfidence;
   const externalOnly = scope === "external";
+  const hashWeightMultiplier =
+    indicatorType != null
+      ? hashReputationWeightMultiplier(indicatorType, ev, scope)
+      : 1;
+  const ipWeightMultiplier =
+    indicatorType != null
+      ? ipReputationWeightMultiplier(indicatorType, ev, scope)
+      : 1;
 
   const contribution =
     direction *
@@ -163,7 +183,9 @@ export function computeContribution(
     recency *
     transitivePenalty *
     sourceConfidence *
-    vendorEvidenceWeight(ev, source, { externalOnly });
+    vendorEvidenceWeight(ev, source, { externalOnly }) *
+    hashWeightMultiplier *
+    ipWeightMultiplier;
 
   return {
     evidenceId: ev.id,
@@ -341,17 +363,23 @@ export function computeVerdict(
     scope === "external" ? filterExternalScoringEvidence(evidence, sources) : evidence;
   const scoringEvidence = selectScoringEvidence(indicator.id, scopedEvidence, now);
   const factors = scoringEvidence.map((ev) =>
-    computeContribution(ev, sources[ev.sourceId], now, scope)
+    computeContribution(ev, sources[ev.sourceId], now, scope, indicator.type)
   );
   const completeness = computeCompleteness(indicator, scoringEvidence, scope);
   const { uncertainty: baseUncertainty, breakdown } = aggregate(factors, sources);
 
   const base = SCORE_BASE;
-  const evidenceDelta = breakdown.weightedTotal * SCORE_EVIDENCE_COEFFICIENT;
+  const evidenceCoefficient = ipEvidenceCoefficient(
+    indicator.type,
+    scope,
+    hashEvidenceCoefficient(indicator.type, scope, SCORE_EVIDENCE_COEFFICIENT)
+  );
+  const evidenceDelta = breakdown.weightedTotal * evidenceCoefficient;
+  const hashConsensusBonus = hashVendorConsensusBonus(indicator.type, scoringEvidence, scope);
   const internalObservationBonus =
     scope === "external" ? 0 : indicator.internalObservation ? SCORE_INTERNAL_OBSERVATION_BONUS : 0;
   const cveLinkBonus = Math.max(0, Math.min(80, options?.cveScoreBonus ?? 0));
-  let raw = base + evidenceDelta + internalObservationBonus + cveLinkBonus;
+  let raw = base + evidenceDelta + hashConsensusBonus + internalObservationBonus + cveLinkBonus;
   // Mass-scanner ceiling is a community-relevance signal, so it applies in both
   // scopes. The tenant override (internal telemetry can lift the cap) only makes
   // sense in "full" scope — community scoring never sees tenant signal.
@@ -376,6 +404,7 @@ export function computeVerdict(
     evidenceDelta,
     internalObservationBonus,
     cveLinkBonus,
+    hashVendorConsensusBonus: hashConsensusBonus,
     massScannerCeiling,
     finalScore: score,
   };
@@ -390,7 +419,7 @@ export function computeVerdict(
     aggregation: breakdown,
     assembly,
     computedAt: now.toISOString(),
-    modelVersion: "v0.2.1",
+    modelVersion: "v0.2.4",
     flaggedLowConfidence,
   };
 }

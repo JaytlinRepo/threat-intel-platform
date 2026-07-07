@@ -216,6 +216,8 @@ export interface AssemblyBreakdown {
   internalObservationBonus: number;
   /** CVE linkage urgency bonus when indicator is tied to KEV / exploitation context. */
   cveLinkBonus: number;
+  /** Hash AV-consensus bonus when vendor engines strongly flag the file. */
+  hashVendorConsensusBonus: number;
   /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */
   massScannerCeiling: number | null;
   /** Final score after clamp to [0, 1000]. */

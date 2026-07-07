@@ -90,5 +90,7 @@ describe("indicator brief agent tools", () => {
     expect(tools.mitre.byTactic.length).toBeGreaterThan(0);
     expect(tools.documents.analystDescription).toContain("Emotet");
     expect(tools.documents.evidenceNotes).toHaveLength(1);
+    expect(tools.enrichment.planMode).toBe("standard");
+    expect(tools.enrichment.available.length).toBeGreaterThan(0);
   });
 });

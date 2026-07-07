@@ -20,6 +20,22 @@ export function enrichmentSourceHasDisplayableData(
   return source.claims.length > 0;
 }
 
+export function isEnrichmentSourceVisibleInResourceList(
+  source: EnrichmentSourceResult,
+  options?: { hideUnavailable?: boolean }
+): boolean {
+  if (source.status === "empty" || source.status === "error") return false;
+  if (options?.hideUnavailable && source.status === "skipped") return false;
+  return true;
+}
+
+export function filterEnrichmentSourcesForResourceList(
+  sources: EnrichmentSourceResult[],
+  options?: { hideUnavailable?: boolean }
+): EnrichmentSourceResult[] {
+  return sources.filter((source) => isEnrichmentSourceVisibleInResourceList(source, options));
+}
+
 export function filterEnrichmentSourcesForDisplay(
   enrichment: EnrichmentResult | null,
   contexts: VendorDisplayContexts = {}

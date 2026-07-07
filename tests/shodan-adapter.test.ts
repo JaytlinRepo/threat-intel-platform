@@ -29,4 +29,21 @@ describe("shodanAdapter", () => {
     expect(result.claims[0]?.claimSummary).toContain("open ports 443, 22");
     expect(result.claims[0]?.claimSummary).toContain("CVE-2024-1234");
   });
+
+  it("explains membership requirement when host lookup returns 403", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: "Requires membership or higher to access" }), {
+        status: 403,
+        headers: { "content-type": "application/json" },
+      })
+    );
+
+    await expect(
+      shodanAdapter.pull({
+        tenantId: "tenant_test",
+        config: { apiKey: "shodan_test", watchlistIps: ["203.0.113.50"] },
+        fetch: fetchMock,
+      })
+    ).rejects.toThrow(/Membership API key with query credits/);
+  });
 });

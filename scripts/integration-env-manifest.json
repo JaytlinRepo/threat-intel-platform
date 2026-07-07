@@ -1,0 +1,69 @@
+{
+  "bundleFile": ".env.integrations.local",
+  "bundleExample": "env/integrations.env.example",
+  "secrets": [
+    {
+      "envVar": "VIRUSTOTAL_API_KEY",
+      "azureSecret": "virustotal-api-key",
+      "kinds": ["virustotal"],
+      "signupUrl": "https://www.virustotal.com/gui/join-us"
+    },
+    {
+      "envVar": "GREYNOISE_API_KEY",
+      "azureSecret": "greynoise-api-key",
+      "kinds": ["greynoise"],
+      "signupUrl": "https://viz.greynoise.io/account"
+    },
+    {
+      "envVar": "ABUSEIPDB_API_KEY",
+      "azureSecret": "abuseipdb-api-key",
+      "kinds": ["abuseipdb"],
+      "signupUrl": "https://www.abuseipdb.com/account/api"
+    },
+    {
+      "envVar": "SHODAN_API_KEY",
+      "azureSecret": "shodan-api-key",
+      "kinds": ["shodan"],
+      "signupUrl": "https://account.shodan.io"
+    },
+    {
+      "envVar": "ALIENVAULT_OTX_API_KEY",
+      "azureSecret": "alienvault-otx-api-key",
+      "kinds": ["alienvault_otx"],
+      "signupUrl": "https://otx.alienvault.com"
+    },
+    {
+      "envVar": "ABUSE_CH_API_KEY",
+      "azureSecret": "abuse-ch-api-key",
+      "kinds": ["abuse_ch"],
+      "signupUrl": "https://auth.abuse.ch/"
+    },
+    {
+      "envVar": "MANDIANT_API_KEY",
+      "azureSecret": "mandiant-api-key",
+      "kinds": ["mandiant"],
+      "signupUrl": "https://advantage.mandiant.com"
+    },
+    {
+      "envVar": "MANDIANT_API_SECRET",
+      "azureSecret": "mandiant-api-secret",
+      "kinds": ["mandiant"]
+    },
+    {
+      "envVar": "RECORDED_FUTURE_API_TOKEN",
+      "azureSecret": "recorded-future-api-token",
+      "kinds": ["recorded_future"],
+      "signupUrl": "https://app.recordedfuture.com"
+    },
+    {
+      "envVar": "MISP_BASE_URL",
+      "azureSecret": "misp-base-url",
+      "kinds": ["misp"]
+    },
+    {
+      "envVar": "MISP_API_KEY",
+      "azureSecret": "misp-api-key",
+      "kinds": ["misp"]
+    }
+  ]
+}

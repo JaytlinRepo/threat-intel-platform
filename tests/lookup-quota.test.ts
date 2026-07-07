@@ -27,6 +27,16 @@ describe("lookup quota helpers", () => {
     ).toBe(false);
   });
 
+  it("re-enriches cached sessions when vendor keys are available after a skipped lookup", () => {
+    expect(
+      shouldRunLookupEnrichment({
+        hasExistingSession: true,
+        refresh: false,
+        needsRecovery: true,
+      })
+    ).toBe(true);
+  });
+
   it("re-enriches when refresh is requested", () => {
     expect(
       shouldRunLookupEnrichment({ hasExistingSession: true, refresh: true })

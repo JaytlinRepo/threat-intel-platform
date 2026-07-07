@@ -16,8 +16,19 @@ import {
   normalizeIndicatorValue,
 } from "../indicator-normalize";
 import { userFacingError } from "../user-facing-errors";
+import {
+  planVendorEnrichmentTools,
+  type EnrichmentToolPlanMode,
+} from "./vendor-tools";
 
 export { applicableEnrichmentKinds } from "./applicable-kinds";
+export {
+  planVendorEnrichmentTools,
+  vendorEnrichmentToolsForType,
+  type EnrichmentToolPlan,
+  type EnrichmentToolPlanMode,
+  type VendorEnrichmentToolDef,
+} from "./vendor-tools";
 
 export interface EnrichIndicatorInput {
   tenantId: string;
@@ -30,15 +41,23 @@ export interface EnrichIndicatorInput {
   signal?: AbortSignal;
   /** When true, skip the shared vendor cache and call live APIs. */
   bypassCache?: boolean;
+  /** Situational tool plan — standard (default), comprehensive, or targeted. */
+  toolPlanMode?: EnrichmentToolPlanMode;
+  /** Explicit vendor tools when toolPlanMode is targeted. */
+  targetKinds?: IntegrationKind[];
 }
 
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
   const startedAt = Date.now();
   const value = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
-  const kinds = applicableEnrichmentKinds(input.indicatorType);
+  const toolPlan = planVendorEnrichmentTools({
+    indicatorType: input.indicatorType,
+    mode: input.toolPlanMode ?? "standard",
+    targetKinds: input.targetKinds,
+  });
   const sources: EnrichmentSourceResult[] = [];
 
-  for (const kind of kinds) {
+  for (const kind of toolPlan.selectedKinds) {
     sources.push(
       await enrichFromSource(kind, {
         tenantId: input.tenantId,
@@ -62,6 +81,7 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
     claims,
     filledClaimTypes,
     durationMs: Date.now() - startedAt,
+    toolPlan,
   };
 }
 
@@ -204,9 +224,6 @@ async function enrichFromSource(
       status: "success",
       claims,
       quotaUsedPct: result.quotaUsedPct,
-      message: greynoiseUnauthenticated
-        ? "GreyNoise Community lookup (limited)."
-        : undefined,
     };
   } catch (err) {
     return {

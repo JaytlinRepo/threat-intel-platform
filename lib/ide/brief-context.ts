@@ -7,6 +7,7 @@ import {
   buildVendorEnrichmentBriefFacts,
   vendorEnrichmentSourceLinks,
 } from "@/lib/vendor-enrichment-brief";
+import { buildEnrichmentAgentToolContext } from "@/lib/enrichment/enrichment-agent-tools";
 
 export function buildIdeBriefToolContext(input: {
   sessionId: string;
@@ -56,6 +57,10 @@ export function buildIdeBriefToolContext(input: {
     agentTools: {
       mitre: { techniques: [], byTactic: [] },
       documents: { evidenceNotes: [] },
+      enrichment: buildEnrichmentAgentToolContext({
+        indicatorType: input.indicatorType,
+        enrichment: input.intelProfile.enrichmentResult,
+      }),
     },
   };
 }

@@ -49,7 +49,8 @@ import { buildIdeLookupReport } from "./report";
 import { IDE_PLAN_LIMITS } from "./plans";
 import type { IdePlan } from "./plans";
 import { changeIdeTenantPlan } from "./plan-upgrade-service";
-import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
+import { countChargeableLookupInputs, parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
+import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
 import {
   formatLookupAuthorName,
   validateLookupRemarkInput,
@@ -71,7 +72,12 @@ async function requireIdeSession() {
   return { session, ctx };
 }
 
-async function runEnrichment(tenantId: string, type: IndicatorType, value: string) {
+async function runEnrichment(
+  tenantId: string,
+  type: IndicatorType,
+  value: string,
+  options?: { bypassCache?: boolean }
+) {
   await withTenantContext(tenantId, async () => {
     await ensureTenant(tenantMetaForId(tenantId));
   });
@@ -84,7 +90,9 @@ async function runEnrichment(tenantId: string, type: IndicatorType, value: strin
     tenantId,
     indicatorType: type,
     indicatorValue: value,
+    bypassCache: options?.bypassCache,
     resolveCredentials: (kind) => credentialMap.get(kind) ?? {},
+    toolPlanMode: "standard",
   });
 }
 
@@ -202,7 +210,14 @@ export async function ideLookupAction(input: {
     existing = await findLookupSessionByValue(tenantId, session.userId, value);
   }
 
-  const shouldEnrich = !existing || Boolean(input.refresh);
+  const needsRecovery = existing
+    ? await lookupEnrichmentNeedsRecovery(existing.enrichment, type, tenantId)
+    : false;
+  const shouldEnrich = shouldRunLookupEnrichment({
+    hasExistingSession: Boolean(existing),
+    refresh: Boolean(input.refresh),
+    needsRecovery,
+  });
   if (!shouldEnrich && existing) {
     const record = await updateLookupSession({
       tenantId,
@@ -212,9 +227,14 @@ export async function ideLookupAction(input: {
     return withDerivedView(record);
   }
 
-  await assertUsageAllowed(session.userId, "lookup");
+  const isCredentialRecovery = Boolean(existing && needsRecovery && !input.refresh);
+  if (!isCredentialRecovery) {
+    await assertUsageAllowed(session.userId, "lookup");
+  }
 
-  const enrichment = await runEnrichment(tenantId, type, value);
+  const enrichment = await runEnrichment(tenantId, type, value, {
+    bypassCache: Boolean(input.refresh) || needsRecovery,
+  });
   const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
 
   let record: LookupSessionRecord;
@@ -241,12 +261,14 @@ export async function ideLookupAction(input: {
     });
   }
 
-  await recordUsageEvent({
-    tenantId,
-    userId: session.userId,
-    kind: "lookup",
-    metadata: { sessionId: record.id, value, refresh: Boolean(input.refresh) },
-  });
+  if (!isCredentialRecovery) {
+    await recordUsageEvent({
+      tenantId,
+      userId: session.userId,
+      kind: "lookup",
+      metadata: { sessionId: record.id, value, refresh: Boolean(input.refresh) },
+    });
+  }
 
   return withDerivedView(record);
 }
@@ -257,6 +279,33 @@ export async function ideGetSessionAction(
   const { session, ctx } = await requireIdeSession();
   const existing = await getLookupSession(ctx.tenantId, session.userId, sessionId);
   if (!existing) return null;
+
+  const needsRecovery = await lookupEnrichmentNeedsRecovery(
+    existing.enrichment,
+    existing.indicatorType,
+    ctx.tenantId
+  );
+
+  if (needsRecovery) {
+    const enrichment = await runEnrichment(
+      ctx.tenantId,
+      existing.indicatorType,
+      existing.normalizedValue,
+      { bypassCache: true }
+    );
+    const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
+    const record = await updateLookupSession({
+      tenantId: ctx.tenantId,
+      sessionId,
+      userId: session.userId,
+      enrichment,
+      brief: null,
+      mitreTechniqueIds: techniqueIds,
+      inferredActivityClass: activityClass,
+    });
+    return withDerivedView(record);
+  }
+
   const record = await updateLookupSession({
     tenantId: ctx.tenantId,
     sessionId,

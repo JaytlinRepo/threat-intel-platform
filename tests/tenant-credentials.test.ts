@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearIntegrationVaultForTests, saveVendorCredentials } from "@/lib/server/integration-vault";
+import {
+  clearIntegrationVaultForTests,
+  saveVendorCredentials,
+  seedVendorCredentialsForTests,
+} from "@/lib/server/integration-vault";
 import {
   isServerConfiguredForKind,
   resolveServerCredentialsForKind,
@@ -59,5 +63,21 @@ describe("tenant-credentials (server)", () => {
   it("returns unconfigured when no env or vault", async () => {
     delete process.env.GREYNOISE_API_KEY;
     expect(await isServerConfiguredForKind(TENANT, "greynoise")).toBe(false);
+  });
+
+  it("keeps env credentials when vault stores blank apiKey placeholders", async () => {
+    process.env.VIRUSTOTAL_API_KEY = "vt_from_env";
+    process.env.ABUSEIPDB_API_KEY = "aipdb_from_env";
+    seedVendorCredentialsForTests(TENANT, "virustotal", { apiKey: "" });
+    seedVendorCredentialsForTests(TENANT, "abuseipdb", { apiKey: "  " });
+
+    expect((await resolveServerCredentialsForKind(TENANT, "virustotal", [])).apiKey).toBe(
+      "vt_from_env"
+    );
+    expect((await resolveServerCredentialsForKind(TENANT, "abuseipdb", [])).apiKey).toBe(
+      "aipdb_from_env"
+    );
+    expect(await isServerConfiguredForKind(TENANT, "virustotal")).toBe(true);
+    expect(await isServerConfiguredForKind(TENANT, "abuseipdb")).toBe(true);
   });
 });
