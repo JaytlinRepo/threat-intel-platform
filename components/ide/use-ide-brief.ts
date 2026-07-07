@@ -17,10 +17,7 @@ import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-gener
 import { requestLookupBriefGeneration } from "@/lib/indicator-brief-client";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
-import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
-import { getIndicatorBriefAzureStatusAction } from "@/lib/indicator-brief-actions";
 
-/** Opening thinking beats for an IDE lookup, drawn from the derived intel profile. */
 function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
   const profile = session.intelProfile;
   const activity = (session.inferredActivityClass ?? "unknown").replace(/_/g, " ");
@@ -45,40 +42,31 @@ function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
   return beats;
 }
 
-function resetBriefState(setters: {
-  setBrief: (v: IndicatorAgentBrief | null) => void;
-  setSource: (v: IndicatorBriefSource) => void;
-  setSynthesisLoading: (v: boolean) => void;
-  setThinkingActive: (v: boolean) => void;
-  setThinkingTarget: (v: string) => void;
-  setThinkingDurationMs: (v: number) => void;
-}) {
-  setters.setBrief(null);
-  setters.setSource("deterministic");
-  setters.setSynthesisLoading(false);
-  setters.setThinkingActive(false);
-  setters.setThinkingTarget("");
-  setters.setThinkingDurationMs(0);
+function readAzureSessionBrief(
+  session: LookupSessionWithVerdict | null
+): GenerateIndicatorBriefResponse | null {
+  const sessionBrief = session?.brief ?? null;
+  if (!sessionBrief || sessionBrief.source !== "azure") return null;
+  return sessionBrief;
 }
 
 /**
- * Drives the IDE lookup brief the same way the enterprise indicator page does:
- * show an animated thinking trace while the LLM synthesizes, then reveal the
- * AI brief when it completes. Falls back to the deterministic brief only when
- * Azure is unavailable or the synthesis fails.
+ * IDE lookup brief — calls `/api/lookup/brief` immediately (no blocking server-action
+ * probe). The API is cache-aware and returns persisted Azure briefs in one round trip.
  *
- * Brief synthesis uses `scheduleBriefSynthesisWithSoftTimeout` — do not race
- * `ideEnsureBriefAction` against the client deadline or late LLM responses
- * are silently dropped.
+ * Regression contract: tests/ide-brief-guardrails.test.ts
  */
 export function useIdeBrief(session: LookupSessionWithVerdict | null) {
   const sessionId = session?.id ?? null;
-  const sessionBrief = session?.brief ?? null;
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const [brief, setBrief] = useState<IndicatorAgentBrief | null>(null);
-  const [source, setSource] = useState<IndicatorBriefSource>("deterministic");
+  const [brief, setBrief] = useState<IndicatorAgentBrief | null>(
+    () => readAzureSessionBrief(session)?.brief ?? null
+  );
+  const [source, setSource] = useState<IndicatorBriefSource>(
+    () => readAzureSessionBrief(session)?.source ?? "deterministic"
+  );
   const [synthesisLoading, setSynthesisLoading] = useState(false);
   const [thinkingTarget, setThinkingTarget] = useState("");
   const [thinkingActive, setThinkingActive] = useState(false);
@@ -91,19 +79,10 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
   const lastHoldingRef = useRef("");
   const thinkingStartedAtRef = useRef<number | null>(null);
   const generationRef = useRef(0);
-  const synthesisStartedRef = useRef(false);
-  const activeSessionRef = useRef<string | null>(null);
+  const revealedSourceRef = useRef<IndicatorBriefSource | null>(
+    readAzureSessionBrief(session)?.source ?? null
+  );
 
-  const resetSetters = {
-    setBrief,
-    setSource,
-    setSynthesisLoading,
-    setThinkingActive,
-    setThinkingTarget,
-    setThinkingDurationMs,
-  };
-
-  // Stream additional beats (then rotating holding lines) while thinking runs.
   useEffect(() => {
     if (!thinkingActive) return;
     let timeout: number | undefined;
@@ -129,55 +108,65 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
   }, [thinkingActive]);
 
   useEffect(() => {
+    const cached = readAzureSessionBrief(session);
+    if (!cached || brief) return;
+    revealedSourceRef.current = cached.source;
+    setBrief(cached.brief);
+    setSource(cached.source);
+    setSynthesisLoading(false);
+    setThinkingActive(false);
+    setShowThinking(false);
+    setThinkingTarget("");
+  }, [session?.brief, brief]);
+
+  useEffect(() => {
     if (!sessionId) {
-      resetBriefState(resetSetters);
+      setBrief(null);
+      setSource("deterministic");
+      setSynthesisLoading(false);
+      setThinkingActive(false);
       setShowThinking(false);
-      activeSessionRef.current = null;
-      synthesisStartedRef.current = false;
+      setThinkingTarget("");
+      setThinkingDurationMs(0);
+      revealedSourceRef.current = null;
       return;
     }
 
-    const currentSession = sessionRef.current;
-    if (!currentSession) return;
+    const cachedOnMount = readAzureSessionBrief(sessionRef.current);
+    if (cachedOnMount) {
+      revealedSourceRef.current = cachedOnMount.source;
+      setBrief(cachedOnMount.brief);
+      setSource(cachedOnMount.source);
+      setSynthesisLoading(false);
+      setThinkingActive(false);
+      setShowThinking(false);
+      setThinkingTarget("");
+      return;
+    }
 
-    if (activeSessionRef.current !== sessionId) {
-      activeSessionRef.current = sessionId;
-      synthesisStartedRef.current = false;
-      generationRef.current += 1;
+    const lookupSession = sessionRef.current;
+    if (!lookupSession?.intelProfile) {
+      setBrief(null);
+      setSynthesisLoading(false);
+      setThinkingActive(false);
+      setShowThinking(false);
+      setThinkingTarget("");
+      return;
     }
 
     const generation = ++generationRef.current;
     const isStale = () => generation !== generationRef.current;
+    let cancelled = false;
 
-    void (async () => {
-      const { configured } = await getIndicatorBriefAzureStatusAction();
-      if (isStale()) return;
+    const finishThinking = () => {
+      setThinkingActive(false);
+      setSynthesisLoading(false);
+      setShowThinking(false);
+    };
 
-      if (
-        sessionBrief &&
-        shouldReuseCachedBrief(sessionBrief.source, sessionBrief.stepsSource, configured)
-      ) {
-        setBrief(sessionBrief.brief);
-        setSource(sessionBrief.source);
-        setSynthesisLoading(false);
-        setThinkingActive(false);
-        setShowThinking(false);
-        setThinkingTarget("");
-        synthesisStartedRef.current = true;
-        return;
-      }
-
-      const intelProfile = currentSession.intelProfile;
-      if (!intelProfile) {
-        resetBriefState(resetSetters);
-        setShowThinking(false);
-        return;
-      }
-
-      if (synthesisStartedRef.current) return;
-      synthesisStartedRef.current = true;
-
-      const beats = buildLookupThinkingBeats(currentSession);
+    const beginThinking = () => {
+      if (cancelled || isStale()) return;
+      const beats = buildLookupThinkingBeats(lookupSession);
       beatsRef.current = beats;
       beatIndexRef.current = 0;
       beatsDoneRef.current = false;
@@ -189,66 +178,76 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       setSynthesisLoading(true);
       setThinkingActive(true);
       setShowThinking(true);
+    };
 
-      const revealBrief = (result: {
-        brief: IndicatorAgentBrief;
-        source: IndicatorBriefSource;
-        thinkingTrace?: string;
-      }) => {
-        if (isStale()) return;
+    const revealBrief = (result: {
+      brief: IndicatorAgentBrief;
+      source: IndicatorBriefSource;
+      thinkingTrace?: string;
+    }) => {
+      if (cancelled || isStale()) return;
+      if (revealedSourceRef.current === "azure" && result.source === "deterministic") return;
 
-        const started = thinkingStartedAtRef.current ?? Date.now();
-        if (result.thinkingTrace) {
-          setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace!));
-        }
-        setThinkingDurationMs(Date.now() - started);
-        setThinkingActive(false);
-        setSynthesisLoading(false);
-        setShowThinking(false);
-        setBrief(result.brief);
-        setSource(result.source);
-      };
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      if (result.thinkingTrace) {
+        setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace!));
+      }
+      setThinkingDurationMs(Date.now() - started);
+      revealedSourceRef.current = result.source;
+      setBrief(result.brief);
+      setSource(result.source);
+      finishThinking();
+    };
 
-      const revealFromServer = async (result: {
-        brief: IndicatorAgentBrief;
-        source: IndicatorBriefSource;
-        thinkingTrace?: string;
-      }) => {
-        if (isStale()) return;
-        const started = thinkingStartedAtRef.current ?? Date.now();
-        const delay = computeThinkingRevealDelay(Date.now() - started);
-        if (delay > 0) await waitMs(delay);
-        if (isStale()) return;
-        revealBrief(result);
-      };
+    const revealFromServer = async (result: {
+      brief: IndicatorAgentBrief;
+      source: IndicatorBriefSource;
+      thinkingTrace?: string;
+    }) => {
+      if (cancelled || isStale()) return;
+      if (revealedSourceRef.current === "azure" && result.source === "deterministic") return;
+      const started = thinkingStartedAtRef.current ?? Date.now();
+      const delay = computeThinkingRevealDelay(Date.now() - started);
+      if (delay > 0) await waitMs(delay);
+      if (cancelled || isStale()) return;
+      revealBrief(result);
+    };
 
-      const buildInterimResponse = (): GenerateIndicatorBriefResponse => ({
-        brief: buildDeterministicAgentBrief(intelProfile),
-        suggestedSteps: [],
-        thinkingTrace: "",
-        source: "deterministic",
-        stepsSource: "deterministic",
-        configured,
-      });
+    const intelProfile = lookupSession.intelProfile;
+    beginThinking();
 
-      scheduleBriefSynthesisWithSoftTimeout({
-        generationPromise: requestLookupBriefGeneration(sessionId),
-        interimFallback: buildInterimResponse,
-        isStale,
-        reveal: (result) =>
-          revealFromServer({
-            brief: result.brief,
-            source: result.source,
-            thinkingTrace: result.thinkingTrace,
-          }),
-      });
-    })();
+    const buildInterimResponse = (): GenerateIndicatorBriefResponse => ({
+      brief: buildDeterministicAgentBrief(intelProfile),
+      suggestedSteps: [],
+      thinkingTrace: "",
+      source: "deterministic",
+      stepsSource: "deterministic",
+      configured: true,
+    });
+
+    scheduleBriefSynthesisWithSoftTimeout({
+      generationPromise: requestLookupBriefGeneration(sessionId),
+      interimFallback: buildInterimResponse,
+      isStale: () => cancelled || isStale(),
+      reveal: (result) =>
+        revealFromServer({
+          brief: result.brief,
+          source: result.source,
+          thinkingTrace: result.thinkingTrace,
+        }),
+      onGenerationError: () => {
+        if (cancelled || isStale()) return;
+        revealBrief({
+          brief: buildDeterministicAgentBrief(intelProfile),
+          source: "deterministic",
+        });
+      },
+    });
 
     return () => {
-      generationRef.current += 1;
-      synthesisStartedRef.current = false;
+      cancelled = true;
     };
-  }, [sessionId, sessionBrief]);
+  }, [sessionId]);
 
   const showThinkingBlock =
     Boolean(thinkingTarget) && (showThinking || (synthesisLoading && !brief));

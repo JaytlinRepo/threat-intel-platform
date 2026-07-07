@@ -132,7 +132,7 @@ export function LookupWorkspace() {
                     active ? "" : "hidden"
                   )}
                 >
-                  {tab.kind === "lookup" && <LookupDetail session={tab.session} />}
+                  {tab.kind === "lookup" && active && <LookupDetail session={tab.session} />}
                   {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
                   {tab.kind === "bulk" && (
                     <ul className="divide-y divide-white/[0.06]">

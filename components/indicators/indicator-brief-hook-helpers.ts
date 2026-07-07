@@ -20,6 +20,9 @@ export const INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS = 15_000;
  * Observed local synthesis (3 parallel LLM calls) can exceed this (~47s).
  * Callers must use `scheduleBriefSynthesisWithSoftTimeout` so a late Azure
  * response upgrades the UI instead of being discarded.
+ *
+ * Regression contract: tests/indicator-brief-hook-helpers.test.ts,
+ * tests/ide-brief-guardrails.test.ts
  */
 export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 90_000;
 

@@ -93,4 +93,24 @@ describe("scheduleBriefSynthesisWithSoftTimeout", () => {
     // someone may reintroduce Promise.race and drop late Azure responses again.
     expect(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).toBe(90_000);
   });
+
+  it("does not reveal when the caller marks the generation stale", async () => {
+    vi.useFakeTimers();
+    const reveals: BriefResult[] = [];
+    let stale = false;
+
+    scheduleBriefSynthesisWithSoftTimeout({
+      generationPromise: new Promise(() => {}),
+      timeoutMs: 1_000,
+      interimFallback: () => ({ source: "deterministic", headline: "Interim" }),
+      isStale: () => stale,
+      reveal: (result) => {
+        reveals.push(result);
+      },
+    });
+
+    stale = true;
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(reveals).toEqual([]);
+  });
 });

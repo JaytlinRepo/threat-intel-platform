@@ -50,14 +50,14 @@ export function useIndicatorAgentBrief(input: {
   const indicatorId = toolContext?.indicator.id ?? "";
   const storageKey = indicatorId ? indicatorBriefStorageKey(tenantId, indicatorId) : "";
 
-  const externalLoading = Boolean(intelProfile?.external.loading);
-
   const intelProfileRef = useRef(intelProfile);
   const toolContextRef = useRef(toolContext);
   const deterministicStepsRef = useRef(deterministicSteps);
+  const waitForExternalRef = useRef(waitForExternal);
   intelProfileRef.current = intelProfile;
   toolContextRef.current = toolContext;
   deterministicStepsRef.current = deterministicSteps;
+  waitForExternalRef.current = waitForExternal;
 
   const [brief, setBrief] = useState<IndicatorAgentBrief | null>(null);
   const [suggestedSteps, setSuggestedSteps] = useState<IndicatorSuggestedStep[]>([]);
@@ -128,8 +128,6 @@ export function useIndicatorAgentBrief(input: {
     return () => window.clearTimeout(timeout);
   }, [thinkingActive]);
 
-  const profileReady = Boolean(intelProfile);
-
   useEffect(() => {
     if (!intelProfile) {
       setBrief(null);
@@ -150,13 +148,13 @@ export function useIndicatorAgentBrief(input: {
     if (activeBriefIndicatorRef.current !== briefKey) {
       activeBriefIndicatorRef.current = briefKey;
       synthesisStartedRef.current = false;
+      generationRef.current += 1;
     }
 
-    const generation = ++generationRef.current;
+    const generation = generationRef.current;
     const isStale = () => generation !== generationRef.current;
 
     let cancelled = false;
-    let vendorWaitTimer: number | undefined;
 
     const beginThinking = (beats: string[], firstBeat?: string) => {
       if (cancelled || isStale()) return;
@@ -172,6 +170,12 @@ export function useIndicatorAgentBrief(input: {
       if (thinkingStartedAtRef.current === null) {
         thinkingStartedAtRef.current = Date.now();
       }
+    };
+
+    const finishThinking = () => {
+      setThinkingActive(false);
+      setSynthesisLoading(false);
+      setShowThinking(false);
     };
 
     const ensureMinThinkingVisible = async () => {
@@ -197,8 +201,7 @@ export function useIndicatorAgentBrief(input: {
 
       const started = thinkingStartedAtRef.current ?? Date.now();
       setThinkingDurationMs(Date.now() - started);
-      setThinkingActive(false);
-      setSynthesisLoading(false);
+      finishThinking();
 
       setBrief(result.brief);
       setSuggestedSteps(result.suggestedSteps);
@@ -229,16 +232,16 @@ export function useIndicatorAgentBrief(input: {
       setSuggestedSteps(deterministicStepsRef.current);
       setSource("deterministic");
       setStepsSource("deterministic");
-      setThinkingActive(false);
-      setSynthesisLoading(false);
-      setShowThinking(true);
+      finishThinking();
     };
 
     const runSynthesis = () => {
       if (cancelled || isStale() || synthesisStartedRef.current) return;
-      synthesisStartedRef.current = true;
       const ctx = toolContextRef.current;
-      if (!ctx) return;
+      const profile = intelProfileRef.current;
+      if (!ctx || !profile) return;
+
+      synthesisStartedRef.current = true;
 
       const synthesisBeats = buildThinkingBeatSequence({
         phase: "synthesis",
@@ -251,9 +254,6 @@ export function useIndicatorAgentBrief(input: {
         synthesisBeats[0] ?? "Reviewing this indicator and preparing a summary for you."
       );
       setThinkingDurationMs(0);
-
-      const profile = intelProfileRef.current;
-      if (!profile) return;
 
       const buildInterimResponse = () => ({
         brief: buildDeterministicAgentBrief(profile),
@@ -285,17 +285,18 @@ export function useIndicatorAgentBrief(input: {
       });
     };
 
-    const runSynthesisOnce = () => {
-      if (vendorWaitTimer !== undefined) {
-        window.clearTimeout(vendorWaitTimer);
-        vendorWaitTimer = undefined;
-      }
-      runSynthesis();
-    };
+    const waitForExternalSources = async (): Promise<void> => {
+      if (!waitForExternalRef.current) return;
+      if (!intelProfileRef.current?.external.loading) return;
 
-    if (synthesisStartedRef.current) {
-      return;
-    }
+      runVendorWait();
+      const deadline = Date.now() + INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS;
+      while (intelProfileRef.current?.external.loading) {
+        if (cancelled || isStale()) return;
+        if (Date.now() >= deadline) break;
+        await waitMs(300);
+      }
+    };
 
     beginThinking(BRIEF_CACHE_PROBE_BEATS);
 
@@ -311,6 +312,7 @@ export function useIndicatorAgentBrief(input: {
         applyBriefCacheEntry(localCached, cacheSetters)
       ) {
         thinkingStartedAtRef.current = null;
+        synthesisStartedRef.current = true;
         return;
       }
 
@@ -322,6 +324,7 @@ export function useIndicatorAgentBrief(input: {
             setStoredIndicatorBrief(tenantId, indicatorId, serverCached);
             applyBriefCacheEntry(serverCached, cacheSetters);
             thinkingStartedAtRef.current = null;
+            synthesisStartedRef.current = true;
             return;
           }
         } catch {
@@ -329,22 +332,15 @@ export function useIndicatorAgentBrief(input: {
         }
       }
 
-      if (waitForExternal && externalLoading) {
-        runVendorWait();
-        vendorWaitTimer = window.setTimeout(() => {
-          if (!cancelled && !isStale()) runSynthesisOnce();
-        }, INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS);
-        return;
-      }
-
-      runSynthesisOnce();
+      await waitForExternalSources();
+      if (cancelled || isStale()) return;
+      runSynthesis();
     })();
 
     return () => {
       cancelled = true;
-      if (vendorWaitTimer !== undefined) window.clearTimeout(vendorWaitTimer);
     };
-  }, [tenantId, indicatorId, externalLoading, waitForExternal, profileReady, cacheSetters]);
+  }, [tenantId, indicatorId, cacheSetters]);
 
   return {
     brief,

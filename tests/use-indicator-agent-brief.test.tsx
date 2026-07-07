@@ -4,28 +4,32 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { useIndicatorAgentBrief } from "@/components/indicators/use-indicator-agent-brief";
 import { clearIndicatorBriefCache, setStoredIndicatorBrief } from "@/lib/indicator-brief-cache";
+import { INDICATOR_BRIEF_GENERATION_TIMEOUT_MS } from "@/components/indicators/indicator-brief-hook-helpers";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
+import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 
 vi.mock("@/lib/indicator-brief-actions", () => ({
   getIndicatorBriefAzureStatusAction: vi.fn(async () => ({ configured: true })),
   getPersistedIndicatorBriefAction: vi.fn(async () => null),
 }));
 
+const azureResult: GenerateIndicatorBriefResponse = {
+  brief: {
+    headline: "Block this IP",
+    summary: "C2 infrastructure",
+    bullets: ["Seen in your network"],
+    sourceLinks: [],
+  },
+  suggestedSteps: [],
+  thinkingTrace: "",
+  source: "azure",
+  stepsSource: "azure",
+  configured: true,
+};
+
 vi.mock("@/lib/indicator-brief-client", () => ({
-  requestIndicatorBriefGeneration: vi.fn(async () => ({
-    brief: {
-      headline: "Block this IP",
-      summary: "C2 infrastructure",
-      bullets: ["Seen in your network"],
-      sourceLinks: [],
-    },
-    suggestedSteps: [],
-    thinkingTrace: "",
-    source: "azure",
-    stepsSource: "azure",
-    configured: true,
-  })),
+  requestIndicatorBriefGeneration: vi.fn(async () => azureResult),
 }));
 
 vi.mock("@/lib/persistence/config", () => ({
@@ -87,10 +91,10 @@ const toolContext: IndicatorBriefToolContext = {
 describe("useIndicatorAgentBrief thinking", () => {
   beforeEach(() => {
     clearIndicatorBriefCache();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
     vi.useRealTimers();
   });
 
@@ -136,10 +140,12 @@ describe("useIndicatorAgentBrief thinking", () => {
       expect(result.current.brief?.headline).toBe("Block this IP");
     });
     expect(result.current.thinkingActive).toBe(false);
+    expect(result.current.showThinking).toBe(false);
+    expect(result.current.synthesisLoading).toBe(false);
     expect(result.current.thinkingDurationMs).toBeGreaterThan(0);
   }, 10000);
 
-  it("starts synthesis when vendor loading completes", async () => {
+  it("starts synthesis when vendor loading completes without restarting the effect", async () => {
     const loadingProfile: IndicatorIntelProfile = {
       ...profile,
       external: { bullets: [], sourceLinks: [], loading: true },
@@ -167,7 +173,7 @@ describe("useIndicatorAgentBrief thinking", () => {
     rerender({ prof: profile });
 
     await waitFor(() => {
-      expect(requestIndicatorBriefGeneration).toHaveBeenCalled();
+      expect(requestIndicatorBriefGeneration).toHaveBeenCalledTimes(1);
     });
 
     await act(async () => {
@@ -178,7 +184,125 @@ describe("useIndicatorAgentBrief thinking", () => {
       expect(result.current.brief?.headline).toBe("Block this IP");
     });
     expect(result.current.thinkingActive).toBe(false);
+    expect(requestIndicatorBriefGeneration).toHaveBeenCalledTimes(1);
   }, 10000);
+
+  it("does not cancel in-flight synthesis when the intel profile updates", async () => {
+    let resolveGeneration!: (value: GenerateIndicatorBriefResponse) => void;
+    const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
+    vi.mocked(requestIndicatorBriefGeneration).mockImplementation(
+      () =>
+        new Promise<GenerateIndicatorBriefResponse>((resolve) => {
+          resolveGeneration = resolve;
+        })
+    );
+
+    const enrichedProfile: IndicatorIntelProfile = {
+      ...profile,
+      external: {
+        bullets: ["GreyNoise: malicious scanner"],
+        sourceLinks: [{ name: "GreyNoise", href: "https://gn" }],
+        loading: false,
+      },
+    };
+
+    const { result, rerender } = renderHook(
+      ({ prof }: { prof: IndicatorIntelProfile }) =>
+        useIndicatorAgentBrief({
+          tenantId: "tenant_a",
+          toolContext,
+          intelProfile: prof,
+          deterministicSteps: [],
+          waitForExternal: false,
+        }),
+      { initialProps: { prof: profile } }
+    );
+
+    await waitFor(() => {
+      expect(requestIndicatorBriefGeneration).toHaveBeenCalledTimes(1);
+    });
+
+    rerender({ prof: enrichedProfile });
+    expect(requestIndicatorBriefGeneration).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveGeneration(azureResult);
+      await new Promise((r) => setTimeout(r, 2900));
+    });
+
+    await waitFor(() => {
+      expect(result.current.brief?.headline).toBe("Block this IP");
+    });
+    expect(result.current.thinkingActive).toBe(false);
+  }, 10000);
+
+  it("falls back to deterministic when synthesis fails", async () => {
+    const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
+    vi.mocked(requestIndicatorBriefGeneration).mockRejectedValue(new Error("Brief API failed"));
+
+    const { result } = renderHook(() =>
+      useIndicatorAgentBrief({
+        tenantId: "tenant_a",
+        toolContext,
+        intelProfile: profile,
+        deterministicSteps: [],
+        waitForExternal: false,
+      })
+    );
+
+    await waitFor(() => expect(result.current.thinkingActive).toBe(true));
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 2900));
+    });
+
+    await waitFor(() => expect(result.current.brief?.headline).toBe("Block"));
+    expect(result.current.source).toBe("deterministic");
+    expect(result.current.thinkingActive).toBe(false);
+  }, 10000);
+
+  it("shows an interim deterministic brief at the soft timeout", async () => {
+    vi.useFakeTimers();
+    let resolveGeneration!: (value: GenerateIndicatorBriefResponse) => void;
+    const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
+    vi.mocked(requestIndicatorBriefGeneration).mockImplementation(
+      () =>
+        new Promise<GenerateIndicatorBriefResponse>((resolve) => {
+          resolveGeneration = resolve;
+        })
+    );
+
+    const { result } = renderHook(() =>
+      useIndicatorAgentBrief({
+        tenantId: "tenant_a",
+        toolContext,
+        intelProfile: profile,
+        deterministicSteps: [],
+        waitForExternal: false,
+      })
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(result.current.thinkingActive).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS + 3_000);
+    });
+
+    expect(result.current.brief?.headline).toBe("Block");
+    expect(result.current.source).toBe("deterministic");
+
+    await act(async () => {
+      resolveGeneration(azureResult);
+      await vi.runAllTimersAsync();
+    });
+
+    expect(result.current.brief?.headline).toBe("Block this IP");
+    expect(result.current.source).toBe("azure");
+    expect(result.current.thinkingActive).toBe(false);
+  });
 
   it("skips thinking when a cached brief exists", async () => {
     setStoredIndicatorBrief("tenant_a", "ind_test", {
@@ -211,4 +335,62 @@ describe("useIndicatorAgentBrief thinking", () => {
     const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
     expect(requestIndicatorBriefGeneration).not.toHaveBeenCalled();
   });
+
+  it("cancels synthesis when switching indicators", async () => {
+    let resolveFirst!: (value: GenerateIndicatorBriefResponse) => void;
+    const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
+    vi.mocked(requestIndicatorBriefGeneration)
+      .mockImplementationOnce(
+        () =>
+          new Promise<GenerateIndicatorBriefResponse>((resolve) => {
+            resolveFirst = resolve;
+          })
+      )
+      .mockResolvedValueOnce({
+        ...azureResult,
+        brief: { ...azureResult.brief, headline: "Second indicator brief" },
+      });
+
+    const secondContext: IndicatorBriefToolContext = {
+      ...toolContext,
+      indicator: { ...toolContext.indicator, id: "ind_other", value: "198.51.100.4" },
+    };
+
+    const { result, rerender } = renderHook(
+      ({ ctx }: { ctx: IndicatorBriefToolContext }) =>
+        useIndicatorAgentBrief({
+          tenantId: "tenant_a",
+          toolContext: ctx,
+          intelProfile: profile,
+          deterministicSteps: [],
+          waitForExternal: false,
+        }),
+      { initialProps: { ctx: toolContext } }
+    );
+
+    await waitFor(() => {
+      expect(requestIndicatorBriefGeneration).toHaveBeenCalledTimes(1);
+    });
+
+    rerender({ ctx: secondContext });
+
+    await waitFor(() => {
+      expect(requestIndicatorBriefGeneration).toHaveBeenCalledTimes(2);
+    });
+
+    await act(async () => {
+      resolveFirst(azureResult);
+      await new Promise((r) => setTimeout(r, 100));
+    });
+
+    expect(result.current.brief?.headline).not.toBe("Block this IP");
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 2900));
+    });
+
+    await waitFor(() => {
+      expect(result.current.brief?.headline).toBe("Second indicator brief");
+    });
+  }, 10000);
 });
