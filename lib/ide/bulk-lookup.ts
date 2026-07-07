@@ -13,15 +13,21 @@ export interface IdeBulkLookupRow {
   headline?: string;
   /** Full enriched session — powers inline detail without opening another tab. */
   session?: LookupSessionWithVerdict;
+  /** True while vendor enrichment for this row is still in flight. */
+  pending?: boolean;
 }
+
+/** How many indicators to enrich at once in a bulk batch. */
+export const BULK_LOOKUP_CONCURRENCY = 4;
 
 export type IdeBulkLookupFilter = "all" | "success" | "failed";
 export type IdeBulkLookupSort = "line" | "score" | "value";
 
 export function summarizeBulkLookupRows(rows: IdeBulkLookupRow[]) {
-  const succeeded = rows.filter((row) => row.sessionId && !row.error).length;
-  const failed = rows.length - succeeded;
-  return { total: rows.length, succeeded, failed };
+  const complete = rows.filter((row) => !row.pending);
+  const succeeded = complete.filter((row) => row.sessionId && !row.error).length;
+  const failed = complete.length - succeeded;
+  return { total: rows.length, succeeded, failed, pending: rows.length - complete.length };
 }
 
 export function filterBulkLookupRows(
@@ -49,8 +55,11 @@ export function sortBulkLookupRows(
     return copy;
   }
   copy.sort((a, b) => {
-    const aFailed = a.error || !a.sessionId;
-    const bFailed = b.error || !b.sessionId;
+    const aPending = Boolean(a.pending);
+    const bPending = Boolean(b.pending);
+    if (aPending !== bPending) return aPending ? 1 : -1;
+    const aFailed = a.error || (!a.sessionId && !aPending);
+    const bFailed = b.error || (!b.sessionId && !bPending);
     if (aFailed !== bFailed) return aFailed ? 1 : -1;
     const aScore = a.verdictChip?.score ?? -1;
     const bScore = b.verdictChip?.score ?? -1;
@@ -88,4 +97,37 @@ export function bulkLookupRowFromError(line: number, rawValue: string, error: st
     value: rawValue,
     error,
   };
+}
+
+export function bulkLookupPendingRow(line: number, rawValue: string): IdeBulkLookupRow {
+  return {
+    line,
+    value: rawValue,
+    pending: true,
+  };
+}
+
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  if (items.length === 0) return [];
+
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  async function runWorker() {
+    while (true) {
+      const index = nextIndex;
+      nextIndex += 1;
+      if (index >= items.length) return;
+      results[index] = await worker(items[index]!, index);
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, () => runWorker())
+  );
+  return results;
 }

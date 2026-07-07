@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterBulkLookupRows,
   firstBulkLookupRowWithSession,
+  mapWithConcurrency,
   sortBulkLookupRows,
   summarizeBulkLookupRows,
 } from "@/lib/ide/bulk-lookup";
@@ -51,6 +52,21 @@ describe("bulk lookup helpers", () => {
       total: 3,
       succeeded: 2,
       failed: 1,
+      pending: 0,
+    });
+  });
+
+  it("tracks pending rows separately from failures", () => {
+    expect(
+      summarizeBulkLookupRows([
+        { line: 1, value: "1.2.3.4", pending: true },
+        { line: 2, value: "8.8.8.8", sessionId: "s2" },
+      ])
+    ).toEqual({
+      total: 2,
+      succeeded: 1,
+      failed: 0,
+      pending: 1,
     });
   });
 
@@ -74,5 +90,16 @@ describe("bulk lookup helpers", () => {
       { line: 2, value: "1.2.3.4", session: { id: "s1" } as never },
     ]);
     expect(withSession?.line).toBe(2);
+  });
+
+  it("runs work with bounded concurrency", async () => {
+    const startedAt: number[] = [];
+    const results = await mapWithConcurrency([1, 2, 3, 4, 5], 2, async (value, index) => {
+      startedAt.push(Date.now());
+      await new Promise((resolve) => setTimeout(resolve, value === 2 ? 30 : 5));
+      return index;
+    });
+    expect(results).toEqual([0, 1, 2, 3, 4]);
+    expect(startedAt.length).toBe(5);
   });
 });

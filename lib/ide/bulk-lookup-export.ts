@@ -35,6 +35,7 @@ const BULK_EXPORT_COLUMNS: ExportColumn<IdeBulkLookupRow>[] = [
 ];
 
 export function exportBulkLookupCsv(rows: IdeBulkLookupRow[]): void {
+  const completeRows = rows.filter((row) => !row.pending);
   const filename = dateStampedFilename("lookup-bulk", "csv");
-  downloadFile(filename, toCSV(rows, BULK_EXPORT_COLUMNS), "text/csv;charset=utf-8");
+  downloadFile(filename, toCSV(completeRows, BULK_EXPORT_COLUMNS), "text/csv;charset=utf-8");
 }

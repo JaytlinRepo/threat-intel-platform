@@ -40,7 +40,11 @@ import {
 import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
 import type { IdeBulkLookupRow } from "./bulk-lookup";
-import { bulkLookupRowFromSession } from "./bulk-lookup";
+import {
+  bulkLookupRowFromSession,
+  BULK_LOOKUP_CONCURRENCY,
+  mapWithConcurrency,
+} from "./bulk-lookup";
 import { resolveLookupSessionMitre } from "./lookup-mitre";
 import {
   assertUsageAllowed,
@@ -94,10 +98,10 @@ async function runEnrichment(
     await ensureTenant(tenantMetaForId(tenantId));
   });
   const kinds = applicableEnrichmentKinds(type);
-  const credentialMap = new Map<string, Record<string, string>>();
-  for (const kind of kinds) {
-    credentialMap.set(kind, await resolveServerCredentialsForKind(tenantId, kind, []));
-  }
+  const credentialEntries = await Promise.all(
+    kinds.map(async (kind) => [kind, await resolveServerCredentialsForKind(tenantId, kind, [])] as const)
+  );
+  const credentialMap = new Map<string, Record<string, string>>(credentialEntries);
   return enrichIndicator({
     tenantId,
     indicatorType: type,
@@ -612,14 +616,47 @@ async function countChargeableLookups(
   userId: string,
   rawValues: string[]
 ): Promise<number> {
-  const existingNormalized = new Set<string>();
+  const seen = new Set<string>();
+  const uniqueValues: string[] = [];
   for (const raw of rawValues) {
     const { value } = parseLookupInput(raw);
-    if (existingNormalized.has(value)) continue;
-    const row = await findLookupSessionByValue(tenantId, userId, value);
-    if (row) existingNormalized.add(value);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    uniqueValues.push(value);
+  }
+
+  const sessions = await Promise.all(
+    uniqueValues.map((value) => findLookupSessionByValue(tenantId, userId, value))
+  );
+  const existingNormalized = new Set<string>();
+  for (const session of sessions) {
+    if (session) existingNormalized.add(session.normalizedValue);
   }
   return countChargeableLookupInputs(rawValues, existingNormalized);
+}
+
+async function assertBulkLookupQuota(
+  tenantId: string,
+  userId: string,
+  rawValues: string[]
+): Promise<void> {
+  const chargeable = await countChargeableLookups(tenantId, userId, rawValues);
+  if (chargeable > 0) {
+    await assertUsageAllowed(userId, "lookup", chargeable);
+  }
+}
+
+export async function idePrepareBulkLookupAction(lines: string[]): Promise<void> {
+  const { session, ctx } = await requireIdeSession();
+  if (!IDE_PLAN_LIMITS[ctx.plan].bulkLookup) {
+    throw new Error("Bulk lookup requires Pro or Max plan");
+  }
+
+  const values = lines.map((line) => line.trim()).filter(Boolean);
+  if (values.length === 0) throw new Error("Paste at least one indicator");
+  if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
+
+  await assertBulkLookupQuota(ctx.tenantId, session.userId, values);
 }
 
 export async function ideBulkLookupAction(lines: string[]): Promise<{
@@ -637,28 +674,20 @@ export async function ideBulkLookupAction(lines: string[]): Promise<{
   if (values.length === 0) throw new Error("Paste at least one indicator");
   if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
 
-  const chargeable = await countChargeableLookups(
-    ctx.tenantId,
-    session.userId,
-    values.map((row) => row.raw)
-  );
-  if (chargeable > 0) {
-    await assertUsageAllowed(session.userId, "lookup", chargeable);
-  }
+  await assertBulkLookupQuota(ctx.tenantId, session.userId, values.map((row) => row.raw));
 
-  const results: IdeBulkLookupRow[] = [];
-  for (const row of values) {
+  const results = await mapWithConcurrency(values, BULK_LOOKUP_CONCURRENCY, async (row) => {
     try {
       const record = await ideLookupAction({ value: row.raw });
-      results.push(bulkLookupRowFromSession(row.line, row.raw, record));
+      return bulkLookupRowFromSession(row.line, row.raw, record);
     } catch (error) {
-      results.push({
+      return {
         line: row.line,
         value: row.raw,
         error: error instanceof Error ? error.message : String(error),
-      });
+      };
     }
-  }
+  });
 
   return { results };
 }
