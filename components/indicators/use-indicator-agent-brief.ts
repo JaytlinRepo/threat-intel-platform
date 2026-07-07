@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getIndicatorBriefAzureStatusAction,
   getPersistedIndicatorBriefAction,
-  runIndicatorBriefGenerationAction,
 } from "@/lib/indicator-brief-actions";
+import { requestIndicatorBriefGeneration } from "@/lib/indicator-brief-client";
 import { isBriefGenerationAborted } from "@/lib/indicator-brief-abort";
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
 import {
@@ -180,7 +180,7 @@ export function useIndicatorAgentBrief(input: {
       if (delay > 0) await waitMs(delay);
     };
 
-    const applyFreshBrief = async (result: Awaited<ReturnType<typeof runIndicatorBriefGenerationAction>>) => {
+    const applyFreshBrief = async (result: Awaited<ReturnType<typeof requestIndicatorBriefGeneration>>) => {
       await ensureMinThinkingVisible();
       if (cancelled || isStale()) return;
 
@@ -265,7 +265,10 @@ export function useIndicatorAgentBrief(input: {
       });
 
       scheduleBriefSynthesisWithSoftTimeout({
-        generationPromise: runIndicatorBriefGenerationAction(ctx, deterministicStepsRef.current),
+        generationPromise: requestIndicatorBriefGeneration(
+          ctx,
+          deterministicStepsRef.current
+        ),
         interimFallback: buildInterimResponse,
         isStale: () => cancelled || isStale(),
         reveal: async (result, { interim }) => {

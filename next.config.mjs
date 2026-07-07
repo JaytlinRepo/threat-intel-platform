@@ -16,6 +16,15 @@ const nextConfig = {
     serverComponentsExternalPackages: isWorkerBuild
       ? []
       : ["@prisma/client", "@prisma/adapter-pg", "pg", ".prisma/client"],
+    serverActions: {
+      allowedOrigins: [
+        "intellescope.io",
+        "www.intellescope.io",
+        "dev.intellescope.io",
+        "localhost:3001",
+      ],
+      bodySizeLimit: "4mb",
+    },
   },
   webpack(config) {
     if (isWorkerBuild) {

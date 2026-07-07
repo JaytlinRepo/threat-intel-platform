@@ -14,9 +14,11 @@ import {
 } from "@/lib/indicator-brief-thinking-trace";
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
-import { ideEnsureBriefAction } from "@/lib/ide/actions";
+import { requestLookupBriefGeneration } from "@/lib/indicator-brief-client";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-brief-types";
+import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
+import { getIndicatorBriefAzureStatusAction } from "@/lib/indicator-brief-actions";
 
 /** Opening thinking beats for an IDE lookup, drawn from the derived intel profile. */
 function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
@@ -144,97 +146,103 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       generationRef.current += 1;
     }
 
-    // Brief already on the session (per-user or hydrated from shared cache).
-    if (sessionBrief) {
-      setBrief(sessionBrief.brief);
-      setSource(sessionBrief.source);
-      setSynthesisLoading(false);
-      setThinkingActive(false);
-      setShowThinking(false);
-      setThinkingTarget("");
-      synthesisStartedRef.current = true;
-      return;
-    }
-
-    // Without a derived profile there are no facts to synthesize or fall back to.
-    const intelProfile = currentSession.intelProfile;
-    if (!intelProfile) {
-      resetBriefState(resetSetters);
-      setShowThinking(false);
-      return;
-    }
-
-    if (synthesisStartedRef.current) return;
-    synthesisStartedRef.current = true;
-
     const generation = ++generationRef.current;
     const isStale = () => generation !== generationRef.current;
 
-    const beats = buildLookupThinkingBeats(currentSession);
-    beatsRef.current = beats;
-    beatIndexRef.current = 0;
-    beatsDoneRef.current = false;
-    lastHoldingRef.current = "";
-    thinkingStartedAtRef.current = Date.now();
-    setBrief(null);
-    setThinkingTarget(beats[0] ?? "Reviewing this indicator and preparing a summary for you.");
-    setThinkingDurationMs(0);
-    setSynthesisLoading(true);
-    setThinkingActive(true);
-    setShowThinking(true);
-
-    const revealBrief = (result: {
-      brief: IndicatorAgentBrief;
-      source: IndicatorBriefSource;
-      thinkingTrace?: string;
-    }) => {
+    void (async () => {
+      const { configured } = await getIndicatorBriefAzureStatusAction();
       if (isStale()) return;
 
-      const started = thinkingStartedAtRef.current ?? Date.now();
-      if (result.thinkingTrace) {
-        setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace!));
+      if (
+        sessionBrief &&
+        shouldReuseCachedBrief(sessionBrief.source, sessionBrief.stepsSource, configured)
+      ) {
+        setBrief(sessionBrief.brief);
+        setSource(sessionBrief.source);
+        setSynthesisLoading(false);
+        setThinkingActive(false);
+        setShowThinking(false);
+        setThinkingTarget("");
+        synthesisStartedRef.current = true;
+        return;
       }
-      setThinkingDurationMs(Date.now() - started);
-      setThinkingActive(false);
-      setSynthesisLoading(false);
-      setShowThinking(false);
-      setBrief(result.brief);
-      setSource(result.source);
-    };
 
-    const revealFromServer = async (result: {
-      brief: IndicatorAgentBrief;
-      source: IndicatorBriefSource;
-      thinkingTrace?: string;
-    }) => {
-      if (isStale()) return;
-      const started = thinkingStartedAtRef.current ?? Date.now();
-      const delay = computeThinkingRevealDelay(Date.now() - started);
-      if (delay > 0) await waitMs(delay);
-      if (isStale()) return;
-      revealBrief(result);
-    };
+      const intelProfile = currentSession.intelProfile;
+      if (!intelProfile) {
+        resetBriefState(resetSetters);
+        setShowThinking(false);
+        return;
+      }
 
-    const buildInterimResponse = (): GenerateIndicatorBriefResponse => ({
-      brief: buildDeterministicAgentBrief(intelProfile),
-      suggestedSteps: [],
-      thinkingTrace: "",
-      source: "deterministic",
-      stepsSource: "deterministic",
-      configured: true,
-    });
+      if (synthesisStartedRef.current) return;
+      synthesisStartedRef.current = true;
 
-    scheduleBriefSynthesisWithSoftTimeout({
-      generationPromise: ideEnsureBriefAction(sessionId),
-      interimFallback: buildInterimResponse,
-      isStale,
-      reveal: (result) =>
-        revealFromServer({
-          brief: result.brief,
-          source: result.source,
-          thinkingTrace: result.thinkingTrace,
-        }),
-    });
+      const beats = buildLookupThinkingBeats(currentSession);
+      beatsRef.current = beats;
+      beatIndexRef.current = 0;
+      beatsDoneRef.current = false;
+      lastHoldingRef.current = "";
+      thinkingStartedAtRef.current = Date.now();
+      setBrief(null);
+      setThinkingTarget(beats[0] ?? "Reviewing this indicator and preparing a summary for you.");
+      setThinkingDurationMs(0);
+      setSynthesisLoading(true);
+      setThinkingActive(true);
+      setShowThinking(true);
+
+      const revealBrief = (result: {
+        brief: IndicatorAgentBrief;
+        source: IndicatorBriefSource;
+        thinkingTrace?: string;
+      }) => {
+        if (isStale()) return;
+
+        const started = thinkingStartedAtRef.current ?? Date.now();
+        if (result.thinkingTrace) {
+          setThinkingTarget((prev) => appendBriefBeat(prev, result.thinkingTrace!));
+        }
+        setThinkingDurationMs(Date.now() - started);
+        setThinkingActive(false);
+        setSynthesisLoading(false);
+        setShowThinking(false);
+        setBrief(result.brief);
+        setSource(result.source);
+      };
+
+      const revealFromServer = async (result: {
+        brief: IndicatorAgentBrief;
+        source: IndicatorBriefSource;
+        thinkingTrace?: string;
+      }) => {
+        if (isStale()) return;
+        const started = thinkingStartedAtRef.current ?? Date.now();
+        const delay = computeThinkingRevealDelay(Date.now() - started);
+        if (delay > 0) await waitMs(delay);
+        if (isStale()) return;
+        revealBrief(result);
+      };
+
+      const buildInterimResponse = (): GenerateIndicatorBriefResponse => ({
+        brief: buildDeterministicAgentBrief(intelProfile),
+        suggestedSteps: [],
+        thinkingTrace: "",
+        source: "deterministic",
+        stepsSource: "deterministic",
+        configured,
+      });
+
+      scheduleBriefSynthesisWithSoftTimeout({
+        generationPromise: requestLookupBriefGeneration(sessionId),
+        interimFallback: buildInterimResponse,
+        isStale,
+        reveal: (result) =>
+          revealFromServer({
+            brief: result.brief,
+            source: result.source,
+            thinkingTrace: result.thinkingTrace,
+          }),
+      });
+    })();
 
     return () => {
       generationRef.current += 1;

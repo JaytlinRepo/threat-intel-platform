@@ -351,7 +351,12 @@ export async function ideEnsureBriefAction(
   const record = await getLookupSession(tenantId, session.userId, sessionId);
   if (!record?.enrichment) throw new Error("Lookup session not found");
 
-  if (record.brief) return record.brief;
+  if (
+    record.brief &&
+    shouldReuseCachedBrief(record.brief.source, record.brief.stepsSource, isAzureOpenAiConfigured())
+  ) {
+    return record.brief;
+  }
 
   const cached = await getIdeBriefCache(record.indicatorType, record.normalizedValue);
   if (

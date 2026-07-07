@@ -6,6 +6,8 @@ import { requireSessionForSensitiveRoutes } from "@/lib/security/production-hard
 import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 import type { IndicatorSuggestedStep } from "@/lib/indicator-suggested-actions";
 
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   const auth = await getSessionAuth();
   if (requireSessionForSensitiveRoutes() && !auth) {

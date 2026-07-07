@@ -91,6 +91,6 @@ describe("scheduleBriefSynthesisWithSoftTimeout", () => {
   it("documents the production timeout constant as a soft deadline only", () => {
     // Guardrail: if this drops without revisiting scheduleBriefSynthesisWithSoftTimeout,
     // someone may reintroduce Promise.race and drop late Azure responses again.
-    expect(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).toBe(45_000);
+    expect(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS).toBe(90_000);
   });
 });

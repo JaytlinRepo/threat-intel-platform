@@ -61,6 +61,13 @@ function withSecurityHeaders(request: NextRequest, response: NextResponse): Next
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = request.headers.get("host")?.split(":")[0]?.toLowerCase();
+
+  if (host === "www.intellescope.io") {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.hostname = "intellescope.io";
+    return withSecurityHeaders(request, NextResponse.redirect(redirectUrl, 308));
+  }
 
   const legacyLookup = legacyIdeRedirectPath(pathname);
   if (legacyLookup) {

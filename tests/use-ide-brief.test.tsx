@@ -12,8 +12,12 @@ const ensureBriefMock = vi.fn((_sessionId: string): Promise<GenerateIndicatorBri
   throw new Error("not configured");
 });
 
-vi.mock("@/lib/ide/actions", () => ({
-  ideEnsureBriefAction: (sessionId: string) => ensureBriefMock(sessionId),
+vi.mock("@/lib/indicator-brief-actions", () => ({
+  getIndicatorBriefAzureStatusAction: vi.fn(async () => ({ configured: true })),
+}));
+
+vi.mock("@/lib/indicator-brief-client", () => ({
+  requestLookupBriefGeneration: (sessionId: string) => ensureBriefMock(sessionId),
 }));
 
 const intelProfile: IndicatorIntelProfile = {

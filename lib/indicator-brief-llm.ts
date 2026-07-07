@@ -104,6 +104,7 @@ export async function generateIndicatorBriefWithAzure(
     return parseAgentBriefPayload(parsed, ctx.sourceLinks);
   } catch (error) {
     if (isBriefGenerationAborted(error)) throw error;
+    console.error("[indicator-brief-llm] Azure synthesis failed:", error);
     return null;
   }
 }

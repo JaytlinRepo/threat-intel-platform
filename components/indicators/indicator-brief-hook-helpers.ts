@@ -21,7 +21,7 @@ export const INDICATOR_BRIEF_VENDOR_WAIT_MAX_MS = 15_000;
  * Callers must use `scheduleBriefSynthesisWithSoftTimeout` so a late Azure
  * response upgrades the UI instead of being discarded.
  */
-export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 45_000;
+export const INDICATOR_BRIEF_GENERATION_TIMEOUT_MS = 90_000;
 
 export type BriefSynthesisSource = "azure" | "deterministic";
 

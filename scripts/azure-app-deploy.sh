@@ -177,6 +177,7 @@ echo "Deployed ($DEPLOY_ENV_NAME)."
 echo "  Azure URL:    $DEFAULT_URL"
 echo "  NEXTAUTH_URL: $PUBLIC_URL"
 echo "  Image tag:    $IMAGE_TAG"
+echo "  Revision:     $REVISION_SUFFIX"
 
 if [[ -n "${APP_CUSTOM_DOMAIN:-}" ]]; then
   VERIFICATION_ID="$(az containerapp env show --name "$CONTAINER_ENV" --resource-group "$RG" --query properties.customDomainConfiguration.customDomainVerificationId -o tsv 2>/dev/null || echo "")"

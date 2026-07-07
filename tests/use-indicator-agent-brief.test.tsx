@@ -10,7 +10,10 @@ import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 vi.mock("@/lib/indicator-brief-actions", () => ({
   getIndicatorBriefAzureStatusAction: vi.fn(async () => ({ configured: true })),
   getPersistedIndicatorBriefAction: vi.fn(async () => null),
-  runIndicatorBriefGenerationAction: vi.fn(async () => ({
+}));
+
+vi.mock("@/lib/indicator-brief-client", () => ({
+  requestIndicatorBriefGeneration: vi.fn(async () => ({
     brief: {
       headline: "Block this IP",
       summary: "C2 infrastructure",
@@ -158,13 +161,13 @@ describe("useIndicatorAgentBrief thinking", () => {
       expect(result.current.thinkingActive).toBe(true);
     });
 
-    const { runIndicatorBriefGenerationAction } = await import("@/lib/indicator-brief-actions");
-    expect(runIndicatorBriefGenerationAction).not.toHaveBeenCalled();
+    const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
+    expect(requestIndicatorBriefGeneration).not.toHaveBeenCalled();
 
     rerender({ prof: profile });
 
     await waitFor(() => {
-      expect(runIndicatorBriefGenerationAction).toHaveBeenCalled();
+      expect(requestIndicatorBriefGeneration).toHaveBeenCalled();
     });
 
     await act(async () => {
@@ -205,7 +208,7 @@ describe("useIndicatorAgentBrief thinking", () => {
     });
     expect(result.current.thinkingActive).toBe(false);
     expect(result.current.showThinking).toBe(false);
-    const { runIndicatorBriefGenerationAction } = await import("@/lib/indicator-brief-actions");
-    expect(runIndicatorBriefGenerationAction).not.toHaveBeenCalled();
+    const { requestIndicatorBriefGeneration } = await import("@/lib/indicator-brief-client");
+    expect(requestIndicatorBriefGeneration).not.toHaveBeenCalled();
   });
 });
