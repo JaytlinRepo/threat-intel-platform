@@ -121,12 +121,16 @@ ENV_ARGS=(
 [[ -n "${CRON_SECRET:-}" ]] && ENV_ARGS+=("CRON_SECRET=secretref:cron-secret")
 [[ -n "${PLATFORM_OPERATOR_EMAILS:-}" ]] && ENV_ARGS+=("PLATFORM_OPERATOR_EMAILS=${PLATFORM_OPERATOR_EMAILS}")
 
+REVISION_SUFFIX="${REVISION_SUFFIX:-${DEPLOY_ENV_NAME}-$(date +%m%d%H%M%S)}"
+REVISION_SUFFIX="$(echo "$REVISION_SUFFIX" | tr "[:upper:]" "[:lower:]" | tr -cd "a-z0-9-" | cut -c1-32)"
+
 if az containerapp show --name "$APP" --resource-group "$RG" &>/dev/null; then
   echo "Updating Container App $APP..."
   az containerapp secret set --name "$APP" --resource-group "$RG" \
     --secrets "${SECRET_ARGS[@]}" --output none
   az containerapp update --name "$APP" --resource-group "$RG" \
     --image "$IMAGE" \
+    --revision-suffix "$REVISION_SUFFIX" \
     --min-replicas "$MIN_REPLICAS" \
     --max-replicas "$MAX_REPLICAS" \
     --set-env-vars \
