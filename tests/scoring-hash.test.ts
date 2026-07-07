@@ -76,7 +76,7 @@ describe("hash external scoring", () => {
     );
     expect(verdict.score).toBeGreaterThanOrEqual(800);
     expect(bucketFromScore(verdict.score)).toBe("critical");
-    expect(verdict.assembly.hashVendorConsensusBonus).toBeGreaterThan(200);
+    expect(verdict.assembly.hashVendorConsensusBonus).toBeGreaterThan(400);
     expect(verdict.flaggedLowConfidence).toBe(false);
   });
 

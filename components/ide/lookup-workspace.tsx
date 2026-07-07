@@ -22,7 +22,7 @@ export function LookupWorkspace() {
     tabs,
     activeId,
     hydrating,
-    setActiveId,
+    activateTab,
     closeTab,
     openSession,
     removeFromHistory,
@@ -48,7 +48,19 @@ export function LookupWorkspace() {
                     isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
                   )}
                 >
-                  {row.normalizedValue}
+                  <span className="block truncate">{row.normalizedValue}</span>
+                  {row.verdictChip && (
+                    <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
+                      {Math.round(row.verdictChip.score)}
+                      <span className="ml-1.5 uppercase tracking-wider">
+                        {row.verdictChip.severity === "benign"
+                          ? "Benign"
+                          : row.verdictChip.severity === "unknown"
+                            ? "—"
+                            : row.verdictChip.severity}
+                      </span>
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -94,7 +106,7 @@ export function LookupWorkspace() {
                 >
                   <button
                     type="button"
-                    onClick={() => setActiveId(tab.id)}
+                    onClick={() => activateTab(tab.id)}
                     className="flex min-w-0 items-center gap-1.5"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />

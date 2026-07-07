@@ -1,11 +1,22 @@
 // Hash-specific scoring policy — vendor AV consensus is the primary external signal
 // for file hashes; sandbox/yara expectations apply to full tenant scoring only.
 
+import { getScoringParams } from "./scoring-params";
 import type { ClaimType, Evidence, IndicatorType } from "./types";
 import type { ScoringScope } from "./scoring";
 
-export const HASH_EXTERNAL_EVIDENCE_COEFFICIENT = 9;
-export const HASH_REPUTATION_WEIGHT_MULTIPLIER = 2;
+export function getHashExternalEvidenceCoefficient(): number {
+  return getScoringParams().hashExternalCoefficient;
+}
+
+export function getHashReputationWeightMultiplier(): number {
+  return getScoringParams().hashReputationMultiplier;
+}
+
+/** @deprecated Use getHashExternalEvidenceCoefficient — kept for test imports. */
+export const HASH_EXTERNAL_EVIDENCE_COEFFICIENT = getScoringParams().hashExternalCoefficient;
+/** @deprecated Use getHashReputationWeightMultiplier — kept for test imports. */
+export const HASH_REPUTATION_WEIGHT_MULTIPLIER = getScoringParams().hashReputationMultiplier;
 
 export function isHashIndicatorType(type: IndicatorType): boolean {
   return type === "hash_sha256" || type === "hash_md5";
@@ -20,7 +31,7 @@ export function hashEvidenceCoefficient(
   defaultCoefficient: number
 ): number {
   if (scope === "external" && isHashIndicatorType(indicatorType)) {
-    return HASH_EXTERNAL_EVIDENCE_COEFFICIENT;
+    return getHashExternalEvidenceCoefficient();
   }
   return defaultCoefficient;
 }
@@ -32,7 +43,7 @@ export function hashReputationWeightMultiplier(
 ): number {
   if (scope !== "external" || !isHashIndicatorType(indicatorType)) return 1;
   if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") return 1;
-  return HASH_REPUTATION_WEIGHT_MULTIPLIER;
+  return getHashReputationWeightMultiplier();
 }
 
 export interface VtDetectionStats {
@@ -85,7 +96,7 @@ export function hashVendorConsensusBonus(
     const ratio = flagged / stats.total;
     if (flagged < 3 || ratio < 0.08) continue;
 
-    const bonus = Math.min(280, Math.round(40 + flagged * 2.5 + ratio * 140));
+    const bonus = Math.min(750, Math.round(450 + flagged * 4 + ratio * 200));
     bestBonus = Math.max(bestBonus, bonus);
   }
 

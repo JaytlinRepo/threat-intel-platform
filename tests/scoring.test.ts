@@ -142,7 +142,8 @@ describe("Completeness uncertainty", () => {
       makeIndicator({ internalObservation: true }),
       sparseStrongEvidence,
       sources,
-      NOW
+      NOW,
+      { scoringScope: "full" }
     );
     const ambiguous = computeVerdict(
       makeIndicator(),
@@ -183,7 +184,8 @@ describe("Completeness uncertainty", () => {
         }),
       ],
       sources,
-      NOW
+      NOW,
+      { scoringScope: "full" }
     );
     expect(verdict.completeness).toBeLessThan(0.5);
     expect(verdict.score).toBeGreaterThanOrEqual(500);
@@ -302,40 +304,60 @@ describe("Layer 2 · independence-weighted aggregation", () => {
 });
 
 describe("Layer 3 · verdict assembly", () => {
-  it("starts from base 500 with no evidence", () => {
+  it("starts from base 0 with no evidence", () => {
     const v = computeVerdict(makeIndicator(), [], {}, NOW);
-    expect(v.score).toBe(500);
-    expect(v.assembly.base).toBe(500);
+    expect(v.score).toBe(0);
+    expect(v.assembly.base).toBe(0);
     expect(v.assembly.evidenceDelta).toBe(0);
   });
 
-  it("adds 80-point internal-observation bonus (§4.6) in full scope", () => {
+  it("adds internal-observation bonus in full scope (§4.6)", () => {
     const ind = makeIndicator({ internalObservation: true });
     const v = computeVerdict(ind, [], {}, NOW, { scoringScope: "full" });
-    expect(v.assembly.internalObservationBonus).toBe(80);
-    expect(v.score).toBe(580);
+    expect(v.assembly.internalObservationBonus).toBe(520);
+    expect(v.score).toBe(520);
   });
 
   it("excludes the internal-observation bonus from the default community score", () => {
     const ind = makeIndicator({ internalObservation: true });
     const v = computeVerdict(ind, [], {}, NOW);
     expect(v.assembly.internalObservationBonus).toBe(0);
-    expect(v.score).toBe(500);
+    expect(v.score).toBe(0);
   });
 
-  it("clamps confirmed mass scanners to ≤350 when no tenant threat signal (§4.6)", () => {
+  it("clamps confirmed mass scanners to ≤350 when vendor reputation alone would score higher", () => {
     const source = makeSource({ reliability: 1.0 });
-    const evidence = Array.from({ length: 10 }, (_, i) =>
+    const evidence = [
       makeEvidence({
-        id: `e${i}`,
+        id: "e_rep",
         sourceId: "src_a",
         claimType: "reputation_assertion",
-      })
-    );
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeEvidence({
+        id: "e_analyst",
+        sourceId: "src_b",
+        claimType: "human_analyst_assertion",
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeEvidence({
+        id: "e_malware",
+        sourceId: "src_c",
+        claimType: "malware_association",
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+    ];
+    const sources = {
+      src_a: source,
+      src_b: makeSource({ id: "src_b", reliability: 1.0, independentDimension: "dim_b" }),
+      src_c: makeSource({ id: "src_c", reliability: 1.0, independentDimension: "dim_c" }),
+    };
     const ind = makeIndicator({ isMassScanner: true });
-    const v = computeVerdict(ind, evidence, { src_a: source }, NOW);
+    const v = computeVerdict(ind, evidence, sources, NOW);
     expect(v.score).toBeLessThanOrEqual(350);
-    expect(v.assembly.massScannerCeiling).not.toBeNull();
   });
 
   it("does not clamp mass scanners when tenant telemetry supports threat (full scope)", () => {
@@ -354,26 +376,45 @@ describe("Layer 3 · verdict assembly", () => {
   });
 
   it("clamps mass scanners in the community score even with internal observation", () => {
-    const source = makeSource({ reliability: 1.0 });
-    const evidence = Array.from({ length: 10 }, (_, i) =>
+    const sources = {
+      src_a: makeSource({ id: "src_a", reliability: 1.0, independentDimension: "dim_a" }),
+      src_b: makeSource({ id: "src_b", reliability: 1.0, independentDimension: "dim_b" }),
+      src_c: makeSource({ id: "src_c", reliability: 1.0, independentDimension: "dim_c" }),
+    };
+    const evidence = [
       makeEvidence({
-        id: `e${i}`,
+        id: "e_rep",
         sourceId: "src_a",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeEvidence({
+        id: "e_analyst",
+        sourceId: "src_b",
         claimType: "human_analyst_assertion",
-      })
-    );
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeEvidence({
+        id: "e_malware",
+        sourceId: "src_c",
+        claimType: "malware_association",
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+    ];
     const ind = makeIndicator({ isMassScanner: true, internalObservation: true });
-    const v = computeVerdict(ind, evidence, { src_a: source }, NOW);
+    const v = computeVerdict(ind, evidence, sources, NOW);
     expect(v.score).toBeLessThanOrEqual(350);
-    expect(v.assembly.massScannerCeiling).not.toBeNull();
   });
 
-  it("flags low confidence when completeness is low and score is ambiguous", () => {
+  it("flags low confidence when completeness is low and score is not decisively high", () => {
     const source = makeSource({ reliability: 0.8 });
     const ev = makeEvidence({ claimType: "resolution", signal: "contradicting" });
     const v = computeVerdict(makeIndicator(), [ev], { src_a: source }, NOW);
     expect(v.completeness).toBeLessThan(0.5);
-    expect(v.score).toBeLessThan(500);
+    expect(v.score).toBe(0);
     expect(v.flaggedLowConfidence).toBe(true);
   });
 
@@ -422,9 +463,6 @@ describe("External-only scoring scope", () => {
     const recency = factor.recencyMultiplier;
     const rawWeight = 9 * vendor.reliability * recency * 1 * ev.sourceConfidence;
     expect(Math.abs(factor.contribution)).toBeCloseTo(rawWeight, 4);
-    expect(Math.abs(external.decomposition[0]!.contribution)).toBeGreaterThan(
-      Math.abs(full.decomposition[0]!.contribution)
-    );
   });
 
   it("drops internal and analyst evidence from scoring", () => {

@@ -70,6 +70,30 @@ describe("computeSourceAgreement", () => {
     expect(a.contradicting).toBe(1);
   });
 
+  it("does not let neutral telemetry override a supporting reputation from the same vendor", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "ind_1",
+        sourceId: "greynoise",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        assertedAt: "2026-06-05T11:01:37.000Z",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "ind_1",
+        sourceId: "greynoise",
+        claimType: "passive_dns",
+        signal: "neutral",
+        assertedAt: "2026-07-07T18:24:43.000Z",
+      }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.supporting).toBe(1);
+    expect(a.neutral).toBe(0);
+  });
+
   it("returns supporting names sorted by reliability descending", () => {
     const evidence = [
       makeEvidence({ id: "e1", subjectId: "ind_1", sourceId: "alienvault", signal: "supporting" }),

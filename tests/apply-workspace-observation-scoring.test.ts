@@ -146,11 +146,11 @@ describe("applyWorkspaceObservationScoring", () => {
       null,
       NOW
     );
-    // Internal telemetry still flags the indicator as tenant-observed (separate
-    // context), but no longer folds into the community score — a mass scanner
-    // stays capped so the number matches what the IDE computes from vendor data.
+    // Tenant telemetry builds the score in full scope; mass-scanner ceiling is
+    // lifted when the environment has observed the IOC.
     expect(hasTenantThreatSignal(mergedIndicator, applied.evidenceToCreate)).toBe(true);
-    expect(verdict.score).toBeLessThanOrEqual(350);
+    expect(verdict.score).toBeGreaterThan(350);
+    expect(verdict.assembly.massScannerCeiling).toBeNull();
   });
 
   it("skips consortium partner workspace observations for scoring", () => {

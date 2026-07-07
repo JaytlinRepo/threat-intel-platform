@@ -52,13 +52,22 @@ describe("ipReputationWeightMultiplier", () => {
     expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(1.85);
   });
 
-  it("does not boost supporting reputation claims", () => {
+  it("boosts supporting AbuseIPDB high-confidence reputation", () => {
+    const ev = makeEvidence({
+      claimType: "reputation_assertion",
+      signal: "supporting",
+      claimValue: "AbuseIPDB: 100% abuse confidence · 182 reports (90d)",
+    });
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(5);
+  });
+
+  it("boosts supporting AbuseIPDB high-confidence reputation below certainty", () => {
     const ev = makeEvidence({
       claimType: "reputation_assertion",
       signal: "supporting",
       claimValue: "AbuseIPDB: 87% abuse confidence · 42 reports (90d)",
     });
-    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(1);
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(3.75);
   });
 });
 
@@ -70,7 +79,7 @@ describe("ipEvidenceCoefficient", () => {
 });
 
 describe("clean multi-vendor IP scoring", () => {
-  it("scores well below neutral from Layer 1 vendor consensus alone", () => {
+  it("stays at 0 when vendors report clean consensus", () => {
     const indicator = makeIndicator({ type: "ip", value: "61.110.31.24" });
     const evidence = [
       makeEvidence({
@@ -104,10 +113,30 @@ describe("clean multi-vendor IP scoring", () => {
     const sources = { [vt.id]: vt, [abuse.id]: abuse, [greynoise.id]: greynoise };
     const verdict = computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" });
 
-    expect(verdict.score).toBeLessThan(350);
-    expect(verdict.score).toBeGreaterThan(120);
-    expect(verdict.assembly.evidenceDelta).toBeLessThan(-150);
+    expect(verdict.score).toBe(0);
+    expect(verdict.assembly.evidenceDelta).toBe(0);
     expect(verdict.assembly.hashVendorConsensusBonus).toBe(0);
     expect(verdict.decomposition.every((factor) => factor.contribution < 0)).toBe(true);
+  });
+
+  it("scores 100% AbuseIPDB consensus in the medium band", () => {
+    const indicator = makeIndicator({ type: "ip", value: "195.96.139.9" });
+    const evidence = [
+      makeEvidence({
+        id: "ev_abuse",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceId: abuse.id,
+        sourceConfidence: 1,
+        claimValue: "AbuseIPDB: 100% abuse confidence · 182 reports (90d) · GB",
+        observedAt: NOW.toISOString(),
+        assertedAt: NOW.toISOString(),
+        chainOfCustody: vendorChain(abuse.id),
+      }),
+    ];
+    const verdict = computeVerdict(indicator, evidence, { [abuse.id]: abuse }, NOW, {
+      scoringScope: "external",
+    });
+    expect(verdict.score).toBeGreaterThanOrEqual(200);
   });
 });

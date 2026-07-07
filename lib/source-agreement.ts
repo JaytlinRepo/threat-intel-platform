@@ -24,25 +24,35 @@ export interface SourceAgreement {
 }
 
 /**
- * Compute source agreement for one indicator. A source's direction is taken
- * from its latest evidence claim (claims sort by `assertedAt` ascending; the
- * last one wins). This matches how the analyst would read a contradiction —
- * the freshest claim is the source's current position.
+ * Compute source agreement for one indicator. A source's direction comes from its
+ * latest *directional* claim (supporting / contradicting). Neutral telemetry
+ * (passive DNS, network context) must not override a vendor reputation verdict.
  */
 export function computeSourceAgreement(
   indicatorId: string,
   evidence: Evidence[],
   sourcesById: Record<string, Source>
 ): SourceAgreement {
-  // Latest claim per source, by assertedAt.
-  const latestBySource = new Map<string, Evidence>();
+  const bySource = new Map<string, Evidence[]>();
   for (const ev of evidence) {
     if (ev.subjectKind !== "indicator") continue;
     if (ev.subjectId !== indicatorId) continue;
-    const prev = latestBySource.get(ev.sourceId);
-    if (!prev || new Date(ev.assertedAt).getTime() > new Date(prev.assertedAt).getTime()) {
-      latestBySource.set(ev.sourceId, ev);
+    const rows = bySource.get(ev.sourceId) ?? [];
+    rows.push(ev);
+    bySource.set(ev.sourceId, rows);
+  }
+
+  const byAssertedAtDesc = (left: Evidence, right: Evidence) =>
+    new Date(right.assertedAt).getTime() - new Date(left.assertedAt).getTime();
+
+  function directionalClaimForSource(rows: Evidence[]): Evidence | undefined {
+    const directional = rows.filter(
+      (ev) => ev.signal === "supporting" || ev.signal === "contradicting"
+    );
+    if (directional.length > 0) {
+      return [...directional].sort(byAssertedAtDesc)[0];
     }
+    return [...rows].sort(byAssertedAtDesc)[0];
   }
 
   let supporting = 0;
@@ -51,7 +61,9 @@ export function computeSourceAgreement(
   const supportingList: { name: string; reliability: number }[] = [];
   const contradictingList: { name: string; reliability: number }[] = [];
 
-  for (const [sourceId, ev] of latestBySource) {
+  for (const [sourceId, rows] of bySource) {
+    const ev = directionalClaimForSource(rows);
+    if (!ev) continue;
     const source = sourcesById[sourceId];
     const name = source?.name ?? sourceId;
     const reliability = source?.reliability ?? 0;
@@ -72,7 +84,7 @@ export function computeSourceAgreement(
   contradictingList.sort(byReliabilityDesc);
 
   return {
-    total: latestBySource.size,
+    total: bySource.size,
     supporting,
     contradicting,
     neutral,

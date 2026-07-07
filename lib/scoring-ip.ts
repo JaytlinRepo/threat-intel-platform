@@ -1,11 +1,17 @@
 // IP-specific scoring — vendor reputation consensus in Layer 1 (mirrors hash policy).
 
+import { getScoringParams } from "./scoring-params";
 import { parseVtDetectionFromClaim } from "./scoring-hash";
+import { getVtStrongMaliciousRatio } from "./vt-reputation";
 import type { Evidence, IndicatorType } from "./types";
 import type { ScoringScope } from "./scoring";
 
-/** External IP enrichment is reputation-first — map evidence delta slightly stronger than generic IOCs. */
-export const IP_EXTERNAL_EVIDENCE_COEFFICIENT = 8;
+export function getIpExternalEvidenceCoefficient(): number {
+  return getScoringParams().ipExternalCoefficient;
+}
+
+/** @deprecated Use getIpExternalEvidenceCoefficient */
+export const IP_EXTERNAL_EVIDENCE_COEFFICIENT = getScoringParams().ipExternalCoefficient;
 
 const REPUTATION_CONSENSUS_DECAY = 0.75;
 
@@ -15,7 +21,7 @@ export function ipEvidenceCoefficient(
   defaultCoefficient: number
 ): number {
   if (scope === "external" && indicatorType === "ip") {
-    return IP_EXTERNAL_EVIDENCE_COEFFICIENT;
+    return getIpExternalEvidenceCoefficient();
   }
   return defaultCoefficient;
 }
@@ -32,6 +38,17 @@ function greynoiseLowRiskStrength(claimValue: string): number {
   return 0;
 }
 
+function abuseipdbMaliciousStrength(claimValue: string): number {
+  const params = getScoringParams();
+  const match = claimValue.match(/AbuseIPDB:\s*(\d+)% abuse confidence/i);
+  if (!match) return 0;
+  const pct = Number(match[1]);
+  if (pct >= 100) return params.abuseipdb100Multiplier;
+  if (pct >= 75) return params.abuseipdb75Multiplier;
+  if (pct >= 50) return params.abuseipdb50Multiplier;
+  return 0;
+}
+
 /**
  * Layer-1 weight boost when vendor reputation claims carry strong clean consensus.
  * Symmetric to hashReputationWeightMultiplier for malicious engine counts.
@@ -41,9 +58,25 @@ export function ipReputationWeightMultiplier(
   ev: Evidence,
   scope: ScoringScope
 ): number {
-  if (scope !== "external" || indicatorType !== "ip" || ev.signal !== "contradicting") return 1;
+  if (scope !== "external" || indicatorType !== "ip") return 1;
 
   const claimText = ev.claimValue;
+
+  if (ev.signal === "supporting" && ev.claimType === "reputation_assertion") {
+    const stats = parseVtDetectionFromClaim(claimText);
+    if (stats && stats.total > 0) {
+      const flagged = stats.malicious + stats.suspicious;
+      const ratio = flagged / stats.total;
+      if (ratio >= getVtStrongMaliciousRatio()) {
+        return getScoringParams().ipStrongVtMultiplier;
+      }
+    }
+    const abuseStrength = abuseipdbMaliciousStrength(claimText);
+    if (abuseStrength > 0) return abuseStrength;
+    return 1;
+  }
+
+  if (ev.signal !== "contradicting") return 1;
 
   if (ev.claimType === "reputation_assertion") {
     const vtConsensus = cleanVtConsensusStrength(claimText);

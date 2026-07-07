@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 import type { ideBulkLookupAction, ideCompareAction } from "@/lib/ide/actions";
 import type {
-  LookupSessionRecord,
+  LookupHistoryEntry,
   LookupSessionWithVerdict,
 } from "@/lib/ide/lookup-repository";
 
@@ -30,12 +30,12 @@ export interface IdeLookupContextValue {
   bulkAllowed: boolean;
   compareAllowed: boolean;
   initialCompareOpen: boolean;
-  history: LookupSessionRecord[];
+  history: LookupHistoryEntry[];
   tabs: WorkspaceTab[];
   activeId: string | null;
   /** True while a deep-linked/refreshed session is loading, before its tab exists. */
   hydrating: boolean;
-  setActiveId: (id: string | null) => void;
+  activateTab: (id: string) => void;
   closeTab: (id: string) => void;
   openSession: (sessionId: string) => Promise<void>;
   removeFromHistory: (sessionId: string) => Promise<void>;

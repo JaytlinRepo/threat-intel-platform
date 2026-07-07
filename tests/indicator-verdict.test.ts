@@ -20,7 +20,7 @@ describe("verdictPresentation", () => {
   });
 
   it("uses score bucket when tenant telemetry is present on a mass scanner", () => {
-    const siem = makeSource({ id: "src_siem" });
+    const siem = makeSource({ id: "src_siem", category: "internal" });
     const indicator = makeIndicator({ isMassScanner: true, internalObservation: true });
     const evidence = [
       makeEvidence({

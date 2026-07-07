@@ -13,7 +13,7 @@ import {
 } from "@/lib/ide/actions";
 import { IDE_PLAN_LIMITS, normalizeIdePlan } from "@/lib/ide/plans";
 import type {
-  LookupSessionRecord,
+  LookupHistoryEntry,
   LookupSessionWithVerdict,
 } from "@/lib/ide/lookup-repository";
 import {
@@ -39,7 +39,7 @@ export function LookupProvider({
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<LookupSessionRecord[]>([]);
+  const [history, setHistory] = useState<LookupHistoryEntry[]>([]);
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hydrating, setHydrating] = useState(Boolean(initialSessionId));
@@ -122,6 +122,18 @@ export function LookupProvider({
       : LOOKUP_HOME_PATH;
     router.replace(target);
   }, [activeLookupSessionId, initialSessionId, router]);
+
+  const activateTab = useCallback(
+    (tabId: string) => {
+      setActiveId(tabId);
+      const tab = tabsRef.current.find((candidate) => candidate.id === tabId);
+      if (tab?.kind !== "lookup") return;
+      void ideGetSessionAction(tab.sessionId).then((row) => {
+        if (row) openLookupTab(row);
+      });
+    },
+    [openLookupTab]
+  );
 
   const openSession = useCallback(
     async (sessionId: string) => {
@@ -270,7 +282,7 @@ export function LookupProvider({
         tabs,
         activeId,
         hydrating,
-        setActiveId,
+        activateTab,
         closeTab,
         openSession,
         removeFromHistory,

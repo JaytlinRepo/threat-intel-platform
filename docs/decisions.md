@@ -449,3 +449,32 @@ still a separate account (above).
 (export Lookup history → import into new enterprise tenant), build that as
 an explicit export/import workflow — not a `productKind` flip on the same
 `tenantId`.
+
+---
+
+## 14 · Threat score calibration uses a transparent rubric + hybrid corpus, not ML
+
+**Date:** 2026-07-07
+
+**The call:** calibrate the existing three-layer rule model against a
+~500-case hybrid corpus (synthetic templates + seed anchors + live-enriched
+snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst-rubric.ts`)
+— rule-derived expected buckets, not LLM labels or opaque ML training.
+
+**Why:**
+
+- Preserves inspectable decomposition (commitment §6 — data presentation, not AI verdicts).
+- Lets us tune bounded coefficients in `lib/scoring-params.ts` with regression tests.
+- Hybrid corpus covers vendor-template edges CI can run offline while still exercising
+  real IOC shapes in `live-corpus.snapshot.json`.
+
+**Shipped:**
+
+- `lib/calibration/*` harness, `lib/calibration/rubric-research.ts` (7 documented signal tiers),
+  `lib/calibration/research-anchors.ts` (28 tier-labeled cases),
+  `tests/scoring-calibration.test.ts` (≥90% bucket accuracy on 500 cases, zero hard-constraint violations).
+- `scripts/calibration-confirm.ts` — full confirmation gate.
+- Tuned IP/VT/AbuseIPDB multipliers — see `docs/calibration-report.md`.
+- `scripts/calibrate-scoring.ts` (offline optimizer) and `scripts/calibration-enrich-live.ts` (snapshot refresh).
+
+**What would flip this:** disposition-volume feedback loops with enough labeled tenant outcomes to augment (not replace) the rubric — `lib/score-disposition-calibration.ts` remains diagnostic until then.

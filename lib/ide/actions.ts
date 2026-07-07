@@ -34,6 +34,7 @@ import {
   updateLookupSession,
   type LookupSessionRecord,
   type LookupSessionWithVerdict,
+  type LookupHistoryEntry,
 } from "./lookup-repository";
 import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
@@ -151,12 +152,19 @@ export async function ideChangePlanAction(targetPlan: IdePlan) {
 /** @deprecated Use ideChangePlanAction */
 export const ideUpgradePlanAction = ideChangePlanAction;
 
-export async function ideHistoryAction(): Promise<LookupSessionRecord[]> {
+export async function ideHistoryAction(): Promise<LookupHistoryEntry[]> {
   const { session, ctx } = await requireIdeSession();
-  return listLookupHistory({
+  const rows = await listLookupHistory({
     tenantId: ctx.tenantId,
     userId: session.userId,
     plan: ctx.plan,
+  });
+  return rows.map((record) => {
+    const bundle = buildLookupVerdict(record);
+    return {
+      ...record,
+      verdictChip: bundle?.chip ?? null,
+    };
   });
 }
 
