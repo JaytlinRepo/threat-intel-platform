@@ -19,6 +19,32 @@ import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Plus, X } from "lucide-react";
 
+export function IndicatorTagsList({
+  tags,
+  emptyLabel = "No tags yet.",
+}: {
+  tags: string[];
+  emptyLabel?: string;
+}) {
+  if (tags.length === 0) {
+    return <span className="text-[13px] text-[#D6D8D8]/50">{emptyLabel}</span>;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
+      {tags.map((tag) => (
+        <Badge
+          key={tag}
+          variant="outline"
+          className="gap-1 text-[11px] uppercase tracking-widest"
+        >
+          {tag}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
 export function EditableIndicatorDescription({
   indicatorId,
   value,

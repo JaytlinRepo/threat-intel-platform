@@ -6,6 +6,7 @@ import { SourceResourcesView } from "@/components/enrichment/source-resources-vi
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
+import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
 import { IndicatorBriefThinkingBlock } from "@/components/indicators/indicator-brief-thinking-block";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
@@ -127,9 +128,19 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             <h2 className="break-all font-mono text-[20px] font-semibold leading-tight text-[#D6D8D8] md:text-[22px]">
               {session.normalizedValue}
             </h2>
-            {session.traits.length > 0 && (
-              <div className="pt-1">
-                <IndicatorTraitsStrip traits={session.traits} bare />
+            {(session.traits.length > 0 || session.tags.length > 0) && (
+              <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
+                {session.traits.length > 0 && (
+                  <IndicatorTraitsStrip traits={session.traits} bare />
+                )}
+                {session.tags.length > 0 && (
+                  <div>
+                    <div className="mb-1.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+                      Tags
+                    </div>
+                    <IndicatorTagsList tags={session.tags} />
+                  </div>
+                )}
               </div>
             )}
           </div>

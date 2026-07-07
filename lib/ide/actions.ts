@@ -179,6 +179,7 @@ function withDerivedView(record: LookupSessionRecord): LookupSessionWithVerdict 
     verdictSources: bundle?.sources ?? [],
     verdictChip: bundle?.chip ?? null,
     traits: intel.traits,
+    tags: intel.tags,
     intelProfile: intel.intelProfile,
   };
 }

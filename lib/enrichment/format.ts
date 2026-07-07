@@ -5,7 +5,15 @@ import type { NormalizedClaim } from "../connectors/types";
 import { sourceIdForKind } from "../integration-catalog";
 import type { ClaimType, Evidence, IntegrationKind } from "../types";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
+import { vendorClaimsFromEnrichment } from "./apply";
 import { claimsToEvidence, kindFromClaimExternalId } from "./evidence";
+
+/** Deduped vendor tag hints from an enrichment result (top-level or per-source claims). */
+export function enrichmentTagsFromResult(result: EnrichmentResult): string[] {
+  return Array.from(
+    new Set(vendorClaimsFromEnrichment(result).flatMap((claim) => claim.hints?.tags ?? []))
+  );
+}
 
 /** What the submit enrichment panel renders per vendor claim. */
 export interface EnrichmentClaimDisplay {

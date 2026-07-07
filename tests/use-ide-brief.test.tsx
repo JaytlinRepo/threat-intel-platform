@@ -51,6 +51,7 @@ function makeSession(overrides: Partial<LookupSessionWithVerdict> = {}): LookupS
     verdictSources: [],
     verdictChip: null,
     traits: [],
+    tags: [],
     intelProfile,
     ...overrides,
   };
