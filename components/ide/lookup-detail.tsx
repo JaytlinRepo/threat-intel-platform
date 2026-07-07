@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { FileDown } from "lucide-react";
+import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
+import { EnrichmentCoveragePanel } from "@/components/enrichment/enrichment-coverage-panel";
+import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
@@ -20,10 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
+import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
 import { downloadFile } from "@/lib/export";
 import {
   indicatorReportDoc,
@@ -71,6 +76,8 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         activityClass: session.inferredActivityClass ?? "unknown",
       })
     : null;
+
+  const sourceAgreement = useMemo(() => buildLookupSourceAgreement(session), [session]);
 
   async function saveNotes() {
     try {
@@ -125,9 +132,16 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 </span>
               )}
             </div>
-            <h2 className="break-all font-mono text-[20px] font-semibold leading-tight text-[#D6D8D8] md:text-[22px]">
-              {session.normalizedValue}
-            </h2>
+            <div className="flex items-start gap-2">
+              <h2 className="min-w-0 break-all font-mono text-[20px] font-semibold leading-tight text-[#D6D8D8] md:text-[22px]">
+                {session.normalizedValue}
+              </h2>
+              <CopyValueButton
+                value={session.normalizedValue}
+                label="Copy indicator"
+                className="mt-0.5"
+              />
+            </div>
             {(session.traits.length > 0 || session.tags.length > 0) && (
               <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
                 {session.traits.length > 0 && (
@@ -170,7 +184,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors",
+              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors duration-150",
               activeTab === tab.id
                 ? "bg-white/[0.06] text-[#D6D8D8]"
                 : "text-[#D6D8D8]/60 hover:text-[#D6D8D8]"
@@ -185,19 +199,22 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         {activeTab === "overview" && (
           <div className="space-y-6">
             {session.intelProfile ? (
-              <div className="space-y-3">
-                {showThinkingBlock && (
+              <div className="space-y-4">
+                {!brief || synthesisLoading ? (
+                  <LookupInstantAssessment profile={session.intelProfile} />
+                ) : (
+                  <IndicatorIntelBrief
+                    profile={session.intelProfile}
+                    agentBrief={brief}
+                  />
+                )}
+                {showThinkingBlock && synthesisLoading && (
                   <IndicatorBriefThinkingBlock
                     targetText={thinkingTarget}
                     active={thinkingActive}
                     durationMs={thinkingDurationMs}
-                    defaultExpanded={thinkingActive}
-                  />
-                )}
-                {brief && !synthesisLoading && (
-                  <IndicatorIntelBrief
-                    profile={session.intelProfile}
-                    agentBrief={brief}
+                    defaultExpanded={false}
+                    tone="operational"
                   />
                 )}
               </div>
@@ -209,6 +226,14 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <p className="mt-2 text-[15px] font-medium">{openContext.headline}</p>
                 <p className="mt-2 text-[14px] text-[#D6D8D8]/75">{openContext.summary}</p>
                 <p className="mt-2 text-[13px] text-[#D6D8D8]/60">{openContext.verdictLine}</p>
+              </section>
+            )}
+            {sourceAgreement && sourceAgreement.total > 0 && (
+              <section>
+                <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                  Source agreement
+                </h3>
+                <SourceAgreementBar agreement={sourceAgreement} />
               </section>
             )}
             <LookupCommunityRemarks session={session} />
@@ -240,12 +265,28 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         )}
 
         {activeTab === "intelligence" && (
-          <section>
-            <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
-              Source resources
-            </h3>
-            <div className="mt-3">
-              <SourceResourcesView enrichment={session.enrichment} hideUnavailableSources />
+          <section className="space-y-5">
+            {sourceAgreement && sourceAgreement.total > 0 && (
+              <div>
+                <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                  Source agreement
+                </h3>
+                <div className="mt-3">
+                  <SourceAgreementBar agreement={sourceAgreement} />
+                </div>
+              </div>
+            )}
+            <div>
+              <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                Source resources
+              </h3>
+              <div className="mt-3 space-y-4">
+                <EnrichmentCoveragePanel
+                  indicatorType={session.indicatorType}
+                  enrichment={session.enrichment}
+                />
+                <SourceResourcesView enrichment={session.enrichment} />
+              </div>
             </div>
           </section>
         )}

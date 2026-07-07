@@ -74,6 +74,7 @@ describe("applicableEnrichmentKinds", () => {
     ]);
     expect(applicableEnrichmentKinds("url")).toEqual([
       "virustotal",
+      "alienvault_otx",
       "abuse_ch",
       "mandiant",
       "recorded_future",

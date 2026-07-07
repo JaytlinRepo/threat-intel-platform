@@ -31,6 +31,7 @@ import {
   findLookupSessionByValue,
   getLookupSession,
   listLookupHistory,
+  searchLookupHistoryByPrefix,
   updateLookupSession,
   type LookupSessionRecord,
   type LookupSessionWithVerdict,
@@ -38,6 +39,8 @@ import {
 } from "./lookup-repository";
 import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
+import type { IdeBulkLookupRow } from "./bulk-lookup";
+import { bulkLookupRowFromSession } from "./bulk-lookup";
 import { resolveLookupSessionMitre } from "./lookup-mitre";
 import {
   assertUsageAllowed,
@@ -52,6 +55,14 @@ import type { IdePlan } from "./plans";
 import { changeIdeTenantPlan } from "./plan-upgrade-service";
 import { countChargeableLookupInputs, parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
 import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
+import {
+  canSuggestLookupPrefix,
+  enrichmentCacheSuggestions,
+  mergeLookupSuggestions,
+  LOOKUP_SUGGEST_LIMIT,
+  type LookupSuggestion,
+} from "./lookup-suggest";
+import { searchVendorEnrichmentIndicatorsByPrefix } from "@/lib/persistence/repositories/vendor-cache";
 import {
   formatLookupAuthorName,
   validateLookupRemarkInput,
@@ -176,6 +187,34 @@ export async function ideRemoveHistoryAction(sessionId: string): Promise<void> {
     sessionId,
   });
   if (!removed) throw new Error("Lookup session not found");
+}
+
+/** Typeahead over user history and the shared vendor enrichment cache — no billing. */
+export async function ideSuggestLookupAction(input: {
+  prefix: string;
+}): Promise<LookupSuggestion[]> {
+  const { session, ctx } = await requireIdeSession();
+  const prefix = input.prefix.trim();
+  if (!canSuggestLookupPrefix(prefix)) return [];
+
+  const [historyRows, cacheRows] = await Promise.all([
+    searchLookupHistoryByPrefix({
+      tenantId: ctx.tenantId,
+      userId: session.userId,
+      prefix,
+      limit: 6,
+    }),
+    searchVendorEnrichmentIndicatorsByPrefix({ prefix, limit: 6 }),
+  ]);
+
+  return mergeLookupSuggestions({
+    history: historyRows.map((row) => ({
+      value: row.normalizedValue,
+      indicatorType: row.indicatorType,
+    })),
+    enrichmentCache: enrichmentCacheSuggestions(cacheRows, 6),
+    limit: LOOKUP_SUGGEST_LIMIT,
+  });
 }
 
 /** Attach the derived (non-persisted) verdict, traits, and intel profile to a record. */
@@ -584,7 +623,7 @@ async function countChargeableLookups(
 }
 
 export async function ideBulkLookupAction(lines: string[]): Promise<{
-  results: Array<{ line: number; value: string; sessionId?: string; error?: string }>;
+  results: IdeBulkLookupRow[];
 }> {
   const { session, ctx } = await requireIdeSession();
   if (!IDE_PLAN_LIMITS[ctx.plan].bulkLookup) {
@@ -607,11 +646,11 @@ export async function ideBulkLookupAction(lines: string[]): Promise<{
     await assertUsageAllowed(session.userId, "lookup", chargeable);
   }
 
-  const results: Array<{ line: number; value: string; sessionId?: string; error?: string }> = [];
+  const results: IdeBulkLookupRow[] = [];
   for (const row of values) {
     try {
       const record = await ideLookupAction({ value: row.raw });
-      results.push({ line: row.line, value: row.raw, sessionId: record.id });
+      results.push(bulkLookupRowFromSession(row.line, row.raw, record));
     } catch (error) {
       results.push({
         line: row.line,

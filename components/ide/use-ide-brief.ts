@@ -20,12 +20,12 @@ import type { IndicatorAgentBrief, IndicatorBriefSource } from "@/lib/indicator-
 import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
 import { getIndicatorBriefAzureStatusAction } from "@/lib/indicator-brief-actions";
 
-/** Opening thinking beats for an IDE lookup, drawn from the derived intel profile. */
+/** Opening status lines for IDE lookup brief synthesis — sourced, third-person. */
 function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
   const profile = session.intelProfile;
   const activity = (session.inferredActivityClass ?? "unknown").replace(/_/g, " ");
   const beats: string[] = [
-    `Looking at ${session.normalizedValue} — associated with ${activity}. I'll pull together what the sources say and what it means.`,
+    `${session.normalizedValue} — activity class ${activity}. Vendor claims loaded; assembling assessment.`,
   ];
 
   for (const reason of profile?.assessment.reasoning.slice(0, 2) ?? []) {
@@ -37,11 +37,10 @@ function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
     .slice(0, 2)
     .join(" and ");
   if (sourceNames) {
-    beats.push(`Reading what ${sourceNames} reported so I only use real findings.`);
+    beats.push(`Claims from ${sourceNames} included in the evidence set.`);
   }
 
-  beats.push("Turning these facts into a short brief and practical next steps.");
-  beats.push("Finishing up — the write-up should appear in just a moment.");
+  beats.push("Structuring findings into headline, summary, and next steps.");
   return beats;
 }
 
@@ -184,7 +183,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       lastHoldingRef.current = "";
       thinkingStartedAtRef.current = Date.now();
       setBrief(null);
-      setThinkingTarget(beats[0] ?? "Reviewing this indicator and preparing a summary for you.");
+      setThinkingTarget(beats[0] ?? "Vendor claims loaded — assembling assessment.");
       setThinkingDurationMs(0);
       setSynthesisLoading(true);
       setThinkingActive(true);
@@ -216,7 +215,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       }) => {
         if (isStale()) return;
         const started = thinkingStartedAtRef.current ?? Date.now();
-        const delay = computeThinkingRevealDelay(Date.now() - started);
+        const delay = computeThinkingRevealDelay(Date.now() - started, 0);
         if (delay > 0) await waitMs(delay);
         if (isStale()) return;
         revealBrief(result);

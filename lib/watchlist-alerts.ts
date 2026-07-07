@@ -1,4 +1,4 @@
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import {
   isQueryWatchlist,
   resolveWatchlistQuery,
@@ -36,7 +36,7 @@ export function watchlistQueryMatches(
       const indicatorEvidence = evidence.filter(
         (entry) => entry.subjectId === indicator.id && entry.subjectKind === "indicator"
       );
-      return computeVerdict(indicator, indicatorEvidence, sources).score >= floor;
+      return computeIndicatorVerdict(indicator, indicatorEvidence, sources).score >= floor;
     });
   }
   return matches;

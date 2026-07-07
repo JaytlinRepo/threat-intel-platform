@@ -29,6 +29,17 @@ describe("planVendorEnrichmentTools", () => {
     expect(plan.selectedKinds).toEqual(["virustotal", "alienvault_otx", "abuse_ch"]);
   });
 
+  it("standard URL plan includes OTX alongside VT and abuse.ch", () => {
+    const plan = planVendorEnrichmentTools({ indicatorType: "url", mode: "standard" });
+    expect(plan.selectedKinds).toEqual(["virustotal", "alienvault_otx", "abuse_ch"]);
+  });
+
+  it("standard email plan queries tenant MISP", () => {
+    const plan = planVendorEnrichmentTools({ indicatorType: "email", mode: "standard" });
+    expect(plan.selectedKinds).toEqual(["misp"]);
+    expect(plan.rationale).toContain("MISP");
+  });
+
   it("targeted plan honors explicit vendor list", () => {
     const plan = planVendorEnrichmentTools({
       indicatorType: "ip",

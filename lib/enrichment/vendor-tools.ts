@@ -158,6 +158,15 @@ export function planVendorEnrichmentTools(input: {
     };
   }
 
+  if (input.indicatorType === "email") {
+    const misp = tools.find((tool) => tool.kind === "misp");
+    return {
+      mode: "standard",
+      selectedKinds: misp ? [misp.kind] : [],
+      rationale: "Email lookup — tenant MISP attribute search.",
+    };
+  }
+
   const selected = tools.filter((tool) => !tool.comprehensiveOnly).map((tool) => tool.kind);
   const deferred = tools.filter((tool) => tool.comprehensiveOnly).map((tool) => tool.toolName);
   return {

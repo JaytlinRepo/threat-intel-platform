@@ -6,6 +6,7 @@ import { ScoreChip } from "@/components/design-system";
 import { MassScannerBadge } from "@/components/badges/mass-scanner-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { verdictChipPropsForIndicator } from "@/lib/indicator-verdict";
 import type { Indicator, User, Verdict, Evidence } from "@/lib/types";
 import type { IndicatorTrait } from "@/lib/indicator-traits";
@@ -76,9 +77,12 @@ export function IndicatorDetailHero({
             )}
           </div>
 
-          <h2 className="font-mono text-[18px] md:text-[20px] leading-tight font-semibold text-[#D6D8D8] break-all">
-            {indicator.value}
-          </h2>
+          <div className="flex items-start gap-2">
+            <h2 className="min-w-0 break-all font-mono text-[18px] font-semibold leading-tight text-[#D6D8D8] md:text-[20px]">
+              {indicator.value}
+            </h2>
+            <CopyValueButton value={indicator.value} label="Copy indicator" className="mt-0.5" />
+          </div>
 
           {(hasTraits || showTags) && (
             <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">

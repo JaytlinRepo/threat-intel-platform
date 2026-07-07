@@ -14,11 +14,11 @@ import type {
   SourceCategory,
 } from "./types";
 import type { Source } from "./types";
+import { computeIndicatorVerdict } from "./indicator-verdict";
 import {
   SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
   SCORE_FLOOR_MEDIUM,
-  computeVerdict,
 } from "./scoring";
 import { bindVocabulary, stripIndicatorVocabularyPhrases } from "./search-vocabulary";
 
@@ -844,12 +844,12 @@ export function executeQuery(
     if (q.states.length > 0 && !q.states.includes(i.state)) return false;
     if (q.scoreMin !== undefined) {
       const ev = evidenceByIndicator.get(i.id) ?? [];
-      const verdict = computeVerdict(i, ev, sources);
+      const verdict = computeIndicatorVerdict(i, ev, sources);
       if (verdict.score < q.scoreMin) return false;
     }
     if (q.scoreMax !== undefined) {
       const ev = evidenceByIndicator.get(i.id) ?? [];
-      const verdict = computeVerdict(i, ev, sources);
+      const verdict = computeIndicatorVerdict(i, ev, sources);
       if (verdict.score > q.scoreMax) return false;
     }
     if (q.observedWithinDays !== undefined) {

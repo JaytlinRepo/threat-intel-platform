@@ -8,7 +8,13 @@ import type { IndicatorType, IntegrationKind } from "@/lib/types";
 const CREDENTIAL_SKIP_MESSAGE = /not available for this indicator right now/i;
 
 /** Vendors that materially change the brief when their keys were missing on first lookup. */
-const RECOVERY_KINDS: IntegrationKind[] = ["virustotal", "abuseipdb", "greynoise"];
+const RECOVERY_KINDS: IntegrationKind[] = [
+  "virustotal",
+  "abuseipdb",
+  "greynoise",
+  "alienvault_otx",
+  "abuse_ch",
+];
 
 export function enrichmentCredentialSkippedKinds(
   enrichment: EnrichmentResult | null,

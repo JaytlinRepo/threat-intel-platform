@@ -183,13 +183,7 @@ function hashVtCases(): CalibrationCase[] {
       ...calibrationCase,
       expectedBucket: variant.expected,
       expectedScoreRange:
-        variant.expected === "low"
-          ? [1, 199]
-          : variant.expected === "critical"
-            ? [800, 1000]
-            : variant.expected === "high"
-              ? [500, 1000]
-              : undefined,
+        variant.expected === "low" ? [1, 199] : [800, 1000],
     });
   }
   return cases;

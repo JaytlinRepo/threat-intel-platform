@@ -33,7 +33,7 @@ const INDICATORS: Indicator[] = [
     tags: [],
     threatGroupIds: [],
     campaignIds: [],
-    internalObservation: false,
+    internalObservation: true,
     isMassScanner: false,
   },
   {

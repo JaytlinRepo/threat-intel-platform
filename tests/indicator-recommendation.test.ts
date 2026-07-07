@@ -13,6 +13,7 @@ describe("computeIndicatorRecommendation", () => {
       type: "domain",
       value: "evil.example",
       activityClass: "c2",
+      internalObservation: true,
     });
     const evidence = [
       makeEvidence({
@@ -27,7 +28,9 @@ describe("computeIndicatorRecommendation", () => {
         sourceId: source.id,
       }),
     ];
-    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW, {
+      scoringScope: "full",
+    });
     expect(verdict.score).toBeGreaterThanOrEqual(SCORE_FLOOR_HIGH);
 
     const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
@@ -80,7 +83,9 @@ describe("computeIndicatorRecommendation", () => {
     const source = makeSource();
     const indicator = makeIndicator({ internalObservation: true });
     const evidence = [makeEvidence({ claimType: "network_telemetry", sourceId: source.id })];
-    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW, {
+      scoringScope: "full",
+    });
     const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
       [source.id]: source,
     });
@@ -107,7 +112,7 @@ describe("computeIndicatorRecommendation", () => {
         sourceConfidence: 1.0,
       }),
     ];
-    const verdict = computeVerdict(indicator, evidence, sources, NOW);
+    const verdict = computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "full" });
     expect(verdict.completeness).toBeLessThan(0.5);
     expect(verdict.score).toBeGreaterThanOrEqual(SCORE_FLOOR_HIGH);
 
@@ -130,7 +135,9 @@ describe("buildChallengeCaseNote", () => {
         sourceId: source.id,
       }),
     ];
-    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW);
+    const verdict = computeVerdict(indicator, evidence, { [source.id]: source }, NOW, {
+      scoringScope: "full",
+    });
     const rec = computeIndicatorRecommendation(indicator, verdict, evidence, {
       [source.id]: source,
     });

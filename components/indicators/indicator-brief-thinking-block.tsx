@@ -11,31 +11,35 @@ export function IndicatorBriefThinkingBlock({
   active,
   durationMs,
   defaultExpanded,
+  tone = "default",
 }: {
   targetText: string;
   active: boolean;
   durationMs: number;
   defaultExpanded?: boolean;
+  /** Operational tone for lookup — no pulse, no typewriter, collapsed by default. */
+  tone?: "default" | "operational";
 }) {
-  const { displayed, isStreaming, caughtUp } = useTypewriterStream(targetText, active);
+  const streamTypewriter = tone === "default";
+  const { displayed, isStreaming, caughtUp } = useTypewriterStream(
+    targetText,
+    active && streamTypewriter
+  );
   const [expanded, setExpanded] = useState(defaultExpanded ?? false);
 
   useEffect(() => {
     if (defaultExpanded !== undefined) setExpanded(defaultExpanded);
   }, [defaultExpanded]);
 
-  const label = active
-    ? "Thinking…"
-    : durationMs > 0
-      ? formatThoughtDuration(durationMs)
-      : "Thinking";
+  const label = resolveThinkingLabel({ active, durationMs, tone });
+  const bodyText = streamTypewriter ? displayed : targetText;
 
   return (
     <div className="mb-3">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="group flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-[12px] text-[#D6D8D8]/60 hover:text-[#D6D8D8]/75 transition-colors"
+        className="group flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-[12px] text-[#D6D8D8]/60 transition-colors hover:text-[#D6D8D8]/75"
         aria-expanded={expanded}
       >
         <ChevronDown
@@ -44,20 +48,25 @@ export function IndicatorBriefThinkingBlock({
             expanded ? "rotate-0" : "-rotate-90"
           )}
         />
-        <span className={cn(active && "animate-pulse")}>{label}</span>
+        <span>{label}</span>
       </button>
 
       {expanded && (
         <div className="mt-1 px-1 pb-1">
-          <p className="text-[13px] leading-[1.65] italic text-[#D6D8D8]/65">
-            {displayed}
-            {isStreaming && (
+          <p
+            className={cn(
+              "text-[13px] leading-[1.65] text-[#D6D8D8]/65",
+              tone === "default" && "italic"
+            )}
+          >
+            {bodyText}
+            {streamTypewriter && isStreaming && (
               <span
-                className="inline-block w-[2px] h-[0.85em] ml-0.5 align-[-2px] bg-[#D6D8D8]/35 animate-pulse"
+                className="ml-0.5 inline-block h-[0.85em] w-[2px] animate-pulse bg-[#D6D8D8]/35 align-[-2px]"
                 aria-hidden
               />
             )}
-            {isStreaming && caughtUp && (
+            {streamTypewriter && isStreaming && caughtUp && (
               <span className="sr-only">Still working</span>
             )}
           </p>
@@ -65,4 +74,25 @@ export function IndicatorBriefThinkingBlock({
       )}
     </div>
   );
+}
+
+function resolveThinkingLabel(input: {
+  active: boolean;
+  durationMs: number;
+  tone: "default" | "operational";
+}): string {
+  if (input.active) {
+    return input.tone === "operational"
+      ? "Processing vendor findings…"
+      : "Thinking…";
+  }
+  if (input.durationMs > 0) {
+    const seconds = Math.max(1, Math.round(input.durationMs / 1000));
+    return input.tone === "operational"
+      ? seconds === 1
+        ? "Processed in 1s"
+        : `Processed in ${seconds}s`
+      : formatThoughtDuration(input.durationMs);
+  }
+  return input.tone === "operational" ? "Processing" : "Thinking";
 }

@@ -104,11 +104,10 @@ describe("evaluateIndicatorThreatFocus alignment", () => {
       sources,
     });
 
-    // The community score stays capped for a mass scanner; tenant telemetry
-    // surfaces it through the separate threat-focus signals, not the number.
+    // Tenant telemetry builds the score in full scope; mass-scanner ceiling lifts.
     expect(decision.tenantThreat).toBe(true);
     expect(decision.suppressInThreatFocusView).toBe(false);
-    expect(decision.verdict.score).toBeLessThanOrEqual(SCORE_MASS_SCANNER_CEILING);
+    expect(decision.verdict.score).toBeGreaterThan(SCORE_MASS_SCANNER_CEILING);
     expect(decision.recommendationAction).not.toBe("allow");
   });
 
@@ -138,8 +137,15 @@ describe("evaluateIndicatorThreatFocus alignment", () => {
   });
 
   it("never suppresses block recommendations", () => {
-    const indicator = makeIndicator({ activityClass: "c2", internalObservation: false });
-    const decision = evaluateIndicatorThreatFocus({ indicator, evidence: [], sources });
+    const indicator = makeIndicator({ activityClass: "c2", internalObservation: true });
+    const evidence = [
+      makeEvidence({
+        claimType: "network_telemetry",
+        signal: "supporting",
+        sourceId: siem.id,
+      }),
+    ];
+    const decision = evaluateIndicatorThreatFocus({ indicator, evidence, sources });
 
     expect(decision.recommendationAction).toBe("block");
     expect(decision.suppressInThreatFocusView).toBe(false);

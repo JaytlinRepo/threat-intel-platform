@@ -324,7 +324,6 @@ export function buildResearchAnchorCases(): CalibrationCase[] {
           id,
           type: "ip",
           value: index === 0 ? "8.8.8.8" : "1.1.1.1",
-          tags: ["false-positive-historic"],
         }),
         evidence: [
           makeCalibrationEvidence({

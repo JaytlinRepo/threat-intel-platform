@@ -55,11 +55,10 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
     mode: input.toolPlanMode ?? "standard",
     targetKinds: input.targetKinds,
   });
-  const sources: EnrichmentSourceResult[] = [];
 
-  for (const kind of toolPlan.selectedKinds) {
-    sources.push(
-      await enrichFromSource(kind, {
+  const sources = await Promise.all(
+    toolPlan.selectedKinds.map((kind) =>
+      enrichFromSource(kind, {
         tenantId: input.tenantId,
         indicatorType: input.indicatorType,
         indicatorValue: value,
@@ -68,8 +67,8 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
         signal: input.signal,
         bypassCache: input.bypassCache,
       })
-    );
-  }
+    )
+  );
 
   const claims = sources.flatMap((s) => s.claims);
   const filledClaimTypes = claimTypesFromClaims(claims, input.indicatorType);

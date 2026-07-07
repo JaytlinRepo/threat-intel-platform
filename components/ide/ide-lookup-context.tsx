@@ -10,6 +10,15 @@ import type {
 export type CompareResult = Awaited<ReturnType<typeof ideCompareAction>>;
 export type BulkResult = Awaited<ReturnType<typeof ideBulkLookupAction>>["results"][number];
 
+export type BulkHistoryEntry = {
+  id: string;
+  createdAt: string;
+  title: string;
+  results: BulkResult[];
+  succeeded: number;
+  failed: number;
+};
+
 export type WorkspaceTab =
   | {
       id: string;
@@ -24,13 +33,19 @@ export type WorkspaceTab =
 /** Shared lookup state so the top-nav search and the workspace body stay in sync. */
 export interface IdeLookupContextValue {
   runLookup: (raw: string) => Promise<void>;
+  /** Submit one segment — builds an incremental bulk tab when bulk is allowed. */
+  appendLookupSegment: (segment: string) => Promise<void>;
   runCompare: (left: string, right: string) => Promise<void>;
   busy: boolean;
+  /** What kind of work is in flight — drives loading chrome. */
+  busyKind: "lookup" | "bulk" | null;
   error: string | null;
+  clearError: () => void;
   bulkAllowed: boolean;
   compareAllowed: boolean;
   initialCompareOpen: boolean;
   history: LookupHistoryEntry[];
+  bulkHistory: BulkHistoryEntry[];
   tabs: WorkspaceTab[];
   activeId: string | null;
   /** True while a deep-linked/refreshed session is loading, before its tab exists. */
@@ -38,7 +53,9 @@ export interface IdeLookupContextValue {
   activateTab: (id: string) => void;
   closeTab: (id: string) => void;
   openSession: (sessionId: string) => Promise<void>;
+  openBulkHistory: (entryId: string) => void;
   removeFromHistory: (sessionId: string) => Promise<void>;
+  removeBulkFromHistory: (entryId: string) => void;
   showHome: () => void;
 }
 

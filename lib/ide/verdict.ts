@@ -5,7 +5,7 @@
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { mergeEnrichmentForScoring } from "@/lib/indicator-verdict";
 import { canonicalizeIndicator } from "@/lib/indicator-normalize";
-import { computeSourceAgreement } from "@/lib/source-agreement";
+import { computeSourceAgreement, type SourceAgreement } from "@/lib/source-agreement";
 import { seedSources } from "@/lib/seed";
 import type { Evidence, Indicator, Source, Verdict } from "@/lib/types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -113,4 +113,11 @@ export function buildLookupVerdict(session: LookupSessionRecord): LookupVerdictB
   const sources = seedSources.filter((source) => referencedSourceIds.has(source.id));
   const chip = lookupVerdictChip(verdict, merged.indicator.id, merged.evidence);
   return { verdict, evidence: merged.evidence, sources, chip };
+}
+
+export function buildLookupSourceAgreement(session: LookupSessionRecord): SourceAgreement | null {
+  const bundle = buildLookupVerdict(session);
+  if (!bundle || bundle.evidence.length === 0) return null;
+  const indicatorId = bundle.evidence[0]?.subjectId ?? session.id;
+  return computeSourceAgreement(indicatorId, bundle.evidence, SOURCES_BY_ID);
 }

@@ -11,6 +11,7 @@ import {
   ideLookupAction,
   ideRemoveHistoryAction,
 } from "@/lib/ide/actions";
+import { hasDuplicateLookupSegments } from "@/lib/ide/lookup-search-input";
 import { IDE_PLAN_LIMITS, normalizeIdePlan } from "@/lib/ide/plans";
 import type {
   LookupHistoryEntry,
@@ -18,8 +19,14 @@ import type {
 } from "@/lib/ide/lookup-repository";
 import {
   IdeLookupContextProvider,
+  type BulkHistoryEntry,
   type WorkspaceTab,
 } from "@/components/ide/ide-lookup-context";
+import {
+  bulkLookupRowFromError,
+  bulkLookupRowFromSession,
+  type IdeBulkLookupRow,
+} from "@/lib/ide/bulk-lookup";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 export function LookupProvider({
@@ -38,8 +45,10 @@ export function LookupProvider({
   const compareAllowed = IDE_PLAN_LIMITS[plan].compare;
 
   const [busy, setBusy] = useState(false);
+  const [busyKind, setBusyKind] = useState<"lookup" | "bulk" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<LookupHistoryEntry[]>([]);
+  const [bulkHistory, setBulkHistory] = useState<BulkHistoryEntry[]>([]);
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hydrating, setHydrating] = useState(Boolean(initialSessionId));
@@ -50,6 +59,38 @@ export function LookupProvider({
   activeIdRef.current = activeId;
   const idRef = useRef(0);
   const newId = () => `tab-${(idRef.current += 1)}`;
+  const bulkDraftTabIdRef = useRef<string | null>(null);
+  const submittedSegmentsRef = useRef<Set<string>>(new Set());
+
+  const summarizeBulkResults = useCallback((results: IdeBulkLookupRow[]) => {
+    const succeeded = results.filter((row) => row.session && !row.error).length;
+    return {
+      succeeded,
+      failed: results.length - succeeded,
+    };
+  }, []);
+
+  const syncBulkHistoryEntry = useCallback((tabId: string, results: IdeBulkLookupRow[]) => {
+    const { succeeded, failed } = summarizeBulkResults(results);
+    setBulkHistory((previous) => {
+      const createdAt =
+        previous.find((entry) => entry.id === tabId)?.createdAt ?? new Date().toISOString();
+      const entry: BulkHistoryEntry = {
+        id: tabId,
+        createdAt,
+        title: `Bulk (${results.length})`,
+        results,
+        succeeded,
+        failed,
+      };
+      return [entry, ...previous.filter((item) => item.id !== tabId)];
+    });
+  }, [summarizeBulkResults]);
+
+  const resetBulkDraft = useCallback(() => {
+    bulkDraftTabIdRef.current = null;
+    submittedSegmentsRef.current.clear();
+  }, []);
 
   const refreshMeta = useCallback(async () => {
     setHistory(await ideHistoryAction());
@@ -91,12 +132,13 @@ export function LookupProvider({
   const closeTab = useCallback((id: string) => {
     const index = tabsRef.current.findIndex((tab) => tab.id === id);
     const next = tabsRef.current.filter((tab) => tab.id !== id);
+    if (bulkDraftTabIdRef.current === id) resetBulkDraft();
     if (activeIdRef.current === id) {
       const fallback = next[index] ?? next[index - 1] ?? null;
       setActiveId(fallback ? fallback.id : null);
     }
     setTabs(next);
-  }, []);
+  }, [resetBulkDraft]);
 
   const showHome = useCallback(() => {
     setActiveId(null);
@@ -159,24 +201,124 @@ export function LookupProvider({
         );
         return;
       }
+      resetBulkDraft();
       setBusy(true);
+      setBusyKind("bulk");
       setError(null);
       try {
         const { results } = await ideBulkLookupAction(values);
         const id = newId();
+        bulkDraftTabIdRef.current = id;
         setTabs((prev) => [
           ...prev,
           { id, kind: "bulk", title: `Bulk (${results.length})`, results },
         ]);
         setActiveId(id);
+        syncBulkHistoryEntry(id, results);
         await refreshMeta();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setBusy(false);
+        setBusyKind(null);
       }
     },
-    [bulkAllowed, refreshMeta]
+    [bulkAllowed, refreshMeta, resetBulkDraft, syncBulkHistoryEntry]
+  );
+
+  const appendLookupSegment = useCallback(
+    async (rawSegment: string) => {
+      const segment = rawSegment.trim();
+      if (!segment) return;
+
+      const segmentKey = segment.toLowerCase();
+      if (submittedSegmentsRef.current.has(segmentKey)) return;
+      submittedSegmentsRef.current.add(segmentKey);
+
+      if (!bulkAllowed) {
+        setBusy(true);
+        setBusyKind("lookup");
+        setError(null);
+        try {
+          const record = await ideLookupAction({ value: segment });
+          openLookupTab(record);
+          await refreshMeta();
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+        } finally {
+          setBusy(false);
+          setBusyKind(null);
+        }
+        return;
+      }
+
+      setBusy(true);
+      setBusyKind(bulkDraftTabIdRef.current ? "bulk" : "lookup");
+      setError(null);
+
+      let tabId = bulkDraftTabIdRef.current;
+      const existingTab = tabId
+        ? tabsRef.current.find((tab) => tab.id === tabId && tab.kind === "bulk")
+        : null;
+      const nextLine =
+        existingTab?.kind === "bulk" ? existingTab.results.length + 1 : 1;
+
+      try {
+        const record = await ideLookupAction({ value: segment });
+        const row = bulkLookupRowFromSession(nextLine, segment, record);
+
+        if (tabId && existingTab?.kind === "bulk") {
+          const results = [...existingTab.results, row];
+          setTabs((previous) =>
+            previous.map((tab) =>
+              tab.id === tabId && tab.kind === "bulk"
+                ? { ...tab, results, title: `Bulk (${results.length})` }
+                : tab
+            )
+          );
+          syncBulkHistoryEntry(tabId, results);
+        } else {
+          tabId = newId();
+          bulkDraftTabIdRef.current = tabId;
+          const results = [row];
+          setTabs((previous) => [
+            ...previous,
+            { id: tabId!, kind: "bulk", title: "Bulk (1)", results },
+          ]);
+          setActiveId(tabId);
+          syncBulkHistoryEntry(tabId, results);
+        }
+        await refreshMeta();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const row = bulkLookupRowFromError(nextLine, segment, message);
+        if (tabId && existingTab?.kind === "bulk") {
+          const results = [...existingTab.results, row];
+          setTabs((previous) =>
+            previous.map((tab) =>
+              tab.id === tabId && tab.kind === "bulk"
+                ? { ...tab, results, title: `Bulk (${results.length})` }
+                : tab
+            )
+          );
+          syncBulkHistoryEntry(tabId, results);
+        } else {
+          tabId = newId();
+          bulkDraftTabIdRef.current = tabId;
+          const results = [row];
+          setTabs((previous) => [
+            ...previous,
+            { id: tabId!, kind: "bulk", title: "Bulk (1)", results },
+          ]);
+          setActiveId(tabId);
+          syncBulkHistoryEntry(tabId, results);
+        }
+      } finally {
+        setBusy(false);
+        setBusyKind(null);
+      }
+    },
+    [bulkAllowed, openLookupTab, refreshMeta, syncBulkHistoryEntry]
   );
 
   const runLookup = useCallback(
@@ -187,11 +329,17 @@ export function LookupProvider({
         .split(",")
         .map((part) => part.trim())
         .filter(Boolean);
+      if (hasDuplicateLookupSegments(values)) {
+        setError("Each indicator can only appear once.");
+        return;
+      }
       if (values.length > 1) {
         await runBulkLookup(values);
         return;
       }
+      resetBulkDraft();
       setBusy(true);
+      setBusyKind("lookup");
       setError(null);
       try {
         const record = await ideLookupAction({ value: target });
@@ -201,9 +349,39 @@ export function LookupProvider({
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setBusy(false);
+        setBusyKind(null);
       }
     },
-    [openLookupTab, refreshMeta, runBulkLookup]
+    [openLookupTab, refreshMeta, resetBulkDraft, runBulkLookup]
+  );
+
+  const openBulkHistory = useCallback((entryId: string) => {
+    const entry = bulkHistory.find((item) => item.id === entryId);
+    if (!entry) return;
+
+    const existing = tabsRef.current.find((tab) => tab.id === entryId && tab.kind === "bulk");
+    if (existing) {
+      setActiveId(existing.id);
+      bulkDraftTabIdRef.current = existing.id;
+      return;
+    }
+
+    setTabs((previous) => [
+      ...previous,
+      { id: entry.id, kind: "bulk", title: entry.title, results: entry.results },
+    ]);
+    setActiveId(entry.id);
+    bulkDraftTabIdRef.current = entry.id;
+  }, [bulkHistory]);
+
+  const removeBulkFromHistory = useCallback(
+    (entryId: string) => {
+      setBulkHistory((previous) => previous.filter((entry) => entry.id !== entryId));
+      const tab = tabsRef.current.find((candidate) => candidate.id === entryId && candidate.kind === "bulk");
+      if (tab) closeTab(tab.id);
+      if (bulkDraftTabIdRef.current === entryId) resetBulkDraft();
+    },
+    [closeTab, resetBulkDraft]
   );
 
   const runCompare = useCallback(
@@ -268,24 +446,32 @@ export function LookupProvider({
     };
   }, [initialSessionId, openLookupTab]);
 
+  const clearError = useCallback(() => setError(null), []);
+
   return (
     <IdeLookupContextProvider
       value={{
         runLookup,
+        appendLookupSegment,
         runCompare,
         busy,
+        busyKind,
         error,
+        clearError,
         bulkAllowed,
         compareAllowed,
         initialCompareOpen,
         history,
+        bulkHistory,
         tabs,
         activeId,
         hydrating,
         activateTab,
         closeTab,
         openSession,
+        openBulkHistory,
         removeFromHistory,
+        removeBulkFromHistory,
         showHome,
       }}
     >

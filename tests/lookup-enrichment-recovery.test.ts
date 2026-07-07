@@ -153,6 +153,55 @@ describe("lookup enrichment recovery", () => {
     }
   });
 
+  it("detects skipped OTX and abuse.ch credential vendors", () => {
+    const enrichment = makeEnrichment([
+      {
+        kind: "alienvault_otx",
+        displayName: "AlienVault OTX",
+        vendor: "AT&T Cybersecurity",
+        status: "skipped",
+        claims: [],
+        message: CREDENTIAL_SKIP_MESSAGE,
+      },
+      {
+        kind: "abuse_ch",
+        displayName: "abuse.ch",
+        vendor: "abuse.ch",
+        status: "skipped",
+        claims: [],
+        message: CREDENTIAL_SKIP_MESSAGE,
+      },
+    ]);
+
+    expect(enrichmentCredentialSkippedKinds(enrichment, "ip")).toEqual([
+      "alienvault_otx",
+      "abuse_ch",
+    ]);
+  });
+
+  it("re-enriches when OTX keys are configured after a credential skip", async () => {
+    const enrichment = makeEnrichment([
+      {
+        kind: "alienvault_otx",
+        displayName: "AlienVault OTX",
+        vendor: "AT&T Cybersecurity",
+        status: "skipped",
+        claims: [],
+        message: CREDENTIAL_SKIP_MESSAGE,
+      },
+    ]);
+
+    const previous = process.env.ALIENVAULT_OTX_API_KEY;
+    process.env.ALIENVAULT_OTX_API_KEY = "test-key";
+
+    try {
+      expect(await lookupEnrichmentNeedsRecovery(enrichment, "ip", "tenant_test")).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.ALIENVAULT_OTX_API_KEY;
+      else process.env.ALIENVAULT_OTX_API_KEY = previous;
+    }
+  });
+
   it("re-enriches cached sessions when configured vendors were previously skipped", async () => {
     const enrichment = makeEnrichment([
       {
@@ -161,7 +210,7 @@ describe("lookup enrichment recovery", () => {
         vendor: "Google",
         status: "skipped",
         claims: [],
-        message: "Vendor enrichment is not available for this indicator right now.",
+        message: CREDENTIAL_SKIP_MESSAGE,
       },
     ]);
 

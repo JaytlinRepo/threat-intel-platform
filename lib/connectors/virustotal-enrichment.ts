@@ -6,6 +6,7 @@ import type { IndicatorType } from "../types";
 import type { NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
 import { normalizeIndicatorValue } from "../indicator-normalize";
+import { resolveVtReputationSignal } from "../vt-reputation";
 
 export const VT_BASE = "https://www.virustotal.com/api/v3";
 export const VT_RESOLUTIONS_LIMIT = 5;
@@ -187,31 +188,6 @@ export async function fetchVirusTotalEnrichment(
   return { claims, metadata, associatedIndicators, quotaUsedPct };
 }
 
-// Confidence reflects AV *consensus strength*, not the raw malicious ratio:
-// dozens of engines report "undetected" simply because they lack the sample,
-// which would otherwise dilute a genuine multi-engine detection toward zero.
-// A saturating curve on the deciding side keeps a handful of engines meaningful
-// while capping any single vendor below certainty.
-const REPUTATION_CONSENSUS_DECAY = 0.75;
-
-function reputationConfidence(
-  signal: NormalizedClaim["signal"],
-  malicious: number,
-  harmless: number,
-  undetected: number
-): number {
-  if (signal === "neutral") return 0.35;
-  const decidingCount =
-    signal === "contradicting"
-      ? malicious === 0
-        ? harmless + undetected
-        : harmless
-      : malicious;
-  const consensus = 1 - Math.pow(REPUTATION_CONSENSUS_DECAY, decidingCount);
-  const confidence = Math.max(0.5, Math.min(0.95, 0.5 + 0.45 * consensus));
-  return Math.round(confidence * 100) / 100;
-}
-
 function reputationClaim(
   body: VTEntityResponse,
   value: string,
@@ -229,12 +205,14 @@ function reputationClaim(
     return null;
   }
 
-  const malicious = stats.malicious + stats.suspicious;
-  const total = malicious + stats.harmless + stats.undetected;
-  const ratio = total > 0 ? malicious / total : 0;
-
-  const signal: NormalizedClaim["signal"] =
-    ratio >= 0.15 ? "supporting" : ratio <= 0.02 ? "contradicting" : "neutral";
+  const total =
+    stats.malicious + stats.suspicious + stats.harmless + stats.undetected;
+  const reputation = resolveVtReputationSignal({
+    malicious: stats.malicious,
+    suspicious: stats.suspicious,
+    harmless: stats.harmless,
+    undetected: stats.undetected,
+  });
 
   const indicatorType = indicatorTypeForValue(value);
   const indicatorValue = normalizeIndicatorValue(indicatorType, value);
@@ -245,10 +223,10 @@ function reputationClaim(
     indicatorValue,
     claimType: "reputation_assertion",
     claimSummary: `VirusTotal: ${stats.malicious} malicious · ${stats.suspicious} suspicious · ${stats.harmless} harmless (${total} engines)`,
-    sourceConfidence: reputationConfidence(signal, malicious, stats.harmless, stats.undetected),
+    sourceConfidence: reputation.sourceConfidence,
     observedAt,
     assertedAt: observedAt,
-    signal,
+    signal: reputation.signal,
     hints: { tags: attrs.tags ?? [] },
   };
 }
