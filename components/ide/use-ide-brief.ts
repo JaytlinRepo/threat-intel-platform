@@ -23,7 +23,7 @@ function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
   const profile = session.intelProfile;
   const activity = (session.inferredActivityClass ?? "unknown").replace(/_/g, " ");
   const beats: string[] = [
-    `${session.normalizedValue} — activity class ${activity}. Vendor claims loaded; assembling assessment.`,
+    `Looking at ${session.normalizedValue} — associated with ${activity}. I'll pull together what the sources say and what it means.`,
   ];
 
   for (const reason of profile?.assessment.reasoning.slice(0, 2) ?? []) {
@@ -35,10 +35,11 @@ function buildLookupThinkingBeats(session: LookupSessionWithVerdict): string[] {
     .slice(0, 2)
     .join(" and ");
   if (sourceNames) {
-    beats.push(`Claims from ${sourceNames} included in the evidence set.`);
+    beats.push(`Reading what ${sourceNames} reported so I only use real findings.`);
   }
 
-  beats.push("Structuring findings into headline, summary, and next steps.");
+  beats.push("Turning these facts into a short brief and practical next steps.");
+  beats.push("Finishing up — the write-up should appear in just a moment.");
   return beats;
 }
 

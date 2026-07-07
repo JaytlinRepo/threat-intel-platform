@@ -11,7 +11,6 @@ import {
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
-import { getIndicatorBriefAzureStatusAction } from "@/lib/indicator-brief-actions";
 
 const ensureBriefMock = vi.fn((_sessionId: string): Promise<GenerateIndicatorBriefResponse> => {
   throw new Error("not configured");
@@ -81,7 +80,6 @@ function pendingAzureResult(): {
 describe("useIdeBrief", () => {
   afterEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getIndicatorBriefAzureStatusAction).mockResolvedValue({ configured: true });
     vi.useRealTimers();
   });
 
