@@ -1,0 +1,138 @@
+/**
+ * Lookup investigation agent replies — research assistance on lookup sessions only.
+ */
+
+import { matchPlatformHelp } from "./platform-help";
+import { evaluateAgentChatGuardrails } from "./chat-guardrails";
+import type { AgentLookupResearchContext } from "./lookup-research-context";
+import {
+  formatLookupStandaloneAnalystReply,
+  isLookupStandaloneAnalystTopic,
+} from "./lookup-analyst-research";
+import {
+  formatLookupOpenResearchReply,
+  isLookupDeepAnalysisQuestion,
+  isLookupOpenResearchQuestion,
+} from "./lookup-indicator-analysis";
+import { planAgentTools } from "./orchestrate";
+import {
+  describeLookupSessionNarrative,
+  explainLookupScore,
+  formatLookupActionReply,
+  isLookupScoreQuestion,
+} from "./reply-presentation";
+import type { AgentMessage, AgentPageContext } from "./types";
+
+function isLookupContextQuestion(question: string): boolean {
+  const lower = question.toLowerCase();
+  return (
+    /\bwhere am i\b/.test(lower) ||
+    /\bwhat am i (looking at|viewing|researching)\b/.test(lower) ||
+    /\bwhat('s| is) (this|on screen|here|in view|this lookup)\b/.test(lower) ||
+    /\bwhat page am i on\b/.test(lower) ||
+    /\b(describe (this|where i am|this lookup))\b/.test(lower)
+  );
+}
+
+export function buildLookupAgentReply(input: {
+  question: string;
+  context: AgentPageContext;
+  research?: AgentLookupResearchContext | null;
+  messages?: AgentMessage[];
+}): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
+  const guardrails = evaluateAgentChatGuardrails(input.question, { surface: input.context.surface });
+  if (guardrails.kind === "refusal") {
+    return { content: guardrails.content };
+  }
+  if (guardrails.kind === "ability_inquiry") {
+    return { content: guardrails.content };
+  }
+
+  const orchestration = planAgentTools({
+    question: input.question,
+    context: input.context,
+    indicators: [],
+    lookupResearch: input.research,
+  });
+
+  const actions = orchestration.actions.map((action) => ({
+    ...action,
+    status: "pending" as const,
+  }));
+
+  if (actions.length > 0) {
+    return {
+      content: formatLookupActionReply(actions, input.research),
+      proposedActions: actions,
+      toolSteps: orchestration.toolSteps,
+    };
+  }
+
+  if (isLookupStandaloneAnalystTopic(input.question, input.messages ?? [])) {
+    return {
+      content: formatLookupStandaloneAnalystReply(
+        input.question,
+        input.research?.activeSession,
+        input.messages ?? []
+      ),
+    };
+  }
+
+  const help = matchPlatformHelp(input.question);
+  if (help && (help.id === "verdict-scoring" || help.id === "enrichment" || help.id === "agent-permissions")) {
+    if (help.id === "verdict-scoring" && input.research?.activeSession) {
+      return { content: explainLookupScore(input.research.activeSession) };
+    }
+    return { content: help.answer };
+  }
+
+  if (input.research?.activeSession) {
+    if (isLookupScoreQuestion(input.question) && /\b(score|scoring|severity)\b/i.test(input.question)) {
+      return { content: explainLookupScore(input.research.activeSession) };
+    }
+
+    if (
+      isLookupOpenResearchQuestion(input.question) ||
+      isLookupDeepAnalysisQuestion(input.question) ||
+      isLookupContextQuestion(input.question)
+    ) {
+      return {
+        content: formatLookupOpenResearchReply(
+          input.research.activeSession,
+          input.research,
+          input.question
+        ),
+      };
+    }
+
+    return {
+      content: formatLookupOpenResearchReply(
+        input.research.activeSession,
+        input.research,
+        input.question
+      ),
+    };
+  }
+
+  return {
+    content: describeLookupSessionNarrative(input.research),
+  };
+}
+
+export {
+  isLookupStandaloneAnalystTopic,
+  isLookupThreatActorQuestion,
+  formatLookupStandaloneAnalystReply,
+} from "./lookup-analyst-research";
+
+export {
+  isLookupAssociationQuestion,
+  isLookupArticleResearchQuestion,
+  isLookupAutoWebSearchQuestion,
+  isLookupCveQuestion,
+  isLookupDeepAnalysisQuestion,
+  isLookupIndicatorInquiry,
+  isLookupOpenResearchQuestion,
+  isLookupPublicWebQuestion,
+  isLookupVerdictJudgmentQuestion,
+} from "./lookup-indicator-analysis";

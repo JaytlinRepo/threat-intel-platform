@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import {
   ideBulkLookupAction,
   ideCompareAction,
@@ -723,6 +724,7 @@ export function LookupProvider({
         showHome,
       }}
     >
+      <AgentLookupResearchBridge />
       {children}
     </IdeLookupContextProvider>
   );

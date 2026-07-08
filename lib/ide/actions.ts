@@ -12,7 +12,7 @@ import { withTenantContext, withAuthLookupContext } from "@/lib/db/tenant-contex
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
-import { generateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
+import { runBriefGeneration } from "@/lib/ai/brief-service";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { isAzureOpenAiConfigured } from "@/lib/server/azure-openai";
 import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
@@ -493,7 +493,7 @@ export async function ideEnsureBriefAction(
       activityClass: record.inferredActivityClass ?? "unknown",
       intelProfile,
     });
-    const generated = await generateIndicatorBriefResponse(toolContext, []).catch(
+    const generated = await runBriefGeneration(toolContext, []).catch(
       (error: unknown) => {
         console.error("[ide] brief synthesis failed, using deterministic fallback:", error);
         return null;

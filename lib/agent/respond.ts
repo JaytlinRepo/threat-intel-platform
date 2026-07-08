@@ -1,3 +1,5 @@
+// Enterprise investigation agent replies — deterministic routing (see lib/ai/agent-contract.ts).
+
 import type {
   AgentMessage,
   AgentPageContext,
@@ -5,9 +7,7 @@ import type {
 } from "./types";
 import type { AgentContextMaterial } from "./context-material";
 import { tryCveLinkAgentResponse } from "./cve-link-respond";
-import { hasNavigationIntent } from "./app-routes";
 import { parseNavigationIntent, plansIndicatorOpen } from "./navigation";
-import { parseWorkflowIntent } from "./workflow-intent";
 import {
   augmentContextWithThreadFocus,
   buildThreadFocus,
@@ -17,18 +17,17 @@ import {
 import {
   matchPlatformHelp,
   platformHelpToActions,
-  isAdminOrBackendQuestion,
 } from "./platform-help";
 import { resolveProductivityNavigation } from "./productivity-routes";
 import {
   ADMIN_REQUEST_REFUSAL,
-  HARMFUL_REQUEST_REFUSAL,
-  IMPLEMENTATION_REQUEST_REFUSAL,
-  isHarmfulQuestion,
-  isImplementationQuestion,
 } from "./out-of-scope";
+import { evaluateAgentChatGuardrails, formatResearchAssistHintReply } from "./chat-guardrails";
+import { buildLookupAgentReply } from "./lookup-respond";
+import { planAgentTools } from "./orchestrate";
 import { contextGrounding } from "./context";
 import { indicatorTabLabel, parseIndicatorTab } from "@/lib/indicator-detail-tabs";
+import type { AgentLookupResearchContext } from "./lookup-research-context";
 import type { Indicator } from "@/lib/types";
 
 function navigateAction(href: string, label: string): AgentProposedAction {
@@ -81,6 +80,10 @@ function actionToChatLine(action: AgentProposedAction): string {
       const value = valueMatch?.[1] ?? "this indicator";
       return `Run vendor enrichment on ${value}?`;
     }
+    case "web_search": {
+      const query = action.payload.query ?? action.detail ?? "this topic";
+      return `Search the web for ${query}?`;
+    }
     default:
       return action.label.endsWith(".") ? action.label : `${action.label}.`;
   }
@@ -131,7 +134,7 @@ function groundedContextReply(
     lower.includes("latest");
 
   const webNote = wantsWeb
-    ? " I don't have live web search hooked up yet — just what's in the platform for now."
+    ? " I can run a **web search** tool for cited external advisories — approve the proposed step."
     : "";
 
   const working = ctx.focusMaterial ?? ctx.caseMaterial;
@@ -218,12 +221,16 @@ function agentActions(
   question: string,
   ctx: AgentPageContext,
   indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
-  threadFocus: AgentThreadFocus
-): AgentProposedAction[] {
-  const navigation = parseNavigationIntent(question, ctx, indicators, threadFocus);
-  if (navigation.length > 0) return navigation;
-
-  return parseWorkflowIntent(question, ctx, indicators, threadFocus);
+  threadFocus: AgentThreadFocus,
+  material?: AgentContextMaterial
+) {
+  return planAgentTools({
+    question,
+    context: ctx,
+    indicators,
+    material,
+    threadFocus,
+  });
 }
 
 export function buildAgentReply(input: {
@@ -232,7 +239,17 @@ export function buildAgentReply(input: {
   indicators?: Array<Pick<Indicator, "id" | "type" | "value">>;
   material?: AgentContextMaterial;
   messages?: AgentMessage[];
-}): Pick<AgentMessage, "content" | "proposedActions"> {
+  lookupResearch?: AgentLookupResearchContext | null;
+}): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
+  if (input.context.surface === "analyst_ide") {
+    return buildLookupAgentReply({
+      question: input.question,
+      context: input.context,
+      research: input.lookupResearch,
+      messages: input.messages,
+    });
+  }
+
   const indicators = input.indicators ?? [];
   const threadFocus = buildThreadFocus(input.messages ?? [], indicators, input.material);
   const openingIndicator = plansIndicatorOpen(
@@ -250,19 +267,14 @@ export function buildAgentReply(input: {
         input.material
       );
 
-  if (isHarmfulQuestion(input.question)) {
-    return refusalReply(HARMFUL_REQUEST_REFUSAL);
+  const guardrails = evaluateAgentChatGuardrails(input.question, {
+    surface: input.context.surface,
+  });
+  if (guardrails.kind === "refusal") {
+    return refusalReply(guardrails.content);
   }
-
-  if (isImplementationQuestion(input.question)) {
-    return refusalReply(IMPLEMENTATION_REQUEST_REFUSAL);
-  }
-
-  if (
-    isAdminOrBackendQuestion(input.question) &&
-    (hasNavigationIntent(input.question) || /\b(how|what|where|explain)\b/i.test(input.question))
-  ) {
-    return refusalReply(ADMIN_REQUEST_REFUSAL);
+  if (guardrails.kind === "ability_inquiry") {
+    return { content: guardrails.content };
   }
 
   const productivity = resolveProductivityNavigation(input.question);
@@ -270,25 +282,28 @@ export function buildAgentReply(input: {
     return refusalReply(ADMIN_REQUEST_REFUSAL);
   }
 
-  let proposedActions = agentActions(input.question, context, indicators, threadFocus).map((action) => ({
+  let orchestration = agentActions(
+    input.question,
+    context,
+    indicators,
+    threadFocus,
+    input.material
+  );
+
+  let proposedActions = orchestration.actions.map((action) => ({
     ...action,
     status: "pending" as const,
   }));
-
-  if (productivity) {
-    const productivityAction = {
-      ...navigateAction(productivity.href, productivity.label),
-      status: "pending" as const,
-    };
-    proposedActions = [productivityAction, ...proposedActions];
-  }
+  const toolSteps = orchestration.toolSteps;
 
   const navigationOnly = isNavigationOnlyResponse(proposedActions);
   const skipDescriptionWithAction =
     openingIndicator ||
     navigationOnly ||
     proposedActions.some((action) =>
-      ["enrich_indicator", "generate_report", "create_case", "submit_indicator"].includes(action.kind)
+      ["enrich_indicator", "generate_report", "create_case", "submit_indicator", "web_search"].includes(
+        action.kind
+      )
     );
 
   const informational = tryInformationalReply(
@@ -306,14 +321,21 @@ export function buildAgentReply(input: {
         ? actionLine
         : mergeReplyContent(informational, actionLine),
       proposedActions,
+      toolSteps,
     };
   }
 
   if (informational) {
-    return informational;
+    return { ...informational, toolSteps: toolSteps.length ? toolSteps : undefined };
+  }
+
+  const researchHint = formatResearchAssistHintReply(input.question);
+  if (researchHint) {
+    return { content: researchHint, toolSteps: toolSteps.length ? toolSteps : undefined };
   }
 
   return {
     content: agentResponse([], context),
+    toolSteps: toolSteps.length ? toolSteps : undefined,
   };
 }

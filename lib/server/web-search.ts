@@ -1,0 +1,390 @@
+/**
+ * Scoped web search for the investigation agent — citations only, server-side.
+ * Uses Tavily when TAVILY_API_KEY is set; otherwise returns deterministic demo snippets.
+ */
+
+import {
+  resolveThreatActorBrief,
+  threatActorBriefSummarySnippet,
+} from "@/lib/agent/threat-actor-briefs";
+
+export type WebSearchHit = {
+  title: string;
+  url: string;
+  snippet: string;
+};
+
+export type WebSearchResponse = {
+  query: string;
+  provider: "tavily" | "deterministic";
+  results: WebSearchHit[];
+};
+
+const CVE_RE = /\bCVE-\d{4}-\d+\b/i;
+const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
+const DOMAIN_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/i;
+const HASH_RE = /\b[a-fA-F0-9]{32,64}\b/;
+const RELATED_INTENT_RE = /\brelated\b/i;
+const ARTICLE_INTENT_RE =
+  /\b(blog|forum|article|news|report|apt\d+|campaign|write[- ]?up|coverage)\b/i;
+const CVE_INTENT_RE = /\b(cve|vulnerability|exploit|kev)\b/i;
+const INFRA_INTENT_RE = /\b(asn|whois|hosting|netblock|registrar)\b/i;
+
+function encodePathSegment(value: string): string {
+  return encodeURIComponent(value);
+}
+
+const ACTOR_INTENT_RE = /\bthreat actor\b/i;
+
+function extractThreatActorSearchTerm(query: string): string {
+  const lead = query.match(/^(.+?)\s+threat actor\b/i)?.[1]?.trim();
+  if (lead) return lead;
+  return query.trim();
+}
+
+function deterministicThreatActorResults(query: string): WebSearchHit[] {
+  const term = extractThreatActorSearchTerm(query);
+  const encoded = encodePathSegment(term);
+  const brief = resolveThreatActorBrief(term);
+  const contextSnippet = brief ? threatActorBriefSummarySnippet(brief) : undefined;
+
+  return [
+    {
+      title: "MITRE ATT&CK · group search",
+      url: `https://attack.mitre.org/search/?query=${encoded}`,
+      snippet:
+        contextSnippet ??
+        "Official ATT&CK group, technique, and campaign references when catalogued.",
+    },
+    {
+      title: "AlienVault OTX · pulses",
+      url: `https://otx.alienvault.com/browse/pulses/?q=${encoded}`,
+      snippet: brief
+        ? `Community pulses and IOCs tagged to ${brief.canonicalName} and related campaigns.`
+        : "Community pulses and IOCs tagged to this actor or campaign name.",
+    },
+    {
+      title: "Google · analyst reports",
+      url: `https://www.google.com/search?q=${encodePathSegment(`${term} threat actor analysis`)}`,
+      snippet: brief
+        ? `Vendor write-ups on ${brief.canonicalName} (${brief.motivation}) — verify claims before acting.`
+        : "Vendor and community write-ups — verify claims before acting.",
+    },
+  ];
+}
+
+function deterministicOpenWebSearchResults(query: string): WebSearchHit[] {
+  const encoded = encodePathSegment(query);
+  return [
+    {
+      title: "DuckDuckGo · open web",
+      url: `https://duckduckgo.com/?q=${encoded}`,
+      snippet: "Broad open-web search for blogs, news, and community reports on this topic.",
+    },
+    {
+      title: "Google · threat reports",
+      url: `https://www.google.com/search?q=${encoded}`,
+      snippet: "Search public reporting — verify claims against vendor enrichment before acting.",
+    },
+  ];
+}
+
+function deterministicRelatedIocResults(query: string): WebSearchHit[] {
+  const ip = query.match(IP_RE)?.[0];
+  if (ip) {
+    return [
+      {
+        title: `${ip} · VT relations graph`,
+        url: `https://www.virustotal.com/gui/ip-address/${ip}/relations`,
+        snippet: "Community relationship graph — co-resolved hosts, communicating files, and passive pivots.",
+      },
+      {
+        title: `${ip} · AlienVault OTX`,
+        url: `https://otx.alienvault.com/indicator/ip/${ip}`,
+        snippet: "Community pulses and passive-DNS style pivots when published on OTX.",
+      },
+      {
+        title: `Threat reports · ${ip}`,
+        url: `https://www.google.com/search?q=${encodePathSegment(query)}`,
+        snippet: "Open-web reports that co-mention this address with other infrastructure.",
+      },
+    ];
+  }
+
+  const domain = query.match(DOMAIN_RE)?.[0];
+  if (domain) {
+    return [
+      {
+        title: `${domain} · VT relations`,
+        url: `https://www.virustotal.com/gui/domain/${domain}/relations`,
+        snippet: "Related domains, URLs, and passive-DNS style community pivots.",
+      },
+      {
+        title: `${domain} · AlienVault OTX`,
+        url: `https://otx.alienvault.com/indicator/domain/${domain}`,
+        snippet: "Community pulses and related indicators on OTX.",
+      },
+      {
+        title: `Threat reports · ${domain}`,
+        url: `https://www.google.com/search?q=${encodePathSegment(query)}`,
+        snippet: "Open-web reports tying this domain to campaigns or other IOCs.",
+      },
+    ];
+  }
+
+  const hash = query.match(HASH_RE)?.[0];
+  if (hash) {
+    return [
+      {
+        title: `${hash.slice(0, 12)}… · VT relations`,
+        url: `https://www.virustotal.com/gui/file/${hash}/relations`,
+        snippet: "Files, URLs, and hosts seen together with this sample in community data.",
+      },
+      {
+        title: `${hash.slice(0, 12)}… · MalwareBazaar`,
+        url: `https://bazaar.abuse.ch/browse.php?search=sha256:${hash}`,
+        snippet: "Related malware sample metadata when listed in abuse.ch collections.",
+      },
+    ];
+  }
+
+  return [];
+}
+
+function deterministicCveDiscoveryResults(query: string): WebSearchHit[] {
+  const ip = query.match(IP_RE)?.[0];
+  const hits: WebSearchHit[] = [
+    {
+      title: "CISA KEV catalog",
+      url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      snippet: "Check whether related CVEs appear on the Known Exploited Vulnerabilities catalog.",
+    },
+    ...deterministicOpenWebSearchResults(query),
+  ];
+
+  if (ip) {
+    hits.unshift({
+      title: `NVD search · ${ip}`,
+      url: `https://nvd.nist.gov/vuln/search/results?form_type=Basic&results_type=overview&query=${encodePathSegment(ip)}`,
+      snippet: "Search NVD references that mention this host or service context.",
+    });
+  }
+
+  return hits;
+}
+
+function deterministicInfrastructureResults(query: string): WebSearchHit[] {
+  const ip = query.match(IP_RE)?.[0];
+  if (ip) {
+    return [
+      {
+        title: `${ip} · BGPView`,
+        url: `https://bgpview.io/ip/${ip}`,
+        snippet: "ASN, prefix, and routing context from public BGP data.",
+      },
+      {
+        title: `${ip} · VirusTotal`,
+        url: `https://www.virustotal.com/gui/ip-address/${ip}`,
+        snippet: "WHOIS and network owner fields from community submissions.",
+      },
+      ...deterministicOpenWebSearchResults(`${ip} ASN whois hosting provider`),
+    ];
+  }
+
+  const domain = query.match(DOMAIN_RE)?.[0];
+  if (domain) {
+    return [
+      {
+        title: `${domain} · VirusTotal WHOIS`,
+        url: `https://www.virustotal.com/gui/domain/${domain}`,
+        snippet: "Registrar, creation date, and hosting context from public submissions.",
+      },
+      ...deterministicOpenWebSearchResults(`${domain} whois registrar hosting`),
+    ];
+  }
+
+  return deterministicOpenWebSearchResults(query);
+}
+
+function deterministicIocWebResults(query: string): WebSearchHit[] {
+  const ip = query.match(IP_RE)?.[0];
+  if (ip) {
+    return [
+      {
+        title: `${ip} · VirusTotal (community verdicts)`,
+        url: `https://www.virustotal.com/gui/ip-address/${ip}`,
+        snippet: "Public community and vendor detections — compare with your lookup enrichment.",
+      },
+      {
+        title: `${ip} · AbuseIPDB (user reports)`,
+        url: `https://www.abuseipdb.com/check/${ip}`,
+        snippet: "Crowdsourced abuse reports and confidence score from the open web.",
+      },
+      {
+        title: `${ip} · AlienVault OTX`,
+        url: `https://otx.alienvault.com/indicator/ip/${ip}`,
+        snippet: "Community pulses, tags, and passive-DNS style context from OTX.",
+      },
+      {
+        title: `${ip} · GreyNoise visualizer`,
+        url: `https://viz.greynoise.io/ip/${ip}`,
+        snippet: "Internet noise vs targeted scanning classification from GreyNoise.",
+      },
+    ];
+  }
+
+  const domain = query.match(DOMAIN_RE)?.[0];
+  if (domain) {
+    return [
+      {
+        title: `${domain} · VirusTotal`,
+        url: `https://www.virustotal.com/gui/domain/${domain}`,
+        snippet: "Public domain reputation and community comments.",
+      },
+      {
+        title: `${domain} · URLhaus (abuse.ch)`,
+        url: `https://urlhaus.abuse.ch/browse.php?search=${encodePathSegment(domain)}`,
+        snippet: "Malware distribution and phishing host reports when listed.",
+      },
+      {
+        title: `${domain} · AlienVault OTX`,
+        url: `https://otx.alienvault.com/indicator/domain/${domain}`,
+        snippet: "Community pulses and related indicators on OTX.",
+      },
+    ];
+  }
+
+  const hash = query.match(HASH_RE)?.[0];
+  if (hash) {
+    return [
+      {
+        title: `${hash.slice(0, 12)}… · VirusTotal`,
+        url: `https://www.virustotal.com/gui/file/${hash}`,
+        snippet: "Sandbox and AV vendor detections from the open web.",
+      },
+      {
+        title: `${hash.slice(0, 12)}… · MalwareBazaar`,
+        url: `https://bazaar.abuse.ch/browse.php?search=sha256:${hash}`,
+        snippet: "Malware sample metadata when this hash is in abuse.ch collections.",
+      },
+    ];
+  }
+
+  return [];
+}
+
+function deterministicWebSearchResults(query: string): WebSearchHit[] {
+  const cve = query.match(CVE_RE)?.[0]?.toUpperCase();
+  if (cve) {
+    return [
+      {
+        title: `${cve} · NVD`,
+        url: `https://nvd.nist.gov/vuln/detail/${cve}`,
+        snippet: `Official NVD record for ${cve}. Review CVSS, CWE, and references before acting.`,
+      },
+      {
+        title: `${cve} · CISA KEV catalog`,
+        url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        snippet: "Check whether this CVE appears on the Known Exploited Vulnerabilities catalog.",
+      },
+    ];
+  }
+
+  if (RELATED_INTENT_RE.test(query)) {
+    const related = deterministicRelatedIocResults(query);
+    if (related.length > 0) return related;
+  }
+
+  if (ACTOR_INTENT_RE.test(query)) {
+    return deterministicThreatActorResults(query);
+  }
+
+  if (ARTICLE_INTENT_RE.test(query)) {
+    return deterministicOpenWebSearchResults(query);
+  }
+
+  if (CVE_INTENT_RE.test(query)) {
+    return deterministicCveDiscoveryResults(query);
+  }
+
+  if (INFRA_INTENT_RE.test(query)) {
+    const infra = deterministicInfrastructureResults(query);
+    if (infra.length > 0) return infra;
+  }
+
+  const iocHits = deterministicIocWebResults(query);
+  if (iocHits.length > 0) {
+    return iocHits;
+  }
+
+  return [
+    {
+      title: "DuckDuckGo · open web",
+      url: `https://duckduckgo.com/?q=${encodePathSegment(query)}`,
+      snippet:
+        "Search blogs, forums, and news. Configure TAVILY_API_KEY for richer in-chat article citations.",
+    },
+  ];
+}
+
+export async function runWebSearch(query: string): Promise<WebSearchResponse> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return { query: trimmed, provider: "deterministic", results: [] };
+  }
+
+  const apiKey = process.env.TAVILY_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      query: trimmed,
+      provider: "deterministic",
+      results: deterministicWebSearchResults(trimmed),
+    };
+  }
+
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      api_key: apiKey,
+      query: trimmed,
+      search_depth: "basic",
+      max_results: 5,
+      include_answer: false,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Web search failed (${response.status})`);
+  }
+
+  const body = (await response.json()) as {
+    results?: Array<{ title?: string; url?: string; content?: string }>;
+  };
+
+  const results: WebSearchHit[] = (body.results ?? [])
+    .filter((row) => row.url && row.title)
+    .map((row) => ({
+      title: row.title!,
+      url: row.url!,
+      snippet: (row.content ?? "").slice(0, 280),
+    }));
+
+  return { query: trimmed, provider: "tavily", results };
+}
+
+export function formatWebSearchNarrative(response: WebSearchResponse): string {
+  if (response.results.length === 0) {
+    return `No web results for **${response.query}**.`;
+  }
+
+  return [
+    `Found **${response.results.length}** public reference${response.results.length === 1 ? "" : "s"} for **${response.query}**.`,
+    "These are external citations — verify against your tenant evidence before action.",
+  ].join("\n\n");
+}
+
+/** @deprecated Prefer structured hits + `formatWebSearchNarrative` for chat rendering. */
+export function formatWebSearchCitations(response: WebSearchResponse): string {
+  return formatWebSearchNarrative(response);
+}

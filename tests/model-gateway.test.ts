@@ -12,6 +12,11 @@ describe("task profiles", () => {
   it("pins a single model when not auto", () => {
     expect(resolveModelChain("agent.ask", "azure:default")).toEqual(["azure:default"]);
   });
+
+  it("defines profiles for every bounded task", () => {
+    expect(TASK_PROFILES["search.interpret.entity"]).toBeDefined();
+    expect(TASK_PROFILES["brief.synthesize"].maxTokens).toBe(800);
+  });
 });
 
 describe("completeForTask", () => {

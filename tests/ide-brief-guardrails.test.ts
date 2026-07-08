@@ -127,11 +127,10 @@ describe("IDE brief synthesis guardrails (static)", () => {
     expect(ideBriefHookSource).not.toMatch(/}, \[sessionId, session\?\.brief\]\);/);
   });
 
-  it("mounts LookupDetail only for the active tab", () => {
-    expect(lookupWorkspaceSource).toContain("{tab.kind === \"lookup\" && active && <LookupDetail");
-    expect(lookupWorkspaceSource).not.toMatch(
-      /\{tab\.kind === "lookup" && <LookupDetail session=\{tab\.session\} \}\/>/
-    );
+  it("mounts only the active workspace tab content", () => {
+    expect(lookupWorkspaceSource).toContain("const activeTab = tabs.find((tab) => tab.id === activeId)");
+    expect(lookupWorkspaceSource).toContain("{activeTab.kind === \"lookup\" && <LookupDetail session={activeTab.session} />}");
+    expect(lookupWorkspaceSource).not.toContain('active ? "" : "hidden"');
   });
 
   it("keeps enterprise brief effect deps narrow (no externalLoading invalidation)", () => {

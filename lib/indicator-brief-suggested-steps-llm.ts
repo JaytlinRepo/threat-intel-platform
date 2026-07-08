@@ -1,29 +1,11 @@
 // Parallel LLM task — refine deterministic suggested steps (same facts, clearer prose).
 
+import { BRIEF_STEPS_SYSTEM_PROMPT } from "@/lib/ai/prompts/brief-steps";
+import { completeForTask } from "@/lib/ai/model-gateway";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import { isBriefGenerationAborted } from "./indicator-brief-abort";
-import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-openai";
-
-const SYSTEM_PROMPT = `You refine analyst next-step recommendations for a threat-intelligence platform.
-
-You receive structured tool context and a draft list of suggested steps (already factually correct).
-
-The tool context includes agentTools.mitre (ATT&CK techniques) and agentTools.documents (analyst notes, sandbox/YARA evidence).
-
-Rules:
-- Use ONLY facts from the tool context and draft steps — do NOT invent IOCs, assets, cases, or scores
-- Do NOT change the platform recommendation action (block/monitor/allow)
-- Improve clarity and actionability — short imperative titles, one-line details when helpful
-- Preserve step kind (enforce, govern, investigate, validate, correlate)
-- Return 2-5 steps max, ordered by urgency
-
-Return ONLY valid JSON:
-{
-  "steps": [
-    { "id": string, "kind": "enforce"|"govern"|"investigate"|"validate"|"correlate", "title": string, "detail": string }
-  ]
-}`;
+import { isAzureOpenAiConfigured } from "./server/azure-openai";
 
 const ALLOWED_KINDS = new Set([
   "enforce",
@@ -74,16 +56,17 @@ export async function refineSuggestedStepsWithAzure(
   if (!isAzureOpenAiConfigured() || draft.length === 0) return null;
 
   try {
-    const content = await azureChatCompletion(
-      [
-        { role: "system", content: SYSTEM_PROMPT },
+    const { content } = await completeForTask({
+      task: "brief.steps",
+      messages: [
+        { role: "system", content: BRIEF_STEPS_SYSTEM_PROMPT },
         {
           role: "user",
           content: `Refine these suggested steps:\n\nContext:\n${JSON.stringify(ctx, null, 2)}\n\nDraft:\n${JSON.stringify(draft, null, 2)}`,
         },
       ],
-      { jsonObject: true, temperature: 0.2, maxTokens: 500, signal }
-    );
+      signal,
+    });
     const parsed = JSON.parse(content) as unknown;
     return parseSuggestedStepsPayload(parsed, draft);
   } catch (error) {

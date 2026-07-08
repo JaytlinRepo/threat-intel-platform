@@ -48,6 +48,18 @@ export function deriveThreadTitle(messages: AgentMessage[]): string {
   return text.length > 30 ? `${text.slice(0, 30)}…` : text;
 }
 
+/** Prefer first user message for the tab label; keep stored title only before the user sends. */
+export function resolveThreadTitle(
+  messages: AgentMessage[],
+  storedTitle?: string
+): string {
+  const hasUserMessage = messages.some(
+    (message) => message.role === "user" && message.content.trim().length > 0
+  );
+  if (hasUserMessage) return deriveThreadTitle(messages);
+  return storedTitle?.trim() || "New chat";
+}
+
 function normalizeThreads(parsed: Partial<StoredAgentSession>): {
   threads: AgentThread[];
   activeThreadId: string;
@@ -55,7 +67,7 @@ function normalizeThreads(parsed: Partial<StoredAgentSession>): {
   if (Array.isArray(parsed.threads) && parsed.threads.length > 0) {
     const threads = parsed.threads.map((thread) => ({
       id: thread.id ?? newThreadId(),
-      title: thread.title || deriveThreadTitle(thread.messages ?? []),
+      title: resolveThreadTitle(thread.messages ?? [], thread.title),
       messages: Array.isArray(thread.messages) ? thread.messages : [],
       createdAt: thread.createdAt ?? new Date().toISOString(),
       updatedAt: thread.updatedAt ?? new Date().toISOString(),

@@ -7,7 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MODEL_CATALOG } from "@/lib/ai/model-registry";
 import type { AgentPermissionMode } from "@/lib/agent/types";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
@@ -78,13 +77,7 @@ function ComposerDropdown<T extends string>({
 }
 
 export function AgentComposerControls() {
-  const { permission, setPermission, selectedModel, setSelectedModel } = useAgent();
-
-  const modelOptions = MODEL_CATALOG.map((model) => ({
-    value: model.id,
-    label: model.label,
-    hint: model.hint,
-  }));
+  const { permission, setPermission } = useAgent();
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -93,12 +86,6 @@ export function AgentComposerControls() {
         value={permission}
         onChange={setPermission}
         options={PERMISSION_OPTIONS}
-      />
-      <ComposerDropdown
-        ariaLabel="Agent model"
-        value={selectedModel}
-        onChange={setSelectedModel}
-        options={modelOptions}
       />
     </div>
   );

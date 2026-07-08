@@ -34,7 +34,7 @@ const ANALYST_TOPICS: HelpTopic[] = [
       /\bwhat('s| is) the difference\b.*\b(ask|agent)\b/i,
     ],
     answer:
-      "The investigation agent answers questions about what you see and can take action — search, open indicators, create cases, enrich, and report.\n\nUse **Ask first** to approve each proposed step, or **Auto** to run them immediately. Permission is in the bottom-left controls next to the model picker.",
+      "The investigation agent answers questions about what you see and can take action — search, open indicators, create cases, enrich, and report.\n\nUse **Ask first** to approve each proposed step, or **Auto** to run them immediately. Permission is in the bottom-left controls of the agent panel.",
   },
   {
     id: "verdict-scoring",

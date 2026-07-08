@@ -478,3 +478,72 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 - `scripts/calibrate-scoring.ts` (offline optimizer) and `scripts/calibration-enrich-live.ts` (snapshot refresh).
 
 **What would flip this:** disposition-volume feedback loops with enough labeled tenant outcomes to augment (not replace) the rubric — `lib/score-disposition-calibration.ts` remains diagnostic until then.
+
+---
+
+## 15 · Bounded LLM tasks route through a single gateway; investigation agent stays deterministic
+
+**Date:** 2026-07-07
+
+**The call:** all Azure OpenAI surfaces (brief synthesis, coach, search interpret, chart insight, case report draft) call `completeForTask` in `lib/ai/model-gateway.ts` with per-task profiles in `lib/ai/task-profiles.ts`. Indicator brief generation uses one server entry (`lib/ai/brief-service.ts`). The enterprise/IDE investigation agent rail remains **code-first** (`lib/agent/respond.ts`) — no open-ended LLM replies; the model picker was removed from the agent composer to avoid false affordance.
+
+**Why:**
+
+- One place for token limits, logging, fallback chains, and future per-task deployments.
+- Brief was the highest-cost path (3 parallel LLM calls) with duplicated IDE/enterprise entry points.
+- Architectural commitments §4 (code-first automation) and §6 (no AI summaries on agent rail) stay intact.
+
+**Shipped:**
+
+- `lib/ai/run-hybrid-task.ts` — deterministic-then-Azure pattern for chart insight (extend to coach/search client hooks next).
+- `lib/ai/prompts/*` — centralized system prompts for brief, chart, report tasks.
+- `lib/ai/observability.ts` — structured gateway completion logs.
+- `lib/ai/sub-agents/*` — brief generation offloads to three parallel specialists (`brief.synthesis`, `brief.steps`, `brief.thinking`) via `runSubAgentsParallel`, each routed through the gateway with per-worker telemetry (`event: ai.sub_agent`).
+
+**What would flip this:** wiring bounded `agent.ask` phrasing through the gateway while keeping actions in `execute-action.ts` — only if user research shows the deterministic replies are insufficient without adding narrative synthesis.
+
+---
+
+## 16 · Investigation agent chat has an explicit ability rubric and guardrails
+
+**Date:** 2026-07-07
+
+**The call:** the enterprise/IDE investigation agent (`lib/agent/respond.ts`) evaluates every message through `evaluateAgentChatGuardrails()` before routing. Abilities, hard limits, and research shortcuts live in `lib/agent/ability-rubric.ts`. Research-assist hints run only after grounded informational replies miss — they do not override indicator context answers.
+
+**Why:**
+
+- Analysts need clear expectations: the agent routes to platform data and actions, not autonomous verdicts, open-web research, or AI narrative briefs (commitments §1, §6).
+- Tuned redirects (`is this malicious?`, `search the web`, `write me a brief`) reduce dead-end fallbacks and steer toward enrich, search, and report workflows.
+- Empty-state starter prompts and `what can you help with?` share one contract so UI and replies stay aligned.
+
+**Shipped:**
+
+- `lib/agent/chat-guardrails.ts` — classify input: refuse / ability inquiry / allow; `formatResearchAssistHintReply()` for late-stage pivot hints.
+- `lib/agent/ability-rubric.ts` — `AGENT_ABILITIES_CAN`, `AGENT_ABILITIES_CANNOT`, `AGENT_RESEARCH_ASSIST`, `AGENT_CHAT_STARTER_PROMPTS`.
+- Agent empty state (`components/agent/agent-message-list.tsx`) shows starter prompts from the rubric.
+- `lib/agent/context-suggestions.ts` + `AgentSuggestionChips` — clickable, context-aware suggestions (enrich, related actors/peers, cases, CVE links) that update as the analyst navigates; chips above the composer during active threads.
+- **Lookup (`analyst_ide`)** uses a separate contract in `lib/agent/lookup-agent-rubric.ts` and `lib/agent/lookup-suggestions.ts`: suggestions and replies pivot across **researched lookup sessions and history**, not workbench inventory or time-windowed environmental queries. `AgentLookupResearchBridge` syncs `LookupProvider` state into the agent.
+
+**What would flip this:** bounded LLM phrasing on the agent rail (see §15) would extend guardrails to include token-budget and citation rules — not remove the ability contract.
+
+---
+
+## 17 · Agent tool registry + orchestration; web search as a cited tool
+
+**Date:** 2026-07-07
+
+**The call:** the investigation agent plans work through `planAgentTools()` in `lib/agent/orchestrate.ts` against a typed tool catalog (`lib/agent/tools/*`). Replies expose `toolSteps` (what will run) and `proposedActions` (confirm/auto execution via `execute-action.ts`). **Web search** is a first-class tool (`web_search`) — server-side via Tavily when `TAVILY_API_KEY` is set, otherwise deterministic NVD/advisory links in dev. Results are **citations only**, appended after approval — not autonomous narrative.
+
+**Why:**
+
+- Analysts need transparency on *which* capability runs (enrich vs search vs navigate vs web).
+- Code-first planning preserves commitment §4; tools extend the existing action model instead of LLM tool-calling.
+- Open-web context is bounded: cited snippets with URLs, no verdict synthesis on the agent rail (§6).
+
+**Shipped:**
+
+- `lib/agent/tools/web-search.ts`, `lib/server/web-search.ts`, `lib/agent/web-search-actions.ts`
+- Guardrails no longer blanket-refuse web phrasing — orchestrator plans `web_search` instead
+- Thinking steps show "Selecting tools …"; message bubbles list planned tools
+
+**What would flip this:** LLM-chosen tools (not code-planned) or narrative synthesis of web results on the agent rail — would need explicit decisions revisit.

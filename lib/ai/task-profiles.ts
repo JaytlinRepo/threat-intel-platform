@@ -13,10 +13,23 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
     maxTokens: 900,
     temperature: 0.1,
   },
+  "agent.synthesize": {
+    task: "agent.synthesize",
+    models: ["azure:default"],
+    maxTokens: 700,
+    temperature: 0.2,
+  },
   "search.interpret": {
     task: "search.interpret",
     models: ["azure:default"],
-    maxTokens: 500,
+    maxTokens: 400,
+    temperature: 0,
+    jsonObject: true,
+  },
+  "search.interpret.entity": {
+    task: "search.interpret.entity",
+    models: ["azure:default"],
+    maxTokens: 450,
     temperature: 0,
     jsonObject: true,
   },
@@ -30,15 +43,15 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
   "brief.synthesize": {
     task: "brief.synthesize",
     models: ["azure:default"],
-    maxTokens: 900,
-    temperature: 0.2,
+    maxTokens: 800,
+    temperature: 0.3,
     jsonObject: true,
   },
   "brief.thinking": {
     task: "brief.thinking",
     models: ["azure:default"],
-    maxTokens: 400,
-    temperature: 0.3,
+    maxTokens: 280,
+    temperature: 0.35,
   },
   "brief.steps": {
     task: "brief.steps",
@@ -51,13 +64,14 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
     task: "report.draft",
     models: ["azure:default"],
     maxTokens: 900,
-    temperature: 0.2,
+    temperature: 0.4,
   },
   "chart.insight": {
     task: "chart.insight",
     models: ["azure:default"],
-    maxTokens: 120,
-    temperature: 0.2,
+    maxTokens: 180,
+    temperature: 0.25,
+    jsonObject: true,
   },
 };
 

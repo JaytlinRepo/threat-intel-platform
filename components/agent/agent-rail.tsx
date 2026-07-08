@@ -24,15 +24,15 @@ export function AgentRail() {
 
   return (
     <aside
-      aria-label="Investigation agent"
+      aria-label="Agent"
       style={{ width: panelWidth }}
-      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 shrink-0 flex-col border-l border-white/10 bg-[#0F1523]/95 backdrop-blur`}
+      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-white/10 bg-[#0F1523]/95 backdrop-blur`}
     >
       <AgentRailResizeHandle onResize={setPanelWidth} onResizeEnd={commitPanelWidth} />
 
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-1.5">
-        <span className="text-[12px] font-medium text-[#D6D8D8]/75">Investigation agent</span>
-        <div className="flex items-center gap-1">
+      <header className="flex shrink-0 items-center gap-1 border-b border-white/[0.06] px-2 py-1.5">
+        <AgentThreadTabs className="min-w-0 flex-1" />
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
@@ -60,7 +60,6 @@ export function AgentRail() {
         </div>
       </header>
 
-      <AgentThreadTabs />
       <AgentMessageList />
       <AgentComposer />
     </aside>

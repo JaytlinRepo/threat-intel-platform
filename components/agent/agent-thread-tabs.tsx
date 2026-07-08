@@ -4,16 +4,16 @@ import { useAgent } from "@/components/agent/agent-provider";
 import { cn } from "@/lib/utils";
 import { Plus, X } from "lucide-react";
 
-export function AgentThreadTabs() {
+export function AgentThreadTabs({ className }: { className?: string }) {
   const { threads, activeThreadId, switchThread, createThread, closeThread, busy } = useAgent();
 
-  if (threads.length < 2) return null;
-
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-white/[0.06] px-2 py-1.5">
+    <div className={cn("flex min-w-0 items-center gap-1", className)}>
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {threads.map((thread) => {
           const active = thread.id === activeThreadId;
+          const canClose = threads.length > 1 || thread.messages.length > 0;
+
           return (
             <div
               key={thread.id}
@@ -33,7 +33,7 @@ export function AgentThreadTabs() {
               >
                 {thread.title}
               </button>
-              {(threads.length > 1 || thread.messages.length > 0) && (
+              {canClose && (
                 <button
                   type="button"
                   onClick={() => closeThread(thread.id)}

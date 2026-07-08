@@ -11,12 +11,25 @@ export interface AgentActionExecutor {
   createCase?: (templateKind: CaseTemplateKind, indicatorIds?: string[]) => string | null;
   enrichIndicator?: (indicatorId: string) => Promise<{ ok: boolean; message: string }>;
   generateIndicatorReport?: (indicatorId: string) => { ok: boolean; message: string };
+  lookupRefresh?: (sessionId: string) => Promise<{ ok: boolean; message: string }>;
+  lookupOpenSession?: (sessionId: string) => Promise<{ ok: boolean; message: string }>;
+  lookupRun?: (value: string) => Promise<{ ok: boolean; message: string }>;
+  lookupCompare?: (left: string, right: string) => Promise<{ ok: boolean; message: string }>;
+  webSearch?: (query: string) => Promise<{
+    ok: boolean;
+    message: string;
+    citations?: Array<{ title: string; url: string; snippet?: string }>;
+  }>;
 }
 
 export async function executeAgentAction(
   action: AgentProposedAction,
   exec: AgentActionExecutor
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{
+  ok: boolean;
+  message: string;
+  citations?: Array<{ title: string; url: string; snippet?: string }>;
+}> {
   switch (action.kind) {
     case "navigate": {
       const href = action.payload.href;
@@ -96,6 +109,39 @@ export async function executeAgentAction(
     }
     case "update_indicator_tags":
       return { ok: false, message: "Tag edits are not wired in this prototype yet." };
+    case "lookup_refresh": {
+      const sessionId = action.payload.sessionId;
+      if (!sessionId || !exec.lookupRefresh) {
+        return { ok: false, message: "Refresh is not available in this session." };
+      }
+      return exec.lookupRefresh(sessionId);
+    }
+    case "lookup_open_session": {
+      const sessionId = action.payload.sessionId;
+      const value = action.payload.value;
+      if (sessionId && exec.lookupOpenSession) {
+        return exec.lookupOpenSession(sessionId);
+      }
+      if (value && exec.lookupRun) {
+        return exec.lookupRun(value);
+      }
+      return { ok: false, message: "Missing lookup target." };
+    }
+    case "lookup_compare": {
+      const left = action.payload.left;
+      const right = action.payload.right;
+      if (!left || !right || !exec.lookupCompare) {
+        return { ok: false, message: "Compare is not available in this session." };
+      }
+      return exec.lookupCompare(left, right);
+    }
+    case "web_search": {
+      const query = action.payload.query;
+      if (!query || !exec.webSearch) {
+        return { ok: false, message: "Web search is not available." };
+      }
+      return exec.webSearch(query);
+    }
     default:
       return { ok: false, message: "Unknown action." };
   }

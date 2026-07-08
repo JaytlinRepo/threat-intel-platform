@@ -1,3 +1,4 @@
+import { logAiCompletion } from "./observability";
 import { MODEL_CATALOG } from "./model-registry";
 import { resolveModelChain, TASK_PROFILES } from "./task-profiles";
 import type { AiTask, CompletionRequest, CompletionResult } from "./types";
@@ -9,6 +10,7 @@ import {
 } from "@/lib/server/azure-openai";
 
 async function completeWithModel(
+  task: AiTask,
   modelId: string,
   messages: ChatMessage[],
   opts: {
@@ -18,17 +20,56 @@ async function completeWithModel(
     signal?: AbortSignal;
   }
 ): Promise<CompletionResult | null> {
+  const started = Date.now();
   if (modelId === "azure:default") {
-    if (!isAzureOpenAiConfigured()) return null;
-    const content = await azureChatCompletion(messages, {
-      maxTokens: opts.maxTokens,
-      temperature: opts.temperature,
-      jsonObject: opts.jsonObject,
-      signal: opts.signal,
-    });
-    const deployment = readAzureOpenAiConfig()?.deployment ?? "azure";
-    return { content, modelId: `azure:${deployment}`, provider: "azure" };
+    if (!isAzureOpenAiConfigured()) {
+      logAiCompletion({
+        task,
+        modelId,
+        provider: "none",
+        latencyMs: Date.now() - started,
+        ok: false,
+        error: "azure_not_configured",
+      });
+      return null;
+    }
+    try {
+      const content = await azureChatCompletion(messages, {
+        maxTokens: opts.maxTokens,
+        temperature: opts.temperature,
+        jsonObject: opts.jsonObject,
+        signal: opts.signal,
+      });
+      const deployment = readAzureOpenAiConfig()?.deployment ?? "azure";
+      const result = { content, modelId: `azure:${deployment}`, provider: "azure" as const };
+      logAiCompletion({
+        task,
+        modelId: result.modelId,
+        provider: "azure",
+        latencyMs: Date.now() - started,
+        ok: true,
+      });
+      return result;
+    } catch (error) {
+      logAiCompletion({
+        task,
+        modelId,
+        provider: "azure",
+        latencyMs: Date.now() - started,
+        ok: false,
+        error: error instanceof Error ? error.message : "azure_error",
+      });
+      throw error;
+    }
   }
+  logAiCompletion({
+    task,
+    modelId,
+    provider: "none",
+    latencyMs: Date.now() - started,
+    ok: false,
+    error: "unknown_model",
+  });
   return null;
 }
 
@@ -45,7 +86,7 @@ export async function completeForTask(
   let lastError: unknown;
   for (const modelId of chain) {
     try {
-      const result = await completeWithModel(modelId, request.messages, {
+      const result = await completeWithModel(request.task, modelId, request.messages, {
         maxTokens,
         temperature,
         jsonObject,

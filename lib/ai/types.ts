@@ -4,7 +4,9 @@ import type { ChatMessage } from "@/lib/server/azure-openai";
 export type AiTask =
   | "agent.ask"
   | "agent.act"
+  | "agent.synthesize"
   | "search.interpret"
+  | "search.interpret.entity"
   | "coach.assess"
   | "brief.synthesize"
   | "brief.thinking"

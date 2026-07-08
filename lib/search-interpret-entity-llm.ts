@@ -1,5 +1,6 @@
 // NL → workbench entity list filters via Azure OpenAI. Server-only.
 
+import { completeForTask } from "@/lib/ai/model-gateway";
 import type { ClusterKind } from "./clusters";
 import { THREAT_GROUP_VOCAB } from "./search-vocabulary";
 import type { WorkbenchEntityTab } from "./workbench-tabs";
@@ -13,7 +14,7 @@ import {
   inputHasVocabularyBindings,
   interpretEntityListQuery,
 } from "./workbench-list-query";
-import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-openai";
+import { isAzureOpenAiConfigured } from "./server/azure-openai";
 
 const CLUSTER_KINDS: ClusterKind[] = [
   "infrastructure",
@@ -157,13 +158,13 @@ export async function interpretEntityListWithAzure(
   if (!trimmed) return null;
 
   try {
-    const content = await azureChatCompletion(
-      [
+    const { content } = await completeForTask({
+      task: "search.interpret.entity",
+      messages: [
         { role: "system", content: entitySystemPrompt(tab) },
         { role: "user", content: trimmed },
       ],
-      { jsonObject: true, temperature: 0, maxTokens: 450 }
-    );
+    });
 
     const parsed = JSON.parse(content) as unknown;
     const query = parseLlmEntityPayload(parsed);

@@ -15,7 +15,11 @@ import { buildAgentPageContext } from "@/lib/agent/context";
 import { filterIndicatorRelatedVulnerabilities } from "@/lib/vulnerabilities/grounding";
 import { executeAgentAction } from "@/lib/agent/execute-action";
 import { buildAgentReply } from "@/lib/agent/respond";
-import { loadAgentSession, saveAgentSession, createAgentThread, deriveThreadTitle } from "@/lib/agent/storage";
+import { buildAgentContextSuggestions } from "@/lib/agent/context-suggestions";
+import type { AgentContextSuggestion } from "@/lib/agent/context-suggestions";
+import type { AgentLookupResearchContext } from "@/lib/agent/lookup-research-context";
+import type { LookupAgentExecutor } from "@/lib/agent/lookup-executor";
+import { loadAgentSession, saveAgentSession, createAgentThread, resolveThreadTitle } from "@/lib/agent/storage";
 import {
   AGENT_RAIL_WIDTH_DEFAULT,
   AGENT_RAIL_WIDTH_EXPANDED,
@@ -31,10 +35,16 @@ import type {
   AgentThinkingState,
   AgentThread,
 } from "@/lib/agent/types";
-import { buildThinkingSteps, THINKING_STEP_MS } from "@/lib/agent/thinking";
+import { buildThinkingSteps, THINKING_REPLY_PAUSE_MS, THINKING_STEP_MS } from "@/lib/agent/thinking";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
+import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
+import { enrichLookupAgentDeliverReply, webSearchFollowUpContent } from "@/lib/agent/lookup-deliver";
+import { enrichPlatformAgentDeliverReply } from "@/lib/agent/platform-deliver";
+import { agentSynthesizeResearchAction } from "@/lib/agent/research-synthesize-actions";
+import { buildThreadFocus } from "@/lib/agent/session-memory";
+import { isLookupAutoWebSearchQuestion } from "@/lib/agent/lookup-indicator-analysis";
 import { ideRecordAgentMessageAction } from "@/lib/ide/actions";
 import { isLookupPath } from "@/lib/lookup-product";
 import { userFacingError } from "@/lib/user-facing-errors";
@@ -57,6 +67,8 @@ interface AgentContextValue {
   activeThreadId: string;
   messages: AgentMessage[];
   context: AgentPageContext;
+  contextSuggestions: AgentContextSuggestion[];
+  lookupResearch: AgentLookupResearchContext | null;
   busy: boolean;
   thinking: AgentThinkingState | null;
   setOpen: (open: boolean) => void;
@@ -73,6 +85,8 @@ interface AgentContextValue {
   createThread: () => void;
   switchThread: (threadId: string) => void;
   closeThread: (threadId: string) => void;
+  registerLookupResearch: (research: AgentLookupResearchContext | null) => void;
+  registerLookupExecutor: (executor: LookupAgentExecutor | null) => void;
 }
 
 function initialThreadState(): { threads: AgentThread[]; activeThreadId: string } {
@@ -88,6 +102,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const { open: openEntity, openIndicator, stack } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
+  const evidence = useStore((s) => s.evidence);
+  const sources = useStore((s) => s.sources);
   const allVulnerabilities = useStore((s) => s.vulnerabilities);
   const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
   const cases = useStore((s) => s.cases);
@@ -116,6 +132,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const thinkingTimerRef = useRef<number | null>(null);
+  const lookupExecutorRef = useRef<LookupAgentExecutor | null>(null);
+  const [lookupResearch, setLookupResearch] = useState<AgentLookupResearchContext | null>(null);
   const activeThreadIdRef = useRef(activeThreadId);
   activeThreadIdRef.current = activeThreadId;
 
@@ -191,6 +209,33 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     [pathname, searchParams, overlayStack, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions]
   );
 
+  const contextSuggestions = useMemo(
+    () =>
+      buildAgentContextSuggestions({
+        context,
+        material: {
+          indicators,
+          vulnerabilities,
+          indicatorCveLinks,
+          cases,
+          threatGroups,
+          clusterDefinitions,
+        },
+        indicators,
+        threatGroups,
+        lookupResearch,
+      }),
+    [context, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch]
+  );
+
+  const registerLookupResearch = useCallback((research: AgentLookupResearchContext | null) => {
+    setLookupResearch(research);
+  }, []);
+
+  const registerLookupExecutor = useCallback((executor: LookupAgentExecutor | null) => {
+    lookupExecutorRef.current = executor;
+  }, []);
+
   const persist = useCallback(
     (patch: Parameters<typeof saveAgentSession>[1]) => {
       if (!hydrated) return saveAgentSession(currentTenantId, patch);
@@ -227,7 +272,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           return {
             ...thread,
             messages,
-            title: deriveThreadTitle(messages),
+            title: resolveThreadTitle(messages, thread.title),
             updatedAt: new Date().toISOString(),
           };
         });
@@ -390,6 +435,55 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             return { ok: false, message };
           }
         },
+        lookupRefresh: async (sessionId) => {
+          const executor = lookupExecutorRef.current;
+          if (!executor) {
+            return { ok: false, message: "Lookup actions are not available here." };
+          }
+          try {
+            await executor.refreshSession(sessionId);
+            return { ok: true, message: "Lookup enrichment refreshed." };
+          } catch (err) {
+            return { ok: false, message: userFacingError(err, "agent") };
+          }
+        },
+        lookupOpenSession: async (sessionId) => {
+          const executor = lookupExecutorRef.current;
+          if (!executor) {
+            return { ok: false, message: "Lookup actions are not available here." };
+          }
+          try {
+            await executor.openSession(sessionId);
+            return { ok: true, message: "Lookup session opened." };
+          } catch (err) {
+            return { ok: false, message: userFacingError(err, "agent") };
+          }
+        },
+        lookupRun: async (value) => {
+          const executor = lookupExecutorRef.current;
+          if (!executor) {
+            return { ok: false, message: "Lookup actions are not available here." };
+          }
+          try {
+            await executor.runLookup(value);
+            return { ok: true, message: `Lookup started for ${value}.` };
+          } catch (err) {
+            return { ok: false, message: userFacingError(err, "agent") };
+          }
+        },
+        lookupCompare: async (left, right) => {
+          const executor = lookupExecutorRef.current;
+          if (!executor) {
+            return { ok: false, message: "Lookup compare is not available here." };
+          }
+          try {
+            await executor.runCompare(left, right);
+            return { ok: true, message: `Comparing ${left} and ${right}.` };
+          } catch (err) {
+            return { ok: false, message: userFacingError(err, "agent") };
+          }
+        },
+        webSearch: async (query) => agentWebSearchAction({ query }),
       });
     },
     [router, openEntity, openIndicator, addCase, appendAudit, addIndicatorReport, applyIndicatorEnrichment]
@@ -431,6 +525,19 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           at: new Date().toISOString(),
         };
         updateThreadMessages(threadId, (prev) => [...prev, systemMessage]);
+        return;
+      }
+      if (action.kind === "web_search" && (result.message || result.citations?.length)) {
+        const followUp = webSearchFollowUpContent(result);
+        const citationMessage: AgentMessage = {
+          id: newMessageId(),
+          role: "assistant",
+          content: followUp ?? "Web search completed.",
+          mode: "agent",
+          at: new Date().toISOString(),
+          citations: result.citations,
+        };
+        updateThreadMessages(threadId, (prev) => [...prev, citationMessage]);
       }
     },
     [threads, applyActionOutcome, runAction, updateThreadMessages]
@@ -444,13 +551,14 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   );
 
   const deliverReply = useCallback(
-    (trimmed: string, threadId: string) => {
+    async (trimmed: string, threadId: string) => {
       const thread = threads.find((t) => t.id === threadId);
       const reply = buildAgentReply({
         question: trimmed,
         context,
         indicators,
         messages: thread?.messages ?? [],
+        lookupResearch,
         material: {
           indicators,
           vulnerabilities,
@@ -460,13 +568,68 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           clusterDefinitions,
         },
       });
+
+      let content = reply.content;
+      let toolSteps = reply.toolSteps;
+      let citations: AgentMessage["citations"];
+
+      if (context.surface === "analyst_ide") {
+        const enriched = await enrichLookupAgentDeliverReply({
+          question: trimmed,
+          baseContent: reply.content,
+          research: lookupResearch,
+          messages: thread?.messages ?? [],
+          webSearch: async (query) => agentWebSearchAction({ query }),
+          synthesizeResearch: agentSynthesizeResearchAction,
+          newToolStepId: newMessageId,
+        });
+        content = enriched.content;
+        citations = enriched.citations;
+        toolSteps = enriched.toolSteps ?? toolSteps;
+      } else {
+        const threadFocus = buildThreadFocus(thread?.messages ?? [], indicators, {
+          indicators,
+          vulnerabilities,
+          indicatorCveLinks,
+          cases,
+          threatGroups,
+          clusterDefinitions,
+        });
+        const enriched = await enrichPlatformAgentDeliverReply({
+          question: trimmed,
+          baseContent: reply.content,
+          researchContext: {
+            question: trimmed,
+            surface: context.surface,
+            pageContext: context,
+            tenant: {
+              indicators,
+              evidence,
+              sources,
+              cases,
+              threatGroups,
+            },
+            threadFocus,
+            indicatorIndex: indicators,
+          },
+          webSearch: async (query) => agentWebSearchAction({ query }),
+          synthesizeResearch: agentSynthesizeResearchAction,
+          newToolStepId: newMessageId,
+        });
+        content = enriched.content;
+        citations = enriched.citations;
+        toolSteps = enriched.toolSteps ?? toolSteps;
+      }
+
       const assistantMessage: AgentMessage = {
         id: newMessageId(),
         role: "assistant",
-        content: reply.content,
+        content,
         mode: "agent",
         at: new Date().toISOString(),
         proposedActions: reply.proposedActions,
+        toolSteps,
+        citations,
       };
 
       updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
@@ -474,21 +637,38 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       if (permission === "auto" && reply.proposedActions?.length) {
         void (async () => {
           const failures: string[] = [];
+          const followUps: string[] = [];
+          const followUpCitations: NonNullable<AgentMessage["citations"]> = [];
           for (const action of reply.proposedActions!) {
+            if (action.kind === "web_search" && isLookupAutoWebSearchQuestion(trimmed)) {
+              continue;
+            }
             const result = await runAction(action);
-            if (!result.ok) failures.push(result.message);
+            if (!result.ok) {
+              failures.push(result.message);
+              continue;
+            }
+            if (action.kind === "web_search") {
+              const followUp = webSearchFollowUpContent(result);
+              if (followUp) followUps.push(followUp);
+              if (result.citations?.length) {
+                followUpCitations.push(...result.citations);
+              }
+              continue;
+            }
           }
-          if (failures.length === 0) return;
+          if (failures.length === 0 && followUps.length === 0 && followUpCitations.length === 0) {
+            return;
+          }
           updateThreadMessages(threadId, (prev) =>
             prev.map((message) => {
               if (message.id !== assistantMessage.id) return message;
-              const errorBlock = failures.join("\n");
+              const blocks = [message.content, ...failures, ...followUps].filter(Boolean);
               return {
                 ...message,
-                content: message.content
-                  ? `${message.content}\n\n${errorBlock}`
-                  : errorBlock,
+                content: blocks.join("\n\n"),
                 proposedActions: undefined,
+                citations: [...(message.citations ?? []), ...followUpCitations],
               };
             })
           );
@@ -497,7 +677,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       setInflight((current) => (current?.threadId === threadId ? null : current));
     },
-    [context, indicators, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, permission, updateThreadMessages, runAction]
+    [context, indicators, evidence, sources, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction]
   );
 
   const sendMessage = useCallback(
@@ -526,6 +706,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         question: trimmed,
         context,
         indicators,
+        lookupResearch,
       });
 
       setInflight({ threadId, thinking: { steps, activeIndex: 0 } });
@@ -545,9 +726,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         }
 
         thinkingTimerRef.current = window.setTimeout(() => {
-          deliverReply(trimmed, threadId);
+          void deliverReply(trimmed, threadId);
           thinkingTimerRef.current = null;
-        }, 160);
+        }, THINKING_REPLY_PAUSE_MS);
       };
 
       thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);
@@ -636,6 +817,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       activeThreadId,
       messages,
       context,
+      contextSuggestions,
+      lookupResearch,
       busy,
       thinking,
       setOpen,
@@ -652,6 +835,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       createThread,
       switchThread,
       closeThread,
+      registerLookupResearch,
+      registerLookupExecutor,
     }),
     [
       open,
@@ -663,6 +848,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       activeThreadId,
       messages,
       context,
+      contextSuggestions,
+      lookupResearch,
       busy,
       thinking,
       setOpen,
@@ -679,6 +866,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       createThread,
       switchThread,
       closeThread,
+      registerLookupResearch,
+      registerLookupExecutor,
     ]
   );
 

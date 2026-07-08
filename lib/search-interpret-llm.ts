@@ -1,12 +1,13 @@
 // NL → structured query via Azure OpenAI (§12.5). Server-only.
 
+import { completeForTask } from "@/lib/ai/model-gateway";
 import type { ActivityClass, IndicatorType, SourceCategory } from "./types";
 import {
   EMPTY_QUERY,
   type InterpretationResult,
   type StructuredQuery,
 } from "./search-query";
-import { azureChatCompletion, isAzureOpenAiConfigured } from "./server/azure-openai";
+import { isAzureOpenAiConfigured } from "./server/azure-openai";
 
 const INDICATOR_TYPES: IndicatorType[] = [
   "ip",
@@ -202,13 +203,13 @@ export async function interpretNaturalLanguageWithAzure(
   if (!trimmed) return null;
 
   try {
-    const content = await azureChatCompletion(
-      [
+    const { content } = await completeForTask({
+      task: "search.interpret",
+      messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: trimmed },
       ],
-      { jsonObject: true, temperature: 0, maxTokens: 400 }
-    );
+    });
 
     const parsed = JSON.parse(content) as unknown;
     const query = parseLlmSearchPayload(parsed);

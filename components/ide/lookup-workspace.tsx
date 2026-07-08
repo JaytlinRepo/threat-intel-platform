@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Columns2, ListChecks, Search, X } from "lucide-react";
+import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import { LookupDetail } from "@/components/ide/lookup-detail";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
@@ -18,6 +19,7 @@ const TAB_ICONS = {
 } as const;
 
 export function LookupWorkspace() {
+  const { historyOpen } = useIdePanelLayout();
   const ctx = useIdeLookup();
   const history = ctx?.history ?? [];
   const collections = ctx?.collections ?? [];
@@ -62,8 +64,11 @@ export function LookupWorkspace() {
     busyKind,
   } = ctx;
 
+  const activeTab = tabs.find((tab) => tab.id === activeId);
+
   return (
     <div className="flex h-full min-h-0">
+      {historyOpen && (
       <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
         <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">History</div>
         <ul className="min-h-0 max-h-[42%] space-y-1 overflow-y-auto">
@@ -161,6 +166,7 @@ export function LookupWorkspace() {
           )}
         </ul>
       </aside>
+      )}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {error && (
@@ -208,7 +214,7 @@ export function LookupWorkspace() {
           </div>
         )}
 
-        <div className="relative min-h-0 flex-1">
+        <div className="relative min-h-0 flex-1 overflow-hidden">
           {busy && (
             <div
               className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px overflow-hidden"
@@ -228,33 +234,30 @@ export function LookupWorkspace() {
             </div>
           )}
           {!activeId && !hydrating && !busy && <LookupIdleView />}
-          {activeId &&
-            tabs.map((tab) => {
-              const active = tab.id === activeId;
-              return (
-                <div
-                  key={tab.id}
-                  className={cn(
-                    "absolute inset-0",
-                    tab.kind === "bulk" ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto p-4 md:p-6",
-                    active ? "" : "hidden"
-                  )}
-                >
-                  {tab.kind === "lookup" && active && <LookupDetail session={tab.session} />}
-                  {tab.kind === "compare" && <IdeCompareResults result={tab.result} />}
-                  {tab.kind === "bulk" && (
-                    <LookupBulkResults
-                      tabId={tab.id}
-                      title={tab.title}
-                      customTitle={tab.customTitle}
-                      results={tab.results}
-                      onRename={(nextTitle) => renameBulkCollection(tab.id, nextTitle)}
-                      onAdd={(raw) => addToBulkCollection(tab.id, raw)}
-                    />
-                  )}
-                </div>
-              );
-            })}
+          {activeTab && (
+            <div
+              key={activeTab.id}
+              className={cn(
+                "absolute inset-0",
+                activeTab.kind === "bulk"
+                  ? "flex min-h-0 flex-col overflow-hidden"
+                  : "overflow-y-auto p-4 md:p-6"
+              )}
+            >
+              {activeTab.kind === "lookup" && <LookupDetail session={activeTab.session} />}
+              {activeTab.kind === "compare" && <IdeCompareResults result={activeTab.result} />}
+              {activeTab.kind === "bulk" && (
+                <LookupBulkResults
+                  tabId={activeTab.id}
+                  title={activeTab.title}
+                  customTitle={activeTab.customTitle}
+                  results={activeTab.results}
+                  onRename={(nextTitle) => renameBulkCollection(activeTab.id, nextTitle)}
+                  onAdd={(raw) => addToBulkCollection(activeTab.id, raw)}
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

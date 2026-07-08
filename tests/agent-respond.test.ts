@@ -132,4 +132,26 @@ describe("buildAgentReply", () => {
     expect(reply.content).toContain("evidence");
     expect(reply.content).not.toContain("Not sure what to do");
   });
+
+  it("returns abilities for what-can-you-help questions", () => {
+    const reply = buildAgentReply({
+      question: "what can you help with?",
+      context: buildAgentPageContext({
+        pathname: "/dashboards",
+        searchParams: new URLSearchParams(),
+      }),
+    });
+    expect(reply.content).toContain("investigation assistant");
+    expect(reply.content).toContain("I won't");
+  });
+
+  it("refuses autonomous verdict questions", () => {
+    const reply = buildAgentReply({
+      question: "Is this IP malicious?",
+      context,
+      indicators,
+    });
+    expect(reply.content).toContain("computed evidence");
+    expect(reply.proposedActions).toBeUndefined();
+  });
 });

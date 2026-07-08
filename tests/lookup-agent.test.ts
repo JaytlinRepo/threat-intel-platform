@@ -1,0 +1,227 @@
+import { describe, expect, it } from "vitest";
+import { buildAgentPageContext } from "@/lib/agent/context";
+import { evaluateAgentChatGuardrails } from "@/lib/agent/chat-guardrails";
+import { buildLookupAgentReply } from "@/lib/agent/lookup-respond";
+import {
+  buildLookupAgentSuggestions,
+  lookupSuggestionHeadline,
+} from "@/lib/agent/lookup-suggestions";
+import { isLookupEnvironmentQuestion } from "@/lib/agent/lookup-agent-rubric";
+import type { AgentLookupResearchContext } from "@/lib/agent/lookup-research-context";
+
+const lookupContext = buildAgentPageContext({
+  pathname: "/lookup",
+  searchParams: new URLSearchParams("session=ses_1"),
+});
+
+const research: AgentLookupResearchContext = {
+  activeTabKind: "lookup",
+  activeSession: {
+    sessionId: "ses_1",
+    value: "203.0.113.50",
+    normalizedValue: "203.0.113.50",
+    indicatorType: "ip",
+    hasBrief: false,
+    hasEnrichment: true,
+    score: 720,
+    severity: "high",
+    vendorSourceCount: 2,
+    evidenceCount: 4,
+    assessment: {
+      headline: "203.0.113.50 shows elevated scanning and C2-adjacent signals",
+      summary: "Vendor claims align on suspicious scanning with recent reputation hits.",
+      verdictLine: "Treat as elevated concern pending your environment context.",
+      bullets: ["Multiple vendors report malicious resolution history"],
+    },
+    sourceAgreement: { supporting: 2, contradicting: 0, total: 2 },
+  },
+  bulkValues: [],
+  recentHistory: [
+    {
+      sessionId: "ses_1",
+      value: "203.0.113.50",
+      normalizedValue: "203.0.113.50",
+      indicatorType: "ip",
+    },
+    {
+      sessionId: "ses_2",
+      value: "evil.example.com",
+      normalizedValue: "evil.example.com",
+      indicatorType: "domain",
+    },
+  ],
+};
+
+describe("lookup agent rubric", () => {
+  it("detects enterprise environmental queries", () => {
+    expect(isLookupEnvironmentQuestion("high severity indicators last 7 days")).toBe(true);
+    expect(isLookupEnvironmentQuestion("show me all indicators")).toBe(true);
+    expect(isLookupEnvironmentQuestion("refresh enrichment on this lookup")).toBe(false);
+  });
+
+  it("does not treat association questions as enterprise inventory", () => {
+    expect(
+      isLookupEnvironmentQuestion("have there been any indicators associated with this one?")
+    ).toBe(false);
+    const result = evaluateAgentChatGuardrails(
+      "have there been any indicators associated with this one?",
+      { surface: "analyst_ide" }
+    );
+    expect(result).toEqual({ kind: "allow" });
+  });
+
+  it("redirects environmental queries on lookup surface", () => {
+    const result = evaluateAgentChatGuardrails("show me all indicators last 7 days", {
+      surface: "analyst_ide",
+    });
+    expect(result.kind).toBe("refusal");
+    if (result.kind === "refusal") {
+      expect(result.content).toContain("researched");
+    }
+  });
+
+  it("returns lookup ability copy", () => {
+    const result = evaluateAgentChatGuardrails("what can you help with?", {
+      surface: "analyst_ide",
+    });
+    expect(result.kind).toBe("ability_inquiry");
+    if (result.kind === "ability_inquiry") {
+      expect(result.content).toContain("Lookup research assistant");
+      expect(result.content).toContain("search external sources");
+    }
+  });
+});
+
+describe("buildLookupAgentSuggestions", () => {
+  it("suggests refresh, score help, and compare with history", () => {
+    const suggestions = buildLookupAgentSuggestions({ context: lookupContext, research });
+    const prompts = suggestions.map((entry) => entry.prompt);
+    expect(prompts).toContain("refresh enrichment on this lookup");
+    expect(prompts).toContain("compare 203.0.113.50 and evil.example.com");
+    expect(prompts).toContain("search the web for 203.0.113.50 threat intel");
+  });
+});
+
+describe("buildLookupAgentReply", () => {
+  it("describes the active lookup session with assessment-style analysis", () => {
+    const reply = buildLookupAgentReply({
+      question: "what am I looking at?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("203.0.113.50");
+    expect(reply.content).toContain("elevated scanning");
+    expect(reply.content).toContain("720 / 1000");
+  });
+
+  it("answers public web questions with web-first framing", () => {
+    const reply = buildLookupAgentReply({
+      question: "what do people online say about this indicator?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("Searching public sources");
+    expect(reply.content).not.toContain("stands out");
+  });
+
+  it("answers association questions with external search framing", () => {
+    const reply = buildLookupAgentReply({
+      question: "are there any other indicators associated with this one?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("publicly reported");
+    expect(reply.content).not.toContain("lookup panel holds source resources");
+    expect(reply.content).not.toContain("Lookup only includes");
+  });
+
+  it("does not refuse association questions that mention any indicators", () => {
+    const reply = buildLookupAgentReply({
+      question: "have there been any indicators associated with this one?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).not.toContain("Lookup only includes");
+    expect(reply.content).toContain("publicly reported");
+  });
+
+  it("answers CVE questions without association framing", () => {
+    const reply = buildLookupAgentReply({
+      question: "what CVEs are linked to this indicator?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("CVE");
+    expect(reply.content).not.toContain("publicly associated");
+    expect(reply.content).not.toContain("relationship graph");
+  });
+
+  it("answers ASN questions with infrastructure guidance not full verdict dump", () => {
+    const reply = buildLookupAgentReply({
+      question: "what's the ASN and hosting provider for this?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("ASN");
+    expect(reply.content).toContain("Intelligence");
+    expect(reply.content).not.toContain("elevated scanning");
+  });
+
+  it("researches open-ended topic questions on the active IOC", () => {
+    const reply = buildLookupAgentReply({
+      question: "what do we know about the ASN for this?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("infrastructure context");
+    expect(reply.content).toContain("203.0.113.50");
+  });
+
+  it("answers maliciousness judgment with assessment analysis", () => {
+    const reply = buildLookupAgentReply({
+      question: "should I consider this indicator malicious?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("elevated concern");
+    expect(reply.content).toContain("elevated scanning");
+    expect(reply.content).not.toContain("lookup panel holds source resources");
+  });
+
+  it("answers tell-me-about with assessment narrative", () => {
+    const reply = buildLookupAgentReply({
+      question: "tell me about this indicator",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("stands out");
+    expect(reply.content).toContain("Vendor claims align");
+    expect(reply.content).not.toContain("lookup panel holds source resources");
+  });
+
+  it("explains score with evidence context", () => {
+    const reply = buildLookupAgentReply({
+      question: "what does this score mean?",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.content).toContain("computed from evidence");
+    expect(reply.content).toContain("1000");
+  });
+
+  it("proposes refresh enrichment with narrative framing", () => {
+    const reply = buildLookupAgentReply({
+      question: "refresh enrichment on this lookup",
+      context: lookupContext,
+      research,
+    });
+    expect(reply.proposedActions?.[0]?.kind).toBe("lookup_refresh");
+    expect(reply.content).toContain("vendor sources");
+  });
+});
+
+describe("lookupSuggestionHeadline", () => {
+  it("names the active IOC", () => {
+    expect(lookupSuggestionHeadline(lookupContext, research)).toContain("203.0.113.50");
+  });
+});

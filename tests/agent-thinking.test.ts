@@ -23,7 +23,7 @@ describe("buildThinkingSteps", () => {
     expect(steps[0].label).toBe("Reading your question");
     expect(steps.some((s) => s.id === "context")).toBe(false);
     expect(steps.some((s) => s.id === "match" && s.detail?.includes("ind_test_ip"))).toBe(true);
-    expect(steps.some((s) => s.id === "plan")).toBe(true);
+    expect(steps.some((s) => s.id === "plan" || s.id === "tools")).toBe(true);
     expect(steps.at(-1)?.id).toBe("reply");
   });
 

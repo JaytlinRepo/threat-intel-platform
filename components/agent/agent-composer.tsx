@@ -1,14 +1,33 @@
 "use client";
 
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AgentComposerControls } from "@/components/agent/agent-controls";
 import { AgentContextReference } from "@/components/agent/agent-context-reference";
+import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips";
 import { useAgent } from "@/components/agent/agent-provider";
+import type { AgentContextSuggestion } from "@/lib/agent/context-suggestions";
 import { ArrowUp } from "lucide-react";
 
+function matchDraftSuggestions(draft: string, suggestions: AgentContextSuggestion[]) {
+  const needle = draft.trim().toLowerCase();
+  if (needle.length < 2) return [];
+  return suggestions
+    .filter(
+      (suggestion) =>
+        suggestion.prompt.toLowerCase().startsWith(needle) ||
+        suggestion.label.toLowerCase().includes(needle)
+    )
+    .slice(0, 3);
+}
+
 export function AgentComposer() {
-  const { sendMessage, busy } = useAgent();
+  const { sendMessage, busy, contextSuggestions, messages, context } = useAgent();
   const [draft, setDraft] = useState("");
+
+  const draftCompletions = useMemo(
+    () => matchDraftSuggestions(draft, contextSuggestions),
+    [draft, contextSuggestions]
+  );
 
   function submit() {
     const text = draft.trim();
@@ -29,10 +48,41 @@ export function AgentComposer() {
     }
   }
 
-  const placeholder = "Ask about what's here, or have me search, open, enrich, report…";
+  const placeholder =
+    context.surface === "analyst_ide"
+      ? "Ask about this lookup, reopen history, compare IOCs, or refresh enrichment…"
+      : "Ask about what's here, or have me search, open, enrich, report…";
 
   return (
-    <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">
+    <>
+      {!busy && messages.length > 0 && contextSuggestions.length > 0 && (
+        <div className="border-t border-white/[0.04] px-3 pt-2">
+          <AgentSuggestionChips suggestions={contextSuggestions} />
+        </div>
+      )}
+      {!busy && draftCompletions.length > 0 && (
+        <div className="border-t border-white/[0.04] px-3 py-2">
+          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">
+            Complete your question
+          </p>
+          <div className="flex flex-col gap-1">
+            {draftCompletions.map((suggestion) => (
+              <button
+                key={suggestion.id}
+                type="button"
+                onClick={() => {
+                  sendMessage(suggestion.prompt);
+                  setDraft("");
+                }}
+                className="rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-left text-[11px] text-[#D6D8D8]/75 transition-colors hover:bg-white/[0.05] hover:text-[#D6D8D8]"
+              >
+                {suggestion.prompt}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">
       <div className="relative rounded-lg border border-white/10 bg-white/[0.02]">
         <textarea
           value={draft}
@@ -60,5 +110,6 @@ export function AgentComposer() {
         Enter to send · Shift+Enter for newline · ⌘⇧I toggle panel
       </p>
     </form>
+    </>
   );
 }

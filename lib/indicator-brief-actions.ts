@@ -4,9 +4,9 @@ import { getSessionAuth, resolveTenantIdForRead } from "@/lib/auth/resolve-tenan
 import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import {
-  generateIndicatorBriefResponse,
+  runBriefGeneration,
   type GenerateIndicatorBriefResponse,
-} from "./indicator-brief-generate";
+} from "@/lib/ai/brief-service";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorBriefCacheEntry } from "./indicator-brief-cache";
@@ -35,7 +35,7 @@ export async function generateIndicatorBriefAction(
   toolContext: IndicatorBriefToolContext,
   deterministicSteps: IndicatorSuggestedStep[]
 ) {
-  return generateIndicatorBriefResponse(toolContext, deterministicSteps);
+  return runBriefGeneration(toolContext, deterministicSteps);
 }
 
 /** Cache-aware brief generation for indicator detail (demo + signed-in). */
@@ -71,7 +71,7 @@ export async function runIndicatorBriefGenerationAction(
     }
   }
 
-  const result = await generateIndicatorBriefResponse(toolContext, deterministicSteps);
+  const result = await runBriefGeneration(toolContext, deterministicSteps);
 
   if (isPersistenceEnabled()) {
     try {

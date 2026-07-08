@@ -9,8 +9,8 @@ export function AgentThinking({ thinking }: { thinking: AgentThinkingState }) {
   const done = activeIndex >= steps.length;
 
   return (
-    <div className="flex justify-start">
-      <div className="max-w-[95%] rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2">
+    <div className="flex w-full min-w-0 justify-start">
+      <div className="min-w-0 max-w-[95%] break-words [overflow-wrap:anywhere] rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
         <details open className="group">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-[#D6D8D8]/70">
             <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-0 -rotate-90" />
@@ -26,10 +26,10 @@ export function AgentThinking({ thinking }: { thinking: AgentThinkingState }) {
                 <li
                   key={step.id}
                   className={cn(
-                    "flex items-start gap-2 text-[12px] leading-snug transition-opacity",
-                    index > activeIndex && !done && "opacity-35",
+                    "flex items-start gap-2 text-[12px] leading-snug transition-all duration-300 ease-out",
+                    index > activeIndex && !done && "opacity-30",
                     isDone && "text-[#D6D8D8]/55",
-                    isActive && "text-[#D6D8D8]/80"
+                    isActive && "text-[#D6D8D8]/85"
                   )}
                 >
                   <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
@@ -41,7 +41,7 @@ export function AgentThinking({ thinking }: { thinking: AgentThinkingState }) {
                       <span className="h-1.5 w-1.5 rounded-full bg-[#D6D8D8]/25" aria-hidden />
                     )}
                   </span>
-                  <span>
+                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     <span className={cn(isActive && "font-medium")}>{step.label}</span>
                     {step.detail && (isDone || isActive) && (
                       <span className="mt-0.5 block text-[11px] text-[#D6D8D8]/45">

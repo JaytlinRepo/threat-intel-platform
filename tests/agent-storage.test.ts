@@ -3,6 +3,7 @@ import {
   agentSessionStorageKey,
   createAgentThread,
   deriveThreadTitle,
+  resolveThreadTitle,
   loadAgentSession,
   normalizeAgentThreads,
   saveAgentSession,
@@ -22,6 +23,48 @@ describe("agent storage threads", () => {
     ];
     expect(deriveThreadTitle(messages)).toBe("show me patterns this week");
     expect(deriveThreadTitle([])).toBe("New chat");
+  });
+
+  it("re-derives tab title on load when stored title is still New chat", () => {
+    const messages: AgentMessage[] = [
+      {
+        id: "m1",
+        role: "user",
+        content: "lookup evil.example",
+        mode: "agent",
+        at: new Date().toISOString(),
+      },
+    ];
+    const { threads } = normalizeAgentThreads({
+      threads: [
+        {
+          id: "thread_1",
+          title: "New chat",
+          messages,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    expect(threads[0]?.title).toBe("lookup evil.example");
+  });
+
+  it("keeps a custom stored title until the first user message", () => {
+    expect(resolveThreadTitle([], "Case review")).toBe("Case review");
+    expect(
+      resolveThreadTitle(
+        [
+          {
+            id: "m1",
+            role: "user",
+            content: "open the phishing case",
+            mode: "agent",
+            at: new Date().toISOString(),
+          },
+        ],
+        "Case review"
+      )
+    ).toBe("open the phishing case");
   });
 
   it("migrates legacy single-thread messages", () => {

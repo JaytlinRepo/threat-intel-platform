@@ -1,0 +1,126 @@
+/**
+ * Code-planned research tool runner — CVE, MITRE, tenant, and lookup session tools.
+ */
+
+import { shouldUseWorkbenchSearch } from "../app-routes";
+import {
+  isLookupDeepAnalysisQuestion,
+  isLookupCveQuestion,
+} from "../lookup-indicator-analysis";
+import {
+  isLookupStandaloneAnalystTopic,
+  isLookupTechniqueTopicQuestion,
+  isLookupThreatActorQuestion,
+} from "../lookup-analyst-research";
+import {
+  isLookupActorFollowUpQuestion,
+  isLookupConversationFollowUpQuestion,
+  isLookupSessionScopedQuestion,
+  resolveActorFromConversation,
+} from "../lookup-session-scope";
+import { isIndicatorScopedQuestion } from "../session-memory";
+import type { AgentResearchRunContext } from "./context";
+import { runCveLookupTool } from "./cve-lookup";
+import { runLookupSessionAnalyzeTool } from "./lookup-session";
+import {
+  runMitreGroupLookupTool,
+  runMitreTechniqueLookupTool,
+} from "./mitre-group-lookup";
+import { runTenantCaseSearchTool } from "./tenant-case-search";
+import { runTenantIndicatorGetTool } from "./tenant-indicator";
+import { runTenantSearchTool } from "./tenant-search";
+import { runTenantThreatGroupGetTool } from "./tenant-threat-group";
+import type { AgentResearchBundle } from "./types";
+
+export function shouldRunAgentResearchTools(
+  question: string,
+  ctx?: Pick<
+    AgentResearchRunContext,
+    "surface" | "lookupSession" | "tenant" | "pageContext" | "messages"
+  >
+): boolean {
+  const messages = ctx?.messages ?? [];
+  if (
+    isLookupStandaloneAnalystTopic(question, messages) ||
+    isLookupCveQuestion(question) ||
+    isLookupThreatActorQuestion(
+      question,
+      isLookupConversationFollowUpQuestion(question)
+        ? resolveActorFromConversation(messages)
+        : null
+    ) ||
+    isLookupTechniqueTopicQuestion(question)
+  ) {
+    return true;
+  }
+
+  if (ctx?.surface === "analyst_ide" && ctx.lookupSession) {
+    if (isLookupDeepAnalysisQuestion(question)) return true;
+    if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) return true;
+  }
+
+  if (ctx?.surface !== "analyst_ide" && ctx?.tenant) {
+    if (isIndicatorScopedQuestion(question)) return true;
+    if (shouldUseWorkbenchSearch(question)) return true;
+    if (/\b(cases?|investigation)\b/i.test(question)) return true;
+    if (ctx.pageContext?.focus?.kind === "threat_group") return true;
+  }
+
+  return false;
+}
+
+export function runAgentResearchTools(
+  question: string,
+  ctx: AgentResearchRunContext = { question, surface: "platform" }
+): AgentResearchBundle {
+  const tools = [];
+  const messages = ctx.messages ?? [];
+  const conversationActor = isLookupConversationFollowUpQuestion(question)
+    ? resolveActorFromConversation(messages)
+    : null;
+
+  if (ctx.lookupSession && ctx.surface === "analyst_ide") {
+    if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) {
+      const sessionTool = runLookupSessionAnalyzeTool(ctx.lookupSession, question);
+      tools.push(sessionTool);
+    }
+  }
+
+  if (isLookupCveQuestion(question)) {
+    const cve = runCveLookupTool(question);
+    if (cve) tools.push(cve);
+  }
+
+  if (isLookupThreatActorQuestion(question, conversationActor)) {
+    const group = runMitreGroupLookupTool(question, conversationActor);
+    if (group) tools.push(group);
+    const tenantGroup = runTenantThreatGroupGetTool(ctx);
+    if (tenantGroup) tools.push(tenantGroup);
+  }
+
+  if (isLookupTechniqueTopicQuestion(question)) {
+    const technique = runMitreTechniqueLookupTool(question);
+    if (technique) tools.push(technique);
+  }
+
+  if (ctx.tenant && ctx.surface !== "analyst_ide") {
+    const indicator = runTenantIndicatorGetTool(ctx);
+    if (indicator) tools.push(indicator);
+
+    const tenantGroup =
+      ctx.pageContext?.focus?.kind === "threat_group"
+        ? runTenantThreatGroupGetTool(ctx)
+        : null;
+    if (tenantGroup) tools.push(tenantGroup);
+
+    const caseSearch = runTenantCaseSearchTool(ctx);
+    if (caseSearch) tools.push(caseSearch);
+
+    const search = runTenantSearchTool(ctx);
+    if (search) tools.push(search);
+  }
+
+  const claims = tools.flatMap((tool) => tool.claims);
+
+  return { tools, claims };
+}

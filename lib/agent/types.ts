@@ -46,7 +46,11 @@ export type AgentActionKind =
   | "create_case"
   | "submit_indicator"
   | "enrich_indicator"
-  | "update_indicator_tags";
+  | "update_indicator_tags"
+  | "lookup_refresh"
+  | "lookup_open_session"
+  | "lookup_compare"
+  | "web_search";
 
 export interface AgentProposedAction {
   id: string;
@@ -76,6 +80,12 @@ export interface AgentThinkingState {
   activeIndex: number;
 }
 
+export interface AgentWebCitation {
+  title: string;
+  url: string;
+  snippet?: string;
+}
+
 export interface AgentMessage {
   id: string;
   role: "user" | "assistant" | "system";
@@ -84,6 +94,7 @@ export interface AgentMessage {
   at: string;
   toolSteps?: AgentToolStep[];
   proposedActions?: Array<AgentProposedAction & { status: AgentActionStatus }>;
+  citations?: AgentWebCitation[];
 }
 
 export interface AgentThread {
