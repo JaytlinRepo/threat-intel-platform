@@ -9,13 +9,14 @@ import {
   formatLookupStandaloneAnalystReply,
   isLookupStandaloneAnalystTopic,
 } from "./lookup-analyst-research";
-import { isLookupSessionScopedQuestion } from "./lookup-session-scope";
+import { isLookupArticleFollowUpQuestion, isLookupSessionScopedQuestion } from "./lookup-session-scope";
 import {
   assembleLookupArticleWebReply,
   assembleLookupAssociationWebReply,
   assembleLookupCveWebReply,
   assembleLookupPublicWebReply,
   buildLookupAutoWebSearchQuery,
+  formatLookupArticleDeliverIntro,
   formatLookupOpenResearchReply,
   isLookupArticleResearchQuestion,
   isLookupAssociationQuestion,
@@ -23,7 +24,7 @@ import {
   isLookupCveQuestion,
   isLookupPublicWebQuestion,
 } from "./lookup-indicator-analysis";
-import { isLookupArticleFollowUpQuestion } from "./lookup-session-scope";
+import type { AgentLookupActiveSession } from "./lookup-research-context";
 import {
   formatWebArticlesDeterministic,
   partitionArticleWebCitations,
@@ -146,6 +147,7 @@ async function runArticleWebSynthesisBranch(input: {
   opener: () => string;
   query: string;
   indicatorValue?: string;
+  session?: AgentLookupActiveSession;
   webSearch: (query: string) => Promise<{
     ok: boolean;
     message?: string;
@@ -192,9 +194,17 @@ async function runArticleWebSynthesisBranch(input: {
       synthesizeWebArticles: input.synthesizeWebArticles,
     });
 
+    const { substantive } = partitionArticleWebCitations(citations);
+    const opener =
+      input.session != null
+        ? formatLookupArticleDeliverIntro(input.session, {
+            hasSubstantiveArticles: substantive.length > 0,
+          })
+        : input.opener();
+
     return {
       content: joinAgentSections(
-        input.opener(),
+        opener,
         body,
         citations.length > 0 ? "**From the open web**" : undefined
       ),
@@ -378,6 +388,7 @@ export async function enrichLookupAgentDeliverReply(input: {
           question: input.question,
           opener: () => formatLookupStandaloneAnalystOpener(input.question, session, messages),
           query,
+          session,
           indicatorValue: session.normalizedValue,
           webSearch: input.webSearch,
           synthesizeWebArticles: input.synthesizeWebArticles,
@@ -421,6 +432,7 @@ export async function enrichLookupAgentDeliverReply(input: {
         question: input.question,
         opener: () => assembleLookupArticleWebReply(session, input.question),
         query,
+        session,
         indicatorValue: session.normalizedValue,
         webSearch: input.webSearch,
         synthesizeWebArticles: input.synthesizeWebArticles,
@@ -454,6 +466,7 @@ export async function enrichLookupAgentDeliverReply(input: {
         question: input.question,
         opener: () => formatLookupStandaloneAnalystOpener(input.question, session, messages),
         query,
+        session,
         indicatorValue: session?.normalizedValue,
         webSearch: input.webSearch,
         synthesizeWebArticles: input.synthesizeWebArticles,
@@ -506,7 +519,7 @@ export function webSearchFollowUpContent(result: {
   citations?: AgentWebCitation[];
 }): string | undefined {
   if (result.citations?.length) {
-    return "Found public references — open the links below and verify against your evidence.";
+    return "I summarized what the public sources report — open the citation links below and cross-check against your vendor enrichment.";
   }
   return result.message;
 }

@@ -38,8 +38,8 @@ describe("formatWebArticlesDeterministic", () => {
       ],
     });
 
-    expect(prose).toContain("public reporting surfaced");
-    expect(prose).toContain("CISA · Ransomware advisory");
+    expect(prose).toContain("Public reporting");
+    expect(prose).toContain("CISA");
     expect(prose).toContain("backup controls");
   });
 
@@ -55,7 +55,7 @@ describe("formatWebArticlesDeterministic", () => {
       ],
     });
 
-    expect(prose).toContain("didn't find matching articles");
+    expect(prose).toContain("didn't find curated");
     expect(prose).toContain("31.14.254.80");
   });
 });

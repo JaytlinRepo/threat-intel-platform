@@ -118,8 +118,8 @@ export function formatLookupActionReply(
     }
     case "web_search":
       return joinAgentSections(
-        `I'll search the web for **${action.payload.query ?? action.detail ?? "this topic"}** and return **cited links only** — no autonomous verdict.`,
-        "Review snippets yourself before acting; I won't treat web text as platform evidence.",
+        `I'll search public sources for **${action.payload.query ?? action.detail ?? "this topic"}** and summarize what reporting says, with citation links.`,
+        "Summaries are bounded to retrieved excerpts — not autonomous verdicts.",
         "Approve below to run the search."
       );
     default:

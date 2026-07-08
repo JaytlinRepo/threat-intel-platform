@@ -116,7 +116,7 @@ describe("lookup deliver", () => {
       }),
     });
 
-    expect(result.content).toContain("Public reporting highlights");
+    expect(result.content).toContain("public reporting");
     expect(result.content).toContain("From the open web");
     expect(result.content).not.toContain("https://");
     expect(result.citations?.[0]?.url).toContain("unit42");

@@ -477,6 +477,28 @@ export function assembleLookupCveWebReply(
   return joinAgentSections(formatLookupCveReply(session, question), "**From the open web**");
 }
 
+export function formatLookupArticleDeliverIntro(
+  session: AgentLookupActiveSession,
+  options: { hasSubstantiveArticles: boolean }
+): string {
+  const value = session.normalizedValue;
+
+  if (options.hasSubstantiveArticles) {
+    const vendorLine = session.assessment
+      ? `Vendor context in this lookup: **${session.assessment.headline}**.`
+      : session.score !== undefined
+        ? `Scored **${formatRoundedScore(session.score)}** / ${SCORE_MAX} from configured sources in this lookup.`
+        : undefined;
+    return joinAgentSections(`Here's what **public reporting** says about **${value}**:`, vendorLine);
+  }
+
+  return joinAgentSections(
+    `I didn't find curated threat-intel articles that clearly mention **${value}**.`,
+    "The links below open broader public searches — cross-check anything promising against **Intelligence** in your lookup panel."
+  );
+}
+
+/** @deprecated Prefer {@link formatLookupArticleDeliverIntro} after web search completes. */
 export function assembleLookupArticleWebReply(
   session: AgentLookupActiveSession,
   question: string
@@ -487,7 +509,7 @@ export function assembleLookupArticleWebReply(
   );
   const actorPhrase = actorMatch ? ` and **${actorMatch[0].toUpperCase()}**` : "";
 
-  return `Looking for **articles and public reporting** that mention **${session.normalizedValue}**${actorPhrase}.`;
+  return `Researching **articles and public reporting** for **${session.normalizedValue}**${actorPhrase}.`;
 }
 
 export function formatLookupInfrastructureGuidance(session: AgentLookupActiveSession): string {

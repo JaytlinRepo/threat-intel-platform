@@ -43,24 +43,30 @@ export function formatWebArticlesDeterministic(input: {
 }): string {
   const { substantive } = partitionArticleWebCitations(input.citations);
   if (substantive.length === 0) {
-    const valueHint = input.indicatorValue ? ` that mention **${input.indicatorValue}**` : "";
+    const valueHint = input.indicatorValue ? ` **${input.indicatorValue}**` : " this topic";
     return [
-      `I didn't find matching articles in curated threat-intel feeds${valueHint}.`,
-      "Use the search links below to hunt public reporting — verify any claims against vendor enrichment in **Intelligence**.",
+      `I didn't find curated threat-intel articles that clearly mention${valueHint}.`,
+      "The citation links below open broader public searches — validate anything useful against vendor claims in **Intelligence** before acting.",
     ].join("\n\n");
   }
 
-  const bullets = substantive.map((citation) => {
-    const snippet = trimSnippet(citation.snippet);
-    const lead = snippet ? ` — ${snippet}` : "";
-    return `• **${citation.title}**${lead}`;
+  const themes = substantive.map((citation) => {
+    const snippet = trimSnippet(citation.snippet, 160);
+    const source = citation.title.split("·")[0]?.trim() ?? citation.title;
+    if (snippet) {
+      return `• **${source}** — ${snippet}`;
+    }
+    return `• **${citation.title}** — open the link for full context.`;
   });
 
-  return [
-    "Here's what public reporting surfaced:",
-    bullets.join("\n"),
-    "_Summarized from feed excerpts and search snippets — open the links and verify against primary sources before acting._",
-  ].join("\n\n");
+  const lead =
+    input.indicatorValue != null
+      ? `Public reporting on **${input.indicatorValue}** surfaces ${substantive.length} relevant reference${substantive.length === 1 ? "" : "s"}:`
+      : `Public reporting surfaces ${substantive.length} relevant reference${substantive.length === 1 ? "" : "s"}:`;
+
+  return [lead, themes.join("\n"), "_Cross-check excerpts against primary sources and your lookup enrichment._"].join(
+    "\n\n"
+  );
 }
 
 export function buildWebArticleSynthesisInput(citations: AgentWebCitation[]): string {

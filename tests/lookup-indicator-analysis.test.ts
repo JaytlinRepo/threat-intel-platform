@@ -11,6 +11,7 @@ import {
   buildLookupCveWebSearchQuery,
   buildLookupIndicatorWebSearchQuery,
   buildLookupPublicWebSearchQuery,
+  formatLookupArticleDeliverIntro,
   formatLookupAssociationReply,
   isLookupArticleResearchQuestion,
   isLookupAssociationQuestion,
@@ -167,6 +168,21 @@ describe("assembleLookupCveWebReply", () => {
     expect(text).toContain("CVE");
     expect(text).not.toContain("tenant graph");
     expect(text).toContain("From the open web");
+  });
+});
+
+describe("formatLookupArticleDeliverIntro", () => {
+  it("leads with public reporting when articles are found", () => {
+    const text = formatLookupArticleDeliverIntro(session, { hasSubstantiveArticles: true });
+    expect(text).toContain("public reporting");
+    expect(text).toContain("61.62.156.169");
+    expect(text).toContain("unknown internet noise");
+  });
+
+  it("explains empty feed results without a searching preamble", () => {
+    const text = formatLookupArticleDeliverIntro(session, { hasSubstantiveArticles: false });
+    expect(text).toContain("didn't find curated");
+    expect(text).not.toContain("Looking for");
   });
 });
 
