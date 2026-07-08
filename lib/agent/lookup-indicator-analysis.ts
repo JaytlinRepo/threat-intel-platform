@@ -170,7 +170,7 @@ function formatVerdictJudgmentLead(session: AgentLookupActiveSession): string {
   if (bucket === "benign" || bucket === "low") {
     return joinAgentSections(
       `Based on **vendor evidence in this lookup only**, I would **not** treat **${value}** as confirmed malicious${scorePhrase}.`,
-      session.activityClass === "internet_noise" || session.activityClass === "mass_scanner"
+      session.activityClass === "scanning"
         ? "The activity class reads as **background noise / scanning** — note it for context, not as targeted malware infrastructure."
         : "Lower scores here mean benign-leaning or inconclusive vendor claims dominated — still validate against **your** telemetry before clearing."
     );
@@ -248,7 +248,6 @@ export function buildLookupAssociationWebSearchQuery(
       return `${value} related URLs IOC malware campaign`;
     case "hash_sha256":
     case "hash_md5":
-    case "hash":
       return `${value} related malware samples IOC indicators threat report`;
     case "email":
       return `${value} related phishing email IOC infrastructure`;
@@ -270,7 +269,6 @@ export function buildLookupPublicWebSearchQuery(
       return `${value} URL malware threat report`;
     case "hash_sha256":
     case "hash_md5":
-    case "hash":
       return `${value} malware hash analysis report sandbox`;
     case "email":
       return `${value} phishing email spam report`;
@@ -326,7 +324,6 @@ export function buildLookupIndicatorWebSearchQuery(
       return `${value} URL threat intelligence malicious`;
     case "hash_sha256":
     case "hash_md5":
-    case "hash":
       return `${value} malware hash threat intelligence analysis`;
     case "email":
       return `${value} email threat phishing spam intelligence`;

@@ -49,8 +49,9 @@ export function runTenantThreatGroupGetTool(
     });
   }
 
-  if (group.attackTechniques.length > 0) {
-    const grouped = groupTechniquesByTactic(group.attackTechniques);
+  const techniques = group.attackTechniques ?? [];
+  if (techniques.length > 0) {
+    const grouped = groupTechniquesByTactic(techniques);
     claims.push({
       id: `tg_${group.id}_ttps`,
       source: "tenant_threat_group",
@@ -58,7 +59,7 @@ export function runTenantThreatGroupGetTool(
     });
   }
 
-  const citations = group.attackTechniques.slice(0, 3).map((id) => ({
+  const citations = techniques.slice(0, 3).map((id) => ({
     title: `${id} · MITRE ATT&CK`,
     url: mitreUrl(id),
   }));

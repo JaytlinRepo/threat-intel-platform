@@ -102,8 +102,9 @@ export function runMitreGroupLookupTool(
         fact: `Aliases in your tenant: **${seedGroup.aliases.join("**, **")}**.`,
       });
     }
-    if (seedGroup.attackTechniques.length > 0) {
-      const grouped = groupTechniquesByTactic(seedGroup.attackTechniques);
+    const techniques = seedGroup.attackTechniques ?? [];
+    if (techniques.length > 0) {
+      const grouped = groupTechniquesByTactic(techniques);
       const techniqueLine = grouped
         .map(
           (row) =>
@@ -115,7 +116,7 @@ export function runMitreGroupLookupTool(
         source: "mitre_attack",
         fact: `Mapped techniques: ${techniqueLine}.`,
       });
-      for (const id of seedGroup.attackTechniques.slice(0, 4)) {
+      for (const id of techniques.slice(0, 4)) {
         citations.push({
           title: `${id} · MITRE ATT&CK`,
           url: mitreUrl(id),

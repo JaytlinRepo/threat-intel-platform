@@ -51,7 +51,7 @@ import { userFacingError } from "@/lib/user-facing-errors";
 import type { CaseTemplateKind } from "@/lib/types";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { parseIndicatorTab } from "@/lib/indicator-detail-tabs";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap } from "@/lib/store";
 
 function newMessageId(): string {
   return `msg_${Math.random().toString(36).slice(2, 10)}`;
@@ -103,7 +103,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const { open: openEntity, openIndicator, stack } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
-  const sources = useStore((s) => s.sources);
+  const sourcesById = useSourcesMap();
   const allVulnerabilities = useStore((s) => s.vulnerabilities);
   const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
   const cases = useStore((s) => s.cases);
@@ -605,7 +605,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             tenant: {
               indicators,
               evidence,
-              sources,
+              sources: sourcesById,
               cases,
               threatGroups,
             },
@@ -677,7 +677,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       setInflight((current) => (current?.threadId === threadId ? null : current));
     },
-    [context, indicators, evidence, sources, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction]
+    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction]
   );
 
   const sendMessage = useCallback(

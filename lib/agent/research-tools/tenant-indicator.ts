@@ -6,7 +6,7 @@ import { resolveSessionIndicator } from "../session-memory";
 import { resolveIndicatorFromText } from "../indicator-resolve";
 import { isIndicatorScopedQuestion } from "../session-memory";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
-import { SCORE_MAX } from "@/lib/scoring";
+import { SCORE_MAX, bucketFromScore } from "@/lib/scoring";
 import { formatRoundedScore } from "../reply-presentation";
 import type { AgentResearchRunContext } from "./context";
 import type { AgentResearchToolResult } from "./types";
@@ -31,13 +31,11 @@ export function runTenantIndicatorGetTool(
     if (!fromText) return null;
   }
 
-  const indicator =
+  const indicatorRef =
     (pageContext?.focus?.kind === "indicator"
-      ? ctx.tenant.indicators.find((row) => row.id === pageContext.focus!.id)
+      ? pageContext.focus.id
       : undefined) ??
-    (ctx.threadFocus?.indicatorId
-      ? ctx.tenant.indicators.find((row) => row.id === ctx.threadFocus!.indicatorId)
-      : undefined) ??
+    ctx.threadFocus?.indicatorId ??
     resolveSessionIndicator(
       ctx.question,
       pageContext ?? {
@@ -50,8 +48,12 @@ export function runTenantIndicatorGetTool(
       },
       ctx.indicatorIndex ?? ctx.tenant.indicators,
       ctx.threadFocus ?? {}
-    ) ??
-    resolveIndicatorFromText(ctx.question, ctx.tenant.indicators);
+    )?.id ??
+    resolveIndicatorFromText(ctx.question, ctx.tenant.indicators)?.id;
+
+  const indicator = indicatorRef
+    ? ctx.tenant.indicators.find((row) => row.id === indicatorRef)
+    : undefined;
 
   if (!indicator) return null;
 
@@ -60,6 +62,7 @@ export function runTenantIndicatorGetTool(
   );
   const verdict = computeIndicatorVerdict(indicator, indicatorEvidence, ctx.tenant.sources);
   const rounded = formatRoundedScore(verdict.score);
+  const bucket = bucketFromScore(verdict.score);
 
   const claims: AgentResearchToolResult["claims"] = [
     {
@@ -70,7 +73,7 @@ export function runTenantIndicatorGetTool(
     {
       id: `ind_${indicator.id}_score`,
       source: "tenant_verdict",
-      fact: `Computed score **${rounded} / ${SCORE_MAX}** (${verdict.bucket}) from ${indicatorEvidence.length} evidence factor${indicatorEvidence.length === 1 ? "" : "s"}.`,
+      fact: `Computed score **${rounded} / ${SCORE_MAX}** (${bucket}) from ${indicatorEvidence.length} evidence factor${indicatorEvidence.length === 1 ? "" : "s"}.`,
     },
   ];
 

@@ -79,8 +79,8 @@ export function buildLookupAgentReply(input: {
   }
 
   const help = matchPlatformHelp(input.question);
-  if (help && (help.id === "verdict-scoring" || help.id === "enrichment" || help.id === "agent-permissions")) {
-    if (help.id === "verdict-scoring" && input.research?.activeSession) {
+  if (help && (help.topicId === "verdict-scoring" || help.topicId === "enrichment" || help.topicId === "agent-permissions")) {
+    if (help.topicId === "verdict-scoring" && input.research?.activeSession) {
       return { content: explainLookupScore(input.research.activeSession) };
     }
     return { content: help.answer };
