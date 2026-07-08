@@ -97,9 +97,15 @@ export function formatLookupActionReply(
           : "Approve the step below when you want me to run it."
       );
     case "lookup_open_session":
+      if (action.payload.sessionId) {
+        return joinAgentSections(
+          `I'll **reopen your prior research** on **${action.payload.value ?? value}** so you can pick up where you left off — enrichment, score, and notes intact.`,
+          "Approve below to switch the lookup panel to that session."
+        );
+      }
       return joinAgentSections(
-        `I'll **reopen your prior research** on **${action.payload.value ?? value}** so you can pick up where you left off — enrichment, score, and notes intact.`,
-        "Approve below to switch the lookup panel to that session."
+        `I'll **look up ${action.payload.value ?? value}** — vendor enrichment and scoring will run in the lookup panel.`,
+        "Approve below to start the lookup."
       );
     case "lookup_compare": {
       const left = action.payload.left ?? "first IOC";

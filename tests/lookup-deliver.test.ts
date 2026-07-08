@@ -93,4 +93,32 @@ describe("lookup deliver", () => {
     expect(cleaned).not.toContain("Web search (deterministic)");
     expect(cleaned).not.toContain("Lookup only includes");
   });
+
+  it("synthesizes article excerpts instead of link-only replies", async () => {
+    const result = await enrichLookupAgentDeliverReply({
+      question: "are there any documents or articles related to this indicator?",
+      baseContent: "Lookup only includes **IOCs you've researched**",
+      research,
+      newToolStepId: () => "tool_1",
+      webSearch: async () => ({
+        ok: true,
+        citations: [
+          {
+            title: "Unit 42 · Scanner infrastructure trends",
+            url: "https://unit42.paloaltonetworks.com/example",
+            snippet: "Mass-scanning IPs often appear in background noise datasets.",
+          },
+        ],
+      }),
+      synthesizeWebArticles: async () => ({
+        prose: "Public reporting highlights background scanning patterns for this address class.",
+        source: "deterministic" as const,
+      }),
+    });
+
+    expect(result.content).toContain("Public reporting highlights");
+    expect(result.content).toContain("From the open web");
+    expect(result.content).not.toContain("https://");
+    expect(result.citations?.[0]?.url).toContain("unit42");
+  });
 });

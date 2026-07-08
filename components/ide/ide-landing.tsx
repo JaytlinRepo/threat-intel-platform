@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
-import { LOOKUP_LOGIN_PATH, LOOKUP_WORDMARK } from "@/lib/lookup-product";
+import { LOOKUP_HOME_PATH, LOOKUP_WORDMARK, buildLookupLoginUrl } from "@/lib/lookup-product";
 
 export function IdeLanding() {
   return (
@@ -17,7 +17,7 @@ export function IdeLanding() {
             </span>
           </Link>
           <Link
-            href={LOOKUP_LOGIN_PATH}
+            href={buildLookupLoginUrl(LOOKUP_HOME_PATH, { reauth: true })}
             className="ml-auto text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
           >
             Sign in
@@ -42,7 +42,7 @@ export function IdeLanding() {
             Create account
           </Link>
           <Link
-            href={LOOKUP_LOGIN_PATH}
+            href={buildLookupLoginUrl(LOOKUP_HOME_PATH, { reauth: true })}
             className="rounded-lg border border-white/15 px-5 py-2.5 text-[15px] text-[#D6D8D8]/85"
           >
             Sign in

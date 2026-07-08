@@ -35,7 +35,7 @@ import type {
   AgentThinkingState,
   AgentThread,
 } from "@/lib/agent/types";
-import { buildThinkingSteps, THINKING_REPLY_PAUSE_MS, THINKING_STEP_MS } from "@/lib/agent/thinking";
+import { buildThinkingSteps, THINKING_STEP_MS } from "@/lib/agent/thinking";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
@@ -43,6 +43,7 @@ import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
 import { enrichLookupAgentDeliverReply, webSearchFollowUpContent } from "@/lib/agent/lookup-deliver";
 import { enrichPlatformAgentDeliverReply } from "@/lib/agent/platform-deliver";
 import { agentSynthesizeResearchAction } from "@/lib/agent/research-synthesize-actions";
+import { agentSynthesizeWebArticleAction } from "@/lib/agent/web-article-synthesize-actions";
 import { buildThreadFocus } from "@/lib/agent/session-memory";
 import { isLookupAutoWebSearchQuestion } from "@/lib/agent/lookup-indicator-analysis";
 import { ideRecordAgentMessageAction } from "@/lib/ide/actions";
@@ -552,8 +553,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
   const deliverReply = useCallback(
     async (trimmed: string, threadId: string) => {
-      const thread = threads.find((t) => t.id === threadId);
-      const reply = buildAgentReply({
+      try {
+        const thread = threads.find((t) => t.id === threadId);
+        const reply = buildAgentReply({
         question: trimmed,
         context,
         indicators,
@@ -581,6 +583,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           messages: thread?.messages ?? [],
           webSearch: async (query) => agentWebSearchAction({ query }),
           synthesizeResearch: agentSynthesizeResearchAction,
+          synthesizeWebArticles: agentSynthesizeWebArticleAction,
           newToolStepId: newMessageId,
         });
         content = enriched.content;
@@ -674,8 +677,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           );
         })();
       }
-
-      setInflight((current) => (current?.threadId === threadId ? null : current));
+      } finally {
+        setInflight((current) => (current?.threadId === threadId ? null : current));
+      }
     },
     [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction]
   );
@@ -709,10 +713,18 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         lookupResearch,
       });
 
+      const lastStepIndex = steps.length - 1;
       setInflight({ threadId, thinking: { steps, activeIndex: 0 } });
+
+      if (lastStepIndex === 0) {
+        void deliverReply(trimmed, threadId);
+        return;
+      }
 
       let activeIndex = 0;
       const tick = () => {
+        if (activeIndex >= lastStepIndex) return;
+
         activeIndex += 1;
         setInflight((current) =>
           current?.threadId === threadId
@@ -720,15 +732,12 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             : current
         );
 
-        if (activeIndex < steps.length) {
-          thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);
+        if (activeIndex >= lastStepIndex) {
+          void deliverReply(trimmed, threadId);
           return;
         }
 
-        thinkingTimerRef.current = window.setTimeout(() => {
-          void deliverReply(trimmed, threadId);
-          thinkingTimerRef.current = null;
-        }, THINKING_REPLY_PAUSE_MS);
+        thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);
       };
 
       thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);

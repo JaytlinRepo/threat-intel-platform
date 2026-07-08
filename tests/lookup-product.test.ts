@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   LOOKUP_HOME_PATH,
+  buildLookupLoginUrl,
+  isLookupCallbackUrl,
   isLookupPath,
   isLookupPublicPath,
   legacyIdeRedirectPath,
@@ -13,16 +15,32 @@ describe("lookup-product paths", () => {
     expect(isLookupPath("/ide")).toBe(false);
   });
 
-  it("treats lookup home and auth pages as public", () => {
+  it("treats lookup home and verify-email as public", () => {
     expect(isLookupPublicPath("/lookup")).toBe(true);
-    expect(isLookupPublicPath("/lookup/login")).toBe(true);
     expect(isLookupPublicPath("/lookup/verify-email")).toBe(true);
     expect(isLookupPublicPath("/lookup/account")).toBe(false);
   });
 
+  it("builds canonical login URL with lookup callback", () => {
+    expect(buildLookupLoginUrl()).toBe("/login?callbackUrl=%2Flookup");
+    expect(buildLookupLoginUrl("/lookup/account")).toBe(
+      "/login?callbackUrl=%2Flookup%2Faccount"
+    );
+    expect(buildLookupLoginUrl(LOOKUP_HOME_PATH, { reauth: true })).toBe(
+      "/login?callbackUrl=%2Flookup&reauth=1"
+    );
+  });
+
+  it("detects lookup callback URLs", () => {
+    expect(isLookupCallbackUrl("/lookup")).toBe(true);
+    expect(isLookupCallbackUrl("/lookup/account")).toBe(true);
+    expect(isLookupCallbackUrl("/home")).toBe(false);
+  });
+
   it("maps legacy /ide URLs to lookup", () => {
     expect(legacyIdeRedirectPath("/ide")).toBe(LOOKUP_HOME_PATH);
-    expect(legacyIdeRedirectPath("/ide/login")).toBe("/lookup/login");
+    expect(legacyIdeRedirectPath("/ide/login")).toBe("/login?callbackUrl=%2Flookup");
+    expect(legacyIdeRedirectPath("/lookup/login")).toBe("/login?callbackUrl=%2Flookup");
     expect(legacyIdeRedirectPath("/ide/signup")).toBe("/signup");
     expect(legacyIdeRedirectPath("/home")).toBeNull();
   });

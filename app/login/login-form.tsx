@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn, useSession } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import { AlertCircle, ArrowRight, KeyRound, Loader2, Shield } from "lucide-react";
 import { PasswordInput } from "@/components/auth/password-input";
 import { AppFooter } from "@/components/shell/app-footer";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
+import { isLookupCallbackUrl } from "@/lib/lookup-product";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID, GLOBEX_DEMO_ADMIN_ID, GLOBEX_DEMO_USER_ID } from "@/lib/demo-session";
@@ -39,7 +40,7 @@ export function LoginForm({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const users = useStore((s) => s.users);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const [busy, setBusy] = useState(false);
@@ -48,7 +49,16 @@ export function LoginForm({
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const callbackUrl = searchParams.get("callbackUrl") || "/home";
+  const lookupSignIn = isLookupCallbackUrl(callbackUrl);
+  const forceReauth = searchParams.get("reauth") === "1";
   const errorMessage = loginErrorMessage(searchParams.get("error"));
+
+  const sessionMatchesCallback =
+    status === "authenticated" &&
+    Boolean(session?.userId) &&
+    (lookupSignIn
+      ? session?.productKind === "analyst_ide"
+      : session?.productKind !== "analyst_ide");
 
   const demoUsers = useMemo(
     () => users.filter((u) => DEMO_USER_IDS.has(u.id)),
@@ -56,10 +66,9 @@ export function LoginForm({
   );
 
   useEffect(() => {
-    if (status === "authenticated") {
-      router.replace(callbackUrl);
-    }
-  }, [status, router, callbackUrl]);
+    if (forceReauth || !sessionMatchesCallback) return;
+    router.replace(callbackUrl);
+  }, [forceReauth, sessionMatchesCallback, router, callbackUrl]);
 
   async function signInAs(userId: string) {
     setBusy(true);
@@ -100,8 +109,11 @@ export function LoginForm({
     setBusy(false);
   }
 
-  const showAnyMethod =
-    entraEnabled || passwordLoginEnabled || demoLoginEnabled || platformAdminLogin;
+  const showEntra = entraEnabled && !lookupSignIn;
+  const showPassword = passwordLoginEnabled;
+  const showDemo = demoLoginEnabled && !lookupSignIn;
+  const showPlatformAdmin = platformAdminLogin && !lookupSignIn;
+  const showAnyMethod = showEntra || showPassword || showDemo || showPlatformAdmin;
 
   return (
     <div className="min-h-screen bg-card text-[#D6D8D8] flex flex-col">
@@ -119,6 +131,21 @@ export function LoginForm({
 
       <main className="flex flex-1 items-center justify-center px-6 py-16">
         <div className="w-full max-w-md space-y-6">
+          {forceReauth && status === "authenticated" && session?.user?.email && (
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[14px] text-[#D6D8D8]/75">
+              Signed in as <span className="font-medium text-[#D6D8D8]">{session.user.email}</span>.
+              {" "}
+              <button
+                type="button"
+                className="underline hover:text-[#D6D8D8]"
+                onClick={() => void signOut({ callbackUrl: window.location.href })}
+              >
+                Sign out
+              </button>{" "}
+              to use a different account.
+            </div>
+          )}
+
           {errorMessage && (
             <div
               role="alert"
@@ -129,20 +156,22 @@ export function LoginForm({
             </div>
           )}
 
-          {(entraEnabled || passwordLoginEnabled) && (
+          {(showEntra || showPassword) && (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
               <h1 className="text-[28px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-                Sign in
+                {lookupSignIn ? "Sign in to Lookup" : "Sign in"}
               </h1>
               <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-                {entraEnabled && passwordLoginEnabled
-                  ? "Use your organization Microsoft account, or sign in with email and password."
-                  : entraEnabled
-                    ? "Use your work account via Microsoft Entra ID. Your email must match a provisioned platform user."
-                    : "Use the email and password for your account."}
+                {lookupSignIn
+                  ? "Use the email and password for your Lookup account."
+                  : showEntra && showPassword
+                    ? "Use your organization Microsoft account, or sign in with email and password."
+                    : showEntra
+                      ? "Use your work account via Microsoft Entra ID. Your email must match a provisioned platform user."
+                      : "Use the email and password for your account."}
               </p>
 
-              {entraEnabled && (
+              {showEntra && (
                 <>
                   {!entraReady && (
                     <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-[13px] text-amber-100/90">
@@ -163,7 +192,7 @@ export function LoginForm({
                 </>
               )}
 
-              {entraEnabled && passwordLoginEnabled && (
+              {showEntra && passwordLoginEnabled && (
                 <div className="my-6 flex items-center gap-3">
                   <span className="h-px flex-1 bg-white/10" />
                   <span className="text-[13px] text-[#D6D8D8]/55">or</span>
@@ -171,7 +200,7 @@ export function LoginForm({
                 </div>
               )}
 
-              {passwordLoginEnabled && (
+              {showPassword && (
                 <form className="space-y-3" onSubmit={signInWithPassword}>
                   <div>
                     <label
@@ -223,14 +252,14 @@ export function LoginForm({
                 <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
                   New here?{" "}
                   <Link href="/signup" className="underline hover:text-[#D6D8D8]">
-                    Create an account
+                    {lookupSignIn ? "Create a Lookup account" : "Create an account"}
                   </Link>
                 </p>
               )}
             </div>
           )}
 
-          {platformAdminLogin && (
+          {showPlatformAdmin && (
             <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-6 md:p-8">
               <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-amber-200/80">
                 <Shield className="h-3 w-3" />
@@ -269,17 +298,17 @@ export function LoginForm({
             </div>
           )}
 
-          {demoLoginEnabled && (
+          {showDemo && (
             <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-6 md:p-8">
               <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
                 <KeyRound className="h-3 w-3" />
                 Demo access
               </div>
               <h2 className="mt-3 text-[22px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-                {entraEnabled ? "Or choose a demo persona" : "Choose a persona"}
+                {showEntra ? "Or choose a demo persona" : "Choose a persona"}
               </h2>
               <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-                {entraEnabled
+                {showEntra
                   ? "Local preview without Entra — seeded users only."
                   : "Skip auth and explore the platform as a seeded user."}
               </p>

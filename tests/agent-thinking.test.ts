@@ -41,4 +41,34 @@ describe("buildThinkingSteps", () => {
     expect(steps.some((s) => s.id === "focus")).toBe(false);
     expect(steps.some((s) => s.id === "reason")).toBe(true);
   });
+
+  it("includes article search and summarize steps for document asks", () => {
+    const steps = buildThinkingSteps({
+      question: "are there any documents or articles related to this indicator?",
+      context: buildAgentPageContext({
+        pathname: "/lookup",
+        searchParams: new URLSearchParams(),
+      }),
+      indicators,
+      lookupResearch: {
+        activeTabKind: "lookup",
+        activeSession: {
+          sessionId: "ses_1",
+          value: "31.14.254.80",
+          normalizedValue: "31.14.254.80",
+          indicatorType: "ip",
+          hasBrief: false,
+          hasEnrichment: true,
+          vendorSourceCount: 2,
+          evidenceCount: 3,
+        },
+        bulkValues: [],
+        recentHistory: [],
+      },
+    });
+
+    expect(steps.some((step) => step.id === "articles")).toBe(true);
+    expect(steps.some((step) => step.id === "summarize")).toBe(true);
+    expect(steps.at(-1)?.id).toBe("reply");
+  });
 });

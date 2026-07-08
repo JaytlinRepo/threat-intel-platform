@@ -532,18 +532,22 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Date:** 2026-07-07
 
-**The call:** the investigation agent plans work through `planAgentTools()` in `lib/agent/orchestrate.ts` against a typed tool catalog (`lib/agent/tools/*`). Replies expose `toolSteps` (what will run) and `proposedActions` (confirm/auto execution via `execute-action.ts`). **Web search** is a first-class tool (`web_search`) — server-side via Tavily when `TAVILY_API_KEY` is set, otherwise deterministic NVD/advisory links in dev. Results are **citations only**, appended after approval — not autonomous narrative.
+**The call:** the investigation agent plans work through `planAgentTools()` in `lib/agent/orchestrate.ts` against a typed tool catalog (`lib/agent/tools/*`). Replies expose `toolSteps` (what will run) and `proposedActions` (confirm/auto execution via `execute-action.ts`). **Web search** is a first-class tool (`web_search`) — server-side via Tavily when `TAVILY_API_KEY` is set, otherwise deterministic NVD/advisory links in dev. For **article / document** intents, `runWebSearch` also matches a **curated threat-intel RSS allowlist** (`lib/server/threat-intel-rss.ts`) and merges real feed item titles + permalinks ahead of portal/search-hub fallbacks. Results are **citations only**, appended after approval — not autonomous narrative and not evidence records. Kill switch: `THREAT_INTEL_RSS_ENABLED=0`.
 
 **Why:**
 
 - Analysts need transparency on *which* capability runs (enrich vs search vs navigate vs web).
 - Code-first planning preserves commitment §4; tools extend the existing action model instead of LLM tool-calling.
 - Open-web context is bounded: cited snippets with URLs, no verdict synthesis on the agent rail (§6).
+- RSS fills the gap when Tavily is unset: article chips show document headlines from known feeds, not three identical IOC portal links.
 
 **Shipped:**
 
 - `lib/agent/tools/web-search.ts`, `lib/server/web-search.ts`, `lib/agent/web-search-actions.ts`
+- `lib/server/threat-intel-rss.ts` — allowlisted RSS/Atom fetch + token match + short TTL cache
 - Guardrails no longer blanket-refuse web phrasing — orchestrator plans `web_search` instead
 - Thinking steps show "Selecting tools …"; message bubbles list planned tools
+
+**Deferred:** scheduled ingest of RSS into `platform-feeds` / Evidence (same class as CISA KEV) — presentation layer only in this pass.
 
 **What would flip this:** LLM-chosen tools (not code-planned) or narrative synthesis of web results on the agent rail — would need explicit decisions revisit.

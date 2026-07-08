@@ -29,7 +29,7 @@ const ACTOR_FOLLOW_UP_RE =
   /\b(they|their|them)\b.*\b(alias|aliases|aka|also known|other names?|called|go by)\b/i;
 
 const ARTICLE_FOLLOW_UP_RE =
-  /\b(any|some|other|more|related)?\s*(article|articles|blog|blogs|write[- ]?ups?|news|reporting|coverage|publications?)\b/i;
+  /\b(any|some|other|more|related)?\s*(article|articles|document|documents|blog|blogs|write[- ]?ups?|news|reporting|coverage|publications?)\b/i;
 
 export function isLookupArticleFollowUpQuestion(question: string): boolean {
   const lower = question.trim().toLowerCase();

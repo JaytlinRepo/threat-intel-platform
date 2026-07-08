@@ -116,6 +116,9 @@ describe("isLookupAutoWebSearchQuestion", () => {
 describe("isLookupArticleResearchQuestion", () => {
   it("detects article and actor-report prompts", () => {
     expect(isLookupArticleResearchQuestion("are there any articles tying this to APT29?")).toBe(true);
+    expect(
+      isLookupArticleResearchQuestion("are there any documents or articles related to this indicator?")
+    ).toBe(true);
     expect(isLookupArticleResearchQuestion("search the web for recent blog posts about this IP")).toBe(false);
   });
 });
@@ -140,6 +143,9 @@ describe("isLookupAssociationQuestion", () => {
   it("does not treat conversational article follow-ups as IOC association", () => {
     expect(isLookupAssociationQuestion("any related articles?")).toBe(false);
     expect(isLookupAssociationQuestion("more reporting on this actor")).toBe(false);
+    expect(
+      isLookupAssociationQuestion("are there any documents or articles related to this indicator?")
+    ).toBe(false);
   });
 });
 
@@ -168,7 +174,7 @@ describe("assembleLookupArticleWebReply", () => {
   it("names actor context when present", () => {
     const text = assembleLookupArticleWebReply(session, "articles tying this to APT29");
     expect(text).toContain("APT29");
-    expect(text).toContain("From the open web");
+    expect(text).toContain("articles and public reporting");
   });
 });
 

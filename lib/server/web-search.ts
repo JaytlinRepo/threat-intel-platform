@@ -1,12 +1,14 @@
 /**
  * Scoped web search for the investigation agent — citations only, server-side.
- * Uses Tavily when TAVILY_API_KEY is set; otherwise returns deterministic demo snippets.
+ * Uses curated RSS for article intents, Tavily when TAVILY_API_KEY is set,
+ * otherwise deterministic portal / search-hub links.
  */
 
 import {
   resolveThreatActorBrief,
   threatActorBriefSummarySnippet,
 } from "@/lib/agent/threat-actor-briefs";
+import { searchThreatIntelRss } from "@/lib/server/threat-intel-rss";
 
 export type WebSearchHit = {
   title: string;
@@ -14,9 +16,11 @@ export type WebSearchHit = {
   snippet: string;
 };
 
+export type WebSearchProvider = "tavily" | "rss" | "deterministic" | "hybrid";
+
 export type WebSearchResponse = {
   query: string;
-  provider: "tavily" | "deterministic";
+  provider: WebSearchProvider;
   results: WebSearchHit[];
 };
 
@@ -26,9 +30,14 @@ const DOMAIN_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/i;
 const HASH_RE = /\b[a-fA-F0-9]{32,64}\b/;
 const RELATED_INTENT_RE = /\brelated\b/i;
 const ARTICLE_INTENT_RE =
-  /\b(blog|forum|article|news|report|apt\d+|campaign|write[- ]?up|coverage)\b/i;
+  /\b(blog|forum|article|articles|document|documents|news|report|apt\d+|campaign|write[- ]?up|coverage|publication|press)\b/i;
+/** Stricter gate for RSS pulls — avoid scanning feeds for every "report" / actor query. */
+const RSS_ARTICLE_INTENT_RE =
+  /\b(blog|forum|article|articles|document|documents|news|write[- ]?up|coverage|publication|press)\b/i;
 const CVE_INTENT_RE = /\b(cve|vulnerability|exploit|kev)\b/i;
 const INFRA_INTENT_RE = /\b(asn|whois|hosting|netblock|registrar)\b/i;
+
+const MAX_MERGED_RESULTS = 5;
 
 function encodePathSegment(value: string): string {
   return encodeURIComponent(value);
@@ -290,6 +299,13 @@ function deterministicWebSearchResults(query: string): WebSearchHit[] {
     ];
   }
 
+  // Article/document asks must not fall into related-IOC portals (VT/OTX) just because
+  // the user said "related to this indicator". Keep this gate narrow (RSS intent) so
+  // "report" alone on actor queries still reaches MITRE/OTX portals.
+  if (isRssArticleWebSearchIntent(query)) {
+    return deterministicOpenWebSearchResults(query);
+  }
+
   if (RELATED_INTENT_RE.test(query)) {
     const related = deterministicRelatedIocResults(query);
     if (related.length > 0) return related;
@@ -327,27 +343,52 @@ function deterministicWebSearchResults(query: string): WebSearchHit[] {
   ];
 }
 
-export async function runWebSearch(query: string): Promise<WebSearchResponse> {
-  const trimmed = query.trim();
-  if (!trimmed) {
-    return { query: trimmed, provider: "deterministic", results: [] };
-  }
+export function isArticleWebSearchIntent(query: string): boolean {
+  return ARTICLE_INTENT_RE.test(query);
+}
 
-  const apiKey = process.env.TAVILY_API_KEY?.trim();
-  if (!apiKey) {
-    return {
-      query: trimmed,
-      provider: "deterministic",
-      results: deterministicWebSearchResults(trimmed),
-    };
-  }
+export function isRssArticleWebSearchIntent(query: string): boolean {
+  return RSS_ARTICLE_INTENT_RE.test(query);
+}
 
+function mergeWebSearchHits(...batches: WebSearchHit[][]): WebSearchHit[] {
+  const seen = new Set<string>();
+  const merged: WebSearchHit[] = [];
+  for (const batch of batches) {
+    for (const hit of batch) {
+      const key = hit.url.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(hit);
+      if (merged.length >= MAX_MERGED_RESULTS) return merged;
+    }
+  }
+  return merged;
+}
+
+function resolveProvider(input: {
+  rssCount: number;
+  tavilyUsed: boolean;
+  deterministicUsed: boolean;
+}): WebSearchProvider {
+  const sources = [
+    input.rssCount > 0 ? "rss" : null,
+    input.tavilyUsed ? "tavily" : null,
+    input.deterministicUsed ? "deterministic" : null,
+  ].filter(Boolean);
+  if (sources.length > 1) return "hybrid";
+  if (sources[0] === "rss") return "rss";
+  if (sources[0] === "tavily") return "tavily";
+  return "deterministic";
+}
+
+async function runTavilySearch(query: string, apiKey: string): Promise<WebSearchHit[]> {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       api_key: apiKey,
-      query: trimmed,
+      query,
       search_depth: "basic",
       max_results: 5,
       include_answer: false,
@@ -362,15 +403,64 @@ export async function runWebSearch(query: string): Promise<WebSearchResponse> {
     results?: Array<{ title?: string; url?: string; content?: string }>;
   };
 
-  const results: WebSearchHit[] = (body.results ?? [])
+  return (body.results ?? [])
     .filter((row) => row.url && row.title)
     .map((row) => ({
       title: row.title!,
       url: row.url!,
       snippet: (row.content ?? "").slice(0, 280),
     }));
+}
 
-  return { query: trimmed, provider: "tavily", results };
+export async function runWebSearch(query: string): Promise<WebSearchResponse> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return { query: trimmed, provider: "deterministic", results: [] };
+  }
+
+  const wantsRssArticles = isRssArticleWebSearchIntent(trimmed);
+  const rssHits = wantsRssArticles ? await searchThreatIntelRss(trimmed) : [];
+
+  const apiKey = process.env.TAVILY_API_KEY?.trim();
+  let tavilyHits: WebSearchHit[] = [];
+  let tavilyUsed = false;
+  let deterministicHits: WebSearchHit[] = [];
+  let deterministicUsed = false;
+
+  if (apiKey) {
+    try {
+      tavilyHits = await runTavilySearch(trimmed, apiKey);
+      tavilyUsed = tavilyHits.length > 0;
+    } catch {
+      deterministicHits = deterministicWebSearchResults(trimmed);
+      deterministicUsed = true;
+    }
+  }
+
+  if (!tavilyUsed) {
+    // When pulling articles, never use related-IOC portal packs as the filler.
+    deterministicHits = wantsRssArticles
+      ? deterministicOpenWebSearchResults(trimmed)
+      : deterministicWebSearchResults(trimmed);
+    deterministicUsed = true;
+  }
+
+  // Articles: prefer real feed items, then live search / open-web hubs.
+  const results = wantsRssArticles
+    ? mergeWebSearchHits(rssHits, tavilyHits, deterministicHits)
+    : mergeWebSearchHits(tavilyHits, deterministicHits);
+
+  return {
+    query: trimmed,
+    provider: resolveProvider({
+      rssCount: wantsRssArticles ? rssHits.length : 0,
+      tavilyUsed,
+      deterministicUsed:
+        deterministicUsed &&
+        results.some((hit) => deterministicHits.some((det) => det.url === hit.url)),
+    }),
+    results,
+  };
 }
 
 export function formatWebSearchNarrative(response: WebSearchResponse): string {

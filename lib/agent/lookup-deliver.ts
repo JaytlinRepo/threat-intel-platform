@@ -23,6 +23,11 @@ import {
   isLookupCveQuestion,
   isLookupPublicWebQuestion,
 } from "./lookup-indicator-analysis";
+import { isLookupArticleFollowUpQuestion } from "./lookup-session-scope";
+import {
+  formatWebArticlesDeterministic,
+  partitionArticleWebCitations,
+} from "./web-article-synthesis";
 import {
   runResearchDeliverLoop,
   researchToolSteps,
@@ -96,6 +101,117 @@ function mergeCitations(
   return merged.length > 0 ? merged : undefined;
 }
 
+function isLookupArticleWebSynthesisQuestion(question: string): boolean {
+  return isLookupArticleResearchQuestion(question) || isLookupArticleFollowUpQuestion(question);
+}
+
+async function buildWebArticleReplyBody(input: {
+  question: string;
+  citations: AgentWebCitation[];
+  indicatorValue?: string;
+  synthesizeWebArticles?: (input: {
+    question: string;
+    citations: AgentWebCitation[];
+    indicatorValue?: string;
+  }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
+}): Promise<string> {
+  const { substantive } = partitionArticleWebCitations(input.citations);
+
+  if (substantive.length > 0) {
+    if (input.synthesizeWebArticles) {
+      const synthesized = await input.synthesizeWebArticles({
+        question: input.question,
+        citations: substantive,
+        indicatorValue: input.indicatorValue,
+      });
+      return synthesized.prose;
+    }
+
+    return formatWebArticlesDeterministic({
+      question: input.question,
+      citations: substantive,
+      indicatorValue: input.indicatorValue,
+    });
+  }
+
+  return formatWebArticlesDeterministic({
+    question: input.question,
+    citations: input.citations,
+    indicatorValue: input.indicatorValue,
+  });
+}
+
+async function runArticleWebSynthesisBranch(input: {
+  question: string;
+  opener: () => string;
+  query: string;
+  indicatorValue?: string;
+  webSearch: (query: string) => Promise<{
+    ok: boolean;
+    message?: string;
+    citations?: AgentWebCitation[];
+  }>;
+  synthesizeWebArticles?: (input: {
+    question: string;
+    citations: AgentWebCitation[];
+    indicatorValue?: string;
+  }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
+  newToolStepId: () => string;
+  researchBundle?: AgentResearchBundle;
+}): Promise<{
+  content: string;
+  citations?: AgentWebCitation[];
+  toolSteps?: AgentToolStep[];
+}> {
+  const toolSteps: AgentToolStep[] = input.researchBundle
+    ? researchToolSteps(input.researchBundle, input.newToolStepId)
+    : [];
+
+  try {
+    const wsResult = await input.webSearch(input.query);
+    if (!wsResult.ok) {
+      return {
+        content: input.opener(),
+        toolSteps: toolSteps.length ? toolSteps : undefined,
+      };
+    }
+
+    const citations = wsResult.citations ?? [];
+    if (citations.length > 0) {
+      toolSteps.push({
+        id: input.newToolStepId(),
+        label: "Web search",
+        detail: input.query,
+      });
+    }
+
+    const body = await buildWebArticleReplyBody({
+      question: input.question,
+      citations,
+      indicatorValue: input.indicatorValue,
+      synthesizeWebArticles: input.synthesizeWebArticles,
+    });
+
+    return {
+      content: joinAgentSections(
+        input.opener(),
+        body,
+        citations.length > 0 ? "**From the open web**" : undefined
+      ),
+      citations: citations.length > 0 ? citations : undefined,
+      toolSteps: toolSteps.length ? toolSteps : undefined,
+    };
+  } catch {
+    return {
+      content: joinAgentSections(
+        input.opener(),
+        "Web search failed — check your connection or configure `TAVILY_API_KEY` for live article search."
+      ),
+      toolSteps: toolSteps.length ? toolSteps : undefined,
+    };
+  }
+}
+
 export async function enrichLookupAgentDeliverReply(input: {
   question: string;
   baseContent: string;
@@ -109,6 +225,11 @@ export async function enrichLookupAgentDeliverReply(input: {
   synthesizeResearch?: (input: {
     question: string;
     bundle: AgentResearchBundle;
+  }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
+  synthesizeWebArticles?: (input: {
+    question: string;
+    citations: AgentWebCitation[];
+    indicatorValue?: string;
   }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
   newToolStepId: () => string;
 }): Promise<{
@@ -199,9 +320,29 @@ export async function enrichLookupAgentDeliverReply(input: {
       newToolStepId: input.newToolStepId,
     });
     const bundle = loopResult.bundle;
+    const articleQuestion = isLookupArticleWebSynthesisQuestion(input.question);
 
     let body = "";
-    if (bundle.claims.length > 0 && input.synthesizeResearch) {
+    if (articleQuestion) {
+      body = await buildWebArticleReplyBody({
+        question: input.question,
+        citations: loopResult.webCitations,
+        indicatorValue: session?.normalizedValue,
+        synthesizeWebArticles: input.synthesizeWebArticles,
+      });
+      const { substantive } = partitionArticleWebCitations(loopResult.webCitations);
+      if (substantive.length === 0 && bundle.claims.length > 0) {
+        if (input.synthesizeResearch) {
+          const synthesized = await input.synthesizeResearch({
+            question: input.question,
+            bundle,
+          });
+          body = synthesized.prose;
+        } else {
+          body = bundle.claims.map((claim) => `• ${claim.fact}`).join("\n");
+        }
+      }
+    } else if (bundle.claims.length > 0 && input.synthesizeResearch) {
       const synthesized = await input.synthesizeResearch({
         question: input.question,
         bundle,
@@ -232,6 +373,17 @@ export async function enrichLookupAgentDeliverReply(input: {
   if (session) {
     if (isLookupStandaloneAnalystTopic(input.question, messages)) {
       const query = buildLookupAnalystWebSearchQuery(input.question, session, messages);
+      if (isLookupArticleWebSynthesisQuestion(input.question)) {
+        return runArticleWebSynthesisBranch({
+          question: input.question,
+          opener: () => formatLookupStandaloneAnalystOpener(input.question, session, messages),
+          query,
+          indicatorValue: session.normalizedValue,
+          webSearch: input.webSearch,
+          synthesizeWebArticles: input.synthesizeWebArticles,
+          newToolStepId: input.newToolStepId,
+        });
+      }
       if (
         shouldRunAgentResearchTools(input.question, {
           surface: "analyst_ide",
@@ -265,10 +417,15 @@ export async function enrichLookupAgentDeliverReply(input: {
       !isLookupStandaloneAnalystTopic(input.question, messages)
     ) {
       const query = buildLookupAutoWebSearchQuery(session, input.question);
-      return runLookupWebBranch(
-        () => assembleLookupArticleWebReply(session, input.question),
-        query
-      );
+      return runArticleWebSynthesisBranch({
+        question: input.question,
+        opener: () => assembleLookupArticleWebReply(session, input.question),
+        query,
+        indicatorValue: session.normalizedValue,
+        webSearch: input.webSearch,
+        synthesizeWebArticles: input.synthesizeWebArticles,
+        newToolStepId: input.newToolStepId,
+      });
     }
 
     if (isLookupCveQuestion(input.question) && shouldRunAgentResearchTools(input.question, { surface: "analyst_ide", lookupSession: session, messages })) {
@@ -292,6 +449,17 @@ export async function enrichLookupAgentDeliverReply(input: {
 
   if (isLookupStandaloneAnalystTopic(input.question, messages)) {
     const query = buildLookupAnalystWebSearchQuery(input.question, session, messages);
+    if (isLookupArticleWebSynthesisQuestion(input.question)) {
+      return runArticleWebSynthesisBranch({
+        question: input.question,
+        opener: () => formatLookupStandaloneAnalystOpener(input.question, session, messages),
+        query,
+        indicatorValue: session?.normalizedValue,
+        webSearch: input.webSearch,
+        synthesizeWebArticles: input.synthesizeWebArticles,
+        newToolStepId: input.newToolStepId,
+      });
+    }
     if (shouldRunAgentResearchTools(input.question, { surface: "analyst_ide", lookupSession: session, messages })) {
       return runResearchSynthesisBranch(query);
     }

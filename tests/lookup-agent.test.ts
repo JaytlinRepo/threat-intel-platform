@@ -102,6 +102,12 @@ describe("buildLookupAgentSuggestions", () => {
   });
 });
 
+const historyOnlyResearch: AgentLookupResearchContext = {
+  activeTabKind: null,
+  bulkValues: [],
+  recentHistory: research.recentHistory,
+};
+
 describe("buildLookupAgentReply", () => {
   it("describes the active lookup session with assessment-style analysis", () => {
     const reply = buildLookupAgentReply({
@@ -217,6 +223,20 @@ describe("buildLookupAgentReply", () => {
     });
     expect(reply.proposedActions?.[0]?.kind).toBe("lookup_refresh");
     expect(reply.content).toContain("vendor sources");
+  });
+
+  it("starts a new lookup when the IOC is not in history", () => {
+    const reply = buildLookupAgentReply({
+      question: "lookup 31.14.254.80",
+      context: lookupContext,
+      research: historyOnlyResearch,
+    });
+    expect(reply.proposedActions?.[0]).toMatchObject({
+      kind: "lookup_open_session",
+      payload: { value: "31.14.254.80" },
+    });
+    expect(reply.content).toContain("**look up 31.14.254.80**");
+    expect(reply.content).not.toContain("Look up something new in the search bar");
   });
 });
 

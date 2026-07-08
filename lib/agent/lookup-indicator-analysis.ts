@@ -5,7 +5,6 @@
 import type { AgentLookupActiveSession } from "./lookup-research-context";
 import { isLookupStandaloneAnalystTopic } from "./lookup-analyst-research";
 import { isLookupArticleFollowUpQuestion } from "./lookup-session-scope";
-import { referencesDeicticIndicator } from "./session-memory";
 import { joinAgentSections, formatRoundedScore, explainLookupScore } from "./reply-presentation";
 import { SCORE_MAX, bucketFromScore } from "@/lib/scoring";
 
@@ -27,7 +26,9 @@ export function isLookupArticleResearchQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   if (isLookupPublicWebQuestion(question)) return false;
   return (
-    /\b(article|articles|blog|blogs|news|write[- ]?up|coverage|publication|press)\b/.test(lower) ||
+    /\b(article|articles|document|documents|blog|blogs|news|write[- ]?up|coverage|publication|press)\b/.test(
+      lower
+    ) ||
     (/\b(apt\d+|fin\d+|lazarus|apt29|apt28|midnight blizzard|cozy bear|fancy bear|threat group|threat actor)\b/.test(
       lower
     ) &&
@@ -65,21 +66,9 @@ export function isLookupAssociationQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   if (/\bcves?\b/.test(lower)) return false;
 
-  if (
-    isLookupArticleFollowUpQuestion(question) &&
-    !/\b(indicator|ioc|infrastructure|this ip|this domain|this hash)\b/i.test(lower) &&
-    !referencesDeicticIndicator(question)
-  ) {
-    return false;
-  }
-
-  if (
-    /\b(article|articles|blog|blogs|reporting|coverage|write[- ]?up|publication|press)\b/i.test(
-      lower
-    ) &&
-    /\b(related|more|any|some)\b/i.test(lower) &&
-    !/\b(indicator|ioc|infrastructure)\b/i.test(lower)
-  ) {
+  // Document / article asks are research citations, not IOC association pivots —
+  // even when the user says "related to this indicator".
+  if (isLookupArticleResearchQuestion(question) || isLookupArticleFollowUpQuestion(question)) {
     return false;
   }
 
@@ -226,12 +215,13 @@ export function buildLookupArticleWebSearchQuery(
   const value = session.normalizedValue;
   const cleaned = question
     .replace(/\b(this|it|the indicator|this ioc|that|one)\b/gi, " ")
+    .replace(/\brelated to\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (cleaned.length >= 12) {
-    return `${value} ${cleaned} threat intelligence report`;
+    return `${value} ${cleaned} documents articles blog coverage`;
   }
-  return `${value} threat intelligence blog article report campaign`;
+  return `${value} threat intelligence blog article documents coverage campaign`;
 }
 
 export function buildLookupAssociationWebSearchQuery(
@@ -497,11 +487,7 @@ export function assembleLookupArticleWebReply(
   );
   const actorPhrase = actorMatch ? ` and **${actorMatch[0].toUpperCase()}**` : "";
 
-  return joinAgentSections(
-    `Searching **articles and public reporting** that mention **${session.normalizedValue}**${actorPhrase}.`,
-    "**From the open web**",
-    "These are citations to read and verify — not autonomous attribution claims."
-  );
+  return `Looking for **articles and public reporting** that mention **${session.normalizedValue}**${actorPhrase}.`;
 }
 
 export function formatLookupInfrastructureGuidance(session: AgentLookupActiveSession): string {

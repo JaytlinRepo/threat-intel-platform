@@ -1,6 +1,7 @@
 import type { AgentLookupResearchContext, AgentLookupHistoryRow } from "./lookup-research-context";
 import { resolveLookupValueFromText } from "./lookup-research-context";
 import type { AgentProposedAction } from "./types";
+import { refangIndicatorValue, normalizeIndicatorValue } from "@/lib/indicator-normalize";
 
 const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
 const HASH_RE = /\b[a-fA-F0-9]{32,64}\b/;
@@ -42,6 +43,26 @@ function parseComparePair(
   }
 
   return null;
+}
+
+function extractLookupValueFromQuestion(question: string): string | null {
+  const refanged = refangIndicatorValue(question);
+  const ipMatch = refanged.match(IP_RE);
+  if (ipMatch) return normalizeIndicatorValue("ip", ipMatch[0]);
+
+  const hashMatch = refanged.match(HASH_RE);
+  if (hashMatch) return hashMatch[0].toLowerCase();
+
+  const domainMatch = refanged.match(DOMAIN_RE);
+  if (domainMatch) return normalizeIndicatorValue("domain", domainMatch[0]);
+
+  return null;
+}
+
+function hasLookupIocMention(question: string): boolean {
+  return (
+    IP_RE.test(question) || HASH_RE.test(question) || DOMAIN_RE.test(question)
+  );
 }
 
 function historyRowForValue(
@@ -99,23 +120,41 @@ export function parseLookupWorkflowIntent(
   if (
     wantsReopen(question) ||
     wantsLookupRun(question) ||
-    IP_RE.test(question) ||
-    HASH_RE.test(question) ||
-    DOMAIN_RE.test(question)
+    hasLookupIocMention(question)
   ) {
     const resolved = resolveLookupValueFromText(question, research);
     if (resolved) {
       return [
-        {
-          id: newId(),
-          kind: "lookup_open_session",
-          label: `Reopen ${resolved.normalizedValue}`,
-          detail: `${resolved.indicatorType} lookup session`,
-          payload: { sessionId: resolved.sessionId, value: resolved.normalizedValue },
-        },
+        lookupOpenSessionAction(`Reopen ${resolved.normalizedValue}`, {
+          sessionId: resolved.sessionId,
+          value: resolved.normalizedValue,
+        }, `${resolved.indicatorType} lookup session`),
+      ];
+    }
+
+    const extracted = extractLookupValueFromQuestion(question);
+    if (extracted && (wantsLookupRun(question) || wantsReopen(question) || hasLookupIocMention(question))) {
+      return [
+        lookupOpenSessionAction(`Look up ${extracted}`, {
+          value: extracted,
+        }, "Start a new lookup session"),
       ];
     }
   }
 
   return [];
+}
+
+function lookupOpenSessionAction(
+  label: string,
+  payload: Record<string, string>,
+  detail?: string
+): AgentProposedAction {
+  return {
+    id: newId(),
+    kind: "lookup_open_session",
+    label,
+    ...(detail ? { detail } : {}),
+    payload,
+  };
 }

@@ -1,12 +1,12 @@
-import { Suspense } from "react";
-import IdeLoginForm from "./login-form";
+import { redirect } from "next/navigation";
+import { buildLookupLoginUrl } from "@/lib/lookup-product";
 
-export const dynamic = "force-dynamic";
-
-export default function IdeLoginPage() {
-  return (
-    <Suspense fallback={null}>
-      <IdeLoginForm />
-    </Suspense>
-  );
+/** Legacy route — canonical sign-in is `/login`. */
+export default function LegacyLookupLoginPage({
+  searchParams,
+}: {
+  searchParams: { callbackUrl?: string };
+}) {
+  const callbackUrl = searchParams.callbackUrl?.trim();
+  redirect(callbackUrl ? buildLookupLoginUrl(callbackUrl) : buildLookupLoginUrl());
 }

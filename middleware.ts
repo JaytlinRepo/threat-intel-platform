@@ -5,7 +5,6 @@ import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { getAuthSecret } from "@/lib/auth/auth-secret";
 import {
   LOOKUP_HOME_PATH,
-  LOOKUP_LOGIN_PATH,
   LOOKUP_VERIFY_EMAIL_PATH,
   isLookupPath,
   isLookupPublicPath,
@@ -72,7 +71,13 @@ export async function middleware(request: NextRequest) {
   const legacyLookup = legacyIdeRedirectPath(pathname);
   if (legacyLookup) {
     const redirectUrl = new URL(legacyLookup, request.url);
-    redirectUrl.search = request.nextUrl.search;
+    if (request.nextUrl.search) {
+      const merged = new URLSearchParams(redirectUrl.searchParams);
+      for (const [key, value] of request.nextUrl.searchParams) {
+        merged.set(key, value);
+      }
+      redirectUrl.search = merged.toString();
+    }
     return withSecurityHeaders(request, NextResponse.redirect(redirectUrl, 308));
   }
 
@@ -114,8 +119,7 @@ export async function middleware(request: NextRequest) {
 
   if (shouldEnforceAppAuth() && !isPublicPath(pathname)) {
     if (!token?.userId) {
-      const loginPath = isLookupPath(pathname) ? LOOKUP_LOGIN_PATH : "/login";
-      const login = new URL(loginPath, request.url);
+      const login = new URL("/login", request.url);
       login.searchParams.set("callbackUrl", pathname);
       return withSecurityHeaders(request, NextResponse.redirect(login));
     }
@@ -131,8 +135,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!token?.userId) {
-    const loginPath = isLookupPath(pathname) ? LOOKUP_LOGIN_PATH : "/login";
-    const login = new URL(loginPath, request.url);
+    const login = new URL("/login", request.url);
     login.searchParams.set("callbackUrl", pathname);
     return withSecurityHeaders(request, NextResponse.redirect(login));
   }

@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { runWebSearch } from "@/lib/server/web-search";
 
 describe("runWebSearch deterministic intent", () => {
+  beforeEach(() => {
+    // Avoid live RSS network in unit tests — article path is covered in threat-intel-rss.test.ts
+    process.env.THREAT_INTEL_RSS_ENABLED = "0";
+    delete process.env.TAVILY_API_KEY;
+  });
   it("returns relation pivots for related-indicator queries", async () => {
     const response = await runWebSearch("61.62.156.169 related IP addresses IOC threat intelligence");
     expect(response.results.some((hit) => hit.url.includes("/relations"))).toBe(true);
@@ -10,9 +15,11 @@ describe("runWebSearch deterministic intent", () => {
 
   it("returns open-web search links for article-style queries", async () => {
     const response = await runWebSearch(
-      "61.62.156.169 are there any articles tying to APT29 threat intelligence report"
+      "31.14.254.80 are there any documents or articles related to indicator? threat intelligence report"
     );
     expect(response.results.some((hit) => hit.url.includes("duckduckgo.com"))).toBe(true);
+    expect(response.results.some((hit) => hit.url.includes("/relations"))).toBe(false);
+    expect(response.results.some((hit) => hit.title.includes("AlienVault OTX"))).toBe(false);
   });
 
   it("returns CVE discovery links when vulnerability is asked without a CVE id", async () => {

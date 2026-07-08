@@ -6,7 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import { IdeShell } from "@/components/ide/ide-shell";
 import { ideResendVerificationAction, ideVerifyEmailAction } from "@/lib/ide/actions";
-import { LOOKUP_HOME_PATH, LOOKUP_LOGIN_PATH } from "@/lib/lookup-product";
+import { LOOKUP_HOME_PATH, LOOKUP_VERIFY_EMAIL_PATH, buildLookupLoginUrl } from "@/lib/lookup-product";
 
 export default function IdeVerifyEmailForm() {
   const router = useRouter();
@@ -73,7 +73,7 @@ export default function IdeVerifyEmailForm() {
           Wrong account?{" "}
           <button
             type="button"
-            onClick={() => void signOut({ callbackUrl: LOOKUP_LOGIN_PATH })}
+            onClick={() => void signOut({ callbackUrl: buildLookupLoginUrl() })}
             className="underline hover:text-[#D6D8D8]/80"
           >
             Sign out

@@ -1,7 +1,12 @@
 import type { AgentPageContext, AgentThinkingStep } from "./types";
 import { planAgentTools } from "./orchestrate";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
-import { isLookupAutoWebSearchQuestion, isLookupPublicWebQuestion } from "./lookup-indicator-analysis";
+import {
+  isLookupArticleResearchQuestion,
+  isLookupAutoWebSearchQuestion,
+  isLookupPublicWebQuestion,
+} from "./lookup-indicator-analysis";
+import { isLookupArticleFollowUpQuestion } from "./lookup-session-scope";
 import {
   hasNavigationIntent,
   parseNavigationIntent,
@@ -35,6 +40,12 @@ export function buildThinkingSteps(input: {
     }
     if (isLookupPublicWebQuestion(question)) {
       steps.push(step("web", "Searching public sources and forums"));
+    } else if (
+      isLookupArticleResearchQuestion(question) ||
+      isLookupArticleFollowUpQuestion(question)
+    ) {
+      steps.push(step("articles", "Searching articles and advisories"));
+      steps.push(step("summarize", "Summarizing public reporting"));
     } else if (isLookupAutoWebSearchQuestion(question)) {
       steps.push(step("web", "Searching external advisories"));
     }

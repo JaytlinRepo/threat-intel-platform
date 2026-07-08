@@ -11,14 +11,36 @@ export const LOOKUP_TAGLINE = `${BRAND_NAME} ${LOOKUP_PRODUCT_NAME}`;
 
 export const LOOKUP_HOME_PATH = "/lookup";
 
-export const LOOKUP_LOGIN_PATH = "/lookup/login";
+/** Canonical sign-in — use {@link buildLookupLoginUrl} when returning to Lookup after auth. */
+export const LOOKUP_LOGIN_PATH = "/login";
 
 export const LOOKUP_VERIFY_EMAIL_PATH = "/lookup/verify-email";
 
 export const LOOKUP_ACCOUNT_PATH = "/lookup/account";
 
+export function buildLookupLoginUrl(
+  callbackUrl: string = LOOKUP_HOME_PATH,
+  options?: { reauth?: boolean }
+): string {
+  const params = new URLSearchParams({ callbackUrl });
+  if (options?.reauth) params.set("reauth", "1");
+  return `/login?${params.toString()}`;
+}
+
+export function isLookupCallbackUrl(callbackUrl: string): boolean {
+  const path = callbackUrl.startsWith("http")
+    ? (() => {
+        try {
+          return new URL(callbackUrl).pathname;
+        } catch {
+          return callbackUrl;
+        }
+      })()
+    : callbackUrl.split("?")[0] ?? callbackUrl;
+  return path === LOOKUP_HOME_PATH || path.startsWith(`${LOOKUP_HOME_PATH}/`);
+}
+
 const LOOKUP_PUBLIC_PREFIXES = [
-  LOOKUP_LOGIN_PATH,
   LOOKUP_VERIFY_EMAIL_PATH,
   `${LOOKUP_HOME_PATH}/signup`,
 ] as const;
@@ -34,10 +56,16 @@ export function isLookupPublicPath(pathname: string): boolean {
   );
 }
 
-/** Map legacy /ide URLs to Lookup routes (signup stays on /signup). */
+/** Map legacy /ide and /lookup/login URLs to canonical routes. */
 export function legacyIdeRedirectPath(pathname: string): string | null {
+  if (pathname === "/lookup/login" || pathname.startsWith("/lookup/login/")) {
+    return buildLookupLoginUrl();
+  }
   if (pathname === "/ide" || pathname === "/ide/") return LOOKUP_HOME_PATH;
   if (!pathname.startsWith("/ide/")) return null;
   if (pathname === "/ide/signup" || pathname.startsWith("/ide/signup/")) return "/signup";
+  if (pathname === "/ide/login" || pathname.startsWith("/ide/login/")) {
+    return buildLookupLoginUrl();
+  }
   return pathname.replace(/^\/ide/, LOOKUP_HOME_PATH);
 }

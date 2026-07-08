@@ -1,35 +1,9 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import { citationBubbleLabel } from "@/lib/agent/citation-label";
 import type { AgentWebCitation } from "@/lib/agent/types";
 import { cn } from "@/lib/utils";
-
-function citationBubbleLabel(title: string): string {
-  const genericSegments = new Set([
-    "open web",
-    "threat reports",
-    "analyst reports",
-    "group search",
-    "pulses",
-    "community verdicts",
-  ]);
-
-  if (title.includes("·")) {
-    const [left, right] = title.split("·").map((part) => part.trim());
-    const leftLower = left?.toLowerCase() ?? "";
-    if (left && left.length <= 28 && !genericSegments.has(leftLower)) {
-      return left.length > 42 ? `${left.slice(0, 39)}…` : left;
-    }
-    const segment = right ?? left ?? title;
-    const withoutParen = segment.replace(/\s*\([^)]*\)\s*$/, "").trim();
-    const label = withoutParen || segment || title;
-    return label.length > 42 ? `${label.slice(0, 39)}…` : label;
-  }
-
-  const withoutParen = title.replace(/\s*\([^)]*\)\s*$/, "").trim();
-  const label = withoutParen || title;
-  return label.length > 42 ? `${label.slice(0, 39)}…` : label;
-}
 
 function citationTooltip(citation: AgentWebCitation): string {
   return [citation.title, citation.snippet, citation.url].filter(Boolean).join("\n\n");

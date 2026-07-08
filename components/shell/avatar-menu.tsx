@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
 import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
-import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import { LOOKUP_HOME_PATH, buildLookupLoginUrl } from "@/lib/lookup-product";
 
 const DEMO_PERSONAS = [
   { id: DEFAULT_DEMO_USER_ID, label: "Analyst view" },
@@ -50,7 +50,8 @@ export function AvatarMenu() {
   async function handleSignOut() {
     signOutDemo();
     if (status === "authenticated") {
-      const callbackUrl = session?.productKind === "analyst_ide" ? LOOKUP_HOME_PATH : "/login";
+      const callbackUrl =
+        session?.productKind === "analyst_ide" ? buildLookupLoginUrl() : "/login";
       await signOut({ callbackUrl });
       return;
     }
