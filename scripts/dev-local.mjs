@@ -1,47 +1,16 @@
 #!/usr/bin/env node
 /**
- * Light local dev: Docker Postgres on localhost, no .next wipe, env sanity checks.
+ * Light local dev: shared Azure dev database by default.
+ * Set LOCAL_DATABASE_MODE=docker for offline Docker Postgres.
  *
  * Usage: npm run dev:local
  */
-import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createConnection } from "node:net";
+import { resolveLocalDevEnv, isAzureHost } from "./resolve-local-dev-env.mjs";
 
 const LOCAL_DATABASE_URL = "postgresql://postgres:dev@localhost:5432/threat_intel";
 const PORT = 3001;
-
-function parseEnvFile(text) {
-  const values = {};
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq === -1) continue;
-    const key = trimmed.slice(0, eq).trim();
-    let value = trimmed.slice(eq + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    values[key] = value;
-  }
-  return values;
-}
-
-function databaseHost(url) {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return null;
-  }
-}
-
-function isAzureHost(host) {
-  return Boolean(host?.includes("postgres.database.azure.com"));
-}
 
 function portOpen(host, port, timeoutMs = 1500) {
   return new Promise((resolve) => {
@@ -57,9 +26,9 @@ function portOpen(host, port, timeoutMs = 1500) {
   });
 }
 
-function run(command, args, options = {}) {
+function run(command, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: "inherit", shell: false, ...options });
+    const child = spawn(command, args, { stdio: "inherit", shell: false });
     child.on("error", reject);
     child.on("exit", (code) => {
       if (code === 0) resolve();
@@ -86,31 +55,26 @@ async function ensureLocalPostgres() {
 }
 
 async function main() {
-  let env = {};
-  try {
-    env = parseEnvFile(await readFile(".env.local", "utf8"));
-  } catch {
-    console.warn(".env.local not found — copy env/local.env.example → .env.local");
+  const { env, databaseUrl, databaseHost, source, routingErrors } = await resolveLocalDevEnv();
+
+  if (routingErrors.length > 0) {
+    console.error("\nLocal dev database routing check failed:\n");
+    for (const error of routingErrors) {
+      console.error(`  • ${error}`);
+    }
+    console.error("\nRun: npm run db:env:sync\n");
+    process.exit(1);
   }
 
-  const databaseUrl = env.DATABASE_URL?.trim() || LOCAL_DATABASE_URL;
-  const host = databaseHost(databaseUrl);
+  console.log(`local dev database: ${source} (${databaseHost ?? "unknown"})`);
 
-  if (isAzureHost(host)) {
-    console.warn("");
-    console.warn("⚠  DATABASE_URL points at Azure Postgres (" + host + ").");
-    console.warn("   Local dev is much faster with Docker Postgres:");
-    console.warn("   1. npm run db:local:provision");
-    console.warn("   2. Set DATABASE_URL=" + LOCAL_DATABASE_URL);
-    console.warn("   3. Re-run npm run dev:local");
-    console.warn("");
-    console.warn("   Continuing with Azure (expect network latency on every query).");
-    console.warn("");
-  } else {
+  if (source === "docker") {
     await ensureLocalPostgres();
     if (databaseUrl !== LOCAL_DATABASE_URL) {
       console.log("tip: standard local URL is", LOCAL_DATABASE_URL);
     }
+  } else if (isAzureHost(databaseHost)) {
+    console.log("tip: if queries fail, run npm run db:firewall:dev to allowlist this machine's IP");
   }
 
   if (env.IDE_BRIEF_DETERMINISTIC_ONLY !== "1" && env.AZURE_OPENAI_API_KEY) {
@@ -127,8 +91,11 @@ async function main() {
     stdio: "inherit",
     env: {
       ...process.env,
+      ...env,
       DATABASE_URL: databaseUrl,
       NEXTAUTH_URL: env.NEXTAUTH_URL || `http://localhost:${PORT}`,
+      INTELLESCOPE_ENV: "development",
+      LOCAL_DEV_DATABASE_LOCKED: "1",
     },
   });
 

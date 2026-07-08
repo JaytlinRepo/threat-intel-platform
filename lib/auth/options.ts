@@ -21,6 +21,7 @@ import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 import { loadSessionProfile } from "./session-profile";
 import { resolveDemoSeedUser } from "./resolve-demo-user";
+import { withAuthDatabaseFallback } from "./db-resilience";
 import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
 import type { IdePlan } from "@/lib/ide/plans";
 
@@ -51,7 +52,10 @@ async function resolveUserById(userId: string): Promise<User | null> {
 async function attachProfileToToken(token: Record<string, unknown>) {
   const userId = token.userId as string | undefined;
   if (!userId) return token;
-  const profile = await loadSessionProfile(userId);
+  const profile = await withAuthDatabaseFallback(
+    () => loadSessionProfile(userId),
+    null
+  );
   if (profile) {
     token.productKind = profile.productKind;
     token.idePlan = profile.idePlan;
@@ -90,7 +94,10 @@ export const authOptions: NextAuthOptions = {
               const password = credentials?.password;
               if (!email || !password) return null;
               if (!isDatabaseConfigured()) return null;
-              const found = await getUserWithPasswordByEmail(email);
+              const found = await withAuthDatabaseFallback(
+                () => getUserWithPasswordByEmail(email),
+                null
+              );
               if (!found?.passwordHash || !found.user.tenantId) return null;
               if (!verifyPassword(password, found.passwordHash)) return null;
               const { user } = found;
@@ -123,7 +130,10 @@ export const authOptions: NextAuthOptions = {
 
               let user: User | null = null;
               if (isDatabaseConfigured()) {
-                user = await resolveUserById(userId);
+                user = await withAuthDatabaseFallback(
+                  () => resolveUserById(userId),
+                  null
+                );
               }
               if (!user && !strictDataSecurityEnabled()) {
                 user = resolveDemoSeedUser(userId);
@@ -132,8 +142,12 @@ export const authOptions: NextAuthOptions = {
 
               const tenantId = user.tenantId;
               if (isDatabaseConfigured()) {
-                await withTenantContext(tenantId, () =>
-                  ensureTenant(tenantMetaForId(tenantId))
+                await withAuthDatabaseFallback(
+                  () =>
+                    withTenantContext(tenantId, () =>
+                      ensureTenant(tenantMetaForId(tenantId))
+                    ),
+                  undefined
                 );
               }
               return {
@@ -160,7 +174,10 @@ export const authOptions: NextAuthOptions = {
       }
       const email = user.email?.trim();
       if (!email) return "/login?error=AccessDenied";
-      const platformUser = await resolveUserByEmail(email);
+      const platformUser = await withAuthDatabaseFallback(
+        () => resolveUserByEmail(email),
+        null
+      );
       if (!platformUser?.tenantId) {
         return "/login?error=NotProvisioned";
       }
@@ -177,7 +194,10 @@ export const authOptions: NextAuthOptions = {
         return attachProfileToToken(token);
       }
       if (account?.provider === "azure-ad" && user?.email) {
-        const platformUser = await resolveUserByEmail(user.email);
+        const platformUser = await withAuthDatabaseFallback(
+          () => resolveUserByEmail(user.email!),
+          null
+        );
         if (platformUser?.tenantId) {
           token.userId = platformUser.id;
           token.role = platformUser.role;
@@ -190,7 +210,10 @@ export const authOptions: NextAuthOptions = {
       }
       const email = token.email ?? user?.email;
       if (email) {
-        const platformUser = await resolveUserByEmail(email);
+        const platformUser = await withAuthDatabaseFallback(
+          () => resolveUserByEmail(email),
+          null
+        );
         if (platformUser?.tenantId) {
           token.userId = platformUser.id;
           token.role = platformUser.role;

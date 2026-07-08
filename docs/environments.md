@@ -4,7 +4,7 @@ Intellescope runs three tiers:
 
 | Tier | Where | URL | Database |
 |------|-------|-----|----------|
-| **Local** | `npm run dev` | `http://localhost:3001` | Docker Postgres (`docker compose up -d`) |
+| **Local** | `npm run dev:fast` | `http://localhost:3001` | `intellescope-pg-dev` (via `.env.dev.local`) |
 | **Development** | Azure Container App | `https://dev.intellescope.io` | `intellescope-pg-dev` |
 | **Production** | Azure Container App | `https://intellescope.io` | `intellescope-pg-platform` |
 
