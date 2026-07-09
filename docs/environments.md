@@ -93,7 +93,7 @@ npm run db:provision:production   # migrate + seed prod DB
 | `VIRUSTOTAL_API_KEY` | Optional; copy from local |
 | `GREYNOISE_API_KEY` | Optional |
 | `ABUSEIPDB_API_KEY` | Optional |
-| `AZURE_OPENAI_*` | Optional; coach / brief features |
+| `AZURE_OPENAI_*` | Optional; coach / brief / agent synthesis (`AZURE_OPENAI_DEPLOYMENT_SONNET` for Sonnet 4.6) |
 | `PLATFORM_OPERATOR_EMAILS` | Production only |
 
 `AZURE_CREDENTIALS` can live at repo level (shared SP with Contributor on `Intellescope` RG).
