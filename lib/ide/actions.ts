@@ -16,6 +16,12 @@ import { runBriefGeneration } from "@/lib/ai/brief-service";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import { isAzureOpenAiConfigured } from "@/lib/server/azure-openai";
 import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
+import { isShareableTlp } from "./lookup-share";
+import {
+  createLookupShare,
+  listLookupShares,
+  revokeLookupShare,
+} from "./lookup-share-repository";
 import {
   getIdeBriefCache,
   upsertIdeBriefCache,
@@ -583,13 +589,14 @@ export async function ideEnsureBriefAction(
   return deterministic;
 }
 
-export async function ideGenerateReportAction(
+/** Build the report for a session (no metering) — shared by report + share. */
+async function buildReportForSession(
+  tenantId: string,
+  userId: string,
   sessionId: string,
   reportSensitivity?: import("@/lib/types").Sensitivity
 ) {
-  const { session, ctx } = await requireIdeSession();
-  const { tenantId } = await assertUsageAllowed(session.userId, "report");
-  const record = await getLookupSession(tenantId, session.userId, sessionId);
+  const record = await getLookupSession(tenantId, userId, sessionId);
   if (!record?.enrichment) throw new Error("Lookup session not found");
 
   const openContext = buildIdeOpenContext({
@@ -617,9 +624,74 @@ export async function ideGenerateReportAction(
     reportSensitivity,
     brief,
   });
+  return { record, report };
+}
 
+export async function ideGenerateReportAction(
+  sessionId: string,
+  reportSensitivity?: import("@/lib/types").Sensitivity
+) {
+  const { session } = await requireIdeSession();
+  const { tenantId } = await assertUsageAllowed(session.userId, "report");
+  const { report } = await buildReportForSession(
+    tenantId,
+    session.userId,
+    sessionId,
+    reportSensitivity
+  );
   await recordUsageEvent({ tenantId, userId: session.userId, kind: "report", metadata: { sessionId } });
   return report;
+}
+
+/** Create a public read-only share link for a lookup report. */
+export async function ideCreateShareLinkAction(
+  sessionId: string,
+  reportSensitivity?: import("@/lib/types").Sensitivity
+) {
+  const { session } = await requireIdeSession();
+  const { tenantId } = await assertUsageAllowed(session.userId, "report");
+  const { record, report } = await buildReportForSession(
+    tenantId,
+    session.userId,
+    sessionId,
+    reportSensitivity
+  );
+
+  if (!isShareableTlp(report.reportSensitivity)) {
+    throw new Error(
+      "TLP:RED reports can't be shared to a public link. Lower the marking to share."
+    );
+  }
+
+  const summary = await createLookupShare({
+    tenantId,
+    userId: session.userId,
+    sessionId,
+    snapshot: {
+      indicatorType: record.indicatorType,
+      indicatorValue: record.normalizedValue,
+      tlp: report.reportSensitivity,
+      report,
+    },
+  });
+  await recordUsageEvent({
+    tenantId,
+    userId: session.userId,
+    kind: "report",
+    metadata: { sessionId, shared: true },
+  });
+  return summary;
+}
+
+export async function ideRevokeShareLinkAction(token: string): Promise<{ revoked: boolean }> {
+  const { session, ctx } = await requireIdeSession();
+  const revoked = await revokeLookupShare(ctx.tenantId, session.userId, token);
+  return { revoked };
+}
+
+export async function ideListShareLinksAction() {
+  const { session, ctx } = await requireIdeSession();
+  return listLookupShares(ctx.tenantId, session.userId);
 }
 
 export async function ideCompareAction(input: { left: string; right: string }) {

@@ -45,9 +45,13 @@ export function isLookupCallbackUrl(callbackUrl: string): boolean {
   return path === LOOKUP_HOME_PATH || path.startsWith(`${LOOKUP_HOME_PATH}/`);
 }
 
+/** Public, no-login shared report permalinks. */
+export const LOOKUP_SHARED_PATH = `${LOOKUP_HOME_PATH}/shared`;
+
 const LOOKUP_PUBLIC_PREFIXES = [
   LOOKUP_VERIFY_EMAIL_PATH,
   `${LOOKUP_HOME_PATH}/signup`,
+  LOOKUP_SHARED_PATH,
 ] as const;
 
 export function isLookupPath(pathname: string): boolean {

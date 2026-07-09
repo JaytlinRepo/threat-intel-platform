@@ -7,6 +7,7 @@ import { SourceResourcesView } from "@/components/enrichment/source-resources-vi
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
+import { LookupShareButton } from "@/components/ide/lookup-share-button";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
@@ -372,6 +373,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                   <FileDown className="h-3.5 w-3.5" />
                   Word (.doc)
                 </button>
+                <LookupShareButton sessionId={session.id} sensitivity={reportSensitivity} />
                 <button
                   type="button"
                   onClick={() => setReportOpen(false)}

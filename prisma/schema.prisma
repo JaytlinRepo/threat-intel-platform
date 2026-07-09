@@ -403,6 +403,29 @@ model LookupCommunityRemark {
   @@index([userId, indicatorType, normalizedValue, createdAt(sort: Desc)])
 }
 
+/// Public read-only lookup report permalinks. No RLS (mirrors
+/// LookupCommunityRemark): the unguessable token is the capability for public
+/// read; owner operations filter by tenantId + userId in the application layer.
+/// snapshotJson is a frozen, sanitized IndicatorReport — no tenant identifiers.
+model LookupShareLink {
+  id             String   @id @default(cuid())
+  token          String   @unique
+  tenantId       String
+  userId         String
+  sessionId      String
+  indicatorType  String
+  indicatorValue String
+  tlp            String
+  snapshotJson   Json
+  revoked        Boolean  @default(false)
+  viewCount      Int      @default(0)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, userId, createdAt(sort: Desc)])
+  @@index([sessionId])
+}
+
 /// Per-user Bearer tokens for the read-only REST API (Phase B §6).
 model PersonalApiKey {
   id         String   @id

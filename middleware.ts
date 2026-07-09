@@ -110,6 +110,7 @@ export async function middleware(request: NextRequest) {
     token?.userId &&
     productKind === "analyst_ide" &&
     isLookupPath(pathname) &&
+    !isLookupPublicPath(pathname) &&
     !emailVerified &&
     !pathname.startsWith(LOOKUP_VERIFY_EMAIL_PATH)
   ) {
