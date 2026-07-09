@@ -4,6 +4,9 @@ import {
   currentUsagePeriodStart,
   quotaExceeded,
   quotaRemaining,
+  startOfUtcDay,
+  usagePeriodStartForPlan,
+  usageResetCadence,
 } from "@/lib/ide/usage-math";
 import { IDE_PLAN_LIMITS } from "@/lib/ide/plans";
 import { isDisposableEmail } from "@/lib/ide/disposable-domains";
@@ -16,21 +19,49 @@ describe("IDE plan quotas", () => {
     expect(IDE_PLAN_LIMITS.pro.bulkLookup).toBe(true);
   });
 
-  it("detects quota exhaustion", () => {
-    expect(quotaExceeded("free", "lookup", 5)).toBe(true);
-    expect(quotaExceeded("free", "lookup", 4, 1)).toBe(false);
+  it("detects quota exhaustion against the free daily allowance", () => {
+    const dailyLimit = IDE_PLAN_LIMITS.free.lookups;
+    expect(quotaExceeded("free", "lookup", dailyLimit)).toBe(true);
+    expect(quotaExceeded("free", "lookup", dailyLimit - 1, 1)).toBe(false);
     expect(quotaRemaining("max", "brief", 100)).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it("builds a monthly usage summary", () => {
-    const start = currentUsagePeriodStart(new Date("2026-07-15T12:00:00Z"));
+  it("free resets daily; paid resets monthly", () => {
+    expect(usageResetCadence("free")).toBe("daily");
+    expect(usageResetCadence("pro")).toBe("monthly");
+    expect(usageResetCadence("max")).toBe("monthly");
+
+    const anchor = new Date("2026-07-15T12:00:00Z");
+    const monthly = currentUsagePeriodStart(anchor);
+    // Free is counted against today's UTC window, not the monthly billing anchor.
+    expect(usagePeriodStartForPlan("free", monthly, anchor).toISOString()).toBe(
+      startOfUtcDay(anchor).toISOString()
+    );
+    expect(usagePeriodStartForPlan("pro", monthly, anchor).toISOString()).toBe(
+      monthly.toISOString()
+    );
+  });
+
+  it("summary reports the free daily window (period end is 24h out)", () => {
+    const start = startOfUtcDay(new Date("2026-07-15T12:00:00Z"));
     const summary = buildUsageSummary({
       plan: "free",
       periodStart: start,
       used: { lookup: 3 },
     });
+    expect(summary.resetCadence).toBe("daily");
     expect(summary.used.lookup).toBe(3);
-    expect(summary.limits.lookup).toBe(5);
+    expect(summary.limits.lookup).toBe(IDE_PLAN_LIMITS.free.lookups);
+    expect(new Date(summary.periodEnd).getTime() - new Date(summary.periodStart).getTime()).toBe(
+      24 * 60 * 60 * 1000
+    );
+  });
+
+  it("summary reports the monthly window for paid plans", () => {
+    const start = currentUsagePeriodStart(new Date("2026-07-15T12:00:00Z"));
+    const summary = buildUsageSummary({ plan: "pro", periodStart: start, used: {} });
+    expect(summary.resetCadence).toBe("monthly");
+    expect(summary.limits.lookup).toBe(IDE_PLAN_LIMITS.pro.lookups);
   });
 });
 

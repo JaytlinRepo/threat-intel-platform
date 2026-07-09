@@ -1,8 +1,12 @@
 import type { IdePlan, UsageKind } from "./plans";
 import { IDE_PLAN_LIMITS, isUnlimited, normalizeIdePlan } from "./plans";
 
+export type UsageResetCadence = "daily" | "monthly";
+
 export interface UsageSummary {
   plan: IdePlan;
+  /** How the allowance resets — Free is a fresh daily bucket; paid is monthly. */
+  resetCadence: UsageResetCadence;
   periodStart: string;
   periodEnd: string;
   used: Record<UsageKind, number>;
@@ -48,13 +52,43 @@ export function nextUsagePeriodStart(periodStart: Date): Date {
   );
 }
 
+/** Start of the current UTC day — the Free tier's rolling daily allowance window. */
+export function startOfUtcDay(anchor?: Date | null): Date {
+  const now = anchor ?? new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0)
+  );
+}
+
+export function usageResetCadence(plan: IdePlan): UsageResetCadence {
+  return normalizeIdePlan(plan) === "free" ? "daily" : "monthly";
+}
+
+/**
+ * The usage window a plan is counted against. Free resets every UTC day so it
+ * can become a daily habit without a burst-abuse ceiling; paid tiers keep the
+ * monthly billing-aligned window.
+ */
+export function usagePeriodStartForPlan(
+  plan: IdePlan,
+  monthlyStart?: Date | null,
+  anchor?: Date | null
+): Date {
+  if (usageResetCadence(plan) === "daily") return startOfUtcDay(anchor);
+  return monthlyStart ?? currentUsagePeriodStart(anchor);
+}
+
 export function buildUsageSummary(input: {
   plan: IdePlan;
   periodStart: Date;
   used: Partial<Record<UsageKind, number>>;
 }): UsageSummary {
   const plan = normalizeIdePlan(input.plan);
-  const periodEnd = nextUsagePeriodStart(input.periodStart);
+  const cadence = usageResetCadence(plan);
+  const periodEnd =
+    cadence === "daily"
+      ? new Date(input.periodStart.getTime() + 24 * 60 * 60 * 1000)
+      : nextUsagePeriodStart(input.periodStart);
   const used = Object.fromEntries(
     USAGE_KINDS.map((kind) => [kind, input.used[kind] ?? 0])
   ) as Record<UsageKind, number>;
@@ -63,6 +97,7 @@ export function buildUsageSummary(input: {
   ) as Record<UsageKind, number>;
   return {
     plan,
+    resetCadence: cadence,
     periodStart: input.periodStart.toISOString(),
     periodEnd: periodEnd.toISOString(),
     used,

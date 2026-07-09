@@ -7,6 +7,8 @@ import {
   buildUsageSummary,
   currentUsagePeriodStart,
   quotaExceeded,
+  usagePeriodStartForPlan,
+  usageResetCadence,
   type UsageSummary,
 } from "./usage-math";
 import { normalizeIdePlan } from "./plans";
@@ -84,10 +86,11 @@ export async function countUsageInPeriod(
 export async function getUsageSummaryForUser(userId: string): Promise<UsageSummary | null> {
   const ctx = await getIdeTenantContext(userId);
   if (!ctx) return null;
-  const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, ctx.usagePeriodStart);
+  const windowStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
+  const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);
   return buildUsageSummary({
     plan: ctx.plan,
-    periodStart: ctx.usagePeriodStart,
+    periodStart: windowStart,
     used,
   });
 }
@@ -105,10 +108,13 @@ export async function assertUsageAllowed(
   if (!ctx.emailVerifiedAt) {
     throw new Error("Verify your email before running lookups");
   }
-  const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, ctx.usagePeriodStart);
+  const windowStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
+  const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);
   if (quotaExceeded(ctx.plan, kind, used[kind], quantity)) {
+    const cadence = usageResetCadence(ctx.plan);
+    const resets = cadence === "daily" ? "resets tomorrow (UTC)" : "resets next month";
     throw new Error(
-      `Monthly ${kind.replace(/_/g, " ")} limit reached on ${ctx.plan} plan — upgrade to continue`
+      `${cadence === "daily" ? "Daily" : "Monthly"} ${kind.replace(/_/g, " ")} limit reached on the ${ctx.plan} plan — ${resets}, or upgrade to continue.`
     );
   }
   return { tenantId: ctx.tenantId, plan: ctx.plan };

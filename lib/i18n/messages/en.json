@@ -32,10 +32,10 @@
     "title": "Account",
     "backToLookup": "Back to lookup",
     "pageIntro": "Manage your plan, preferences, and support options.",
-    "usageIntro": "Plan usage resets monthly. All plans include full vendor enrichment.",
+    "usageIntro": "Free resets every day; Pro and Max reset monthly. All plans include full vendor enrichment.",
     "sections": {
       "planUsage": "Plan & usage",
-      "planUsageDescription": "Monthly quotas reset on the first of each month. All plans include full vendor enrichment.",
+      "planUsageDescription": "Free-plan quotas reset daily at 00:00 UTC; Pro and Max reset on the first of each month. All plans include full vendor enrichment.",
       "settings": "Settings",
       "settingsDescription": "Personal preferences for Lookup on this device.",
       "support": "Support",
@@ -60,8 +60,8 @@
       "title": "Frequently asked questions",
       "intro": "Quick answers about Lookup plans, enrichment, and the investigation agent.",
       "usageLimits": {
-        "question": "What counts toward my monthly usage?",
-        "answer": "Lookups, generated reports, and agent messages each have separate monthly quotas on your plan. Usage resets on the first of the month (UTC). Refreshing enrichment on an open lookup does not start a new lookup."
+        "question": "What counts toward my usage?",
+        "answer": "Lookups, generated reports, and agent messages each have separate quotas on your plan. On Free they reset daily at 00:00 UTC; on Pro and Max they reset on the first of the month (UTC). Refreshing enrichment on an open lookup does not start a new lookup."
       },
       "vendorKeys": {
         "question": "How do I connect VirusTotal or other vendors?",

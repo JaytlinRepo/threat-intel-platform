@@ -1,4 +1,10 @@
-/** Lookup subscription tiers and monthly quotas. */
+/**
+ * Lookup subscription tiers and quotas.
+ *
+ * Free resets **daily** (a fresh allowance every UTC day) so it can become a
+ * daily habit and be evaluated on a real investigation without a monthly wall;
+ * Pro and Max reset **monthly**. See `usagePeriodStartForPlan` in usage-math.
+ */
 
 export type IdePlan = "free" | "pro" | "max";
 
@@ -15,11 +21,12 @@ export interface IdePlanLimits {
 }
 
 export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
+  // Free — per-day allowance (resets 00:00 UTC).
   free: {
-    lookups: 5,
+    lookups: 10,
     briefs: 10,
     reports: 3,
-    agentMessages: 20,
+    agentMessages: 25,
     historyDays: 7,
     bulkLookup: false,
     compare: true,

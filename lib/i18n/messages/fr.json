@@ -32,10 +32,10 @@
     "title": "Compte",
     "backToLookup": "Retour à Lookup",
     "pageIntro": "Gérez votre forfait, vos préférences et les options d'assistance.",
-    "usageIntro": "L'utilisation du forfait est réinitialisée chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+    "usageIntro": "Le forfait Free est réinitialisé chaque jour ; Pro et Max sont réinitialisés chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
     "sections": {
       "planUsage": "Forfait et utilisation",
-      "planUsageDescription": "Les quotas mensuels sont réinitialisés le premier de chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+      "planUsageDescription": "Les quotas du forfait Free sont réinitialisés chaque jour à 00h00 UTC ; Pro et Max le sont le premier de chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
       "settings": "Paramètres",
       "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
       "support": "Assistance",
@@ -60,8 +60,8 @@
       "title": "Foire aux questions",
       "intro": "Réponses rapides sur les forfaits Lookup, l'enrichissement et l'agent d'investigation.",
       "usageLimits": {
-        "question": "Qu'est-ce qui compte dans mon utilisation mensuelle ?",
-        "answer": "Les recherches, rapports générés et messages de l'agent ont des quotas mensuels distincts selon votre forfait. L'utilisation est réinitialisée le premier du mois (UTC). Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
+        "question": "Qu'est-ce qui compte dans mon utilisation ?",
+        "answer": "Les recherches, rapports générés et messages de l'agent ont des quotas distincts selon votre forfait. Sur Free, ils sont réinitialisés chaque jour à 00h00 UTC ; sur Pro et Max, le premier du mois (UTC). Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
       },
       "vendorKeys": {
         "question": "Comment connecter VirusTotal ou d'autres fournisseurs ?",

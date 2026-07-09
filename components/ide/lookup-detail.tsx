@@ -6,6 +6,7 @@ import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
+import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
@@ -275,6 +276,9 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                   <SourceAgreementBar agreement={sourceAgreement} />
                 </div>
               </div>
+            )}
+            {session.enrichment && (
+              <LookupRelatedIndicators enrichment={session.enrichment} />
             )}
             <div>
               <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">

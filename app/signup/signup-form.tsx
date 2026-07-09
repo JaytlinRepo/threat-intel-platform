@@ -19,7 +19,7 @@ const PLAN_OPTIONS: {
 }[] = [
   {
     id: "free",
-    summary: `${IDE_PLAN_LIMITS.free.lookups} lookups/mo · compare · 7-day history`,
+    summary: `${IDE_PLAN_LIMITS.free.lookups} lookups/day · compare · 7-day history`,
   },
   {
     id: "pro",
