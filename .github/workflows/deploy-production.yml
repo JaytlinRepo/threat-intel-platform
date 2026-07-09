@@ -106,9 +106,10 @@ jobs:
           echo "$result"
           node -e "
             const r = JSON.parse(process.argv[1]);
-            if (!r.ok) { console.error('Azure OpenAI ping failed'); process.exit(1); }
-            if (r.sonnet?.configured && !r.sonnet.ok) {
-              console.error('Azure Sonnet ping failed:', r.sonnet.error ?? r.sonnet);
+            const ping = r.result ?? r;
+            if (!ping.ok) { console.error('Azure OpenAI ping failed'); process.exit(1); }
+            if (ping.sonnet?.configured && !ping.sonnet.ok) {
+              console.error('Azure Sonnet ping failed:', ping.sonnet.error ?? ping.sonnet);
               process.exit(1);
             }
           " "$result"
