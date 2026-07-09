@@ -21,8 +21,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 
 set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
+eval "$(node "$ROOT/scripts/load-env-file.mjs" "$ENV_FILE")"
 set +a
 
 CRON_SECRET="${CRON_SECRET:-}"
