@@ -23,6 +23,7 @@ describe("prisma migrations", () => {
       "20260703140000_lookup_community_remarks",
       "20260706180000_saved_search_watchlist_scope",
       "20260709160000_lookup_share_link",
+      "20260709180000_tenant_stripe_billing",
     ]);
   });
 
