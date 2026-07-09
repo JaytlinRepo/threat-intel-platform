@@ -1,7 +1,9 @@
 "use client";
 
 import type { UsageSummary } from "@/lib/ide/usage-math";
-import { IDE_PLAN_LABEL, isUnlimited } from "@/lib/ide/plans";
+import { isUnlimited } from "@/lib/ide/plans";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { translatedIdePlanLabel } from "@/lib/i18n/plan-label";
 import { cn, pct } from "@/lib/utils";
 
 function MeterBar({
@@ -15,10 +17,13 @@ function MeterBar({
   limit: number;
   compact?: boolean;
 }) {
+  const { t } = useLocale();
   const unlimited = isUnlimited(limit);
   const ratio = unlimited ? 0 : limit > 0 ? used / limit : 1;
   const barRatio = unlimited ? 0 : Math.min(ratio, 1);
-  const countHint = unlimited ? undefined : `${used} of ${limit} used`;
+  const countHint = unlimited
+    ? undefined
+    : t("usage.countHint", { used, limit });
 
   return (
     <div title={countHint}>
@@ -29,7 +34,7 @@ function MeterBar({
         )}
       >
         <span>{label}</span>
-        <span>{unlimited ? "Unlimited" : pct(ratio)}</span>
+        <span>{unlimited ? t("usage.unlimited") : pct(ratio)}</span>
       </div>
       {!unlimited && (
         <div
@@ -48,35 +53,50 @@ function MeterBar({
   );
 }
 
-export function UsageMeterCompact({ summary }: { summary: UsageSummary }) {
+function UsageMeterBars({ summary, compact }: { summary: UsageSummary; compact?: boolean }) {
+  const { t } = useLocale();
   return (
-    <div className="space-y-2">
-      <MeterBar label="Lookups" used={summary.used.lookup} limit={summary.limits.lookup} compact />
-      <MeterBar label="Reports" used={summary.used.report} limit={summary.limits.report} compact />
+    <div className={compact ? "space-y-2" : "space-y-3"}>
+      {!compact ? (
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+            {t("usage.title")}
+          </span>
+          <span className="text-[13px] font-medium">
+            {t("usage.planSuffix", { plan: translatedIdePlanLabel(t, summary.plan) })}
+          </span>
+        </div>
+      ) : null}
       <MeterBar
-        label="Agent messages"
+        label={t("usage.lookups")}
+        used={summary.used.lookup}
+        limit={summary.limits.lookup}
+        compact={compact}
+      />
+      <MeterBar
+        label={t("usage.reports")}
+        used={summary.used.report}
+        limit={summary.limits.report}
+        compact={compact}
+      />
+      <MeterBar
+        label={t("usage.agentMessages")}
         used={summary.used.agent_message}
         limit={summary.limits.agent_message}
-        compact
+        compact={compact}
       />
     </div>
   );
 }
 
+export function UsageMeterCompact({ summary }: { summary: UsageSummary }) {
+  return <UsageMeterBars summary={summary} compact />;
+}
+
 export function UsageMeter({ summary }: { summary: UsageSummary }) {
   return (
-    <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Usage</span>
-        <span className="text-[13px] font-medium">{IDE_PLAN_LABEL[summary.plan]} plan</span>
-      </div>
-      <MeterBar label="Lookups" used={summary.used.lookup} limit={summary.limits.lookup} />
-      <MeterBar label="Reports" used={summary.used.report} limit={summary.limits.report} />
-      <MeterBar
-        label="Agent messages"
-        used={summary.used.agent_message}
-        limit={summary.limits.agent_message}
-      />
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+      <UsageMeterBars summary={summary} />
     </div>
   );
 }

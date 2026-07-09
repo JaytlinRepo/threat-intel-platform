@@ -1,0 +1,80 @@
+{
+  "shell": {
+    "historyPanel": {
+      "show": "Afficher le panneau d'historique",
+      "hide": "Masquer le panneau d'historique"
+    },
+    "agentPanel": {
+      "open": "Ouvrir l'agent d'investigation",
+      "close": "Fermer l'agent d'investigation"
+    }
+  },
+  "avatar": {
+    "menuLabel": "Menu du compte",
+    "account": "Compte",
+    "signOut": "Se déconnecter",
+    "loadingUsage": "Chargement de l'utilisation…",
+    "language": "Langue"
+  },
+  "usage": {
+    "title": "Utilisation",
+    "lookups": "Recherches",
+    "reports": "Rapports",
+    "agentMessages": "Messages de l'agent",
+    "unlimited": "Illimité",
+    "planSuffix": "Forfait {{plan}}",
+    "countHint": "{{used}} sur {{limit}} utilisés",
+    "planFree": "Gratuit",
+    "planPro": "Pro",
+    "planMax": "Max"
+  },
+  "account": {
+    "title": "Compte",
+    "backToLookup": "Retour à Lookup",
+    "usageIntro": "L'utilisation du forfait est réinitialisée chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+    "loadingUsage": "Chargement du forfait et de l'utilisation…",
+    "usageUnavailableTitle": "Utilisation indisponible",
+    "usageError": "Impossible de charger votre forfait et votre utilisation : {{message}}",
+    "retry": "Réessayer",
+    "planUsageTitle": "Forfait et utilisation",
+    "planUsageUnavailable": "Le suivi d'utilisation n'est pas disponible pour ce compte. Si vous vous êtes connecté avec un compte entreprise, les forfaits et quotas sont gérés par votre organisation.",
+    "enterpriseTitle": "Entreprise",
+    "enterpriseBody": "{{brand}} pour les équipes de sécurité — cas, intégrations, boucles de disposition et isolation locataire dédiée — est un produit distinct. Votre compte Lookup ne se convertit pas ; votre organisation provisionne un nouveau locataire entreprise via notre équipe commerciale.",
+    "contactSales": "Contacter les ventes",
+    "language": {
+      "title": "Langue",
+      "description": "Langue de l'interface Lookup sur cet appareil.",
+      "deviceNote": "Enregistré sur cet appareil jusqu'à la synchronisation du compte."
+    }
+  },
+  "agent": {
+    "empty": {
+      "subtitleLookup": "Posez des questions sur votre recherche, les acteurs de menace, les CVE, les malwares — ou cliquez sur une suggestion pour parcourir votre historique.",
+      "subtitleDefault": "Cliquez sur une suggestion ou posez une question sur ce qui est à l'écran.",
+      "researching": "Recherche de {{value}}{{score}}",
+      "scoreSuffix": " · score {{score}}",
+      "comparing": "Comparaison de {{left}} et {{right}}",
+      "bulkOne": "Recherche en masse · {{count}} IOC",
+      "bulkMany": "Recherche en masse · {{count}} IOC",
+      "historyOne": "Lookup · {{count}} IOC dans votre historique",
+      "historyMany": "Lookup · {{count}} IOC dans votre historique",
+      "start": "Vous êtes sur {{location}} — recherchez un IOC pour commencer.",
+      "assistant": "Assistant d'investigation"
+    },
+    "composer": {
+      "placeholderLookup": "Posez une question sur cette recherche, rouvrez l'historique, comparez des IOC ou actualisez l'enrichissement…",
+      "placeholderDefault": "Posez une question sur ce qui est ici, ou demandez une recherche, ouverture, enrichissement, rapport…",
+      "completeQuestion": "Complétez votre question",
+      "send": "Envoyer",
+      "hint": "Entrée pour envoyer · Maj+Entrée pour nouvelle ligne · ⌘⇧I basculer le panneau"
+    },
+    "copyMessage": "Copier le message"
+  },
+  "citations": {
+    "sourcesOne": "{{count}} source",
+    "sourcesMany": "{{count}} sources"
+  },
+  "common": {
+    "account": "Compte"
+  }
+}

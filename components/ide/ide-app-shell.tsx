@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { PanelLeft, PanelRight } from "lucide-react";
 import { useAgent } from "@/components/agent/agent-provider";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { LOOKUP_HOME_PATH, LOOKUP_WORDMARK } from "@/lib/lookup-product";
 import { AgentRail } from "@/components/agent/agent-rail";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
@@ -16,6 +17,7 @@ function IdeAppShellHeader() {
   const router = useRouter();
   const { open: agentOpen, toggleOpen: toggleAgentOpen } = useAgent();
   const { historyOpen, toggleHistoryOpen } = useIdePanelLayout();
+  const { t } = useLocale();
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 md:px-6">
@@ -37,14 +39,16 @@ function IdeAppShellHeader() {
         <IdePanelToggleButton
           panelOpen={historyOpen}
           edge="left"
-          label={historyOpen ? "Hide history panel" : "Show history panel"}
+          label={
+            historyOpen ? t("shell.historyPanel.hide") : t("shell.historyPanel.show")
+          }
           icon={PanelLeft}
           onClick={toggleHistoryOpen}
         />
         <IdePanelToggleButton
           panelOpen={agentOpen}
           edge="right"
-          label={agentOpen ? "Close investigation agent" : "Open investigation agent"}
+          label={agentOpen ? t("shell.agentPanel.close") : t("shell.agentPanel.open")}
           icon={PanelRight}
           onClick={toggleAgentOpen}
         />

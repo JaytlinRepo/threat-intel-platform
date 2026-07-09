@@ -7,8 +7,8 @@ import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips"
 import { AgentThinking } from "@/components/agent/agent-thinking";
 import { AgentToolSteps } from "@/components/agent/agent-tool-steps";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
-import { agentSuggestionHeadline } from "@/lib/agent/context-suggestions";
-import { lookupSuggestionSectionLabel } from "@/lib/agent/lookup-suggestions";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { translatedLookupSuggestionHeadline } from "@/lib/i18n/lookup-headlines";
 import type { AgentMessage } from "@/lib/agent/types";
 import {
   extractLegacyWebCitations,
@@ -196,6 +196,7 @@ function ProposedActions({
 }
 
 function MessageBubble({ message, stream }: { message: AgentMessage; stream?: boolean }) {
+  const { t } = useLocale();
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
   const isAssistant = message.role === "assistant";
@@ -228,7 +229,7 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
         {canCopy ? (
           <CopyValueButton
             value={message.content}
-            label="Copy message"
+            label={t("agent.copyMessage")}
             size="sm"
             variant="ghost"
             className="absolute right-1 top-1 z-10 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-55"
@@ -260,6 +261,7 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
 
 export function AgentMessageList() {
   const { messages, busy, thinking, context, contextSuggestions, lookupResearch } = useAgent();
+  const { t } = useLocale();
   const endRef = useRef<HTMLDivElement>(null);
 
   // Messages present on mount are history — never "write" them out. Only the
@@ -286,12 +288,12 @@ export function AgentMessageList() {
       <div className="flex flex-1 flex-col justify-center gap-4 px-4 py-8">
         <div className="text-center">
           <p className="text-[13px] text-[#D6D8D8]/70">
-            {agentSuggestionHeadline(context, lookupResearch)}
+            {isLookup
+              ? translatedLookupSuggestionHeadline(t, context, lookupResearch)
+              : t("agent.empty.assistant")}
           </p>
           <p className="mt-1 text-[12px] text-[#D6D8D8]/55">
-            {isLookup
-              ? "Ask about your lookup, threat actors, CVEs, malware — or click a suggestion to pivot your history."
-              : "Click a suggestion or ask about what's on screen."}
+            {isLookup ? t("agent.empty.subtitleLookup") : t("agent.empty.subtitleDefault")}
           </p>
         </div>
         <AgentSuggestionChips suggestions={contextSuggestions} variant="empty" />

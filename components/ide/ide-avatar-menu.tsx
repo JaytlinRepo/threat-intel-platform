@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { UsageMeterCompact } from "@/components/ide/usage-meter";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { LOCALE_LABEL } from "@/lib/i18n/locales";
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import { IDE_PLAN_LABEL } from "@/lib/ide/plans";
 import type { UsageSummary } from "@/lib/ide/usage-math";
@@ -95,7 +97,8 @@ function useHoverPinMenu() {
 
 export function IdeAvatarMenu() {
   const { data: session } = useSession();
-  const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Account";
+  const { t, locale } = useLocale();
+  const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || t("common.account");
   const email = session?.user?.email;
   const planLabel = session?.idePlan ? IDE_PLAN_LABEL[session.idePlan] : null;
   const { open, onOpenChange, onPointerEnter, onPointerLeave, onTriggerPointerDown } =
@@ -133,7 +136,7 @@ export function IdeAvatarMenu() {
             "hover:bg-white/[0.08] hover:text-[#D6D8D8]",
             open && "bg-white/[0.08] text-[#D6D8D8]"
           )}
-          aria-label="Account menu"
+          aria-label={t("avatar.menuLabel")}
           aria-expanded={open}
         >
           <span
@@ -174,7 +177,7 @@ export function IdeAvatarMenu() {
         {usage.kind === "loading" && (
           <div className="flex items-center gap-2 px-3 pb-2.5 text-[11px] text-[#D6D8D8]/55">
             <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-            Loading usage…
+            {t("avatar.loadingUsage")}
           </div>
         )}
         {usage.kind === "loaded" && (
@@ -186,9 +189,21 @@ export function IdeAvatarMenu() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
+          <Link
+            href={`${LOOKUP_ACCOUNT_PATH}#language`}
+            className="flex items-center justify-between gap-2 text-[13px] text-[#D6D8D8]/70"
+          >
+            <span>{t("avatar.language")}</span>
+            <span className="text-[#D6D8D8]/55">{LOCALE_LABEL[locale]}</span>
+          </Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem asChild>
           <Link href={LOOKUP_ACCOUNT_PATH} className="flex items-center gap-2 text-[15px]">
             <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-            Account
+            {t("avatar.account")}
           </Link>
         </DropdownMenuItem>
 
@@ -202,7 +217,7 @@ export function IdeAvatarMenu() {
           className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"
         >
           <LogOut className="h-3.5 w-3.5" />
-          Sign out
+          {t("avatar.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

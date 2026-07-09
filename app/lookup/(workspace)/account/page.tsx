@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { UsageMeter } from "@/components/ide/usage-meter";
 import { PlanUpgradePanel } from "@/components/ide/plan-upgrade-panel";
+import { LanguageSetting } from "@/components/i18n/language-setting";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import type { UsageSummary } from "@/lib/ide/usage-math";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
@@ -17,6 +19,7 @@ type UsageState =
   | { kind: "error"; message: string };
 
 export default function IdeAccountPage() {
+  const { t } = useLocale();
   const [usage, setUsage] = useState<UsageState>({ kind: "loading" });
 
   const refreshUsage = useCallback(() => {
@@ -44,63 +47,64 @@ export default function IdeAccountPage() {
         className="mb-4 inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-[13px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to lookup
+        {t("account.backToLookup")}
       </Link>
-      <h1 className="text-[22px] font-medium">Account</h1>
-      <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
-        Plan usage resets monthly. All plans include full vendor enrichment.
-      </p>
+      <h1 className="text-[22px] font-medium">{t("account.title")}</h1>
+      <p className="mt-1 text-[14px] text-[#D6D8D8]/65">{t("account.usageIntro")}</p>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {usage.kind === "loading" && (
           <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-[14px] text-[#D6D8D8]/70">
             <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
-            Loading plan and usage…
+            {t("account.loadingUsage")}
           </div>
         )}
         {usage.kind === "error" && (
           <div className="rounded-xl border border-red-400/20 bg-red-500/[0.06] p-4">
             <h2 className="text-[13px] uppercase tracking-[0.14em] text-red-100/80">
-              Usage unavailable
+              {t("account.usageUnavailableTitle")}
             </h2>
             <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
-              Couldn&apos;t load your plan and usage: {usage.message}
+              {t("account.usageError", { message: usage.message })}
             </p>
             <button
               type="button"
               onClick={refreshUsage}
               className="mt-4 inline-flex rounded-md border border-white/15 px-3 py-1.5 text-[13px] hover:border-white/30"
             >
-              Retry
+              {t("account.retry")}
             </button>
           </div>
         )}
         {usage.kind === "unavailable" && (
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
-              Plan &amp; usage
+              {t("account.planUsageTitle")}
             </h2>
-            <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
-              Usage metering isn&apos;t available for this account. If you signed in with an
-              enterprise account, plans and quotas are managed by your organization.
-            </p>
+            <p className="mt-2 text-[14px] text-[#D6D8D8]/70">{t("account.planUsageUnavailable")}</p>
           </div>
         )}
         {usage.kind === "loaded" && <UsageMeter summary={usage.summary} />}
         {usage.kind === "loaded" && (
           <PlanUpgradePanel currentPlan={usage.summary.plan} onChanged={refreshUsage} />
         )}
+        <div
+          id="language"
+          className="scroll-mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+        >
+          <LanguageSetting />
+        </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Enterprise</h2>
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+            {t("account.enterpriseTitle")}
+          </h2>
           <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
-            {BRAND_NAME} for security teams — cases, integrations, disposition loops, and dedicated
-            tenant isolation — is a separate product. Your Lookup account does not convert; your
-            organization provisions a new enterprise tenant through our sales team.
+            {t("account.enterpriseBody", { brand: BRAND_NAME })}
           </p>
           <a
             href={`mailto:${brandDemoEmail()}`}
             className="mt-4 inline-flex text-[13px] underline hover:text-[#D6D8D8]"
           >
-            Contact sales
+            {t("account.contactSales")}
           </a>
         </div>
       </div>

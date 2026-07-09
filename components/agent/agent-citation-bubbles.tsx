@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { citationBubbleLabel } from "@/lib/agent/citation-label";
 import type { AgentWebCitation } from "@/lib/agent/types";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 const COLLAPSE_THRESHOLD = 5;
@@ -34,11 +35,16 @@ function CitationChip({ citation, index }: { citation: AgentWebCitation; index: 
 }
 
 export function AgentCitationBubbles({ citations, className }: AgentCitationBubblesProps) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(citations.length <= COLLAPSE_THRESHOLD);
   if (citations.length === 0) return null;
 
   const labels = citations.map((citation) => citationBubbleLabel(citation.title, LABEL_MAX));
   const needsCollapse = citations.length > COLLAPSE_THRESHOLD;
+  const sourcesLabel =
+    citations.length === 1
+      ? t("citations.sourcesOne", { count: citations.length })
+      : t("citations.sourcesMany", { count: citations.length });
 
   if (needsCollapse && !open) {
     const preview = labels.slice(0, 2).join(" · ");
@@ -50,7 +56,7 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
           className="max-w-full text-left text-[10px] leading-snug text-[#D6D8D8]/42 hover:text-[#D6D8D8]/58"
         >
           <span className="text-[#D6D8D8]/35">▸ </span>
-          {citations.length} sources · {preview}
+          {sourcesLabel} · {preview}
           {labels.length > 2 ? "…" : ""}
         </button>
       </div>
@@ -72,7 +78,7 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
           className="mb-1 text-[10px] text-[#D6D8D8]/42 hover:text-[#D6D8D8]/58"
         >
           <span className="text-[#D6D8D8]/35">▾ </span>
-          {citations.length} sources
+          {sourcesLabel}
         </button>
       ) : null}
       <div className="flex min-w-0 flex-wrap gap-1">

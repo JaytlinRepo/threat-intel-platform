@@ -1,0 +1,80 @@
+{
+  "shell": {
+    "historyPanel": {
+      "show": "Mostrar panel de historial",
+      "hide": "Ocultar panel de historial"
+    },
+    "agentPanel": {
+      "open": "Abrir agente de investigación",
+      "close": "Cerrar agente de investigación"
+    }
+  },
+  "avatar": {
+    "menuLabel": "Menú de cuenta",
+    "account": "Cuenta",
+    "signOut": "Cerrar sesión",
+    "loadingUsage": "Cargando uso…",
+    "language": "Idioma"
+  },
+  "usage": {
+    "title": "Uso",
+    "lookups": "Consultas",
+    "reports": "Informes",
+    "agentMessages": "Mensajes del agente",
+    "unlimited": "Ilimitado",
+    "planSuffix": "Plan {{plan}}",
+    "countHint": "{{used}} de {{limit}} usados",
+    "planFree": "Gratis",
+    "planPro": "Pro",
+    "planMax": "Max"
+  },
+  "account": {
+    "title": "Cuenta",
+    "backToLookup": "Volver a Lookup",
+    "usageIntro": "El uso del plan se restablece mensualmente. Todos los planes incluyen enriquecimiento completo de proveedores.",
+    "loadingUsage": "Cargando plan y uso…",
+    "usageUnavailableTitle": "Uso no disponible",
+    "usageError": "No se pudo cargar su plan y uso: {{message}}",
+    "retry": "Reintentar",
+    "planUsageTitle": "Plan y uso",
+    "planUsageUnavailable": "El medidor de uso no está disponible para esta cuenta. Si inició sesión con una cuenta empresarial, su organización gestiona los planes y cuotas.",
+    "enterpriseTitle": "Empresa",
+    "enterpriseBody": "{{brand}} para equipos de seguridad — casos, integraciones, bucles de disposición y aislamiento de inquilino dedicado — es un producto aparte. Su cuenta de Lookup no se convierte; su organización provisiona un nuevo inquilino empresarial a través de nuestro equipo de ventas.",
+    "contactSales": "Contactar ventas",
+    "language": {
+      "title": "Idioma",
+      "description": "Idioma de la interfaz de Lookup en este dispositivo.",
+      "deviceNote": "Se guarda en este dispositivo hasta que la sincronización de cuenta esté disponible."
+    }
+  },
+  "agent": {
+    "empty": {
+      "subtitleLookup": "Pregunte sobre su consulta, actores de amenaza, CVE, malware — o haga clic en una sugerencia para pivotar su historial.",
+      "subtitleDefault": "Haga clic en una sugerencia o pregunte sobre lo que ve en pantalla.",
+      "researching": "Investigando {{value}}{{score}}",
+      "scoreSuffix": " · puntuación {{score}}",
+      "comparing": "Comparando {{left}} y {{right}}",
+      "bulkOne": "Consulta masiva · {{count}} IOC",
+      "bulkMany": "Consulta masiva · {{count}} IOC",
+      "historyOne": "Lookup · {{count}} IOC en su historial",
+      "historyMany": "Lookup · {{count}} IOC en su historial",
+      "start": "Está en {{location}} — busque un IOC para empezar a investigar.",
+      "assistant": "Asistente de investigación"
+    },
+    "composer": {
+      "placeholderLookup": "Pregunte sobre esta consulta, reabra el historial, compare IOC o actualice el enriquecimiento…",
+      "placeholderDefault": "Pregunte sobre lo que hay aquí, o pídame buscar, abrir, enriquecer, informar…",
+      "completeQuestion": "Complete su pregunta",
+      "send": "Enviar",
+      "hint": "Enter para enviar · Mayús+Enter para nueva línea · ⌘⇧I alternar panel"
+    },
+    "copyMessage": "Copiar mensaje"
+  },
+  "citations": {
+    "sourcesOne": "{{count}} fuente",
+    "sourcesMany": "{{count}} fuentes"
+  },
+  "common": {
+    "account": "Cuenta"
+  }
+}

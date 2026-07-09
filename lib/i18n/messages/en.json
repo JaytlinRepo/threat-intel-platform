@@ -1,0 +1,80 @@
+{
+  "shell": {
+    "historyPanel": {
+      "show": "Show history panel",
+      "hide": "Hide history panel"
+    },
+    "agentPanel": {
+      "open": "Open investigation agent",
+      "close": "Close investigation agent"
+    }
+  },
+  "avatar": {
+    "menuLabel": "Account menu",
+    "account": "Account",
+    "signOut": "Sign out",
+    "loadingUsage": "Loading usage…",
+    "language": "Language"
+  },
+  "usage": {
+    "title": "Usage",
+    "lookups": "Lookups",
+    "reports": "Reports",
+    "agentMessages": "Agent messages",
+    "unlimited": "Unlimited",
+    "planSuffix": "{{plan}} plan",
+    "countHint": "{{used}} of {{limit}} used",
+    "planFree": "Free",
+    "planPro": "Pro",
+    "planMax": "Max"
+  },
+  "account": {
+    "title": "Account",
+    "backToLookup": "Back to lookup",
+    "usageIntro": "Plan usage resets monthly. All plans include full vendor enrichment.",
+    "loadingUsage": "Loading plan and usage…",
+    "usageUnavailableTitle": "Usage unavailable",
+    "usageError": "Couldn't load your plan and usage: {{message}}",
+    "retry": "Retry",
+    "planUsageTitle": "Plan & usage",
+    "planUsageUnavailable": "Usage metering isn't available for this account. If you signed in with an enterprise account, plans and quotas are managed by your organization.",
+    "enterpriseTitle": "Enterprise",
+    "enterpriseBody": "{{brand}} for security teams — cases, integrations, disposition loops, and dedicated tenant isolation — is a separate product. Your Lookup account does not convert; your organization provisions a new enterprise tenant through our sales team.",
+    "contactSales": "Contact sales",
+    "language": {
+      "title": "Language",
+      "description": "Interface language for Lookup on this device.",
+      "deviceNote": "Stored on this device until account sync ships."
+    }
+  },
+  "agent": {
+    "empty": {
+      "subtitleLookup": "Ask about your lookup, threat actors, CVEs, malware — or click a suggestion to pivot your history.",
+      "subtitleDefault": "Click a suggestion or ask about what's on screen.",
+      "researching": "Researching {{value}}{{score}}",
+      "scoreSuffix": " · score {{score}}",
+      "comparing": "Comparing {{left}} and {{right}}",
+      "bulkOne": "Bulk lookup · {{count}} IOC",
+      "bulkMany": "Bulk lookup · {{count}} IOCs",
+      "historyOne": "Lookup · {{count}} IOC in your history",
+      "historyMany": "Lookup · {{count}} IOCs in your history",
+      "start": "You're on {{location}} — look up an IOC to start researching.",
+      "assistant": "Investigation assistant"
+    },
+    "composer": {
+      "placeholderLookup": "Ask about this lookup, reopen history, compare IOCs, or refresh enrichment…",
+      "placeholderDefault": "Ask about what's here, or have me search, open, enrich, report…",
+      "completeQuestion": "Complete your question",
+      "send": "Send",
+      "hint": "Enter to send · Shift+Enter for newline · ⌘⇧I toggle panel"
+    },
+    "copyMessage": "Copy message"
+  },
+  "citations": {
+    "sourcesOne": "{{count}} source",
+    "sourcesMany": "{{count}} sources"
+  },
+  "common": {
+    "account": "Account"
+  }
+}

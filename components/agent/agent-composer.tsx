@@ -5,6 +5,7 @@ import { AgentComposerControls } from "@/components/agent/agent-controls";
 import { AgentContextReference } from "@/components/agent/agent-context-reference";
 import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips";
 import { useAgent } from "@/components/agent/agent-provider";
+import { useLocale } from "@/components/i18n/locale-provider";
 import type { AgentContextSuggestion } from "@/lib/agent/context-suggestions";
 import { ArrowUp } from "lucide-react";
 
@@ -22,6 +23,7 @@ function matchDraftSuggestions(draft: string, suggestions: AgentContextSuggestio
 
 export function AgentComposer() {
   const { sendMessage, busy, contextSuggestions, messages, context } = useAgent();
+  const { t } = useLocale();
   const [draft, setDraft] = useState("");
 
   const draftCompletions = useMemo(
@@ -50,8 +52,8 @@ export function AgentComposer() {
 
   const placeholder =
     context.surface === "analyst_ide"
-      ? "Ask about this lookup, reopen history, compare IOCs, or refresh enrichment…"
-      : "Ask about what's here, or have me search, open, enrich, report…";
+      ? t("agent.composer.placeholderLookup")
+      : t("agent.composer.placeholderDefault");
 
   return (
     <>
@@ -63,7 +65,7 @@ export function AgentComposer() {
       {!busy && draftCompletions.length > 0 && (
         <div className="border-t border-white/[0.04] px-3 py-2">
           <p className="mb-1.5 text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">
-            Complete your question
+            {t("agent.composer.completeQuestion")}
           </p>
           <div className="flex flex-col gap-1">
             {draftCompletions.map((suggestion) => (
@@ -100,15 +102,13 @@ export function AgentComposer() {
         <button
           type="submit"
           disabled={!draft.trim() || busy}
-          aria-label="Send"
+          aria-label={t("agent.composer.send")}
           className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523] disabled:opacity-40"
         >
           <ArrowUp className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1.5 text-[10px] text-[#D6D8D8]/45">
-        Enter to send · Shift+Enter for newline · ⌘⇧I toggle panel
-      </p>
+      <p className="mt-1.5 text-[10px] text-[#D6D8D8]/45">{t("agent.composer.hint")}</p>
     </form>
     </>
   );
