@@ -15,12 +15,16 @@ import {
 } from "@/lib/auth/email-verification";
 import { isDisposableEmail } from "@/lib/ide/disposable-domains";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
+import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
+import { isStripeConfigured, requiresStripeCheckout } from "@/lib/stripe/config";
+import type { BillingInterval } from "@/lib/stripe/pricing";
 
 export interface IdeSignupInput {
   fullName: string;
   email: string;
   password: string;
   plan?: IdePlan;
+  billingInterval?: BillingInterval;
 }
 
 export interface IdeSignupResult {
@@ -28,6 +32,8 @@ export interface IdeSignupResult {
   email: string;
   verificationSent: boolean;
   devVerificationLink?: string;
+  checkoutUrl?: string;
+  selectedPlan: IdePlan;
 }
 
 async function isEmailTaken(email: string): Promise<boolean> {
@@ -68,6 +74,8 @@ export async function signUpIdeAccount(input: IdeSignupInput): Promise<IdeSignup
   }
 
   const plan = normalizeIdePlan(input.plan);
+  const provisionPlan: IdePlan =
+    requiresStripeCheckout(plan) ? "free" : plan;
 
   const fullName = input.fullName.trim();
   const email = input.email.trim().toLowerCase();
@@ -95,13 +103,26 @@ export async function signUpIdeAccount(input: IdeSignupInput): Promise<IdeSignup
     adminPassword: input.password,
   });
 
-  await markTenantIdeAccount(enrolled.tenantId, plan);
+  await markTenantIdeAccount(enrolled.tenantId, provisionPlan);
 
   const user = await prisma.user.findFirst({
     where: { tenantId: enrolled.tenantId, email },
     select: { id: true },
   });
   if (!user) throw new Error("Account provisioning failed");
+
+  let checkoutUrl: string | undefined;
+  if (requiresStripeCheckout(plan)) {
+    const session = await createPlanCheckoutSession({
+      tenantId: enrolled.tenantId,
+      userId: user.id,
+      email,
+      name: fullName,
+      targetPlan: plan,
+      billingInterval: input.billingInterval,
+    });
+    checkoutUrl = session.url;
+  }
 
   const token = await createEmailVerificationToken(user.id);
   const delivery = await sendVerificationEmail({
@@ -117,5 +138,7 @@ export async function signUpIdeAccount(input: IdeSignupInput): Promise<IdeSignup
     email,
     verificationSent: delivery.delivered,
     devVerificationLink: delivery.devLink,
+    checkoutUrl,
+    selectedPlan: plan,
   };
 }

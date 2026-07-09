@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { AlertCircle, Loader2, UserPlus } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
+import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { LOOKUP_WORDMARK } from "@/lib/lookup-product";
 import { IDE_PLAN_LABEL, IDE_PLAN_LIMITS, type IdePlan } from "@/lib/ide/plans";
+import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
@@ -38,6 +40,7 @@ export function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [plan, setPlan] = useState<IdePlan>("free");
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [devLink, setDevLink] = useState<string | null>(null);
@@ -53,8 +56,13 @@ export function SignupForm() {
         email: email.trim(),
         password,
         plan,
+        billingInterval: plan === "free" ? undefined : billingInterval,
       });
       if (result.devVerificationLink) setDevLink(result.devVerificationLink);
+      if (result.checkoutUrl) {
+        window.location.href = result.checkoutUrl;
+        return;
+      }
       const signInResult = await signIn("credentials", {
         email: email.trim(),
         password,
@@ -115,7 +123,19 @@ export function SignupForm() {
 
             <fieldset className="mt-6 space-y-2">
               <legend className="sr-only">Plan</legend>
-              {PLAN_OPTIONS.map((option) => (
+              {plan !== "free" && (
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <span className="text-[13px] text-[#D6D8D8]/65">Billing</span>
+                  <BillingIntervalToggle
+                    value={billingInterval}
+                    onChange={setBillingInterval}
+                  />
+                </div>
+              )}
+              {PLAN_OPTIONS.map((option) => {
+                const priceLabel =
+                  option.id !== "free" ? formatPlanPrice(option.id, billingInterval) : "Free";
+                return (
                 <label
                   key={option.id}
                   className={cn(
@@ -133,21 +153,28 @@ export function SignupForm() {
                     onChange={() => setPlan(option.id)}
                     className="mt-1"
                   />
-                  <span>
-                    <span className="block text-[15px] font-medium text-[#D6D8D8]">
-                      {IDE_PLAN_LABEL[option.id]}
+                  <span className="flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[15px] font-medium text-[#D6D8D8]">
+                        {IDE_PLAN_LABEL[option.id]}
+                      </span>
+                      {priceLabel && (
+                        <span className="text-[13px] text-[#D6D8D8]/65">{priceLabel}</span>
+                      )}
                     </span>
                     <span className="mt-0.5 block text-[13px] text-[#D6D8D8]/65">
                       {option.summary}
                     </span>
                   </span>
                 </label>
-              ))}
+              );
+              })}
             </fieldset>
 
             {plan !== "free" && (
               <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
-                Pro and Max billing is not live yet — we&apos;ll confirm your tier after signup.
+                You&apos;ll complete payment securely through Stripe after creating your account.
+                Your workspace starts on Free until checkout succeeds.
               </p>
             )}
 

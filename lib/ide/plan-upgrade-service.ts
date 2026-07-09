@@ -1,8 +1,12 @@
 import { getDb } from "@/lib/db/transaction-context";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import type { IdePlan } from "./plans";
-import { idePlanChangeDirection, validateIdePlanChange } from "./plan-upgrade";
+import { normalizeIdePlan } from "./plans";
+import { idePlanChangeDirection, isIdePlanDowngrade, validateIdePlanChange } from "./plan-upgrade";
+import { isStripeConfigured, requiresStripeCheckout } from "@/lib/stripe/config";
 import { recordUsageEvent } from "./usage";
+
+export type IdePlanChangeSource = "self_serve" | "stripe";
 
 export type IdePlanChangeResult = {
   previousPlan: IdePlan;
@@ -15,6 +19,7 @@ export async function changeIdeTenantPlan(input: {
   userId: string;
   currentPlan: string | null | undefined;
   targetPlan: IdePlan;
+  source?: IdePlanChangeSource;
 }): Promise<IdePlanChangeResult> {
   const validation = validateIdePlanChange({
     currentPlan: input.currentPlan,
@@ -26,6 +31,20 @@ export async function changeIdeTenantPlan(input: {
 
   const { currentPlan, targetPlan } = validation;
   const direction = idePlanChangeDirection(currentPlan, targetPlan);
+  const source = input.source ?? "self_serve";
+
+  if (isStripeConfigured()) {
+    if (requiresStripeCheckout(targetPlan) && source !== "stripe") {
+      throw new Error("Paid plans require Stripe checkout.");
+    }
+    if (
+      source !== "stripe" &&
+      currentPlan !== "free" &&
+      isIdePlanDowngrade(currentPlan, targetPlan)
+    ) {
+      throw new Error("Downgrades and cancellations are managed in the billing portal.");
+    }
+  }
 
   await withTenantContext(input.tenantId, async () => {
     await getDb().tenant.update({
@@ -43,6 +62,7 @@ export async function changeIdeTenantPlan(input: {
       from: currentPlan,
       to: targetPlan,
       direction,
+      source,
     },
   });
 

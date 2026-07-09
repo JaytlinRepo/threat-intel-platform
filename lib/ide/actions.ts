@@ -57,6 +57,12 @@ import { buildIdeLookupReport } from "./report";
 import { IDE_PLAN_LIMITS } from "./plans";
 import type { IdePlan } from "./plans";
 import { changeIdeTenantPlan } from "./plan-upgrade-service";
+import { isIdePlanUpgrade } from "./plan-upgrade";
+import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
+import { createBillingPortalSession } from "@/lib/stripe/portal";
+import { isStripeConfigured, requiresStripeCheckout } from "@/lib/stripe/config";
+import type { BillingInterval } from "@/lib/stripe/pricing";
+import { getTenantBillingState } from "@/lib/stripe/sync-subscription";
 import { countChargeableLookupInputs, parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
 import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
 import {
@@ -164,6 +170,62 @@ export async function ideChangePlanAction(targetPlan: IdePlan) {
     currentPlan: ctx.plan,
     targetPlan,
   });
+}
+
+export async function ideBillingContextAction() {
+  const { ctx } = await requireIdeSession();
+  const billing = await getTenantBillingState(ctx.tenantId);
+  return {
+    stripeEnabled: isStripeConfigured(),
+    stripeCustomerId: billing?.stripeCustomerId ?? null,
+    stripeSubscriptionId: billing?.stripeSubscriptionId ?? null,
+    billingStatus: billing?.billingStatus ?? null,
+    billingPeriodEnd: billing?.billingPeriodEnd?.toISOString() ?? null,
+  };
+}
+
+export async function ideStartCheckoutAction(
+  targetPlan: IdePlan,
+  billingInterval?: BillingInterval
+): Promise<{ url: string }> {
+  const { session, ctx } = await requireIdeSession();
+  if (!ctx.emailVerifiedAt) {
+    throw new Error("Verify your email before upgrading");
+  }
+  if (!requiresStripeCheckout(targetPlan)) {
+    throw new Error("Checkout is only required for paid plans");
+  }
+  if (!isIdePlanUpgrade(ctx.plan, targetPlan)) {
+    throw new Error("Checkout is only available for plan upgrades");
+  }
+
+  const { getDb } = await import("@/lib/db/transaction-context");
+  const { withAuthLookupContext } = await import("@/lib/db/tenant-context");
+  const user = await withAuthLookupContext(session.userId, async () =>
+    getDb().user.findFirst({
+      where: { id: session.userId },
+      select: { email: true, fullName: true },
+    })
+  );
+  if (!user) throw new Error("Account not found");
+
+  return createPlanCheckoutSession({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    email: user.email,
+    name: user.fullName,
+    targetPlan,
+    billingInterval,
+  });
+}
+
+export async function ideBillingPortalAction(): Promise<{ url: string }> {
+  const { ctx } = await requireIdeSession();
+  const billing = await getTenantBillingState(ctx.tenantId);
+  if (!billing?.stripeCustomerId) {
+    throw new Error("No billing account found for this workspace");
+  }
+  return createBillingPortalSession({ stripeCustomerId: billing.stripeCustomerId });
 }
 
 /** @deprecated Use ideChangePlanAction */

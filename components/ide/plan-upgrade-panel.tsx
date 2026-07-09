@@ -1,15 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
-import { ideChangePlanAction } from "@/lib/ide/actions";
+import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle";
+import {
+  ideBillingPortalAction,
+  ideChangePlanAction,
+  ideStartCheckoutAction,
+  ideBillingContextAction,
+} from "@/lib/ide/actions";
 import { isIdePlanDowngrade, isIdePlanUpgrade } from "@/lib/ide/plan-upgrade";
 import {
   IDE_PLAN_LABEL,
   IDE_PLAN_LIMITS,
   type IdePlan,
 } from "@/lib/ide/plans";
+import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 
 const PLAN_DETAILS: { id: IdePlan; summary: string }[] = [
@@ -27,6 +34,8 @@ const PLAN_DETAILS: { id: IdePlan; summary: string }[] = [
   },
 ];
 
+type BillingContext = Awaited<ReturnType<typeof ideBillingContextAction>>;
+
 export function PlanUpgradePanel({
   currentPlan,
   onChanged,
@@ -36,8 +45,25 @@ export function PlanUpgradePanel({
 }) {
   const { update } = useSession();
   const [busyPlan, setBusyPlan] = useState<IdePlan | null>(null);
+  const [portalBusy, setPortalBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [billing, setBilling] = useState<BillingContext | null>(null);
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
+
+  useEffect(() => {
+    ideBillingContextAction()
+      .then(setBilling)
+      .catch(() =>
+        setBilling({
+          stripeEnabled: false,
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+          billingStatus: null,
+          billingPeriodEnd: null,
+        })
+      );
+  }, [currentPlan]);
 
   async function changePlan(targetPlan: IdePlan) {
     if (busyPlan) return;
@@ -45,6 +71,21 @@ export function PlanUpgradePanel({
     setSuccess(null);
     setBusyPlan(targetPlan);
     try {
+      if (billing?.stripeEnabled && isIdePlanUpgrade(currentPlan, targetPlan)) {
+        const { url } = await ideStartCheckoutAction(targetPlan, billingInterval);
+        window.location.href = url;
+        return;
+      }
+      if (
+        billing?.stripeEnabled &&
+        billing.stripeSubscriptionId &&
+        isIdePlanDowngrade(currentPlan, targetPlan)
+      ) {
+        const { url } = await ideBillingPortalAction();
+        window.location.href = url;
+        return;
+      }
+
       const result = await ideChangePlanAction(targetPlan);
       await update();
       const verb = result.direction === "upgrade" ? "Upgraded" : "Downgraded";
@@ -59,20 +100,67 @@ export function PlanUpgradePanel({
     }
   }
 
+  async function openBillingPortal() {
+    if (portalBusy) return;
+    setError(null);
+    setPortalBusy(true);
+    try {
+      const { url } = await ideBillingPortalAction();
+      window.location.href = url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setPortalBusy(false);
+    }
+  }
+
+  const billingNote = billing?.stripeEnabled
+    ? "Paid plans are billed through Stripe. Upgrades open secure checkout; downgrades and cancellations use the billing portal."
+    : "Change your tier anytime — new limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers.";
+
+  const hasPaidUpgrade = PLAN_DETAILS.some(
+    (plan) => isIdePlanUpgrade(currentPlan, plan.id) && plan.id !== "free"
+  );
+
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Your plan</h2>
       <p className="mt-2 text-[20px] font-medium">{IDE_PLAN_LABEL[currentPlan]}</p>
-      <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
-        Change your tier anytime — new limits apply immediately. Billing is not live yet; we will
-        add payment before charging for paid tiers.
-      </p>
+      {billing?.billingStatus && billing.stripeSubscriptionId && (
+        <p className="mt-1 text-[12px] text-[#D6D8D8]/60">
+          Billing status: {billing.billingStatus.replace("_", " ")}
+          {billing.billingPeriodEnd
+            ? ` · renews ${new Date(billing.billingPeriodEnd).toLocaleDateString()}`
+            : null}
+        </p>
+      )}
+      <p className="mt-1 text-[13px] text-[#D6D8D8]/65">{billingNote}</p>
+
+      {billing?.stripeEnabled && hasPaidUpgrade && (
+        <div className="mt-3">
+          <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
+        </div>
+      )}
+
+      {billing?.stripeEnabled && billing.stripeCustomerId && (
+        <button
+          type="button"
+          disabled={portalBusy}
+          onClick={() => void openBillingPortal()}
+          className="mt-3 text-[13px] text-[hsl(var(--brand-cyan))] hover:underline disabled:opacity-60"
+        >
+          {portalBusy ? "Opening billing portal…" : "Manage billing"}
+        </button>
+      )}
 
       <ul className="mt-4 space-y-3">
         {PLAN_DETAILS.map((plan) => {
           const isCurrent = plan.id === currentPlan;
           const isUpgrade = isIdePlanUpgrade(currentPlan, plan.id);
           const isDowngrade = isIdePlanDowngrade(currentPlan, plan.id);
+          const priceLabel =
+            plan.id !== "free" && billing?.stripeEnabled
+              ? formatPlanPrice(plan.id, billingInterval)
+              : null;
 
           return (
             <li
@@ -88,6 +176,11 @@ export function PlanUpgradePanel({
                 <div>
                   <div className="text-[15px] font-medium text-[#D6D8D8]">
                     {IDE_PLAN_LABEL[plan.id]}
+                    {priceLabel && (
+                      <span className="ml-2 text-[13px] font-normal text-[#D6D8D8]/65">
+                        {priceLabel}
+                      </span>
+                    )}
                     {isCurrent && (
                       <span className="ml-2 text-[12px] font-normal text-[#D6D8D8]/60">
                         Current
@@ -105,6 +198,8 @@ export function PlanUpgradePanel({
                   >
                     {busyPlan === plan.id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : billing?.stripeEnabled ? (
+                      `Subscribe${priceLabel ? ` · ${priceLabel}` : ""}`
                     ) : (
                       `Upgrade to ${IDE_PLAN_LABEL[plan.id]}`
                     )}
@@ -119,6 +214,8 @@ export function PlanUpgradePanel({
                   >
                     {busyPlan === plan.id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : billing?.stripeEnabled && billing.stripeSubscriptionId ? (
+                      "Change in billing portal"
                     ) : (
                       `Switch to ${IDE_PLAN_LABEL[plan.id]}`
                     )}

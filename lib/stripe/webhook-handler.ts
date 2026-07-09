@@ -1,0 +1,102 @@
+import type Stripe from "stripe";
+import { getStripeClient } from "./client";
+import { sendOpsAlert } from "@/lib/email/ops-alerts";
+import {
+  applyStripeSubscriptionToTenant,
+  clearStripeSubscriptionForTenant,
+} from "./sync-subscription";
+
+async function loadSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
+  const stripe = getStripeClient();
+  return stripe.subscriptions.retrieve(subscriptionId);
+}
+
+function tenantIdFromMetadata(metadata: Stripe.Metadata | null | undefined): string | null {
+  const tenantId = metadata?.tenantId?.trim();
+  return tenantId || null;
+}
+
+function userIdFromMetadata(metadata: Stripe.Metadata | null | undefined): string | undefined {
+  const userId = metadata?.userId?.trim();
+  return userId || undefined;
+}
+
+export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<void> {
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.mode !== "subscription") return;
+      const tenantId =
+        session.client_reference_id?.trim() ||
+        tenantIdFromMetadata(session.metadata) ||
+        null;
+      const subscriptionId =
+        typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+      const customerId =
+        typeof session.customer === "string" ? session.customer : session.customer?.id;
+      if (!tenantId || !subscriptionId || !customerId) return;
+
+      const subscription = await loadSubscription(subscriptionId);
+      await applyStripeSubscriptionToTenant({
+        tenantId,
+        userId: userIdFromMetadata(session.metadata) ?? userIdFromMetadata(subscription.metadata),
+        subscription,
+        customerId,
+        source: "stripe_checkout",
+      });
+      return;
+    }
+
+    case "customer.subscription.updated": {
+      const subscription = event.data.object as Stripe.Subscription;
+      const tenantId = tenantIdFromMetadata(subscription.metadata);
+      const customerId =
+        typeof subscription.customer === "string"
+          ? subscription.customer
+          : subscription.customer?.id;
+      if (!tenantId || !customerId) return;
+
+      await applyStripeSubscriptionToTenant({
+        tenantId,
+        userId: userIdFromMetadata(subscription.metadata),
+        subscription,
+        customerId,
+        source: "stripe_subscription_updated",
+      });
+      return;
+    }
+
+    case "customer.subscription.deleted": {
+      const subscription = event.data.object as Stripe.Subscription;
+      const tenantId = tenantIdFromMetadata(subscription.metadata);
+      if (!tenantId) return;
+      await clearStripeSubscriptionForTenant(tenantId);
+      return;
+    }
+
+    case "invoice.payment_failed": {
+      const invoice = event.data.object as Stripe.Invoice;
+      const customerId =
+        typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+      await sendOpsAlert({
+        title: "Stripe invoice payment failed",
+        body: invoice.hosted_invoice_url
+          ? `Invoice ${invoice.id} failed. View: ${invoice.hosted_invoice_url}`
+          : `Invoice ${invoice.id} payment failed.`,
+        eventType: "stripe_payment_failed",
+        details: {
+          invoiceId: invoice.id,
+          customerId,
+          subscriptionId:
+            typeof invoice.subscription === "string"
+              ? invoice.subscription
+              : invoice.subscription?.id,
+        },
+      }).catch(() => undefined);
+      return;
+    }
+
+    default:
+      return;
+  }
+}

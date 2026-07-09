@@ -96,6 +96,11 @@ npm run db:provision:production   # migrate + seed prod DB
 | `AZURE_OPENAI_*` | Optional; coach / brief / agent synthesis (`AZURE_OPENAI_DEPLOYMENT_SONNET` for Sonnet 4.6) |
 | `RESEND_API_KEY` | Resend API key (`re_…`) — transactional + notification email |
 | `RESEND_WEBHOOK_SECRET` | Resend webhook signing secret (`whsec_…`) — bounce/complaint/failure alerts |
+| `STRIPE_SECRET_KEY` | Stripe secret key — Lookup Pro/Max checkout |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `STRIPE_PRICE_ID_PRO_MONTHLY` / `STRIPE_PRICE_ID_PRO_ANNUAL` | Stripe Price IDs for Lookup Pro ($20/mo, $100/yr) |
+| `STRIPE_PRICE_ID_MAX_MONTHLY` / `STRIPE_PRICE_ID_MAX_ANNUAL` | Stripe Price IDs for Lookup Max ($100/mo, $1000/yr) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (client) |
 | `PLATFORM_OPERATOR_EMAILS` | Ops alert recipients (bounces, cron failures) |
 
 `AZURE_CREDENTIALS` can live at repo level (shared SP with Contributor on `Intellescope` RG).

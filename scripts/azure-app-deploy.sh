@@ -96,6 +96,8 @@ SECRET_ARGS=(
 [[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("azure-openai-api-key=$AZURE_OPENAI_API_KEY")
 [[ -n "${RESEND_API_KEY:-}" ]] && SECRET_ARGS+=("resend-api-key=$RESEND_API_KEY")
 [[ -n "${RESEND_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("resend-webhook-secret=$RESEND_WEBHOOK_SECRET")
+[[ -n "${STRIPE_SECRET_KEY:-}" ]] && SECRET_ARGS+=("stripe-secret-key=$STRIPE_SECRET_KEY")
+[[ -n "${STRIPE_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("stripe-webhook-secret=$STRIPE_WEBHOOK_SECRET")
 
 while IFS=$'\t' read -r _int_var _int_secret; do
   _int_val="${!_int_var:-}"
@@ -138,6 +140,13 @@ done < <(node "$ROOT/scripts/integration-secrets.mjs" list-deploy-pairs)
 [[ -n "${PLATFORM_OPERATOR_EMAILS:-}" ]] && ENV_ARGS+=("PLATFORM_OPERATOR_EMAILS=${PLATFORM_OPERATOR_EMAILS}")
 [[ -n "${RESEND_API_KEY:-}" ]] && ENV_ARGS+=("RESEND_API_KEY=secretref:resend-api-key")
 [[ -n "${RESEND_WEBHOOK_SECRET:-}" ]] && ENV_ARGS+=("RESEND_WEBHOOK_SECRET=secretref:resend-webhook-secret")
+[[ -n "${STRIPE_SECRET_KEY:-}" ]] && ENV_ARGS+=("STRIPE_SECRET_KEY=secretref:stripe-secret-key")
+[[ -n "${STRIPE_WEBHOOK_SECRET:-}" ]] && ENV_ARGS+=("STRIPE_WEBHOOK_SECRET=secretref:stripe-webhook-secret")
+[[ -n "${STRIPE_PRICE_ID_PRO_MONTHLY:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_PRO_MONTHLY=${STRIPE_PRICE_ID_PRO_MONTHLY}")
+[[ -n "${STRIPE_PRICE_ID_PRO_ANNUAL:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_PRO_ANNUAL=${STRIPE_PRICE_ID_PRO_ANNUAL}")
+[[ -n "${STRIPE_PRICE_ID_MAX_MONTHLY:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_MAX_MONTHLY=${STRIPE_PRICE_ID_MAX_MONTHLY}")
+[[ -n "${STRIPE_PRICE_ID_MAX_ANNUAL:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_MAX_ANNUAL=${STRIPE_PRICE_ID_MAX_ANNUAL}")
+[[ -n "${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}" ]] && ENV_ARGS+=("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}")
 ENV_ARGS+=("EMAIL_FROM=${EMAIL_FROM}")
 ENV_ARGS+=("EMAIL_NOTIFICATIONS_FROM=${EMAIL_NOTIFICATIONS_FROM}")
 ENV_ARGS+=("EMAIL_REPLY_TO=${EMAIL_REPLY_TO}")

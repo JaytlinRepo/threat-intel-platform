@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   AccountUsageSection,
   type UsageState,
@@ -8,6 +9,14 @@ import {
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 
 export default function AccountUsagePage() {
+  const searchParams = useSearchParams();
+  const billingNotice =
+    searchParams.get("billing") === "success"
+      ? "Payment received — your plan will update shortly."
+      : searchParams.get("billing") === "canceled"
+        ? "Checkout canceled — your plan was not changed."
+        : null;
+
   const [usage, setUsage] = useState<UsageState>({ kind: "loading" });
 
   const refreshUsage = useCallback(() => {
@@ -28,5 +37,14 @@ export default function AccountUsagePage() {
     refreshUsage();
   }, [refreshUsage]);
 
-  return <AccountUsageSection usage={usage} onRefresh={refreshUsage} />;
+  return (
+    <div className="space-y-4">
+      {billingNotice && (
+        <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] px-4 py-3 text-[14px] text-emerald-100/90">
+          {billingNotice}
+        </p>
+      )}
+      <AccountUsageSection usage={usage} onRefresh={refreshUsage} />
+    </div>
+  );
 }

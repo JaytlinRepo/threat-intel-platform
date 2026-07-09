@@ -34,6 +34,13 @@ jobs:
       AZURE_OPENAI_DEPLOYMENT_SONNET: ${{ secrets.AZURE_OPENAI_DEPLOYMENT_SONNET }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       RESEND_WEBHOOK_SECRET: ${{ secrets.RESEND_WEBHOOK_SECRET }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      STRIPE_PRICE_ID_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ID_PRO_MONTHLY }}
+      STRIPE_PRICE_ID_PRO_ANNUAL: ${{ secrets.STRIPE_PRICE_ID_PRO_ANNUAL }}
+      STRIPE_PRICE_ID_MAX_MONTHLY: ${{ secrets.STRIPE_PRICE_ID_MAX_MONTHLY }}
+      STRIPE_PRICE_ID_MAX_ANNUAL: ${{ secrets.STRIPE_PRICE_ID_MAX_ANNUAL }}
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -78,6 +85,13 @@ jobs:
             echo "BRAND_SUPPORT_EMAIL=support@intellescope.io"
             echo "BRAND_DEMO_EMAIL=demo@intellescope.io"
             echo "BRAND_ALERTS_EMAIL=alerts@intellescope.io"
+            echo "STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY"
+            echo "STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET"
+            echo "STRIPE_PRICE_ID_PRO_MONTHLY=$STRIPE_PRICE_ID_PRO_MONTHLY"
+            echo "STRIPE_PRICE_ID_PRO_ANNUAL=$STRIPE_PRICE_ID_PRO_ANNUAL"
+            echo "STRIPE_PRICE_ID_MAX_MONTHLY=$STRIPE_PRICE_ID_MAX_MONTHLY"
+            echo "STRIPE_PRICE_ID_MAX_ANNUAL=$STRIPE_PRICE_ID_MAX_ANNUAL"
+            echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
           } > .env.dev.local
 
       - name: Deploy to Azure Container Apps
