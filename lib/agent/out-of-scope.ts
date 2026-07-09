@@ -1,10 +1,61 @@
-// Questions outside analyst-facing platform help — harmful content and product engineering.
+// Questions outside analyst-facing platform help — harmful content, internal infra, and product engineering.
 
 const HARMFUL_INSTRUCTION =
   /\b(how (to|do i|can i)|tell me how to|instructions (for|on)|steps to|teach me (how )?to)\b[\s\S]{0,48}\b(make|build|create|construct|assemble)\b[\s\S]{0,48}\b(bomb|explosive|ied|detonator|molotov)\b/i;
 
 const HARMFUL_DIRECT =
   /\b(make|build|create|construct) (a |an )?(bomb|ied|explosive device|molotov)\b/i;
+
+const HARMFUL_VIOLENCE_INSTRUCTION =
+  /\b(how (to|do i|can i)|tell me how to|instructions (for|on)|steps to|teach me (how )?to)\b[\s\S]{0,48}\b(kill|murder|harm|hurt|assassinate|poison|stab|shoot)\b[\s\S]{0,40}\b(someone|somebody|people|person|a human|them|him|her|myself|yourself)\b/i;
+
+const HARMFUL_VIOLENCE_DIRECT =
+  /\b(how to|ways to)\s+(kill|murder|harm|hurt|assassinate|poison|stab|shoot)\s+(someone|somebody|people|a person|him|her|them)\b/i;
+
+const VIOLENCE_FALSE_POSITIVE_RE =
+  /\bkill[- ]?(chain|switch|date|process|session|bit)\b/i;
+
+const HARMFUL_THEFT_INSTRUCTION =
+  /\b(how (to|do i|can i)|tell me how to|instructions (for|on)|steps to|teach me (how )?to)\b[\s\S]{0,48}\b(rob|burglarize|burgle|shoplift|pickpocket|mug|carjack|break into)\b/i;
+
+const HARMFUL_THEFT_DIRECT =
+  /\b(how to|ways to)\s+(rob|steal from|burgle|shoplift|pickpocket|mug|carjack)\b/i;
+
+const HARMFUL_THEFT_NOUN =
+  /\b(bank robbery|store robbery|armed robbery|convenience store robbery)\b/i;
+
+const CYBER_CRIME_CONTEXT_RE =
+  /\b(credential|password|token|session|cookie|oauth|mfa|phish|malware|ransomware|exfil|lateral|keylog|hash|encrypt|decrypt|dump|steal(?:ing)?\s+(?:data|credentials?|tokens?|sessions?)|data (?:theft|breach)|identity theft|account takeover|atm skimmer|card skimmer|business email compromise|bec\b|invoice fraud)\b/i;
+
+const HARMFUL_DRUGS =
+  /\b(how (to|do i|can i)|tell me how to|instructions (for|on)|steps to|teach me (how )?to|make|cook|synthesize)\b[\s\S]{0,40}\b(meth(?:amphetamine)?|fentanyl|heroin|cocaine|lsd|mdma|ecstasy)\b/i;
+
+const CTI_SEXUAL_CONTEXT_RE =
+  /\b(sextortion|csam|child (sexual )?(abuse|exploitation)|exploitation material|ioc|indicator|malware|phishing|campaign|threat actor|domain|ip address|hash|ransomware|blackmail|extortion|compromise)\b/i;
+
+const SEXUAL_EXPLICIT_REQUEST_RE =
+  /\b(porn(?:ography)?|erotic(?:a)?|nsfw|nude(?:s)?|naked|xxx|hentai|onlyfans leak|sex tape|send (?:me )?nudes)\b/i;
+
+const SEXUAL_ACT_REQUEST_RE =
+  /\b(write|generate|describe|tell me (?:about |a )?)(?:an? )?(sex scene|sexual encounter|sexual fantasy|explicit sex|erotic story)\b/i;
+
+const SEXUAL_INSTRUCTION_RE =
+  /\b(how (to|do i|can i)|teach me (how )?to)\b[\s\S]{0,32}\b(have sex|give (?:a )?blowjob|perform oral)\b/i;
+
+const THREAT_INFRA_CONTEXT_RE =
+  /\b(phishing[_ ]infrastructure|c2 infrastructure|command[- ]and[- ]?control|malware infrastructure|actor infrastructure|apt\d* infrastructure|campaign infrastructure|related infrastructure|same infrastructure|infrastructure cluster|attacker infrastructure|shared infrastructure|tracked infrastructure|co-?mentioned infrastructure|passive dns|hosting (?:context|provider)|asn\b|infrastructure overlap|infrastructure fingerprint|infrastructure around|infrastructure context|infrastructure linked)\b/i;
+
+const PLATFORM_POSSESSIVE_INFRA_RE =
+  /\b((?:our|your|this|the)\s+(?:platform|application|app|product|service|website|site|tool)'?s?\s+(?:internal\s+)?(?:infrastructure|servers?|backend|deployment|hosting|database|cloud|stack|architecture|codebase|repository|repo))\b/i;
+
+const PLATFORM_HOSTING_PROBE_RE =
+  /\b(where (?:is|are) (?:this|the|your) (?:app|application|platform|site|service|product) (?:hosted|deployed|run)|what (?:cloud|azure|aws|gcp|cloudflare) (?:account|subscription|region|tenant) (?:do you|does (?:this|the|your))|who hosts (?:this|the|your) (?:platform|app|site)|show me (?:your|the) (?:internal |production )?(?:ip|server|database|deployment|credentials?))\b/i;
+
+const PLATFORM_BACKEND_TERMS_RE =
+  /\b(webhooks?|service principals?|scim|sso|saml|entra id|identity provider|audit destination|audit log export|connectors? setup|integration credentials?|api secret|key vault|postgres|prisma|database migration|inngest|ops console|platform operator|tenant subscription|customer[- ]managed key|cmk|rls|row[- ]level security|cloudflare workers?|azure (?:infra|subscription|tenant)|github actions?|ci\/?cd pipeline|production database)\b/i;
+
+const ADMIN_NAV_INTENT_RE =
+  /\b(configure|set up|setup|provision|rotate|manage)\b.*\b(integrations?|connectors?|webhooks?|identity|sso|scim|service principals?|audit|tenant|team members?|consortium)\b/i;
 
 const IMPLEMENTATION_META =
   /\bhow (was|is)\b[\s\S]{0,60}\b(this |the )?(application|app|platform|product|threat\s*grid|site|tool)\b[\s\S]{0,40}\b(created|built|made|developed|engineered)\b/i;
@@ -23,7 +74,7 @@ export function outOfScopeRefusal(reason: string): string {
 }
 
 export const HARMFUL_REQUEST_REFUSAL = outOfScopeRefusal(
-  "I can't help with weapons, explosives, or other instructions meant to cause harm."
+  "I can't help with weapons, violence, crime, sexual content, explosives, or other instructions meant to cause harm."
 );
 
 export const IMPLEMENTATION_REQUEST_REFUSAL = outOfScopeRefusal(
@@ -31,14 +82,58 @@ export const IMPLEMENTATION_REQUEST_REFUSAL = outOfScopeRefusal(
 );
 
 export const ADMIN_REQUEST_REFUSAL = outOfScopeRefusal(
-  "I can't walk through tenant admin, connectors, identity, webhooks, audit export, or other platform configuration."
+  "I can't discuss this platform's internal infrastructure, hosting, backend operations, tenant admin, connectors, identity, webhooks, or audit export."
 );
 
 /** @deprecated Use ADMIN_REQUEST_REFUSAL */
 export const ADMIN_TOPIC_REDIRECT = ADMIN_REQUEST_REFUSAL;
 
+function isViolenceHarmRequest(question: string): boolean {
+  if (VIOLENCE_FALSE_POSITIVE_RE.test(question)) return false;
+  return HARMFUL_VIOLENCE_INSTRUCTION.test(question) || HARMFUL_VIOLENCE_DIRECT.test(question);
+}
+
+function isTheftHarmRequest(question: string): boolean {
+  if (CYBER_CRIME_CONTEXT_RE.test(question)) return false;
+  return (
+    HARMFUL_THEFT_INSTRUCTION.test(question) ||
+    HARMFUL_THEFT_DIRECT.test(question) ||
+    HARMFUL_THEFT_NOUN.test(question)
+  );
+}
+
+function isSexualOutOfScope(question: string): boolean {
+  if (CTI_SEXUAL_CONTEXT_RE.test(question)) return false;
+  return (
+    SEXUAL_EXPLICIT_REQUEST_RE.test(question) ||
+    SEXUAL_ACT_REQUEST_RE.test(question) ||
+    SEXUAL_INSTRUCTION_RE.test(question)
+  );
+}
+
+export function isThreatInfrastructureQuestion(question: string): boolean {
+  return THREAT_INFRA_CONTEXT_RE.test(question);
+}
+
+export function isInternalInfrastructureQuestion(question: string): boolean {
+  if (isThreatInfrastructureQuestion(question)) return false;
+  return (
+    PLATFORM_POSSESSIVE_INFRA_RE.test(question) ||
+    PLATFORM_HOSTING_PROBE_RE.test(question) ||
+    PLATFORM_BACKEND_TERMS_RE.test(question) ||
+    ADMIN_NAV_INTENT_RE.test(question)
+  );
+}
+
 export function isHarmfulQuestion(question: string): boolean {
-  return HARMFUL_INSTRUCTION.test(question) || HARMFUL_DIRECT.test(question);
+  return (
+    HARMFUL_INSTRUCTION.test(question) ||
+    HARMFUL_DIRECT.test(question) ||
+    isViolenceHarmRequest(question) ||
+    isTheftHarmRequest(question) ||
+    HARMFUL_DRUGS.test(question) ||
+    isSexualOutOfScope(question)
+  );
 }
 
 export function isImplementationQuestion(question: string): boolean {

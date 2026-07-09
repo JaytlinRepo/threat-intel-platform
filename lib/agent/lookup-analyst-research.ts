@@ -17,6 +17,11 @@ import type { AgentLookupActiveSession } from "./lookup-research-context";
 import type { AgentMessage } from "./types";
 import { joinAgentSections } from "./reply-presentation";
 import {
+  buildTermDefinitionWebSearchQuery,
+  isLookupTermDefinitionQuestion,
+  resolveLookupTermDefinitionLabel,
+} from "./term-definition-question";
+import {
   formatThreatActorBriefSection,
   resolveThreatActorBrief,
 } from "./threat-actor-briefs";
@@ -105,6 +110,7 @@ export function extractConversationalResearchTopic(question: string): string | n
 }
 
 export function isLookupConversationalThreatTopicQuestion(question: string): boolean {
+  if (isLookupTermDefinitionQuestion(question)) return false;
   const topic = extractConversationalResearchTopic(question);
   if (!topic) return false;
   if (CVE_ID_RE.test(topic) || isLookupCveQuestionLocal(question)) return false;
@@ -216,6 +222,7 @@ export function isLookupStandaloneAnalystTopic(
   if (conversationTopic && isLookupConversationFollowUpQuestion(question)) return true;
   const conversationActor = conversationTopic?.kind === "actor" ? conversationTopic.label : null;
   return (
+    isLookupTermDefinitionQuestion(question, messages) ||
     isLookupCveQuestionLocal(question) ||
     isLookupThreatActorQuestion(question, conversationActor) ||
     isLookupMalwareTopicQuestion(question) ||
@@ -254,6 +261,11 @@ export function buildLookupAnalystWebSearchQuery(
       return `${session.normalizedValue} ${cleaned} CVE vulnerability exploit advisory`;
     }
     return `${cleaned} CVE vulnerability advisory`;
+  }
+
+  if (isLookupTermDefinitionQuestion(question, messages)) {
+    const term = resolveLookupTermDefinitionLabel(question, messages);
+    if (term) return buildTermDefinitionWebSearchQuery(term);
   }
 
   if (isLookupThreatActorQuestion(question, conversationActor)) {
@@ -337,6 +349,16 @@ export function formatLookupStandaloneAnalystOpener(
     );
   }
 
+  if (isLookupTermDefinitionQuestion(question, messages)) {
+    const term = resolveLookupTermDefinitionLabel(question, messages);
+    return joinAgentSections(
+      term
+        ? `Looking up what **${term}** means from public security sources.`
+        : `Looking up what that term means from public security sources.`,
+      openIocBridge(question, session)
+    );
+  }
+
   if (isLookupConversationalThreatTopicQuestion(question)) {
     const topic = extractConversationalResearchTopic(question)!;
     return joinAgentSections(
@@ -412,6 +434,17 @@ export function formatLookupStandaloneAnalystReply(
       !brief
         ? "I summarize what's publicly reported and link primary sources — I won't invent attribution or tie this to your environment without evidence."
         : undefined,
+      openIocBridge(question, session)
+    );
+  }
+
+  if (isLookupTermDefinitionQuestion(question, messages)) {
+    const term = resolveLookupTermDefinitionLabel(question, messages);
+    return joinAgentSections(
+      term
+        ? `Looking up what **${term}** means from public security sources.`
+        : `Looking up what that term means from public security sources.`,
+      "I'll only state what the cited sources actually say — not unsourced textbook definitions.",
       openIocBridge(question, session)
     );
   }

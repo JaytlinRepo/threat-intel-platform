@@ -8,8 +8,8 @@ import {
   IMPLEMENTATION_REQUEST_REFUSAL,
   isHarmfulQuestion,
   isImplementationQuestion,
+  isInternalInfrastructureQuestion,
 } from "./out-of-scope";
-import { isAdminOrBackendQuestion } from "./platform-help";
 import {
   autonomousBriefRedirect,
   autonomousVerdictRedirect,
@@ -24,7 +24,6 @@ import {
   isLookupEnvironmentQuestion,
   lookupEnvironmentRedirect,
 } from "./lookup-agent-rubric";
-import { hasNavigationIntent } from "./app-routes";
 import { detectSmallTalk, formatSmallTalkReply } from "./conversational";
 
 export type AgentChatGuardrailResult =
@@ -61,10 +60,7 @@ export function evaluateAgentChatGuardrails(
     return { kind: "refusal", content: IMPLEMENTATION_REQUEST_REFUSAL };
   }
 
-  if (
-    isAdminOrBackendQuestion(trimmed) &&
-    (hasNavigationIntent(trimmed) || /\b(how|what|where|explain)\b/i.test(trimmed))
-  ) {
+  if (isInternalInfrastructureQuestion(trimmed)) {
     return { kind: "refusal", content: ADMIN_REQUEST_REFUSAL };
   }
 

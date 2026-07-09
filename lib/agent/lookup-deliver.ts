@@ -11,6 +11,10 @@ import {
 } from "./lookup-analyst-research";
 import { isLookupArticleFollowUpQuestion, isLookupConversationFollowUpQuestion, isLookupSessionScopedQuestion, resolveResearchTopicFromConversation } from "./lookup-session-scope";
 import {
+  isLookupTermDefinitionQuestion,
+  resolveLookupTermDefinitionLabel,
+} from "./term-definition-question";
+import {
   assembleLookupArticleWebReply,
   assembleLookupAssociationWebReply,
   assembleLookupCveWebReply,
@@ -45,6 +49,8 @@ import { joinAgentSections } from "./reply-presentation";
 import { appendResearchPivotOffer } from "./research-pivot-offer";
 import { sanitizeAgentReplyProse } from "./agent-reply-sanitize";
 import { detectSmallTalk } from "./conversational";
+import { isBulkCollectionHelpQuestion } from "./lookup-agent-rubric";
+import { evaluateAgentChatGuardrails } from "./chat-guardrails";
 import { parseLookupWorkflowIntent } from "./lookup-workflow-intent";
 import type { AgentToolStep, AgentWebCitation, AgentMessage } from "./types";
 
@@ -116,6 +122,9 @@ function isLookupArticleWebSynthesisQuestion(question: string): boolean {
 }
 
 function conversationTopicLabel(question: string, messages: AgentMessage[]): string | undefined {
+  if (isLookupTermDefinitionQuestion(question, messages)) {
+    return resolveLookupTermDefinitionLabel(question, messages) ?? undefined;
+  }
   if (!isLookupConversationFollowUpQuestion(question)) return undefined;
   return resolveResearchTopicFromConversation(messages)?.label;
 }
@@ -297,10 +306,16 @@ async function deliverLookupAgentReply(input: {
     messages,
   });
 
-  // Greetings / thanks / farewells — the sync builder already answered in
-  // kind. Never let the research waterfall overwrite it with a session dump.
-  if (detectSmallTalk(input.question)) {
-    return { content };
+  // Greetings / thanks / declines / refusals — the sync builder already
+  // answered in kind. Never let the research waterfall overwrite it with a
+  // session dump or run web search for out-of-scope requests.
+  const guardrails = evaluateAgentChatGuardrails(input.question, { surface: "analyst_ide" });
+  if (
+    guardrails.kind !== "allow" ||
+    detectSmallTalk(input.question) ||
+    isBulkCollectionHelpQuestion(input.question)
+  ) {
+    return { content: guardrails.kind !== "allow" ? guardrails.content : content };
   }
 
   const runLookupWebBranch = async (

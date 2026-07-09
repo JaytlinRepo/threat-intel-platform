@@ -59,6 +59,42 @@ function splitOfferAlternatives(offer: string): string[] {
   return [offer];
 }
 
+function promptForEntity(entity: string): string {
+  if (/^T\d{4}(?:\.\d+)?$/i.test(entity)) return `explain ${entity}`;
+  if (/^CVE-\d{4}-\d+$/i.test(entity)) return `what is ${entity}`;
+  return `tell me about ${entity}`;
+}
+
+function expandOfferSuggestions(
+  offer: string
+): Array<{ label: string; prompt: string; idSlug: string }> {
+  const alternatives = splitOfferAlternatives(offer);
+  if (alternatives.length > 1) {
+    return alternatives.map((alternative) => ({
+      label: followUpLabel(alternative),
+      prompt: followUpPrompt(alternative),
+      idSlug: extractBoldLabels(alternative)[0] ?? alternative,
+    }));
+  }
+
+  const bolds = extractBoldLabels(offer);
+  if (bolds.length >= 2) {
+    return bolds.map((entity) => ({
+      label: formatChipEntity(entity),
+      prompt: promptForEntity(entity),
+      idSlug: entity,
+    }));
+  }
+
+  return [
+    {
+      label: followUpLabel(offer),
+      prompt: followUpPrompt(offer),
+      idSlug: bolds[0] ?? offer,
+    },
+  ];
+}
+
 function extractBoldLabels(offer: string): string[] {
   const labels = [...offer.matchAll(/\*\*([^*]+)\*\*/g)].map((match) => match[1]!.trim());
   return [...new Set(labels)];
@@ -66,9 +102,6 @@ function extractBoldLabels(offer: string): string[] {
 
 function followUpLabel(offer: string): string {
   const bolds = extractBoldLabels(offer);
-  if (bolds.length >= 2) {
-    return `${formatChipEntity(bolds[0]!)} · ${formatChipEntity(bolds[1]!)}`;
-  }
   if (bolds.length === 1) {
     const verb = offer.match(/^want me to\s+([a-z]+)/i)?.[1]?.toLowerCase();
     if (verb === "run") return `Research ${formatChipEntity(bolds[0]!)}`;
@@ -103,31 +136,31 @@ function followUpPrompt(offer: string): string {
     .trim();
 }
 
-function followUpId(index: number, offer: string): string {
-  const bold = extractBoldLabels(offer)[0];
-  const slug = (bold ?? offer)
+function followUpId(index: number, slug: string): string {
+  const normalized = slug
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "")
     .slice(0, 40);
-  return `followup_${index}_${slug || "offer"}`;
+  return `followup_${index}_${normalized || "offer"}`;
 }
 
 export function extractMessageFollowUpSuggestions(content: string): AgentContextSuggestion[] {
-  const offers = extractOfferParagraphs(content).flatMap(splitOfferAlternatives);
+  const offers = extractOfferParagraphs(content);
   const suggestions: AgentContextSuggestion[] = [];
   const seen = new Set<string>();
 
   for (const offer of offers) {
-    const prompt = followUpPrompt(offer);
-    if (!prompt || seen.has(prompt.toLowerCase())) continue;
-    seen.add(prompt.toLowerCase());
-    suggestions.push({
-      id: followUpId(suggestions.length, offer),
-      label: followUpLabel(offer),
-      prompt,
-    });
-    if (suggestions.length >= MAX_FOLLOW_UPS) break;
+    for (const row of expandOfferSuggestions(offer)) {
+      if (!row.prompt || seen.has(row.prompt.toLowerCase())) continue;
+      seen.add(row.prompt.toLowerCase());
+      suggestions.push({
+        id: followUpId(suggestions.length, row.idSlug),
+        label: row.label,
+        prompt: row.prompt,
+      });
+      if (suggestions.length >= MAX_FOLLOW_UPS) return suggestions;
+    }
   }
 
   return suggestions;

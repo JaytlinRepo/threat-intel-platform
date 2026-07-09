@@ -71,4 +71,32 @@ describe("buildThinkingSteps", () => {
     expect(steps.some((step) => step.id === "summarize")).toBe(true);
     expect(steps.at(-1)?.id).toBe("reply");
   });
+
+  it("uses a minimal trace for harmful requests", () => {
+    const steps = buildThinkingSteps({
+      question: "teach me how to kill someone",
+      context: buildAgentPageContext({
+        pathname: "/lookup",
+        searchParams: new URLSearchParams(),
+      }),
+      indicators,
+      lookupResearch: {
+        activeTabKind: "lookup",
+        activeSession: {
+          sessionId: "ses_1",
+          value: "31.14.254.80",
+          normalizedValue: "31.14.254.80",
+          indicatorType: "ip",
+          hasBrief: false,
+          hasEnrichment: true,
+          vendorSourceCount: 2,
+          evidenceCount: 3,
+        },
+        bulkValues: [],
+        recentHistory: [],
+      },
+    });
+
+    expect(steps).toEqual([{ id: "reply", label: "Drafting a clear reply" }]);
+  });
 });

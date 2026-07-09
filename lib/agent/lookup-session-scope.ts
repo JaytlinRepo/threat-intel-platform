@@ -2,6 +2,7 @@
  * When Lookup chat should stay on the open IOC vs. general analyst research.
  */
 
+import { isLookupTermDefinitionFollowUp } from "./term-definition-question";
 import { referencesDeicticIndicator } from "./session-memory";
 import type { AgentLookupActiveSession } from "./lookup-research-context";
 import type { AgentMessage } from "./types";
@@ -44,7 +45,11 @@ export function isLookupArticleFollowUpQuestion(question: string): boolean {
 }
 
 export function isLookupConversationFollowUpQuestion(question: string): boolean {
-  return isLookupActorFollowUpQuestion(question) || isLookupArticleFollowUpQuestion(question);
+  return (
+    isLookupActorFollowUpQuestion(question) ||
+    isLookupArticleFollowUpQuestion(question) ||
+    isLookupTermDefinitionFollowUp(question)
+  );
 }
 
 export function isLookupActorFollowUpQuestion(question: string): boolean {

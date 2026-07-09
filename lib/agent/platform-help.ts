@@ -1,7 +1,7 @@
 // Analyst-facing platform help — what users see in the UI, not backend or admin plumbing.
 
 import type { AgentProposedAction } from "./types";
-import { ADMIN_REQUEST_REFUSAL } from "./out-of-scope";
+import { ADMIN_REQUEST_REFUSAL, isInternalInfrastructureQuestion } from "./out-of-scope";
 
 export interface PlatformHelpMatch {
   topicId: string;
@@ -17,11 +17,9 @@ interface HelpTopic {
 }
 
 /** Admin / infrastructure topics the agent should not explain — only redirect. */
-const ADMIN_OR_BACKEND_TOPIC =
-  /\b(webhooks?|service principals?|scim|sso|saml|entra|identity provider|audit destination|audit log export|connectors? setup|integration credentials?|api secret|key vault|postgres|prisma|database migration|inngest|ops console|platform operator|tenant subscription|customer[- ]managed key|cmk|rls|row[- ]level|cloudflare|azure infra|deployment|backend|infrastructure)\b/i;
-
-const ADMIN_NAV_INTENT =
-  /\b(configure|set up|setup|provision|rotate|manage)\b.*\b(integrations?|connectors?|webhooks?|identity|sso|scim|service principals?|audit|tenant|team members?|consortium)\b/i;
+export function isAdminOrBackendQuestion(question: string): boolean {
+  return isInternalInfrastructureQuestion(question);
+}
 
 const ANALYST_TOPICS: HelpTopic[] = [
   {
@@ -180,12 +178,6 @@ const ANALYST_TOPICS: HelpTopic[] = [
     navigation: { href: "/intelligence/threat-groups", label: "Go to threat actors" },
   },
 ];
-
-export function isAdminOrBackendQuestion(question: string): boolean {
-  return ADMIN_OR_BACKEND_TOPIC.test(question) || ADMIN_NAV_INTENT.test(question);
-}
-
-export { ADMIN_REQUEST_REFUSAL as ADMIN_TOPIC_REDIRECT } from "./out-of-scope";
 
 function scoreTopic(topic: HelpTopic, question: string): number {
   return topic.patterns.reduce((score, pattern) => score + (pattern.test(question) ? 1 : 0), 0);

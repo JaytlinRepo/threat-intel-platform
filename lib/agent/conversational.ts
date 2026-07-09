@@ -11,12 +11,15 @@ const GREETING_RE =
 
 const THANKS_RE = /^(thanks|thank you|thx|ty|much appreciated|appreciate it|cheers|nice|great|awesome|perfect|cool)\b[\s!.,]*$/i;
 
+const DECLINE_RE =
+  /^(?:no(?:,)?\s*(?:thank(?:s| you)|thx|ty)|nah|nope|not now|not right now|i'?m good|i'?m all set|that'?s (?:ok|okay|fine|all)|pass|skip(?: that)?|maybe later)\b[\s!.,]*$/i;
+
 const HOW_ARE_YOU_RE =
   /^(how are you|how'?s it going|how do you do|you good|how are things|hru)\b[\s?!.,]*$/i;
 
 const BYE_RE = /^(bye|goodbye|see ya|see you|later|that'?s all|i'?m done|done for now)\b[\s!.,]*$/i;
 
-export type SmallTalkKind = "greeting" | "thanks" | "how_are_you" | "farewell";
+export type SmallTalkKind = "greeting" | "thanks" | "decline" | "how_are_you" | "farewell";
 
 export function detectSmallTalk(question: string): SmallTalkKind | null {
   const trimmed = question.trim();
@@ -25,6 +28,7 @@ export function detectSmallTalk(question: string): SmallTalkKind | null {
   if (trimmed.length > 40) return null;
   if (GREETING_RE.test(trimmed)) return "greeting";
   if (HOW_ARE_YOU_RE.test(trimmed)) return "how_are_you";
+  if (DECLINE_RE.test(trimmed)) return "decline";
   if (THANKS_RE.test(trimmed)) return "thanks";
   if (BYE_RE.test(trimmed)) return "farewell";
   return null;
@@ -47,6 +51,8 @@ export function formatSmallTalkReply(kind: SmallTalkKind, surface: string): stri
       return `Doing well and ready to dig in. ${capabilities}`;
     case "thanks":
       return "Anytime. Want me to keep going — pull related infrastructure, check public reporting, or move to the next indicator?";
+    case "decline":
+      return "Understood — I'll stay on standby. Ask whenever you want to dig into another IOC or topic.";
     case "farewell":
       return "Sounds good. I'll be here when you need the next lookup.";
   }

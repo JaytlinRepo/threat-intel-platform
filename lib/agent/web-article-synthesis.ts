@@ -3,6 +3,10 @@
  */
 
 import type { AgentWebCitation } from "./types";
+import {
+  isLookupTermDefinitionQuestion,
+  resolveLookupTermDefinitionLabel,
+} from "./term-definition-question";
 
 const SEARCH_HUB_URL_RE = /duckduckgo\.com\/\?q=|google\.com\/search\?q=/i;
 
@@ -49,6 +53,15 @@ export function formatWebArticlesDeterministic(input: {
       ? ` **${input.topicLabel}**`
       : " this topic";
   if (substantive.length === 0) {
+    const definitionTerm = isLookupTermDefinitionQuestion(input.question)
+      ? resolveLookupTermDefinitionLabel(input.question)
+      : null;
+    if (definitionTerm) {
+      return [
+        `I couldn't find a clear sourced definition for **${definitionTerm}** in the current search results.`,
+        "Want me to try a more targeted search for how security sources define it?",
+      ].join("\n\n");
+    }
     return [
       `I didn't find curated threat-intel articles that clearly mention${subjectPhrase}.`,
       "The citation links below open broader public searches — want me to summarize anything that looks relevant?",

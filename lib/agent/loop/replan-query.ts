@@ -3,6 +3,11 @@
  */
 
 import type { ResearchGoalVerification } from "./types";
+import {
+  buildTermDefinitionWebSearchQuery,
+  isLookupTermDefinitionQuestion,
+  resolveLookupTermDefinitionLabel,
+} from "../term-definition-question";
 
 const BROADEN_SUFFIXES = [
   "threat intelligence report",
@@ -27,6 +32,20 @@ export function replanWebSearchQuery(input: {
 
   const seen = new Set(input.priorQueries.map(normalizeQuery));
   const base = input.currentQuery.trim();
+
+  if (isLookupTermDefinitionQuestion(input.question)) {
+    const term = resolveLookupTermDefinitionLabel(input.question);
+    if (term) {
+      const termSuffixes = [
+        buildTermDefinitionWebSearchQuery(term),
+        `${term} security explained`,
+        `${term} what is`,
+      ];
+      for (const candidate of termSuffixes) {
+        if (!seen.has(normalizeQuery(candidate))) return candidate;
+      }
+    }
+  }
 
   for (const suffix of BROADEN_SUFFIXES) {
     const candidate = `${base} ${suffix}`.replace(/\s+/g, " ").trim();

@@ -1,4 +1,6 @@
 import type { AgentPageContext, AgentThinkingStep } from "./types";
+import { detectSmallTalk } from "./conversational";
+import { evaluateAgentChatGuardrails } from "./chat-guardrails";
 import { planAgentTools } from "./orchestrate";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import {
@@ -25,6 +27,13 @@ export function buildThinkingSteps(input: {
   lookupResearch?: AgentLookupResearchContext | null;
 }): AgentThinkingStep[] {
   const { question, context, indicators, lookupResearch } = input;
+  if (
+    detectSmallTalk(question) ||
+    evaluateAgentChatGuardrails(question, { surface: context.surface }).kind !== "allow"
+  ) {
+    return [step("reply", "Drafting a clear reply")];
+  }
+
   const steps: AgentThinkingStep[] = [step("read", "Reading your question")];
 
   if (context.surface === "analyst_ide" && lookupResearch?.activeSession) {

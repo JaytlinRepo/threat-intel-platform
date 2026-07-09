@@ -34,6 +34,14 @@ export const LOOKUP_ABILITIES_CAN: AgentAbility[] = [
     detail: "Reopen prior lookups or compare two IOCs from your research history.",
   },
   {
+    id: "bulk_collection",
+    kind: "can",
+    domain: "research",
+    label: "Build a bulk collection",
+    detail:
+      "Look up several IOCs at once — give me the list and they're saved together under **Collections**. Bulk needs a Pro or Max plan.",
+  },
+  {
     id: "lookup_help",
     kind: "can",
     domain: "navigation",
@@ -97,6 +105,13 @@ export const LOOKUP_RESEARCH_ASSIST: AgentAbility[] = [
     kind: "research",
     label: "Compare two lookups",
     detail: 'Say "compare 203.0.113.10 and evil.example.com" (both must be in your history).',
+  },
+  {
+    id: "lookup_bulk_collection",
+    kind: "research",
+    label: "Build a collection",
+    detail:
+      'Say "create a collection with 1.1.1.1, evil.example.com, <hash>" to look them up together.',
   },
   {
     id: "lookup_analyst_topics",
@@ -163,6 +178,26 @@ export function lookupEnvironmentRedirect(): string {
     "Lookup only includes **IOCs you've researched** — not your enterprise workbench or time-windowed inventory.\n\n" +
     "Use the **search bar** to look up a new indicator, or ask me to **reopen** something from your history or **refresh enrichment** on what's open."
   );
+}
+
+/** "How do I make a collection?" / "what's a bulk lookup?" — not tied to specific IOCs. */
+export function isBulkCollectionHelpQuestion(question: string): boolean {
+  const lower = question.toLowerCase();
+  const mentionsBulk = /\b(bulk|collection|batch)\b/.test(lower);
+  if (!mentionsBulk) return false;
+  return /\b(how|what|can you|create|make|build|start|set up|add|save)\b/.test(lower);
+}
+
+export function bulkCollectionHelpReply(): string {
+  return [
+    "A **collection** is a set of indicators you look up together — handy for a batch of IOCs from one incident or report.",
+    "",
+    "**Two ways to make one:**",
+    "• Paste the indicators **separated by commas** in the search bar (e.g. `1.1.1.1, evil.example.com, <hash>`) — that runs them as a bulk lookup and saves the set under **Collections**.",
+    '• Or just give me the list here — say "create a collection with 1.1.1.1, evil.example.com, <hash>" and I\'ll build it.',
+    "",
+    "Bulk lookups need a **Pro or Max** plan. Once built, the collection is saved in the left sidebar under **Collections** to reopen anytime.",
+  ].join("\n");
 }
 
 export function formatLookupAbilitiesReply(): string {

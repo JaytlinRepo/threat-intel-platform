@@ -7,8 +7,46 @@ const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
 const HASH_RE = /\b[a-fA-F0-9]{32,64}\b/;
 const DOMAIN_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/i;
 
+const IP_G = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+const HASH_G = /\b[a-fA-F0-9]{32,64}\b/g;
+const DOMAIN_G = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/gi;
+
 function newId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** True when the analyst wants several IOCs handled together as a collection. */
+function wantsBulkCollection(question: string): boolean {
+  return /\b(bulk|collection|batch|group (them|these)|these together|all of these|all at once|look (them|these) up|add (them|these))\b/i.test(
+    question
+  );
+}
+
+/** Pull every distinct IOC out of a question, in the order the user typed them. */
+function extractAllLookupValues(question: string): string[] {
+  const refanged = refangIndicatorValue(question);
+  const hits: Array<{ index: number; value: string }> = [];
+  for (const m of refanged.matchAll(IP_G)) {
+    hits.push({ index: m.index ?? 0, value: normalizeIndicatorValue("ip", m[0]) });
+  }
+  for (const m of refanged.matchAll(HASH_G)) {
+    hits.push({ index: m.index ?? 0, value: m[0].toLowerCase() });
+  }
+  for (const m of refanged.matchAll(DOMAIN_G)) {
+    hits.push({ index: m.index ?? 0, value: normalizeIndicatorValue("domain", m[0]) });
+  }
+  hits.sort((a, b) => a.index - b.index);
+
+  const seen = new Set<string>();
+  const found: string[] = [];
+  for (const hit of hits) {
+    const key = hit.value.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      found.push(hit.value);
+    }
+  }
+  return found;
 }
 
 function wantsRefresh(question: string): boolean {
@@ -115,6 +153,22 @@ export function parseLookupWorkflowIntent(
       }
       return [];
     }
+  }
+
+  // Bulk collection: several IOCs to look up together. A list of 3+ IOCs is
+  // treated as a collection outright; 2 need an explicit "bulk/collection" cue
+  // so relational questions ("is A related to B?") aren't hijacked.
+  const allIocs = extractAllLookupValues(question);
+  if (allIocs.length >= 3 || (allIocs.length >= 2 && wantsBulkCollection(question))) {
+    return [
+      {
+        id: newId(),
+        kind: "lookup_open_session",
+        label: `Create a collection from ${allIocs.length} indicators`,
+        detail: "Runs a bulk lookup and saves the set under Collections (Pro/Max plans)",
+        payload: { value: allIocs.join(", ") },
+      },
+    ];
   }
 
   if (

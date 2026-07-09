@@ -35,6 +35,17 @@ describe("extractMessageFollowUpSuggestions", () => {
     expect(suggestions[0]?.label).toContain("APT29");
     expect(suggestions[1]?.label).toContain("T1566.002");
   });
+
+  it("fans out multiple bold entities in one offer into separate chips", () => {
+    const suggestions = extractMessageFollowUpSuggestions(
+      "Want me to break down **T1539** and how **APT29** uses it in recent campaigns?"
+    );
+
+    expect(suggestions).toHaveLength(2);
+    expect(suggestions.map((row) => row.label)).toEqual(["T1539", "APT29"]);
+    expect(suggestions[0]?.prompt).toBe("explain T1539");
+    expect(suggestions[1]?.prompt).toBe("tell me about APT29");
+  });
 });
 
 describe("buildLookupAgentSuggestions follow-ups", () => {

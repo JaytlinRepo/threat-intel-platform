@@ -6,11 +6,13 @@ import { detectSmallTalk, formatSmallTalkReply } from "@/lib/agent/conversationa
 import { evaluateAgentChatGuardrails } from "@/lib/agent/chat-guardrails";
 
 describe("detectSmallTalk", () => {
-  it("classifies greetings, thanks, how-are-you, and farewells", () => {
+  it("classifies greetings, thanks, declines, how-are-you, and farewells", () => {
     expect(detectSmallTalk("hello")).toBe("greeting");
     expect(detectSmallTalk("Hey!")).toBe("greeting");
     expect(detectSmallTalk("good morning")).toBe("greeting");
     expect(detectSmallTalk("thanks")).toBe("thanks");
+    expect(detectSmallTalk("no thank you")).toBe("decline");
+    expect(detectSmallTalk("no thanks")).toBe("decline");
     expect(detectSmallTalk("how are you?")).toBe("how_are_you");
     expect(detectSmallTalk("bye")).toBe("farewell");
   });
@@ -41,6 +43,15 @@ describe("evaluateAgentChatGuardrails — small talk", () => {
     expect(result.kind).toBe("small_talk");
     if (result.kind === "small_talk") {
       expect(result.content).toMatch(/threat-intel research assistant/i);
+    }
+  });
+
+  it("returns a small_talk verdict for a polite decline", () => {
+    const result = evaluateAgentChatGuardrails("no thank you", { surface: "analyst_ide" });
+    expect(result.kind).toBe("small_talk");
+    if (result.kind === "small_talk") {
+      expect(result.content).toMatch(/understood/i);
+      expect(result.content).not.toMatch(/want me to keep going/i);
     }
   });
 

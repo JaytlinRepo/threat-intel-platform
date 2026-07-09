@@ -479,7 +479,13 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           }
           try {
             await executor.runLookup(value);
-            return { ok: true, message: `Lookup started for ${value}.` };
+            const count = value.split(",").map((v) => v.trim()).filter(Boolean).length;
+            return count > 1
+              ? {
+                  ok: true,
+                  message: `Building a collection from ${count} indicators — it saves under **Collections**.`,
+                }
+              : { ok: true, message: `Lookup started for ${value}.` };
           } catch (err) {
             return { ok: false, message: userFacingError(err, "agent") };
           }

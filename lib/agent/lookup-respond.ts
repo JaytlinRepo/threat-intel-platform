@@ -4,6 +4,10 @@
 
 import { matchPlatformHelp } from "./platform-help";
 import { evaluateAgentChatGuardrails } from "./chat-guardrails";
+import {
+  bulkCollectionHelpReply,
+  isBulkCollectionHelpQuestion,
+} from "./lookup-agent-rubric";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import {
   formatLookupStandaloneAnalystReply,
@@ -73,6 +77,12 @@ export function buildLookupAgentReply(input: {
       proposedActions: actions,
       toolSteps: orchestration.toolSteps,
     };
+  }
+
+  // "How do I make a collection?" with no specific IOCs — explain it. (A list
+  // of IOCs would have produced a create action above.)
+  if (isBulkCollectionHelpQuestion(input.question)) {
+    return { content: bulkCollectionHelpReply() };
   }
 
   if (isLookupStandaloneAnalystTopic(input.question, input.messages ?? [])) {
