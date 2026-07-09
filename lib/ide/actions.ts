@@ -142,6 +142,8 @@ export async function ideResendVerificationAction(): Promise<{ devLink?: string 
     email: user.email,
     fullName: user.fullName,
     token,
+    userId: session.userId,
+    tenantId: ctx.tenantId,
   });
   return { devLink: delivery.devLink };
 }

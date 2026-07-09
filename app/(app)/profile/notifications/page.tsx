@@ -10,6 +10,11 @@ import {
   type NotificationChannel,
   type NotificationPreference,
 } from "@/lib/notification-preferences";
+import {
+  loadNotificationPreferencesAction,
+  saveNotificationPreferencesAction,
+} from "@/lib/email/preferences-actions";
+import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,15 +22,34 @@ import { cn } from "@/lib/utils";
 export default function NotificationsPage() {
   const user = useCurrentUser();
   const appendAudit = useStore((s) => s.appendAudit);
+  const persistenceEnabled = isPersistenceEnabledClient();
 
   const [prefs, setPrefs] = useState<NotificationPreference[]>(
     DEFAULT_NOTIFICATION_PREFERENCES
   );
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [syncedToServer, setSyncedToServer] = useState(false);
 
   useEffect(() => {
-    setPrefs(loadNotificationPreferences());
-  }, [user?.id]);
+    let cancelled = false;
+    async function load() {
+      if (persistenceEnabled) {
+        const serverPrefs = await loadNotificationPreferencesAction();
+        if (!cancelled) {
+          setPrefs(serverPrefs);
+          setSyncedToServer(true);
+        }
+        return;
+      }
+      if (!cancelled) {
+        setPrefs(loadNotificationPreferences());
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, persistenceEnabled]);
 
   function toggle(id: string, channel: NotificationChannel) {
     setPrefs((current) =>
@@ -37,9 +61,13 @@ export default function NotificationsPage() {
     setSavedAt(null);
   }
 
-  function save() {
+  async function save() {
     if (!user) return;
-    saveNotificationPreferences(prefs);
+    if (persistenceEnabled) {
+      await saveNotificationPreferencesAction(prefs);
+    } else {
+      saveNotificationPreferences(prefs);
+    }
     appendAudit({
       actorId: user.id,
       actorKind: "user",
@@ -49,6 +77,7 @@ export default function NotificationsPage() {
       justification: "Updated personal notification preferences",
     });
     setSavedAt(Date.now());
+    setSyncedToServer(persistenceEnabled);
   }
 
   if (!user) {
@@ -106,7 +135,7 @@ export default function NotificationsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
-          onClick={save}
+          onClick={() => void save()}
           className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white"
         >
           Save preferences
@@ -120,8 +149,9 @@ export default function NotificationsPage() {
       </div>
 
       <p className="text-[13px] text-[#D6D8D8]/55">
-        Prototype — preferences are stored in this browser only. Production will sync to your
-        user record and respect tenant email policy.
+        {syncedToServer
+          ? "Preferences are saved to your account and respected when the platform sends email notifications."
+          : "Prototype — preferences are stored in this browser only until database persistence is enabled."}
       </p>
     </div>
   );

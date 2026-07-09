@@ -94,7 +94,9 @@ npm run db:provision:production   # migrate + seed prod DB
 | `GREYNOISE_API_KEY` | Optional |
 | `ABUSEIPDB_API_KEY` | Optional |
 | `AZURE_OPENAI_*` | Optional; coach / brief / agent synthesis (`AZURE_OPENAI_DEPLOYMENT_SONNET` for Sonnet 4.6) |
-| `PLATFORM_OPERATOR_EMAILS` | Production only |
+| `RESEND_API_KEY` | Resend API key (`re_…`) — transactional + notification email |
+| `RESEND_WEBHOOK_SECRET` | Resend webhook signing secret (`whsec_…`) — bounce/complaint/failure alerts |
+| `PLATFORM_OPERATOR_EMAILS` | Ops alert recipients (bounces, cron failures) |
 
 `AZURE_CREDENTIALS` can live at repo level (shared SP with Contributor on `Intellescope` RG).
 

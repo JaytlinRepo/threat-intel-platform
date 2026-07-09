@@ -86,6 +86,8 @@ model User {
   /// Local password sign-in — scrypt hash; null when the user signs in via SSO only.
   passwordHash         String?
   emailVerifiedAt      DateTime?
+  /// Per-event email + in-app toggles — see lib/notification-preferences.ts.
+  notificationPreferences Json     @default("{}")
   canRead              Boolean  @default(true)
   canEdit              Boolean  @default(true)
   canSubmitIndicators  Boolean  @default(false)
@@ -152,6 +154,27 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@index([tokenHash])
+}
+
+/// Outbound email audit trail — transactional, product notifications, and ops alerts.
+model EmailDelivery {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  userId      String?
+  purpose     String
+  eventType   String?
+  fromAddress String
+  toAddress   String
+  subject     String
+  status      String
+  providerId  String?
+  error       String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([userId, createdAt])
+  @@index([purpose, createdAt])
 }
 
 model Indicator {

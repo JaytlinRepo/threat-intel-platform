@@ -41,6 +41,8 @@ jobs:
       ENTRA_CLIENT_SECRET: ${{ secrets.ENTRA_CLIENT_SECRET }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       PERSISTENCE_API_SECRET: ${{ secrets.PERSISTENCE_API_SECRET }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      RESEND_WEBHOOK_SECRET: ${{ secrets.RESEND_WEBHOOK_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -86,6 +88,15 @@ jobs:
             echo "CRON_SECRET=$CRON_SECRET"
             echo "PERSISTENCE_API_SECRET=$PERSISTENCE_API_SECRET"
             echo "OPS_CONSOLE_ENABLED=1"
+            echo "RESEND_API_KEY=$RESEND_API_KEY"
+            echo "RESEND_WEBHOOK_SECRET=$RESEND_WEBHOOK_SECRET"
+            echo "EMAIL_FROM=Intellescope <noreply@intellescope.io>"
+            echo "EMAIL_NOTIFICATIONS_FROM=Intellescope <notifications@intellescope.io>"
+            echo "EMAIL_REPLY_TO=support@intellescope.io"
+            echo "BRAND_SUPPORT_EMAIL=support@intellescope.io"
+            echo "BRAND_DEMO_EMAIL=demo@intellescope.io"
+            echo "BRAND_ALERTS_EMAIL=alerts@intellescope.io"
+            echo "EMAIL_VERIFICATION_DEV_MODE=0"
           } > .env.production.local
 
       - name: Deploy to Azure Container Apps

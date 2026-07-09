@@ -5,7 +5,8 @@ import {
   hashVerificationToken,
 } from "@/lib/ide/usage";
 import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
-import { BRAND_APP_URL } from "@/lib/brand";
+import { BRAND_APP_URL } from "@/lib/brand-constants";
+import { sendVerificationEmailMessage } from "@/lib/email/transactional";
 import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 
 const TOKEN_TTL_HOURS = 48;
@@ -56,38 +57,30 @@ export async function sendVerificationEmail(input: {
   email: string;
   fullName: string;
   token: string;
+  userId?: string;
+  tenantId?: string;
 }): Promise<{ delivered: boolean; devLink?: string }> {
   const link = verificationLink(input.token);
-  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const result = await sendVerificationEmailMessage({
+    email: input.email,
+    fullName: input.fullName,
+    verifyUrl: link,
+    expiresHours: TOKEN_TTL_HOURS,
+    userId: input.userId,
+    tenantId: input.tenantId,
+  });
 
-  if (apiKey) {
-    const from = process.env.EMAIL_FROM?.trim() || "Intellescope <noreply@intellescope.io>";
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [input.email],
-        subject: `Verify your ${process.env.NEXT_PUBLIC_BRAND_NAME?.trim() || "Intellescope"} account`,
-        html: `<p>Hi ${input.fullName},</p><p>Verify your email to start researching indicators:</p><p><a href="${link}">Verify email</a></p><p>This link expires in ${TOKEN_TTL_HOURS} hours.</p>`,
-      }),
-    });
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Email delivery failed: ${text}`);
-    }
+  if (result.delivered) {
     return { delivered: true };
   }
 
-  if (process.env.NODE_ENV === "development" || process.env.EMAIL_VERIFICATION_DEV_MODE === "1") {
+  if (result.devLogged) {
     console.info(`[Lookup] Email verification link for ${input.email}: ${link}`);
     return { delivered: false, devLink: link };
   }
 
-  throw new Error("Email delivery is not configured (set RESEND_API_KEY or EMAIL_VERIFICATION_DEV_MODE=1)");
+  const error = result.results.find((r) => r.error)?.error;
+  throw new Error(error ?? "Email delivery failed");
 }
 
 export async function markTenantEnterpriseAccount(tenantId: string): Promise<void> {

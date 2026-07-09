@@ -6,6 +6,7 @@ import openNextWorker, {
 } from "./.open-next/worker.js";
 import { applyWorkerEnv } from "./lib/jobs/apply-worker-env";
 import { runScheduledJob } from "./lib/jobs/handle-scheduled";
+import { sendOpsAlert } from "./lib/email/ops-alerts";
 import { cronJobForSchedule } from "./lib/jobs/schedule";
 
 export { BucketCachePurge, DOQueueHandler, DOShardedTagCache };
@@ -28,9 +29,22 @@ export default {
       return;
     }
     ctx.waitUntil(
-      runScheduledJob(job).then((outcome) => {
-        console.log(`[cron] ${job}`, JSON.stringify(outcome.result));
-      })
+      runScheduledJob(job)
+        .then((outcome) => {
+          console.log(`[cron] ${job}`, JSON.stringify(outcome.result));
+        })
+        .catch(async (err: unknown) => {
+          const message = err instanceof Error ? err.message : String(err);
+          console.error(`[cron] ${job} failed`, err);
+          await sendOpsAlert({
+            title: `Scheduled job failed: ${job}`,
+            body: message,
+            eventType: "cron_failure",
+            details: { job, cron: event.cron },
+          }).catch((alertErr) => {
+            console.error("[cron] failed to send ops alert", alertErr);
+          });
+        })
     );
   },
 };

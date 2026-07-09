@@ -2,6 +2,7 @@ import { runScheduledConnectorSyncsJob } from "./run-scheduled-connector-syncs";
 import { runPlatformFeedsSyncJob } from "./run-platform-feeds-sync";
 import { flushVendorEnrichmentCacheJob } from "./flush-vendor-enrichment-cache";
 import { runOpenAiPingJob } from "./openai-ping";
+import { runWeeklyDigestJob } from "./run-weekly-digest";
 import type { ScheduledCronJob } from "./schedule";
 
 export type ScheduledJobOutcome =
@@ -20,6 +21,10 @@ export type ScheduledJobOutcome =
   | {
       job: "openai-ping";
       result: Awaited<ReturnType<typeof runOpenAiPingJob>>;
+    }
+  | {
+      job: "weekly-digest";
+      result: Awaited<ReturnType<typeof runWeeklyDigestJob>>;
     };
 
 async function runJobOnPersistenceApi(job: ScheduledCronJob): Promise<ScheduledJobOutcome> {
@@ -60,6 +65,9 @@ export async function runScheduledJob(job: ScheduledCronJob): Promise<ScheduledJ
   }
   if (job === "openai-ping") {
     return { job, result: await runOpenAiPingJob() };
+  }
+  if (job === "weekly-digest") {
+    return { job, result: await runWeeklyDigestJob() };
   }
   return { job, result: await runScheduledConnectorSyncsJob() };
 }

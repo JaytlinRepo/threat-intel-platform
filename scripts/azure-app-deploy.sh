@@ -34,8 +34,12 @@ fi
 
 set -a
 # shellcheck disable=SC1090
-source "$ENV_FILE"
+eval "$(node "$ROOT/scripts/load-env-file.mjs" "$ENV_FILE")"
 set +a
+
+# shellcheck disable=SC1091
+source "$ROOT/scripts/email-env-defaults.sh"
+apply_email_env_defaults
 
 if [[ -z "${DATABASE_URL:-}" ]]; then
   echo "DATABASE_URL is required in $ENV_FILE"
@@ -90,6 +94,8 @@ SECRET_ARGS=(
 [[ -n "${ENTRA_CLIENT_ID:-}" ]] && SECRET_ARGS+=("entra-client-id=$ENTRA_CLIENT_ID")
 [[ -n "${ENTRA_CLIENT_SECRET:-}" ]] && SECRET_ARGS+=("entra-client-secret=$ENTRA_CLIENT_SECRET")
 [[ -n "${AZURE_OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("azure-openai-api-key=$AZURE_OPENAI_API_KEY")
+[[ -n "${RESEND_API_KEY:-}" ]] && SECRET_ARGS+=("resend-api-key=$RESEND_API_KEY")
+[[ -n "${RESEND_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("resend-webhook-secret=$RESEND_WEBHOOK_SECRET")
 
 while IFS=$'\t' read -r _int_var _int_secret; do
   _int_val="${!_int_var:-}"
@@ -130,6 +136,14 @@ done < <(node "$ROOT/scripts/integration-secrets.mjs" list-deploy-pairs)
 [[ -n "${AZURE_OPENAI_DEPLOYMENT_SONNET:-}" ]] && ENV_ARGS+=("AZURE_OPENAI_DEPLOYMENT_SONNET=${AZURE_OPENAI_DEPLOYMENT_SONNET}")
 [[ -n "${CRON_SECRET:-}" ]] && ENV_ARGS+=("CRON_SECRET=secretref:cron-secret")
 [[ -n "${PLATFORM_OPERATOR_EMAILS:-}" ]] && ENV_ARGS+=("PLATFORM_OPERATOR_EMAILS=${PLATFORM_OPERATOR_EMAILS}")
+[[ -n "${RESEND_API_KEY:-}" ]] && ENV_ARGS+=("RESEND_API_KEY=secretref:resend-api-key")
+[[ -n "${RESEND_WEBHOOK_SECRET:-}" ]] && ENV_ARGS+=("RESEND_WEBHOOK_SECRET=secretref:resend-webhook-secret")
+ENV_ARGS+=("EMAIL_FROM=${EMAIL_FROM}")
+ENV_ARGS+=("EMAIL_NOTIFICATIONS_FROM=${EMAIL_NOTIFICATIONS_FROM}")
+ENV_ARGS+=("EMAIL_REPLY_TO=${EMAIL_REPLY_TO}")
+ENV_ARGS+=("BRAND_SUPPORT_EMAIL=${BRAND_SUPPORT_EMAIL}")
+ENV_ARGS+=("BRAND_DEMO_EMAIL=${BRAND_DEMO_EMAIL}")
+ENV_ARGS+=("BRAND_ALERTS_EMAIL=${BRAND_ALERTS_EMAIL}")
 
 REVISION_SUFFIX="${REVISION_SUFFIX:-${DEPLOY_ENV_NAME}-$(date +%m%d%H%M%S)}"
 REVISION_SUFFIX="$(echo "$REVISION_SUFFIX" | tr "[:upper:]" "[:lower:]" | tr -cd "a-z0-9-" | cut -c1-32)"

@@ -22,6 +22,7 @@ describe("cronJobForSchedule", () => {
     expect(cronJobForSchedule("0 * * * *")).toBe("connector-sync");
     expect(cronJobForSchedule("0 6 * * *")).toBe("platform-feeds-sync");
     expect(cronJobForSchedule("0 3 * * 0")).toBe("vendor-cache-flush");
+    expect(cronJobForSchedule("0 8 * * 1")).toBe("weekly-digest");
     expect(cronJobForSchedule("0 3 * * *")).toBeNull();
   });
 });

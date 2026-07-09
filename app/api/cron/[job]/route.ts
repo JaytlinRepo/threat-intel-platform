@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runScheduledJob } from "@/lib/jobs/handle-scheduled";
+import { sendOpsAlert } from "@/lib/email/ops-alerts";
 import type { ScheduledCronJob } from "@/lib/jobs/schedule";
 
 const VALID_JOBS = new Set<ScheduledCronJob>([
@@ -7,6 +8,7 @@ const VALID_JOBS = new Set<ScheduledCronJob>([
   "platform-feeds-sync",
   "vendor-cache-flush",
   "openai-ping",
+  "weekly-digest",
 ]);
 
 function authorizeCron(request: Request): boolean {
@@ -29,6 +31,17 @@ export async function POST(
     return NextResponse.json({ error: "Unknown job" }, { status: 404 });
   }
 
-  const outcome = await runScheduledJob(job as ScheduledCronJob);
-  return NextResponse.json(outcome);
+  try {
+    const outcome = await runScheduledJob(job as ScheduledCronJob);
+    return NextResponse.json(outcome);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await sendOpsAlert({
+      title: `Scheduled job failed: ${job}`,
+      body: message,
+      eventType: "cron_failure",
+      details: { job },
+    }).catch(() => undefined);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

@@ -104,7 +104,13 @@ export async function signUpIdeAccount(input: IdeSignupInput): Promise<IdeSignup
   if (!user) throw new Error("Account provisioning failed");
 
   const token = await createEmailVerificationToken(user.id);
-  const delivery = await sendVerificationEmail({ email, fullName, token });
+  const delivery = await sendVerificationEmail({
+    email,
+    fullName,
+    token,
+    userId: user.id,
+    tenantId: enrolled.tenantId,
+  });
 
   return {
     tenantId: enrolled.tenantId,

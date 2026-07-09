@@ -1,14 +1,26 @@
-// Personal notification preferences — client-only until persistence lands in Phase B.
+// Personal notification preferences — defaults, merge helpers, and persistence shape.
 
 export type NotificationChannel = "email" | "inApp";
 
+export type NotificationEventId =
+  | "case_assigned"
+  | "peer_review"
+  | "ir_match"
+  | "integration_health"
+  | "weekly_digest";
+
 export interface NotificationPreference {
-  id: string;
+  id: NotificationEventId;
   label: string;
   description: string;
   email: boolean;
   inApp: boolean;
 }
+
+/** Persisted per user — toggles only; labels come from defaults. */
+export type StoredNotificationPreferences = Partial<
+  Record<NotificationEventId, { email?: boolean; inApp?: boolean }>
+>;
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreference[] = [
   {
@@ -50,19 +62,52 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreference[] = [
 
 const STORAGE_KEY = "tip:notification-preferences";
 
+export function mergeNotificationPreferences(
+  stored?: StoredNotificationPreferences | null
+): NotificationPreference[] {
+  return DEFAULT_NOTIFICATION_PREFERENCES.map((def) => {
+    const saved = stored?.[def.id];
+    return saved
+      ? {
+          ...def,
+          email: saved.email ?? def.email,
+          inApp: saved.inApp ?? def.inApp,
+        }
+      : def;
+  });
+}
+
+export function serializeNotificationPreferences(
+  prefs: NotificationPreference[]
+): StoredNotificationPreferences {
+  return Object.fromEntries(
+    prefs.map((pref) => [pref.id, { email: pref.email, inApp: pref.inApp }])
+  ) as StoredNotificationPreferences;
+}
+
+export function isEmailEnabledForEvent(
+  prefs: NotificationPreference[],
+  eventId: NotificationEventId
+): boolean {
+  const pref = prefs.find((p) => p.id === eventId);
+  return pref?.email ?? false;
+}
+
+export function isInAppEnabledForEvent(
+  prefs: NotificationPreference[],
+  eventId: NotificationEventId
+): boolean {
+  const pref = prefs.find((p) => p.id === eventId);
+  return pref?.inApp ?? false;
+}
+
 export function loadNotificationPreferences(): NotificationPreference[] {
   if (typeof window === "undefined") return DEFAULT_NOTIFICATION_PREFERENCES;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_NOTIFICATION_PREFERENCES;
-    const parsed = JSON.parse(raw) as NotificationPreference[];
-    const byId = new Map(parsed.map((p) => [p.id, p]));
-    return DEFAULT_NOTIFICATION_PREFERENCES.map((def) => {
-      const saved = byId.get(def.id);
-      return saved
-        ? { ...def, email: saved.email, inApp: saved.inApp }
-        : def;
-    });
+    const parsed = JSON.parse(raw) as StoredNotificationPreferences;
+    return mergeNotificationPreferences(parsed);
   } catch {
     return DEFAULT_NOTIFICATION_PREFERENCES;
   }
@@ -70,5 +115,5 @@ export function loadNotificationPreferences(): NotificationPreference[] {
 
 export function saveNotificationPreferences(prefs: NotificationPreference[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeNotificationPreferences(prefs)));
 }

@@ -13,12 +13,14 @@ export type ScheduledCronJob =
   | "connector-sync"
   | "platform-feeds-sync"
   | "vendor-cache-flush"
-  | "openai-ping";
+  | "openai-ping"
+  | "weekly-digest";
 
 const CRON_TO_JOB: Record<string, ScheduledCronJob> = {
   "0 * * * *": "connector-sync",
   "0 6 * * *": "platform-feeds-sync",
   "0 3 * * 0": "vendor-cache-flush",
+  "0 8 * * 1": "weekly-digest",
 };
 
 export function cronJobForSchedule(cron: string): ScheduledCronJob | null {

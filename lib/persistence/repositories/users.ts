@@ -1,5 +1,13 @@
-import { getDb, runInTransaction } from "@/lib/db/transaction-context";
+import { getDb } from "@/lib/db/transaction-context";
 import type { User } from "@/lib/types";
+import type {
+  NotificationEventId,
+  StoredNotificationPreferences,
+} from "@/lib/notification-preferences";
+import {
+  isEmailEnabledForEvent,
+  mergeNotificationPreferences,
+} from "@/lib/notification-preferences";
 import { toUser, userPermissionsUpdateData, userUpdateData } from "../mappers";
 import type { TenantContext } from "../types";
 
@@ -87,4 +95,50 @@ export async function upsertScimUser(
     },
   });
   return toUser(row);
+}
+
+export async function getNotificationPreferences(
+  ctx: TenantContext,
+  userId: string
+): Promise<StoredNotificationPreferences | null> {
+  const row = await getDb().user.findFirst({
+    where: { id: userId, tenantId: ctx.tenantId },
+    select: { notificationPreferences: true },
+  });
+  if (!row) return null;
+  return (row.notificationPreferences as StoredNotificationPreferences) ?? {};
+}
+
+export async function updateNotificationPreferences(
+  ctx: TenantContext,
+  userId: string,
+  preferences: StoredNotificationPreferences
+): Promise<StoredNotificationPreferences | null> {
+  const existing = await getDb().user.findFirst({
+    where: { id: userId, tenantId: ctx.tenantId },
+  });
+  if (!existing) return null;
+
+  const updated = await getDb().user.update({
+    where: { id: userId },
+    data: { notificationPreferences: preferences },
+    select: { notificationPreferences: true },
+  });
+  return (updated.notificationPreferences as StoredNotificationPreferences) ?? {};
+}
+
+export async function listUsersWithEmailNotificationEnabled(
+  tenantId: string,
+  eventId: NotificationEventId
+): Promise<Array<{ id: string; email: string; fullName: string }>> {
+  const rows = await getDb().user.findMany({
+    where: { tenantId },
+    select: { id: true, email: true, fullName: true, notificationPreferences: true },
+  });
+  return rows.filter((row) => {
+    const prefs = mergeNotificationPreferences(
+      (row.notificationPreferences as StoredNotificationPreferences) ?? {}
+    );
+    return isEmailEnabledForEvent(prefs, eventId);
+  });
 }
