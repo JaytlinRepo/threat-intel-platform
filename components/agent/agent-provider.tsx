@@ -35,7 +35,7 @@ import type {
   AgentThinkingState,
   AgentThread,
 } from "@/lib/agent/types";
-import { buildThinkingSteps, THINKING_STEP_MS } from "@/lib/agent/thinking";
+import { buildThinkingSteps } from "@/lib/agent/thinking";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
@@ -43,6 +43,7 @@ import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
 import { enrichLookupAgentDeliverReply, webSearchFollowUpContent } from "@/lib/agent/lookup-deliver";
 import { enrichPlatformAgentDeliverReply } from "@/lib/agent/platform-deliver";
 import { agentSynthesizeResearchAction } from "@/lib/agent/research-synthesize-actions";
+import { agentPlanToolsAction } from "@/lib/agent/plan-tools-actions";
 import { agentSynthesizeWebArticleAction } from "@/lib/agent/web-article-synthesize-actions";
 import { buildThreadFocus } from "@/lib/agent/session-memory";
 import { isLookupAutoWebSearchQuestion } from "@/lib/agent/lookup-indicator-analysis";
@@ -551,6 +552,41 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     [applyActionOutcome]
   );
 
+  // Advance the thinking trace from a REAL process milestone (a server action
+  // firing), not a fixed timer — so the animation reflects what the agent is
+  // actually doing and stays live on the current stage until the reply lands.
+  const reportMilestone = useCallback(
+    (threadId: string, kind: "planning" | "searching" | "writing", detail?: string) => {
+      const meta = {
+        planning: { id: "tools", label: "Planning the approach" },
+        searching: { id: "web", label: "Searching the web" },
+        writing: { id: "reply", label: "Drafting a clear reply" },
+      }[kind];
+      setInflight((current) => {
+        if (current?.threadId !== threadId || !current.thinking) return current;
+        const steps = current.thinking.steps.map((s) => ({ ...s }));
+        let idx = steps.findIndex((s) => s.id === meta.id);
+        if (idx === -1) {
+          const replyIdx = steps.findIndex((s) => s.id === "reply");
+          const inserted = { id: meta.id, label: meta.label, ...(detail ? { detail } : {}) };
+          if (kind !== "writing" && replyIdx !== -1) {
+            steps.splice(replyIdx, 0, inserted);
+            idx = replyIdx;
+          } else {
+            steps.push(inserted);
+            idx = steps.length - 1;
+          }
+        } else if (detail) {
+          steps[idx] = { ...steps[idx], detail };
+        }
+        // Never regress the animation to an earlier stage.
+        const activeIndex = Math.max(current.thinking.activeIndex, idx);
+        return { threadId, thinking: { steps, activeIndex } };
+      });
+    },
+    []
+  );
+
   const deliverReply = useCallback(
     async (trimmed: string, threadId: string) => {
       try {
@@ -581,9 +617,22 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           baseContent: reply.content,
           research: lookupResearch,
           messages: thread?.messages ?? [],
-          webSearch: async (query) => agentWebSearchAction({ query }),
-          synthesizeResearch: agentSynthesizeResearchAction,
-          synthesizeWebArticles: agentSynthesizeWebArticleAction,
+          webSearch: async (query) => {
+            reportMilestone(threadId, "searching", query);
+            return agentWebSearchAction({ query });
+          },
+          synthesizeResearch: async (args) => {
+            reportMilestone(threadId, "writing");
+            return agentSynthesizeResearchAction(args);
+          },
+          synthesizeWebArticles: async (args) => {
+            reportMilestone(threadId, "writing");
+            return agentSynthesizeWebArticleAction(args);
+          },
+          planTools: async (msgs) => {
+            reportMilestone(threadId, "planning");
+            return agentPlanToolsAction(msgs);
+          },
           newToolStepId: newMessageId,
         });
         content = enriched.content;
@@ -615,8 +664,18 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             threadFocus,
             indicatorIndex: indicators,
           },
-          webSearch: async (query) => agentWebSearchAction({ query }),
-          synthesizeResearch: agentSynthesizeResearchAction,
+          webSearch: async (query) => {
+            reportMilestone(threadId, "searching", query);
+            return agentWebSearchAction({ query });
+          },
+          synthesizeResearch: async (args) => {
+            reportMilestone(threadId, "writing");
+            return agentSynthesizeResearchAction(args);
+          },
+          planTools: async (msgs) => {
+            reportMilestone(threadId, "planning");
+            return agentPlanToolsAction(msgs);
+          },
           newToolStepId: newMessageId,
         });
         content = enriched.content;
@@ -681,7 +740,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
     },
-    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction]
+    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction, reportMilestone]
   );
 
   const sendMessage = useCallback(
@@ -713,34 +772,40 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         lookupResearch,
       });
 
-      const lastStepIndex = steps.length - 1;
       setInflight({ threadId, thinking: { steps, activeIndex: 0 } });
 
-      if (lastStepIndex === 0) {
-        void deliverReply(trimmed, threadId);
-        return;
-      }
+      // Start the real work immediately — it drives the thinking trace forward
+      // through actual milestones (planning → searching → writing) as the
+      // server actions fire, holding the live spinner until the reply lands.
+      void deliverReply(trimmed, threadId);
 
+      // The autonomous timer only animates the early "warm-up" steps (reading
+      // the question, reviewing the session) up to the first milestone-driven
+      // step, so it never races ahead of what the agent is actually doing.
+      const milestoneIds = new Set(["tools", "web", "articles", "summarize", "reply", "plan"]);
+      const firstMilestone = steps.findIndex((s) => milestoneIds.has(s.id));
+      const warmupCap = (firstMilestone === -1 ? steps.length - 1 : firstMilestone) - 1;
+      if (warmupCap <= 0) return;
+
+      // Pace the warm-up so each early thought has time to visibly type out
+      // (~700ms/line). Real milestones can still jump ahead of it at any time.
+      const WARMUP_LINE_MS = 700;
       let activeIndex = 0;
       const tick = () => {
-        if (activeIndex >= lastStepIndex) return;
-
+        if (activeIndex >= warmupCap) return;
         activeIndex += 1;
         setInflight((current) =>
-          current?.threadId === threadId
-            ? { threadId, thinking: { steps, activeIndex } }
+          current?.threadId === threadId &&
+          current.thinking &&
+          current.thinking.activeIndex < activeIndex
+            ? { threadId, thinking: { steps: current.thinking.steps, activeIndex } }
             : current
         );
-
-        if (activeIndex >= lastStepIndex) {
-          void deliverReply(trimmed, threadId);
-          return;
+        if (activeIndex < warmupCap) {
+          thinkingTimerRef.current = window.setTimeout(tick, WARMUP_LINE_MS);
         }
-
-        thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);
       };
-
-      thinkingTimerRef.current = window.setTimeout(tick, THINKING_STEP_MS);
+      thinkingTimerRef.current = window.setTimeout(tick, WARMUP_LINE_MS);
     },
     [inflight, context, indicators, cancelInflight, updateThreadMessages, deliverReply]
   );

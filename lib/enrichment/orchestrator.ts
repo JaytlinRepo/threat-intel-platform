@@ -47,6 +47,38 @@ export interface EnrichIndicatorInput {
   targetKinds?: IntegrationKind[];
 }
 
+/** Cap per-vendor wait so one hung API can't stall the whole lookup. */
+function sourceTimeoutMs(): number {
+  const raw = Number(process.env.ENRICHMENT_SOURCE_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 12_000;
+}
+
+async function enrichFromSourceWithTimeout(
+  kind: IntegrationKind,
+  input: Parameters<typeof enrichFromSource>[1]
+): Promise<EnrichmentSourceResult> {
+  const timeoutMs = sourceTimeoutMs();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<EnrichmentSourceResult>((resolve) => {
+    timer = setTimeout(() => {
+      const adapter = getAdapter(kind);
+      resolve({
+        kind,
+        displayName: adapter?.descriptor.displayName ?? kind,
+        vendor: adapter?.descriptor.vendor ?? kind,
+        status: "error",
+        claims: [],
+        message: `No response after ${Math.round(timeoutMs / 1000)}s — vendor may be slow or unreachable.`,
+      });
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([enrichFromSource(kind, input), timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
   const startedAt = Date.now();
   const value = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
@@ -58,7 +90,7 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
 
   const sources = await Promise.all(
     toolPlan.selectedKinds.map((kind) =>
-      enrichFromSource(kind, {
+      enrichFromSourceWithTimeout(kind, {
         tenantId: input.tenantId,
         indicatorType: input.indicatorType,
         indicatorValue: value,

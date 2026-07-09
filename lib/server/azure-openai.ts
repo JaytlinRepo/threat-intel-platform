@@ -52,6 +52,16 @@ export function readAzureOpenAiConfig(): AzureOpenAiConfig | null {
   };
 }
 
+/** Claude Sonnet 4.6 (or other) deployment name in the same Foundry resource. */
+export function readAzureSonnetDeployment(): string | null {
+  const deployment = process.env.AZURE_OPENAI_DEPLOYMENT_SONNET?.trim();
+  return deployment || null;
+}
+
+export function isAzureSonnetConfigured(): boolean {
+  return isAzureOpenAiConfigured() && Boolean(readAzureSonnetDeployment());
+}
+
 function extractResponsesText(data: {
   output_text?: string;
   output?: { type?: string; content?: { type?: string; text?: string }[] }[];
@@ -73,9 +83,16 @@ function extractResponsesText(data: {
 async function azureResponsesCompletion(
   config: AzureOpenAiConfig,
   messages: ChatMessage[],
-  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number; signal?: AbortSignal }
+  opts?: {
+    jsonObject?: boolean;
+    temperature?: number;
+    maxTokens?: number;
+    signal?: AbortSignal;
+    deployment?: string;
+  }
 ): Promise<string> {
   const url = resolveAzureResponsesUrl(config.endpoint);
+  const model = opts?.deployment?.trim() || config.deployment;
 
   const res = await fetch(url, {
     method: "POST",
@@ -84,7 +101,7 @@ async function azureResponsesCompletion(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: config.deployment,
+      model,
       input: messages.map((m) => ({ role: m.role, content: m.content })),
       temperature: opts?.temperature ?? 0,
       max_output_tokens: opts?.maxTokens ?? 600,
@@ -110,11 +127,18 @@ async function azureResponsesCompletion(
 async function azureClassicChatCompletion(
   config: AzureOpenAiConfig,
   messages: ChatMessage[],
-  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number; signal?: AbortSignal }
+  opts?: {
+    jsonObject?: boolean;
+    temperature?: number;
+    maxTokens?: number;
+    signal?: AbortSignal;
+    deployment?: string;
+  }
 ): Promise<string> {
   const base = config.endpoint.replace(/\/openai\/v1.*$/, "");
+  const deployment = opts?.deployment?.trim() || config.deployment;
   const url =
-    `${base}/openai/deployments/${encodeURIComponent(config.deployment)}` +
+    `${base}/openai/deployments/${encodeURIComponent(deployment)}` +
     `/chat/completions?api-version=${encodeURIComponent(config.apiVersion)}`;
 
   const res = await fetch(url, {
@@ -147,7 +171,14 @@ async function azureClassicChatCompletion(
 
 export async function azureChatCompletion(
   messages: ChatMessage[],
-  opts?: { jsonObject?: boolean; temperature?: number; maxTokens?: number; signal?: AbortSignal }
+  opts?: {
+    jsonObject?: boolean;
+    temperature?: number;
+    maxTokens?: number;
+    signal?: AbortSignal;
+    /** Override deployment (e.g. AZURE_OPENAI_DEPLOYMENT_SONNET for Claude Sonnet 4.6). */
+    deployment?: string;
+  }
 ): Promise<string> {
   if (opts?.signal?.aborted) {
     throw new DOMException("The operation was aborted.", "AbortError");

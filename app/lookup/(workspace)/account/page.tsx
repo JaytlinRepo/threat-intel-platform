@@ -1,17 +1,34 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { UsageMeter } from "@/components/ide/usage-meter";
 import { PlanUpgradePanel } from "@/components/ide/plan-upgrade-panel";
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import type { UsageSummary } from "@/lib/ide/usage-math";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 
+type UsageState =
+  | { kind: "loading" }
+  | { kind: "loaded"; summary: UsageSummary }
+  | { kind: "unavailable" }
+  | { kind: "error"; message: string };
+
 export default function IdeAccountPage() {
-  const [usage, setUsage] = useState<UsageSummary | null>(null);
+  const [usage, setUsage] = useState<UsageState>({ kind: "loading" });
 
   const refreshUsage = useCallback(() => {
-    void ideUsageSummaryAction().then(setUsage);
+    setUsage({ kind: "loading" });
+    ideUsageSummaryAction()
+      .then((summary) =>
+        setUsage(summary ? { kind: "loaded", summary } : { kind: "unavailable" })
+      )
+      .catch((err) =>
+        setUsage({
+          kind: "error",
+          message: err instanceof Error ? err.message : String(err),
+        })
+      );
   }, []);
 
   useEffect(() => {
@@ -25,9 +42,43 @@ export default function IdeAccountPage() {
         Plan usage resets monthly. All plans include full vendor enrichment.
       </p>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {usage && <UsageMeter summary={usage} />}
-        {usage && (
-          <PlanUpgradePanel currentPlan={usage.plan} onChanged={refreshUsage} />
+        {usage.kind === "loading" && (
+          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-[14px] text-[#D6D8D8]/70">
+            <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
+            Loading plan and usage…
+          </div>
+        )}
+        {usage.kind === "error" && (
+          <div className="rounded-xl border border-red-400/20 bg-red-500/[0.06] p-4">
+            <h2 className="text-[13px] uppercase tracking-[0.14em] text-red-100/80">
+              Usage unavailable
+            </h2>
+            <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+              Couldn&apos;t load your plan and usage: {usage.message}
+            </p>
+            <button
+              type="button"
+              onClick={refreshUsage}
+              className="mt-4 inline-flex rounded-md border border-white/15 px-3 py-1.5 text-[13px] hover:border-white/30"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {usage.kind === "unavailable" && (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+              Plan &amp; usage
+            </h2>
+            <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+              Usage metering isn&apos;t available for this account. If you signed in with an
+              enterprise account, plans and quotas are managed by your organization.
+            </p>
+          </div>
+        )}
+        {usage.kind === "loaded" && <UsageMeter summary={usage.summary} />}
+        {usage.kind === "loaded" && (
+          <PlanUpgradePanel currentPlan={usage.summary.plan} onChanged={refreshUsage} />
         )}
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Enterprise</h2>

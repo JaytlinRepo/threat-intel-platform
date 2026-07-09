@@ -45,6 +45,8 @@ export interface IdeLookupContextValue {
   busy: boolean;
   /** What kind of work is in flight — drives loading chrome. */
   busyKind: "lookup" | "bulk" | null;
+  /** Value of the single lookup in flight — drives progress chrome. */
+  pendingLookupValue: string | null;
   error: string | null;
   clearError: () => void;
   bulkAllowed: boolean;

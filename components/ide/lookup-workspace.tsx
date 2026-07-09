@@ -62,6 +62,7 @@ export function LookupWorkspace() {
     error,
     busy,
     busyKind,
+    pendingLookupValue,
   } = ctx;
 
   const activeTab = tabs.find((tab) => tab.id === activeId);
@@ -230,7 +231,11 @@ export function LookupWorkspace() {
           )}
           {!activeId && !hydrating && busy && (
             <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
-              {busyKind === "bulk" ? <LookupBulkSkeleton /> : <LookupDetailSkeleton />}
+              {busyKind === "bulk" ? (
+                <LookupBulkSkeleton />
+              ) : (
+                <LookupDetailSkeleton pendingValue={pendingLookupValue} />
+              )}
             </div>
           )}
           {!activeId && !hydrating && !busy && <LookupIdleView />}

@@ -187,11 +187,11 @@ export function lookupSuggestionHeadline(
     const session = research.activeSession;
     const score =
       session.score !== undefined ? ` · score ${formatRoundedScore(session.score)}` : "";
-    return `Researching **${session.normalizedValue}**${score}`;
+    return `Researching ${session.normalizedValue}${score}`;
   }
 
   if (research?.compare) {
-    return `Comparing **${research.compare.left}** and **${research.compare.right}**`;
+    return `Comparing ${research.compare.left} and ${research.compare.right}`;
   }
 
   if (research?.activeTabKind === "bulk") {
@@ -202,7 +202,7 @@ export function lookupSuggestionHeadline(
     return `Lookup · ${research.recentHistory.length} IOC${research.recentHistory.length === 1 ? "" : "s"} in your history`;
   }
 
-  return `You're on **${context.locationLabel}** — look up an IOC to start researching.`;
+  return `You're on ${context.locationLabel} — look up an IOC to start researching.`;
 }
 
 /** Chip section label for Lookup vs enterprise. */

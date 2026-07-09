@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
+import { AZURE_SONNET_46_MODEL_ID } from "@/lib/ai/model-ids";
 import { resolveModelChain, TASK_PROFILES } from "@/lib/ai/task-profiles";
-import { completeForTask } from "@/lib/ai/model-gateway";
+import { completeForTask, isTaskModelAvailable } from "@/lib/ai/model-gateway";
 
 describe("task profiles", () => {
   it("uses auto chain from task profile", () => {
     expect(resolveModelChain("coach.assess", "auto")).toEqual(
       TASK_PROFILES["coach.assess"].models
     );
+  });
+
+  it("prefers Sonnet 4.6 for agent synthesis when auto", () => {
+    expect(resolveModelChain("agent.synthesize", "auto")[0]).toBe(AZURE_SONNET_46_MODEL_ID);
   });
 
   it("pins a single model when not auto", () => {
@@ -24,6 +29,7 @@ describe("completeForTask", () => {
     vi.stubEnv("AZURE_OPENAI_ENDPOINT", "");
     vi.stubEnv("AZURE_OPENAI_API_KEY", "");
     vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT_SONNET", "");
 
     await expect(
       completeForTask({
@@ -31,6 +37,18 @@ describe("completeForTask", () => {
         messages: [{ role: "user", content: "test" }],
       })
     ).rejects.toThrow(/No model available/);
+
+    vi.unstubAllEnvs();
+  });
+
+  it("treats Sonnet as unavailable without AZURE_OPENAI_DEPLOYMENT_SONNET", () => {
+    vi.stubEnv("AZURE_OPENAI_ENDPOINT", "https://example.services.ai.azure.com/openai/v1/responses");
+    vi.stubEnv("AZURE_OPENAI_API_KEY", "test-key");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "gpt-4.1-mini");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT_SONNET", "");
+
+    expect(isTaskModelAvailable("agent.synthesize", AZURE_SONNET_46_MODEL_ID)).toBe(false);
+    expect(isTaskModelAvailable("agent.synthesize", "auto")).toBe(true);
 
     vi.unstubAllEnvs();
   });

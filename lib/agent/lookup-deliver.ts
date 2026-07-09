@@ -29,6 +29,8 @@ import {
   formatWebArticlesDeterministic,
   partitionArticleWebCitations,
 } from "./web-article-synthesis";
+import { runLlmToolLoop } from "./loop/llm-tool-loop";
+import type { ChatMessage } from "@/lib/server/azure-openai";
 import {
   runResearchDeliverLoop,
   researchToolSteps,
@@ -37,6 +39,8 @@ import { shouldRunAgentResearchTools } from "./research-tools/run-research-tools
 import type { AgentResearchBundle } from "./research-tools/types";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import { joinAgentSections } from "./reply-presentation";
+import { detectSmallTalk } from "./conversational";
+import { parseLookupWorkflowIntent } from "./lookup-workflow-intent";
 import type { AgentToolStep, AgentWebCitation, AgentMessage } from "./types";
 
 export function isLookupWebResearchQuestion(
@@ -241,6 +245,10 @@ export async function enrichLookupAgentDeliverReply(input: {
     citations: AgentWebCitation[];
     indicatorValue?: string;
   }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
+  /** Server-action tool planner (Sonnet). When provided, the agent plans tools
+   *  via the LLM; the deliver orchestration itself runs client-side so this
+   *  must hop to the server. Absent/null → deterministic planning. */
+  planTools?: (messages: ChatMessage[]) => Promise<string | null>;
   newToolStepId: () => string;
 }): Promise<{
   content: string;
@@ -255,6 +263,12 @@ export async function enrichLookupAgentDeliverReply(input: {
     research: input.research,
     messages,
   });
+
+  // Greetings / thanks / farewells — the sync builder already answered in
+  // kind. Never let the research waterfall overwrite it with a session dump.
+  if (detectSmallTalk(input.question)) {
+    return { content };
+  }
 
   const runLookupWebBranch = async (
     assemble: () => string,
@@ -322,45 +336,69 @@ export async function enrichLookupAgentDeliverReply(input: {
           )
         : formatLookupStandaloneAnalystOpener(input.question, session, messages);
 
-    const loopResult = await runResearchDeliverLoop({
-      question: input.question,
-      initialWebQuery: query,
-      researchContext,
-      webSearch: input.webSearch,
-      newToolStepId: input.newToolStepId,
-    });
+    // Sonnet-planned tool selection when a server-side planner is wired; the
+    // code-planned research loop remains the fallback on any planner failure.
+    const llmPlanned = input.planTools
+      ? await runLlmToolLoop({
+          question: input.question,
+          researchContext,
+          webSearch: input.webSearch,
+          newToolStepId: input.newToolStepId,
+          planFn: input.planTools,
+        })
+      : null;
+    const loopResult =
+      llmPlanned ??
+      (await runResearchDeliverLoop({
+        question: input.question,
+        initialWebQuery: query,
+        researchContext,
+        webSearch: input.webSearch,
+        newToolStepId: input.newToolStepId,
+      }));
     const bundle = loopResult.bundle;
-    const articleQuestion = isLookupArticleWebSynthesisQuestion(input.question);
 
-    let body = "";
-    if (articleQuestion) {
-      body = await buildWebArticleReplyBody({
+    // Build the answer as synthesized prose — tenant/research claims first,
+    // then a summary of what the web sources actually say. Web results are
+    // NEVER dumped as bare citation chips; they're summarized via Sonnet and
+    // the citations ride below as supporting sources.
+    const sections: string[] = [];
+
+    if (bundle.claims.length > 0) {
+      if (input.synthesizeResearch) {
+        const synthesized = await input.synthesizeResearch({
+          question: input.question,
+          bundle,
+        });
+        sections.push(synthesized.prose);
+      } else {
+        sections.push(bundle.claims.map((claim) => `• ${claim.fact}`).join("\n"));
+      }
+    }
+
+    if (loopResult.webCitations.length > 0) {
+      const webBody = await buildWebArticleReplyBody({
         question: input.question,
         citations: loopResult.webCitations,
-        indicatorValue: session?.normalizedValue,
+        // Only anchor the web summary to the open IOC for session-scoped
+        // questions — a standalone actor/CVE query is not about this session's value.
+        indicatorValue: isStandalone ? undefined : session?.normalizedValue,
         synthesizeWebArticles: input.synthesizeWebArticles,
       });
-      const { substantive } = partitionArticleWebCitations(loopResult.webCitations);
-      if (substantive.length === 0 && bundle.claims.length > 0) {
-        if (input.synthesizeResearch) {
-          const synthesized = await input.synthesizeResearch({
-            question: input.question,
-            bundle,
-          });
-          body = synthesized.prose;
-        } else {
-          body = bundle.claims.map((claim) => `• ${claim.fact}`).join("\n");
-        }
+      if (webBody.trim()) sections.push(webBody.trim());
+    }
+
+    let body = joinAgentSections(...sections);
+
+    if (!body.trim()) {
+      if (session) {
+        // Planner found nothing new — keep the grounded session reply rather
+        // than a generic standalone template, but surface what was attempted.
+        return {
+          content,
+          toolSteps: loopResult.toolSteps.length ? loopResult.toolSteps : undefined,
+        };
       }
-    } else if (bundle.claims.length > 0 && input.synthesizeResearch) {
-      const synthesized = await input.synthesizeResearch({
-        question: input.question,
-        bundle,
-      });
-      body = synthesized.prose;
-    } else if (bundle.claims.length > 0) {
-      body = bundle.claims.map((claim) => `• ${claim.fact}`).join("\n");
-    } else {
       body = formatLookupStandaloneAnalystReply(input.question, session, messages)
         .replace(opener, "")
         .trim();
@@ -379,6 +417,21 @@ export async function enrichLookupAgentDeliverReply(input: {
       toolSteps: loopResult.toolSteps.length ? loopResult.toolSteps : undefined,
     };
   };
+
+  // LLM-first routing: when Sonnet is configured, let the planner decide which
+  // tools to run for any research-shaped question — including off-screen actors,
+  // CVEs, or web reporting while a different session is open. This is the
+  // primary path; the deterministic waterfall below is the fallback (and the
+  // only path in tests / when Azure is unconfigured). Imperative workflow
+  // commands (compare / reopen / refresh) stay on their own fast paths.
+  const isWorkflowCommand =
+    parseLookupWorkflowIntent(input.question, input.research).length > 0;
+  if (input.planTools && !isWorkflowCommand) {
+    const query = session
+      ? buildLookupAutoWebSearchQuery(session, input.question)
+      : buildLookupAnalystWebSearchQuery(input.question, session, messages);
+    return runResearchSynthesisBranch(query);
+  }
 
   if (session) {
     if (isLookupStandaloneAnalystTopic(input.question, messages)) {

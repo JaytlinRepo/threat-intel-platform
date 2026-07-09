@@ -187,6 +187,30 @@ const NL_STOP_WORDS = new Set([
   "been",
   "were",
   "was",
+  // Question / conversational words — the agent passes full questions through
+  // this interpreter; none of these are ever meaningful value substrings.
+  "which",
+  "who",
+  "how",
+  "why",
+  "where",
+  "when",
+  "should",
+  "would",
+  "will",
+  "look",
+  "first",
+  "tied",
+  "tell",
+  "about",
+  "into",
+  "than",
+  "then",
+  "them",
+  "they",
+  "you",
+  "your",
+  "did",
 ]);
 
 /** Remove phrase regions already bound to structured fields before tokenizing. */
@@ -223,7 +247,7 @@ function stripConsumedPhrases(normalized: string): string {
     .trim();
 }
 
-function hasStructuralFilters(query: StructuredQuery): boolean {
+export function hasStructuralFilters(query: StructuredQuery): boolean {
   return (
     query.types.length > 0 ||
     query.activities.length > 0 ||
@@ -711,12 +735,17 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
 
     if (query.unboundTerms.length > 0) {
       const meaningful = query.unboundTerms.filter((t) => !NL_STOP_WORDS.has(t));
-      if (meaningful.length > 0) {
+      // Leftover words only become a value substring when nothing structural
+      // matched. Once facets are bound (threat_group, activity, type…), residual
+      // question words in value: would AND real hits down to zero rows.
+      if (meaningful.length > 0 && !hasStructuralFilters(query) && !query.text) {
         const extra = meaningful.join(" ");
-        query.text = query.text ? `${query.text} ${extra}` : extra;
+        query.text = extra;
         bindings.push({ token: extra, boundTo: `value:${extra}` });
+        query.unboundTerms = [];
+      } else {
+        query.unboundTerms = meaningful;
       }
-      query.unboundTerms = [];
     }
   }
 

@@ -25,11 +25,13 @@ import {
   lookupEnvironmentRedirect,
 } from "./lookup-agent-rubric";
 import { hasNavigationIntent } from "./app-routes";
+import { detectSmallTalk, formatSmallTalkReply } from "./conversational";
 
 export type AgentChatGuardrailResult =
   | { kind: "allow" }
   | { kind: "refusal"; content: string }
-  | { kind: "ability_inquiry"; content: string };
+  | { kind: "ability_inquiry"; content: string }
+  | { kind: "small_talk"; content: string };
 
 export function evaluateAgentChatGuardrails(
   question: string,
@@ -39,6 +41,16 @@ export function evaluateAgentChatGuardrails(
   const isLookup = options?.surface === "analyst_ide";
   if (!trimmed) {
     return { kind: "refusal", content: "Ask a question or tell me what you want to do in the platform." };
+  }
+
+  // Greetings / thanks / "how are you" — answer in kind before any routing so
+  // an open session can't turn "hello" into an indicator summary.
+  const smallTalk = detectSmallTalk(trimmed);
+  if (smallTalk) {
+    return {
+      kind: "small_talk",
+      content: formatSmallTalkReply(smallTalk, options?.surface ?? "platform"),
+    };
   }
 
   if (isHarmfulQuestion(trimmed)) {

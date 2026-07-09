@@ -27,8 +27,10 @@ function isLookupContextQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   return (
     /\bwhere am i\b/.test(lower) ||
-    /\bwhat am i (looking at|viewing|researching)\b/.test(lower) ||
-    /\bwhat('s| is) (this|on screen|here|in view|this lookup)\b/.test(lower) ||
+    /\bwhat am i (looking at|viewing|researching|seeing)\b/.test(lower) ||
+    /\bwhat('s| is) (this|on screen|here|in view|this lookup|this (page|view|screen))\b/.test(lower) ||
+    /\bwhat do you see\b/.test(lower) ||
+    /\bexplain (this|the) (page|view|screen|lookup)\b/.test(lower) ||
     /\bwhat page am i on\b/.test(lower) ||
     /\b(describe (this|where i am|this lookup))\b/.test(lower)
   );
@@ -41,10 +43,11 @@ export function buildLookupAgentReply(input: {
   messages?: AgentMessage[];
 }): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
   const guardrails = evaluateAgentChatGuardrails(input.question, { surface: input.context.surface });
-  if (guardrails.kind === "refusal") {
-    return { content: guardrails.content };
-  }
-  if (guardrails.kind === "ability_inquiry") {
+  if (
+    guardrails.kind === "refusal" ||
+    guardrails.kind === "ability_inquiry" ||
+    guardrails.kind === "small_talk"
+  ) {
     return { content: guardrails.content };
   }
 
@@ -55,10 +58,14 @@ export function buildLookupAgentReply(input: {
     lookupResearch: input.research,
   });
 
-  const actions = orchestration.actions.map((action) => ({
-    ...action,
-    status: "pending" as const,
-  }));
+  // The Lookup deliver path runs web search autonomously, so don't also
+  // surface a redundant "Search the web" proposal for the analyst to approve.
+  const actions = orchestration.actions
+    .filter((action) => action.kind !== "web_search")
+    .map((action) => ({
+      ...action,
+      status: "pending" as const,
+    }));
 
   if (actions.length > 0) {
     return {

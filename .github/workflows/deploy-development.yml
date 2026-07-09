@@ -31,6 +31,7 @@ jobs:
       AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
       AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
       AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+      AZURE_OPENAI_DEPLOYMENT_SONNET: ${{ secrets.AZURE_OPENAI_DEPLOYMENT_SONNET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,6 +67,7 @@ jobs:
             echo "AZURE_OPENAI_ENDPOINT=$AZURE_OPENAI_ENDPOINT"
             echo "AZURE_OPENAI_API_KEY=$AZURE_OPENAI_API_KEY"
             echo "AZURE_OPENAI_DEPLOYMENT=$AZURE_OPENAI_DEPLOYMENT"
+            echo "AZURE_OPENAI_DEPLOYMENT_SONNET=$AZURE_OPENAI_DEPLOYMENT_SONNET"
           } > .env.dev.local
 
       - name: Deploy to Azure Container Apps

@@ -1,13 +1,89 @@
 import { logAiCompletion } from "./observability";
 import { MODEL_CATALOG } from "./model-registry";
+import { AZURE_DEFAULT_MODEL_ID, AZURE_SONNET_46_MODEL_ID } from "./model-ids";
 import { resolveModelChain, TASK_PROFILES } from "./task-profiles";
 import type { AiTask, CompletionRequest, CompletionResult } from "./types";
 import {
   azureChatCompletion,
   isAzureOpenAiConfigured,
+  isAzureSonnetConfigured,
   readAzureOpenAiConfig,
+  readAzureSonnetDeployment,
   type ChatMessage,
 } from "@/lib/server/azure-openai";
+
+async function completeWithAzureDeployment(
+  task: AiTask,
+  modelId: string,
+  deployment: string | undefined,
+  messages: ChatMessage[],
+  opts: {
+    maxTokens: number;
+    temperature: number;
+    jsonObject?: boolean;
+    signal?: AbortSignal;
+  }
+): Promise<CompletionResult | null> {
+  const started = Date.now();
+  if (!isAzureOpenAiConfigured()) {
+    logAiCompletion({
+      task,
+      modelId,
+      provider: "none",
+      latencyMs: Date.now() - started,
+      ok: false,
+      error: "azure_not_configured",
+    });
+    return null;
+  }
+
+  if (modelId === AZURE_SONNET_46_MODEL_ID && !isAzureSonnetConfigured()) {
+    logAiCompletion({
+      task,
+      modelId,
+      provider: "none",
+      latencyMs: Date.now() - started,
+      ok: false,
+      error: "azure_sonnet_not_configured",
+    });
+    return null;
+  }
+
+  try {
+    const content = await azureChatCompletion(messages, {
+      maxTokens: opts.maxTokens,
+      temperature: opts.temperature,
+      jsonObject: opts.jsonObject,
+      signal: opts.signal,
+      deployment,
+    });
+    const resolvedDeployment =
+      deployment ?? readAzureOpenAiConfig()?.deployment ?? "azure";
+    const result = {
+      content,
+      modelId: `azure:${resolvedDeployment}`,
+      provider: "azure" as const,
+    };
+    logAiCompletion({
+      task,
+      modelId: result.modelId,
+      provider: "azure",
+      latencyMs: Date.now() - started,
+      ok: true,
+    });
+    return result;
+  } catch (error) {
+    logAiCompletion({
+      task,
+      modelId,
+      provider: "azure",
+      latencyMs: Date.now() - started,
+      ok: false,
+      error: error instanceof Error ? error.message : "azure_error",
+    });
+    throw error;
+  }
+}
 
 async function completeWithModel(
   task: AiTask,
@@ -20,48 +96,20 @@ async function completeWithModel(
     signal?: AbortSignal;
   }
 ): Promise<CompletionResult | null> {
-  const started = Date.now();
-  if (modelId === "azure:default") {
-    if (!isAzureOpenAiConfigured()) {
-      logAiCompletion({
-        task,
-        modelId,
-        provider: "none",
-        latencyMs: Date.now() - started,
-        ok: false,
-        error: "azure_not_configured",
-      });
-      return null;
-    }
-    try {
-      const content = await azureChatCompletion(messages, {
-        maxTokens: opts.maxTokens,
-        temperature: opts.temperature,
-        jsonObject: opts.jsonObject,
-        signal: opts.signal,
-      });
-      const deployment = readAzureOpenAiConfig()?.deployment ?? "azure";
-      const result = { content, modelId: `azure:${deployment}`, provider: "azure" as const };
-      logAiCompletion({
-        task,
-        modelId: result.modelId,
-        provider: "azure",
-        latencyMs: Date.now() - started,
-        ok: true,
-      });
-      return result;
-    } catch (error) {
-      logAiCompletion({
-        task,
-        modelId,
-        provider: "azure",
-        latencyMs: Date.now() - started,
-        ok: false,
-        error: error instanceof Error ? error.message : "azure_error",
-      });
-      throw error;
-    }
+  if (modelId === AZURE_DEFAULT_MODEL_ID) {
+    return completeWithAzureDeployment(task, modelId, undefined, messages, opts);
   }
+  if (modelId === AZURE_SONNET_46_MODEL_ID) {
+    return completeWithAzureDeployment(
+      task,
+      modelId,
+      readAzureSonnetDeployment() ?? undefined,
+      messages,
+      opts
+    );
+  }
+
+  const started = Date.now();
   logAiCompletion({
     task,
     modelId,
@@ -71,6 +119,12 @@ async function completeWithModel(
     error: "unknown_model",
   });
   return null;
+}
+
+function isModelIdAvailable(modelId: string): boolean {
+  if (modelId === AZURE_DEFAULT_MODEL_ID) return isAzureOpenAiConfigured();
+  if (modelId === AZURE_SONNET_46_MODEL_ID) return isAzureSonnetConfigured();
+  return false;
 }
 
 /** Route a bounded task through the configured model chain (Cursor-style Auto). */
@@ -104,10 +158,15 @@ export async function completeForTask(
 
 export function isTaskModelAvailable(task: AiTask, selectedModelId = "auto"): boolean {
   const chain = resolveModelChain(task, selectedModelId);
-  return chain.some((id) => id === "azure:default" && isAzureOpenAiConfigured());
+  return chain.some((modelId) => isModelIdAvailable(modelId));
 }
 
 export function availableModelCatalog() {
-  if (isAzureOpenAiConfigured()) return MODEL_CATALOG;
-  return MODEL_CATALOG.filter((m) => !m.requiresAzure);
+  if (!isAzureOpenAiConfigured()) {
+    return MODEL_CATALOG.filter((entry) => !entry.requiresAzure);
+  }
+  if (!isAzureSonnetConfigured()) {
+    return MODEL_CATALOG.filter((entry) => !entry.requiresAzureSonnet);
+  }
+  return MODEL_CATALOG;
 }

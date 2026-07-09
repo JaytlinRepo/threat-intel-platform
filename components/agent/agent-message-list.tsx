@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAgent } from "@/components/agent/agent-provider";
 import { AgentCitationBubbles } from "@/components/agent/agent-citation-bubbles";
 import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips";
@@ -13,6 +13,46 @@ import {
   stripLegacyWebDumpFromContent,
 } from "@/lib/agent/lookup-deliver";
 import { cn } from "@/lib/utils";
+
+/**
+ * Progressive "writing" reveal for a freshly generated assistant message —
+ * the Claude/Cursor typewriter effect. Server actions return the full string,
+ * so we animate the reveal client-side. Keyed on message id so re-renders and
+ * appended follow-ups never restart it.
+ */
+function useTypewriter(id: string, full: string, active: boolean) {
+  const [count, setCount] = useState(active ? 0 : full.length);
+  const fullRef = useRef(full);
+  fullRef.current = full;
+
+  useEffect(() => {
+    if (!active) {
+      setCount(fullRef.current.length);
+      return;
+    }
+    setCount(0);
+    const interval = window.setInterval(() => {
+      setCount((c) => {
+        const len = fullRef.current.length;
+        if (c >= len) return c; // caught up — idle until more text arrives
+        const step = Math.max(2, Math.ceil(len / 110)); // ~1.8s regardless of length
+        return Math.min(len, c + step);
+      });
+    }, 16);
+    return () => window.clearInterval(interval);
+  }, [id, active]);
+
+  const caughtUp = count >= full.length;
+  return { shown: caughtUp ? full : full.slice(0, count), done: caughtUp };
+}
+
+/** Drop a dangling "**" so a mid-stream bold marker renders as plain text. */
+function sanitizePartialMarkdown(text: string): string {
+  const markers = text.match(/\*\*/g)?.length ?? 0;
+  if (markers % 2 === 0) return text;
+  const last = text.lastIndexOf("**");
+  return text.slice(0, last) + text.slice(last + 2);
+}
 
 function renderInlineMarkdown(text: string, keyPrefix: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
@@ -153,9 +193,17 @@ function ProposedActions({
   );
 }
 
-function MessageBubble({ message }: { message: AgentMessage }) {
+function MessageBubble({ message, stream }: { message: AgentMessage; stream?: boolean }) {
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
+  const isAssistant = message.role === "assistant";
+
+  const { shown, done } = useTypewriter(
+    message.id,
+    message.content,
+    Boolean(stream) && isAssistant
+  );
+  const isWriting = Boolean(stream) && isAssistant && !done;
 
   return (
     <div
@@ -177,11 +225,19 @@ function MessageBubble({ message }: { message: AgentMessage }) {
           <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[12px] text-[#D6D8D8]/65">
             {message.content}
           </p>
+        ) : isWriting ? (
+          <div className="min-w-0">
+            <SimpleMarkdown text={sanitizePartialMarkdown(shown)} />
+            <span
+              className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-[#D6D8D8]/70 align-baseline"
+              aria-hidden
+            />
+          </div>
         ) : (
           <MessageContentWithCitations message={message} />
         )}
-        {message.proposedActions && <ProposedActions message={message} />}
-        {message.toolSteps && message.toolSteps.length > 0 && (
+        {!isWriting && message.proposedActions && <ProposedActions message={message} />}
+        {!isWriting && message.toolSteps && message.toolSteps.length > 0 && (
           <div className="mt-2 min-w-0 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">Tools</p>
             <ul className="space-y-1">
@@ -208,9 +264,23 @@ export function AgentMessageList() {
   const { messages, busy, thinking, context, contextSuggestions, lookupResearch } = useAgent();
   const endRef = useRef<HTMLDivElement>(null);
 
+  // Messages present on mount are history — never "write" them out. Only the
+  // newest assistant message that arrived this session streams.
+  const historyIdsRef = useRef<Set<string> | null>(null);
+  if (historyIdsRef.current === null) {
+    historyIdsRef.current = new Set(messages.map((m) => m.id));
+  }
+  const lastMessage = messages[messages.length - 1];
+  const streamingId =
+    lastMessage &&
+    lastMessage.role === "assistant" &&
+    !historyIdsRef.current.has(lastMessage.id)
+      ? lastMessage.id
+      : null;
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy, thinking]);
+  }, [messages, busy, thinking, streamingId]);
 
   if (messages.length === 0 && !busy) {
     const isLookup = context.surface === "analyst_ide";
@@ -234,7 +304,11 @@ export function AgentMessageList() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-3">
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} />
+        <MessageBubble
+          key={message.id}
+          message={message}
+          stream={message.id === streamingId}
+        />
       ))}
       {thinking && <AgentThinking thinking={thinking} />}
       <div ref={endRef} />

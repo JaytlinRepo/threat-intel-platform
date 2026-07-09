@@ -112,7 +112,9 @@ export function LoginForm({
   const showEntra = entraEnabled && !lookupSignIn;
   const showPassword = passwordLoginEnabled;
   const showDemo = demoLoginEnabled && !lookupSignIn;
-  const showPlatformAdmin = platformAdminLogin && !lookupSignIn;
+  // Owner console entry stays off the customer-facing page — reach it via /login?ops=1.
+  const showPlatformAdmin =
+    platformAdminLogin && !lookupSignIn && searchParams.get("ops") === "1";
   const showAnyMethod = showEntra || showPassword || showDemo || showPlatformAdmin;
 
   return (

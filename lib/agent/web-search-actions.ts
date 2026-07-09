@@ -7,6 +7,8 @@ export async function agentWebSearchAction(input: { query: string }): Promise<{
   ok: boolean;
   message: string;
   citations?: AgentWebCitation[];
+  /** True when a live search API (Tavily / RSS) ran — not portal-link fallback. */
+  live?: boolean;
 }> {
   try {
     const response = await runWebSearch(input.query);
@@ -14,6 +16,7 @@ export async function agentWebSearchAction(input: { query: string }): Promise<{
       ok: true,
       message: formatWebSearchNarrative(response),
       citations: response.results,
+      live: response.provider !== "deterministic",
     };
   } catch (err) {
     return {

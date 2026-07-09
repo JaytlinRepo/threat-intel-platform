@@ -382,6 +382,8 @@ function resolveProvider(input: {
   return "deterministic";
 }
 
+const TAVILY_TIMEOUT_MS = 8_000;
+
 async function runTavilySearch(query: string, apiKey: string): Promise<WebSearchHit[]> {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
@@ -393,6 +395,7 @@ async function runTavilySearch(query: string, apiKey: string): Promise<WebSearch
       max_results: 5,
       include_answer: false,
     }),
+    signal: AbortSignal.timeout(TAVILY_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -404,7 +407,7 @@ async function runTavilySearch(query: string, apiKey: string): Promise<WebSearch
   };
 
   return (body.results ?? [])
-    .filter((row) => row.url && row.title)
+    .filter((row) => row.url && row.title && /^https?:\/\//i.test(row.url))
     .map((row) => ({
       title: row.title!,
       url: row.url!,

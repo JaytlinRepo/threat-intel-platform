@@ -1,13 +1,33 @@
 /**
  * Workbench search preview — structured query against tenant indicator inventory.
+ *
+ * Self-corrects before reporting "none": a zero-hit query that still carries a
+ * value substring alongside structural facets re-runs on facets alone, so a
+ * stray free-text token can never turn real facet matches into a false "none".
  */
 
 import { shouldUseWorkbenchSearch } from "../app-routes";
-import { interpret, renderQuery, executeQuery } from "@/lib/search-query";
+import {
+  interpret,
+  renderQuery,
+  executeQuery,
+  hasStructuralFilters,
+  type StructuredQuery,
+} from "@/lib/search-query";
 import { formatRoundedScore } from "../reply-presentation";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import type { AgentResearchRunContext } from "./context";
 import type { AgentResearchToolResult } from "./types";
+import type { Indicator } from "@/lib/types";
+
+function runQuery(ctx: AgentResearchRunContext, query: StructuredQuery): Indicator[] {
+  return executeQuery(
+    query,
+    ctx.tenant!.indicators,
+    ctx.tenant!.evidence,
+    ctx.tenant!.sources
+  );
+}
 
 export function runTenantSearchTool(ctx: AgentResearchRunContext): AgentResearchToolResult | null {
   if (!ctx.tenant) return null;
@@ -15,15 +35,23 @@ export function runTenantSearchTool(ctx: AgentResearchRunContext): AgentResearch
   if (!shouldUseWorkbenchSearch(ctx.question)) return null;
 
   const interpretation = interpret(ctx.question);
-  const rendered = renderQuery(interpretation.query);
+  let query = interpretation.query;
+  let rendered = renderQuery(query);
   if (!rendered) return null;
 
-  const matches = executeQuery(
-    interpretation.query,
-    ctx.tenant.indicators,
-    ctx.tenant.evidence,
-    ctx.tenant.sources
-  );
+  let matches = runQuery(ctx, query);
+  let correctionNote: string | undefined;
+
+  if (matches.length === 0 && query.text && hasStructuralFilters(query)) {
+    const withoutText: StructuredQuery = { ...query, text: undefined };
+    const retried = runQuery(ctx, withoutText);
+    if (retried.length > 0) {
+      correctionNote = `Dropped the free-text filter "${query.text}" — it excluded every facet match.`;
+      query = withoutText;
+      rendered = renderQuery(query);
+      matches = retried;
+    }
+  }
 
   if (matches.length === 0) {
     return {
@@ -64,7 +92,7 @@ export function runTenantSearchTool(ctx: AgentResearchRunContext): AgentResearch
   return {
     toolId: "tenant_search",
     label: "Workbench search",
-    detail: rendered,
+    detail: correctionNote ? `${rendered} · ${correctionNote}` : rendered,
     claims,
   };
 }

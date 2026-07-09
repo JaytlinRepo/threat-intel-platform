@@ -4,6 +4,7 @@ import type { ChatMessage } from "@/lib/server/azure-openai";
 export type AiTask =
   | "agent.ask"
   | "agent.act"
+  | "agent.plan_tools"
   | "agent.synthesize"
   | "search.interpret"
   | "search.interpret.entity"
@@ -45,4 +46,6 @@ export interface ModelCatalogEntry {
   hint: string;
   /** Shown when Azure env is not configured. */
   requiresAzure?: boolean;
+  /** Needs AZURE_OPENAI_DEPLOYMENT_SONNET in addition to base Azure vars. */
+  requiresAzureSonnet?: boolean;
 }

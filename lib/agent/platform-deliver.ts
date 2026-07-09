@@ -3,6 +3,8 @@
  */
 
 import { runResearchDeliverLoop, researchToolSteps } from "./loop/research-loop";
+import { runLlmToolLoop } from "./loop/llm-tool-loop";
+import type { ChatMessage } from "@/lib/server/azure-openai";
 import { buildWebSearchQuery, isWebSearchRequest } from "./tools/web-search";
 import { isLookupCveQuestion } from "./lookup-indicator-analysis";
 import {
@@ -63,6 +65,8 @@ export async function enrichPlatformAgentDeliverReply(input: {
     question: string;
     bundle: AgentResearchBundle;
   }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
+  /** Server-action tool planner (Sonnet); absent/null → deterministic planning. */
+  planTools?: (messages: ChatMessage[]) => Promise<string | null>;
   newToolStepId: () => string;
 }): Promise<{
   content: string;
@@ -87,7 +91,24 @@ export async function enrichPlatformAgentDeliverReply(input: {
   let webCitations: AgentWebCitation[] = [];
   let toolSteps: AgentToolStep[] = [];
 
-  if (wantsWeb) {
+  // Sonnet-planned tool loop when a server-side planner is wired — falls back
+  // to the code-planned path on any planner failure (null result).
+  let llmPlanned: Awaited<ReturnType<typeof runLlmToolLoop>> = null;
+  if (input.planTools) {
+    llmPlanned = await runLlmToolLoop({
+      question: input.question,
+      researchContext: input.researchContext,
+      webSearch: input.webSearch,
+      newToolStepId: input.newToolStepId,
+      planFn: input.planTools,
+    });
+  }
+
+  if (llmPlanned) {
+    bundle = llmPlanned.bundle;
+    webCitations = llmPlanned.webCitations;
+    toolSteps = llmPlanned.toolSteps;
+  } else if (wantsWeb) {
     const loopResult = await runResearchDeliverLoop({
       question: input.question,
       initialWebQuery: initialQuery,
@@ -113,7 +134,21 @@ export async function enrichPlatformAgentDeliverReply(input: {
     });
     body = synthesized.prose;
   } else if (bundle.claims.length > 0) {
-    body = bundle.claims.map((claim) => `• ${claim.fact}`).join("\n");
+    // Deterministic fallback — never dump the raw claim list. Dedupe, cap,
+    // and note what was held back so the reply stays scannable.
+    const seen = new Set<string>();
+    const unique = bundle.claims.filter((claim) => {
+      if (seen.has(claim.fact)) return false;
+      seen.add(claim.fact);
+      return true;
+    });
+    const MAX_FALLBACK_CLAIMS = 8;
+    const shown = unique.slice(0, MAX_FALLBACK_CLAIMS);
+    const lines = shown.map((claim) => `• ${claim.fact}`);
+    if (unique.length > shown.length) {
+      lines.push(`_…${unique.length - shown.length} more findings — ask me to narrow down._`);
+    }
+    body = lines.join("\n");
   }
 
   const content =

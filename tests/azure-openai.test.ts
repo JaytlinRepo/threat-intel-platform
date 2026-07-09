@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  isAzureSonnetConfigured,
+  readAzureSonnetDeployment,
   resolveAzureResponsesUrl,
   usesAzureResponsesApi,
 } from "@/lib/server/azure-openai";
@@ -33,5 +35,19 @@ describe("usesAzureResponsesApi", () => {
       true
     );
     expect(usesAzureResponsesApi("https://x.openai.azure.com")).toBe(false);
+  });
+});
+
+describe("Azure Sonnet deployment", () => {
+  it("reads AZURE_OPENAI_DEPLOYMENT_SONNET when set", () => {
+    vi.stubEnv("AZURE_OPENAI_ENDPOINT", "https://example.services.ai.azure.com/openai/v1/responses");
+    vi.stubEnv("AZURE_OPENAI_API_KEY", "test-key");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "gpt-4.1-mini");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT_SONNET", "claude-sonnet-4-6");
+
+    expect(readAzureSonnetDeployment()).toBe("claude-sonnet-4-6");
+    expect(isAzureSonnetConfigured()).toBe(true);
+
+    vi.unstubAllEnvs();
   });
 });

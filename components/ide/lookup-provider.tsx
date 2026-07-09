@@ -64,6 +64,7 @@ export function LookupProvider({
 
   const [busy, setBusy] = useState(false);
   const [busyKind, setBusyKind] = useState<"lookup" | "bulk" | null>(null);
+  const [pendingLookupValue, setPendingLookupValue] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<LookupHistoryEntry[]>([]);
   const [collections, setCollections] = useState<SavedBulkCollection[]>([]);
@@ -306,6 +307,7 @@ export function LookupProvider({
       if (!bulkAllowed) {
         setBusy(true);
         setBusyKind("lookup");
+        setPendingLookupValue(segment);
         setError(null);
         try {
           const record = await ideLookupAction({ value: segment });
@@ -316,6 +318,7 @@ export function LookupProvider({
         } finally {
           setBusy(false);
           setBusyKind(null);
+          setPendingLookupValue(null);
         }
         return;
       }
@@ -408,6 +411,7 @@ export function LookupProvider({
       resetBulkDraft();
       setBusy(true);
       setBusyKind("lookup");
+      setPendingLookupValue(target);
       setError(null);
       try {
         const record = await ideLookupAction({ value: target });
@@ -418,6 +422,7 @@ export function LookupProvider({
       } finally {
         setBusy(false);
         setBusyKind(null);
+        setPendingLookupValue(null);
       }
     },
     [openLookupTab, refreshMeta, resetBulkDraft, runBulkLookup]
@@ -703,6 +708,7 @@ export function LookupProvider({
         runCompare,
         busy,
         busyKind,
+        pendingLookupValue,
         error,
         clearError,
         bulkAllowed,

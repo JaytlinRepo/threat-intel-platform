@@ -1,23 +1,47 @@
 import type { AiTask, ModelProfile } from "./types";
+import { AZURE_DEFAULT_MODEL_ID, AZURE_SONNET_46_MODEL_ID } from "./model-ids";
+
+const SONNET_SYNTHESIS_TASKS: AiTask[] = [
+  "agent.ask",
+  "agent.act",
+  "agent.plan_tools",
+  "agent.synthesize",
+  "brief.thinking",
+  "report.draft",
+];
+
+function modelsForTask(task: AiTask): string[] {
+  if (SONNET_SYNTHESIS_TASKS.includes(task)) {
+    return [AZURE_SONNET_46_MODEL_ID, AZURE_DEFAULT_MODEL_ID];
+  }
+  return [AZURE_DEFAULT_MODEL_ID];
+}
 
 export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
   "agent.ask": {
     task: "agent.ask",
-    models: ["azure:default"],
+    models: modelsForTask("agent.ask"),
     maxTokens: 1200,
     temperature: 0.2,
   },
   "agent.act": {
     task: "agent.act",
-    models: ["azure:default"],
+    models: modelsForTask("agent.act"),
     maxTokens: 900,
     temperature: 0.1,
   },
   "agent.synthesize": {
     task: "agent.synthesize",
-    models: ["azure:default"],
+    models: modelsForTask("agent.synthesize"),
     maxTokens: 700,
     temperature: 0.2,
+  },
+  "agent.plan_tools": {
+    task: "agent.plan_tools",
+    models: modelsForTask("agent.plan_tools"),
+    maxTokens: 350,
+    temperature: 0,
+    jsonObject: true,
   },
   "search.interpret": {
     task: "search.interpret",
@@ -49,7 +73,7 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
   },
   "brief.thinking": {
     task: "brief.thinking",
-    models: ["azure:default"],
+    models: modelsForTask("brief.thinking"),
     maxTokens: 280,
     temperature: 0.35,
   },
@@ -62,7 +86,7 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
   },
   "report.draft": {
     task: "report.draft",
-    models: ["azure:default"],
+    models: modelsForTask("report.draft"),
     maxTokens: 900,
     temperature: 0.4,
   },

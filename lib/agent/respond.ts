@@ -101,8 +101,10 @@ function isContextQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   return (
     /\bwhere am i\b/.test(lower) ||
-    /\bwhat am i (looking at|viewing|working on)\b/.test(lower) ||
-    /\bwhat('s| is) (this|on screen|here|in view)\b/.test(lower) ||
+    /\bwhat am i (looking at|viewing|working on|seeing)\b/.test(lower) ||
+    /\bwhat('s| is) (this|on screen|here|in view|this (page|view|screen))\b/.test(lower) ||
+    /\bwhat do you see\b/.test(lower) ||
+    /\bexplain (this|the) (page|view|screen)\b/.test(lower) ||
     /\bwhat (can|could) i do\b/.test(lower) ||
     /\bwhat am i able to do\b/.test(lower) ||
     /\bwhat page am i on\b/.test(lower) ||
@@ -273,7 +275,7 @@ export function buildAgentReply(input: {
   if (guardrails.kind === "refusal") {
     return refusalReply(guardrails.content);
   }
-  if (guardrails.kind === "ability_inquiry") {
+  if (guardrails.kind === "ability_inquiry" || guardrails.kind === "small_talk") {
     return { content: guardrails.content };
   }
 
