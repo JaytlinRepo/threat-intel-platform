@@ -31,7 +31,55 @@
   "account": {
     "title": "Account",
     "backToLookup": "Back to lookup",
+    "pageIntro": "Manage your plan, preferences, and support options.",
     "usageIntro": "Plan usage resets monthly. All plans include full vendor enrichment.",
+    "sections": {
+      "planUsage": "Plan & usage",
+      "planUsageDescription": "Monthly quotas reset on the first of each month. All plans include full vendor enrichment.",
+      "settings": "Settings",
+      "settingsDescription": "Personal preferences for Lookup on this device.",
+      "support": "Support",
+      "supportDescription": "Help with your account or upgrading to the enterprise platform.",
+      "privacy": "Privacy",
+      "privacyDescription": "How Lookup processes personal data and related notices.",
+      "legal": "Legal",
+      "legalDescription": "Terms of service and related agreements."
+    },
+    "privacy": {
+      "relatedTitle": "Related privacy notices"
+    },
+    "legal": {
+      "relatedTitle": "Related legal documents",
+      "versionLine": "Version {{version}} · {{entity}}",
+      "allDocuments": "All legal documents"
+    },
+    "supportHelpTitle": "Help & support",
+    "supportHelpBody": "Questions about Lookup, billing, or your account? Reach our support team by email.",
+    "contactSupport": "Contact support",
+    "faq": {
+      "title": "Frequently asked questions",
+      "intro": "Quick answers about Lookup plans, enrichment, and the investigation agent.",
+      "usageLimits": {
+        "question": "What counts toward my monthly usage?",
+        "answer": "Lookups, generated reports, and agent messages each have separate monthly quotas on your plan. Usage resets on the first of the month (UTC). Refreshing enrichment on an open lookup does not start a new lookup."
+      },
+      "vendorKeys": {
+        "question": "How do I connect VirusTotal or other vendors?",
+        "answer": "Add your personal API keys in Account or from the enrichment panel on a lookup. Lookup queries configured vendors when you refresh enrichment — keys stay on your account and are never shared across users."
+      },
+      "agentScope": {
+        "question": "What does the investigation agent do?",
+        "answer": "The agent helps you research the IOC you have open — vendor context, public reporting, associated indicators, and compare/history pivots. It presents source data and citations; it does not auto-publish verdicts or access your enterprise workbench."
+      },
+      "planChanges": {
+        "question": "Can I upgrade or downgrade my plan?",
+        "answer": "Yes — change your tier anytime from Plan & usage. New limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers."
+      },
+      "enterpriseProduct": {
+        "question": "How is Lookup different from the enterprise platform?",
+        "answer": "{{brand}} for security teams adds cases, integrations, disposition loops, and dedicated tenant isolation. Lookup is a separate individual product — your Lookup account does not convert; organizations provision enterprise tenants through sales."
+      }
+    },
     "loadingUsage": "Loading plan and usage…",
     "usageUnavailableTitle": "Usage unavailable",
     "usageError": "Couldn't load your plan and usage: {{message}}",

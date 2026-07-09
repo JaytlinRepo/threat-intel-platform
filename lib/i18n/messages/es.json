@@ -31,7 +31,55 @@
   "account": {
     "title": "Cuenta",
     "backToLookup": "Volver a Lookup",
+    "pageIntro": "Administre su plan, preferencias y opciones de soporte.",
     "usageIntro": "El uso del plan se restablece mensualmente. Todos los planes incluyen enriquecimiento completo de proveedores.",
+    "sections": {
+      "planUsage": "Plan y uso",
+      "planUsageDescription": "Las cuotas mensuales se restablecen el primer día de cada mes. Todos los planes incluyen enriquecimiento completo de proveedores.",
+      "settings": "Configuración",
+      "settingsDescription": "Preferencias personales de Lookup en este dispositivo.",
+      "support": "Soporte",
+      "supportDescription": "Ayuda con su cuenta o actualización a la plataforma empresarial.",
+      "privacy": "Privacidad",
+      "privacyDescription": "Cómo Lookup procesa datos personales y avisos relacionados.",
+      "legal": "Legal",
+      "legalDescription": "Términos de servicio y acuerdos relacionados."
+    },
+    "privacy": {
+      "relatedTitle": "Avisos de privacidad relacionados"
+    },
+    "legal": {
+      "relatedTitle": "Documentos legales relacionados",
+      "versionLine": "Versión {{version}} · {{entity}}",
+      "allDocuments": "Todos los documentos legales"
+    },
+    "supportHelpTitle": "Ayuda y soporte",
+    "supportHelpBody": "¿Preguntas sobre Lookup, facturación o su cuenta? Contacte a nuestro equipo de soporte por correo.",
+    "contactSupport": "Contactar soporte",
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "intro": "Respuestas rápidas sobre planes de Lookup, enriquecimiento y el agente de investigación.",
+      "usageLimits": {
+        "question": "¿Qué cuenta para mi uso mensual?",
+        "answer": "Las consultas, informes generados y mensajes del agente tienen cuotas mensuales separadas según su plan. El uso se restablece el primer día del mes (UTC). Actualizar el enriquecimiento en una consulta abierta no inicia una nueva consulta."
+      },
+      "vendorKeys": {
+        "question": "¿Cómo conecto VirusTotal u otros proveedores?",
+        "answer": "Añada sus claves API personales en Cuenta o desde el panel de enriquecimiento en una consulta. Lookup consulta los proveedores configurados al actualizar el enriquecimiento — las claves permanecen en su cuenta y no se comparten entre usuarios."
+      },
+      "agentScope": {
+        "question": "¿Qué hace el agente de investigación?",
+        "answer": "El agente le ayuda a investigar el IOC abierto — contexto de proveedores, informes públicos, indicadores asociados y pivotes de historial/comparación. Presenta datos de fuentes y citas; no publica veredictos automáticamente ni accede a su workbench empresarial."
+      },
+      "planChanges": {
+        "question": "¿Puedo subir o bajar de plan?",
+        "answer": "Sí — cambie su nivel en cualquier momento desde Plan y uso. Los nuevos límites se aplican de inmediato. La facturación aún no está activa; añadiremos el pago antes de cobrar los planes de pago."
+      },
+      "enterpriseProduct": {
+        "question": "¿En qué se diferencia Lookup de la plataforma empresarial?",
+        "answer": "{{brand}} para equipos de seguridad añade casos, integraciones, bucles de disposición y aislamiento de inquilino dedicado. Lookup es un producto individual aparte — su cuenta de Lookup no se convierte; las organizaciones provisionan inquilinos empresariales a través de ventas."
+      }
+    },
     "loadingUsage": "Cargando plan y uso…",
     "usageUnavailableTitle": "Uso no disponible",
     "usageError": "No se pudo cargar su plan y uso: {{message}}",

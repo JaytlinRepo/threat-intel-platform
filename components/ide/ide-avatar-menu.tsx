@@ -19,7 +19,11 @@ import { LOCALE_LABEL } from "@/lib/i18n/locales";
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import { IDE_PLAN_LABEL } from "@/lib/ide/plans";
 import type { UsageSummary } from "@/lib/ide/usage-math";
-import { LOOKUP_ACCOUNT_PATH, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import {
+  LOOKUP_ACCOUNT_PATH,
+  LOOKUP_ACCOUNT_SETTINGS_PATH,
+  LOOKUP_HOME_PATH,
+} from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
 
 type UsageState =
@@ -190,7 +194,7 @@ export function IdeAvatarMenu() {
 
         <DropdownMenuItem asChild>
           <Link
-            href={`${LOOKUP_ACCOUNT_PATH}#language`}
+            href={LOOKUP_ACCOUNT_SETTINGS_PATH}
             className="flex items-center justify-between gap-2 text-[13px] text-[#D6D8D8]/70"
           >
             <span>{t("avatar.language")}</span>

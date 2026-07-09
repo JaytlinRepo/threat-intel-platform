@@ -17,6 +17,11 @@ export const LOOKUP_LOGIN_PATH = "/login";
 export const LOOKUP_VERIFY_EMAIL_PATH = "/lookup/verify-email";
 
 export const LOOKUP_ACCOUNT_PATH = "/lookup/account";
+export const LOOKUP_ACCOUNT_USAGE_PATH = "/lookup/account/usage";
+export const LOOKUP_ACCOUNT_SETTINGS_PATH = "/lookup/account/settings";
+export const LOOKUP_ACCOUNT_SUPPORT_PATH = "/lookup/account/support";
+export const LOOKUP_ACCOUNT_PRIVACY_PATH = "/lookup/account/privacy";
+export const LOOKUP_ACCOUNT_LEGAL_PATH = "/lookup/account/legal";
 
 export function buildLookupLoginUrl(
   callbackUrl: string = LOOKUP_HOME_PATH,

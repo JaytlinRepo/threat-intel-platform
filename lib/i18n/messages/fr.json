@@ -31,7 +31,55 @@
   "account": {
     "title": "Compte",
     "backToLookup": "Retour à Lookup",
+    "pageIntro": "Gérez votre forfait, vos préférences et les options d'assistance.",
     "usageIntro": "L'utilisation du forfait est réinitialisée chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+    "sections": {
+      "planUsage": "Forfait et utilisation",
+      "planUsageDescription": "Les quotas mensuels sont réinitialisés le premier de chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+      "settings": "Paramètres",
+      "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
+      "support": "Assistance",
+      "supportDescription": "Aide pour votre compte ou passage à la plateforme entreprise.",
+      "privacy": "Confidentialité",
+      "privacyDescription": "Comment Lookup traite les données personnelles et avis associés.",
+      "legal": "Mentions légales",
+      "legalDescription": "Conditions d'utilisation et accords associés."
+    },
+    "privacy": {
+      "relatedTitle": "Avis de confidentialité associés"
+    },
+    "legal": {
+      "relatedTitle": "Documents juridiques associés",
+      "versionLine": "Version {{version}} · {{entity}}",
+      "allDocuments": "Tous les documents juridiques"
+    },
+    "supportHelpTitle": "Aide et assistance",
+    "supportHelpBody": "Des questions sur Lookup, la facturation ou votre compte ? Contactez notre équipe d'assistance par e-mail.",
+    "contactSupport": "Contacter l'assistance",
+    "faq": {
+      "title": "Foire aux questions",
+      "intro": "Réponses rapides sur les forfaits Lookup, l'enrichissement et l'agent d'investigation.",
+      "usageLimits": {
+        "question": "Qu'est-ce qui compte dans mon utilisation mensuelle ?",
+        "answer": "Les recherches, rapports générés et messages de l'agent ont des quotas mensuels distincts selon votre forfait. L'utilisation est réinitialisée le premier du mois (UTC). Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
+      },
+      "vendorKeys": {
+        "question": "Comment connecter VirusTotal ou d'autres fournisseurs ?",
+        "answer": "Ajoutez vos clés API personnelles dans Compte ou depuis le panneau d'enrichissement d'une recherche. Lookup interroge les fournisseurs configurés lors de l'actualisation — les clés restent sur votre compte et ne sont pas partagées entre utilisateurs."
+      },
+      "agentScope": {
+        "question": "Que fait l'agent d'investigation ?",
+        "answer": "L'agent vous aide à rechercher l'IOC ouvert — contexte fournisseur, rapports publics, indicateurs associés et pivots historique/comparaison. Il présente les données sources et les citations ; il ne publie pas de verdicts automatiquement et n'accède pas à votre workbench entreprise."
+      },
+      "planChanges": {
+        "question": "Puis-je changer de forfait ?",
+        "answer": "Oui — modifiez votre niveau à tout moment depuis Forfait et utilisation. Les nouvelles limites s'appliquent immédiatement. La facturation n'est pas encore active ; nous ajouterons le paiement avant de facturer les forfaits payants."
+      },
+      "enterpriseProduct": {
+        "question": "Quelle est la différence entre Lookup et la plateforme entreprise ?",
+        "answer": "{{brand}} pour les équipes de sécurité ajoute les cas, intégrations, boucles de disposition et isolation locataire dédiée. Lookup est un produit individuel distinct — votre compte Lookup ne se convertit pas ; les organisations provisionnent des locataires entreprise via les ventes."
+      }
+    },
     "loadingUsage": "Chargement du forfait et de l'utilisation…",
     "usageUnavailableTitle": "Utilisation indisponible",
     "usageError": "Impossible de charger votre forfait et votre utilisation : {{message}}",
