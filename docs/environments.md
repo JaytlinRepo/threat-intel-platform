@@ -52,10 +52,9 @@ DEPLOY_ENV=dev npm run db:provision:azure
 # 3. Deploy
 DEPLOY_ENV=dev npm run azure:deploy
 
-# 4. DNS (subdomain) — add at Namecheap:
-#    CNAME  dev  →  <app-fqdn from deploy output>
-#    TXT    asuid.dev  →  <verification id from deploy output>
-# Then bind cert (see azure-deploy.md)
+# 4. DNS + custom domain (automated after records propagate):
+#    ./scripts/setup-dev-custom-domain.sh --wait
+#    Or manually at Namecheap — see script output for CNAME + TXT values.
 ```
 
 Production uses the same flow with `DEPLOY_ENV=production` (defaults).
@@ -67,6 +66,8 @@ npm run azure:deploy:dev          # DEPLOY_ENV=dev
 npm run azure:deploy:production   # DEPLOY_ENV=production
 npm run db:provision:dev          # migrate + seed dev DB
 npm run db:provision:production   # migrate + seed prod DB
+npm run test:stripe-checkout:e2e  # signup → Stripe test checkout → webhook (dev DB)
+./scripts/setup-dev-custom-domain.sh --wait  # bind dev.intellescope.io after DNS
 ```
 
 ## CI/CD (GitHub Actions)
