@@ -3,6 +3,7 @@
  * Lookup has no enterprise inventory — only IOCs the user has researched.
  */
 
+import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { ActivityClass, IndicatorType } from "@/lib/types";
 import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
@@ -35,6 +36,8 @@ export type AgentLookupActiveSession = {
   tags?: string[];
   assessment?: AgentLookupAssessment;
   sourceAgreement?: AgentLookupSourceAgreementSummary;
+  /** Vendor enrichment snapshot — used by associated_ioc_lookup (not persisted as a graph). */
+  enrichment?: EnrichmentResult | null;
 };
 export type AgentLookupHistoryRow = {
   sessionId: string;
@@ -126,6 +129,7 @@ export function buildAgentLookupResearchContext(input: {
               total: agreement.total,
             }
           : undefined,
+        enrichment: session.enrichment ?? null,
       },
       bulkValues: [],
       recentHistory,

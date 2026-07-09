@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { UsageMeter } from "@/components/ide/usage-meter";
 import { PlanUpgradePanel } from "@/components/ide/plan-upgrade-panel";
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import type { UsageSummary } from "@/lib/ide/usage-math";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
+import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 type UsageState =
   | { kind: "loading" }
@@ -37,6 +39,13 @@ export default function IdeAccountPage() {
 
   return (
     <div className="h-full overflow-y-auto p-4 md:p-6">
+      <Link
+        href={LOOKUP_HOME_PATH}
+        className="mb-4 inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-[13px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to lookup
+      </Link>
       <h1 className="text-[22px] font-medium">Account</h1>
       <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
         Plan usage resets monthly. All plans include full vendor enrichment.

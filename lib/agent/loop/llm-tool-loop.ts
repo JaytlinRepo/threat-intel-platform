@@ -18,6 +18,7 @@ import type {
 } from "../research-tools/types";
 import { runCveLookupTool } from "../research-tools/cve-lookup";
 import { runLookupSessionAnalyzeTool } from "../research-tools/lookup-session";
+import { runAssociatedIocLookupTool } from "../research-tools/associated-ioc-lookup";
 import {
   runMitreGroupLookupTool,
   runMitreTechniqueLookupTool,
@@ -106,6 +107,13 @@ const PLANNER_TOOLS: PlannerToolDef[] = [
     available: () => true,
   },
   {
+    id: "associated_ioc_lookup",
+    description:
+      "List IOCs associated with the open lookup via vendor passive DNS / co-occurrence (from enrichment — not a stored graph).",
+    queryHint: "leave empty — uses the open lookup session",
+    available: (ctx) => Boolean(ctx.lookupSession),
+  },
+  {
     id: "lookup_session_analyze",
     description: "Analyze the open lookup session — score, vendor claims, evidence.",
     queryHint: "leave empty — uses the open session",
@@ -186,6 +194,8 @@ function executePlannedCall(
       return ctx.lookupSession
         ? runLookupSessionAnalyzeTool(ctx.lookupSession, ctx.question)
         : null;
+    case "associated_ioc_lookup":
+      return runAssociatedIocLookupTool(ctx);
     default:
       return null;
   }
@@ -203,6 +213,7 @@ ${catalog}
 Rules:
 - Choose 1-${MAX_CALLS_PER_ROUND} tools that together answer the analyst's question. Fewer, well-targeted calls beat many.
 - "our / we / my" questions are about tenant data — prefer tenant_* tools first.
+- "associated / related / linked indicators" on an open lookup → associated_ioc_lookup first, then web_search for public reporting.
 - web_search is for external advisories, vendor reporting, or news the platform can't know.
 - query is a short retrieval phrase (an actor name, IOC value, CVE id, or 3-6 word search) — never the analyst's full sentence.
 - Respond with JSON only: {"goal":"one line","calls":[{"tool":"tenant_search","query":"..."}]}`;

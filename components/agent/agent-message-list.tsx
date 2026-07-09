@@ -5,6 +5,8 @@ import { useAgent } from "@/components/agent/agent-provider";
 import { AgentCitationBubbles } from "@/components/agent/agent-citation-bubbles";
 import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips";
 import { AgentThinking } from "@/components/agent/agent-thinking";
+import { AgentToolSteps } from "@/components/agent/agent-tool-steps";
+import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { agentSuggestionHeadline } from "@/lib/agent/context-suggestions";
 import { lookupSuggestionSectionLabel } from "@/lib/agent/lookup-suggestions";
 import type { AgentMessage } from "@/lib/agent/types";
@@ -204,6 +206,7 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
     Boolean(stream) && isAssistant
   );
   const isWriting = Boolean(stream) && isAssistant && !done;
+  const canCopy = !isSystem && !isWriting && message.content.trim().length > 0;
 
   return (
     <div
@@ -214,13 +217,23 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
     >
       <div
         className={cn(
-          "min-w-0 max-w-[95%] break-words [overflow-wrap:anywhere] rounded-lg px-3 py-2",
+          "group relative min-w-0 max-w-[95%] break-words [overflow-wrap:anywhere] rounded-lg px-3 py-2",
+          canCopy && "pr-7",
           !isUser && !isSystem && "animate-in fade-in-0 slide-in-from-bottom-1 duration-300",
           isUser && "bg-violet-500/15 border border-violet-400/20",
           message.role === "assistant" && "bg-white/[0.03] border border-white/[0.06]",
           isSystem && "bg-white/[0.02] border border-dashed border-white/10"
         )}
       >
+        {canCopy ? (
+          <CopyValueButton
+            value={message.content}
+            label="Copy message"
+            size="sm"
+            variant="ghost"
+            className="absolute right-1 top-1 z-10 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-55"
+          />
+        ) : null}
         {isSystem ? (
           <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[12px] text-[#D6D8D8]/65">
             {message.content}
@@ -237,24 +250,9 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
           <MessageContentWithCitations message={message} />
         )}
         {!isWriting && message.proposedActions && <ProposedActions message={message} />}
-        {!isWriting && message.toolSteps && message.toolSteps.length > 0 && (
-          <div className="mt-2 min-w-0 space-y-1">
-            <p className="text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">Tools</p>
-            <ul className="space-y-1">
-              {message.toolSteps.map((toolStep) => (
-                <li
-                  key={toolStep.id}
-                  className="min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-white/[0.06] bg-white/[0.02] px-2 py-1 text-[11px] text-[#D6D8D8]/70"
-                >
-                  <span className="block font-medium text-[#D6D8D8]/85">{toolStep.label}</span>
-                  {toolStep.detail ? (
-                    <span className="mt-0.5 block text-[#D6D8D8]/55">{toolStep.detail}</span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {!isWriting && message.toolSteps && message.toolSteps.length > 0 ? (
+          <AgentToolSteps steps={message.toolSteps} />
+        ) : null}
       </div>
     </div>
   );

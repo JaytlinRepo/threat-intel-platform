@@ -41,6 +41,14 @@ export const LOOKUP_ABILITIES_CAN: AgentAbility[] = [
     detail: "Scoring on a lookup session, enrichment sources, briefs, and exports.",
   },
   {
+    id: "lookup_associated_iocs",
+    kind: "can",
+    domain: "research",
+    label: "Associated IOC lookup",
+    detail:
+      'On "are there related indicators?" I run **associated_ioc_lookup** — passive-DNS peers from vendor enrichment, plus cited public reporting.',
+  },
+  {
     id: "lookup_web_search",
     kind: "can",
     domain: "research",

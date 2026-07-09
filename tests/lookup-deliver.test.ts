@@ -7,6 +7,41 @@ import {
   stripLegacyWebDumpFromContent,
 } from "@/lib/agent/lookup-deliver";
 import type { AgentLookupResearchContext } from "@/lib/agent/lookup-research-context";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
+
+function enrichmentWithPassiveDns(): EnrichmentResult {
+  return {
+    indicatorType: "ip",
+    indicatorValue: "61.62.156.169",
+    durationMs: 1200,
+    filledClaimTypes: ["passive_dns"],
+    claims: [],
+    sources: [
+      {
+        kind: "virustotal",
+        displayName: "VirusTotal",
+        vendor: "VirusTotal",
+        status: "success",
+        claims: [
+          {
+            externalId: "vt:pdns:1",
+            indicatorType: "ip",
+            indicatorValue: "61.62.156.169",
+            claimType: "passive_dns",
+            claimSummary: "VirusTotal resolution: 61.62.156.169 ↔ cdn.example.net",
+            sourceConfidence: 0.7,
+            observedAt: "2026-03-01T12:00:00.000Z",
+            assertedAt: "2026-03-01T12:00:00.000Z",
+            signal: "neutral",
+            hints: {
+              associatedIndicators: [{ type: "domain", value: "cdn.example.net" }],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
 
 const research: AgentLookupResearchContext = {
   activeTabKind: "lookup",
@@ -27,6 +62,7 @@ const research: AgentLookupResearchContext = {
       verdictLine: "Low concern.",
       bullets: ["GreyNoise tags background noise"],
     },
+    enrichment: enrichmentWithPassiveDns(),
   },
   bulkValues: [],
   recentHistory: [{ sessionId: "other", normalizedValue: "203.0.113.50", value: "203.0.113.50", indicatorType: "ip" }],
@@ -53,7 +89,7 @@ describe("lookup deliver", () => {
     expect(content).not.toContain("Lookup only includes");
   });
 
-  it("assembles association replies with structured citations", async () => {
+  it("assembles compact association replies with citations", async () => {
     const result = await enrichLookupAgentDeliverReply({
       question: "have there been any indicators associated with this one?",
       baseContent: "Lookup only includes **IOCs you've researched**",
@@ -70,10 +106,16 @@ describe("lookup deliver", () => {
       }),
     });
 
-    expect(result.content).toContain("publicly associated");
+    expect(result.content).toContain("co-occur");
+    expect(result.content).toContain("cdn.example.net");
+    expect(result.content).toContain("Citations below");
     expect(result.content).not.toContain("Lookup only includes");
+    expect(result.content).not.toContain("From the open web");
+    expect(result.content).not.toContain("Here's what I can pull together");
     expect(result.content).not.toContain("https://");
     expect(result.citations?.[0]?.url).toContain("/relations");
+    expect(result.toolSteps?.some((step) => step.label === "Associated IOC lookup")).toBe(true);
+    expect(result.toolSteps?.some((step) => step.label === "Lookup session analyze")).toBe(false);
   });
 
   it("strips legacy URL dumps and extracts citation bubbles", () => {

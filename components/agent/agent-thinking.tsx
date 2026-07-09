@@ -27,7 +27,7 @@ function narrate(step: AgentThinkingStep): string {
     case "scan":
       return "Scanning your indicators…";
     case "tools":
-      return "Working out which tools will actually answer this…";
+      return "Running the lookups I need…";
     case "plan":
       return "Figuring out what to do…";
     case "web": {

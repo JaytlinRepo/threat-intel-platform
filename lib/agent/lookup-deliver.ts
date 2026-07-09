@@ -35,6 +35,8 @@ import {
   runResearchDeliverLoop,
   researchToolSteps,
 } from "./loop/research-loop";
+import { runAgentResearchTools } from "./research-tools/run-research-tools";
+import { formatAssociationDeliverReply } from "./research-tools/associated-ioc-lookup";
 import { shouldRunAgentResearchTools } from "./research-tools/run-research-tools";
 import type { AgentResearchBundle } from "./research-tools/types";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
@@ -418,6 +420,54 @@ export async function enrichLookupAgentDeliverReply(input: {
     };
   };
 
+  const runAssociationDeliverBranch = async (
+    query: string
+  ): Promise<{
+    content: string;
+    citations?: AgentWebCitation[];
+    toolSteps?: AgentToolStep[];
+  }> => {
+    if (!session) {
+      return { content };
+    }
+
+    const researchContext = {
+      question: input.question,
+      surface: "analyst_ide" as const,
+      lookupSession: session,
+      messages,
+    };
+    const bundle = runAgentResearchTools(input.question, researchContext);
+    const assocTool = bundle.tools.find((tool) => tool.toolId === "associated_ioc_lookup");
+    const toolSteps = researchToolSteps(bundle, input.newToolStepId);
+
+    let webCitations: AgentWebCitation[] = [];
+    try {
+      const wsResult = await input.webSearch(query);
+      if (wsResult.ok && wsResult.citations?.length) {
+        webCitations = wsResult.citations;
+        toolSteps.push({
+          id: input.newToolStepId(),
+          label: "Web search",
+          detail: query,
+        });
+      }
+    } catch {
+      // Web failure is non-fatal — vendor peers still answer the question.
+    }
+
+    const researchCitations = assocTool?.citations ?? [];
+    return {
+      content: formatAssociationDeliverReply({
+        session,
+        tool: assocTool,
+        webCitationCount: webCitations.length,
+      }),
+      citations: mergeCitations(researchCitations, webCitations),
+      toolSteps: toolSteps.length ? toolSteps : undefined,
+    };
+  };
+
   // LLM-first routing: when Sonnet is configured, let the planner decide which
   // tools to run for any research-shaped question — including off-screen actors,
   // CVEs, or web reporting while a different session is open. This is the
@@ -426,6 +476,12 @@ export async function enrichLookupAgentDeliverReply(input: {
   // commands (compare / reopen / refresh) stay on their own fast paths.
   const isWorkflowCommand =
     parseLookupWorkflowIntent(input.question, input.research).length > 0;
+
+  if (session && isLookupAssociationQuestion(input.question)) {
+    const query = buildLookupAutoWebSearchQuery(session, input.question);
+    return runAssociationDeliverBranch(query);
+  }
+
   if (input.planTools && !isWorkflowCommand) {
     const query = session
       ? buildLookupAutoWebSearchQuery(session, input.question)
@@ -466,14 +522,6 @@ export async function enrichLookupAgentDeliverReply(input: {
     if (isLookupPublicWebQuestion(input.question)) {
       const query = buildLookupAutoWebSearchQuery(session, input.question);
       return runLookupWebBranch(() => assembleLookupPublicWebReply(session), query);
-    }
-
-    if (isLookupAssociationQuestion(input.question)) {
-      const query = buildLookupAutoWebSearchQuery(session, input.question);
-      return runLookupWebBranch(
-        () => assembleLookupAssociationWebReply(session, input.research!),
-        query
-      );
     }
 
     if (

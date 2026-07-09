@@ -68,13 +68,7 @@ export function buildThinkingSteps(input: {
     lookupResearch,
   });
   if (orchestration.toolSteps.length > 0) {
-    steps.push(
-      step(
-        "tools",
-        "Selecting tools",
-        orchestration.toolSteps.map((toolStep) => toolStep.label).join(" · ")
-      )
-    );
+    steps.push(step("tools", "Selecting tools"));
   } else if (navigation.length > 0) {
     steps.push(
       step(

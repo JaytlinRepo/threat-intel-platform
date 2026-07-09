@@ -29,6 +29,21 @@ function promptLabel(prompt: string): string {
   return `${prompt.slice(0, 33)}…`;
 }
 
+/** Keep reopen/compare chip labels inside the bubble — hashes get a middle ellipsis. */
+export function formatSuggestionIocValue(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length <= 28) return trimmed;
+  if (/^[a-f0-9]{32,}$/i.test(trimmed)) {
+    return `${trimmed.slice(0, 8)}…${trimmed.slice(-8)}`;
+  }
+  if (trimmed.length <= 36) return trimmed;
+  return `${trimmed.slice(0, 33)}…`;
+}
+
+function reopenLabel(value: string): string {
+  return `Reopen ${formatSuggestionIocValue(value)}`;
+}
+
 function activeSessionSuggestions(
   session: NonNullable<AgentLookupResearchContext["activeSession"]>,
   research: AgentLookupResearchContext,
@@ -69,7 +84,7 @@ function activeSessionSuggestions(
   if (peer && research.recentHistory.length >= 2) {
     pushSuggestion(list, seen, {
       id: `compare_${peer.sessionId}`,
-      label: `Compare with ${peer.normalizedValue}`,
+      label: `Compare with ${formatSuggestionIocValue(peer.normalizedValue)}`,
       prompt: `compare ${value} and ${peer.normalizedValue}`,
     });
   }
@@ -85,7 +100,7 @@ function historySuggestions(
     if (row.normalizedValue === activeValue) continue;
     pushSuggestion(list, seen, {
       id: `reopen_${row.sessionId}`,
-      label: `Reopen ${row.normalizedValue}`,
+      label: reopenLabel(row.normalizedValue),
       prompt: `reopen ${row.normalizedValue}`,
     });
     if (list.length >= MAX_LOOKUP_SUGGESTIONS) break;
@@ -99,12 +114,12 @@ function compareSuggestions(
 ): void {
   pushSuggestion(list, seen, {
     id: "compare_left",
-    label: `Reopen ${compare.left}`,
+    label: reopenLabel(compare.left),
     prompt: `reopen ${compare.left}`,
   });
   pushSuggestion(list, seen, {
     id: "compare_right",
-    label: `Reopen ${compare.right}`,
+    label: reopenLabel(compare.right),
     prompt: `reopen ${compare.right}`,
   });
 }
@@ -119,14 +134,14 @@ function bulkSuggestions(
   if (first) {
     pushSuggestion(list, seen, {
       id: "bulk_open_first",
-      label: `Reopen ${first}`,
+      label: reopenLabel(first),
       prompt: `reopen ${first}`,
     });
   }
   if (first && second) {
     pushSuggestion(list, seen, {
       id: "bulk_compare",
-      label: `Compare ${first} vs ${second}`,
+      label: `Compare ${formatSuggestionIocValue(first)} vs ${formatSuggestionIocValue(second)}`,
       prompt: `compare ${first} and ${second}`,
     });
   }

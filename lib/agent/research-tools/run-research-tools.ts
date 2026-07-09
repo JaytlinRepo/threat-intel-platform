@@ -6,6 +6,7 @@ import { shouldUseWorkbenchSearch } from "../app-routes";
 import {
   isLookupDeepAnalysisQuestion,
   isLookupCveQuestion,
+  isLookupAssociationQuestion,
 } from "../lookup-indicator-analysis";
 import {
   isLookupStandaloneAnalystTopic,
@@ -20,6 +21,7 @@ import {
 } from "../lookup-session-scope";
 import { isIndicatorScopedQuestion } from "../session-memory";
 import type { AgentResearchRunContext } from "./context";
+import { runAssociatedIocLookupTool } from "./associated-ioc-lookup";
 import { runCveLookupTool } from "./cve-lookup";
 import { runLookupSessionAnalyzeTool } from "./lookup-session";
 import {
@@ -55,6 +57,7 @@ export function shouldRunAgentResearchTools(
   }
 
   if (ctx?.surface === "analyst_ide" && ctx.lookupSession) {
+    if (isLookupAssociationQuestion(question)) return true;
     if (isLookupDeepAnalysisQuestion(question)) return true;
     if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) return true;
   }
@@ -80,7 +83,10 @@ export function runAgentResearchTools(
     : null;
 
   if (ctx.lookupSession && ctx.surface === "analyst_ide") {
-    if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) {
+    if (isLookupAssociationQuestion(question)) {
+      const associated = runAssociatedIocLookupTool(ctx);
+      if (associated) tools.push(associated);
+    } else if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) {
       const sessionTool = runLookupSessionAnalyzeTool(ctx.lookupSession, question);
       tools.push(sessionTool);
     }

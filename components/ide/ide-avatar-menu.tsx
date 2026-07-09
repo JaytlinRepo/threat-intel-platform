@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { ChevronDown, LogOut, UserCog } from "lucide-react";
+import { ChevronDown, Loader2, LogOut, UserCog } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +13,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { UsageMeterCompact } from "@/components/ide/usage-meter";
+import { ideUsageSummaryAction } from "@/lib/ide/actions";
 import { IDE_PLAN_LABEL } from "@/lib/ide/plans";
+import type { UsageSummary } from "@/lib/ide/usage-math";
 import { LOOKUP_ACCOUNT_PATH, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import { cn } from "@/lib/utils";
+
+type UsageState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "loaded"; summary: UsageSummary }
+  | { kind: "unavailable" };
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -23,28 +34,131 @@ function initials(name: string): string {
   return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
 }
 
+const HOVER_CLOSE_DELAY_MS = 140;
+
+function useHoverPinMenu() {
+  const [open, setOpen] = useState(false);
+  const pinnedRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleClose = useCallback(() => {
+    cancelClose();
+    if (pinnedRef.current) return;
+    closeTimerRef.current = setTimeout(() => setOpen(false), HOVER_CLOSE_DELAY_MS);
+  }, [cancelClose]);
+
+  const onPointerEnter = useCallback(() => {
+    cancelClose();
+    setOpen(true);
+  }, [cancelClose]);
+
+  const onPointerLeave = useCallback(() => {
+    scheduleClose();
+  }, [scheduleClose]);
+
+  const onTriggerPointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      pinnedRef.current = true;
+      cancelClose();
+      setOpen(true);
+    },
+    [cancelClose]
+  );
+
+  const onOpenChange = useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      if (!next) {
+        pinnedRef.current = false;
+        cancelClose();
+      }
+    },
+    [cancelClose]
+  );
+
+  return {
+    open,
+    onOpenChange,
+    onPointerEnter,
+    onPointerLeave,
+    onTriggerPointerDown,
+  };
+}
+
 export function IdeAvatarMenu() {
   const { data: session } = useSession();
   const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Account";
   const email = session?.user?.email;
   const planLabel = session?.idePlan ? IDE_PLAN_LABEL[session.idePlan] : null;
+  const { open, onOpenChange, onPointerEnter, onPointerLeave, onTriggerPointerDown } =
+    useHoverPinMenu();
+  const [usage, setUsage] = useState<UsageState>({ kind: "idle" });
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setUsage((current) => (current.kind === "loaded" ? current : { kind: "loading" }));
+    void ideUsageSummaryAction()
+      .then((summary) => {
+        if (cancelled) return;
+        setUsage(summary ? { kind: "loaded", summary } : { kind: "unavailable" });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setUsage((current) => (current.kind === "loaded" ? current : { kind: "unavailable" }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-white/[0.06]"
+          onPointerEnter={onPointerEnter}
+          onPointerLeave={onPointerLeave}
+          onPointerDown={onTriggerPointerDown}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors",
+            "hover:bg-white/[0.08] hover:text-[#D6D8D8]",
+            open && "bg-white/[0.08] text-[#D6D8D8]"
+          )}
           aria-label="Account menu"
+          aria-expanded={open}
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0F1523]">
+          <span
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0F1523] transition-transform",
+              open && "ring-2 ring-white/20"
+            )}
+          >
             {initials(displayName)}
           </span>
-          <span className="hidden text-[14px] text-[#D6D8D8] md:inline">{displayName}</span>
-          <ChevronDown className="h-3 w-3 text-[#D6D8D8]/65" />
+          <span className="hidden text-[14px] md:inline">{displayName}</span>
+          <ChevronDown
+            className={cn(
+              "h-3 w-3 text-[#D6D8D8]/65 transition-transform duration-200",
+              open && "rotate-180 text-[#D6D8D8]/85"
+            )}
+          />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="w-64 border-white/10 bg-[#151d2e]"
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
         <DropdownMenuLabel className="px-3 py-2.5">
           <div className="text-[15px] font-semibold text-[#D6D8D8]">{displayName}</div>
           {email && <div className="mt-0.5 truncate text-[13px] text-[#D6D8D8]/70">{email}</div>}
@@ -56,6 +170,18 @@ export function IdeAvatarMenu() {
             </div>
           )}
         </DropdownMenuLabel>
+
+        {usage.kind === "loading" && (
+          <div className="flex items-center gap-2 px-3 pb-2.5 text-[11px] text-[#D6D8D8]/55">
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+            Loading usage…
+          </div>
+        )}
+        {usage.kind === "loaded" && (
+          <div className="px-3 pb-2.5">
+            <UsageMeterCompact summary={usage.summary} />
+          </div>
+        )}
 
         <DropdownMenuSeparator />
 

@@ -40,8 +40,8 @@ export function AgentSuggestionChips({
             disabled={busy}
             onClick={() => sendMessage(suggestion.prompt)}
             className={cn(
-              "shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-left text-[11px] text-[#D6D8D8]/75 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-40",
-              isEmpty && "max-w-full"
+              "rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-left text-[11px] text-[#D6D8D8]/75 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-40",
+              isEmpty ? "max-w-full" : "max-w-[11rem] shrink-0 truncate"
             )}
           >
             {suggestion.label}

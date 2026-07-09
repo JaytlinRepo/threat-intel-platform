@@ -24,11 +24,11 @@ function isIocLikeSegment(segment: string): boolean {
   );
 }
 
-function truncateCitationLabel(label: string): string {
-  return label.length > 42 ? `${label.slice(0, 39)}…` : label;
+function truncateCitationLabel(label: string, max = 42): string {
+  return label.length > max ? `${label.slice(0, max - 1)}…` : label;
 }
 
-export function citationBubbleLabel(title: string): string {
+export function citationBubbleLabel(title: string, maxLength = 42): string {
   if (title.includes("·")) {
     const [left, right] = title.split("·").map((part) => part.trim());
     const leftLower = left?.toLowerCase() ?? "";
@@ -36,19 +36,19 @@ export function citationBubbleLabel(title: string): string {
     // Prefer source / collection name over the IOC value (e.g. "VT relations" not the IP).
     if (left && isIocLikeSegment(left) && right) {
       const withoutParen = right.replace(/\s*\([^)]*\)\s*$/, "").trim();
-      return truncateCitationLabel(withoutParen || right);
+      return truncateCitationLabel(withoutParen || right, maxLength);
     }
 
     if (left && left.length <= 28 && !GENERIC_SEGMENTS.has(leftLower) && !isIocLikeSegment(left)) {
-      return truncateCitationLabel(left);
+      return truncateCitationLabel(left, maxLength);
     }
     const segment = right ?? left ?? title;
     const withoutParen = segment.replace(/\s*\([^)]*\)\s*$/, "").trim();
     const label = withoutParen || segment || title;
-    return truncateCitationLabel(label);
+    return truncateCitationLabel(label, maxLength);
   }
 
   const withoutParen = title.replace(/\s*\([^)]*\)\s*$/, "").trim();
   const label = withoutParen || title;
-  return truncateCitationLabel(label);
+  return truncateCitationLabel(label, maxLength);
 }

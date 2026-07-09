@@ -4,6 +4,7 @@ import { evaluateAgentChatGuardrails } from "@/lib/agent/chat-guardrails";
 import { buildLookupAgentReply } from "@/lib/agent/lookup-respond";
 import {
   buildLookupAgentSuggestions,
+  formatSuggestionIocValue,
   lookupSuggestionHeadline,
 } from "@/lib/agent/lookup-suggestions";
 import { isLookupEnvironmentQuestion } from "@/lib/agent/lookup-agent-rubric";
@@ -99,6 +100,30 @@ describe("buildLookupAgentSuggestions", () => {
     expect(prompts).toContain("refresh enrichment on this lookup");
     expect(prompts).toContain("compare 203.0.113.50 and evil.example.com");
     expect(prompts).toContain("search the web for 203.0.113.50 threat intel");
+  });
+
+  it("truncates long hash values in reopen chip labels", () => {
+    const hash =
+      "8cbd47119356081e70fc023d3ac78af560651e7932636adeca7bec9deadbeef";
+    const suggestions = buildLookupAgentSuggestions({
+      context: lookupContext,
+      research: {
+        activeTabKind: null,
+        bulkValues: [],
+        recentHistory: [
+          {
+            sessionId: "hash-session",
+            normalizedValue: hash,
+            value: hash,
+            indicatorType: "hash",
+          },
+        ],
+      },
+    });
+    const reopen = suggestions.find((entry) => entry.id === "reopen_hash-session");
+    expect(reopen?.label).toBe(`Reopen ${formatSuggestionIocValue(hash)}`);
+    expect(reopen?.label.length).toBeLessThan(40);
+    expect(reopen?.prompt).toBe(`reopen ${hash}`);
   });
 });
 

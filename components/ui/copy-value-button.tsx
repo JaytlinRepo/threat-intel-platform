@@ -8,12 +8,17 @@ export function CopyValueButton({
   value,
   className,
   label = "Copy",
+  size = "default",
+  variant = "default",
 }: {
   value: string;
   className?: string;
   label?: string;
+  size?: "default" | "sm";
+  variant?: "default" | "ghost";
 }) {
   const [copied, setCopied] = useState(false);
+  const iconClass = size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5";
 
   async function handleCopy() {
     try {
@@ -32,14 +37,18 @@ export function CopyValueButton({
       aria-label={copied ? "Copied" : label}
       title={copied ? "Copied" : label}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md border border-white/15 p-1.5 text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]",
+        "inline-flex shrink-0 items-center justify-center transition-colors",
+        variant === "default" &&
+          "rounded-md border border-white/15 p-1.5 text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]",
+        variant === "ghost" &&
+          "rounded p-1 text-[#D6D8D8]/50 hover:bg-white/[0.08] hover:text-[#D6D8D8]/80",
         className
       )}
     >
       {copied ? (
-        <Check className="h-3.5 w-3.5 text-emerald-400/90" />
+        <Check className={cn(iconClass, "text-emerald-400/90")} />
       ) : (
-        <Copy className="h-3.5 w-3.5" />
+        <Copy className={iconClass} />
       )}
     </button>
   );
