@@ -27,6 +27,7 @@ import { runTenantCaseSearchTool } from "../research-tools/tenant-case-search";
 import { runTenantIndicatorGetTool } from "../research-tools/tenant-indicator";
 import { runTenantSearchTool } from "../research-tools/tenant-search";
 import { runTenantThreatGroupGetTool } from "../research-tools/tenant-threat-group";
+import { augmentResearchBundle } from "../research-tools/augment-research-bundle";
 import type { AgentToolStep, AgentWebCitation } from "../types";
 
 const MAX_ROUNDS = 2;
@@ -214,6 +215,7 @@ Rules:
 - Choose 1-${MAX_CALLS_PER_ROUND} tools that together answer the analyst's question. Fewer, well-targeted calls beat many.
 - "our / we / my" questions are about tenant data — prefer tenant_* tools first.
 - "associated / related / linked indicators" on an open lookup → associated_ioc_lookup first, then web_search for public reporting.
+- Technique IDs (T#### or T####.###) → mitre_technique_lookup first; add web_search only for recent reporting or procedure examples.
 - web_search is for external advisories, vendor reporting, or news the platform can't know.
 - query is a short retrieval phrase (an actor name, IOC value, CVE id, or 3-6 word search) — never the analyst's full sentence.
 - Respond with JSON only: {"goal":"one line","calls":[{"tool":"tenant_search","query":"..."}]}`;
@@ -343,12 +345,22 @@ export async function runLlmToolLoop(
   return finish();
 
   function finish(): LlmToolLoopResult | null {
-    if (executed.length === 0 && webCitations.length === 0) return null;
+    const baseBundle: AgentResearchBundle = {
+      tools: executed,
+      claims: executed.flatMap((tool) => tool.claims),
+    };
+    const bundle = augmentResearchBundle(input.question, baseBundle, ctx);
+    for (const tool of bundle.tools) {
+      if (executed.some((row) => row.toolId === tool.toolId)) continue;
+      toolSteps.push({
+        id: input.newToolStepId(),
+        label: tool.label,
+        detail: tool.detail,
+      });
+    }
+    if (bundle.tools.length === 0 && webCitations.length === 0) return null;
     return {
-      bundle: {
-        tools: executed,
-        claims: executed.flatMap((tool) => tool.claims),
-      },
+      bundle,
       webCitations,
       toolSteps,
       goal,

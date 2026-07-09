@@ -40,33 +40,30 @@ export function formatWebArticlesDeterministic(input: {
   question: string;
   citations: AgentWebCitation[];
   indicatorValue?: string;
+  topicLabel?: string;
 }): string {
   const { substantive } = partitionArticleWebCitations(input.citations);
+  const subjectPhrase = input.indicatorValue
+    ? ` **${input.indicatorValue}**`
+    : input.topicLabel
+      ? ` **${input.topicLabel}**`
+      : " this topic";
   if (substantive.length === 0) {
-    const valueHint = input.indicatorValue ? ` **${input.indicatorValue}**` : " this topic";
     return [
-      `I didn't find curated threat-intel articles that clearly mention${valueHint}.`,
-      "The citation links below open broader public searches — validate anything useful against vendor claims in **Intelligence** before acting.",
+      `I didn't find curated threat-intel articles that clearly mention${subjectPhrase}.`,
+      "The citation links below open broader public searches — want me to summarize anything that looks relevant?",
     ].join("\n\n");
   }
 
-  const themes = substantive.map((citation) => {
-    const snippet = trimSnippet(citation.snippet, 160);
-    const source = citation.title.split("·")[0]?.trim() ?? citation.title;
-    if (snippet) {
-      return `• **${source}** — ${snippet}`;
-    }
-    return `• **${citation.title}** — open the link for full context.`;
-  });
-
   const lead =
-    input.indicatorValue != null
-      ? `Public reporting on **${input.indicatorValue}** surfaces ${substantive.length} relevant reference${substantive.length === 1 ? "" : "s"}:`
-      : `Public reporting surfaces ${substantive.length} relevant reference${substantive.length === 1 ? "" : "s"}:`;
+    substantive.length === 1
+      ? `I found one public reference on${subjectPhrase}.`
+      : `I found ${substantive.length} public references on${subjectPhrase}.`;
 
-  return [lead, themes.join("\n"), "_Cross-check excerpts against primary sources and your lookup enrichment._"].join(
-    "\n\n"
-  );
+  const topSnippet = trimSnippet(substantive[0]?.snippet, 200);
+  const detail = topSnippet || undefined;
+
+  return [lead, detail, "_Citation links below open the primary sources._"].filter(Boolean).join("\n\n");
 }
 
 export function buildWebArticleSynthesisInput(citations: AgentWebCitation[]): string {

@@ -7,12 +7,13 @@ import {
   isLookupTechniqueTopicQuestion,
   isLookupThreatActorQuestion,
 } from "../lookup-analyst-research";
+import { extractTechniqueIdFromQuestion } from "../technique-question";
 import { groupTechniquesByTactic, lookupTechnique, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
 import { seedThreatGroups } from "@/lib/seed";
 import { formatThreatActorBriefSection, resolveThreatActorBrief } from "../threat-actor-briefs";
 import type { AgentResearchToolResult } from "./types";
 
-const TECHNIQUE_ID_RE = /\bT\d{4}(?:\.\d+)?\b/i;
+export { extractTechniqueIdFromQuestion } from "../technique-question";
 
 function findSeedThreatGroup(label: string) {
   const lower = label.toLowerCase();
@@ -22,11 +23,6 @@ function findSeedThreatGroup(label: string) {
       group.aliases.some((alias) => alias.toLowerCase() === lower) ||
       lower.includes(group.canonicalName.toLowerCase())
   );
-}
-
-export function extractTechniqueIdFromQuestion(question: string): string | null {
-  const match = question.match(TECHNIQUE_ID_RE);
-  return match ? match[0].toUpperCase() : null;
 }
 
 export function runMitreTechniqueLookupTool(question: string): AgentResearchToolResult | null {

@@ -12,6 +12,7 @@ import {
   isLookupTechniqueTopicQuestion,
   isLookupThreatActorQuestion,
 } from "../lookup-analyst-research";
+import { extractTechniqueIdFromQuestion } from "../technique-question";
 import { isLookupSessionScopedQuestion } from "../lookup-session-scope";
 import { isIndicatorScopedQuestion } from "../session-memory";
 import type { AgentResearchRunContext } from "../research-tools/context";
@@ -27,9 +28,11 @@ export function classifyResearchGoal(
   question: string,
   ctx: AgentResearchRunContext
 ): ResearchGoalKind {
+  if (extractTechniqueIdFromQuestion(question) || isLookupTechniqueTopicQuestion(question)) {
+    return "technique";
+  }
   if (isLookupCveQuestion(question)) return "cve";
   if (isLookupThreatActorQuestion(question)) return "threat_actor";
-  if (isLookupTechniqueTopicQuestion(question)) return "technique";
   if (
     ctx.surface === "analyst_ide" &&
     ctx.lookupSession &&
@@ -106,12 +109,15 @@ export function verifyResearchGoal(input: {
       );
     }
     case "technique": {
-      const hasTechnique = hasTool(input.bundle, "mitre_technique_lookup") || hasClaims;
-      const met = hasTechnique || hasWeb;
+      const techniqueId = extractTechniqueIdFromQuestion(input.question);
+      const hasMitreRef = input.bundle.claims.some(
+        (claim) => claim.source === "mitre_attack" && claim.id.startsWith("technique_")
+      );
+      const met = techniqueId ? hasMitreRef : hasMitreRef || hasWeb;
       return buildVerification(
         kind,
         [
-          criterion("mitre_ref", "MITRE ATT&CK technique reference", hasTechnique),
+          criterion("mitre_ref", "MITRE ATT&CK technique reference", hasMitreRef),
           criterion("open_web", "Open-web technique context", hasWeb),
         ],
         met

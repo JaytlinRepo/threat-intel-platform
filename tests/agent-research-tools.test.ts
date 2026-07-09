@@ -34,6 +34,12 @@ describe("mitre group lookup tool", () => {
     const result = runMitreTechniqueLookupTool("explain T1566 phishing");
     expect(result?.claims[0]?.fact).toContain("T1566");
   });
+
+  it("returns technique ref for bare technique IDs", () => {
+    const result = runMitreTechniqueLookupTool("t1560");
+    expect(result?.claims[0]?.fact).toContain("T1560");
+    expect(result?.claims[0]?.fact).toContain("Archive Collected Data");
+  });
 });
 
 describe("runAgentResearchTools", () => {
@@ -42,6 +48,13 @@ describe("runAgentResearchTools", () => {
     const bundle = runAgentResearchTools("TELL ME ABOUT SCATTERED SPIDER");
     expect(bundle.tools.some((t) => t.toolId === "mitre_group_lookup")).toBe(true);
     expect(bundle.claims.length).toBeGreaterThan(3);
+  });
+
+  it("runs MITRE technique lookup for bare technique IDs", () => {
+    expect(shouldRunAgentResearchTools("t1560")).toBe(true);
+    const bundle = runAgentResearchTools("t1560");
+    expect(bundle.tools.some((tool) => tool.toolId === "mitre_technique_lookup")).toBe(true);
+    expect(bundle.claims.some((claim) => claim.id === "technique_T1560")).toBe(true);
   });
 });
 
@@ -73,7 +86,7 @@ describe("enrichLookupAgentDeliverReply research synthesis", () => {
 
     expect(result.content).toContain("Scattered Spider");
     expect(result.content).toContain("identity-centric");
-    expect(result.content).toContain("From the open web");
+    expect(result.content).not.toContain("From the open web");
     expect(result.toolSteps?.some((step) => step.label === "MITRE / threat-group lookup")).toBe(
       true
     );

@@ -63,6 +63,7 @@ describe("isLookupStandaloneAnalystTopic", () => {
     expect(isLookupStandaloneAnalystTopic("TELL ME ABOUT SCATTERED SPIDER")).toBe(true);
     expect(isLookupStandaloneAnalystTopic("what is CVE-2024-1234")).toBe(true);
     expect(isLookupStandaloneAnalystTopic("explain T1566 phishing")).toBe(true);
+    expect(isLookupStandaloneAnalystTopic("t1560")).toBe(true);
     expect(isLookupStandaloneAnalystTopic("tell me about this indicator")).toBe(false);
   });
 
@@ -202,7 +203,7 @@ describe("enrichLookupAgentDeliverReply standalone", () => {
       }),
     });
     expect(result.citations?.length).toBeGreaterThan(0);
-    expect(result.content).toContain("From the open web");
+    expect(result.content).toContain("APT29");
     expect(result.content).not.toContain("https://");
   });
 

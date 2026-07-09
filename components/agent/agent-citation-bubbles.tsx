@@ -7,7 +7,7 @@ import type { AgentWebCitation } from "@/lib/agent/types";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
-const COLLAPSE_THRESHOLD = 5;
+const COLLAPSE_AT = 2;
 const LABEL_MAX = 28;
 
 function citationTooltip(citation: AgentWebCitation): string {
@@ -36,11 +36,11 @@ function CitationChip({ citation, index }: { citation: AgentWebCitation; index: 
 
 export function AgentCitationBubbles({ citations, className }: AgentCitationBubblesProps) {
   const { t } = useLocale();
-  const [open, setOpen] = useState(citations.length <= COLLAPSE_THRESHOLD);
+  const needsCollapse = citations.length >= COLLAPSE_AT;
+  const [open, setOpen] = useState(!needsCollapse);
   if (citations.length === 0) return null;
 
   const labels = citations.map((citation) => citationBubbleLabel(citation.title, LABEL_MAX));
-  const needsCollapse = citations.length > COLLAPSE_THRESHOLD;
   const sourcesLabel =
     citations.length === 1
       ? t("citations.sourcesOne", { count: citations.length })

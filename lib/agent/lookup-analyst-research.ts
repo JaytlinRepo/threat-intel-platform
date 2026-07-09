@@ -12,6 +12,7 @@ import {
   resolveResearchTopicFromConversation,
   shouldMentionOpenLookupIoc,
 } from "./lookup-session-scope";
+import { extractTechniqueIdFromQuestion } from "./technique-question";
 import type { AgentLookupActiveSession } from "./lookup-research-context";
 import type { AgentMessage } from "./types";
 import { joinAgentSections } from "./reply-presentation";
@@ -188,9 +189,11 @@ export function isLookupMalwareTopicQuestion(question: string): boolean {
 }
 
 export function isLookupTechniqueTopicQuestion(question: string): boolean {
+  if (extractTechniqueIdFromQuestion(question)) return true;
+
   const lower = question.toLowerCase();
   return (
-    /\b(mitre|att&ck|attack|tactic|technique|procedure|ttp|t\d{4}(?:\.\d+)?)\b/i.test(question) &&
+    /\b(mitre|att&ck|attack|tactic|technique|procedure|ttp)\b/i.test(question) &&
     /\b(what is|explain|tell me about|how does|describe)\b/.test(lower)
   );
 }
@@ -294,7 +297,7 @@ export function buildLookupAnalystWebSearchQuery(
 function openIocBridge(question: string, session?: AgentLookupActiveSession): string | undefined {
   if (!shouldMentionOpenLookupIoc(question, session)) return undefined;
   if (!session) return undefined;
-  return `You also have **${session.normalizedValue}** open in Lookup — I'll cite public sources; compare with vendor enrichment in **Intelligence** if you want environment-specific context.`;
+  return `You also have **${session.normalizedValue}** open — want me to compare vendor context on that IOC with this research?`;
 }
 
 export function formatLookupStandaloneAnalystOpener(

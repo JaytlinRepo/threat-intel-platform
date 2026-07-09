@@ -7,6 +7,7 @@ export async function agentSynthesizeWebArticleAction(input: {
   question: string;
   citations: AgentWebCitation[];
   indicatorValue?: string;
+  topicLabel?: string;
 }): Promise<{
   prose: string;
   source: "azure" | "deterministic";
@@ -15,5 +16,6 @@ export async function agentSynthesizeWebArticleAction(input: {
     question: input.question,
     citations: input.citations,
     indicatorValue: input.indicatorValue,
+    topicLabel: input.topicLabel,
   });
 }

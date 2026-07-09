@@ -108,7 +108,7 @@ describe("lookup deliver", () => {
 
     expect(result.content).toContain("co-occur");
     expect(result.content).toContain("cdn.example.net");
-    expect(result.content).toContain("Citations below");
+    expect(result.content).toMatch(/Want me to look up \*\*cdn\.example\.net\*\*/);
     expect(result.content).not.toContain("Lookup only includes");
     expect(result.content).not.toContain("From the open web");
     expect(result.content).not.toContain("Here's what I can pull together");
@@ -158,8 +158,8 @@ describe("lookup deliver", () => {
       }),
     });
 
-    expect(result.content).toContain("public reporting");
-    expect(result.content).toContain("From the open web");
+    expect(result.content).toContain("background scanning");
+    expect(result.content).not.toContain("From the open web");
     expect(result.content).not.toContain("https://");
     expect(result.citations?.[0]?.url).toContain("unit42");
   });

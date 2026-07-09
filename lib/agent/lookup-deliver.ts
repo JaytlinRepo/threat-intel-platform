@@ -9,7 +9,7 @@ import {
   formatLookupStandaloneAnalystReply,
   isLookupStandaloneAnalystTopic,
 } from "./lookup-analyst-research";
-import { isLookupArticleFollowUpQuestion, isLookupSessionScopedQuestion } from "./lookup-session-scope";
+import { isLookupArticleFollowUpQuestion, isLookupConversationFollowUpQuestion, isLookupSessionScopedQuestion, resolveResearchTopicFromConversation } from "./lookup-session-scope";
 import {
   assembleLookupArticleWebReply,
   assembleLookupAssociationWebReply,
@@ -35,12 +35,15 @@ import {
   runResearchDeliverLoop,
   researchToolSteps,
 } from "./loop/research-loop";
+import { augmentResearchBundle, hasPlatformResearchAnswer } from "./research-tools/augment-research-bundle";
 import { runAgentResearchTools } from "./research-tools/run-research-tools";
 import { formatAssociationDeliverReply } from "./research-tools/associated-ioc-lookup";
 import { shouldRunAgentResearchTools } from "./research-tools/run-research-tools";
 import type { AgentResearchBundle } from "./research-tools/types";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import { joinAgentSections } from "./reply-presentation";
+import { appendResearchPivotOffer } from "./research-pivot-offer";
+import { sanitizeAgentReplyProse } from "./agent-reply-sanitize";
 import { detectSmallTalk } from "./conversational";
 import { parseLookupWorkflowIntent } from "./lookup-workflow-intent";
 import type { AgentToolStep, AgentWebCitation, AgentMessage } from "./types";
@@ -112,14 +115,21 @@ function isLookupArticleWebSynthesisQuestion(question: string): boolean {
   return isLookupArticleResearchQuestion(question) || isLookupArticleFollowUpQuestion(question);
 }
 
+function conversationTopicLabel(question: string, messages: AgentMessage[]): string | undefined {
+  if (!isLookupConversationFollowUpQuestion(question)) return undefined;
+  return resolveResearchTopicFromConversation(messages)?.label;
+}
+
 async function buildWebArticleReplyBody(input: {
   question: string;
   citations: AgentWebCitation[];
   indicatorValue?: string;
+  topicLabel?: string;
   synthesizeWebArticles?: (input: {
     question: string;
     citations: AgentWebCitation[];
     indicatorValue?: string;
+    topicLabel?: string;
   }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
 }): Promise<string> {
   const { substantive } = partitionArticleWebCitations(input.citations);
@@ -130,6 +140,7 @@ async function buildWebArticleReplyBody(input: {
         question: input.question,
         citations: substantive,
         indicatorValue: input.indicatorValue,
+        topicLabel: input.topicLabel,
       });
       return synthesized.prose;
     }
@@ -138,6 +149,7 @@ async function buildWebArticleReplyBody(input: {
       question: input.question,
       citations: substantive,
       indicatorValue: input.indicatorValue,
+      topicLabel: input.topicLabel,
     });
   }
 
@@ -145,6 +157,7 @@ async function buildWebArticleReplyBody(input: {
     question: input.question,
     citations: input.citations,
     indicatorValue: input.indicatorValue,
+    topicLabel: input.topicLabel,
   });
 }
 
@@ -153,6 +166,7 @@ async function runArticleWebSynthesisBranch(input: {
   opener: () => string;
   query: string;
   indicatorValue?: string;
+  topicLabel?: string;
   session?: AgentLookupActiveSession;
   webSearch: (query: string) => Promise<{
     ok: boolean;
@@ -163,6 +177,7 @@ async function runArticleWebSynthesisBranch(input: {
     question: string;
     citations: AgentWebCitation[];
     indicatorValue?: string;
+    topicLabel?: string;
   }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
   newToolStepId: () => string;
   researchBundle?: AgentResearchBundle;
@@ -197,23 +212,23 @@ async function runArticleWebSynthesisBranch(input: {
       question: input.question,
       citations,
       indicatorValue: input.indicatorValue,
+      topicLabel: input.topicLabel,
       synthesizeWebArticles: input.synthesizeWebArticles,
     });
 
     const { substantive } = partitionArticleWebCitations(citations);
-    const opener =
-      input.session != null
+    const hasBody = body.trim().length > 0;
+    const fallbackIntro =
+      !hasBody && input.session != null
         ? formatLookupArticleDeliverIntro(input.session, {
             hasSubstantiveArticles: substantive.length > 0,
           })
-        : input.opener();
+        : !hasBody
+          ? input.opener()
+          : undefined;
 
     return {
-      content: joinAgentSections(
-        opener,
-        body,
-        citations.length > 0 ? "**From the open web**" : undefined
-      ),
+      content: joinAgentSections(fallbackIntro, hasBody ? body : undefined),
       citations: citations.length > 0 ? citations : undefined,
       toolSteps: toolSteps.length ? toolSteps : undefined,
     };
@@ -228,7 +243,23 @@ async function runArticleWebSynthesisBranch(input: {
   }
 }
 
-export async function enrichLookupAgentDeliverReply(input: {
+type LookupDeliverResult = {
+  content: string;
+  citations?: AgentWebCitation[];
+  toolSteps?: AgentToolStep[];
+};
+
+function finalizeLookupDeliverResult(result: LookupDeliverResult): LookupDeliverResult {
+  return { ...result, content: sanitizeAgentReplyProse(result.content) };
+}
+
+export async function enrichLookupAgentDeliverReply(
+  input: Parameters<typeof deliverLookupAgentReply>[0]
+): Promise<LookupDeliverResult> {
+  return finalizeLookupDeliverResult(await deliverLookupAgentReply(input));
+}
+
+async function deliverLookupAgentReply(input: {
   question: string;
   baseContent: string;
   research: AgentLookupResearchContext | null | undefined;
@@ -333,7 +364,7 @@ export async function enrichLookupAgentDeliverReply(input: {
         ? joinAgentSections(
             `Here's what I can pull together on **${session!.normalizedValue}** from this lookup session.`,
             session!.vendorSourceCount === 0
-              ? "Run **refresh enrichment** if vendor data is stale — scores and claims come from configured sources."
+              ? "Want me to **refresh enrichment** if vendor data looks stale?"
               : undefined
           )
         : formatLookupStandaloneAnalystOpener(input.question, session, messages);
@@ -378,7 +409,7 @@ export async function enrichLookupAgentDeliverReply(input: {
       }
     }
 
-    if (loopResult.webCitations.length > 0) {
+    if (loopResult.webCitations.length > 0 && !hasPlatformResearchAnswer(input.question, bundle)) {
       const webBody = await buildWebArticleReplyBody({
         question: input.question,
         citations: loopResult.webCitations,
@@ -407,11 +438,12 @@ export async function enrichLookupAgentDeliverReply(input: {
     }
 
     const assembleContent = () =>
-      joinAgentSections(
-        opener,
-        body,
-        loopResult.webCitations.length > 0 ? "**From the open web**" : undefined
-      );
+      appendResearchPivotOffer(joinAgentSections(opener, body), {
+        question: input.question,
+        claims: bundle.claims,
+        citations: loopResult.webCitations,
+        excludeIoc: session?.normalizedValue,
+      });
 
     return {
       content: assembleContent(),
@@ -498,7 +530,8 @@ export async function enrichLookupAgentDeliverReply(input: {
           opener: () => formatLookupStandaloneAnalystOpener(input.question, session, messages),
           query,
           session,
-          indicatorValue: session.normalizedValue,
+          indicatorValue: undefined,
+          topicLabel: conversationTopicLabel(input.question, messages),
           webSearch: input.webSearch,
           synthesizeWebArticles: input.synthesizeWebArticles,
           newToolStepId: input.newToolStepId,
@@ -568,7 +601,8 @@ export async function enrichLookupAgentDeliverReply(input: {
         opener: () => formatLookupStandaloneAnalystOpener(input.question, session, messages),
         query,
         session,
-        indicatorValue: session?.normalizedValue,
+        indicatorValue: undefined,
+        topicLabel: conversationTopicLabel(input.question, messages),
         webSearch: input.webSearch,
         synthesizeWebArticles: input.synthesizeWebArticles,
         newToolStepId: input.newToolStepId,
@@ -620,7 +654,7 @@ export function webSearchFollowUpContent(result: {
   citations?: AgentWebCitation[];
 }): string | undefined {
   if (result.citations?.length) {
-    return "I summarized what the public sources report — open the citation links below and cross-check against your vendor enrichment.";
+    return "I summarized what the public sources report — want me to dig into any citation or related IOC next?";
   }
   return result.message;
 }

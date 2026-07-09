@@ -151,10 +151,7 @@ export async function enrichPlatformAgentDeliverReply(input: {
     body = lines.join("\n");
   }
 
-  const content =
-    webCitations.length > 0
-      ? joinAgentSections(opener, body, "**From the open web**")
-      : joinAgentSections(opener, body);
+  const content = joinAgentSections(opener, body);
 
   if (bundle.claims.length === 0 && webCitations.length === 0) {
     return { content: input.baseContent };

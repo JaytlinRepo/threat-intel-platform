@@ -95,6 +95,9 @@ const CATALOG: TechniqueRef[] = [
   { id: "T1573", name: "Encrypted Channel", tactic: "command-and-control" },
   { id: "T1573.002", name: "Asymmetric Cryptography", tactic: "command-and-control" },
 
+  // Collection
+  { id: "T1560", name: "Archive Collected Data", tactic: "collection" },
+
   // Exfiltration
   { id: "T1041", name: "Exfiltration Over C2 Channel", tactic: "exfiltration" },
   { id: "T1567", name: "Exfiltration Over Web Service", tactic: "exfiltration" },

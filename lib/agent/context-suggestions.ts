@@ -5,6 +5,7 @@
 
 import { AGENT_CHAT_STARTER_PROMPTS } from "./ability-rubric";
 import { buildLookupAgentSuggestions, lookupSuggestionHeadline } from "./lookup-suggestions";
+import { extractMessageFollowUpSuggestions } from "./message-follow-up-suggestions";
 import { contextGrounding } from "./context";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import type { AgentContextMaterial } from "./context-material";
@@ -330,12 +331,21 @@ export function buildAgentContextSuggestions(input: {
   indicators: IndicatorSlice[];
   threatGroups?: Array<Pick<ThreatGroup, "id" | "canonicalName">>;
   lookupResearch?: AgentLookupResearchContext | null;
+  lastAssistantMessage?: string | null;
 }): AgentContextSuggestion[] {
   if (input.context.surface === "analyst_ide") {
     return buildLookupAgentSuggestions({
       context: input.context,
       research: input.lookupResearch ?? null,
+      lastAssistantMessage: input.lastAssistantMessage,
     });
+  }
+
+  const followUps = input.lastAssistantMessage
+    ? extractMessageFollowUpSuggestions(input.lastAssistantMessage)
+    : [];
+  if (followUps.length > 0) {
+    return followUps.slice(0, MAX_SUGGESTIONS);
   }
 
   const list: AgentContextSuggestion[] = [];

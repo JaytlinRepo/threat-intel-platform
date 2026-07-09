@@ -194,7 +194,7 @@ describe("buildLookupAgentReply", () => {
       research,
     });
     expect(reply.content).toContain("ASN");
-    expect(reply.content).toContain("Intelligence");
+    expect(reply.content).toMatch(/Want me to/i);
     expect(reply.content).not.toContain("elevated scanning");
   });
 

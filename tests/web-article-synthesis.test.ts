@@ -38,9 +38,9 @@ describe("formatWebArticlesDeterministic", () => {
       ],
     });
 
-    expect(prose).toContain("Public reporting");
-    expect(prose).toContain("CISA");
+    expect(prose).toContain("I found one public reference");
     expect(prose).toContain("backup controls");
+    expect(prose).not.toContain("Top excerpt");
   });
 
   it("explains when only search hubs are available", () => {

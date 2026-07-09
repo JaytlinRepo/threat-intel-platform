@@ -211,6 +211,16 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     [pathname, searchParams, overlayStack, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions]
   );
 
+  const lastAssistantMessage = useMemo(() => {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (message?.role === "assistant" && message.content.trim()) {
+        return message.content;
+      }
+    }
+    return null;
+  }, [messages]);
+
   const contextSuggestions = useMemo(
     () =>
       buildAgentContextSuggestions({
@@ -226,8 +236,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         indicators,
         threatGroups,
         lookupResearch,
+        lastAssistantMessage,
       }),
-    [context, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch]
+    [context, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, lastAssistantMessage]
   );
 
   const registerLookupResearch = useCallback((research: AgentLookupResearchContext | null) => {

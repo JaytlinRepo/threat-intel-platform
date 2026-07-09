@@ -5,6 +5,7 @@
  */
 
 import { runAgentResearchTools } from "../research-tools/run-research-tools";
+import { augmentResearchBundle } from "../research-tools/augment-research-bundle";
 import type { AgentResearchRunContext } from "../research-tools/context";
 import type { AgentResearchBundle } from "../research-tools/types";
 import type { AgentToolStep, AgentWebCitation } from "../types";
@@ -53,7 +54,11 @@ export async function runResearchDeliverLoop(input: {
   }>;
   newToolStepId: () => string;
 }): Promise<AgentResearchLoopResult & { toolSteps: AgentToolStep[] }> {
-  const bundle = runAgentResearchTools(input.question, input.researchContext);
+  const bundle = augmentResearchBundle(
+    input.question,
+    runAgentResearchTools(input.question, input.researchContext),
+    input.researchContext
+  );
   const toolSteps = researchToolSteps(bundle, input.newToolStepId);
 
   const researchCitations = bundle.tools.flatMap((tool) => tool.citations ?? []);

@@ -121,32 +121,33 @@ function MessageContentWithCitations({ message }: { message: AgentMessage }) {
     return <SimpleMarkdown text={content} />;
   }
 
+  // Legacy replies used an anchor line to position citation chips mid-message.
   const anchor = content.includes("**From the open web**")
     ? "**From the open web**"
     : content.includes("**External references**")
       ? "**External references**"
       : null;
 
-  if (!anchor) {
+  if (anchor) {
+    const anchorIndex = content.indexOf(anchor);
+    const lineEnd = content.indexOf("\n", anchorIndex);
+    const headEnd = lineEnd === -1 ? content.length : lineEnd;
+    const before = content.slice(0, anchorIndex).trimEnd();
+    const after = content.slice(headEnd).trim();
+
     return (
       <>
-        <SimpleMarkdown text={content} />
+        {before ? <SimpleMarkdown text={before} /> : null}
         <AgentCitationBubbles citations={citations} />
+        {after ? <SimpleMarkdown text={after} /> : null}
       </>
     );
   }
 
-  const anchorIndex = content.indexOf(anchor);
-  const lineEnd = content.indexOf("\n", anchorIndex);
-  const headEnd = lineEnd === -1 ? content.length : lineEnd;
-  const before = content.slice(0, headEnd);
-  const after = content.slice(headEnd).trim();
-
   return (
     <>
-      <SimpleMarkdown text={before} />
+      <SimpleMarkdown text={content} />
       <AgentCitationBubbles citations={citations} />
-      {after ? <SimpleMarkdown text={after} /> : null}
     </>
   );
 }

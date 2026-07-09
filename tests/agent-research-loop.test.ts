@@ -14,6 +14,10 @@ describe("classifyResearchGoal", () => {
       "threat_actor"
     );
   });
+
+  it("classifies bare technique IDs as technique goals", () => {
+    expect(classifyResearchGoal("t1560", { question: "", surface: "platform" })).toBe("technique");
+  });
 });
 
 describe("verifyResearchGoal", () => {
@@ -51,6 +55,31 @@ describe("verifyResearchGoal", () => {
       webOk: true,
     });
     expect(verification.met).toBe(true);
+  });
+
+  it("requires MITRE reference for bare technique IDs — web alone is insufficient", () => {
+    const verification = verifyResearchGoal({
+      question: "t1560",
+      ctx: { question: "t1560", surface: "platform" },
+      bundle: { tools: [], claims: [] },
+      webCitations: [{ title: "Random blog", url: "https://example.com/blog" }],
+      webOk: true,
+    });
+    expect(verification.met).toBe(false);
+    expect(verification.missing).toContain("MITRE ATT&CK technique reference");
+  });
+
+  it("passes bare technique IDs when MITRE claim is present", () => {
+    const bundle = runAgentResearchTools("t1560");
+    const verification = verifyResearchGoal({
+      question: "t1560",
+      ctx: { question: "t1560", surface: "platform" },
+      bundle,
+      webCitations: [],
+      webOk: false,
+    });
+    expect(verification.met).toBe(true);
+    expect(bundle.tools.some((tool) => tool.toolId === "mitre_technique_lookup")).toBe(true);
   });
 });
 

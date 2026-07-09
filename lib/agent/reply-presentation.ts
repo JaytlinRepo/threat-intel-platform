@@ -39,8 +39,7 @@ export function explainLookupScore(session: AgentLookupActiveSession): string {
   if (score === undefined) {
     return joinAgentSections(
       `**${session.normalizedValue}** doesn't have a computed score yet.`,
-      "Run **refresh enrichment** so vendor sources can return claims — the score is derived from that evidence, not hand-tagged.",
-      "**Next:** approve a refresh below, or open the **Intelligence** tab in the lookup panel for source detail."
+      "Want me to **refresh enrichment** and walk through what your configured vendors return? The score is derived from that evidence, not hand-tagged."
     );
   }
 
@@ -61,16 +60,16 @@ export function explainLookupScore(session: AgentLookupActiveSession): string {
       ? "The balance of evidence leans toward lower malicious confidence — still review contradictions and your own context before closing out."
       : bucket === "unknown"
         ? "Evidence is thin or conflicting — treat the score as directional, not a verdict."
-        : "Corroborating malicious-oriented signals outweigh benign ones in the current bundle — check **Source agreement** in the panel for dissent.";
+        : "Corroborating malicious-oriented signals outweigh benign ones in the current bundle — want me to walk through where vendors disagree?";
 
   return joinAgentSections(
     `The threat score for **${session.normalizedValue}** is **${rounded}** / ${SCORE_MAX} — **${severityPlain}**.`,
     `That score is **computed from evidence**, not applied as a tag. Here, ${evidenceLine}; ${vendorLine}.`,
     interpretation,
     session.hasBrief
-      ? "A synthesized **brief** is in the lookup panel if you want narrative context across sources."
-      : "When you're ready, generate a **brief** in the lookup panel for a cross-source synthesis you can edit.",
-    "**Worth doing next:** compare with another IOC from your history, refresh vendors if data is stale, or run a **web search** for external advisories."
+      ? "A synthesized **brief** is already available if you want a cross-source narrative."
+      : "Want me to **generate a brief** from the vendor bundle?",
+    "Want me to **compare** another IOC from your history, **refresh** vendors if data is stale, or dig into a related technique or peer?"
   );
 }
 
@@ -154,11 +153,11 @@ export function describeLookupSessionNarrative(
 
     return joinAgentSections(
       `You're on **${session.normalizedValue}** (${typeLabel}).${scorePart}`,
-      `${vendorPart}; ${evidencePart}. The lookup panel holds source resources, ATT&CK mapping, and your notes.`,
+      `${vendorPart}; ${evidencePart}.`,
       session.hasBrief
-        ? "A **brief** is ready in the panel if you want synthesized context."
-        : "Generate a **brief** when you want cross-source synthesis.",
-      "I can **refresh enrichment**, **compare** with another IOC from your history, **reopen** prior lookups, or run a **cited web search**."
+        ? "A **brief** is ready if you want synthesized context."
+        : "Want me to **generate a brief** from what's loaded?",
+      "Want me to **refresh enrichment**, **compare** with another IOC from your history, **reopen** a prior lookup, or run a **cited web search**?"
     );
   }
 

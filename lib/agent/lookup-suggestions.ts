@@ -9,6 +9,7 @@ import {
 } from "./lookup-agent-rubric";
 import { formatRoundedScore } from "./reply-presentation";
 import type { AgentContextSuggestion } from "./context-suggestions";
+import { extractMessageFollowUpSuggestions } from "./message-follow-up-suggestions";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import type { AgentPageContext } from "./types";
 
@@ -162,7 +163,15 @@ function padLookupStarters(list: AgentContextSuggestion[], seen: Set<string>): A
 export function buildLookupAgentSuggestions(input: {
   context: AgentPageContext;
   research: AgentLookupResearchContext | null;
+  lastAssistantMessage?: string | null;
 }): AgentContextSuggestion[] {
+  const followUps = input.lastAssistantMessage
+    ? extractMessageFollowUpSuggestions(input.lastAssistantMessage)
+    : [];
+  if (followUps.length > 0) {
+    return followUps.slice(0, MAX_LOOKUP_SUGGESTIONS);
+  }
+
   const list: AgentContextSuggestion[] = [];
   const seen = new Set<string>();
   const research = input.research;

@@ -181,7 +181,7 @@ function formatVerdictJudgmentLead(session: AgentLookupActiveSession): string {
 
   return joinAgentSections(
     `For **${value}**${scorePhrase}, the evidence is **mixed** — neither a clear pass nor a confirmed hit.`,
-    "Read individual vendor claims in **Intelligence** and weigh what your stack actually saw before you block or ignore."
+    "Read individual vendor claims here and weigh what your stack actually saw before you block or ignore."
   );
 }
 
@@ -327,11 +327,11 @@ function formatSourceAgreement(session: AgentLookupActiveSession): string | unde
   if (!agreement || agreement.total === 0) return undefined;
 
   if (agreement.contradicting > 0 && agreement.supporting === 0) {
-    return `Vendor sources **disagree** on posture (${agreement.contradicting} contradicting, ${agreement.total} reporting). Treat the score as directional — open **Source agreement** in the panel before blocking or clearing.`;
+    return `Vendor sources **disagree** on posture (${agreement.contradicting} contradicting, ${agreement.total} reporting). Treat the score as directional — want me to walk through the dissenting claims?`;
   }
 
   if (agreement.contradicting > 0) {
-    return `${agreement.supporting} of ${agreement.total} sources lean malicious; **${agreement.contradicting} dissent**. The disagreement widens uncertainty — worth reading individual vendor claims in **Intelligence**.`;
+    return `${agreement.supporting} of ${agreement.total} sources lean malicious; **${agreement.contradicting} dissent**. Want me to summarize where they diverge?`;
   }
 
   if (agreement.supporting > 0) {
@@ -400,9 +400,9 @@ export function analyzeLookupIndicator(
       formatScoreReflection(session),
       formatSourceAgreement(session),
       session.hasBrief
-        ? "A synthesized **brief** in the lookup panel expands on this with cross-source narrative you can edit."
+        ? "A synthesized **brief** is available if you want more cross-source narrative."
         : undefined,
-      "**If you want to go deeper:** compare with another IOC from your history, refresh vendors if this session is stale, or review **ATT&CK** mapping in the panel."
+      "Want me to **compare** another IOC from your history, **refresh** vendors if this session is stale, or dig into a related technique or peer?"
     );
   }
 
@@ -412,7 +412,7 @@ export function analyzeLookupIndicator(
       explainLookupScore(session),
       formatSourceAgreement(session),
       session.vendorSourceCount === 0
-        ? "Run **refresh enrichment** so I can build a fuller assessment from vendor claims."
+        ? "Want me to **refresh enrichment** so I can build a fuller assessment from vendor claims?"
         : undefined
     );
   }
@@ -420,9 +420,9 @@ export function analyzeLookupIndicator(
   return joinAgentSections(
     `**${session.normalizedValue}** (${typeLabel}) is open, but I don't have enough vendor assessment to synthesize yet.`,
     session.hasEnrichment
-      ? "Enrichment loaded — open the **Overview** tab for the instant assessment card."
-      : "Look up enrichment first, then ask again for an assessment-style summary.",
-    "**Next:** refresh enrichment or run a cited web search for external context."
+      ? "Vendor enrichment is loaded — I can summarize claims from it here."
+      : "Want me to **refresh enrichment**, then summarize what vendors return?",
+    "Want me to run a **cited web search** for external context?"
   );
 }
 
@@ -440,7 +440,7 @@ export function formatLookupCveReply(
 
   return joinAgentSections(
     `Checking whether **${session.normalizedValue}** shows up in public **CVE / vulnerability** reporting.`,
-    "Vendor exploit and patch claims are already in **Intelligence** when configured — I'm searching open advisories next, not inventing tenant links."
+    "I'll cite public advisories — vendor exploit and patch claims from enrichment can follow if you want them summarized here."
   );
 }
 
@@ -464,9 +464,9 @@ export function assembleLookupAssociationWebReply(
     contextLine,
     "**From the open web**",
     historyPeers.length > 0
-      ? `**Your lookup history:** ${historyPeers.join(", ")} — **Compare** any pair if you want a manual side-by-side read.`
+      ? `You've also researched ${historyPeers.join(", ")} — want me to **compare** any pair?`
       : undefined,
-    "Passive-DNS and vendor co-occurrence detail is in the lookup panel under **Intelligence**."
+    "Want me to list passive-DNS and vendor co-occurrence peers from enrichment?"
   );
 }
 
@@ -494,7 +494,7 @@ export function formatLookupArticleDeliverIntro(
 
   return joinAgentSections(
     `I didn't find curated threat-intel articles that clearly mention **${value}**.`,
-    "The links below open broader public searches — cross-check anything promising against **Intelligence** in your lookup panel."
+    "The links below open broader public searches — want me to summarize anything useful against your vendor enrichment?"
   );
 }
 
@@ -519,9 +519,9 @@ export function formatLookupInfrastructureGuidance(session: AgentLookupActiveSes
       : undefined;
 
   return joinAgentSections(
-    "ASN, registrar, hosting, and passive-DNS detail live in the lookup panel — open **Intelligence** for WHOIS-style vendor claims.",
+    "I can pull ASN, registrar, hosting, and passive-DNS detail from vendor enrichment — want me to summarize it here?",
     tagLine,
-    "I don't synthesize routing or ownership from memory; read the vendor bundle or run **refresh enrichment** if this session is stale."
+    "Want me to **refresh enrichment** if this session looks stale?"
   );
 }
 
@@ -546,9 +546,9 @@ export function formatLookupAssociationReply(
     contextLine,
     "Searching **open threat reports** for co-mentioned IOCs and infrastructure you can pivot to.",
     historyPeers.length > 0
-      ? `You've also researched ${historyPeers.join(", ")} in this session — **Compare** any pair if you want a side-by-side read.`
+      ? `You've also researched ${historyPeers.join(", ")} — want me to **compare** any pair?`
       : undefined,
-    "Passive-DNS and vendor co-occurrence detail is in the lookup panel under **Intelligence**."
+    "Want me to list passive-DNS peers from enrichment or search open reports for co-mentioned IOCs?"
   );
 }
 
@@ -562,18 +562,18 @@ export function formatLookupVendorSnapshot(session: AgentLookupActiveSession): s
       `**${session.assessment.headline}**`,
       session.assessment.summary,
       scoreLine,
-      "Full vendor claims are in the lookup panel under **Intelligence** — this is your configured enrichment, not open-web search."
+      "Full vendor claims are in this lookup's enrichment — want me to summarize them here?"
     );
   }
 
   if (session.score !== undefined) {
     return joinAgentSections(
       formatScoreReflection(session),
-      "Open **Intelligence** in the lookup panel for configured vendor claims."
+      "Want me to summarize configured vendor claims from enrichment?"
     );
   }
 
-  return "No vendor assessment loaded yet — run **refresh enrichment** on this lookup.";
+  return "Want me to **refresh enrichment** on this lookup?";
 }
 
 export function assembleLookupPublicWebReply(session: AgentLookupActiveSession): string {

@@ -124,7 +124,7 @@ describe("formatAssociationDeliverReply", () => {
     });
     expect(text).toContain("co-occur");
     expect(text).toContain("relay.tor.example");
-    expect(text).toContain("Citations below");
+    expect(text).toMatch(/Want me to look up \*\*relay\.tor\.example\*\*/);
     expect(text).not.toContain("From the open web");
   });
 });

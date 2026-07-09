@@ -10,6 +10,7 @@ import { isLookupAssociationQuestion } from "../lookup-indicator-analysis";
 import type { AgentLookupActiveSession } from "../lookup-research-context";
 import type { AgentResearchRunContext } from "./context";
 import type { AgentResearchToolResult } from "./types";
+import { extractResearchPivotHints, formatResearchPivotOffer } from "../research-pivot-offer";
 
 const MAX_ASSOCIATED_IOCS = 12;
 const MAX_PEERS_IN_REPLY = 6;
@@ -52,7 +53,7 @@ export function runAssociatedIocLookupTool(
         {
           id: "associated_ioc_no_enrichment",
           source: "lookup_enrichment",
-          fact: `No vendor enrichment loaded for **${value}** — run **refresh enrichment** (VirusTotal key recommended) before I can list associated IOCs.`,
+          fact: `No vendor enrichment loaded for **${value}** — want me to **refresh enrichment** (VirusTotal key recommended) so I can list associated IOCs?`,
         },
       ],
     };
@@ -70,7 +71,7 @@ export function runAssociatedIocLookupTool(
         {
           id: "associated_ioc_none",
           source: "vendor_enrichment",
-          fact: `No passive-DNS or vendor co-occurrence peers in the current enrichment for **${value}**. Try **refresh enrichment** with VirusTotal configured, or check public reporting via web search.`,
+          fact: `No passive-DNS or vendor co-occurrence peers in the current enrichment for **${value}**. Want me to **refresh enrichment** with VirusTotal configured, or search public reporting?`,
         },
       ],
       citations: vtUrl
@@ -192,7 +193,7 @@ export function formatAssociationDeliverReply(input: {
   }
 
   if (input.tool.claims.some((claim) => claim.id === "associated_ioc_no_enrichment")) {
-    return `No vendor enrichment on **${value}** yet — **refresh enrichment** (VirusTotal recommended) to check passive-DNS peers.`;
+    return `No vendor enrichment on **${value}** yet — want me to **refresh enrichment** (VirusTotal recommended) and check passive-DNS peers?`;
   }
 
   const peerFacts = input.tool.claims
@@ -221,8 +222,16 @@ export function formatAssociationDeliverReply(input: {
 
   const support =
     input.webCitationCount > 0
-      ? "Citations below include public reporting if you want to cross-check co-mentioned indicators."
-      : "Use citations for VT relations or run **Compare** on any peer you reopen.";
+      ? undefined
+      : "I can compare any peer you reopen side-by-side.";
 
-  return [opener, bullets.join("\n"), support].join("\n\n");
+  const pivotOffer = formatResearchPivotOffer(
+    extractResearchPivotHints({
+      claims: input.tool.claims,
+      question: `associated indicators for ${value}`,
+      excludeIoc: value,
+    })
+  );
+
+  return [opener, bullets.join("\n"), support, pivotOffer].filter(Boolean).join("\n\n");
 }

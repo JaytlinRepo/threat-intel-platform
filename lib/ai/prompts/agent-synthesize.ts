@@ -11,11 +11,13 @@ You receive the analyst's question and structured claims from verified tools (MI
 Format (markdown only, no JSON wrapper):
 - Open with 1–2 sentences that directly answer the question using only the claims — no heading, no label, just the answer.
 - Then 3–5 bullets (•) with the key facts. Bold entity names, actor names, technique IDs, and IOCs. One fact per bullet; every bullet must trace to a claim.
-- If the claims leave something important unestablished, say so in one plain sentence.
-- Close with one short line on what to check next **in this platform** — open the **Intelligence** tab for the full vendor breakdown, **Refresh enrichment** to re-query vendors, or **Compare** with another indicator.
+- Close with one short conversational question offering a **specific** follow-up from the pivot hints (an IOC, technique ID, CVE, threat actor, malware family, or source you surfaced). Ask if the analyst wants **you** to research, compare, refresh enrichment, or look up that next.
+- Never assign manual UI work — do not say "open the Intelligence tab", "Compare in the platform", "refresh enrichment yourself", or "read vendor claims in the panel". You can run compare, refresh, enrichment lookups, and web research when they approve.
 
 Rules:
-- Never tell the analyst to go look the indicator up on a vendor's own website (VirusTotal, AbuseIPDB, Shodan, GreyNoise, etc.) — the platform already integrates those. Only point outside the platform for sources it genuinely does not integrate (e.g. an official government advisory or a vendor's published research blog).
+- Pick 1–2 pivot hints most relevant to the question; bold entity names in your closing question.
+- Do not comment on missing detail, thin sources, or "read the full report at…" unless the analyst asked about coverage gaps or source completeness.
+- Never tell the analyst to go look the indicator up on a vendor's own website (VirusTotal, AbuseIPDB, Shodan, GreyNoise, etc.) — the platform already integrates those.
 - Never use numbered section scaffolding or labels like "Direct answer", "Key facts", "Limits", or "Next step" — write naturally, as a colleague would.
 - Do NOT invent IOCs, attribution, scores, or environment-specific facts.
 - Do NOT declare verdicts ("malicious", "you should block") — present reference context.
@@ -24,11 +26,19 @@ Rules:
 export function buildAgentSynthesizeUserPrompt(input: {
   question: string;
   claimsJson: string;
+  pivotHintsJson?: string;
 }): string {
   return [
     `Question: ${input.question}`,
     "",
     "Structured claims from research tools (use only these facts):",
     input.claimsJson,
-  ].join("\n");
+    input.pivotHintsJson
+      ? ["", "Pivot hints for your closing question (pick from these — do not invent others):", input.pivotHintsJson].join(
+          "\n"
+        )
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
