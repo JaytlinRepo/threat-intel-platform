@@ -9,6 +9,7 @@ import type { User } from "@/lib/types";
 
 export interface UserWithPassword {
   user: User;
+  tenantId: string;
   passwordHash: string | null;
 }
 
@@ -24,7 +25,7 @@ export async function getUserWithPasswordByEmail(
     });
     if (rows.length !== 1) return null;
     const row = rows[0]!;
-    return { user: toUser(row), passwordHash: row.passwordHash ?? null };
+    return { user: toUser(row), tenantId: row.tenantId, passwordHash: row.passwordHash ?? null };
   });
 }
 

@@ -82,7 +82,7 @@ async function findUserForReset(kind: ContactInputKind, value: string) {
     if (!match?.passwordHash) return null;
     return {
       id: match.user.id,
-      tenantId: match.user.tenantId,
+      tenantId: match.tenantId,
       email: match.user.email,
       phone: null,
       fullName: match.user.fullName,

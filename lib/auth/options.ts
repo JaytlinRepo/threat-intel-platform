@@ -98,10 +98,10 @@ export const authOptions: NextAuthOptions = {
                 () => getUserWithPasswordByEmail(email),
                 null
               );
-              if (!found?.passwordHash || !found.user.tenantId) return null;
+              if (!found?.passwordHash) return null;
+              const tenantId = found.tenantId;
               if (!verifyPassword(password, found.passwordHash)) return null;
               const { user } = found;
-              const tenantId = user.tenantId!;
               await withTenantContext(tenantId, () =>
                 ensureTenant(tenantMetaForId(tenantId))
               );
