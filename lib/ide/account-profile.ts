@@ -172,7 +172,7 @@ export async function updateLookupNotificationPreferences(
 
     await getDb().user.update({
       where: { id: userId },
-      data: { notificationPreferences: merged },
+      data: { notificationPreferences: merged as Prisma.InputJsonValue },
     });
   });
 }
