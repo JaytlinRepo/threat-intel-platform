@@ -38,3 +38,4 @@ next-env.d.ts
 
 # claude code — personal, unshared settings
 .claude/settings.local.json
+tmp/

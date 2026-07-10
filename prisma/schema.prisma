@@ -433,6 +433,24 @@ model VendorEnrichmentCache {
   @@index([kind, expiresAt])
 }
 
+/// Platform-wide tag glossary — curated taxonomy explanations for indicator
+/// tags (MITRE, MISP, GreyNoise, etc.). Cross-tenant, no RLS; meanings are
+/// shared reference data, not tenant-private.
+model TagGlossary {
+  tag            String   @id
+  label          String?
+  origin         String
+  category       String?
+  description    String
+  referenceUrl   String?
+  referenceLabel String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([origin])
+  @@index([category])
+}
+
 // Shared Analyst IDE brief library — synthesized from public vendor enrichment
 // only. Cross-tenant like VendorEnrichmentCache; IDE lookups carry no
 // tenant-private telemetry, cases, or submissions, so briefs are safe to share.

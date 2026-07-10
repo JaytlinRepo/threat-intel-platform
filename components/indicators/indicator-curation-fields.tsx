@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { IndicatorTagChip } from "@/components/indicators/indicator-tag-chip";
 import {
   normalizeIndicatorTag,
   parseIndicatorTagsInput,
@@ -17,7 +17,7 @@ import {
 } from "@/lib/tag-library";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 
 export function IndicatorTagsList({
   tags,
@@ -33,13 +33,7 @@ export function IndicatorTagsList({
   return (
     <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
       {tags.map((tag) => (
-        <Badge
-          key={tag}
-          variant="outline"
-          className="gap-1 text-[11px] uppercase tracking-widest"
-        >
-          {tag}
-        </Badge>
+        <IndicatorTagChip key={tag} tag={tag} />
       ))}
     </div>
   );
@@ -121,7 +115,7 @@ function TagSuggestionList({
   return (
     <ul
       role="listbox"
-      className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-md border border-white/10 bg-[#0F1523] py-1 shadow-lg"
+      className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-md border border-white/10 bg-[#0B1018] py-1 shadow-lg"
     >
       {suggestions.map((entry, idx) => (
         <li key={entry.tag} role="option" aria-selected={idx === highlightIndex}>
@@ -245,23 +239,11 @@ export function EditableIndicatorTags({
           <span className="text-[13px] text-[#D6D8D8]/50">No tags yet.</span>
         ) : (
           localTags.map((tag) => (
-            <Badge
+            <IndicatorTagChip
               key={tag}
-              variant="outline"
-              className="gap-1 text-[11px] uppercase tracking-widest"
-            >
-              {tag}
-              {!readOnly && (
-                <button
-                  type="button"
-                  onClick={() => remove(tag)}
-                  className="rounded-sm p-0.5 text-[#D6D8D8]/55 hover:bg-white/10 hover:text-[#D6D8D8]"
-                  aria-label={`Remove tag ${tag}`}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </Badge>
+              tag={tag}
+              onRemove={readOnly ? undefined : () => remove(tag)}
+            />
           ))
         )}
         {!readOnly && !inputOpen && (

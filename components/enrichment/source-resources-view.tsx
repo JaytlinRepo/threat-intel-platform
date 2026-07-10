@@ -4,6 +4,7 @@ import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { formatClaimForDisplay } from "@/lib/enrichment/format";
 import { filterEnrichmentSourcesForResourceList } from "@/lib/enrichment/vendor-display";
 import { userFacingError } from "@/lib/user-facing-errors";
+import { IndicatorTagChip } from "@/components/indicators/indicator-tag-chip";
 import { CheckCircle2, CircleAlert, Info, Loader2, MinusCircle } from "lucide-react";
 
 export function SourceResourcesView({
@@ -122,14 +123,9 @@ export function SourceResourcesView({
                       )}
                     </div>
                     {row.tags.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1 text-[10px] text-[#D6D8D8]/40">
+                      <div className="mt-1.5 flex flex-wrap gap-1">
                         {row.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded bg-white/[0.04] px-1.5 py-0.5 font-mono"
-                          >
-                            {tag}
-                          </span>
+                          <IndicatorTagChip key={tag} tag={tag} />
                         ))}
                       </div>
                     )}

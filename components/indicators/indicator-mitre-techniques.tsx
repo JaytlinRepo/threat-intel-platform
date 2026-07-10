@@ -1,4 +1,7 @@
-import { groupTechniquesByTactic, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
+"use client";
+
+import { MitreTechniqueExplain } from "@/components/mitre/mitre-technique-explain";
+import { groupTechniquesByTactic, TACTIC_LABEL } from "@/lib/mitre";
 
 export function IndicatorMitreTechniques({
   techniqueIds,
@@ -27,16 +30,12 @@ export function IndicatorMitreTechniques({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {techniques.map((t) => (
-                <a
+                <MitreTechniqueExplain
                   key={t.id}
-                  href={mitreUrl(t.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-card px-2 py-1 text-[12px] text-[#D6D8D8]/90 hover:border-white/25 hover:text-[#D6D8D8]"
-                >
-                  <span className="font-mono text-[#D6D8D8]/65">{t.id}</span>
-                  <span>{t.name}</span>
-                </a>
+                  techniqueId={t.id}
+                  name={t.name}
+                  variant="chip"
+                />
               ))}
             </div>
           </div>

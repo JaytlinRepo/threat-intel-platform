@@ -10,6 +10,7 @@ import {
   seedTenantUsers,
 } from "../lib/persistence/repositories/tenant";
 import { withTenantContext } from "../lib/db/tenant-context";
+import { seedTagGlossaryFromLibrary } from "../lib/tag-glossary/seed";
 import { PLATFORM_TENANTS } from "../lib/tenants/registry";
 
 async function seedTenant(
@@ -37,6 +38,9 @@ async function seedTenant(
 async function main() {
   const demo = process.env.NEXT_PUBLIC_DEMO_DATA === "1";
   const mode = demo ? "demo" : "empty";
+
+  const glossaryCount = await seedTagGlossaryFromLibrary();
+  console.log(`Seeded TagGlossary: ${glossaryCount} entries`);
 
   await seedTenant(PLATFORM_TENANTS[0]!, mode, seedUsers);
   await seedTenant(PLATFORM_TENANTS[1]!, "empty", globexSeedUsers);

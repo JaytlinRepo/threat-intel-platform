@@ -1,6 +1,7 @@
 "use client";
 
-import { groupTechniquesByTactic, mitreUrl, lookupTechnique } from "@/lib/mitre";
+import { MitreTechniqueExplain } from "@/components/mitre/mitre-technique-explain";
+import { groupTechniquesByTactic, lookupTechnique } from "@/lib/mitre";
 import type { ActivityClass } from "@/lib/types";
 
 export function MitrePanel({
@@ -56,15 +57,14 @@ export function MitrePanel({
           <ul className="space-y-1">
             {techniques.map((technique) => (
               <li key={technique.id} className="text-[13px]">
-                <a
-                  href={mitreUrl(technique.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#D6D8D8]/85 underline decoration-white/20 hover:decoration-white/50"
-                >
-                  {technique.id}
-                </a>{" "}
-                <span className="text-[#D6D8D8]/70">{lookupTechnique(technique.id).name}</span>
+                <MitreTechniqueExplain
+                  techniqueId={technique.id}
+                  name={lookupTechnique(technique.id).name}
+                  variant="link"
+                />{" "}
+                <span className="text-[#D6D8D8]/70">
+                  {lookupTechnique(technique.id).name}
+                </span>
               </li>
             ))}
           </ul>

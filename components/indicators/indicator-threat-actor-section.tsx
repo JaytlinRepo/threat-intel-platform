@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { Crosshair, Globe2, Shield, Skull, Swords } from "lucide-react";
 import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
+import { MitreTechniqueExplain } from "@/components/mitre/mitre-technique-explain";
 import { EntityLink } from "@/components/shell/entity-overlay";
-import { lookupTechnique, mitreUrl, TACTIC_LABEL } from "@/lib/mitre";
+import { lookupTechnique } from "@/lib/mitre";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
-import type { AttackTactic } from "@/lib/mitre";
 import { cn } from "@/lib/utils";
 
 const TECHNIQUE_PREVIEW = 5;
@@ -14,18 +14,12 @@ const MALWARE_PREVIEW = 4;
 
 function TechniqueChip({ id }: { id: string }) {
   const t = lookupTechnique(id);
-  const tactic = TACTIC_LABEL[t.tactic as AttackTactic] ?? t.tactic;
   return (
-    <a
-      href={mitreUrl(id)}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={`${tactic} · ${t.name}`}
-      className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[11px] text-[#D6D8D8]/85 transition-colors hover:border-white/25 hover:bg-white/[0.06]"
-    >
-      <span className="font-mono text-[#D6D8D8]/55">{t.id}</span>
-      <span className="max-w-[10rem] truncate">{t.name}</span>
-    </a>
+    <MitreTechniqueExplain
+      techniqueId={id}
+      name={t.name}
+      variant="compact"
+    />
   );
 }
 

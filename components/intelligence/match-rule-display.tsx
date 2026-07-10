@@ -7,8 +7,9 @@
 // store, activity classes via the humanActivity helper.
 
 import Link from "next/link";
+import { MitreTechniqueExplain } from "@/components/mitre/mitre-technique-explain";
 import type { IRCondition, IRMatchRule, ThreatGroup } from "@/lib/types";
-import { lookupTechnique, mitreUrl } from "@/lib/mitre";
+import { lookupTechnique } from "@/lib/mitre";
 
 export interface MatchRuleDisplayProps {
   rule: IRMatchRule;
@@ -81,16 +82,12 @@ function ConditionRow({
             {condition.values.map((id) => {
               const t = lookupTechnique(id);
               return (
-                <a
+                <MitreTechniqueExplain
                   key={id}
-                  href={mitreUrl(id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded border border-white/10 bg-card px-1.5 py-0.5 text-[12px] hover:border-white/25"
-                >
-                  <span className="font-mono text-[#D6D8D8]/65">{t.id}</span>
-                  <span className="text-[#D6D8D8]/85">{t.name}</span>
-                </a>
+                  techniqueId={id}
+                  name={t.name}
+                  variant="compact"
+                />
               );
             })}
           </span>

@@ -5,8 +5,11 @@ export function normalizeIndicatorTag(raw: string): string {
   return raw
     .trim()
     .toLowerCase()
+    .replace(/:/g, "-")
     .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9_-]/g, "");
+    .replace(/[^a-z0-9_-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export function parseIndicatorTagsInput(raw: string): string[] {

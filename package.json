@@ -56,6 +56,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:empty": "NEXT_PUBLIC_DEMO_DATA=0 tsx prisma/seed.ts",
     "db:seed:demo": "NEXT_PUBLIC_DEMO_DATA=1 tsx prisma/seed.ts",
+    "db:seed:tag-glossary": "tsx scripts/seed-tag-glossary.ts",
+    "db:build:mitre-tags": "tsx scripts/build-mitre-tag-entries.ts",
     "db:provision:azure": "node --env-file=.env.local scripts/provision-production-azure.mjs",
     "ops:provision-platform-admin": "node --env-file=.env.local --import tsx scripts/provision-platform-admin.ts",
     "integrations:status": "node scripts/integration-secrets.mjs status",

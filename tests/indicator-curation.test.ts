@@ -10,6 +10,9 @@ describe("indicator-curation", () => {
     expect(normalizeIndicatorTag("  APT29  ")).toBe("apt29");
     expect(normalizeIndicatorTag("C2 Beacon")).toBe("c2-beacon");
     expect(normalizeIndicatorTag("foo@bar!")).toBe("foobar");
+    expect(normalizeIndicatorTag("tlp:amber")).toBe("tlp-amber");
+    expect(normalizeIndicatorTag("actor:APT29")).toBe("actor-apt29");
+    expect(normalizeIndicatorTag("rf:very-critical")).toBe("rf-very-critical");
   });
 
   it("parses comma and newline separated tag input", () => {
