@@ -3,13 +3,18 @@
 //   scrypt$<N>$<r>$<p>$<saltHex>$<hashHex>
 
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import {
+  confirmPasswordError,
+  passwordStrengthError,
+} from "./password-validation";
+
+export { confirmPasswordError, passwordStrengthError };
 
 const SCRYPT_N = 16384; // CPU/memory cost
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const KEY_LENGTH = 32;
 const SALT_BYTES = 16;
-const MIN_PASSWORD_LENGTH = 12;
 
 export function hashPassword(plain: string): string {
   const salt = randomBytes(SALT_BYTES);
@@ -39,27 +44,4 @@ export function verifyPassword(plain: string, stored: string): boolean {
   });
   if (derived.length !== expected.length) return false;
   return timingSafeEqual(derived, expected);
-}
-
-/** Returns an error message if the password is too weak, else null. */
-export function passwordStrengthError(plain: string): string | null {
-  if (plain.length < MIN_PASSWORD_LENGTH) {
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-  }
-  const hasLetter = /[a-zA-Z]/.test(plain);
-  const hasNumber = /[0-9]/.test(plain);
-  if (!hasLetter || !hasNumber) {
-    return "Password must contain at least one letter and one number.";
-  }
-  return null;
-}
-
-export function confirmPasswordError(
-  password: string,
-  confirmPassword: string
-): string | null {
-  if (password !== confirmPassword) {
-    return "Passwords do not match.";
-  }
-  return null;
 }

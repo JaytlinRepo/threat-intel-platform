@@ -11,7 +11,7 @@ import {
   ideGetAccountProfileAction,
   ideUpdateAccountProfileAction,
 } from "@/lib/ide/actions";
-import { confirmPasswordError, passwordStrengthError } from "@/lib/auth/password";
+import { confirmPasswordError, passwordStrengthError } from "@/lib/auth/password-validation";
 
 export function AccountProfileSection() {
   const { t } = useLocale();

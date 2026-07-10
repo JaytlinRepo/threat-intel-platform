@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { PasswordInput } from "@/components/auth/password-input";
 import { AppFooter } from "@/components/shell/app-footer";
 import { BRAND_WORDMARK } from "@/lib/brand";
-import { confirmPasswordError, passwordStrengthError } from "@/lib/auth/password";
+import { confirmPasswordError, passwordStrengthError } from "@/lib/auth/password-validation";
 import {
   resendPasswordResetPhoneAction,
   resetPasswordByEmailAction,
