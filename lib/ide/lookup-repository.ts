@@ -56,7 +56,7 @@ function mapRow(row: {
   notes: string | null;
   createdAt: Date;
   lastViewedAt: Date;
-  lastManualEnrichmentAt: Date | null;
+  lastManualEnrichmentAt?: Date | null;
 }): LookupSessionRecord {
   return {
     id: row.id,
