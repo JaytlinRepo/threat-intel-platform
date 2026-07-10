@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
+import type { Prisma } from "@prisma/client";
 import {
   confirmPasswordError,
   passwordStrengthError,
