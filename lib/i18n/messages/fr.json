@@ -65,7 +65,7 @@
       },
       "vendorKeys": {
         "question": "Comment connecter VirusTotal ou d'autres fournisseurs ?",
-        "answer": "Ajoutez vos clés API personnelles dans Compte ou depuis le panneau d'enrichissement d'une recherche. Lookup interroge les fournisseurs configurés lors de l'actualisation — les clés restent sur votre compte et ne sont pas partagées entre utilisateurs."
+        "answer": "Lookup interroge les fournisseurs de renseignement sur les menaces pour vous avec des clés gérées par la plateforme — vous n'avez pas besoin d'apporter vos propres clés API. Actualisez l'enrichissement dans l'onglet Renseignement pour obtenir les dernières affirmations fournisseur sur une recherche ouverte."
       },
       "agentScope": {
         "question": "Que fait l'agent d'investigation ?",
@@ -73,7 +73,7 @@
       },
       "planChanges": {
         "question": "Puis-je changer de forfait ?",
-        "answer": "Oui — modifiez votre niveau à tout moment depuis Forfait et utilisation. Les nouvelles limites s'appliquent immédiatement. La facturation n'est pas encore active ; nous ajouterons le paiement avant de facturer les forfaits payants."
+        "answer": "Oui — modifiez votre niveau à tout moment depuis Forfait et utilisation. Les nouvelles limites s'appliquent immédiatement. Les forfaits payants sont facturés via Stripe ; les montées de gamme prennent effet après le paiement, les rétrogradations à la fin de la période de facturation en cours."
       },
       "enterpriseProduct": {
         "question": "Quelle est la différence entre Lookup et la plateforme entreprise ?",

@@ -10,7 +10,7 @@ import {
 } from "@/lib/legal/acceptance-client";
 import { useStore } from "@/lib/store";
 
-const BYPASS_PREFIXES = ["/legal", "/login", "/api/"];
+const BYPASS_PREFIXES = ["/legal", "/login", "/signup", "/api/"];
 
 function readLocalAcceptancesFromStorage() {
   return readLocalAcceptances();

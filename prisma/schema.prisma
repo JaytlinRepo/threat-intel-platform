@@ -95,6 +95,8 @@ model User {
   /// E.164 phone collected at Lookup signup — globally unique when set.
   phone                String?  @unique
   phoneVerifiedAt      DateTime?
+  /// UI language — BCP-47 short code (en, es, fr).
+  preferredLocale      String?
   /// Per-event email + in-app toggles — see lib/notification-preferences.ts.
   notificationPreferences Json     @default("{}")
   canRead              Boolean  @default(true)
@@ -127,6 +129,7 @@ model LookupSession {
   mitreTechniqueIds    String[] @default([])
   inferredActivityClass String?
   notes                String?
+  lastManualEnrichmentAt DateTime?
   createdAt            DateTime @default(now())
   lastViewedAt         DateTime @default(now())
 

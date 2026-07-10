@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
+import { LookupEnrichmentRefresh } from "@/components/ide/lookup-enrichment-refresh";
 import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
@@ -285,7 +286,11 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
                 Source resources
               </h3>
-              <div className="mt-3">
+              <div className="mt-3 space-y-4">
+                <LookupEnrichmentRefresh
+                  sessionId={session.id}
+                  lastManualEnrichmentAt={session.lastManualEnrichmentAt}
+                />
                 <SourceResourcesView enrichment={session.enrichment} />
               </div>
             </div>

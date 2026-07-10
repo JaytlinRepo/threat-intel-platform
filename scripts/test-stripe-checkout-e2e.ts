@@ -88,6 +88,7 @@ async function main() {
     email,
     phone: "+12015550199",
     password,
+    acceptedTerms: true,
     plan: "pro",
     billingInterval: "monthly",
   });

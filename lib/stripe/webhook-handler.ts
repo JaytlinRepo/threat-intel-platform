@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { getStripeClient } from "./client";
 import { sendOpsAlert } from "@/lib/email/ops-alerts";
+import { notifyLookupPaymentFailed } from "@/lib/ide/lookup-billing-notifications";
 import {
   applyStripeSubscriptionToTenant,
   clearStripeSubscriptionForTenant,
@@ -78,6 +79,31 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
       const invoice = event.data.object as Stripe.Invoice;
       const customerId =
         typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+      const subscriptionId =
+        typeof invoice.subscription === "string"
+          ? invoice.subscription
+          : invoice.subscription?.id;
+
+      let tenantIdHint: string | null = null;
+      if (subscriptionId) {
+        try {
+          const subscription = await loadSubscription(subscriptionId);
+          tenantIdHint = tenantIdFromMetadata(subscription.metadata);
+        } catch {
+          tenantIdHint = null;
+        }
+      }
+
+      await notifyLookupPaymentFailed({
+        invoiceId: invoice.id,
+        customerId,
+        hostedInvoiceUrl: invoice.hosted_invoice_url,
+        subscriptionId,
+        tenantIdHint,
+      }).catch((err) => {
+        console.error("[stripe] lookup payment-failed notification error", err);
+      });
+
       await sendOpsAlert({
         title: "Stripe invoice payment failed",
         body: invoice.hosted_invoice_url
@@ -87,10 +113,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
         details: {
           invoiceId: invoice.id,
           customerId,
-          subscriptionId:
-            typeof invoice.subscription === "string"
-              ? invoice.subscription
-              : invoice.subscription?.id,
+          subscriptionId,
         },
       }).catch(() => undefined);
       return;

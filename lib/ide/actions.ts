@@ -34,6 +34,10 @@ import { signUpIdeAccount, type IdeSignupInput } from "./signup";
 import { buildIdeOpenContext } from "./open-context";
 import { inferMitreTechniquesFromEnrichment } from "./mitre-infer";
 import {
+  assertManualRefreshAllowed,
+  EnrichmentRefreshCooldownError,
+} from "@/lib/enrichment/refresh-cooldown";
+import {
   createLookupSession,
   deleteLookupSession,
   findLookupSessionByValue,
@@ -70,6 +74,8 @@ import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
 import { createBillingPortalSession } from "@/lib/stripe/portal";
 import { isStripeConfigured, requiresStripeCheckout } from "@/lib/stripe/config";
 import type { BillingInterval } from "@/lib/stripe/pricing";
+import { normalizeLocale, type SupportedLocale } from "@/lib/i18n/locales";
+import type { LookupNotificationPreference } from "./lookup-notification-preferences";
 import { getTenantBillingState } from "@/lib/stripe/sync-subscription";
 import { countChargeableLookupInputs, parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
 import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
@@ -91,6 +97,15 @@ import {
   listLookupCommunityRemarks,
   postLookupCommunityRemark,
 } from "./community-remark-repository";
+import {
+  changeLookupAccountPassword,
+  getLookupAccountLocale,
+  getLookupAccountProfile,
+  getLookupNotificationPreferences,
+  updateLookupAccountLocale,
+  updateLookupAccountName,
+  updateLookupNotificationPreferences,
+} from "./account-profile";
 
 async function requireIdeSession() {
   const session = await getSessionAuth();
@@ -348,7 +363,7 @@ export async function ideLookupAction(input: {
   value: string;
   indicatorType?: IndicatorType;
   sessionId?: string;
-  /** When true, re-query vendors and bill one lookup even if a session already exists. */
+  /** When true, re-query vendors without billing a lookup quota. */
   refresh?: boolean;
 }): Promise<LookupSessionWithVerdict> {
   const { session, ctx } = await requireIdeSession();
@@ -381,7 +396,11 @@ export async function ideLookupAction(input: {
   }
 
   const isCredentialRecovery = Boolean(existing && needsRecovery && !input.refresh);
-  if (!isCredentialRecovery) {
+  const isManualRefresh = Boolean(existing && input.refresh);
+  if (isManualRefresh) {
+    assertManualRefreshAllowed(existing!.lastManualEnrichmentAt);
+  }
+  if (!isCredentialRecovery && !isManualRefresh) {
     await assertUsageAllowed(session.userId, "lookup");
   }
 
@@ -389,6 +408,7 @@ export async function ideLookupAction(input: {
     bypassCache: Boolean(input.refresh) || needsRecovery,
   });
   const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
+  const manualRefreshAt = isManualRefresh ? new Date() : undefined;
 
   let record: LookupSessionRecord;
   if (existing) {
@@ -400,6 +420,7 @@ export async function ideLookupAction(input: {
       brief: null,
       mitreTechniqueIds: techniqueIds,
       inferredActivityClass: activityClass,
+      lastManualEnrichmentAt: manualRefreshAt,
     });
   } else {
     record = await createLookupSession({
@@ -414,7 +435,7 @@ export async function ideLookupAction(input: {
     });
   }
 
-  if (!isCredentialRecovery) {
+  if (!isCredentialRecovery && !isManualRefresh) {
     await recordUsageEvent({
       tenantId,
       userId: session.userId,
@@ -425,6 +446,37 @@ export async function ideLookupAction(input: {
 
   return withDerivedView(record);
 }
+
+export async function ideRefreshEnrichmentAction(
+  sessionId: string
+): Promise<LookupSessionWithVerdict> {
+  const { session, ctx } = await requireIdeSession();
+  const existing = await getLookupSession(ctx.tenantId, session.userId, sessionId);
+  if (!existing) throw new Error("Lookup session not found");
+
+  assertManualRefreshAllowed(existing.lastManualEnrichmentAt);
+
+  const enrichment = await runEnrichment(
+    ctx.tenantId,
+    existing.indicatorType,
+    existing.normalizedValue,
+    { bypassCache: true }
+  );
+  const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
+  const record = await updateLookupSession({
+    tenantId: ctx.tenantId,
+    sessionId,
+    userId: session.userId,
+    enrichment,
+    brief: null,
+    mitreTechniqueIds: techniqueIds,
+    inferredActivityClass: activityClass,
+    lastManualEnrichmentAt: new Date(),
+  });
+  return withDerivedView(record);
+}
+
+export { EnrichmentRefreshCooldownError };
 
 export async function ideGetSessionAction(
   sessionId: string
@@ -878,8 +930,63 @@ export async function ideConfiguredVendorsAction(): Promise<
   return rows;
 }
 
-export async function ideRecordAgentMessageAction(): Promise<void> {
+export async function ideGetAccountProfileAction() {
+  const { session } = await requireIdeSession();
+  const profile = await getLookupAccountProfile(session.userId);
+  if (!profile) throw new Error("Account not found");
+  return profile;
+}
+
+export async function ideUpdateAccountProfileAction(fullName: string) {
+  const { session, ctx } = await requireIdeSession();
+  await updateLookupAccountName(ctx.tenantId, session.userId, fullName);
+  return { fullName: fullName.trim() };
+}
+
+export async function ideChangePasswordAction(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}) {
+  const { session, ctx } = await requireIdeSession();
+  await changeLookupAccountPassword({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    currentPassword: input.currentPassword,
+    newPassword: input.newPassword,
+    confirmPassword: input.confirmPassword,
+  });
+}
+
+export async function ideGetAccountLocaleAction(): Promise<SupportedLocale | null> {
+  const { session } = await requireIdeSession();
+  return getLookupAccountLocale(session.userId);
+}
+
+export async function ideUpdateAccountLocaleAction(locale: string): Promise<{ locale: SupportedLocale }> {
+  const { session, ctx } = await requireIdeSession();
+  const normalized = normalizeLocale(locale);
+  await updateLookupAccountLocale(ctx.tenantId, session.userId, normalized);
+  return { locale: normalized };
+}
+
+export async function ideGetNotificationPreferencesAction(): Promise<LookupNotificationPreference[]> {
+  const { session } = await requireIdeSession();
+  return getLookupNotificationPreferences(session.userId);
+}
+
+export async function ideUpdateNotificationPreferencesAction(
+  prefs: LookupNotificationPreference[]
+): Promise<void> {
+  const { session, ctx } = await requireIdeSession();
+  await updateLookupNotificationPreferences(ctx.tenantId, session.userId, prefs);
+}
+
+export async function ideBeginAgentMessageAction(): Promise<void> {
   const { session, ctx } = await requireIdeSession();
   const { tenantId } = await assertUsageAllowed(session.userId, "agent_message");
   await recordUsageEvent({ tenantId, userId: session.userId, kind: "agent_message" });
 }
+
+/** @deprecated Use ideBeginAgentMessageAction — kept for older callers. */
+export const ideRecordAgentMessageAction = ideBeginAgentMessageAction;

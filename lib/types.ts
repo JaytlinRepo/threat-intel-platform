@@ -543,6 +543,7 @@ export type AuditAction =
   | "disposition.update"
   | "role.elevate"
   | "user.profile_update"
+  | "user.password_change"
   | "user.notification_preferences_update"
   | "validation.override"
   | "auth.login"

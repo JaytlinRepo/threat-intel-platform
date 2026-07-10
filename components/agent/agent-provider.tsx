@@ -47,7 +47,7 @@ import { agentPlanToolsAction } from "@/lib/agent/plan-tools-actions";
 import { agentSynthesizeWebArticleAction } from "@/lib/agent/web-article-synthesize-actions";
 import { buildThreadFocus } from "@/lib/agent/session-memory";
 import { isLookupAutoWebSearchQuestion } from "@/lib/agent/lookup-indicator-analysis";
-import { ideRecordAgentMessageAction } from "@/lib/ide/actions";
+import { ideBeginAgentMessageAction } from "@/lib/ide/actions";
 import { isLookupPath } from "@/lib/lookup-product";
 import { userFacingError } from "@/lib/user-facing-errors";
 import type { CaseTemplateKind } from "@/lib/types";
@@ -761,10 +761,26 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   );
 
   const sendMessage = useCallback(
-    (text: string) => {
+    async (text: string) => {
       const trimmed = text.trim();
       const threadId = activeThreadIdRef.current;
       if (!trimmed || inflight?.threadId === threadId) return;
+
+      if (isLookupPath(pathname)) {
+        try {
+          await ideBeginAgentMessageAction();
+        } catch (err) {
+          const systemMessage: AgentMessage = {
+            id: newMessageId(),
+            role: "system",
+            content: userFacingError(err, "agent"),
+            mode: "agent",
+            at: new Date().toISOString(),
+          };
+          updateThreadMessages(threadId, (prev) => [...prev, systemMessage]);
+          return;
+        }
+      }
 
       cancelInflight();
 
@@ -777,10 +793,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       };
 
       updateThreadMessages(threadId, (prev) => [...prev, userMessage]);
-
-      if (isLookupPath(pathname)) {
-        void ideRecordAgentMessageAction().catch(() => undefined);
-      }
 
       const steps = buildThinkingSteps({
         question: trimmed,
@@ -824,7 +836,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       };
       thinkingTimerRef.current = window.setTimeout(tick, WARMUP_LINE_MS);
     },
-    [inflight, context, indicators, cancelInflight, updateThreadMessages, deliverReply]
+    [inflight, context, indicators, pathname, cancelInflight, updateThreadMessages, deliverReply, lookupResearch]
   );
 
   const clearThread = useCallback(() => {

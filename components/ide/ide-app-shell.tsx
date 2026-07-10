@@ -8,6 +8,7 @@ import { LOOKUP_HOME_PATH, LOOKUP_WORDMARK } from "@/lib/lookup-product";
 import { AgentRail } from "@/components/agent/agent-rail";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { IdeAvatarMenu } from "@/components/ide/ide-avatar-menu";
+import { LegalGate } from "@/components/legal/legal-gate";
 import { IdePanelLayoutProvider, useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import { IdePanelToggleButton } from "@/components/ide/ide-panel-toggle-button";
 import { IdeTopNavSearch } from "@/components/ide/ide-top-nav-search";
@@ -61,6 +62,7 @@ function IdeAppShellHeader() {
 export function IdeAppShell({ children }: { children: React.ReactNode }) {
   return (
     <IdePanelLayoutProvider>
+      <LegalGate />
       <div className="flex h-screen flex-col overflow-hidden bg-card text-[#D6D8D8]">
         <IdeAppShellHeader />
         <div className="flex min-h-0 min-w-0 flex-1">

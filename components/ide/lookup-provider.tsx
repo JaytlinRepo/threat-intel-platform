@@ -10,6 +10,7 @@ import {
   ideGetSessionAction,
   ideHistoryAction,
   ideLookupAction,
+  ideRefreshEnrichmentAction,
   ideRemoveHistoryAction,
 } from "@/lib/ide/actions";
 import {
@@ -236,6 +237,27 @@ export function LookupProvider({
       }
     },
     [openLookupTab]
+  );
+
+  const refreshSessionEnrichment = useCallback(
+    async (sessionId: string) => {
+      setBusy(true);
+      setBusyKind("lookup");
+      setError(null);
+      try {
+        const row = await ideRefreshEnrichmentAction(sessionId);
+        openLookupTab(row);
+        await refreshMeta();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setError(message);
+        throw err;
+      } finally {
+        setBusy(false);
+        setBusyKind(null);
+      }
+    },
+    [openLookupTab, refreshMeta]
   );
 
   const runBulkLookup = useCallback(
@@ -722,6 +744,7 @@ export function LookupProvider({
         activateTab,
         closeTab,
         openSession,
+        refreshSessionEnrichment,
         openBulkHistory,
         removeFromHistory,
         removeCollection,

@@ -16,6 +16,7 @@ export interface LookupSessionRecord {
   mitreTechniqueIds: string[];
   inferredActivityClass: ActivityClass | null;
   notes: string | null;
+  lastManualEnrichmentAt: string | null;
   createdAt: string;
   lastViewedAt: string;
 }
@@ -55,6 +56,7 @@ function mapRow(row: {
   notes: string | null;
   createdAt: Date;
   lastViewedAt: Date;
+  lastManualEnrichmentAt: Date | null;
 }): LookupSessionRecord {
   return {
     id: row.id,
@@ -66,6 +68,7 @@ function mapRow(row: {
     mitreTechniqueIds: row.mitreTechniqueIds,
     inferredActivityClass: (row.inferredActivityClass as ActivityClass | null) ?? null,
     notes: row.notes,
+    lastManualEnrichmentAt: row.lastManualEnrichmentAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     lastViewedAt: row.lastViewedAt.toISOString(),
   };
@@ -108,6 +111,7 @@ export async function updateLookupSession(input: {
   notes?: string;
   mitreTechniqueIds?: string[];
   inferredActivityClass?: ActivityClass;
+  lastManualEnrichmentAt?: Date | null;
 }): Promise<LookupSessionRecord> {
   return withTenantContext(input.tenantId, async () => {
     const row = await getDb().lookupSession.update({
@@ -131,6 +135,9 @@ export async function updateLookupSession(input: {
           : {}),
         ...(input.inferredActivityClass !== undefined
           ? { inferredActivityClass: input.inferredActivityClass }
+          : {}),
+        ...(input.lastManualEnrichmentAt !== undefined
+          ? { lastManualEnrichmentAt: input.lastManualEnrichmentAt }
           : {}),
       },
     });

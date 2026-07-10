@@ -11,7 +11,7 @@ export function LanguageSetting({
   className?: string;
   compact?: boolean;
 }) {
-  const { locale, setLocale, t } = useLocale();
+  const { locale, setLocale, t, accountLocaleSynced } = useLocale();
 
   return (
     <div className={cn(className)}>
@@ -47,7 +47,11 @@ export function LanguageSetting({
         ))}
       </div>
       {!compact ? (
-        <p className="mt-3 text-[12px] text-[#D6D8D8]/55">{t("account.language.deviceNote")}</p>
+        <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
+          {accountLocaleSynced
+            ? t("account.language.accountNote")
+            : t("account.language.deviceNote")}
+        </p>
       ) : null}
     </div>
   );

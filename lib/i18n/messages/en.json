@@ -37,7 +37,7 @@
       "planUsage": "Plan & usage",
       "planUsageDescription": "Free-plan quotas reset daily at 00:00 UTC; Pro and Max reset on the first of each month. All plans include full vendor enrichment.",
       "settings": "Settings",
-      "settingsDescription": "Personal preferences for Lookup on this device.",
+      "settingsDescription": "Profile, password, and personal preferences for Lookup.",
       "support": "Support",
       "supportDescription": "Help with your account or upgrading to the enterprise platform.",
       "privacy": "Privacy",
@@ -65,7 +65,7 @@
       },
       "vendorKeys": {
         "question": "How do I connect VirusTotal or other vendors?",
-        "answer": "Add your personal API keys in Account or from the enrichment panel on a lookup. Lookup queries configured vendors when you refresh enrichment — keys stay on your account and are never shared across users."
+        "answer": "Lookup queries threat-intelligence vendors on your behalf using platform-managed keys — you do not need to bring your own API keys. Refresh enrichment on the Intelligence tab to pull the latest vendor claims for an open lookup."
       },
       "agentScope": {
         "question": "What does the investigation agent do?",
@@ -73,7 +73,7 @@
       },
       "planChanges": {
         "question": "Can I upgrade or downgrade my plan?",
-        "answer": "Yes — change your tier anytime from Plan & usage. New limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers."
+        "answer": "Yes — change your tier anytime from Plan & usage. New limits apply immediately. Paid plans are billed through Stripe; upgrades take effect after checkout, and downgrades apply at the end of the current billing period."
       },
       "enterpriseProduct": {
         "question": "How is Lookup different from the enterprise platform?",
@@ -91,8 +91,36 @@
     "contactSales": "Contact sales",
     "language": {
       "title": "Language",
-      "description": "Interface language for Lookup on this device.",
-      "deviceNote": "Stored on this device until account sync ships."
+      "description": "Interface language for Lookup.",
+      "deviceNote": "Stored on this device until you sign in.",
+      "accountNote": "Saved to your account and synced across devices."
+    },
+    "profile": {
+      "loading": "Loading profile…",
+      "title": "Profile",
+      "description": "Update how your name appears in Lookup. Email and phone are sign-in identities and cannot be changed here.",
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "verified": "Verified",
+      "saved": "Saved",
+      "saveName": "Save name",
+      "passwordTitle": "Password",
+      "passwordDescription": "Enter your current password, then your new password twice.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "passwordUpdated": "Password updated",
+      "updatePassword": "Update password",
+      "forgotHint": "Forgot your password?",
+      "forgotLink": "Reset it",
+      "passwordUnavailable": "Password changes are not available for this sign-in method."
+    },
+    "notifications": {
+      "loading": "Loading notification preferences…",
+      "title": "Email notifications",
+      "description": "Choose which Lookup emails we send to your account address.",
+      "save": "Save notifications"
     }
   },
   "agent": {

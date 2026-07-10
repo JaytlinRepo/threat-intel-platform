@@ -65,7 +65,7 @@
       },
       "vendorKeys": {
         "question": "¿Cómo conecto VirusTotal u otros proveedores?",
-        "answer": "Añada sus claves API personales en Cuenta o desde el panel de enriquecimiento en una consulta. Lookup consulta los proveedores configurados al actualizar el enriquecimiento — las claves permanecen en su cuenta y no se comparten entre usuarios."
+        "answer": "Lookup consulta proveedores de inteligencia de amenazas en su nombre con claves gestionadas por la plataforma — no necesita aportar sus propias claves API. Actualice el enriquecimiento en la pestaña Inteligencia para obtener las últimas afirmaciones de proveedores en una consulta abierta."
       },
       "agentScope": {
         "question": "¿Qué hace el agente de investigación?",
@@ -73,7 +73,7 @@
       },
       "planChanges": {
         "question": "¿Puedo subir o bajar de plan?",
-        "answer": "Sí — cambie su nivel en cualquier momento desde Plan y uso. Los nuevos límites se aplican de inmediato. La facturación aún no está activa; añadiremos el pago antes de cobrar los planes de pago."
+        "answer": "Sí — cambie su nivel en cualquier momento desde Plan y uso. Los nuevos límites se aplican de inmediato. Los planes de pago se facturan con Stripe; las mejoras surten efecto tras el pago y las bajadas al final del periodo de facturación actual."
       },
       "enterpriseProduct": {
         "question": "¿En qué se diferencia Lookup de la plataforma empresarial?",

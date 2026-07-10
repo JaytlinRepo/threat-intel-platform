@@ -39,6 +39,7 @@ export function SignupForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [plan, setPlan] = useState<IdePlan>("free");
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,7 @@ export function SignupForm() {
         email: email.trim(),
         phone: phone.trim(),
         password,
+        acceptedTerms,
         plan,
         billingInterval: plan === "free" ? undefined : billingInterval,
       });
@@ -229,9 +231,29 @@ export function SignupForm() {
                   className={INPUT_CLASS}
                 />
               </Field>
+              <label className="flex items-start gap-3 text-[13px] leading-relaxed text-[#D6D8D8]/75">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={acceptedTerms}
+                  onChange={(event) => setAcceptedTerms(event.target.checked)}
+                  required
+                />
+                <span>
+                  I agree to the{" "}
+                  <Link href="/legal/terms" target="_blank" className="underline hover:text-[#D6D8D8]">
+                    Terms of Service
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/legal/privacy" target="_blank" className="underline hover:text-[#D6D8D8]">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || !acceptedTerms}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

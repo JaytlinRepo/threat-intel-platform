@@ -551,3 +551,15 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Deferred:** scheduled ingest of RSS into `platform-feeds` / Evidence (same class as CISA KEV) — presentation layer only in this pass.
 
 **What would flip this:** LLM-chosen tools (not code-planned) or narrative synthesis of web results on the agent rail — would need explicit decisions revisit.
+
+---
+
+## 18 · Lookup has no customer-facing API (deferred)
+
+**Date:** 2026-07-10
+
+**The call:** Lookup ships as a **web app only** — no public REST API, personal API tokens, SDK, or outbound webhooks for individual Lookup tenants. Internal session routes (e.g. `/api/lookup/brief`) serve the UI; they are not a programmatic product surface. Enterprise `/api/v1/*` remains a separate product.
+
+**Why:** Launch scope is the analyst workflow in-browser. Scripting access adds docs, auth, rate limits, and support surface before the core product is proven.
+
+**What would flip this:** Repeated customer demand for automation (bulk headless lookup, SIEM integration) with capacity to support API keys, versioning, and abuse controls — treated as a new product decision, not a launch default.

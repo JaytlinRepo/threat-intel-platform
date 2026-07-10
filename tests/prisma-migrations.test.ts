@@ -27,6 +27,8 @@ describe("prisma migrations", () => {
       "20260710120000_user_phone_verification",
       "20260710130000_pending_lookup_signup",
       "20260710140000_password_reset_request",
+      "20260710150000_user_preferred_locale",
+      "20260710160000_lookup_session_enrichment_refresh",
     ]);
   });
 

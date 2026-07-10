@@ -16,6 +16,8 @@ import { BRAND_APP_URL } from "@/lib/brand-constants";
 import { sendVerificationEmailMessage } from "@/lib/email/transactional";
 import { enrollCustomer } from "@/lib/ops/customer-enrollment";
 import { slugifyCustomerName, tenantIdFromSlug } from "@/lib/ops/customer-slug";
+import { userAcceptanceDocuments } from "@/lib/legal/catalog";
+import { recordUserLegalAcceptance } from "@/lib/persistence/repositories/legal-acceptance";
 import { isDisposableEmail } from "@/lib/ide/disposable-domains";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import { generateVerificationToken, hashVerificationToken } from "@/lib/ide/usage";
@@ -41,6 +43,7 @@ export interface CreatePendingSignupInput {
   email: string;
   phone: string;
   password: string;
+  acceptedTerms: boolean;
   plan?: IdePlan;
   billingInterval?: BillingInterval;
 }
@@ -180,6 +183,9 @@ export async function createPendingLookupSignup(
 
   const strengthError = passwordStrengthError(input.password);
   if (strengthError) throw new Error(strengthError);
+  if (!input.acceptedTerms) {
+    throw new Error("You must accept the Terms of Service and Privacy Policy to create an account.");
+  }
 
   if (await isEmailTaken(email)) {
     throw new Error("An account with this email already exists. Try signing in.");
@@ -303,6 +309,17 @@ export async function resendPendingSignupPhone(
   return { devCode: delivery.devCode };
 }
 
+async function recordSignupLegalAcceptances(tenantId: string, userId: string): Promise<void> {
+  for (const document of userAcceptanceDocuments()) {
+    await recordUserLegalAcceptance({
+      tenantId,
+      userId,
+      documentId: document.id,
+      documentVersion: document.version,
+    });
+  }
+}
+
 async function provisionPendingSignup(
   pending: {
     id: string;
@@ -357,6 +374,8 @@ async function provisionPendingSignup(
       },
     });
   });
+
+  await recordSignupLegalAcceptances(enrolled.tenantId, user.id);
 
   await prisma.pendingLookupSignup.update({
     where: { id: pending.id },

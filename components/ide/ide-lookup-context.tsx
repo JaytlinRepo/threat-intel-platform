@@ -62,6 +62,7 @@ export interface IdeLookupContextValue {
   activateTab: (id: string) => void;
   closeTab: (id: string) => void;
   openSession: (sessionId: string) => Promise<void>;
+  refreshSessionEnrichment: (sessionId: string) => Promise<void>;
   openBulkHistory: (entryId: string) => void;
   removeFromHistory: (sessionId: string) => Promise<void>;
   removeCollection: (entryId: string) => void;

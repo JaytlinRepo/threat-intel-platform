@@ -18,6 +18,7 @@ function makeSession(
     notes: null,
     createdAt: "2026-07-01T00:00:00Z",
     lastViewedAt: "2026-07-01T00:00:00Z",
+    lastManualEnrichmentAt: null,
   };
 }
 

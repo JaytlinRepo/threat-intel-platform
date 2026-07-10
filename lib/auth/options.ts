@@ -185,7 +185,11 @@ export const authOptions: NextAuthOptions = {
       await withTenantContext(tenantId, () => ensureTenant(tenantMetaForId(tenantId)));
       return true;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
+      if (trigger === "update" && session && typeof session === "object" && "name" in session) {
+        const name = (session as { name?: string }).name;
+        if (name) token.name = name;
+      }
       if ((account?.provider === "demo" || account?.provider === "credentials") && user) {
         const authedUser = user as { tenantId?: string; role?: Role; id?: string };
         token.userId = authedUser.id;
@@ -225,6 +229,9 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.email = session.user.email ?? undefined;
+        if (typeof token.name === "string") {
+          session.user.name = token.name;
+        }
         session.userId = token.userId as string | undefined;
         session.role = token.role as Role | undefined;
         session.tenantId = token.tenantId as string | undefined;
