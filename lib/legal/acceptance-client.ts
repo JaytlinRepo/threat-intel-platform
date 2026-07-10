@@ -91,3 +91,34 @@ export function pendingDocumentsForRole(
 
   return pending;
 }
+
+/** Pending docs whose id+version already appear in a stored acceptance list. */
+export function documentIdsCoveredByAcceptances(
+  pending: PendingLegalDocument[],
+  accepted: Array<{ documentId: string; documentVersion: string }>
+): LegalDocumentId[] {
+  return pending
+    .filter((doc) =>
+      accepted.some(
+        (row) => row.documentId === doc.id && row.documentVersion === doc.version
+      )
+    )
+    .map((doc) => doc.id);
+}
+
+/** Documents the server still wants, but this browser already accepted (localStorage). */
+export function pendingCoveredByLocalStorage(
+  pending: PendingLegalDocument[]
+): LegalDocumentId[] {
+  return documentIdsCoveredByAcceptances(pending, readLocalAcceptances());
+}
+
+/** Apply client-stored acceptances when the API is in localStorage mode. */
+export function resolveClientPending(
+  status: LegalAcceptanceStatus,
+  role: Role
+): PendingLegalDocument[] {
+  if (!status.clientStorage) return status.pending;
+  const local = readLocalAcceptances();
+  return pendingDocumentsForRole(role, local, local);
+}

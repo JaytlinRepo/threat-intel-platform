@@ -4,56 +4,75 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  pendingDocumentsForRole,
-  readLocalAcceptances,
+  pendingCoveredByLocalStorage,
+  resolveClientPending,
   type LegalAcceptanceStatus,
 } from "@/lib/legal/acceptance-client";
-import { useStore } from "@/lib/store";
+import type { Role } from "@/lib/types";
 
 const BYPASS_PREFIXES = ["/legal", "/login", "/signup", "/api/"];
 
-function readLocalAcceptancesFromStorage() {
-  return readLocalAcceptances();
+function sessionRole(role: string | undefined): Role {
+  return role === "admin" ? "admin" : "user";
 }
 
 /** Redirect authenticated users who have not accepted current legal documents. */
 export function LegalGate() {
   const router = useRouter();
   const pathname = usePathname();
-  const { status } = useSession();
-  const currentUserId = useStore((s) => s.currentUserId);
-  const users = useStore((s) => s.users);
-  const user = users.find((u) => u.id === currentUserId);
+  const { data: session, status } = useSession();
   const checked = useRef<string | null>(null);
 
   useEffect(() => {
     if (BYPASS_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return;
-    if (status !== "authenticated" && !user) return;
+    if (status !== "authenticated" || !session?.userId) return;
 
-    const key = `${status}:${user?.id ?? "session"}:${pathname}`;
+    const role = sessionRole(session.role);
+    const key = `${session.userId}:${role}:${pathname}`;
     if (checked.current === key) return;
 
-    void fetch("/api/legal/status", { credentials: "same-origin" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: LegalAcceptanceStatus | null) => {
-        if (!body?.required) return;
-        checked.current = key;
-
-        let pending = body.pending;
-        if (body.clientStorage && user) {
-          const local = readLocalAcceptancesFromStorage();
-          pending = pendingDocumentsForRole(user.role, local, local);
+    void (async () => {
+      try {
+        const res = await fetch("/api/legal/status", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const body = (await res.json()) as LegalAcceptanceStatus;
+        if (!body.required) {
+          checked.current = key;
+          return;
         }
 
+        let pending = resolveClientPending(body, role);
+
+        // Prior accepts may live only in localStorage (prototype / persistence-off).
+        // Push those up once so Postgres becomes the source of truth.
+        if (!body.clientStorage && pending.length > 0) {
+          const covered = pendingCoveredByLocalStorage(pending);
+          if (covered.length > 0) {
+            const syncRes = await fetch("/api/legal/accept", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ documentIds: covered }),
+            });
+            if (syncRes.ok) {
+              const syncBody = (await syncRes.json()) as {
+                pending?: LegalAcceptanceStatus["pending"];
+              };
+              pending = syncBody.pending ?? [];
+            }
+          }
+        }
+
+        checked.current = key;
         if (pending.length > 0) {
           const callback = encodeURIComponent(pathname);
           router.replace(`/legal/accept?callbackUrl=${callback}`);
         }
-      })
-      .catch(() => {
+      } catch {
         // Non-blocking — legal gate should not brick the app on network errors.
-      });
-  }, [pathname, router, status, user]);
+      }
+    })();
+  }, [pathname, router, session?.role, session?.userId, status]);
 
   return null;
 }

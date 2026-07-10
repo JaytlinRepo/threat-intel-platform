@@ -6,7 +6,10 @@ import {
   userAcceptanceDocuments,
 } from "@/lib/legal/catalog";
 import { legalDocumentSections } from "@/lib/legal/content";
-import { pendingDocumentsForRole } from "@/lib/legal/acceptance-client";
+import {
+  documentIdsCoveredByAcceptances,
+  pendingDocumentsForRole,
+} from "@/lib/legal/acceptance-client";
 import { legalAcceptanceRequired } from "@/lib/legal/acceptance-policy";
 
 describe("legal catalog", () => {
@@ -46,6 +49,15 @@ describe("legal acceptance pending", () => {
       documentVersion: doc.version,
     }));
     expect(pendingDocumentsForRole("admin", accepted, tenantAccepted).length).toBe(0);
+  });
+
+  it("identifies pending docs already covered by stored acceptances", () => {
+    const pending = pendingDocumentsForRole("admin", [], []);
+    const covered = documentIdsCoveredByAcceptances(pending, [
+      { documentId: "privacy", documentVersion: LEGAL_DOCUMENT_VERSION },
+      { documentId: "terms", documentVersion: "other" },
+    ]);
+    expect(covered).toEqual(["privacy"]);
   });
 });
 

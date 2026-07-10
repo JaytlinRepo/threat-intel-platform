@@ -7,33 +7,23 @@ import { useSession } from "next-auth/react";
 import { ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { LegalFooterLinks } from "@/components/legal/legal-document";
 import {
-  pendingDocumentsForRole,
-  readLocalAcceptances,
+  resolveClientPending,
   writeLocalAcceptance,
   type LegalAcceptanceStatus,
 } from "@/lib/legal/acceptance-client";
-import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { userFacingError } from "@/lib/user-facing-errors";
 import { BRAND_NAME, BRAND_WORDMARK } from "@/lib/brand";
+import type { Role } from "@/lib/types";
 
-function readLocalAcceptancesFromStorage() {
-  return readLocalAcceptances();
-}
-
-function resolvePending(body: LegalAcceptanceStatus, role: "user" | "admin") {
-  if (!body.clientStorage) return body.pending;
-  const local = readLocalAcceptancesFromStorage();
-  return pendingDocumentsForRole(role, local, local);
+function sessionRole(role: string | undefined): Role {
+  return role === "admin" ? "admin" : "user";
 }
 
 export function LegalAcceptForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { status } = useSession();
-  const currentUserId = useStore((s) => s.currentUserId);
-  const users = useStore((s) => s.users);
-  const user = users.find((u) => u.id === currentUserId);
+  const { data: session, status } = useSession();
 
   const callbackUrl = searchParams.get("callbackUrl") || "/home";
   const [loading, setLoading] = useState(true);
@@ -41,6 +31,12 @@ export function LegalAcceptForm() {
   const [agreed, setAgreed] = useState(false);
   const [acceptance, setAcceptance] = useState<LegalAcceptanceStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const role = sessionRole(session?.role);
+  const displayName =
+    session?.user?.name?.trim() ||
+    session?.user?.email?.trim() ||
+    "Signed-in user";
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
@@ -56,8 +52,7 @@ export function LegalAcceptForm() {
         router.replace(callbackUrl);
         return;
       }
-      const role = user?.role ?? "user";
-      const pending = resolvePending(body, role);
+      const pending = resolveClientPending(body, role);
       setAcceptance({ ...body, pending });
       if (pending.length === 0) router.replace(callbackUrl);
     } catch {
@@ -65,12 +60,16 @@ export function LegalAcceptForm() {
     } finally {
       setLoading(false);
     }
-  }, [router, callbackUrl, user?.role]);
+  }, [router, callbackUrl, role]);
 
   useEffect(() => {
-    if (status === "unauthenticated" && !user) return;
+    if (status === "loading") return;
+    if (status === "unauthenticated") {
+      router.replace(`/login?callbackUrl=${encodeURIComponent("/legal/accept")}`);
+      return;
+    }
     void loadStatus();
-  }, [status, user, loadStatus]);
+  }, [status, loadStatus, router]);
 
   async function acceptAll() {
     if (!acceptance || acceptance.pending.length === 0 || !agreed) return;
@@ -88,11 +87,16 @@ export function LegalAcceptForm() {
         const body = (await res.json()) as { error?: string };
         throw new Error(body.error ?? "Acceptance failed");
       }
-      const body = (await res.json()) as { clientStorage?: boolean };
-      if (body.clientStorage) {
-        for (const doc of acceptance.pending) {
-          writeLocalAcceptance(doc.id, doc.version);
-        }
+      const body = (await res.json()) as {
+        clientStorage?: boolean;
+        pending?: LegalAcceptanceStatus["pending"];
+      };
+      // Always mirror to localStorage so a later persistence-on deploy can sync.
+      for (const doc of acceptance.pending) {
+        writeLocalAcceptance(doc.id, doc.version);
+      }
+      if ((body.pending?.length ?? 0) > 0 && !body.clientStorage) {
+        throw new Error("Acceptance did not persist. Please try again.");
       }
       router.replace(callbackUrl);
     } catch (err) {
@@ -127,16 +131,14 @@ export function LegalAcceptForm() {
             <h1 className="text-[28px] font-medium tracking-[-0.02em]">Review and accept</h1>
             <p className="text-[15px] text-[#D6D8D8]/70">
               Before using {BRAND_NAME}, confirm you have read and agree to the documents below.
-              {user?.role === "admin"
+              {role === "admin"
                 ? " As a tenant administrator, you also accept the Data Processing Agreement on behalf of your organization."
                 : null}
             </p>
 
-            {user && (
-              <p className="text-[14px] text-[#D6D8D8]/55">
-                Signed in as {user.fullName} · {ROLE_LABEL[user.role]}
-              </p>
-            )}
+            <p className="text-[14px] text-[#D6D8D8]/55">
+              Signed in as {displayName} · {ROLE_LABEL[role]}
+            </p>
 
             <ul className="space-y-3">
               {(acceptance?.pending ?? []).map((doc) => (
@@ -170,7 +172,7 @@ export function LegalAcceptForm() {
                 I have read and agree to the{" "}
                 {acceptance?.pending.map((d) => d.title).join(", ") || "listed documents"} on
                 behalf of myself
-                {user?.role === "admin" ? " and my organization (DPA)" : ""}.
+                {role === "admin" ? " and my organization (DPA)" : ""}.
               </span>
             </label>
 
@@ -184,7 +186,7 @@ export function LegalAcceptForm() {
               type="button"
               disabled={busy || !agreed || (acceptance?.pending.length ?? 0) === 0}
               onClick={() => void acceptAll()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] hover:bg-white disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Accept and continue

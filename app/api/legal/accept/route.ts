@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   if (!legalAcceptanceRequired()) {
-    return NextResponse.json({ ok: true, skipped: true });
+    return NextResponse.json({ ok: true, skipped: true, pending: [] });
   }
 
   let body: { documentIds?: string[] };
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
         await appendAuditEntry(
           { tenantId: session.tenantId, actorId: session.userId },
           {
-            id: `audit_legal_${id}_${Date.now()}`,
+            id: `audit_legal_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
             at: new Date().toISOString(),
             actorId: session.userId,
             actorKind: "user",
@@ -109,6 +109,19 @@ export async function POST(request: Request) {
     userId: session.userId,
     role: session.role,
   });
+
+  if (isPersistenceEnabled()) {
+    const stillPending = updated.pending.filter((doc) => ids.includes(doc.id));
+    if (stillPending.length > 0) {
+      return NextResponse.json(
+        {
+          error: "Acceptance did not persist",
+          pending: updated.pending,
+        },
+        { status: 500 }
+      );
+    }
+  }
 
   return NextResponse.json({
     ok: true,
