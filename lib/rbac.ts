@@ -106,13 +106,15 @@ export type UserPermissionSlice = Pick<
 >;
 
 /** View workbench, indicators, cases, and intelligence. Default on for role User. */
-export function canRead(user: UserPermissionSlice): boolean {
+export function canRead(user: UserPermissionSlice | null | undefined): boolean {
+  if (!user) return false;
   if (user.role === "admin") return true;
   return user.canRead !== false;
 }
 
 /** Promote, deprecate, curate, refresh enrichment, and mutate cases. Default on for role User. */
-export function canEdit(user: UserPermissionSlice): boolean {
+export function canEdit(user: UserPermissionSlice | null | undefined): boolean {
+  if (!user) return false;
   if (user.role === "admin") return true;
   if (!canRead(user)) return false;
   return user.canEdit !== false;
@@ -121,14 +123,16 @@ export function canEdit(user: UserPermissionSlice): boolean {
 // Per-user submit gate. Admin role implies true; non-admins must have the
 // canSubmitIndicators flag set explicitly. Granted by admins in the team
 // management surface. Requires edit permission.
-export function canSubmit(user: User): boolean {
+export function canSubmit(user: User | null | undefined): boolean {
+  if (!user) return false;
   if (user.role === "admin") return true;
   if (!canEdit(user)) return false;
   return user.canSubmitIndicators === true;
 }
 
 /** Role + per-user flags — use instead of can(role, action) for operational checks. */
-export function canUser(user: User, action: Action): boolean {
+export function canUser(user: User | null | undefined, action: Action): boolean {
+  if (!user) return false;
   if (!can(user.role, action)) return false;
   if (user.role === "admin") return true;
   if (READ_ACTIONS.includes(action) && !canRead(user)) return false;

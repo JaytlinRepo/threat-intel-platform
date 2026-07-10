@@ -145,7 +145,7 @@ export function IdeAvatarMenu() {
         >
           <span
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0F1523] transition-transform",
+              "flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0B1018] transition-transform",
               open && "ring-2 ring-white/20"
             )}
           >

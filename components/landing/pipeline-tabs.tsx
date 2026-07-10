@@ -68,7 +68,7 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
   const current = tabs.find((t) => t.key === active)!;
 
   return (
-    <section id="pipeline" className="scroll-mt-24 border-b border-white/10 bg-card">
+    <section id="pipeline" className="scroll-mt-24 border-b border-white/10 bg-background">
       <div className="mx-auto max-w-7xl px-6 md:px-14 py-20 md:py-28">
         <h2 className="text-[44px] md:text-[64px] leading-[1.02] font-medium tracking-[-0.025em] text-[#D6D8D8]">
           From Sighting to Block.
@@ -125,7 +125,7 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
             </p>
             <a
               href="#demo"
-              className="mt-9 inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-5 py-3 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#0F1523] hover:bg-white"
+              className="mt-9 inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-5 py-3 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#0B1018] hover:bg-white"
             >
               Learn More <ArrowRight className="h-3.5 w-3.5" />
             </a>
@@ -152,7 +152,7 @@ function PastelPanel({ children }: { children: React.ReactNode }) {
 
 function BrowserChrome({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-card  overflow-hidden">
+    <div className="rounded-xl bg-background overflow-hidden border border-white/10">
       <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />

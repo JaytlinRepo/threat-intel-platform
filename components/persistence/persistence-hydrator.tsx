@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import { demoDataEnabled } from "@/lib/demo-data-enabled";
 import { clearIndicatorBriefCache } from "@/lib/indicator-brief-cache";
+import { TENANT_ACME } from "@/lib/tenants/registry";
 import { useStore } from "@/lib/store";
 
 /** On mount, hydrate persisted tenant state from Postgres for the signed-in user/tenant. */
@@ -16,21 +17,21 @@ export function PersistenceHydrator() {
   const currentTenantId = useStore((s) => s.currentTenantId);
   const { data: session, status } = useSession();
 
-  const tenantKey =
-    session?.tenantId ?? currentTenantId ?? "unknown";
+  const tenantKey = session?.tenantId ?? currentTenantId ?? "unknown";
   const actorId = session?.userId ?? currentUserId;
+  const productKind = session?.productKind ?? "unknown";
 
   useEffect(() => {
     if (!isPersistenceEnabledClient() || !actorId) return;
-    const key = `${tenantKey}:${actorId}`;
+    // Re-run when productKind arrives so Lookup tenants are not stuck on a
+    // demo dataset loaded before the JWT was classified.
+    const key = `${tenantKey}:${actorId}:${productKind}`;
     if (hydratedFor.current === key) return;
     hydratedFor.current = key;
 
     void fetch("/api/persistence/tenant", {
       credentials: "same-origin",
-      ...(session?.userId
-        ? {}
-        : { headers: { "x-tip-user-id": actorId } }),
+      ...(session?.userId ? {} : { headers: { "x-tip-user-id": actorId } }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then(
@@ -41,12 +42,28 @@ export function PersistenceHydrator() {
           } | null
         ) => {
           if (!body?.enabled || !body.payload) return;
+
+          const isLookupTenant =
+            session?.productKind === "analyst_ide" ||
+            (session?.tenantId != null && session.tenantId !== TENANT_ACME.id);
+
+          if (isLookupTenant) {
+            clearIndicatorBriefCache();
+            hydratePersistenceCore(body.payload);
+            return;
+          }
+
           const snapshot = body.payload.snapshot;
           const isEmptyTenant =
             snapshot.indicators.length === 0 &&
             snapshot.cases.length === 0 &&
             snapshot.evidence.length === 0;
-          if (isEmptyTenant && demoDataEnabled()) {
+          // Only seed Acme-style demo data for the demo tenant itself.
+          if (
+            isEmptyTenant &&
+            demoDataEnabled() &&
+            (session?.tenantId === TENANT_ACME.id || !session?.tenantId)
+          ) {
             loadDemoDataset();
             return;
           }
@@ -57,7 +74,17 @@ export function PersistenceHydrator() {
       .catch((err) => {
         console.error("Persistence hydration failed", err);
       });
-  }, [actorId, tenantKey, hydratePersistenceCore, loadDemoDataset, status, session?.tenantId]);
+  }, [
+    actorId,
+    tenantKey,
+    productKind,
+    hydratePersistenceCore,
+    loadDemoDataset,
+    status,
+    session?.tenantId,
+    session?.productKind,
+    session?.userId,
+  ]);
 
   return null;
 }

@@ -26,7 +26,7 @@ export function AgentRail() {
     <aside
       aria-label="Agent"
       style={{ width: panelWidth }}
-      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-white/10 bg-[#0F1523]/95 backdrop-blur`}
+      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-white/10 bg-background/95 backdrop-blur`}
     >
       <AgentRailResizeHandle onResize={setPanelWidth} onResizeEnd={commitPanelWidth} />
 

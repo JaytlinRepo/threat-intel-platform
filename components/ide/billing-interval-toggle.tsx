@@ -29,7 +29,7 @@ export function BillingIntervalToggle({
           className={cn(
             "rounded-md px-3 py-1.5 text-[13px] transition-colors",
             value === interval
-              ? "bg-[#D6D8D8] text-[#0F1523] font-medium"
+              ? "bg-[#D6D8D8] text-[#0B1018] font-medium"
               : "text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
           )}
         >

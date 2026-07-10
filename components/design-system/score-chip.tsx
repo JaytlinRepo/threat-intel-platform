@@ -291,7 +291,7 @@ function UncertaintyBand({
           BUCKET_DIVIDER_PCTS.map((t) => (
             <div
               key={t}
-              className="absolute top-0 h-full w-px bg-[#0F1523]/40"
+              className="absolute top-0 h-full w-px bg-[#0B1018]/40"
               style={{ left: `${t}%` }}
             />
           ))}

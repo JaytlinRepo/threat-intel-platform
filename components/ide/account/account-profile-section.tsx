@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { CheckCircle2, Loader2, Lock, Mail, Phone, User as UserIcon } from "lucide-react";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -197,7 +196,7 @@ export function AccountProfileSection() {
               type="button"
               disabled={nameBusy || !nameDirty || !fullName.trim()}
               onClick={() => void saveName()}
-              className="rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0F1523] disabled:opacity-50"
+              className="rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] disabled:opacity-50"
             >
               {nameBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("account.profile.saveName")}
             </button>
@@ -258,19 +257,12 @@ export function AccountProfileSection() {
             <button
               type="submit"
               disabled={passwordBusy}
-              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0F1523] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] disabled:opacity-50"
             >
               {passwordBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {t("account.profile.updatePassword")}
             </button>
           </form>
-
-          <p className="mt-4 text-[13px] text-[#D6D8D8]/55">
-            {t("account.profile.forgotHint")}{" "}
-            <Link href="/login/forgot-password" className="underline hover:text-[#D6D8D8]/80">
-              {t("account.profile.forgotLink")}
-            </Link>
-          </p>
         </section>
       ) : session?.user?.email ? (
         <section className="rounded-xl border border-white/10 bg-white/[0.03] p-5 text-[14px] text-[#D6D8D8]/70">

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { SiteAtmosphere } from "@/components/shell/site-atmosphere";
 import { BRAND_NAME } from "@/lib/brand";
 
 const inter = Inter({
@@ -19,15 +20,22 @@ export const metadata: Metadata = {
   description:
     "Evidence-first threat intelligence — closed-loop disposition, per-tenant isolation, verdict transparency.",
   applicationName: BRAND_NAME,
+  icons: {
+    icon: [{ url: "/brand/globe-mark.png", type: "image/png" }],
+    apple: [{ url: "/apple-icon.png", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen antialiased">
-        <TooltipProvider delayDuration={150}>
-          <AuthProvider>{children}</AuthProvider>
-        </TooltipProvider>
+      <body className="relative min-h-screen bg-background antialiased">
+        <SiteAtmosphere />
+        <div className="relative z-10">
+          <TooltipProvider delayDuration={150}>
+            <AuthProvider>{children}</AuthProvider>
+          </TooltipProvider>
+        </div>
       </body>
     </html>
   );

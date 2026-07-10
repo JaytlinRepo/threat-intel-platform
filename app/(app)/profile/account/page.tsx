@@ -75,7 +75,7 @@ export default function AccountPage() {
       {/* Identity card — read-only summary at the top */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#D6D8D8] text-[16px] font-semibold text-[#0F1523]">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#D6D8D8] text-[16px] font-semibold text-[#0B1018]">
             {initials(user.fullName)}
           </span>
           <div className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ export default function AccountPage() {
           <Button
             onClick={save}
             disabled={!dirty || !fullName.trim()}
-            className="bg-[#D6D8D8] hover:bg-white text-[#0F1523] disabled:opacity-40"
+            className="bg-[#D6D8D8] hover:bg-white text-[#0B1018] disabled:opacity-40"
           >
             Save changes
           </Button>

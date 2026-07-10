@@ -18,8 +18,11 @@
   },
   "usage": {
     "title": "Usage",
+    "usage": "Usage",
     "lookups": "Lookups",
+    "refreshes": "Refreshes",
     "reports": "Reports",
+    "agent": "Agent",
     "agentMessages": "Agent messages",
     "unlimited": "Unlimited",
     "planSuffix": "{{plan}} plan",
@@ -32,10 +35,10 @@
     "title": "Account",
     "backToLookup": "Back to lookup",
     "pageIntro": "Manage your plan, preferences, and support options.",
-    "usageIntro": "Free resets every day; Pro and Max reset monthly. All plans include full vendor enrichment.",
+    "usageIntro": "Lookups and manual refreshes reset daily. Pro and Max pace a monthly agent-token quota into a daily allowance (00:00 UTC), with the monthly total as a hard cap. All plans include full vendor enrichment.",
     "sections": {
       "planUsage": "Plan & usage",
-      "planUsageDescription": "Free-plan quotas reset daily at 00:00 UTC; Pro and Max reset on the first of each month. All plans include full vendor enrichment.",
+      "planUsageDescription": "Lookups, briefs, reports, and manual refreshes reset daily at 00:00 UTC. Free has no manual refreshes; Pro and Max include a daily refresh budget. Pro and Max agent tokens use a daily paced allowance from a monthly quota, plus a monthly hard cap.",
       "settings": "Settings",
       "settingsDescription": "Profile, password, and personal preferences for Lookup.",
       "support": "Support",
@@ -61,7 +64,7 @@
       "intro": "Quick answers about Lookup plans, enrichment, and the investigation agent.",
       "usageLimits": {
         "question": "What counts toward my usage?",
-        "answer": "Lookups, generated reports, and agent messages each have separate quotas on your plan. On Free they reset daily at 00:00 UTC; on Pro and Max they reset on the first of the month (UTC). Refreshing enrichment on an open lookup does not start a new lookup."
+        "answer": "Lookups, generated reports, and agent tokens each have separate quotas on your plan. Lookups reset daily at 00:00 UTC. Pro and Max pace monthly agent-token quotas into a daily allowance (with a monthly hard cap). Refreshing enrichment on an open lookup does not start a new lookup."
       },
       "vendorKeys": {
         "question": "How do I connect VirusTotal or other vendors?",

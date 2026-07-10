@@ -11,6 +11,8 @@ export interface UserWithPassword {
   user: User;
   tenantId: string;
   passwordHash: string | null;
+  productKind: string;
+  idePlan: string | null;
 }
 
 /** Look up a single user + password hash by email (pre-tenant RLS context). */
@@ -22,10 +24,17 @@ export async function getUserWithPasswordByEmail(
     const rows = await getDb().user.findMany({
       where: { email: { equals: normalized, mode: "insensitive" } },
       orderBy: { tenantId: "asc" },
+      include: { tenant: { select: { productKind: true, idePlan: true } } },
     });
     if (rows.length !== 1) return null;
     const row = rows[0]!;
-    return { user: toUser(row), tenantId: row.tenantId, passwordHash: row.passwordHash ?? null };
+    return {
+      user: toUser(row),
+      tenantId: row.tenantId,
+      passwordHash: row.passwordHash ?? null,
+      productKind: row.tenant.productKind,
+      idePlan: row.tenant.idePlan,
+    };
   });
 }
 

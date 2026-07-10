@@ -156,7 +156,7 @@ export function MatchRuleEditor({
           size="sm"
           disabled={!canSave}
           onClick={() => onSave({ combinator, conditions })}
-          className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white"
+          className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
         >
           Save rule
         </Button>

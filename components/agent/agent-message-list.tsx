@@ -177,7 +177,7 @@ function ProposedActions({
               <button
                 type="button"
                 onClick={() => approveAction(message.id, action.id)}
-                className="rounded-md bg-[#D6D8D8] px-2 py-1 text-[11px] font-medium text-[#0F1523]"
+                className="rounded-md bg-[#D6D8D8] px-2 py-1 text-[11px] font-medium text-[#0B1018]"
               >
                 Approve
               </button>

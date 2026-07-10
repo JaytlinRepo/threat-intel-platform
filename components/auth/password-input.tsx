@@ -37,7 +37,7 @@ export function PasswordInput({
         placeholder={placeholder}
         aria-label={ariaLabel}
         className={cn(
-          "w-full rounded-md border border-white/10 bg-card px-3 py-2.5 pr-10 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30",
+          "w-full rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 pr-10 text-[15px] text-[#D6D8D8] outline-none transition-colors placeholder:text-[#D6D8D8]/35 focus:border-[hsl(var(--brand-cyan))]/45 focus:bg-white/[0.05]",
           className
         )}
       />

@@ -14,6 +14,17 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface LlmTokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
+export interface AzureChatCompletionResult {
+  content: string;
+  usage: LlmTokenUsage;
+}
+
 /** Normalize AZURE_OPENAI_ENDPOINT to a v1 /responses URL. */
 export function resolveAzureResponsesUrl(endpoint: string): string {
   const trimmed = endpoint.trim().replace(/\/$/, "");
@@ -80,6 +91,77 @@ function extractResponsesText(data: {
   return null;
 }
 
+/** Rough fallback when the provider omits usage (~4 chars per token). */
+export function estimateTokensFromText(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return Math.max(1, Math.ceil(trimmed.length / 4));
+}
+
+export function parseResponsesApiUsage(
+  data: {
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      total_tokens?: number;
+    };
+  },
+  fallbackText: string
+): LlmTokenUsage {
+  const inputTokens = data.usage?.input_tokens;
+  const outputTokens = data.usage?.output_tokens;
+  if (
+    typeof inputTokens === "number" &&
+    typeof outputTokens === "number" &&
+    Number.isFinite(inputTokens) &&
+    Number.isFinite(outputTokens)
+  ) {
+    const total =
+      typeof data.usage?.total_tokens === "number" && Number.isFinite(data.usage.total_tokens)
+        ? data.usage.total_tokens
+        : inputTokens + outputTokens;
+    return {
+      inputTokens: Math.max(0, Math.floor(inputTokens)),
+      outputTokens: Math.max(0, Math.floor(outputTokens)),
+      totalTokens: Math.max(1, Math.floor(total)),
+    };
+  }
+  const estimated = estimateTokensFromText(fallbackText);
+  return { inputTokens: estimated, outputTokens: 0, totalTokens: estimated };
+}
+
+export function parseClassicChatUsage(
+  data: {
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      total_tokens?: number;
+    };
+  },
+  fallbackText: string
+): LlmTokenUsage {
+  const inputTokens = data.usage?.prompt_tokens;
+  const outputTokens = data.usage?.completion_tokens;
+  if (
+    typeof inputTokens === "number" &&
+    typeof outputTokens === "number" &&
+    Number.isFinite(inputTokens) &&
+    Number.isFinite(outputTokens)
+  ) {
+    const total =
+      typeof data.usage?.total_tokens === "number" && Number.isFinite(data.usage.total_tokens)
+        ? data.usage.total_tokens
+        : inputTokens + outputTokens;
+    return {
+      inputTokens: Math.max(0, Math.floor(inputTokens)),
+      outputTokens: Math.max(0, Math.floor(outputTokens)),
+      totalTokens: Math.max(1, Math.floor(total)),
+    };
+  }
+  const estimated = estimateTokensFromText(fallbackText);
+  return { inputTokens: estimated, outputTokens: 0, totalTokens: estimated };
+}
+
 async function azureResponsesCompletion(
   config: AzureOpenAiConfig,
   messages: ChatMessage[],
@@ -90,7 +172,7 @@ async function azureResponsesCompletion(
     signal?: AbortSignal;
     deployment?: string;
   }
-): Promise<string> {
+): Promise<AzureChatCompletionResult> {
   const url = resolveAzureResponsesUrl(config.endpoint);
   const model = opts?.deployment?.trim() || config.deployment;
 
@@ -118,10 +200,19 @@ async function azureResponsesCompletion(
   const data = (await res.json()) as {
     output_text?: string;
     output?: { type?: string; content?: { type?: string; text?: string }[] }[];
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      total_tokens?: number;
+    };
   };
   const content = extractResponsesText(data);
   if (!content) throw new Error("Azure OpenAI returned an empty response");
-  return content;
+  const inputFallback = messages.map((m) => m.content).join("\n");
+  return {
+    content,
+    usage: parseResponsesApiUsage(data, `${inputFallback}\n${content}`),
+  };
 }
 
 async function azureClassicChatCompletion(
@@ -134,7 +225,7 @@ async function azureClassicChatCompletion(
     signal?: AbortSignal;
     deployment?: string;
   }
-): Promise<string> {
+): Promise<AzureChatCompletionResult> {
   const base = config.endpoint.replace(/\/openai\/v1.*$/, "");
   const deployment = opts?.deployment?.trim() || config.deployment;
   const url =
@@ -163,10 +254,19 @@ async function azureClassicChatCompletion(
 
   const data = (await res.json()) as {
     choices?: { message?: { content?: string } }[];
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      total_tokens?: number;
+    };
   };
   const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("Azure OpenAI returned an empty response");
-  return content;
+  const inputFallback = messages.map((m) => m.content).join("\n");
+  return {
+    content,
+    usage: parseClassicChatUsage(data, `${inputFallback}\n${content}`),
+  };
 }
 
 export async function azureChatCompletion(
@@ -179,7 +279,7 @@ export async function azureChatCompletion(
     /** Override deployment (e.g. AZURE_OPENAI_DEPLOYMENT_SONNET for Claude Sonnet 4.6). */
     deployment?: string;
   }
-): Promise<string> {
+): Promise<AzureChatCompletionResult> {
   if (opts?.signal?.aborted) {
     throw new DOMException("The operation was aborted.", "AbortError");
   }

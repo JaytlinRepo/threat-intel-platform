@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Columns2, ListChecks, Search, X } from "lucide-react";
+import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import { LookupDetail } from "@/components/ide/lookup-detail";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
@@ -68,203 +69,208 @@ export function LookupWorkspace() {
   const activeTab = tabs.find((tab) => tab.id === activeId);
 
   return (
-    <div className="flex h-full min-h-0">
-      {historyOpen && (
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
-        <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">History</div>
-        <ul className="min-h-0 max-h-[42%] space-y-1 overflow-y-auto">
-          {historyLines.map((row) => {
-            const isOpen = tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
+    <>
+      <AgentLookupResearchBridge />
+      <div className="flex h-full min-h-0">
+        {historyOpen ? (
+          <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
+            <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+              History
+            </div>
+            <ul className="min-h-0 max-h-[42%] space-y-1 overflow-y-auto">
+              {historyLines.map((row) => {
+                const isOpen = tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
 
-            return (
-              <li key={row.id} className="group flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => void openSession(row.id)}
-                  className={cn(
-                    "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
-                    isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
-                  )}
-                >
-                  <span className="flex items-center gap-1.5 truncate">
-                    <Search className="h-3 w-3 shrink-0 opacity-60" />
-                    <span className="truncate">{row.label}</span>
-                  </span>
-                  {row.verdictChip && (
-                    <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
-                      {Math.round(row.verdictChip.score)}
-                      <span className="ml-1.5 uppercase tracking-wider">
-                        {row.verdictChip.severity === "benign"
-                          ? "Benign"
-                          : row.verdictChip.severity === "unknown"
-                            ? "—"
-                            : row.verdictChip.severity}
+                return (
+                  <li key={row.id} className="group flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void openSession(row.id)}
+                      className={cn(
+                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
+                        isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <Search className="h-3 w-3 shrink-0 opacity-60" />
+                        <span className="truncate">{row.label}</span>
                       </span>
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void removeFromHistory(row.id)}
-                  aria-label={`Remove ${row.label} from history`}
-                  title="Remove from history"
-                  className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </li>
-            );
-          })}
-          {historyLines.length === 0 && (
-            <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">No lookups yet.</li>
+                      {row.verdictChip && (
+                        <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
+                          {Math.round(row.verdictChip.score)}
+                          <span className="ml-1.5 uppercase tracking-wider">
+                            {row.verdictChip.severity === "benign"
+                              ? "Benign"
+                              : row.verdictChip.severity === "unknown"
+                                ? "—"
+                                : row.verdictChip.severity}
+                          </span>
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeFromHistory(row.id)}
+                      aria-label={`Remove ${row.label} from history`}
+                      title="Remove from history"
+                      className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </li>
+                );
+              })}
+              {historyLines.length === 0 && (
+                <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">No lookups yet.</li>
+              )}
+            </ul>
+
+            <div className="my-3 border-t border-white/[0.06]" />
+
+            <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+              Collections
+            </div>
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+              {collectionLines.map((row) => {
+                const isOpen = tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
+
+                return (
+                  <li key={row.id} className="group flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openBulkHistory(row.id)}
+                      className={cn(
+                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
+                        isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
+                        <span className="truncate">{row.title}</span>
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-[#D6D8D8]/50">
+                        {row.results.length} indicators
+                        {row.failed > 0 ? ` · ${row.failed} failed` : ""}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCollection(row.id)}
+                      aria-label={`Remove ${row.title} from collections`}
+                      title="Remove from collections"
+                      className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </li>
+                );
+              })}
+              {collectionLines.length === 0 && (
+                <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/55">
+                  Bulk lookups you run are saved here.
+                </li>
+              )}
+            </ul>
+          </aside>
+        ) : null}
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {error && (
+            <div className="shrink-0 px-4 pt-4 md:px-6">
+              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-100/90">
+                {error}
+              </p>
+            </div>
           )}
-        </ul>
 
-        <div className="my-3 border-t border-white/[0.06]" />
-
-        <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
-          Collections
-        </div>
-        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {collectionLines.map((row) => {
-            const isOpen = tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
-
-            return (
-              <li key={row.id} className="group flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => openBulkHistory(row.id)}
-                  className={cn(
-                    "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
-                    isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
-                  )}
-                >
-                  <span className="flex items-center gap-1.5 truncate">
-                    <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
-                    <span className="truncate">{row.title}</span>
-                  </span>
-                  <span className="mt-0.5 block text-[10px] text-[#D6D8D8]/50">
-                    {row.results.length} indicators
-                    {row.failed > 0 ? ` · ${row.failed} failed` : ""}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeCollection(row.id)}
-                  aria-label={`Remove ${row.title} from collections`}
-                  title="Remove from collections"
-                  className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </li>
-            );
-          })}
-          {collectionLines.length === 0 && (
-            <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/55">
-              Bulk lookups you run are saved here.
-            </li>
-          )}
-        </ul>
-      </aside>
-      )}
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {error && (
-          <div className="shrink-0 px-4 pt-4 md:px-6">
-            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-100/90">
-              {error}
-            </p>
-          </div>
-        )}
-
-        {tabs.length > 0 && (
-          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/[0.06] px-4 md:px-6">
-            {tabs.map((tab) => {
-              const Icon = TAB_ICONS[tab.kind];
-              const active = tab.id === activeId;
-              return (
-                <div
-                  key={tab.id}
-                  className={cn(
-                    "group flex shrink-0 items-center gap-1.5 border-b-2 py-2 pl-2 pr-1 text-[13px] transition-colors",
-                    active
-                      ? "border-[#D6D8D8] text-[#D6D8D8]"
-                      : "border-transparent text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => activateTab(tab.id)}
-                    className="flex min-w-0 items-center gap-1.5"
+          {tabs.length > 0 && (
+            <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/[0.06] px-4 md:px-6">
+              {tabs.map((tab) => {
+                const Icon = TAB_ICONS[tab.kind];
+                const active = tab.id === activeId;
+                return (
+                  <div
+                    key={tab.id}
+                    className={cn(
+                      "group flex shrink-0 items-center gap-1.5 border-b-2 py-2 pl-2 pr-1 text-[13px] transition-colors",
+                      active
+                        ? "border-[#D6D8D8] text-[#D6D8D8]"
+                        : "border-transparent text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                    )}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                    <span className="max-w-[12rem] truncate">{tab.title}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => closeTab(tab.id)}
-                    aria-label={`Close ${tab.title}`}
-                    className="shrink-0 rounded p-0.5 text-[#D6D8D8]/40 opacity-0 hover:bg-white/[0.08] hover:text-[#D6D8D8] group-hover:opacity-100"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    <button
+                      type="button"
+                      onClick={() => activateTab(tab.id)}
+                      className="flex min-w-0 items-center gap-1.5"
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                      <span className="max-w-[12rem] truncate">{tab.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => closeTab(tab.id)}
+                      aria-label={`Close ${tab.title}`}
+                      className="shrink-0 rounded p-0.5 text-[#D6D8D8]/40 opacity-0 hover:bg-white/[0.08] hover:text-[#D6D8D8] group-hover:opacity-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          {busy && (
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px overflow-hidden"
-              aria-hidden
-            >
-              <div className="h-full w-1/3 animate-[lookup-progress_1.1s_ease-in-out_infinite] bg-[#D6D8D8]/50" />
-            </div>
-          )}
-          {!activeId && hydrating && (
-            <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
-              <LookupDetailSkeleton />
-            </div>
-          )}
-          {!activeId && !hydrating && busy && (
-            <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
-              {busyKind === "bulk" ? (
-                <LookupBulkSkeleton />
-              ) : (
-                <LookupDetailSkeleton pendingValue={pendingLookupValue} />
-              )}
-            </div>
-          )}
-          {!activeId && !hydrating && !busy && <LookupIdleView />}
-          {activeTab && (
-            <div
-              key={activeTab.id}
-              className={cn(
-                "absolute inset-0",
-                activeTab.kind === "bulk"
-                  ? "flex min-h-0 flex-col overflow-hidden"
-                  : "overflow-y-auto p-4 md:p-6"
-              )}
-            >
-              {activeTab.kind === "lookup" && <LookupDetail session={activeTab.session} />}
-              {activeTab.kind === "compare" && <IdeCompareResults result={activeTab.result} />}
-              {activeTab.kind === "bulk" && (
-                <LookupBulkResults
-                  tabId={activeTab.id}
-                  title={activeTab.title}
-                  customTitle={activeTab.customTitle}
-                  results={activeTab.results}
-                  onRename={(nextTitle) => renameBulkCollection(activeTab.id, nextTitle)}
-                  onAdd={(raw) => addToBulkCollection(activeTab.id, raw)}
-                />
-              )}
-            </div>
-          )}
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            {busy && (
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px overflow-hidden"
+                aria-hidden
+              >
+                <div className="h-full w-1/3 animate-[lookup-progress_1.1s_ease-in-out_infinite] bg-[#D6D8D8]/50" />
+              </div>
+            )}
+            {!activeId && hydrating && (
+              <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
+                <LookupDetailSkeleton />
+              </div>
+            )}
+            {!activeId && !hydrating && busy && (
+              <div className="absolute inset-0 overflow-y-auto p-4 md:p-6">
+                {busyKind === "bulk" ? (
+                  <LookupBulkSkeleton />
+                ) : (
+                  <LookupDetailSkeleton pendingValue={pendingLookupValue} />
+                )}
+              </div>
+            )}
+            {!activeId && !hydrating && !busy && <LookupIdleView />}
+            {activeTab && (
+              <div
+                key={activeTab.id}
+                className={cn(
+                  "absolute inset-0",
+                  activeTab.kind === "bulk"
+                    ? "flex min-h-0 flex-col overflow-hidden"
+                    : "overflow-y-auto p-4 md:p-6"
+                )}
+              >
+                {activeTab.kind === "lookup" && <LookupDetail session={activeTab.session} />}
+                {activeTab.kind === "compare" && <IdeCompareResults result={activeTab.result} />}
+                {activeTab.kind === "bulk" && (
+                  <LookupBulkResults
+                    tabId={activeTab.id}
+                    title={activeTab.title}
+                    customTitle={activeTab.customTitle}
+                    results={activeTab.results}
+                    onRename={(nextTitle) => renameBulkCollection(activeTab.id, nextTitle)}
+                    onAdd={(raw) => addToBulkCollection(activeTab.id, raw)}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

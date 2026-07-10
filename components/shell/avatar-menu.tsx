@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
+import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import {
   DropdownMenu,
@@ -24,12 +25,24 @@ import {
 } from "lucide-react";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
 import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
-import { LOOKUP_HOME_PATH, buildLookupLoginUrl } from "@/lib/lookup-product";
+import { buildLookupLoginUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import type { Role, User } from "@/lib/types";
 
 const DEMO_PERSONAS = [
   { id: DEFAULT_DEMO_USER_ID, label: "Analyst view" },
   { id: DEFAULT_DEMO_ADMIN_ID, label: "Admin view" },
 ] as const;
+
+const DEMO_USER_IDS = new Set<string>([DEFAULT_DEMO_USER_ID, DEFAULT_DEMO_ADMIN_ID]);
+
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .map((s) => s[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
 export function AvatarMenu() {
   const router = useRouter();
@@ -38,7 +51,39 @@ export function AvatarMenu() {
   const currentUserId = useStore((s) => s.currentUserId);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const signOutDemo = useStore((s) => s.signOutDemo);
-  const user = users.find((u) => u.id === currentUserId);
+
+  const storeUser = users.find((u) => u.id === currentUserId);
+  const sessionUser = useMemo((): User | null => {
+    if (!session?.userId) return null;
+    const fullName =
+      session.user?.name?.trim() ||
+      session.user?.email?.split("@")[0] ||
+      "Account";
+    return {
+      id: session.userId,
+      fullName,
+      email: session.user?.email ?? "",
+      role: (session.role ?? "user") as Role,
+      team: "",
+      canRead: true,
+      canEdit: false,
+      canSubmitIndicators: false,
+      tenantId: session.tenantId,
+    };
+  }, [session]);
+
+  // Prefer store user when it matches the signed-in session; otherwise session
+  // identity so Lookup accounts never lose the menu on the enterprise shell.
+  const user =
+    (session?.userId && storeUser?.id === session.userId ? storeUser : null) ||
+    sessionUser ||
+    storeUser;
+
+  const isLookupSession = session?.productKind === "analyst_ide";
+  const showDemoPersonas =
+    demoLoginEnabled() &&
+    !isLookupSession &&
+    (status !== "authenticated" || !session?.userId || DEMO_USER_IDS.has(session.userId));
 
   async function switchDemoPersona(userId: string) {
     setCurrentUser(userId);
@@ -50,8 +95,7 @@ export function AvatarMenu() {
   async function handleSignOut() {
     signOutDemo();
     if (status === "authenticated") {
-      const callbackUrl =
-        session?.productKind === "analyst_ide" ? buildLookupLoginUrl() : "/login";
+      const callbackUrl = isLookupSession ? buildLookupLoginUrl() : "/login";
       await signOut({ callbackUrl });
       return;
     }
@@ -59,6 +103,18 @@ export function AvatarMenu() {
   }
 
   if (!user) {
+    if (status === "authenticated") {
+      return (
+        <button
+          type="button"
+          onClick={() => void handleSignOut()}
+          className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/75 hover:bg-white/[0.06]"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Sign out
+        </button>
+      );
+    }
     return (
       <span
         className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8]/20 text-[12px] font-semibold text-[#D6D8D8]/50"
@@ -74,7 +130,7 @@ export function AvatarMenu() {
           type="button"
           className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-white/[0.06] transition-colors"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0F1523]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0B1018]">
             {initials(user.fullName)}
           </span>
           <span className="hidden md:inline text-[15px] text-[#D6D8D8]">{user.fullName}</span>
@@ -110,85 +166,98 @@ export function AvatarMenu() {
           Sign out
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem asChild>
-          <Link href="/profile/account" className="flex items-center gap-2 text-[15px]">
-            <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-            My account
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/profile/activity" className="flex items-center gap-2 text-[15px]">
-            <Activity className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-            Activity
-          </Link>
-        </DropdownMenuItem>
-
-        {canSubmit(user) && (
-          <DropdownMenuItem asChild>
-            <Link
-              href="/profile/submit-indicator"
-              className="flex items-center gap-2 text-[15px]"
-            >
-              <Plus className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-              Submit indicator
-            </Link>
-          </DropdownMenuItem>
-        )}
-
-        {user.role === "admin" && (
-          <DropdownMenuItem asChild>
-            <Link
-              href="/profile/team/quality"
-              className="flex items-center gap-2 text-[15px]"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-              Manage team
-            </Link>
-          </DropdownMenuItem>
-        )}
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
-          Demo persona
-        </DropdownMenuLabel>
-
-        {DEMO_PERSONAS.map(({ id, label }) => {
-          const persona = users.find((u) => u.id === id);
-          if (!persona) return null;
-          const active = id === currentUserId;
-          return (
-            <DropdownMenuItem
-              key={id}
-              onClick={() => void switchDemoPersona(id)}
-              disabled={active}
-              className="flex items-center justify-between gap-2 py-1.5 text-[14px]"
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <span
-                  className={
-                    "h-1.5 w-1.5 shrink-0 rounded-full " +
-                    (active ? "bg-[#D6D8D8]" : "bg-[#D6D8D8]/25")
-                  }
-                />
-                <span className="truncate">{label}</span>
-              </span>
-              <span className="text-[12px] text-[#D6D8D8]/55">{persona.fullName}</span>
+        {isLookupSession ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href={LOOKUP_HOME_PATH} className="flex items-center gap-2 text-[15px]">
+                Go to Lookup
+              </Link>
             </DropdownMenuItem>
-          );
-        })}
+            <DropdownMenuItem asChild>
+              <Link href="/lookup/account" className="flex items-center gap-2 text-[15px]">
+                <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                My account
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/profile/account" className="flex items-center gap-2 text-[15px]">
+                <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                My account
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/profile/activity" className="flex items-center gap-2 text-[15px]">
+                <Activity className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                Activity
+              </Link>
+            </DropdownMenuItem>
+
+            {canSubmit(user) && (
+              <DropdownMenuItem asChild>
+                <Link
+                  href="/profile/submit-indicator"
+                  className="flex items-center gap-2 text-[15px]"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                  Submit indicator
+                </Link>
+              </DropdownMenuItem>
+            )}
+
+            {user.role === "admin" && (
+              <DropdownMenuItem asChild>
+                <Link
+                  href="/profile/team/quality"
+                  className="flex items-center gap-2 text-[15px]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                  Manage team
+                </Link>
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
+
+        {showDemoPersonas ? (
+          <>
+            <DropdownMenuSeparator />
+
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+              Demo persona
+            </DropdownMenuLabel>
+
+            {DEMO_PERSONAS.map(({ id, label }) => {
+              const persona = users.find((u) => u.id === id);
+              if (!persona) return null;
+              const active = id === currentUserId;
+              return (
+                <DropdownMenuItem
+                  key={id}
+                  onClick={() => void switchDemoPersona(id)}
+                  disabled={active}
+                  className="flex items-center justify-between gap-2 py-1.5 text-[14px]"
+                >
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <span
+                      className={
+                        "h-1.5 w-1.5 shrink-0 rounded-full " +
+                        (active ? "bg-[#D6D8D8]" : "bg-[#D6D8D8]/25")
+                      }
+                    />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <span className="text-[12px] text-[#D6D8D8]/55">{persona.fullName}</span>
+                </DropdownMenuItem>
+              );
+            })}
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .map((s) => s[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 }

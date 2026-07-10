@@ -3,9 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import {
+  AUTH_INPUT_CLASS,
+  AuthField,
+  AuthFormHeader,
+  AuthNote,
+  AuthPageShell,
+  AuthPrimaryButton,
+  AuthSwitchPanel,
+} from "@/components/auth/auth-page-shell";
 import { PasswordInput } from "@/components/auth/password-input";
-import { AppFooter } from "@/components/shell/app-footer";
 import { BRAND_WORDMARK } from "@/lib/brand";
 import { confirmPasswordError, passwordStrengthError } from "@/lib/auth/password-validation";
 import {
@@ -87,132 +95,134 @@ export function ResetPasswordForm() {
 
   if (!emailToken && !pendingToken) {
     return (
-      <div className="mx-auto max-w-md px-6 py-16 text-center">
-        <h1 className="text-[22px] font-medium">Reset link required</h1>
-        <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
-          Start at{" "}
-          <Link href="/login/forgot-password" className="underline">
-            forgot password
-          </Link>{" "}
-          or use the link from your recovery email.
-        </p>
-      </div>
+      <AuthPageShell wordmark={BRAND_WORDMARK}>
+        <AuthFormHeader
+          title="Reset link required"
+          description="Start from forgot password, or open the link from your recovery email."
+        />
+        <div className="flex flex-col gap-3">
+          <Link
+            href="/login/forgot-password"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#D6D8D8] px-5 text-[15px] font-medium text-[#0B1018] hover:bg-white"
+          >
+            Forgot password
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to sign in
+          </Link>
+        </div>
+      </AuthPageShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-card text-[#D6D8D8] flex flex-col">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center px-6">
-          <Link href="/" className="text-base font-semibold tracking-[0.04em]">
-            {BRAND_WORDMARK}
-          </Link>
-        </div>
-      </header>
+    <AuthPageShell wordmark={BRAND_WORDMARK}>
+      <Link
+        href={isPhoneFlow ? "/login/forgot-password" : "/login"}
+        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:text-[#D6D8D8]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        {isPhoneFlow ? "Back to forgot password" : "Back to sign in"}
+      </Link>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
-        <h1 className="text-[28px] font-medium tracking-[-0.02em]">Set a new password</h1>
-        <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-          {isPhoneFlow
-            ? "Enter the 6-digit code from your text message, then choose a new password. Enter it twice to confirm."
-            : "Choose a new password and enter it twice to confirm."}
-        </p>
+      <AuthFormHeader
+        title="Set a new password"
+        description={
+          isPhoneFlow
+            ? "Enter the 6-digit code from your text message, then choose a new password."
+            : "Choose a new password and enter it twice to confirm."
+        }
+      />
 
-        <form className="mt-8 space-y-4" onSubmit={onSubmit}>
-          {isPhoneFlow && (
-            <div>
-              <label htmlFor="reset-code" className="mb-1 block text-[13px] text-[#D6D8D8]/70">
-                Verification code
-              </label>
-              <input
-                id="reset-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-                value={phoneCode}
-                onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-center text-[18px] tracking-[0.3em] outline-none focus:border-white/30"
-              />
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="reset-password" className="mb-1 block text-[13px] text-[#D6D8D8]/70">
-              New password
-            </label>
-            <PasswordInput
-              id="reset-password"
-              autoComplete="new-password"
+      <form className="space-y-5" onSubmit={onSubmit}>
+        {isPhoneFlow && (
+          <AuthField label="Verification code" htmlFor="reset-code" required>
+            <input
+              id="reset-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
               required
-              value={password}
-              onChange={setPassword}
+              value={phoneCode}
+              onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              className={`${AUTH_INPUT_CLASS} text-center tracking-[0.3em]`}
             />
-          </div>
+          </AuthField>
+        )}
 
-          <div>
-            <label
-              htmlFor="reset-confirm-password"
-              className="mb-1 block text-[13px] text-[#D6D8D8]/70"
-            >
-              Confirm new password
-            </label>
-            <PasswordInput
-              id="reset-confirm-password"
-              autoComplete="new-password"
-              required
-              value={confirmPassword}
-              onChange={setConfirmPassword}
-            />
-          </div>
+        <AuthField label="New password" htmlFor="reset-password" required>
+          <PasswordInput
+            id="reset-password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={setPassword}
+          />
+        </AuthField>
 
-          {(fieldError || message) && (
-            <p className="text-[13px] text-red-100/90">{fieldError ?? message}</p>
-          )}
+        <AuthField label="Confirm new password" htmlFor="reset-confirm-password" required>
+          <PasswordInput
+            id="reset-confirm-password"
+            autoComplete="new-password"
+            required
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+          />
+        </AuthField>
 
-          <button
-            type="submit"
-            disabled={busy || (isPhoneFlow && phoneCode.length !== 6)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
-          >
+        {(fieldError || message) && (
+          <AuthNote tone="warning">{fieldError ?? message}</AuthNote>
+        )}
+
+        <div className="flex justify-end">
+          <AuthPrimaryButton disabled={busy || (isPhoneFlow && phoneCode.length !== 6)}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Update password
+          </AuthPrimaryButton>
+        </div>
+      </form>
+
+      {isPhoneFlow && (
+        <>
+          {devPhoneCode && <AuthNote tone="warning">Dev SMS code: {devPhoneCode}</AuthNote>}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void resendPhone()}
+            className="text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+          >
+            Resend text code
           </button>
-        </form>
+        </>
+      )}
 
-        {isPhoneFlow && (
-          <>
-            {devPhoneCode && (
-              <p className="mt-4 rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
-                Dev SMS code: {devPhoneCode}
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void resendPhone()}
-              className="mt-4 text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
-            >
-              Resend text code
-            </button>
-          </>
-        )}
+      {!isPhoneFlow && (
+        <p className="text-[13px] text-[#D6D8D8]/55">
+          Link expired?{" "}
+          <Link href="/login/forgot-password" className="underline hover:text-[#D6D8D8]/80">
+            Request a new one
+          </Link>
+        </p>
+      )}
 
-        {!isPhoneFlow && (
-          <p className="mt-6 text-[13px] text-[#D6D8D8]/55">
-            Link expired?{" "}
-            <Link href="/login/forgot-password" className="underline hover:text-[#D6D8D8]/80">
-              Request a new one
-            </Link>
-          </p>
-        )}
-      </main>
-
-      <div className="px-6 pb-8">
-        <AppFooter />
-      </div>
-    </div>
+      <AuthSwitchPanel
+        title="Changed your mind?"
+        description="Return to sign in without changing your password."
+        action={
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/14 bg-transparent px-5 text-[15px] font-medium text-[#D6D8D8] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+          >
+            Sign In
+          </Link>
+        }
+      />
+    </AuthPageShell>
   );
 }

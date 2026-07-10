@@ -3,8 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
-import { AppFooter } from "@/components/shell/app-footer";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import {
+  AUTH_INPUT_CLASS,
+  AuthField,
+  AuthFormHeader,
+  AuthNote,
+  AuthPageShell,
+  AuthPrimaryButton,
+  AuthSwitchPanel,
+} from "@/components/auth/auth-page-shell";
 import { BRAND_WORDMARK } from "@/lib/brand";
 import { forgotPasswordAction } from "@/app/login/forgot-password/actions";
 
@@ -51,76 +59,62 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <div className="min-h-screen bg-card text-[#D6D8D8] flex flex-col">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center px-6">
-          <Link href="/" className="text-base font-semibold tracking-[0.04em]">
-            {BRAND_WORDMARK}
-          </Link>
-        </div>
-      </header>
+    <AuthPageShell wordmark={BRAND_WORDMARK}>
+      <Link
+        href="/login"
+        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:text-[#D6D8D8]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to sign in
+      </Link>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
-        <h1 className="text-[28px] font-medium tracking-[-0.02em]">Reset your password</h1>
-        <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-          Enter the email or phone number on your account. We will send a recovery link or text code
-          so you can set a new password in the app.
-        </p>
+      <AuthFormHeader
+        title="Reset Password"
+        description="Enter the email or phone on your account. We’ll send a recovery link or text code."
+      />
 
-        <form className="mt-8 space-y-4" onSubmit={onSubmit}>
-          <div>
-            <label htmlFor="reset-contact" className="mb-1 block text-[13px] text-[#D6D8D8]/70">
-              Email or phone
-            </label>
-            <input
-              id="reset-contact"
-              type="text"
-              autoComplete="username"
-              required
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="you@company.com or +1 555 123 4567"
-              className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
-            />
-          </div>
+      <form className="space-y-5" onSubmit={onSubmit}>
+        <AuthField label="Email or phone" htmlFor="reset-contact" required>
+          <input
+            id="reset-contact"
+            type="text"
+            autoComplete="username"
+            required
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            placeholder="Fill in your email or phone…"
+            className={AUTH_INPUT_CLASS}
+          />
+        </AuthField>
 
-          {message && (
-            <p className="text-[13px] text-[#D6D8D8]/80">{message}</p>
-          )}
+        {message && <AuthNote>{message}</AuthNote>}
+        {devLink && (
+          <AuthNote tone="warning">
+            Dev reset link: <span className="break-all">{devLink}</span>
+          </AuthNote>
+        )}
+        {devPhoneCode && <AuthNote tone="warning">Dev SMS code: {devPhoneCode}</AuthNote>}
 
-          {devLink && (
-            <p className="break-all rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
-              Dev reset link: {devLink}
-            </p>
-          )}
-
-          {devPhoneCode && (
-            <p className="rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
-              Dev SMS code: {devPhoneCode}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
-          >
+        <div className="flex justify-end">
+          <AuthPrimaryButton disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Send recovery instructions
-          </button>
-        </form>
+            Send recovery
+          </AuthPrimaryButton>
+        </div>
+      </form>
 
-        <p className="mt-6 text-center text-[13px] text-[#D6D8D8]/55">
-          Remember your password?{" "}
-          <Link href="/login" className="underline hover:text-[#D6D8D8]/80">
-            Sign in
+      <AuthSwitchPanel
+        title="Remember your password?"
+        description="Return to sign in and continue."
+        action={
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/14 bg-transparent px-5 text-[15px] font-medium text-[#D6D8D8] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+          >
+            Sign In
           </Link>
-        </p>
-      </main>
-
-      <div className="px-6 pb-8">
-        <AppFooter />
-      </div>
-    </div>
+        }
+      />
+    </AuthPageShell>
   );
 }

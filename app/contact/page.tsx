@@ -3,12 +3,12 @@ import { ArrowRight, Mail } from "lucide-react";
 import {
   BRAND_LEGAL_NAME,
   BRAND_NAME,
-  BRAND_WORDMARK,
   brandDemoEmail,
   brandLegalEmail,
   brandPrivacyEmail,
   brandSupportEmail,
 } from "@/lib/brand";
+import { PageBrandHeader } from "@/components/shell/brand-mark";
 
 export const metadata = {
   title: `Contact · ${BRAND_NAME}`,
@@ -51,27 +51,18 @@ function mailtoHref(email: string, subject: string): string {
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-[#0F1523] text-[#D6D8D8]">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0F1523]/85 backdrop-blur">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="relative inline-flex h-7 w-7 items-center justify-center">
-              <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
-              <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-[#0F1523]" />
-            </span>
-            <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              {BRAND_WORDMARK}
-            </span>
-          </Link>
+    <div className="min-h-screen bg-transparent text-[#D6D8D8]">
+      <PageBrandHeader
+        end={
           <Link
             href="/"
-            className="ml-auto inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
+            className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
           >
             <ArrowRight className="h-3.5 w-3.5 rotate-180" />
             Back to home
           </Link>
-        </div>
-      </header>
+        }
+      />
 
       <main className="mx-auto w-full max-w-3xl px-6 py-16 md:py-20">
         <p className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Contact</p>
@@ -111,7 +102,7 @@ export default function ContactPage() {
         <div className="mt-12 flex flex-wrap items-center gap-3">
           <a
             href={mailtoHref(brandDemoEmail(), `${BRAND_NAME} demo request`)}
-            className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-6 py-3 text-sm font-medium text-[#0F1523] hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-6 py-3 text-sm font-medium text-[#0B1018] hover:bg-white"
           >
             Get a demo <ArrowRight className="h-4 w-4" />
           </a>

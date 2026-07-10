@@ -1,16 +1,30 @@
 import type { IdePlan, UsageKind } from "./plans";
-import { IDE_PLAN_LIMITS, isUnlimited, normalizeIdePlan } from "./plans";
+import {
+  IDE_PLAN_LIMITS,
+  isUnlimited,
+  normalizeIdePlan,
+  quotaIsMonthlyPaced,
+} from "./plans";
 
 export type UsageResetCadence = "daily" | "monthly";
 
 export interface UsageSummary {
   plan: IdePlan;
-  /** How the allowance resets — Free is a fresh daily bucket; paid is monthly. */
+  /** Meter window — always the UTC day for the usage bars. */
   resetCadence: UsageResetCadence;
   periodStart: string;
   periodEnd: string;
   used: Record<UsageKind, number>;
+  /** Effective limits for the meter window (agent tokens paced on Pro/Max). */
   limits: Record<UsageKind, number>;
+  /** Lookups + bulk rows against the shared lookups limit. */
+  sharedUsed: number;
+  sharedLimit: number;
+  /** Sum of agent_message quantities (token counts). */
+  agentTokensUsed: number;
+  agentTokensLimit: number;
+  /** Pro/Max monthly agent token total behind the daily pace; null on Free. */
+  monthlyAgentTokensLimit: number | null;
 }
 
 const USAGE_KINDS: UsageKind[] = [
@@ -19,26 +33,76 @@ const USAGE_KINDS: UsageKind[] = [
   "report",
   "agent_message",
   "bulk_row",
+  "manual_refresh",
 ];
 
-export function usageLimitForPlan(plan: IdePlan, kind: UsageKind): number {
+/** Event kinds that burn the shared lookups allowance. */
+export const SHARED_USAGE_KINDS: readonly UsageKind[] = ["lookup", "bulk_row"];
+
+export function isSharedUsageKind(kind: UsageKind): boolean {
+  return (SHARED_USAGE_KINDS as readonly string[]).includes(kind);
+}
+
+export function sharedUsageUsed(used: Partial<Record<UsageKind, number>>): number {
+  let total = 0;
+  for (const kind of SHARED_USAGE_KINDS) {
+    total += used[kind] ?? 0;
+  }
+  return total;
+}
+
+/** Number of UTC calendar days in the month containing `anchor`. */
+export function utcDaysInMonth(anchor?: Date | null): number {
+  const now = anchor ?? new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
+/**
+ * Pace a monthly total into a per-day allowance.
+ * Uses ceil so a full month of daily use can reach the monthly total;
+ * the monthly hard cap in assertUsageAllowed prevents overshoot.
+ */
+export function dailyAllowanceFromMonthly(
+  monthlyLimit: number,
+  anchor?: Date | null
+): number {
+  if (isUnlimited(monthlyLimit)) return Number.POSITIVE_INFINITY;
+  if (monthlyLimit <= 0) return 0;
+  return Math.max(1, Math.ceil(monthlyLimit / utcDaysInMonth(anchor)));
+}
+
+/** Raw plan table value (daily for most quotas; monthly for Pro/Max agent tokens). */
+export function planQuotaLimit(plan: IdePlan, kind: UsageKind): number {
   const limits = IDE_PLAN_LIMITS[plan];
   switch (kind) {
     case "lookup":
       return limits.lookups;
+    case "agent_message":
+      return limits.agentTokens;
     case "brief":
       return limits.briefs;
     case "report":
       return limits.reports;
-    case "agent_message":
-      return limits.agentMessages;
     case "bulk_row":
       return limits.bulkLookup ? limits.lookups : 0;
+    case "manual_refresh":
+      return limits.manualRefreshes;
     case "plan_change":
       return 0;
     default:
       return 0;
   }
+}
+
+/** Limit enforced against the UTC-day meter window. */
+export function usageLimitForPlan(
+  plan: IdePlan,
+  kind: UsageKind,
+  anchor?: Date | null
+): number {
+  const raw = planQuotaLimit(plan, kind);
+  if (!quotaIsMonthlyPaced(plan, kind)) return raw;
+  return dailyAllowanceFromMonthly(raw, anchor);
 }
 
 export function currentUsagePeriodStart(anchor?: Date | null): Date {
@@ -52,7 +116,7 @@ export function nextUsagePeriodStart(periodStart: Date): Date {
   );
 }
 
-/** Start of the current UTC day — the Free tier's rolling daily allowance window. */
+/** Start of the current UTC day — the rolling daily allowance window. */
 export function startOfUtcDay(anchor?: Date | null): Date {
   const now = anchor ?? new Date();
   return new Date(
@@ -60,21 +124,29 @@ export function startOfUtcDay(anchor?: Date | null): Date {
   );
 }
 
-export function usageResetCadence(plan: IdePlan): UsageResetCadence {
-  return normalizeIdePlan(plan) === "free" ? "daily" : "monthly";
+/** Meter window cadence — every plan uses a fresh UTC daily bucket. */
+export function usageResetCadence(_plan: IdePlan): UsageResetCadence {
+  return "daily";
 }
 
 /**
- * The usage window a plan is counted against. Free resets every UTC day so it
- * can become a daily habit without a burst-abuse ceiling; paid tiers keep the
- * monthly billing-aligned window.
+ * The usage window counted for the daily meter. All tiers use the UTC day;
+ * Pro/Max agent tokens additionally hard-cap against the billing month.
  */
 export function usagePeriodStartForPlan(
   plan: IdePlan,
-  monthlyStart?: Date | null,
+  _monthlyStart?: Date | null,
   anchor?: Date | null
 ): Date {
   if (usageResetCadence(plan) === "daily") return startOfUtcDay(anchor);
+  return _monthlyStart ?? currentUsagePeriodStart(anchor);
+}
+
+/** Billing/calendar month start used for Pro/Max agent-token hard caps. */
+export function monthlyUsagePeriodStart(
+  monthlyStart?: Date | null,
+  anchor?: Date | null
+): Date {
   return monthlyStart ?? currentUsagePeriodStart(anchor);
 }
 
@@ -82,8 +154,11 @@ export function buildUsageSummary(input: {
   plan: IdePlan;
   periodStart: Date;
   used: Partial<Record<UsageKind, number>>;
+  /** Anchor for pacing (defaults to periodStart / now). */
+  anchor?: Date | null;
 }): UsageSummary {
   const plan = normalizeIdePlan(input.plan);
+  const anchor = input.anchor ?? input.periodStart;
   const cadence = usageResetCadence(plan);
   const periodEnd =
     cadence === "daily"
@@ -92,9 +167,15 @@ export function buildUsageSummary(input: {
   const used = Object.fromEntries(
     USAGE_KINDS.map((kind) => [kind, input.used[kind] ?? 0])
   ) as Record<UsageKind, number>;
+  used.plan_change = input.used.plan_change ?? 0;
   const limits = Object.fromEntries(
-    USAGE_KINDS.map((kind) => [kind, usageLimitForPlan(plan, kind)])
+    USAGE_KINDS.map((kind) => [kind, usageLimitForPlan(plan, kind, anchor)])
   ) as Record<UsageKind, number>;
+  limits.plan_change = 0;
+  const sharedUsed = sharedUsageUsed(used);
+  const sharedLimit = usageLimitForPlan(plan, "lookup", anchor);
+  const agentTokensUsed = used.agent_message ?? 0;
+  const agentTokensLimit = usageLimitForPlan(plan, "agent_message", anchor);
   return {
     plan,
     resetCadence: cadence,
@@ -102,23 +183,62 @@ export function buildUsageSummary(input: {
     periodEnd: periodEnd.toISOString(),
     used,
     limits,
+    sharedUsed,
+    sharedLimit,
+    agentTokensUsed,
+    agentTokensLimit,
+    monthlyAgentTokensLimit: quotaIsMonthlyPaced(plan, "agent_message")
+      ? planQuotaLimit(plan, "agent_message")
+      : null,
   };
 }
 
+function usedCountForKind(
+  kind: UsageKind,
+  used: number | Partial<Record<UsageKind, number>>
+): number {
+  if (typeof used === "number") return used;
+  return isSharedUsageKind(kind) ? sharedUsageUsed(used) : (used[kind] ?? 0);
+}
+
+/**
+ * @param used - For shared kinds, pass the full used-by-kind map (or a number
+ *   already equal to the shared pool total). For other kinds, pass that kind's count.
+ * @param anchor - Day used to pace Pro/Max monthly → daily allowances.
+ */
 export function quotaExceeded(
   plan: IdePlan,
   kind: UsageKind,
-  used: number,
-  requested = 1
+  used: number | Partial<Record<UsageKind, number>>,
+  requested = 1,
+  anchor?: Date | null
 ): boolean {
-  const limit = usageLimitForPlan(plan, kind);
+  const limit = usageLimitForPlan(plan, kind, anchor);
   if (kind === "bulk_row" && !IDE_PLAN_LIMITS[plan].bulkLookup) return true;
   if (isUnlimited(limit)) return false;
-  return used + requested > limit;
+  return usedCountForKind(kind, used) + requested > limit;
 }
 
-export function quotaRemaining(plan: IdePlan, kind: UsageKind, used: number): number {
-  const limit = usageLimitForPlan(plan, kind);
+/** Hard monthly cap for Pro/Max agent tokens (no-op for other kinds / Free). */
+export function monthlyQuotaExceeded(
+  plan: IdePlan,
+  kind: UsageKind,
+  used: number | Partial<Record<UsageKind, number>>,
+  requested = 1
+): boolean {
+  if (!quotaIsMonthlyPaced(plan, kind)) return false;
+  const limit = planQuotaLimit(plan, kind);
+  if (isUnlimited(limit)) return false;
+  return usedCountForKind(kind, used) + requested > limit;
+}
+
+export function quotaRemaining(
+  plan: IdePlan,
+  kind: UsageKind,
+  used: number | Partial<Record<UsageKind, number>>,
+  anchor?: Date | null
+): number {
+  const limit = usageLimitForPlan(plan, kind, anchor);
   if (isUnlimited(limit)) return Number.POSITIVE_INFINITY;
-  return Math.max(0, limit - used);
+  return Math.max(0, limit - usedCountForKind(kind, used));
 }

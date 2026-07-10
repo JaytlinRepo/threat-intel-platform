@@ -1,16 +1,18 @@
 /**
- * LLM-planned tool loop — Sonnet (via the model gateway's agent.plan_tools
- * chain) selects which research tools to run and with what refined queries,
- * results are fed back once for a follow-up round, then the accumulated
- * claims flow into the normal bounded synthesis.
+ * LLM-planned tool loop — Sonnet (via a server-action planner) selects which
+ * research tools to run and with what refined queries, results are fed back
+ * once for a follow-up round, then the accumulated claims flow into the normal
+ * bounded synthesis.
  *
  * The LLM only ever PLANS. Tool execution stays in the existing deterministic
  * tool implementations; unknown tool ids are ignored; parse failures return
  * null so the caller falls back to the code-planned path. Never throws.
+ *
+ * Intentionally does not import the model gateway — this module is pulled into
+ * the client bundle via lookup-deliver / agent-provider. Planning hops to the
+ * server through `planFn` (a server action).
  */
 
-import { completeForTask, isTaskModelAvailable } from "@/lib/ai/model-gateway";
-import type { ChatMessage } from "@/lib/server/azure-openai";
 import type { AgentResearchRunContext } from "../research-tools/context";
 import type {
   AgentResearchBundle,
@@ -30,6 +32,9 @@ import { runTenantThreatGroupGetTool } from "../research-tools/tenant-threat-gro
 import { augmentResearchBundle } from "../research-tools/augment-research-bundle";
 import type { AgentToolStep, AgentWebCitation } from "../types";
 
+/** Minimal chat shape — keep this file free of server-only Azure imports. */
+export type PlannerChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
 const MAX_ROUNDS = 2;
 const MAX_TOTAL_CALLS = 5;
 const MAX_CALLS_PER_ROUND = 4;
@@ -43,10 +48,12 @@ export interface LlmToolLoopInput {
     citations?: AgentWebCitation[];
   }>;
   newToolStepId: () => string;
-  /** Planner. In-app this is a server action (Sonnet); defaults to the model
-   *  gateway for server-side callers/tests. Returning null means "unavailable"
-   *  and makes the loop bail so the caller can fall back deterministically. */
-  planFn?: (messages: ChatMessage[]) => Promise<string | null>;
+  /**
+   * Planner. In-app this is a server action (Sonnet). Required — without it the
+   * loop returns null so the caller falls back to the deterministic path.
+   * Returning null from the planner means "unavailable".
+   */
+  planFn: (messages: PlannerChatMessage[]) => Promise<string | null>;
 }
 
 export interface LlmToolLoopResult {
@@ -238,27 +245,19 @@ function resultsDigest(
   return lines.join("\n");
 }
 
-/** True when the gateway can route agent.plan_tools (Sonnet or fallback deployment). */
+/** True when the LLM tool loop is not explicitly disabled. */
 export function isLlmToolLoopAvailable(): boolean {
-  if (process.env.AGENT_LLM_TOOL_LOOP === "0") return false;
-  return isTaskModelAvailable("agent.plan_tools");
+  return process.env.AGENT_LLM_TOOL_LOOP !== "0";
 }
 
 export async function runLlmToolLoop(
   input: LlmToolLoopInput
 ): Promise<LlmToolLoopResult | null> {
+  if (!isLlmToolLoopAvailable()) return null;
+
   const ctx = input.researchContext;
   const tools = PLANNER_TOOLS.filter((tool) => tool.available(ctx));
-  const plan =
-    input.planFn ??
-    (async (messages: ChatMessage[]) =>
-      (
-        await completeForTask({
-          task: "agent.plan_tools",
-          messages,
-          jsonObject: true,
-        })
-      ).content);
+  const plan = input.planFn;
 
   const contextLine = ctx.pageContext?.narrative
     ? `Page context: ${ctx.pageContext.narrative.replace(/\*\*/g, "")}`

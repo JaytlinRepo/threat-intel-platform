@@ -103,6 +103,14 @@ describe("Role metadata", () => {
 });
 
 describe("canSubmit per-user permission", () => {
+  it("returns false when user is missing", () => {
+    expect(canSubmit(undefined)).toBe(false);
+    expect(canSubmit(null)).toBe(false);
+    expect(canRead(undefined)).toBe(false);
+    expect(canEdit(null)).toBe(false);
+    expect(canUser(undefined, "indicator.read")).toBe(false);
+  });
+
   it("returns true for admins regardless of canSubmitIndicators", () => {
     expect(canSubmit({ ...baseUser, role: "admin" })).toBe(true);
     expect(canSubmit({ ...baseUser, role: "admin", canSubmitIndicators: false })).toBe(true);

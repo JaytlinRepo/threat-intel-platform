@@ -33,8 +33,8 @@ async function main() {
     ],
     { maxTokens: 16 }
   );
-  if (!/ok/i.test(defaultPing)) {
-    console.error("FAIL: default deployment:", defaultPing);
+  if (!/ok/i.test(defaultPing.content)) {
+    console.error("FAIL: default deployment:", defaultPing.content);
     process.exit(1);
   }
   console.log("   default OK");

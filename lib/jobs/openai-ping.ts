@@ -34,7 +34,7 @@ export async function runOpenAiPingJob(): Promise<{
       ],
       { maxTokens: 16 }
     );
-    const defaultOk = /ok/i.test(response);
+    const defaultOk = /ok/i.test(response.content);
     let sonnet: Awaited<ReturnType<typeof runOpenAiPingJob>>["sonnet"];
 
     if (isAzureSonnetConfigured()) {
@@ -49,9 +49,9 @@ export async function runOpenAiPingJob(): Promise<{
         );
         sonnet = {
           configured: true,
-          ok: /ok/i.test(sonnetResponse),
+          ok: /ok/i.test(sonnetResponse.content),
           deployment: sonnetDeployment,
-          response: sonnetResponse.slice(0, 32),
+          response: sonnetResponse.content.slice(0, 32),
         };
       } catch (error) {
         sonnet = {
@@ -70,7 +70,7 @@ export async function runOpenAiPingJob(): Promise<{
       ok: defaultOk && sonnet.ok,
       deployment: config?.deployment,
       endpoint: config?.endpoint,
-      response: response.slice(0, 32),
+      response: response.content.slice(0, 32),
       sonnet,
     };
   } catch (error) {

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Loader2 } from "lucide-react";
-import { LOOKUP_HOME_PATH, LOOKUP_WORDMARK } from "@/lib/lookup-product";
+import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 import { AppFooter } from "@/components/shell/app-footer";
+import { PageBrandHeader } from "@/components/shell/brand-mark";
 import {
   signupResendEmailAction,
   signupResendPhoneAction,
@@ -144,14 +145,8 @@ export function SignupVerifyForm() {
   }
 
   return (
-    <div className="min-h-screen bg-card text-[#D6D8D8] flex flex-col">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center px-6">
-          <Link href="/" className="text-base font-semibold tracking-[0.14em]">
-            {LOOKUP_WORDMARK}
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-transparent text-[#D6D8D8] flex flex-col">
+      <PageBrandHeader href="/" />
 
       <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
         <h1 className="text-center text-[26px] font-medium">Verify to activate</h1>
@@ -206,7 +201,7 @@ export function SignupVerifyForm() {
                 <button
                   type="submit"
                   disabled={busy || phoneCode.length !== 6}
-                  className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & create account"}
                 </button>

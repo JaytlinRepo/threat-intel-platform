@@ -6,6 +6,7 @@ import {
   isLookupPath,
   isLookupPublicPath,
   legacyIdeRedirectPath,
+  resolvePostLoginPath,
 } from "@/lib/lookup-product";
 
 describe("lookup-product paths", () => {
@@ -36,6 +37,16 @@ describe("lookup-product paths", () => {
     expect(isLookupCallbackUrl("/lookup")).toBe(true);
     expect(isLookupCallbackUrl("/lookup/account")).toBe(true);
     expect(isLookupCallbackUrl("/home")).toBe(false);
+  });
+
+  it("routes post-login by product kind", () => {
+    expect(resolvePostLoginPath("/home", "analyst_ide")).toBe("/lookup");
+    expect(resolvePostLoginPath("/lookup/account", "analyst_ide")).toBe("/lookup/account");
+    expect(resolvePostLoginPath("/lookup", "enterprise")).toBe("/home");
+    expect(resolvePostLoginPath("/dashboards", "enterprise")).toBe("/dashboards");
+    expect(resolvePostLoginPath(null, "analyst_ide")).toBe("/lookup");
+    expect(resolvePostLoginPath("/home", undefined)).toBeNull();
+    expect(resolvePostLoginPath("/home", null)).toBeNull();
   });
 
   it("maps legacy /ide URLs to lookup", () => {

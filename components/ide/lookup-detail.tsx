@@ -12,7 +12,7 @@ import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
-import { IndicatorBriefThinkingBlock } from "@/components/indicators/indicator-brief-thinking-block";
+import { ThinkingNarration } from "@/components/ui/thinking-narration";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
 import { TLP_OPTIONS } from "@/components/profile/submit-indicator/submit-indicator-shared";
@@ -64,9 +64,8 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
   const {
     brief,
     synthesisLoading,
-    thinkingTarget,
+    thinkingLines,
     thinkingActive,
-    thinkingDurationMs,
     showThinkingBlock,
   } = useIdeBrief(session);
 
@@ -212,13 +211,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                   />
                 )}
                 {showThinkingBlock && synthesisLoading && (
-                  <IndicatorBriefThinkingBlock
-                    targetText={thinkingTarget}
-                    active={thinkingActive}
-                    durationMs={thinkingDurationMs}
-                    defaultExpanded={false}
-                    tone="operational"
-                  />
+                  <ThinkingNarration lines={thinkingLines} active={thinkingActive} />
                 )}
               </div>
             ) : (

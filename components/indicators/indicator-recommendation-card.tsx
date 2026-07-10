@@ -383,7 +383,7 @@ export function IndicatorRecommendationCard({
                   type="button"
                   size="sm"
                   disabled={!rationale.trim()}
-                  className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white"
+                  className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
                   onClick={submitChallenge}
                 >
                   Post challenge to case

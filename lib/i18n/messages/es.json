@@ -18,8 +18,11 @@
   },
   "usage": {
     "title": "Uso",
+    "usage": "Uso",
     "lookups": "Consultas",
+    "refreshes": "Actualizaciones",
     "reports": "Informes",
+    "agent": "Agente",
     "agentMessages": "Mensajes del agente",
     "unlimited": "Ilimitado",
     "planSuffix": "Plan {{plan}}",
@@ -32,10 +35,10 @@
     "title": "Cuenta",
     "backToLookup": "Volver a Lookup",
     "pageIntro": "Administre su plan, preferencias y opciones de soporte.",
-    "usageIntro": "El plan Free se restablece cada día; Pro y Max se restablecen mensualmente. Todos los planes incluyen enriquecimiento completo de proveedores.",
+    "usageIntro": "Las consultas se restablecen a diario en todos los planes. Pro y Max reparten una cuota mensual de tokens del agente en una asignación diaria (00:00 UTC), con el total mensual como tope. Todos los planes incluyen enriquecimiento completo de proveedores.",
     "sections": {
       "planUsage": "Plan y uso",
-      "planUsageDescription": "Las cuotas del plan Free se restablecen a diario a las 00:00 UTC; Pro y Max se restablecen el primer día de cada mes. Todos los planes incluyen enriquecimiento completo de proveedores.",
+      "planUsageDescription": "Consultas, briefs e informes se restablecen a diario a las 00:00 UTC. Los tokens del agente en Pro y Max usan una asignación diaria derivada de una cuota mensual, más un tope mensual. Todos los planes incluyen enriquecimiento completo de proveedores.",
       "settings": "Configuración",
       "settingsDescription": "Preferencias personales de Lookup en este dispositivo.",
       "support": "Soporte",
@@ -61,7 +64,7 @@
       "intro": "Respuestas rápidas sobre planes de Lookup, enriquecimiento y el agente de investigación.",
       "usageLimits": {
         "question": "¿Qué cuenta para mi uso?",
-        "answer": "Las consultas, informes generados y mensajes del agente tienen cuotas separadas según su plan. En Free se restablecen a diario a las 00:00 UTC; en Pro y Max se restablecen el primer día del mes (UTC). Actualizar el enriquecimiento en una consulta abierta no inicia una nueva consulta."
+        "answer": "Las consultas, informes generados y tokens del agente tienen cuotas separadas según su plan. Las consultas se restablecen a diario a las 00:00 UTC. Pro y Max reparten cuotas mensuales de tokens del agente en una asignación diaria (con tope mensual). Actualizar el enriquecimiento en una consulta abierta no inicia una nueva consulta."
       },
       "vendorKeys": {
         "question": "¿Cómo conecto VirusTotal u otros proveedores?",

@@ -4,30 +4,30 @@
 
 @layer base {
   :root {
-    /* Maze-style dark palette.
-       Surface base #0F1523, raised cards a hair lighter, text warm off-white,
+    /* Auth-page palette pushed site-wide.
+       Canvas #0B1018, raised cards a hair lighter, text warm off-white,
        borders are the text color at low alpha (no separate border hue). */
 
-    --background: 222 40% 9%;          /* #0F1523 */
+    --background: 217 37% 7%;          /* #0B1018 */
     --foreground: 180 2% 84%;          /* #D6D8D8 */
 
-    --card: 222 36% 11%;               /* ~#161B2A — raised */
+    --card: 217 32% 10%;               /* ~#121820 — raised */
     --card-foreground: 180 2% 84%;
 
-    --popover: 222 36% 11%;
+    --popover: 217 32% 10%;
     --popover-foreground: 180 2% 84%;
 
     /* Primary = the warm off-white. Used for solid CTA buttons + primary nav active. */
     --primary: 180 2% 84%;             /* #D6D8D8 */
-    --primary-foreground: 222 40% 9%;  /* #0F1523 */
+    --primary-foreground: 217 37% 7%;  /* #0B1018 */
 
-    --secondary: 222 28% 14%;
+    --secondary: 217 28% 12%;
     --secondary-foreground: 180 2% 84%;
 
-    --muted: 222 28% 13%;
+    --muted: 217 26% 11%;
     --muted-foreground: 180 4% 60%;
 
-    --accent: 222 28% 16%;
+    --accent: 217 26% 14%;
     --accent-foreground: 180 2% 84%;
 
     --destructive: 0 72% 55%;
@@ -36,8 +36,8 @@
     /* Hairline borders — text color at low alpha, expressed as a flat HSL the
        same way Tailwind expects. Components that want lower opacity use
        `border-white/10` etc. */
-    --border: 222 20% 22%;
-    --input: 222 20% 22%;
+    --border: 217 18% 18%;
+    --input: 217 18% 18%;
     --ring: 180 2% 84%;
 
     --radius: 0.625rem;
@@ -50,8 +50,7 @@
     --sev-benign: 142 55% 50%;
     --sev-unknown: 180 4% 60%;
 
-    /* Brand accents — Maze cyan + magenta. Used ONLY in the particle globe and
-       the 4px indicator dot on CTAs. Never on chrome. */
+    /* Brand accents — cyan + magenta. Used for focus rings, globe, CTA dots. */
     --brand-cyan: 188 60% 68%;         /* #7DD3E0 */
     --brand-magenta: 290 58% 66%;      /* #C66EE0 */
 

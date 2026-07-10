@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import {
   ideBulkLookupAction,
   ideCompareAction,
@@ -121,12 +120,19 @@ export function LookupProvider({
   }, []);
 
   const refreshMeta = useCallback(async () => {
-    setHistory(await ideHistoryAction());
+    try {
+      setHistory(await ideHistoryAction());
+    } catch (err) {
+      console.error("[lookup] failed to load history:", err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
   }, []);
 
+  const authUserId = authSession?.userId;
   useEffect(() => {
+    if (!authUserId) return;
     void refreshMeta();
-  }, [refreshMeta]);
+  }, [authUserId, refreshMeta]);
 
   const collectionsUserId = authSession?.userId;
   const [collectionsReady, setCollectionsReady] = useState(false);
@@ -753,7 +759,6 @@ export function LookupProvider({
         showHome,
       }}
     >
-      <AgentLookupResearchBridge />
       {children}
     </IdeLookupContextProvider>
   );

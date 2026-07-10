@@ -136,7 +136,7 @@ export default function NotificationsPage() {
         <Button
           type="button"
           onClick={() => void save()}
-          className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white"
+          className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
         >
           Save preferences
         </Button>
@@ -183,7 +183,7 @@ function ChannelToggle({
       >
         <span
           className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-[#0F1523] transition-transform",
+            "absolute top-0.5 h-5 w-5 rounded-full bg-[#0B1018] transition-transform",
             checked ? "left-[22px]" : "left-0.5"
           )}
         />

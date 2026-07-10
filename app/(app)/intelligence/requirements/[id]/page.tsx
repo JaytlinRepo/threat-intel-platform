@@ -273,7 +273,7 @@ export default function RequirementRecord() {
                           {i.internalObservation && (
                             <Badge
                               variant="outline"
-                              className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[11px] uppercase tracking-widest"
+                              className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018] text-[11px] uppercase tracking-widest"
                             >
                               Internal
                             </Badge>

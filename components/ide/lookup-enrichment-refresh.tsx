@@ -40,7 +40,9 @@ export function LookupEnrichmentRefresh({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#D6D8D8]/70">
-          Pull live vendor data for this lookup. Manual refresh does not use a lookup quota.
+          Pull live vendor data for this lookup. Uses a separate daily refresh
+          allowance (not your lookup quota). Free plans cannot refresh; Pro and
+          Max include a daily refresh budget.
         </p>
         <Button
           type="button"

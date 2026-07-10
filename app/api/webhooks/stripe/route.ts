@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe/client";
 import { isStripeWebhooksConfigured } from "@/lib/stripe/config";
+import { stripeEnv } from "@/lib/stripe/env";
 import { handleStripeWebhookEvent } from "@/lib/stripe/webhook-handler";
 
 export async function POST(request: Request) {
@@ -14,7 +15,10 @@ export async function POST(request: Request) {
   }
 
   const payload = await request.text();
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!.trim();
+  const webhookSecret = stripeEnv("STRIPE_WEBHOOK_SECRET");
+  if (!webhookSecret) {
+    return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
+  }
 
   let event;
   try {

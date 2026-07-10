@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { findLookupShareByToken } from "@/lib/ide/lookup-share-repository";
-import { BRAND_NAME, BRAND_WORDMARK } from "@/lib/brand";
+import { BRAND_NAME } from "@/lib/brand";
+import { PageBrandHeader } from "@/components/shell/brand-mark";
 
 export const dynamic = "force-dynamic";
 
@@ -27,22 +28,22 @@ function TlpBadge({ tlp }: { tlp: string }) {
 
 function NotAvailable() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0F1523] px-6 text-center text-[#D6D8D8]">
-      <span className="text-[13px] uppercase tracking-[0.2em] text-[#D6D8D8]/45">
-        {BRAND_WORDMARK}
-      </span>
-      <h1 className="text-[22px] font-medium">This shared report isn&apos;t available</h1>
-      <p className="max-w-md text-[14px] text-[#D6D8D8]/65">
-        The link may have been revoked, expired, or never existed. Ask whoever shared it for a
-        fresh link.
-      </p>
-      <Link
-        href="/lookup"
-        className="mt-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0F1523] hover:bg-white"
-      >
-        Research any indicator
-      </Link>
-    </main>
+    <div className="flex min-h-screen flex-col bg-transparent text-[#D6D8D8]">
+      <PageBrandHeader />
+      <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="text-[22px] font-medium">This shared report isn&apos;t available</h1>
+        <p className="max-w-md text-[14px] text-[#D6D8D8]/65">
+          The link may have been revoked, expired, or never existed. Ask whoever shared it for a
+          fresh link.
+        </p>
+        <Link
+          href="/lookup"
+          className="mt-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] hover:bg-white"
+        >
+          Research any indicator
+        </Link>
+      </main>
+    </div>
   );
 }
 
@@ -58,18 +59,17 @@ export default async function SharedLookupReportPage({
   const { report } = share;
 
   return (
-    <main className="min-h-screen bg-[#0F1523] text-[#D6D8D8]">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex h-[64px] max-w-3xl items-center justify-between px-6">
-          <span className="text-[15px] font-semibold tracking-[0.14em]">{BRAND_WORDMARK}</span>
+    <main className="min-h-screen bg-transparent text-[#D6D8D8]">
+      <PageBrandHeader
+        end={
           <Link
             href="/lookup"
             className="text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
           >
             Research your own →
           </Link>
-        </div>
-      </header>
+        }
+      />
 
       <article className="mx-auto max-w-3xl px-6 py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

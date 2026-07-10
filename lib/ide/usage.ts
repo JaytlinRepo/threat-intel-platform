@@ -6,12 +6,14 @@ import type { IdePlan, UsageKind } from "./plans";
 import {
   buildUsageSummary,
   currentUsagePeriodStart,
+  isSharedUsageKind,
+  monthlyQuotaExceeded,
+  monthlyUsagePeriodStart,
   quotaExceeded,
   usagePeriodStartForPlan,
-  usageResetCadence,
   type UsageSummary,
 } from "./usage-math";
-import { normalizeIdePlan } from "./plans";
+import { normalizeIdePlan, quotaIsMonthlyPaced } from "./plans";
 import { isLookupAccountVerified } from "@/lib/auth/account-verification";
 
 export type { UsageSummary } from "./usage-math";
@@ -84,6 +86,7 @@ export async function countUsageInPeriod(
       report: used.report ?? 0,
       agent_message: used.agent_message ?? 0,
       bulk_row: used.bulk_row ?? 0,
+      manual_refresh: used.manual_refresh ?? 0,
       plan_change: used.plan_change ?? 0,
     };
   });
@@ -114,15 +117,33 @@ export async function assertUsageAllowed(
   if (!ctx.accountVerified) {
     throw new Error("Verify your email or phone before running lookups");
   }
-  const windowStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
-  const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);
-  if (quotaExceeded(ctx.plan, kind, used[kind], quantity)) {
-    const cadence = usageResetCadence(ctx.plan);
-    const resets = cadence === "daily" ? "resets tomorrow (UTC)" : "resets next month";
+  const label =
+    kind === "agent_message"
+      ? "agent token"
+      : kind === "manual_refresh"
+        ? "manual refresh"
+        : isSharedUsageKind(kind)
+          ? "usage"
+          : kind.replace(/_/g, " ");
+
+  const dayStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
+  const dayUsed = await countUsageInPeriod(ctx.tenantId, ctx.userId, dayStart);
+  if (quotaExceeded(ctx.plan, kind, dayUsed, quantity)) {
     throw new Error(
-      `${cadence === "daily" ? "Daily" : "Monthly"} ${kind.replace(/_/g, " ")} limit reached on the ${ctx.plan} plan — ${resets}, or upgrade to continue.`
+      `Daily ${label} limit reached on the ${ctx.plan} plan — resets tomorrow (UTC), or upgrade to continue.`
     );
   }
+
+  if (quotaIsMonthlyPaced(ctx.plan, kind)) {
+    const monthStart = monthlyUsagePeriodStart(ctx.usagePeriodStart);
+    const monthUsed = await countUsageInPeriod(ctx.tenantId, ctx.userId, monthStart);
+    if (monthlyQuotaExceeded(ctx.plan, kind, monthUsed, quantity)) {
+      throw new Error(
+        `Monthly ${label} limit reached on the ${ctx.plan} plan — resets next billing period, or upgrade to continue.`
+      );
+    }
+  }
+
   return { tenantId: ctx.tenantId, plan: ctx.plan };
 }
 

@@ -5,7 +5,10 @@ import {
   planForPriceId,
   priceIdForPlanInterval,
   requiresStripeCheckout,
+  stripeMode,
+  stripePublishableKey,
 } from "@/lib/stripe/config";
+import { stripeEnv } from "@/lib/stripe/env";
 import {
   billingIntervalForPriceId,
   formatPlanPrice,
@@ -17,14 +20,27 @@ describe("stripe config", () => {
 
   beforeEach(() => {
     process.env = { ...env };
+    delete process.env.STRIPE_MODE;
+    delete process.env.INTELLESCOPE_ENV;
     delete process.env.STRIPE_SECRET_KEY;
     delete process.env.STRIPE_WEBHOOK_SECRET;
+    delete process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
     delete process.env.STRIPE_PRICE_ID_PRO;
     delete process.env.STRIPE_PRICE_ID_MAX;
     delete process.env.STRIPE_PRICE_ID_PRO_MONTHLY;
     delete process.env.STRIPE_PRICE_ID_PRO_ANNUAL;
     delete process.env.STRIPE_PRICE_ID_MAX_MONTHLY;
     delete process.env.STRIPE_PRICE_ID_MAX_ANNUAL;
+    for (const suffix of ["TEST", "LIVE"] as const) {
+      delete process.env[`STRIPE_SECRET_KEY_${suffix}`];
+      delete process.env[`STRIPE_WEBHOOK_SECRET_${suffix}`];
+      delete process.env[`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_${suffix}`];
+      delete process.env[`STRIPE_PUBLISHABLE_KEY_${suffix}`];
+      delete process.env[`STRIPE_PRICE_ID_PRO_MONTHLY_${suffix}`];
+      delete process.env[`STRIPE_PRICE_ID_PRO_ANNUAL_${suffix}`];
+      delete process.env[`STRIPE_PRICE_ID_MAX_MONTHLY_${suffix}`];
+      delete process.env[`STRIPE_PRICE_ID_MAX_ANNUAL_${suffix}`];
+    }
   });
 
   afterEach(() => {
@@ -60,6 +76,59 @@ describe("stripe config", () => {
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
     expect(isStripeWebhooksConfigured()).toBe(true);
     expect(priceIdForPlanInterval("free", "monthly")).toBeNull();
+  });
+
+  it("defaults stripe mode to test when unset", () => {
+    expect(stripeMode()).toBe("test");
+  });
+
+  it("defaults stripe mode to live when INTELLESCOPE_ENV=production", () => {
+    process.env.INTELLESCOPE_ENV = "production";
+    expect(stripeMode()).toBe("live");
+  });
+
+  it("STRIPE_MODE overrides INTELLESCOPE_ENV", () => {
+    process.env.INTELLESCOPE_ENV = "production";
+    process.env.STRIPE_MODE = "test";
+    expect(stripeMode()).toBe("test");
+  });
+
+  it("prefers mode-suffixed vars over unsuffixed", () => {
+    process.env.STRIPE_MODE = "test";
+    process.env.STRIPE_SECRET_KEY = "sk_unsuffixed";
+    process.env.STRIPE_SECRET_KEY_TEST = "sk_test_mode";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_unsuffixed_pro";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY_TEST = "price_test_pro";
+    process.env.STRIPE_PRICE_ID_MAX_MONTHLY_TEST = "price_test_max";
+    expect(stripeEnv("STRIPE_SECRET_KEY")).toBe("sk_test_mode");
+    expect(priceIdForPlanInterval("pro", "monthly")).toBe("price_test_pro");
+    expect(isStripeConfigured()).toBe(true);
+  });
+
+  it("STRIPE_MODE=live selects the live credential set", () => {
+    process.env.STRIPE_MODE = "live";
+    process.env.STRIPE_SECRET_KEY_TEST = "sk_test_x";
+    process.env.STRIPE_SECRET_KEY_LIVE = "sk_live_x";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY_TEST = "price_test_pro";
+    process.env.STRIPE_PRICE_ID_MAX_MONTHLY_TEST = "price_test_max";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY_LIVE = "price_live_pro";
+    process.env.STRIPE_PRICE_ID_MAX_MONTHLY_LIVE = "price_live_max";
+    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE = "pk_live_x";
+    process.env.STRIPE_WEBHOOK_SECRET_LIVE = "whsec_live";
+    expect(stripeEnv("STRIPE_SECRET_KEY")).toBe("sk_live_x");
+    expect(priceIdForPlanInterval("pro", "monthly")).toBe("price_live_pro");
+    expect(stripePublishableKey()).toBe("pk_live_x");
+    expect(isStripeWebhooksConfigured()).toBe(true);
+    expect(isStripeConfigured()).toBe(true);
+  });
+
+  it("falls back to unsuffixed when mode-suffixed vars are absent", () => {
+    process.env.STRIPE_MODE = "live";
+    process.env.STRIPE_SECRET_KEY = "sk_live_fallback";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
+    process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
+    expect(stripeEnv("STRIPE_SECRET_KEY")).toBe("sk_live_fallback");
+    expect(isStripeConfigured()).toBe(true);
   });
 });
 

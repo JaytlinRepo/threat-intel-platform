@@ -176,7 +176,7 @@ export default function ApiKeysPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="submit"
-                className="rounded-md bg-[#D6D8D8] px-4 py-1.5 text-[14px] font-medium text-[#0F1523] hover:bg-white"
+                className="rounded-md bg-[#D6D8D8] px-4 py-1.5 text-[14px] font-medium text-[#0B1018] hover:bg-white"
               >
                 Create key
               </button>

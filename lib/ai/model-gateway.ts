@@ -11,6 +11,24 @@ import {
   readAzureSonnetDeployment,
   type ChatMessage,
 } from "@/lib/server/azure-openai";
+import { isAgentAiTask } from "@/lib/ide/agent-task";
+
+async function billAgentTokensIfNeeded(
+  task: string,
+  result: CompletionResult
+): Promise<void> {
+  if (!isAgentAiTask(task) || !result.usage) return;
+  // Dynamic import keeps Prisma/pg out of any client graph that might pull
+  // the gateway transitively (agent deliver path).
+  const { recordAgentTokenUsage } = await import("@/lib/ide/agent-token-billing");
+  await recordAgentTokenUsage({
+    totalTokens: result.usage.totalTokens,
+    inputTokens: result.usage.inputTokens,
+    outputTokens: result.usage.outputTokens,
+    modelId: result.modelId,
+    task,
+  });
+}
 
 async function completeWithAzureDeployment(
   task: AiTask,
@@ -50,7 +68,7 @@ async function completeWithAzureDeployment(
   }
 
   try {
-    const content = await azureChatCompletion(messages, {
+    const completion = await azureChatCompletion(messages, {
       maxTokens: opts.maxTokens,
       temperature: opts.temperature,
       jsonObject: opts.jsonObject,
@@ -59,10 +77,11 @@ async function completeWithAzureDeployment(
     });
     const resolvedDeployment =
       deployment ?? readAzureOpenAiConfig()?.deployment ?? "azure";
-    const result = {
-      content,
+    const result: CompletionResult = {
+      content: completion.content,
       modelId: `azure:${resolvedDeployment}`,
-      provider: "azure" as const,
+      provider: "azure",
+      usage: completion.usage,
     };
     logAiCompletion({
       task,
@@ -146,7 +165,10 @@ export async function completeForTask(
         jsonObject,
         signal: request.signal,
       });
-      if (result) return result;
+      if (result) {
+        await billAgentTokensIfNeeded(request.task, result);
+        return result;
+      }
     } catch (error) {
       lastError = error;
     }

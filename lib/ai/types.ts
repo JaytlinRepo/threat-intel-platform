@@ -38,6 +38,11 @@ export interface CompletionResult {
   content: string;
   modelId: string;
   provider: "azure" | "none";
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+  };
 }
 
 export interface ModelCatalogEntry {

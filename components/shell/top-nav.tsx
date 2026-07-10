@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { AvatarMenu } from "./avatar-menu";
 import { CommandPalette } from "./command-palette";
 import { AgentToggleButton } from "@/components/agent/agent-toggle-button";
-import { BRAND_WORDMARK } from "@/lib/brand";
+import { cn } from "@/lib/utils";
 
 // Three top-level destinations only. Settings/audit live in the avatar dropdown.
 // Submit is an action inside Workbench, not a destination here.
@@ -43,24 +43,14 @@ export function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0F1523]/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-background/85 backdrop-blur">
         {/* Three-column grid: wordmark left, nav centered, actions right.
             Centering the nav keeps it visually anchored regardless of how
             many destinations there are or how wide the wordmark/actions side
             grows. */}
         <div className="grid h-[72px] w-full grid-cols-[1fr_auto_1fr] items-center gap-6 px-6 md:px-10">
-          {/* Workspace identity (left cell) */}
-          <Link href="/home" className="flex items-center gap-2.5 shrink-0 justify-self-start">
-            <span className="relative inline-flex h-7 w-7 items-center justify-center">
-              <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
-              <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-card" />
-            </span>
-            <span className="text-[15px] font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              {BRAND_WORDMARK}
-            </span>
-          </Link>
+          <BrandMarkLink href="/home" className="justify-self-start" />
 
-          {/* Three destinations (center cell) */}
           <nav className="hidden md:flex items-center gap-1 justify-self-center">
             {NAV.map((n) => {
               const active = pathname === n.href || pathname.startsWith(`${n.href}/`);
@@ -71,7 +61,7 @@ export function TopNav() {
                   className={cn(
                     "rounded-md px-3 py-1.5 text-[14px] transition-colors",
                     active
-                      ? "bg-[#D6D8D8] text-[#0F1523]"
+                      ? "bg-[#D6D8D8] text-primary-foreground"
                       : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
                   )}
                 >
@@ -81,7 +71,6 @@ export function TopNav() {
             })}
           </nav>
 
-          {/* Actions (right cell) */}
           <div className="flex items-center gap-3 justify-self-end">
             <AgentToggleButton />
             <button

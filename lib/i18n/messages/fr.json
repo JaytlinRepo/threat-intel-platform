@@ -18,8 +18,11 @@
   },
   "usage": {
     "title": "Utilisation",
+    "usage": "Utilisation",
     "lookups": "Recherches",
+    "refreshes": "Actualisations",
     "reports": "Rapports",
+    "agent": "Agent",
     "agentMessages": "Messages de l'agent",
     "unlimited": "Illimité",
     "planSuffix": "Forfait {{plan}}",
@@ -32,10 +35,10 @@
     "title": "Compte",
     "backToLookup": "Retour à Lookup",
     "pageIntro": "Gérez votre forfait, vos préférences et les options d'assistance.",
-    "usageIntro": "Le forfait Free est réinitialisé chaque jour ; Pro et Max sont réinitialisés chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+    "usageIntro": "Les recherches sont réinitialisées chaque jour sur tous les forfaits. Pro et Max étalent un quota mensuel de jetons d'agent en allocation quotidienne (00h00 UTC), avec le total mensuel comme plafond. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
     "sections": {
       "planUsage": "Forfait et utilisation",
-      "planUsageDescription": "Les quotas du forfait Free sont réinitialisés chaque jour à 00h00 UTC ; Pro et Max le sont le premier de chaque mois. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+      "planUsageDescription": "Recherches, briefs et rapports sont réinitialisés chaque jour à 00h00 UTC. Les jetons d'agent Pro et Max utilisent une allocation quotidienne dérivée d'un quota mensuel, plus un plafond mensuel. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
       "settings": "Paramètres",
       "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
       "support": "Assistance",
@@ -61,7 +64,7 @@
       "intro": "Réponses rapides sur les forfaits Lookup, l'enrichissement et l'agent d'investigation.",
       "usageLimits": {
         "question": "Qu'est-ce qui compte dans mon utilisation ?",
-        "answer": "Les recherches, rapports générés et messages de l'agent ont des quotas distincts selon votre forfait. Sur Free, ils sont réinitialisés chaque jour à 00h00 UTC ; sur Pro et Max, le premier du mois (UTC). Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
+        "answer": "Les recherches, rapports générés et jetons de l'agent ont des quotas distincts selon votre forfait. Les recherches sont réinitialisées chaque jour à 00h00 UTC. Pro et Max étalent des quotas mensuels de jetons d'agent en allocation quotidienne (avec plafond mensuel). Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
       },
       "vendorKeys": {
         "question": "Comment connecter VirusTotal ou d'autres fournisseurs ?",

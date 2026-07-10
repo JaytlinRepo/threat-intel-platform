@@ -4,7 +4,6 @@ import { withTenantContext } from "@/lib/db/tenant-context";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import type { ActivityClass, IndicatorType } from "@/lib/types";
-import { IDE_PLAN_LIMITS, normalizeIdePlan, type IdePlan } from "./plans";
 
 export interface LookupSessionRecord {
   id: string;
@@ -209,23 +208,35 @@ export async function searchLookupHistoryByPrefix(input: {
 export async function listLookupHistory(input: {
   tenantId: string;
   userId: string;
-  plan: IdePlan;
   limit?: number;
 }): Promise<LookupSessionRecord[]> {
-  const plan = normalizeIdePlan(input.plan);
-  const cutoff = new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate() - IDE_PLAN_LIMITS[plan].historyDays);
-
+  // History is indefinite across all plans and survives upgrades/downgrades.
+  // Sidebar only needs identity + timestamps — skip enrichment/brief payloads.
   return withTenantContext(input.tenantId, async () => {
     const rows = await getDb().lookupSession.findMany({
-      where: {
-        userId: input.userId,
-        lastViewedAt: { gte: cutoff },
-      },
+      where: { userId: input.userId },
       orderBy: { lastViewedAt: "desc" },
       take: input.limit ?? 50,
+      select: {
+        id: true,
+        indicatorType: true,
+        value: true,
+        normalizedValue: true,
+        mitreTechniqueIds: true,
+        inferredActivityClass: true,
+        notes: true,
+        createdAt: true,
+        lastViewedAt: true,
+      },
     });
-    return rows.map(mapRow);
+    return rows.map((row) =>
+      mapRow({
+        ...row,
+        enrichmentJson: null,
+        briefJson: null,
+        lastManualEnrichmentAt: null,
+      })
+    );
   });
 }
 
@@ -242,15 +253,5 @@ export async function deleteLookupSession(input: {
     if (!row) return false;
     await getDb().lookupSession.delete({ where: { id: row.id } });
     return true;
-  });
-}
-
-export async function pruneExpiredHistory(tenantId: string, userId: string, plan: IdePlan): Promise<void> {
-  const cutoff = new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate() - IDE_PLAN_LIMITS[normalizeIdePlan(plan)].historyDays);
-  await withTenantContext(tenantId, async () => {
-    await getDb().lookupSession.deleteMany({
-      where: { userId, lastViewedAt: { lt: cutoff } },
-    });
   });
 }

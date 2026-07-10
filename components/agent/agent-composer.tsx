@@ -103,7 +103,7 @@ export function AgentComposer() {
           type="submit"
           disabled={!draft.trim() || busy}
           aria-label={t("agent.composer.send")}
-          className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0F1523] disabled:opacity-40"
+          className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0B1018] disabled:opacity-40"
         >
           <ArrowUp className="h-4 w-4" />
         </button>

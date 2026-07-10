@@ -11,29 +11,21 @@ import {
   RelationshipLine,
 } from "@/components/design-system";
 import { REF } from "@/lib/reference-iocs";
-import { BRAND_WORDMARK } from "@/lib/brand";
+import { PageBrandHeader } from "@/components/shell/brand-mark";
 
 export default function DesignSystemPage() {
   return (
-    <div className="min-h-screen bg-card text-[#D6D8D8]">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-6">
-          <div>
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Design system
-            </div>
-            <div className="text-[14px] font-semibold tracking-[0.04em] text-[#D6D8D8]">
-              {BRAND_WORDMARK} · primitives
-            </div>
-          </div>
+    <div className="min-h-screen bg-transparent text-[#D6D8D8]">
+      <PageBrandHeader
+        end={
           <a
             href="/"
             className="text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
           >
             ← back to platform
           </a>
-        </div>
-      </header>
+        }
+      />
 
       <main className="mx-auto max-w-6xl space-y-20 px-6 py-16">
         <Intro />

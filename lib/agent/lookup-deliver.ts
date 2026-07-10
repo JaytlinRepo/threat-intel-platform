@@ -34,7 +34,7 @@ import {
   partitionArticleWebCitations,
 } from "./web-article-synthesis";
 import { runLlmToolLoop } from "./loop/llm-tool-loop";
-import type { ChatMessage } from "@/lib/server/azure-openai";
+import type { PlannerChatMessage } from "./loop/llm-tool-loop";
 import {
   runResearchDeliverLoop,
   researchToolSteps,
@@ -290,7 +290,7 @@ async function deliverLookupAgentReply(input: {
   /** Server-action tool planner (Sonnet). When provided, the agent plans tools
    *  via the LLM; the deliver orchestration itself runs client-side so this
    *  must hop to the server. Absent/null → deterministic planning. */
-  planTools?: (messages: ChatMessage[]) => Promise<string | null>;
+  planTools?: (messages: PlannerChatMessage[]) => Promise<string | null>;
   newToolStepId: () => string;
 }): Promise<{
   content: string;

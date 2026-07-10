@@ -37,7 +37,7 @@ export function SubmitIndicatorSuccess({
           are attached as evidence.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <Button className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white" onClick={onView}>
+          <Button className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white" onClick={onView}>
             View indicator <ArrowRight className="h-3.5 w-3.5" />
           </Button>
           <Button variant="outline" onClick={onSubmitAnother}>

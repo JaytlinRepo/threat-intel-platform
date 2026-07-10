@@ -70,6 +70,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
   );
   const [synthesisLoading, setSynthesisLoading] = useState(false);
   const [thinkingTarget, setThinkingTarget] = useState("");
+  const [thinkingLines, setThinkingLines] = useState<string[]>([]);
   const [thinkingActive, setThinkingActive] = useState(false);
   const [thinkingDurationMs, setThinkingDurationMs] = useState(0);
   const [showThinking, setShowThinking] = useState(false);
@@ -94,6 +95,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       if (!beatsDoneRef.current && nextIdx < beats.length) {
         beatIndexRef.current = nextIdx;
         setThinkingTarget((prev) => appendBriefBeat(prev, beats[nextIdx]!));
+        setThinkingLines((prev) => [...prev, beats[nextIdx]!]);
         timeout = window.setTimeout(tick, BRIEF_BEAT_INTERVAL_MS);
         return;
       }
@@ -101,6 +103,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       const holding = nextHoldingLine(lastHoldingRef.current);
       lastHoldingRef.current = holding;
       setThinkingTarget((prev) => appendBriefBeat(prev, holding));
+      setThinkingLines((prev) => [...prev, holding]);
       timeout = window.setTimeout(tick, BRIEF_HOLDING_AFTER_BEATS_MS);
     };
 
@@ -175,6 +178,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       thinkingStartedAtRef.current = Date.now();
       setBrief(null);
       setThinkingTarget(beats[0] ?? "Vendor claims loaded — assembling assessment.");
+      setThinkingLines([beats[0] ?? "Vendor claims loaded — assembling assessment."]);
       setThinkingDurationMs(0);
       setSynthesisLoading(true);
       setThinkingActive(true);
@@ -257,6 +261,7 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
     source,
     synthesisLoading,
     thinkingTarget,
+    thinkingLines,
     thinkingActive,
     thinkingDurationMs,
     showThinkingBlock,

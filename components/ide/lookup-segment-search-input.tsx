@@ -245,7 +245,7 @@ export function LookupSegmentSearchInput({
         {showSuggestions && (
           <ul
             role="listbox"
-            className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-auto rounded-lg border border-white/10 bg-[#0F1523] py-1 shadow-xl"
+            className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-auto rounded-lg border border-white/10 bg-[#0B1018] py-1 shadow-xl"
           >
             {suggestLoading && suggestions.length === 0 && (
               <li className="px-3 py-2 text-[13px] text-[#D6D8D8]/65">Loading matches…</li>

@@ -13,7 +13,8 @@ import {
 } from "@/lib/legal/acceptance-client";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { userFacingError } from "@/lib/user-facing-errors";
-import { BRAND_NAME, BRAND_WORDMARK } from "@/lib/brand";
+import { PageBrandHeader } from "@/components/shell/brand-mark";
+import { BRAND_NAME } from "@/lib/brand";
 import type { Role } from "@/lib/types";
 
 function sessionRole(role: string | undefined): Role {
@@ -107,14 +108,8 @@ export function LegalAcceptForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F1523] text-[#D6D8D8]">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex h-[72px] max-w-2xl items-center px-6">
-          <Link href="/" className="text-[15px] font-semibold tracking-[0.04em]">
-            {BRAND_WORDMARK}
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-transparent text-[#D6D8D8]">
+      <PageBrandHeader />
 
       <main className="mx-auto max-w-2xl px-6 py-12">
         {loading ? (

@@ -1,4 +1,5 @@
 import type { IdePlan } from "@/lib/ide/plans";
+import { stripeEnv } from "./env";
 
 export type BillingInterval = "monthly" | "annual";
 
@@ -46,11 +47,11 @@ export function priceIdForPlanInterval(
   if (plan === "free") return null;
 
   const key = PRICE_ENV_KEYS[plan][interval];
-  const value = process.env[key]?.trim();
+  const value = stripeEnv(key);
   if (value) return value;
 
   if (interval === "monthly") {
-    return process.env[LEGACY_PRICE_ENV_KEYS[plan]]?.trim() || null;
+    return stripeEnv(LEGACY_PRICE_ENV_KEYS[plan]);
   }
 
   return null;

@@ -16,16 +16,17 @@ import { PipelineTabs } from "@/components/landing/pipeline-tabs";
 import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
 import { ParticleGlobe } from "@/components/design-system";
 import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
-import { BRAND_API_NAMESPACE, BRAND_NAME, BRAND_WORDMARK, brandDemoEmail } from "@/lib/brand";
+import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
+import { BrandMarkLink } from "@/components/shell/brand-mark";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
-// Base #0F1523. Type-color-at-low-alpha for hairlines. Severity color confined
+// Base #0B1018. Type-color-at-low-alpha for hairlines. Severity color confined
 // to the score chip + a single 4px brand-gradient dot on the secondary CTA.
 
 export default function LandingPage() {
   const preview = buildLandingPreview();
   return (
-    <div className="min-h-screen bg-[#0F1523] text-[#D6D8D8]">
+    <div className="min-h-screen bg-transparent text-[#D6D8D8]">
       <Nav />
       <main>
         <Hero />
@@ -43,15 +44,9 @@ export default function LandingPage() {
 
 function Nav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0F1523]/85 backdrop-blur">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center px-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="relative inline-flex h-7 w-7 items-center justify-center">
-            <span className="absolute inset-0 rounded-full border-[3px] border-[#D6D8D8]" />
-            <span className="absolute left-1/2 top-1/2 h-[3px] w-2.5 -translate-x-1/2 -translate-y-1/2 bg-[#0F1523]" />
-          </span>
-          <span className="text-base font-semibold tracking-[0.04em] text-[#D6D8D8]">{BRAND_WORDMARK}</span>
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-white/10">
+      <div className="flex h-[72px] w-full items-center gap-6 px-6 md:px-10">
+        <BrandMarkLink href="/" />
         <nav className="ml-auto hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
           <NavItem label="Threat Intel" href="#threat-intel" />
           <NavItem label="AI Integrations" href="#ai-integrations" />
@@ -59,19 +54,19 @@ function Nav() {
         </nav>
         <Link
           href="/contact"
-          className="ml-9 hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
+          className="hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
         >
           Contact
         </Link>
         <Link
           href="/login"
-          className="ml-6 hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
+          className="hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
         >
           Sign In
         </Link>
         <a
           href="#demo"
-          className="ml-6 inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
+          className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
           Get Demo
@@ -93,15 +88,12 @@ function NavItem({ label, href }: { label: string; href: string }) {
 }
 
 function Hero() {
-  // Surface base: #0F1523 (matches docs/maze-design-analysis.md §1). No gradients
+  // Surface base: #0B1018 (matches docs/maze-design-analysis.md §1). No gradients
   // on chrome. The visual identity is the ParticleGlobe — one continuous slow
   // animation, everything else still.
   return (
     <section className="px-4 pt-4 pb-4">
-      <div
-        className="relative isolate overflow-hidden rounded-[24px] text-[#D6D8D8] border border-white/10"
-        style={{ backgroundColor: "#0F1523" }}
-      >
+      <div className="relative isolate overflow-hidden rounded-[24px] border border-white/10 bg-background text-[#D6D8D8]">
         {/* Centerpiece — spinning particle sphere as the entire visual identity */}
         <div className="absolute inset-0 z-0">
           <ParticleGlobe count={2600} speed={0.0022} radiusFraction={0.42} />
@@ -113,7 +105,7 @@ function Hero() {
           className="pointer-events-none absolute inset-0 z-[1]"
           style={{
             background:
-              "radial-gradient(120% 80% at 50% 50%, rgba(15,21,35,0) 30%, rgba(15,21,35,0.55) 75%, rgba(15,21,35,0.9) 100%)",
+              "radial-gradient(120% 80% at 50% 50%, rgba(11,16,24,0) 30%, rgba(11,16,24,0.55) 75%, rgba(11,16,24,0.9) 100%)",
           }}
         />
 
@@ -149,7 +141,7 @@ function Hero() {
             </Link>
             <a
               href="#demo"
-              className="inline-flex items-center rounded-full bg-[#D6D8D8] px-6 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white"
+              className="inline-flex items-center rounded-full bg-[#D6D8D8] px-6 py-2.5 text-[15px] font-medium text-[#0B1018] hover:bg-white"
             >
               Get demo
             </a>
@@ -445,7 +437,7 @@ function ClosingCTA() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
             href={`mailto:${brandDemoEmail()}?subject=Platform%20demo`}
-            className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-6 py-3 text-sm font-medium text-[#0F1523] hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-6 py-3 text-sm font-medium text-[#0B1018] hover:bg-white"
           >
             Get a demo <ArrowRight className="h-4 w-4" />
           </a>

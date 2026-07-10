@@ -711,6 +711,17 @@ tags already used on tenant indicators. `predictTags()` powers typeahead in
 `EditableIndicatorTags`. Extend `OPEN_SOURCE_TAG_LIBRARY` when adding new
 taxonomy sources; production may sync from MISP galaxies / ATT&CK over HTTP.
 
+### Threat-intel vendor MCP plugins (later idea)
+
+The Stripe Cursor plugin pattern (auth once → MCP tools just work) is a strong
+fit for TI vendors: VirusTotal, GreyNoise, AbuseIPDB, Mandiant, etc. An MCP
+layer could sit above the existing connector / enrichment adapters and emit
+the same `NormalizedClaim` shapes — usable from Cursor or any MCP client, and
+optionally from in-app agent rails, without reinventing vendor HTTP.
+
+Back-pocket only: Phase C / platform-adjacent distribution surface (“TI tools
+in the IDE”), not a near-term product commitment. Do not build until scoped.
+
 ---
 
 ## What to defer / not invent

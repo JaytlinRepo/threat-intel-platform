@@ -144,7 +144,7 @@ export function VerifyAccountForm() {
             <button
               type="submit"
               disabled={busy || phoneCode.length !== 6}
-              className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify phone"}
             </button>

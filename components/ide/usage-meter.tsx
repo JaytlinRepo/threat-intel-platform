@@ -68,21 +68,27 @@ function UsageMeterBars({ summary, compact }: { summary: UsageSummary; compact?:
         </div>
       ) : null}
       <MeterBar
-        label={t("usage.lookups")}
-        used={summary.used.lookup}
-        limit={summary.limits.lookup}
+        label={t("usage.usage")}
+        used={summary.sharedUsed}
+        limit={summary.sharedLimit}
+        compact={compact}
+      />
+      <MeterBar
+        label={t("usage.refreshes")}
+        used={summary.used.manual_refresh}
+        limit={summary.limits.manual_refresh}
+        compact={compact}
+      />
+      <MeterBar
+        label={t("usage.agent")}
+        used={summary.agentTokensUsed}
+        limit={summary.agentTokensLimit}
         compact={compact}
       />
       <MeterBar
         label={t("usage.reports")}
         used={summary.used.report}
         limit={summary.limits.report}
-        compact={compact}
-      />
-      <MeterBar
-        label={t("usage.agentMessages")}
-        used={summary.used.agent_message}
-        limit={summary.limits.agent_message}
         compact={compact}
       />
     </div>

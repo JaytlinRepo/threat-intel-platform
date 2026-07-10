@@ -3,10 +3,13 @@
  * Create Intellescope Lookup Pro/Max products and recurring prices in Stripe.
  *
  * Usage:
- *   node scripts/stripe-setup-products.mjs              # reads .env.dev.local
+ *   node scripts/stripe-setup-products.mjs              # .env.dev.local, STRIPE_MODE or test
+ *   node scripts/stripe-setup-products.mjs --live       # force live credential set
+ *   node scripts/stripe-setup-products.mjs --test       # force test credential set
  *   node scripts/stripe-setup-products.mjs --production # reads .env.production.local
  *
- * Requires STRIPE_SECRET_KEY in the env file.
+ * Resolves STRIPE_SECRET_KEY_{TEST|LIVE} then unsuffixed STRIPE_SECRET_KEY.
+ * Prints price env keys with the matching mode suffix.
  */
 import { readFileSync } from "node:fs";
 import { parseEnvFile } from "./resolve-local-dev-env.mjs";
@@ -16,9 +19,31 @@ const envFile = process.argv.includes("--production")
   : ".env.dev.local";
 
 const env = parseEnvFile(readFileSync(envFile, "utf8"));
-const secretKey = env.STRIPE_SECRET_KEY?.trim();
+
+function resolveMode() {
+  if (process.argv.includes("--live")) return "live";
+  if (process.argv.includes("--test")) return "test";
+  const explicit = env.STRIPE_MODE?.trim().toLowerCase();
+  if (explicit === "live" || explicit === "test") return explicit;
+  if (env.INTELLESCOPE_ENV?.trim().toLowerCase() === "production") return "live";
+  if (process.argv.includes("--production")) return "live";
+  return "test";
+}
+
+function resolveStripeEnv(baseName, mode) {
+  const suffix = mode === "live" ? "LIVE" : "TEST";
+  const modeSpecific = env[`${baseName}_${suffix}`]?.trim();
+  if (modeSpecific) return modeSpecific;
+  return env[baseName]?.trim() || "";
+}
+
+const mode = resolveMode();
+const modeSuffix = mode === "live" ? "LIVE" : "TEST";
+const secretKey = resolveStripeEnv("STRIPE_SECRET_KEY", mode);
 if (!secretKey) {
-  console.error(`Missing STRIPE_SECRET_KEY in ${envFile}`);
+  console.error(
+    `Missing STRIPE_SECRET_KEY_${modeSuffix} (or STRIPE_SECRET_KEY) in ${envFile}`
+  );
   process.exit(1);
 }
 
@@ -82,29 +107,47 @@ async function findPriceForProduct(productId, interval, amountCents) {
   );
 }
 
+const SAAS_TAX_CODE = "txcd_10103001"; // Software as a Service (SaaS) - Business Use
+
 async function ensureProduct(name, description) {
   const existing = await findProductByName(name);
-  if (existing) return existing;
+  if (existing) {
+    if (existing.tax_code !== SAAS_TAX_CODE) {
+      return stripeRequest(`/products/${existing.id}`, "POST", {
+        tax_code: SAAS_TAX_CODE,
+      });
+    }
+    return existing;
+  }
   return stripeRequest("/products", "POST", {
     name,
     description,
+    tax_code: SAAS_TAX_CODE,
     "metadata[product]": "lookup",
   });
 }
 
 async function ensurePrice(productId, interval, amountCents) {
   const existing = await findPriceForProduct(productId, interval, amountCents);
-  if (existing) return existing;
+  if (existing) {
+    if (existing.tax_behavior === "unspecified") {
+      return stripeRequest(`/prices/${existing.id}`, "POST", {
+        tax_behavior: "exclusive",
+      });
+    }
+    return existing;
+  }
   return stripeRequest("/prices", "POST", {
     product: productId,
     currency: "usd",
     unit_amount: String(amountCents),
+    tax_behavior: "exclusive",
     "recurring[interval]": interval,
     "recurring[interval_count]": "1",
   });
 }
 
-console.log(`Using Stripe key from ${envFile}\n`);
+console.log(`Using Stripe ${mode} key from ${envFile}\n`);
 
 const envLines = [];
 for (const item of CATALOG) {
@@ -119,12 +162,12 @@ for (const item of CATALOG) {
         ? `$${priceSpec.amountCents / 100}/mo`
         : `$${priceSpec.amountCents / 100}/yr`;
     console.log(`  ${priceSpec.interval}: ${price.id} (${display})`);
-    envLines.push(`${priceSpec.envKey}=${price.id}`);
+    envLines.push(`${priceSpec.envKey}_${modeSuffix}=${price.id}`);
   }
   console.log("");
 }
 
-console.log("Add these to your env file:\n");
+console.log(`Add these to your env file (mode=${mode}):\n`);
 for (const line of envLines) {
   console.log(line);
 }

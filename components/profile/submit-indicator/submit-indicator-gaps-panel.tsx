@@ -70,7 +70,7 @@ export function SubmitIndicatorGapsPanel({
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-[12.5px] transition-colors",
                         g.answer === opt
-                          ? "border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523]"
+                          ? "border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018]"
                           : "border-white/10 bg-card text-[#D6D8D8]/80 hover:border-white/15"
                       )}
                     >
@@ -131,7 +131,7 @@ export function SubmitIndicatorGapsPanel({
         <Button
           onClick={onSubmit}
           disabled={openCount > 0}
-          className="bg-[#D6D8D8] text-[#0F1523] hover:bg-white disabled:opacity-50"
+          className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white disabled:opacity-50"
         >
           Submit as provisional <ArrowRight className="h-3.5 w-3.5" />
         </Button>

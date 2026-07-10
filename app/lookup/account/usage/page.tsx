@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AccountUsageSection,
@@ -8,7 +8,7 @@ import {
 } from "@/components/ide/account/account-usage-section";
 import { ideUsageSummaryAction } from "@/lib/ide/actions";
 
-export default function AccountUsagePage() {
+function AccountUsageContent() {
   const searchParams = useSearchParams();
   const billingNotice =
     searchParams.get("billing") === "success"
@@ -46,5 +46,17 @@ export default function AccountUsagePage() {
       )}
       <AccountUsageSection usage={usage} onRefresh={refreshUsage} />
     </div>
+  );
+}
+
+export default function AccountUsagePage() {
+  return (
+    <Suspense
+      fallback={
+        <AccountUsageSection usage={{ kind: "loading" }} onRefresh={() => undefined} />
+      }
+    >
+      <AccountUsageContent />
+    </Suspense>
   );
 }

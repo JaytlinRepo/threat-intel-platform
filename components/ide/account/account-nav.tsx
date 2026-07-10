@@ -27,7 +27,7 @@ export function AccountNav() {
   return (
     <nav
       aria-label="Account sections"
-      className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto border-b border-white/[0.08] bg-card/95 px-1 py-2 backdrop-blur-sm"
+      className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto border-b border-white/[0.08] bg-background/95 px-1 py-2 backdrop-blur-sm"
     >
       {ACCOUNT_TABS.map((tab) => {
         const isActive =

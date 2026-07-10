@@ -172,7 +172,7 @@ export default function IntegrationSetupPage() {
             type="button"
             disabled={busy}
             onClick={() => runFirstSync(integrationId)}
-            className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0F1523] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] disabled:opacity-50"
           >
             <RefreshCw className={"h-4 w-4 " + (busy ? "animate-spin" : "")} />
             {busy ? "Syncing…" : "Run sync now"}

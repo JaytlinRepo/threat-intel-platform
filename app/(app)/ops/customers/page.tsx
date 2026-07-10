@@ -64,7 +64,7 @@ export default function CustomersPage() {
       >
         <Link
           href="/ops/customers/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--brand-cyan))] px-4 py-2 text-[14px] font-medium text-[#0F1523] hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--brand-cyan))] px-4 py-2 text-[14px] font-medium text-[#0B1018] hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
           Enroll enterprise customer

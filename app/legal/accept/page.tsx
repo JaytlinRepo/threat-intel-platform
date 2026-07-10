@@ -3,7 +3,7 @@ import { LegalAcceptForm } from "./legal-accept-form";
 
 export default function LegalAcceptPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0F1523]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-transparent" />}>
       <LegalAcceptForm />
     </Suspense>
   );

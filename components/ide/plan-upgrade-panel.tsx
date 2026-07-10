@@ -13,26 +13,13 @@ import {
 import { isIdePlanDowngrade, isIdePlanUpgrade } from "@/lib/ide/plan-upgrade";
 import {
   IDE_PLAN_LABEL,
-  IDE_PLAN_LIMITS,
+  IDE_PLAN_SUMMARY,
   type IdePlan,
 } from "@/lib/ide/plans";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 
-const PLAN_DETAILS: { id: IdePlan; summary: string }[] = [
-  {
-    id: "free",
-    summary: `${IDE_PLAN_LIMITS.free.lookups} lookups/day · compare · 7-day history`,
-  },
-  {
-    id: "pro",
-    summary: `${IDE_PLAN_LIMITS.pro.lookups} lookups/mo · bulk paste · 90-day history`,
-  },
-  {
-    id: "max",
-    summary: `${IDE_PLAN_LIMITS.max.lookups.toLocaleString()} lookups/mo · unlimited briefs & reports`,
-  },
-];
+const PLAN_DETAILS: IdePlan[] = ["free", "pro", "max"];
 
 type BillingContext = Awaited<ReturnType<typeof ideBillingContextAction>>;
 
@@ -118,7 +105,7 @@ export function PlanUpgradePanel({
     : "Change your tier anytime — new limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers.";
 
   const hasPaidUpgrade = PLAN_DETAILS.some(
-    (plan) => isIdePlanUpgrade(currentPlan, plan.id) && plan.id !== "free"
+    (planId) => isIdePlanUpgrade(currentPlan, planId) && planId !== "free"
   );
 
   return (
@@ -153,18 +140,18 @@ export function PlanUpgradePanel({
       )}
 
       <ul className="mt-4 space-y-3">
-        {PLAN_DETAILS.map((plan) => {
-          const isCurrent = plan.id === currentPlan;
-          const isUpgrade = isIdePlanUpgrade(currentPlan, plan.id);
-          const isDowngrade = isIdePlanDowngrade(currentPlan, plan.id);
+        {PLAN_DETAILS.map((planId) => {
+          const isCurrent = planId === currentPlan;
+          const isUpgrade = isIdePlanUpgrade(currentPlan, planId);
+          const isDowngrade = isIdePlanDowngrade(currentPlan, planId);
           const priceLabel =
-            plan.id !== "free" && billing?.stripeEnabled
-              ? formatPlanPrice(plan.id, billingInterval)
+            planId !== "free" && billing?.stripeEnabled
+              ? formatPlanPrice(planId, billingInterval)
               : null;
 
           return (
             <li
-              key={plan.id}
+              key={planId}
               className={cn(
                 "rounded-lg border px-3 py-3",
                 isCurrent
@@ -175,7 +162,7 @@ export function PlanUpgradePanel({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[15px] font-medium text-[#D6D8D8]">
-                    {IDE_PLAN_LABEL[plan.id]}
+                    {IDE_PLAN_LABEL[planId]}
                     {priceLabel && (
                       <span className="ml-2 text-[13px] font-normal text-[#D6D8D8]/65">
                         {priceLabel}
@@ -187,21 +174,25 @@ export function PlanUpgradePanel({
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{plan.summary}</p>
+                  {planId !== "free" && (
+                    <p className="mt-1 text-[13px] text-[#D6D8D8]/70">
+                      {IDE_PLAN_SUMMARY[planId]}
+                    </p>
+                  )}
                 </div>
                 {isUpgrade && (
                   <button
                     type="button"
                     disabled={Boolean(busyPlan)}
-                    onClick={() => void changePlan(plan.id)}
-                    className="shrink-0 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-60"
+                    onClick={() => void changePlan(planId)}
+                    className="shrink-0 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0B1018] hover:bg-white disabled:opacity-60"
                   >
-                    {busyPlan === plan.id ? (
+                    {busyPlan === planId ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : billing?.stripeEnabled ? (
                       `Subscribe${priceLabel ? ` · ${priceLabel}` : ""}`
                     ) : (
-                      `Upgrade to ${IDE_PLAN_LABEL[plan.id]}`
+                      `Upgrade to ${IDE_PLAN_LABEL[planId]}`
                     )}
                   </button>
                 )}
@@ -209,15 +200,15 @@ export function PlanUpgradePanel({
                   <button
                     type="button"
                     disabled={Boolean(busyPlan)}
-                    onClick={() => void changePlan(plan.id)}
+                    onClick={() => void changePlan(planId)}
                     className="shrink-0 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/30 hover:text-[#D6D8D8] disabled:opacity-60"
                   >
-                    {busyPlan === plan.id ? (
+                    {busyPlan === planId ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : billing?.stripeEnabled && billing.stripeSubscriptionId ? (
                       "Change in billing portal"
                     ) : (
-                      `Switch to ${IDE_PLAN_LABEL[plan.id]}`
+                      `Switch to ${IDE_PLAN_LABEL[planId]}`
                     )}
                   </button>
                 )}

@@ -67,7 +67,7 @@ export function IndicatorDetailHero({
             {indicator.internalObservation && (
               <Badge
                 variant="outline"
-                className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0F1523] text-[11px] uppercase tracking-widest"
+                className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018] text-[11px] uppercase tracking-widest"
               >
                 Internal
                 {internalObsTotal > 0 && (
@@ -135,7 +135,7 @@ export function IndicatorDetailHero({
         {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"
-            className="bg-[#D6D8D8] hover:bg-white text-[#0F1523]"
+            className="bg-[#D6D8D8] hover:bg-white text-[#0B1018]"
             onClick={onPromote}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />

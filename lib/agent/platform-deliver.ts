@@ -4,7 +4,7 @@
 
 import { runResearchDeliverLoop, researchToolSteps } from "./loop/research-loop";
 import { runLlmToolLoop } from "./loop/llm-tool-loop";
-import type { ChatMessage } from "@/lib/server/azure-openai";
+import type { PlannerChatMessage } from "./loop/llm-tool-loop";
 import { buildWebSearchQuery, isWebSearchRequest } from "./tools/web-search";
 import { isLookupCveQuestion } from "./lookup-indicator-analysis";
 import {
@@ -66,7 +66,7 @@ export async function enrichPlatformAgentDeliverReply(input: {
     bundle: AgentResearchBundle;
   }) => Promise<{ prose: string; source: "azure" | "deterministic" }>;
   /** Server-action tool planner (Sonnet); absent/null → deterministic planning. */
-  planTools?: (messages: ChatMessage[]) => Promise<string | null>;
+  planTools?: (messages: PlannerChatMessage[]) => Promise<string | null>;
   newToolStepId: () => string;
 }): Promise<{
   content: string;

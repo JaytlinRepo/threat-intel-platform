@@ -48,6 +48,48 @@ export function isLookupCallbackUrl(callbackUrl: string): boolean {
   return path === LOOKUP_HOME_PATH || path.startsWith(`${LOOKUP_HOME_PATH}/`);
 }
 
+const ENTERPRISE_HOME_PATH = "/home";
+
+const ENTERPRISE_APP_PREFIXES = [
+  "/home",
+  "/dashboards",
+  "/workbench",
+  "/intelligence",
+  "/cases",
+  "/disposition",
+  "/audit",
+  "/ops",
+  "/profile",
+] as const;
+
+export function isEnterpriseAppPath(pathname: string): boolean {
+  return ENTERPRISE_APP_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+export type ProductKind = "analyst_ide" | "enterprise";
+
+/**
+ * After sign-in, send Lookup tenants to /lookup (or a Lookup callback) and
+ * enterprise tenants to the platform. Returns null when productKind is unknown
+ * so callers do not invent a surface.
+ */
+export function resolvePostLoginPath(
+  callbackUrl: string | null | undefined,
+  productKind: string | null | undefined
+): string | null {
+  const callback = callbackUrl?.trim() || ENTERPRISE_HOME_PATH;
+  if (productKind === "analyst_ide") {
+    return isLookupCallbackUrl(callback) ? callback : LOOKUP_HOME_PATH;
+  }
+  if (productKind === "enterprise") {
+    if (isLookupCallbackUrl(callback)) return ENTERPRISE_HOME_PATH;
+    return callback;
+  }
+  return null;
+}
+
 /** Public, no-login shared report permalinks. */
 export const LOOKUP_SHARED_PATH = `${LOOKUP_HOME_PATH}/shared`;
 

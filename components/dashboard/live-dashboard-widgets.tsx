@@ -35,7 +35,7 @@ export function LiveDashboardDeltaBadge({ value, suffix }: { value: number; suff
 export function LiveDashboardPriorityChip({ priority }: { priority: "p0" | "p1" | "p2" }) {
   const cls =
     priority === "p0"
-      ? "bg-[#D6D8D8] text-[#0F1523] border-transparent"
+      ? "bg-[#D6D8D8] text-[#0B1018] border-transparent"
       : priority === "p1"
         ? "border-white/25 text-[#D6D8D8] bg-transparent"
         : "border-white/15 text-[#D6D8D8]/70 bg-transparent";

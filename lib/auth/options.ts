@@ -23,7 +23,7 @@ import { loadSessionProfile } from "./session-profile";
 import { resolveDemoSeedUser } from "./resolve-demo-user";
 import { withAuthDatabaseFallback } from "./db-resilience";
 import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
-import type { IdePlan } from "@/lib/ide/plans";
+import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -111,6 +111,8 @@ export const authOptions: NextAuthOptions = {
                 name: user.fullName,
                 tenantId,
                 role: user.role,
+                productKind: found.productKind,
+                idePlan: found.idePlan,
               };
             },
           }),
@@ -186,15 +188,31 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
     async jwt({ token, user, account, trigger, session }) {
-      if (trigger === "update" && session && typeof session === "object" && "name" in session) {
-        const name = (session as { name?: string }).name;
-        if (name) token.name = name;
+      if (trigger === "update") {
+        if (session && typeof session === "object" && "name" in session) {
+          const name = (session as { name?: string }).name;
+          if (name) token.name = name;
+        }
+        // Refresh productKind / plan on session.update() so Lookup gates stop flashing.
+        if (token.userId) {
+          return attachProfileToToken(token);
+        }
       }
       if ((account?.provider === "demo" || account?.provider === "credentials") && user) {
-        const authedUser = user as { tenantId?: string; role?: Role; id?: string };
+        const authedUser = user as {
+          tenantId?: string;
+          role?: Role;
+          id?: string;
+          productKind?: string;
+          idePlan?: string | null;
+        };
         token.userId = authedUser.id;
         token.role = authedUser.role;
         token.tenantId = authedUser.tenantId;
+        // Stamp productKind from authorize() so middleware/login routing work even
+        // if the follow-up profile load fails under RLS.
+        if (authedUser.productKind) token.productKind = authedUser.productKind;
+        if (authedUser.idePlan != null) token.idePlan = normalizeIdePlan(authedUser.idePlan);
         return attachProfileToToken(token);
       }
       if (account?.provider === "azure-ad" && user?.email) {

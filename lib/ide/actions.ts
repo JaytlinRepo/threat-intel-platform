@@ -1,6 +1,8 @@
 "use server";
 
+import { getServerSession } from "next-auth";
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
+import { authOptions } from "@/lib/auth/options";
 import { verifyEmailToken } from "@/lib/auth/email-verification";
 import { verifyPhoneOtp, sendPhoneVerificationOtp } from "@/lib/auth/phone-verification";
 import { maskPhoneNumber } from "@/lib/auth/phone";
@@ -108,13 +110,31 @@ import {
 } from "./account-profile";
 
 async function requireIdeSession() {
-  const session = await getSessionAuth();
-  if (!session) throw new Error("Sign in required");
-  const ctx = await getIdeTenantContext(session.userId);
+  // Prefer a full JWT, but recover tenant/role from the DB when the cookie is
+  // missing those claims — otherwise history/lookups fail while the UI looks signed in.
+  const full = await getSessionAuth();
+  if (full) {
+    const ctx = await getIdeTenantContext(full.userId);
+    if (!ctx || ctx.productKind !== "analyst_ide") {
+      throw new Error("Lookup account required");
+    }
+    return { session: full, ctx };
+  }
+
+  const raw = await getServerSession(authOptions);
+  if (!raw?.userId) throw new Error("Sign in required");
+  const ctx = await getIdeTenantContext(raw.userId);
   if (!ctx || ctx.productKind !== "analyst_ide") {
     throw new Error("Lookup account required");
   }
-  return { session, ctx };
+  return {
+    session: {
+      userId: raw.userId,
+      tenantId: raw.tenantId ?? ctx.tenantId,
+      role: raw.role ?? ("user" as const),
+    },
+    ctx,
+  };
 }
 
 async function runEnrichment(
@@ -288,15 +308,12 @@ export async function ideHistoryAction(): Promise<LookupHistoryEntry[]> {
   const rows = await listLookupHistory({
     tenantId: ctx.tenantId,
     userId: session.userId,
-    plan: ctx.plan,
   });
-  return rows.map((record) => {
-    const bundle = buildLookupVerdict(record);
-    return {
-      ...record,
-      verdictChip: bundle?.chip ?? null,
-    };
-  });
+  // Sidebar list is identity-only; open a row to load enrichment + verdict.
+  return rows.map((record) => ({
+    ...record,
+    verdictChip: null,
+  }));
 }
 
 export async function ideRemoveHistoryAction(sessionId: string): Promise<void> {
@@ -399,6 +416,7 @@ export async function ideLookupAction(input: {
   const isManualRefresh = Boolean(existing && input.refresh);
   if (isManualRefresh) {
     assertManualRefreshAllowed(existing!.lastManualEnrichmentAt);
+    await assertUsageAllowed(session.userId, "manual_refresh");
   }
   if (!isCredentialRecovery && !isManualRefresh) {
     await assertUsageAllowed(session.userId, "lookup");
@@ -435,12 +453,19 @@ export async function ideLookupAction(input: {
     });
   }
 
-  if (!isCredentialRecovery && !isManualRefresh) {
+  if (isManualRefresh) {
+    await recordUsageEvent({
+      tenantId,
+      userId: session.userId,
+      kind: "manual_refresh",
+      metadata: { sessionId: record.id, value },
+    });
+  } else if (!isCredentialRecovery) {
     await recordUsageEvent({
       tenantId,
       userId: session.userId,
       kind: "lookup",
-      metadata: { sessionId: record.id, value, refresh: Boolean(input.refresh) },
+      metadata: { sessionId: record.id, value, refresh: false },
     });
   }
 
@@ -455,6 +480,7 @@ export async function ideRefreshEnrichmentAction(
   if (!existing) throw new Error("Lookup session not found");
 
   assertManualRefreshAllowed(existing.lastManualEnrichmentAt);
+  await assertUsageAllowed(session.userId, "manual_refresh");
 
   const enrichment = await runEnrichment(
     ctx.tenantId,
@@ -472,6 +498,12 @@ export async function ideRefreshEnrichmentAction(
     mitreTechniqueIds: techniqueIds,
     inferredActivityClass: activityClass,
     lastManualEnrichmentAt: new Date(),
+  });
+  await recordUsageEvent({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    kind: "manual_refresh",
+    metadata: { sessionId },
   });
   return withDerivedView(record);
 }
@@ -983,9 +1015,9 @@ export async function ideUpdateNotificationPreferencesAction(
 }
 
 export async function ideBeginAgentMessageAction(): Promise<void> {
-  const { session, ctx } = await requireIdeSession();
-  const { tenantId } = await assertUsageAllowed(session.userId, "agent_message");
-  await recordUsageEvent({ tenantId, userId: session.userId, kind: "agent_message" });
+  const { session } = await requireIdeSession();
+  // Soft pre-check only — tokens are recorded after each agent.* LLM call.
+  await assertUsageAllowed(session.userId, "agent_message", 1);
 }
 
 /** @deprecated Use ideBeginAgentMessageAction — kept for older callers. */

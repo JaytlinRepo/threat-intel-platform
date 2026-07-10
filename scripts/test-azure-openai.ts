@@ -28,8 +28,8 @@ async function main() {
     ],
     { maxTokens: 16 }
   );
-  if (!/ok/i.test(pong)) {
-    console.error("FAIL: unexpected ping response:", pong);
+  if (!/ok/i.test(pong.content)) {
+    console.error("FAIL: unexpected ping response:", pong.content);
     process.exit(1);
   }
   console.log("   responses API OK");

@@ -1,4 +1,5 @@
 import type { IdePlan } from "@/lib/ide/plans";
+import { stripeEnv, stripeMode } from "./env";
 import {
   type BillingInterval,
   billingIntervalForPriceId,
@@ -17,6 +18,7 @@ export {
   normalizeBillingInterval,
   planForPriceId,
   priceIdForPlanInterval,
+  stripeMode,
 };
 
 /** @deprecated Use priceIdForPlanInterval(plan, interval) */
@@ -26,19 +28,18 @@ export function priceIdForPlan(plan: IdePlan, interval: BillingInterval = "month
 
 export function isStripeConfigured(): boolean {
   return Boolean(
-    process.env.STRIPE_SECRET_KEY?.trim() &&
+    stripeEnv("STRIPE_SECRET_KEY") &&
       priceIdForPlanInterval("pro", "monthly") &&
       priceIdForPlanInterval("max", "monthly")
   );
 }
 
 export function isStripeWebhooksConfigured(): boolean {
-  return Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim());
+  return Boolean(stripeEnv("STRIPE_WEBHOOK_SECRET"));
 }
 
 export function stripePublishableKey(): string | null {
-  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim();
-  return key || null;
+  return stripeEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY");
 }
 
 export function lookupAppBaseUrl(): string {
