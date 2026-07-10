@@ -14,8 +14,8 @@ import {
   LOOKUP_ACCOUNT_USAGE_PATH,
 } from "@/lib/lookup-product";
 import { createBillingPortalSession } from "@/lib/stripe/portal";
+import { getLookupNotificationPreferences } from "./account-profile";
 import {
-  getLookupNotificationPreferences,
   isLookupEmailEnabledForEvent,
 } from "./lookup-notification-preferences";
 
