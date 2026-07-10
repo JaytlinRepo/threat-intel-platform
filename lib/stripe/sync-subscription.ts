@@ -4,6 +4,7 @@ import type { IdePlan } from "@/lib/ide/plans";
 import { normalizeIdePlan } from "@/lib/ide/plans";
 import { idePlanChangeDirection } from "@/lib/ide/plan-upgrade";
 import { recordUsageEvent } from "@/lib/ide/usage";
+import { notifyLookupPaidPlanSelected } from "@/lib/ide/lookup-ops-alerts";
 import type { BillingStatus } from "./types";
 import { PAID_BILLING_STATUSES } from "./types";
 import { planForPriceId } from "./config";
@@ -100,6 +101,37 @@ export async function applyStripeSubscriptionToTenant(input: {
       },
     });
   }
+
+  let contactEmail: string | null = null;
+  if (previousPlan !== nextPlan) {
+    contactEmail = await withTenantContext(input.tenantId, async () => {
+      if (input.userId) {
+        const user = await getDb().user.findUnique({
+          where: { id: input.userId },
+          select: { email: true },
+        });
+        if (user?.email) return user.email;
+      }
+      const admin = await getDb().user.findFirst({
+        where: { tenantId: input.tenantId, role: "admin" },
+        select: { email: true },
+        orderBy: { createdAt: "asc" },
+      });
+      return admin?.email ?? null;
+    });
+  }
+
+  await notifyLookupPaidPlanSelected({
+    tenantId: input.tenantId,
+    userId: input.userId,
+    email: contactEmail,
+    previousPlan,
+    nextPlan,
+    billingStatus,
+    source: input.source,
+  }).catch((err) => {
+    console.error("[stripe] lookup paid-plan ops alert failed", err);
+  });
 
   return { plan: nextPlan, billingStatus };
 }

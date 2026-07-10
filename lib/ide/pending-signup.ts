@@ -24,6 +24,7 @@ import { generateVerificationToken, hashVerificationToken } from "@/lib/ide/usag
 import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
 import { requiresStripeCheckout } from "@/lib/stripe/config";
 import type { BillingInterval } from "@/lib/stripe/pricing";
+import { notifyLookupSignupVerified } from "@/lib/ide/lookup-ops-alerts";
 
 export const SIGNUP_VERIFY_PATH = "/signup/verify";
 /** Email link + SMS code validity — each resend rotates credentials and resets this window. */
@@ -394,6 +395,18 @@ async function provisionPendingSignup(
     });
     checkoutUrl = session.url;
   }
+
+  await notifyLookupSignupVerified({
+    email: pending.email,
+    fullName: pending.fullName,
+    tenantId: enrolled.tenantId,
+    userId: user.id,
+    verifyChannel: channel,
+    selectedPlan: plan,
+    checkoutStarted: Boolean(checkoutUrl),
+  }).catch((err) => {
+    console.error("[signup] lookup signup ops alert failed", err);
+  });
 
   return {
     tenantId: enrolled.tenantId,
