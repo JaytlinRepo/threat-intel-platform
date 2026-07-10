@@ -34,7 +34,14 @@ export async function setUserPassword(
   userId: string,
   plainPassword: string
 ): Promise<void> {
-  const passwordHash = hashPassword(plainPassword);
+  await setUserPasswordHash(tenantId, userId, hashPassword(plainPassword));
+}
+
+export async function setUserPasswordHash(
+  tenantId: string,
+  userId: string,
+  passwordHash: string
+): Promise<void> {
   await withTenantContext(tenantId, async () => {
     await getDb().user.update({
       where: { id: userId },

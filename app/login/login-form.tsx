@@ -51,6 +51,7 @@ export function LoginForm({
   const callbackUrl = searchParams.get("callbackUrl") || "/home";
   const lookupSignIn = isLookupCallbackUrl(callbackUrl);
   const forceReauth = searchParams.get("reauth") === "1";
+  const passwordResetSuccess = searchParams.get("reset") === "1";
   const errorMessage = loginErrorMessage(searchParams.get("error"));
 
   const sessionMatchesCallback =
@@ -148,6 +149,12 @@ export function LoginForm({
             </div>
           )}
 
+          {passwordResetSuccess && (
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3 text-[14px] text-emerald-100/90">
+              Your password was updated. Sign in with your new password.
+            </div>
+          )}
+
           {errorMessage && (
             <div
               role="alert"
@@ -222,12 +229,20 @@ export function LoginForm({
                     />
                   </div>
                   <div>
-                    <label
-                      htmlFor="login-password"
-                      className="mb-1 block text-[13px] text-[#D6D8D8]/70"
-                    >
-                      Password
-                    </label>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-[13px] text-[#D6D8D8]/70"
+                      >
+                        Password
+                      </label>
+                      <Link
+                        href="/login/forgot-password"
+                        className="text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
                     <PasswordInput
                       id="login-password"
                       autoComplete="current-password"

@@ -36,11 +36,12 @@ describe("email templates", () => {
     const { subject, html } = verifyEmailTemplate({
       fullName: "Jay <script>",
       verifyUrl: "https://example.com/verify",
-      expiresHours: 48,
+      expiresMinutes: 10,
     });
     expect(subject).toContain("Verify");
     expect(html).toContain("Jay &lt;script&gt;");
     expect(html).toContain("https://example.com/verify");
+    expect(html).toContain("10 minutes");
   });
 
   it("builds case assigned notification", () => {

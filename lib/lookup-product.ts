@@ -14,7 +14,10 @@ export const LOOKUP_HOME_PATH = "/lookup";
 /** Canonical sign-in — use {@link buildLookupLoginUrl} when returning to Lookup after auth. */
 export const LOOKUP_LOGIN_PATH = "/login";
 
-export const LOOKUP_VERIFY_EMAIL_PATH = "/lookup/verify-email";
+export const LOOKUP_VERIFY_ACCOUNT_PATH = "/lookup/verify-account";
+
+/** @deprecated Use LOOKUP_VERIFY_ACCOUNT_PATH */
+export const LOOKUP_VERIFY_EMAIL_PATH = LOOKUP_VERIFY_ACCOUNT_PATH;
 
 export const LOOKUP_ACCOUNT_PATH = "/lookup/account";
 export const LOOKUP_ACCOUNT_USAGE_PATH = "/lookup/account/usage";
@@ -49,7 +52,8 @@ export function isLookupCallbackUrl(callbackUrl: string): boolean {
 export const LOOKUP_SHARED_PATH = `${LOOKUP_HOME_PATH}/shared`;
 
 const LOOKUP_PUBLIC_PREFIXES = [
-  LOOKUP_VERIFY_EMAIL_PATH,
+  LOOKUP_VERIFY_ACCOUNT_PATH,
+  "/lookup/verify-email",
   `${LOOKUP_HOME_PATH}/signup`,
   LOOKUP_SHARED_PATH,
 ] as const;

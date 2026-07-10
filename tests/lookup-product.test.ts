@@ -15,8 +15,9 @@ describe("lookup-product paths", () => {
     expect(isLookupPath("/ide")).toBe(false);
   });
 
-  it("treats lookup home and verify-email as public", () => {
+  it("treats lookup home and verify routes as public", () => {
     expect(isLookupPublicPath("/lookup")).toBe(true);
+    expect(isLookupPublicPath("/lookup/verify-account")).toBe(true);
     expect(isLookupPublicPath("/lookup/verify-email")).toBe(true);
     expect(isLookupPublicPath("/lookup/account")).toBe(false);
   });

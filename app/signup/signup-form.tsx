@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
 import { AlertCircle, Loader2, UserPlus } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
 import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle";
@@ -11,9 +10,9 @@ import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { LOOKUP_WORDMARK } from "@/lib/lookup-product";
 import { IDE_PLAN_LABEL, IDE_PLAN_LIMITS, type IdePlan } from "@/lib/ide/plans";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
-import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
+import { SIGNUP_PASSWORD_KEY } from "@/components/signup/signup-verify-form";
 
 const PLAN_OPTIONS: {
   id: IdePlan;
@@ -38,12 +37,12 @@ export function SignupForm() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [plan, setPlan] = useState<IdePlan>("free");
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [devLink, setDevLink] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -54,26 +53,24 @@ export function SignupForm() {
       const result = await signUpAction({
         fullName: fullName.trim(),
         email: email.trim(),
+        phone: phone.trim(),
         password,
         plan,
         billingInterval: plan === "free" ? undefined : billingInterval,
       });
-      if (result.devVerificationLink) setDevLink(result.devVerificationLink);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-        return;
+
+      sessionStorage.setItem(SIGNUP_PASSWORD_KEY, password);
+      sessionStorage.setItem("lookup_pending_signup_email", result.email);
+      if (result.devVerificationLink) {
+        sessionStorage.setItem("lookup_pending_dev_email", result.devVerificationLink);
       }
-      const signInResult = await signIn("credentials", {
-        email: email.trim(),
-        password,
-        redirect: false,
-      });
-      if (signInResult?.ok) {
-        router.push(LOOKUP_VERIFY_EMAIL_PATH);
-        return;
+      if (result.devPhoneCode) {
+        sessionStorage.setItem("lookup_pending_dev_phone", result.devPhoneCode);
       }
-      setError("Account created, but automatic sign-in failed. Try signing in.");
-      setBusy(false);
+
+      const verifyUrl = new URL("/signup/verify", window.location.origin);
+      verifyUrl.searchParams.set("pending", result.publicToken);
+      router.push(`${verifyUrl.pathname}${verifyUrl.search}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
@@ -117,8 +114,8 @@ export function SignupForm() {
               Choose your plan
             </h1>
             <p className="mt-2 text-[15px] text-[#D6D8D8]/70">
-              All plans include full multi-vendor enrichment. Verify your email before your first
-              lookup.
+              We&apos;ll email and text you a verification link and code. Your account is created
+              only after you confirm one of them.
             </p>
 
             <fieldset className="mt-6 space-y-2">
@@ -173,8 +170,8 @@ export function SignupForm() {
 
             {plan !== "free" && (
               <p className="mt-3 text-[12px] text-[#D6D8D8]/55">
-                You&apos;ll complete payment securely through Stripe after creating your account.
-                Your workspace starts on Free until checkout succeeds.
+                After verification, you&apos;ll complete payment through Stripe. Your workspace
+                starts on Free until checkout succeeds.
               </p>
             )}
 
@@ -194,10 +191,25 @@ export function SignupForm() {
                 <input
                   id="signup-email"
                   type="email"
-                  autoComplete="username"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </Field>
+              <Field
+                label="Phone"
+                htmlFor="signup-phone"
+                hint="Include country code, e.g. +1 555 123 4567. Used for verification and duplicate prevention."
+              >
+                <input
+                  id="signup-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                   className={INPUT_CLASS}
                 />
               </Field>
@@ -217,18 +229,13 @@ export function SignupForm() {
                   className={INPUT_CLASS}
                 />
               </Field>
-              {devLink && (
-                <p className="rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] break-all text-amber-100/90">
-                  Dev verification link: {devLink}
-                </p>
-              )}
               <button
                 type="submit"
                 disabled={busy}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0F1523] hover:bg-white disabled:opacity-70"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Create {IDE_PLAN_LABEL[plan]} account
+                Continue to verification
               </button>
             </form>
           </div>

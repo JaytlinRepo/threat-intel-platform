@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext } from "@/lib/db/tenant-context";
+import { isLookupAccountVerified } from "@/lib/auth/account-verification";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 
 export interface SessionProfile {
@@ -14,6 +15,7 @@ export async function loadSessionProfile(userId: string): Promise<SessionProfile
       where: { id: userId },
       select: {
         emailVerifiedAt: true,
+        phoneVerifiedAt: true,
         tenant: { select: { productKind: true, idePlan: true } },
       },
     });
@@ -21,7 +23,8 @@ export async function loadSessionProfile(userId: string): Promise<SessionProfile
     return {
       productKind: row.tenant.productKind,
       idePlan: normalizeIdePlan(row.tenant.idePlan),
-      emailVerified: Boolean(row.emailVerifiedAt),
+      // Session field name is historical — true when email OR phone is verified.
+      emailVerified: isLookupAccountVerified(row),
     };
   });
 }

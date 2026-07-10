@@ -53,3 +53,13 @@ export function passwordStrengthError(plain: string): string | null {
   }
   return null;
 }
+
+export function confirmPasswordError(
+  password: string,
+  confirmPassword: string
+): string | null {
+  if (password !== confirmPassword) {
+    return "Passwords do not match.";
+  }
+  return null;
+}

@@ -1,0 +1,441 @@
+/**
+ * Lookup signup intents — stored until the user verifies email or phone.
+ * No User/Tenant row exists until verification completes.
+ */
+
+import { randomBytes, randomInt } from "node:crypto";
+import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
+import { withAuthEmailContext, withAuthLookupContext, withAuthPhoneContext } from "@/lib/db/tenant-context";
+import { hashPassword, passwordStrengthError } from "@/lib/auth/password";
+import { setUserPasswordHash } from "@/lib/auth/password-repository";
+import { markTenantIdeAccount } from "@/lib/auth/email-verification";
+import { normalizePhoneNumber } from "@/lib/auth/phone";
+import { sendVerificationSms } from "@/lib/sms/send-verification-sms";
+import { BRAND_APP_URL } from "@/lib/brand-constants";
+import { sendVerificationEmailMessage } from "@/lib/email/transactional";
+import { enrollCustomer } from "@/lib/ops/customer-enrollment";
+import { slugifyCustomerName, tenantIdFromSlug } from "@/lib/ops/customer-slug";
+import { isDisposableEmail } from "@/lib/ide/disposable-domains";
+import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
+import { generateVerificationToken, hashVerificationToken } from "@/lib/ide/usage";
+import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
+import { requiresStripeCheckout } from "@/lib/stripe/config";
+import type { BillingInterval } from "@/lib/stripe/pricing";
+
+export const SIGNUP_VERIFY_PATH = "/signup/verify";
+/** Email link + SMS code validity — each resend rotates credentials and resets this window. */
+const VERIFICATION_LINK_TTL_MINUTES = 10;
+/** How long the unsigned signup intent remains resendable before the user must start over. */
+const PENDING_SIGNUP_TTL_HOURS = 24;
+const MAX_PHONE_OTP_ATTEMPTS = 5;
+
+function verificationLinkExpiresAt(from = Date.now()): Date {
+  return new Date(from + VERIFICATION_LINK_TTL_MINUTES * 60 * 1000);
+}
+
+export type SignupVerifyChannel = "email" | "phone";
+
+export interface CreatePendingSignupInput {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  plan?: IdePlan;
+  billingInterval?: BillingInterval;
+}
+
+export interface CreatePendingSignupResult {
+  publicToken: string;
+  email: string;
+  phone: string;
+  verificationSent: boolean;
+  phoneVerificationSent: boolean;
+  devVerificationLink?: string;
+  devPhoneCode?: string;
+  selectedPlan: IdePlan;
+}
+
+export interface CompletePendingSignupResult {
+  tenantId: string;
+  userId: string;
+  email: string;
+  checkoutUrl?: string;
+  selectedPlan: IdePlan;
+}
+
+function signupVerifyUrl(publicToken: string): string {
+  return `${BRAND_APP_URL.replace(/\/$/, "")}${SIGNUP_VERIFY_PATH}?pending=${encodeURIComponent(publicToken)}`;
+}
+
+function signupEmailVerifyUrl(emailToken: string): string {
+  return `${BRAND_APP_URL.replace(/\/$/, "")}${SIGNUP_VERIFY_PATH}?emailToken=${encodeURIComponent(emailToken)}`;
+}
+
+function generatePhoneOtp(): string {
+  return String(randomInt(100_000, 999_999));
+}
+
+async function isUserEmailTaken(email: string): Promise<boolean> {
+  return withAuthEmailContext(email, async () => {
+    const row = await getDb().user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+      select: { id: true },
+    });
+    return Boolean(row);
+  });
+}
+
+async function isUserPhoneTaken(phone: string): Promise<boolean> {
+  return withAuthPhoneContext(phone, async () => {
+    const row = await getDb().user.findFirst({
+      where: { phone },
+      select: { id: true },
+    });
+    return Boolean(row);
+  });
+}
+
+async function isEmailTaken(email: string): Promise<boolean> {
+  const pending = await prisma.pendingLookupSignup.findFirst({
+    where: { email, completedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true },
+  });
+  if (pending) return true;
+
+  return withAuthEmailContext(email, async () => {
+    const row = await getDb().user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+      select: { id: true },
+    });
+    return Boolean(row);
+  });
+}
+
+async function isPhoneTaken(phone: string): Promise<boolean> {
+  const pending = await prisma.pendingLookupSignup.findFirst({
+    where: { phone, completedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true },
+  });
+  if (pending) return true;
+
+  return withAuthPhoneContext(phone, async () => {
+    const row = await getDb().user.findFirst({
+      where: { phone },
+      select: { id: true },
+    });
+    return Boolean(row);
+  });
+}
+
+async function uniqueSlug(base: string): Promise<string> {
+  const root = slugifyCustomerName(base) || "analyst";
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const suffix = randomBytes(3).toString("hex");
+    const candidate = `ide_${root}_${suffix}`.slice(0, 32);
+    const existing = await prisma.tenant.findUnique({
+      where: { id: tenantIdFromSlug(candidate) },
+      select: { id: true },
+    });
+    if (!existing) return candidate;
+  }
+  throw new Error("Could not allocate a workspace. Try again.");
+}
+
+async function sendPendingSignupEmail(input: {
+  email: string;
+  fullName: string;
+  emailToken: string;
+}): Promise<{ delivered: boolean; devLink?: string }> {
+  const link = signupEmailVerifyUrl(input.emailToken);
+  const result = await sendVerificationEmailMessage({
+    email: input.email,
+    fullName: input.fullName,
+    verifyUrl: link,
+    expiresMinutes: VERIFICATION_LINK_TTL_MINUTES,
+  });
+
+  if (result.delivered) return { delivered: true };
+  if (result.devLogged) {
+    console.info(`[Lookup] Signup verification link for ${input.email}: ${link}`);
+    return { delivered: false, devLink: link };
+  }
+  const error = result.results.find((r) => r.error)?.error;
+  throw new Error(error ?? "Email delivery failed");
+}
+
+export async function createPendingLookupSignup(
+  input: CreatePendingSignupInput
+): Promise<CreatePendingSignupResult> {
+  const plan = normalizeIdePlan(input.plan);
+  const fullName = input.fullName.trim();
+  const email = input.email.trim().toLowerCase();
+  const phone = normalizePhoneNumber(input.phone);
+
+  if (!fullName) throw new Error("Your name is required");
+  if (!email) throw new Error("Email is required");
+  if (isDisposableEmail(email)) {
+    throw new Error("Disposable email addresses are not allowed. Use a work or personal email you control.");
+  }
+
+  const strengthError = passwordStrengthError(input.password);
+  if (strengthError) throw new Error(strengthError);
+
+  if (await isEmailTaken(email)) {
+    throw new Error("An account with this email already exists. Try signing in.");
+  }
+  if (await isPhoneTaken(phone)) {
+    throw new Error("An account with this phone number already exists. Try signing in.");
+  }
+
+  await prisma.pendingLookupSignup.deleteMany({
+    where: {
+      OR: [{ email }, { phone }],
+      completedAt: null,
+    },
+  });
+
+  const emailToken = generateVerificationToken();
+  const phoneCode = generatePhoneOtp();
+  const now = Date.now();
+  const pendingExpiresAt = new Date(now + PENDING_SIGNUP_TTL_HOURS * 60 * 60 * 1000);
+  const linkExpiresAt = verificationLinkExpiresAt(now);
+  const publicToken = randomBytes(24).toString("hex");
+
+  const pending = await prisma.pendingLookupSignup.create({
+    data: {
+      publicToken,
+      fullName,
+      email,
+      phone,
+      passwordHash: hashPassword(input.password),
+      selectedPlan: plan,
+      billingInterval: input.billingInterval ?? null,
+      emailTokenHash: hashVerificationToken(emailToken),
+      emailTokenExpiresAt: linkExpiresAt,
+      phoneTokenHash: hashVerificationToken(phoneCode),
+      phoneTokenExpiresAt: linkExpiresAt,
+      expiresAt: pendingExpiresAt,
+    },
+  });
+
+  const emailDelivery = await sendPendingSignupEmail({
+    email,
+    fullName,
+    emailToken,
+  });
+
+  const phoneDelivery = await sendVerificationSms({ phone, code: phoneCode }).catch(
+    (error: unknown) => {
+      console.error("[Lookup] signup phone verification SMS failed:", error);
+      return { delivered: false as const, devCode: undefined };
+    }
+  );
+
+  return {
+    publicToken: pending.publicToken,
+    email,
+    phone,
+    verificationSent: emailDelivery.delivered,
+    phoneVerificationSent: phoneDelivery.delivered,
+    devVerificationLink: emailDelivery.devLink,
+    devPhoneCode: phoneDelivery.devCode,
+    selectedPlan: plan,
+  };
+}
+
+export async function getPendingSignupByPublicToken(publicToken: string) {
+  return prisma.pendingLookupSignup.findFirst({
+    where: {
+      publicToken: publicToken.trim(),
+      completedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+  });
+}
+
+async function refreshPendingPhoneOtp(pendingId: string, phone: string) {
+  const code = generatePhoneOtp();
+  const expiresAt = verificationLinkExpiresAt();
+  // Rotate OTP hash — previous text codes stop working immediately.
+  await prisma.pendingLookupSignup.update({
+    where: { id: pendingId },
+    data: {
+      phoneTokenHash: hashVerificationToken(code),
+      phoneTokenExpiresAt: expiresAt,
+      phoneOtpAttempts: 0,
+    },
+  });
+  return sendVerificationSms({ phone, code });
+}
+
+export async function resendPendingSignupEmail(publicToken: string): Promise<{ devLink?: string }> {
+  const pending = await getPendingSignupByPublicToken(publicToken);
+  if (!pending) throw new Error("Signup request not found or expired");
+
+  const emailToken = generateVerificationToken();
+  const linkExpiresAt = verificationLinkExpiresAt();
+
+  // Rotate the email token hash — any previous link stops working immediately.
+  await prisma.pendingLookupSignup.update({
+    where: { id: pending.id },
+    data: {
+      emailTokenHash: hashVerificationToken(emailToken),
+      emailTokenExpiresAt: linkExpiresAt,
+    },
+  });
+
+  const delivery = await sendPendingSignupEmail({
+    email: pending.email,
+    fullName: pending.fullName,
+    emailToken,
+  });
+  return { devLink: delivery.devLink };
+}
+
+export async function resendPendingSignupPhone(
+  publicToken: string
+): Promise<{ devCode?: string }> {
+  const pending = await getPendingSignupByPublicToken(publicToken);
+  if (!pending) throw new Error("Signup request not found or expired");
+
+  const delivery = await refreshPendingPhoneOtp(pending.id, pending.phone);
+  return { devCode: delivery.devCode };
+}
+
+async function provisionPendingSignup(
+  pending: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string;
+    passwordHash: string;
+    selectedPlan: string;
+    billingInterval: string | null;
+  },
+  channel: SignupVerifyChannel
+): Promise<CompletePendingSignupResult> {
+  if (await isUserEmailTaken(pending.email)) {
+    throw new Error("An account with this email already exists. Try signing in.");
+  }
+  if (await isUserPhoneTaken(pending.phone)) {
+    throw new Error("An account with this phone number already exists. Try signing in.");
+  }
+
+  const plan = normalizeIdePlan(pending.selectedPlan);
+  const provisionPlan: IdePlan = requiresStripeCheckout(plan) ? "free" : plan;
+  const slug = await uniqueSlug(pending.email.split("@")[0] || pending.fullName);
+
+  const enrolled = await enrollCustomer({
+    companyName: `${pending.fullName.split(" ")[0] ?? "Analyst"}'s workspace`,
+    slug,
+    region: "East US 2",
+    adminFullName: pending.fullName,
+    adminEmail: pending.email,
+    seedMode: "empty",
+    adminPassword: randomBytes(32).toString("hex"),
+  });
+
+  await markTenantIdeAccount(enrolled.tenantId, provisionPlan);
+
+  const user = await prisma.user.findFirst({
+    where: { tenantId: enrolled.tenantId, email: pending.email },
+    select: { id: true },
+  });
+  if (!user) throw new Error("Account provisioning failed");
+
+  await setUserPasswordHash(enrolled.tenantId, user.id, pending.passwordHash);
+
+  const verifiedAt = new Date();
+  await withAuthLookupContext(user.id, async () => {
+    await getDb().user.update({
+      where: { id: user.id },
+      data: {
+        phone: pending.phone,
+        emailVerifiedAt: channel === "email" ? verifiedAt : null,
+        phoneVerifiedAt: channel === "phone" ? verifiedAt : null,
+      },
+    });
+  });
+
+  await prisma.pendingLookupSignup.update({
+    where: { id: pending.id },
+    data: { completedAt: verifiedAt, createdTenantId: enrolled.tenantId },
+  });
+
+  let checkoutUrl: string | undefined;
+  if (requiresStripeCheckout(plan)) {
+    const session = await createPlanCheckoutSession({
+      tenantId: enrolled.tenantId,
+      userId: user.id,
+      email: pending.email,
+      name: pending.fullName,
+      targetPlan: plan,
+      billingInterval: (pending.billingInterval as BillingInterval | null) ?? undefined,
+    });
+    checkoutUrl = session.url;
+  }
+
+  return {
+    tenantId: enrolled.tenantId,
+    userId: user.id,
+    email: pending.email,
+    checkoutUrl,
+    selectedPlan: plan,
+  };
+}
+
+export async function completePendingSignupByEmailToken(
+  emailToken: string
+): Promise<CompletePendingSignupResult> {
+  const tokenHash = hashVerificationToken(emailToken.trim());
+  const pending = await prisma.pendingLookupSignup.findFirst({
+    where: {
+      emailTokenHash: tokenHash,
+      completedAt: null,
+      emailTokenExpiresAt: { gt: new Date() },
+      expiresAt: { gt: new Date() },
+    },
+  });
+  if (!pending) throw new Error("Invalid or expired verification link");
+
+  return provisionPendingSignup(pending, "email");
+}
+
+export async function completePendingSignupByPhoneCode(
+  publicToken: string,
+  code: string
+): Promise<CompletePendingSignupResult> {
+  const trimmed = code.trim().replace(/\D/g, "");
+  if (trimmed.length !== 6) throw new Error("Invalid or expired verification code");
+
+  const pending = await getPendingSignupByPublicToken(publicToken);
+  if (!pending) throw new Error("Signup request not found or expired");
+
+  if (pending.phoneOtpAttempts >= MAX_PHONE_OTP_ATTEMPTS) {
+    throw new Error("Too many incorrect codes. Request a new verification code.");
+  }
+
+  if (
+    !pending.phoneTokenHash ||
+    !pending.phoneTokenExpiresAt ||
+    pending.phoneTokenExpiresAt < new Date()
+  ) {
+    throw new Error("Verification code expired. Request a new code.");
+  }
+
+  const tokenHash = hashVerificationToken(trimmed);
+  if (pending.phoneTokenHash !== tokenHash) {
+    await prisma.pendingLookupSignup.update({
+      where: { id: pending.id },
+      data: { phoneOtpAttempts: { increment: 1 } },
+    });
+    throw new Error("Invalid or expired verification code");
+  }
+
+  return provisionPendingSignup(pending, "phone");
+}
+
+export function buildSignupVerifyPageUrl(publicToken: string): string {
+  return signupVerifyUrl(publicToken);
+}

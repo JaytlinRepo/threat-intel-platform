@@ -2,6 +2,8 @@
 
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
 import { verifyEmailToken } from "@/lib/auth/email-verification";
+import { verifyPhoneOtp, sendPhoneVerificationOtp } from "@/lib/auth/phone-verification";
+import { maskPhoneNumber } from "@/lib/auth/phone";
 import { enrichIndicator } from "@/lib/enrichment/orchestrator";
 import {
   isServerConfiguredForKind,
@@ -134,6 +136,13 @@ export async function ideVerifyEmailAction(token: string) {
   return result;
 }
 
+export async function ideVerifyPhoneAction(code: string) {
+  const { session } = await requireIdeSession();
+  const result = await verifyPhoneOtp(session.userId, code);
+  if (!result) throw new Error("Invalid or expired verification code");
+  return result;
+}
+
 export async function ideResendVerificationAction(): Promise<{ devLink?: string }> {
   const { session, ctx } = await requireIdeSession();
   if (ctx.emailVerifiedAt) return {};
@@ -160,6 +169,28 @@ export async function ideResendVerificationAction(): Promise<{ devLink?: string 
   return { devLink: delivery.devLink };
 }
 
+export async function ideResendPhoneVerificationAction(): Promise<{ devCode?: string; maskedPhone?: string }> {
+  const { session, ctx } = await requireIdeSession();
+  if (ctx.phoneVerifiedAt) return {};
+  const { getDb } = await import("@/lib/db/transaction-context");
+  const { withAuthLookupContext } = await import("@/lib/db/tenant-context");
+  const user = await withAuthLookupContext(session.userId, async () =>
+    getDb().user.findFirst({
+      where: { id: session.userId },
+      select: { phone: true },
+    })
+  );
+  if (!user?.phone) throw new Error("No phone number on this account");
+  const delivery = await sendPhoneVerificationOtp({
+    userId: session.userId,
+    phone: user.phone,
+  });
+  return {
+    devCode: delivery.devCode,
+    maskedPhone: maskPhoneNumber(user.phone),
+  };
+}
+
 export async function ideUsageSummaryAction() {
   const { session } = await requireIdeSession();
   return getUsageSummaryForUser(session.userId);
@@ -167,8 +198,8 @@ export async function ideUsageSummaryAction() {
 
 export async function ideChangePlanAction(targetPlan: IdePlan) {
   const { session, ctx } = await requireIdeSession();
-  if (!ctx.emailVerifiedAt) {
-    throw new Error("Verify your email before changing your plan");
+  if (!ctx.accountVerified) {
+    throw new Error("Verify your email or phone before changing your plan");
   }
   return changeIdeTenantPlan({
     tenantId: ctx.tenantId,
@@ -195,8 +226,8 @@ export async function ideStartCheckoutAction(
   billingInterval?: BillingInterval
 ): Promise<{ url: string }> {
   const { session, ctx } = await requireIdeSession();
-  if (!ctx.emailVerifiedAt) {
-    throw new Error("Verify your email before upgrading");
+  if (!ctx.accountVerified) {
+    throw new Error("Verify your email or phone before upgrading");
   }
   if (!requiresStripeCheckout(targetPlan)) {
     throw new Error("Checkout is only required for paid plans");

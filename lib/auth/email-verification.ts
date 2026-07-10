@@ -9,12 +9,12 @@ import { BRAND_APP_URL } from "@/lib/brand-constants";
 import { sendVerificationEmailMessage } from "@/lib/email/transactional";
 import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
 
-const TOKEN_TTL_HOURS = 48;
+const TOKEN_TTL_MINUTES = 10;
 
 export async function createEmailVerificationToken(userId: string): Promise<string> {
   const token = generateVerificationToken();
   const tokenHash = hashVerificationToken(token);
-  const expiresAt = new Date(Date.now() + TOKEN_TTL_HOURS * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + TOKEN_TTL_MINUTES * 60 * 1000);
 
   await withAuthLookupContext(userId, async () => {
     await getDb().emailVerificationToken.deleteMany({ where: { userId } });
@@ -65,7 +65,7 @@ export async function sendVerificationEmail(input: {
     email: input.email,
     fullName: input.fullName,
     verifyUrl: link,
-    expiresHours: TOKEN_TTL_HOURS,
+    expiresMinutes: TOKEN_TTL_MINUTES,
     userId: input.userId,
     tenantId: input.tenantId,
   });

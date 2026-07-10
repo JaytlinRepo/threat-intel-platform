@@ -65,6 +65,26 @@ export async function withAuthEmailContext<T>(
   });
 }
 
+/** Signup duplicate check before tenant is known (strict RLS on User). */
+export async function withAuthPhoneContext<T>(
+  phone: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_phone', ${phone}, true)`
+    );
+    return fn();
+  }
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_phone', ${phone}, true)`
+    );
+    return withTransactionClient(tx, fn);
+  });
+}
+
 /** Bearer API key lookup before tenant is known (strict RLS on PersonalApiKey). */
 export async function withAuthApiKeyHashContext<T>(
   secretHash: string,

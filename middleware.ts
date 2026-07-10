@@ -5,6 +5,7 @@ import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { getAuthSecret } from "@/lib/auth/auth-secret";
 import {
   LOOKUP_HOME_PATH,
+  LOOKUP_VERIFY_ACCOUNT_PATH,
   LOOKUP_VERIFY_EMAIL_PATH,
   isLookupPath,
   isLookupPublicPath,
@@ -112,7 +113,8 @@ export async function middleware(request: NextRequest) {
     isLookupPath(pathname) &&
     !isLookupPublicPath(pathname) &&
     !emailVerified &&
-    !pathname.startsWith(LOOKUP_VERIFY_EMAIL_PATH)
+    !pathname.startsWith(LOOKUP_VERIFY_ACCOUNT_PATH) &&
+    !pathname.startsWith("/lookup/verify-email")
   ) {
     const verify = new URL(LOOKUP_VERIFY_EMAIL_PATH, request.url);
     return withSecurityHeaders(request, NextResponse.redirect(verify));

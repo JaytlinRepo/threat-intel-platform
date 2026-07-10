@@ -12,6 +12,7 @@ import {
   type UsageSummary,
 } from "./usage-math";
 import { normalizeIdePlan } from "./plans";
+import { isLookupAccountVerified } from "@/lib/auth/account-verification";
 
 export type { UsageSummary } from "./usage-math";
 
@@ -21,6 +22,8 @@ export async function getIdeTenantContext(userId: string): Promise<{
   plan: IdePlan;
   productKind: string;
   emailVerifiedAt: Date | null;
+  phoneVerifiedAt: Date | null;
+  accountVerified: boolean;
   usagePeriodStart: Date;
 } | null> {
   return withAuthLookupContext(userId, async () => {
@@ -30,6 +33,7 @@ export async function getIdeTenantContext(userId: string): Promise<{
         id: true,
         tenantId: true,
         emailVerifiedAt: true,
+        phoneVerifiedAt: true,
         tenant: {
           select: {
             productKind: true,
@@ -48,6 +52,8 @@ export async function getIdeTenantContext(userId: string): Promise<{
       plan: normalizeIdePlan(user.tenant.idePlan),
       productKind: user.tenant.productKind,
       emailVerifiedAt: user.emailVerifiedAt,
+      phoneVerifiedAt: user.phoneVerifiedAt,
+      accountVerified: isLookupAccountVerified(user),
       usagePeriodStart: periodStart,
     };
   });
@@ -105,8 +111,8 @@ export async function assertUsageAllowed(
   if (ctx.productKind !== "analyst_ide") {
     throw new Error("This action is only available on Lookup accounts");
   }
-  if (!ctx.emailVerifiedAt) {
-    throw new Error("Verify your email before running lookups");
+  if (!ctx.accountVerified) {
+    throw new Error("Verify your email or phone before running lookups");
   }
   const windowStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
   const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);

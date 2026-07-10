@@ -92,6 +92,9 @@ model User {
   /// Local password sign-in — scrypt hash; null when the user signs in via SSO only.
   passwordHash         String?
   emailVerifiedAt      DateTime?
+  /// E.164 phone collected at Lookup signup — globally unique when set.
+  phone                String?  @unique
+  phoneVerifiedAt      DateTime?
   /// Per-event email + in-app toggles — see lib/notification-preferences.ts.
   notificationPreferences Json     @default("{}")
   canRead              Boolean  @default(true)
@@ -104,6 +107,7 @@ model User {
   lookupSessions LookupSession[]
   usageEvents    UsageEvent[]
   emailVerificationTokens EmailVerificationToken[]
+  phoneVerificationTokens PhoneVerificationToken[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -160,6 +164,64 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@index([tokenHash])
+}
+
+/// SMS OTP for Lookup account verification (6-digit code, hashed at rest).
+model PhoneVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+}
+
+/// Lookup self-serve signup held until email or phone is verified — no User/Tenant yet.
+model PendingLookupSignup {
+  id                  String    @id @default(cuid())
+  publicToken         String    @unique
+  fullName            String
+  email               String    @unique
+  phone               String    @unique
+  passwordHash        String
+  selectedPlan        String
+  billingInterval     String?
+  emailTokenHash      String
+  emailTokenExpiresAt DateTime
+  phoneTokenHash      String?
+  phoneTokenExpiresAt DateTime?
+  phoneOtpAttempts    Int       @default(0)
+  expiresAt           DateTime
+  completedAt         DateTime?
+  createdTenantId     String?
+  createdAt           DateTime  @default(now())
+
+  @@index([emailTokenHash])
+  @@index([expiresAt])
+}
+
+/// Active password reset — one row per user until completed or expired.
+model PasswordResetRequest {
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  publicToken         String    @unique
+  channel             String
+  emailTokenHash      String?
+  emailTokenExpiresAt DateTime?
+  phoneTokenHash      String?
+  phoneTokenExpiresAt DateTime?
+  phoneOtpAttempts    Int       @default(0)
+  expiresAt           DateTime
+  completedAt         DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([emailTokenHash])
+  @@index([expiresAt])
 }
 
 /// Outbound email audit trail — transactional, product notifications, and ops alerts.
