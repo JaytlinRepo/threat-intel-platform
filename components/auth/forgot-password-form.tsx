@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { AppFooter } from "@/components/shell/app-footer";
 import { BRAND_WORDMARK } from "@/lib/brand";
-import { forgotPasswordAction } from "./actions";
+import { forgotPasswordAction } from "@/app/login/forgot-password/actions";
 
 const GENERIC_SUCCESS =
   "If an account with that email or phone exists, we sent recovery instructions.";
