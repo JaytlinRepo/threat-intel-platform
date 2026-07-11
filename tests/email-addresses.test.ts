@@ -33,9 +33,13 @@ describe("email addresses", () => {
     expect(transactionalFromAddress()).toBe("App <noreply@example.com>");
   });
 
-  it("parses platform operator emails", () => {
-    process.env.PLATFORM_OPERATOR_EMAILS = "ops@example.com, alerts@example.com";
-    expect(platformOperatorEmails()).toEqual(["ops@example.com", "alerts@example.com"]);
+  it("parses platform operator emails and drops non-deliverable entries", () => {
+    process.env.PLATFORM_OPERATOR_EMAILS =
+      "ops@intellescope.io, jbaskew_icloud.com#EXT#@jbaskewicloud.onmicrosoft.com, alerts@intellescope.io";
+    expect(platformOperatorEmails()).toEqual([
+      "ops@intellescope.io",
+      "alerts@intellescope.io",
+    ]);
   });
 
   it("maps purpose to from addresses", () => {

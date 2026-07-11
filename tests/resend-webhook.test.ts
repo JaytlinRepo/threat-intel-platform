@@ -117,6 +117,23 @@ describe("handleResendWebhookEvent", () => {
     expect(opsAlerts.sendOpsAlert).not.toHaveBeenCalled();
   });
 
+  it("does not ops-alert when an ops alert itself bounces", async () => {
+    await handleResendWebhookEvent({
+      type: "email.bounced",
+      created_at: "2026-07-09T21:00:00.000Z",
+      data: {
+        email_id: "email_ops_bounce",
+        to: ["jbaskew_icloud.com#EXT#@jbaskewicloud.onmicrosoft.com"],
+        from: "Intellescope Ops <alerts@intellescope.io>",
+        subject: "[Ops] Email bounced: platform.admin@threatgrid.app",
+        bounce: { type: "Transient", subType: "General", message: "DNS lookup failed" },
+      },
+    });
+
+    expect(deliveryUpdate.updateEmailDeliveryFromWebhook).toHaveBeenCalled();
+    expect(opsAlerts.sendOpsAlert).not.toHaveBeenCalled();
+  });
+
   it("ignores unhandled event types", async () => {
     await handleResendWebhookEvent({
       type: "email.opened",

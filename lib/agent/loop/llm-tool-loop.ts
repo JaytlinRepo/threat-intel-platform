@@ -35,6 +35,32 @@ import type { AgentToolStep, AgentWebCitation } from "../types";
 /** Minimal chat shape — keep this file free of server-only Azure imports. */
 export type PlannerChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
+/** A user-registered MCP tool the planner may choose; executed via runMcpTool. */
+export type LoopMcpTool = {
+  /** Planner-facing id, e.g. "mcp__<serverId>__<toolName>". */
+  callId: string;
+  serverId: string;
+  serverName: string;
+  toolName: string;
+  description?: string;
+};
+
+export function buildMcpPlannerCallId(serverId: string, toolName: string): string {
+  return `mcp__${serverId}__${toolName}`;
+}
+
+export type RunMcpToolFn = (input: {
+  serverId: string;
+  toolName: string;
+  query: string;
+}) => Promise<{
+  ok: boolean;
+  label?: string;
+  claims?: Array<{ source: string; fact: string }>;
+  citations?: AgentWebCitation[];
+  message?: string;
+}>;
+
 const MAX_ROUNDS = 2;
 const MAX_TOTAL_CALLS = 5;
 const MAX_CALLS_PER_ROUND = 4;
@@ -54,6 +80,10 @@ export interface LlmToolLoopInput {
    * Returning null from the planner means "unavailable".
    */
   planFn: (messages: PlannerChatMessage[]) => Promise<string | null>;
+  /** User-registered MCP tools the planner may choose. */
+  mcpTools?: LoopMcpTool[];
+  /** Executes an MCP tool call server-side (secrets, external fetch). */
+  runMcpTool?: RunMcpToolFn;
 }
 
 export interface LlmToolLoopResult {
@@ -213,6 +243,10 @@ function plannerSystemPrompt(tools: PlannerToolDef[]): string {
   const catalog = tools
     .map((tool) => `- ${tool.id}: ${tool.description} (query: ${tool.queryHint})`)
     .join("\n");
+  const hasMcp = tools.some((tool) => tool.id.startsWith("mcp__"));
+  const mcpRule = hasMcp
+    ? `\n- The analyst connected external MCP tools (the "External tool via <name>" entries). When the question names one of those tools/servers, or clearly matches its stated purpose, you MUST pick that tool instead of web_search.`
+    : "";
   return `You plan tool calls for a CTI research assistant inside a threat-intelligence platform.
 
 Available tools:
@@ -223,7 +257,7 @@ Rules:
 - "our / we / my" questions are about tenant data — prefer tenant_* tools first.
 - "associated / related / linked indicators" on an open lookup → associated_ioc_lookup first, then web_search for public reporting.
 - Technique IDs (T#### or T####.###) → mitre_technique_lookup first; add web_search only for recent reporting or procedure examples.
-- web_search is for external advisories, vendor reporting, or news the platform can't know.
+- web_search is for external advisories, vendor reporting, or news the platform can't know.${mcpRule}
 - query is a short retrieval phrase (an actor name, IOC value, CVE id, or 3-6 word search) — never the analyst's full sentence.
 - Respond with JSON only: {"goal":"one line","calls":[{"tool":"tenant_search","query":"..."}]}`;
 }
@@ -256,7 +290,18 @@ export async function runLlmToolLoop(
   if (!isLlmToolLoopAvailable()) return null;
 
   const ctx = input.researchContext;
-  const tools = PLANNER_TOOLS.filter((tool) => tool.available(ctx));
+  const mcpTools = input.runMcpTool ? input.mcpTools ?? [] : [];
+  const mcpDefs: PlannerToolDef[] = mcpTools.map((t) => ({
+    id: t.callId,
+    // Tool descriptions come from the external server and are untrusted — cap
+    // length so a hostile description can't flood the planner prompt.
+    description: `External tool via ${t.serverName}${
+      t.description ? ` — ${t.description.slice(0, 200)}` : ""
+    }`,
+    queryHint: "the input for this tool (an IOC value, name, or short phrase)",
+    available: () => true,
+  }));
+  const tools = [...PLANNER_TOOLS.filter((tool) => tool.available(ctx)), ...mcpDefs];
   const plan = input.planFn;
 
   const contextLine = ctx.pageContext?.narrative
@@ -319,6 +364,45 @@ export async function runLlmToolLoop(
             }
           } catch {
             // web failure is non-fatal — research claims still deliver
+          }
+          continue;
+        }
+
+        const mcpTool = mcpTools.find((t) => t.callId === call.tool);
+        if (mcpTool && input.runMcpTool) {
+          const query = call.query?.trim() || input.question;
+          toolSteps.push({
+            id: input.newToolStepId(),
+            label: `${mcpTool.serverName} · ${mcpTool.toolName}`,
+            detail: query,
+            external: true,
+          });
+          try {
+            const res = await input.runMcpTool({
+              serverId: mcpTool.serverId,
+              toolName: mcpTool.toolName,
+              query,
+            });
+            if (res.ok && res.claims && res.claims.length > 0) {
+              executed.push({
+                toolId: call.tool,
+                label: res.label ?? `${mcpTool.serverName} · ${mcpTool.toolName}`,
+                detail: query,
+                claims: res.claims.map((c, i) => ({
+                  id: `${call.tool}_${i}`,
+                  source: c.source,
+                  fact: c.fact,
+                })),
+                citations: res.citations,
+              });
+              for (const citation of res.citations ?? []) {
+                if (!webCitations.some((row) => row.url === citation.url)) {
+                  webCitations.push(citation);
+                }
+              }
+            }
+          } catch {
+            // external tool failure is non-fatal — other research still delivers
           }
           continue;
         }

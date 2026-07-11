@@ -54,6 +54,7 @@ describe("buildIndicatorIntelProfile", () => {
         total: 0,
         supportingNames: [],
         contradictingNames: [],
+        neutralNames: [],
       },
     });
 

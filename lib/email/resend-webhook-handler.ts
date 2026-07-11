@@ -19,6 +19,15 @@ function recipientList(data: ResendWebhookEvent["data"]): string {
   return (data.to ?? []).join(", ") || "unknown recipient";
 }
 
+/** Avoid bounce → ops alert → bounce loops on internal alerts. */
+function shouldSkipOpsAlertForEvent(event: ResendWebhookEvent): boolean {
+  const subject = event.data.subject?.trim() ?? "";
+  if (subject.startsWith("[Ops]")) return true;
+  const from = (event.data.from ?? "").toLowerCase();
+  if (from.includes("alerts@") || from.includes("ops <")) return true;
+  return false;
+}
+
 function webhookErrorMessage(event: ResendWebhookEvent): string | undefined {
   if (event.type === "email.bounced") {
     const bounce = event.data.bounce;
@@ -64,6 +73,7 @@ export async function handleResendWebhookEvent(event: ResendWebhookEvent): Promi
   }
 
   if (!OPS_ALERT_EVENTS.has(eventType)) return;
+  if (shouldSkipOpsAlertForEvent(event)) return;
 
   const errorMessage = webhookErrorMessage(event);
   await sendOpsAlert({

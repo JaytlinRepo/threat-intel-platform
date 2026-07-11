@@ -6,6 +6,7 @@ export type AiTask =
   | "agent.act"
   | "agent.plan_tools"
   | "agent.synthesize"
+  | "agent.analyze_attachment"
   | "search.interpret"
   | "search.interpret.entity"
   | "coach.assess"

@@ -26,7 +26,7 @@ export function LegalAcceptForm() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/home";
+  const callbackUrl = searchParams.get("callbackUrl") || "/lookup";
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);

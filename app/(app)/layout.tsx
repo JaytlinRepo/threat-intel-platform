@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { AgentProvider } from "@/components/agent/agent-provider";
 import { AgentRail } from "@/components/agent/agent-rail";
 import { TopNav } from "@/components/shell/top-nav";
@@ -10,8 +11,19 @@ import { PersistenceHydrator } from "@/components/persistence/persistence-hydrat
 import { SessionHydrator } from "@/components/auth/session-hydrator";
 import { LegalGate } from "@/components/legal/legal-gate";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
+import {
+  enforceLegalAcceptance,
+  isLegalAcceptanceBypassPath,
+} from "@/lib/legal/enforce-acceptance";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const headerList = headers();
+  const pathname = headerList.get("x-pathname") ?? "/home";
+  const search = headerList.get("x-search") ?? "";
+  if (!isLegalAcceptanceBypassPath(pathname)) {
+    await enforceLegalAcceptance(`${pathname}${search}`);
+  }
+
   return (
     <Suspense fallback={null}>
       <LocaleProvider>

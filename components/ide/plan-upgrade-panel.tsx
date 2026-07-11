@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle";
 import {
   ideBillingPortalAction,
   ideChangePlanAction,
-  ideStartCheckoutAction,
   ideBillingContextAction,
 } from "@/lib/ide/actions";
 import { isIdePlanDowngrade, isIdePlanUpgrade } from "@/lib/ide/plan-upgrade";
@@ -16,6 +16,7 @@ import {
   IDE_PLAN_SUMMARY,
   type IdePlan,
 } from "@/lib/ide/plans";
+import { lookupBillingPayPath } from "@/lib/lookup-product";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ export function PlanUpgradePanel({
   onChanged: () => void;
 }) {
   const { update } = useSession();
+  const router = useRouter();
   const [busyPlan, setBusyPlan] = useState<IdePlan | null>(null);
   const [portalBusy, setPortalBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,8 +61,7 @@ export function PlanUpgradePanel({
     setBusyPlan(targetPlan);
     try {
       if (billing?.stripeEnabled && isIdePlanUpgrade(currentPlan, targetPlan)) {
-        const { url } = await ideStartCheckoutAction(targetPlan, billingInterval);
-        window.location.href = url;
+        router.push(lookupBillingPayPath(targetPlan, billingInterval));
         return;
       }
       if (
@@ -101,7 +102,7 @@ export function PlanUpgradePanel({
   }
 
   const billingNote = billing?.stripeEnabled
-    ? "Paid plans are billed through Stripe. Upgrades open secure checkout; downgrades and cancellations use the billing portal."
+    ? "Paid plans are billed through Stripe. Upgrades collect payment on this site; downgrades and cancellations use the billing portal."
     : "Change your tier anytime — new limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers.";
 
   const hasPaidUpgrade = PLAN_DETAILS.some(

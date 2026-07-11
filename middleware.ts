@@ -96,6 +96,10 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-search", request.nextUrl.search);
+
   const token = await getToken({ req: request, secret: getAuthSecret() });
   const productKind = token?.productKind as string | undefined;
   const emailVerified = token?.emailVerified as boolean | undefined;
@@ -126,15 +130,24 @@ export async function middleware(request: NextRequest) {
       login.searchParams.set("callbackUrl", pathname);
       return withSecurityHeaders(request, NextResponse.redirect(login));
     }
-    return withSecurityHeaders(request, NextResponse.next());
+    return withSecurityHeaders(
+      request,
+      NextResponse.next({ request: { headers: requestHeaders } })
+    );
   }
 
   if (!entraAuthConfigured()) {
-    return withSecurityHeaders(request, NextResponse.next());
+    return withSecurityHeaders(
+      request,
+      NextResponse.next({ request: { headers: requestHeaders } })
+    );
   }
 
   if (isPublicPath(pathname)) {
-    return withSecurityHeaders(request, NextResponse.next());
+    return withSecurityHeaders(
+      request,
+      NextResponse.next({ request: { headers: requestHeaders } })
+    );
   }
 
   if (!token?.userId) {
@@ -143,7 +156,10 @@ export async function middleware(request: NextRequest) {
     return withSecurityHeaders(request, NextResponse.redirect(login));
   }
 
-  return withSecurityHeaders(request, NextResponse.next());
+  return withSecurityHeaders(
+    request,
+    NextResponse.next({ request: { headers: requestHeaders } })
+  );
 }
 
 export const config = {

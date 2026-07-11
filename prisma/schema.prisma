@@ -509,6 +509,26 @@ model LookupShareLink {
   @@index([sessionId])
 }
 
+// A user-registered remote MCP (Model Context Protocol) server whose tools the
+// Lookup agent can call. Scoped per user; the auth header value is encrypted at
+// rest (lib/secrets/crypto). App-enforced access — always scope by userId.
+model LookupMcpServer {
+  id             String   @id @default(cuid())
+  tenantId       String
+  userId         String
+  name           String
+  url            String
+  authHeaderName String?
+  authCiphertext String?
+  enabled        Boolean  @default(true)
+  toolsJson      Json?
+  lastError      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([tenantId, userId, createdAt(sort: Desc)])
+}
+
 /// Per-user Bearer tokens for the read-only REST API (Phase B §6).
 model PersonalApiKey {
   id         String   @id

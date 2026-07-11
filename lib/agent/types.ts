@@ -1,6 +1,7 @@
 import type { EntityKind } from "@/lib/entity-overlay-paths";
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import type { AgentFocusMaterial } from "./context-material";
+import type { AgentAttachmentMeta } from "./attachments";
 
 /** @deprecated Legacy message tag — new messages always use agent. */
 export type AgentChatMode = "agent";
@@ -67,6 +68,8 @@ export interface AgentToolStep {
   label: string;
   detail?: string;
   expanded?: boolean;
+  /** True for calls to a user-connected external service (e.g. an MCP tool). */
+  external?: boolean;
 }
 
 export interface AgentThinkingStep {
@@ -95,6 +98,8 @@ export interface AgentMessage {
   toolSteps?: AgentToolStep[];
   proposedActions?: Array<AgentProposedAction & { status: AgentActionStatus }>;
   citations?: AgentWebCitation[];
+  /** Files/images the user attached to this message (metadata only, no payload). */
+  attachments?: AgentAttachmentMeta[];
 }
 
 export interface AgentThread {

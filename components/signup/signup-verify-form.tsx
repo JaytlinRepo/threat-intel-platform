@@ -30,14 +30,11 @@ export function SignupVerifyForm() {
   const [phoneCode, setPhoneCode] = useState("");
   const [emailHint, setEmailHint] = useState<string | null>(null);
 
-  async function finishSignup(email: string, checkoutUrl?: string) {
+  async function finishSignup(email: string, checkoutPath?: string) {
     const storedPassword = sessionStorage.getItem(SIGNUP_PASSWORD_KEY);
     sessionStorage.removeItem(SIGNUP_PASSWORD_KEY);
 
-    if (checkoutUrl) {
-      window.location.href = checkoutUrl;
-      return;
-    }
+    const afterAuth = checkoutPath ?? `${LOOKUP_HOME_PATH}?welcome=1`;
 
     if (storedPassword) {
       const signInResult = await signIn("credentials", {
@@ -46,19 +43,21 @@ export function SignupVerifyForm() {
         redirect: false,
       });
       if (signInResult?.ok) {
-        router.replace(LOOKUP_HOME_PATH);
+        window.location.href = afterAuth;
         return;
       }
     }
 
-    router.replace(`/login?callbackUrl=${encodeURIComponent(LOOKUP_HOME_PATH)}&verified=1`);
+    router.replace(
+      `/login?callbackUrl=${encodeURIComponent(afterAuth)}&verified=1`
+    );
   }
 
   useEffect(() => {
     if (!emailToken) return;
     setBusy(true);
     void signupVerifyEmailAction(emailToken)
-      .then((result) => finishSignup(result.email, result.checkoutUrl))
+      .then((result) => finishSignup(result.email, result.checkoutPath))
       .catch((err) => setMessage(err instanceof Error ? err.message : String(err)))
       .finally(() => setBusy(false));
   }, [emailToken, router]);
@@ -70,7 +69,7 @@ export function SignupVerifyForm() {
     setMessage(null);
     try {
       const result = await signupVerifyPhoneAction(pendingToken, phoneCode);
-      await finishSignup(result.email, result.checkoutUrl);
+      await finishSignup(result.email, result.checkoutPath);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     } finally {

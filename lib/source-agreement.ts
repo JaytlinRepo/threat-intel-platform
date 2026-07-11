@@ -21,6 +21,8 @@ export interface SourceAgreement {
   supportingNames: string[];
   /** Names of contradicting sources, sorted by reliability descending. */
   contradictingNames: string[];
+  /** Names of neutral sources, sorted by reliability descending. */
+  neutralNames: string[];
 }
 
 /**
@@ -60,6 +62,7 @@ export function computeSourceAgreement(
   let neutral = 0;
   const supportingList: { name: string; reliability: number }[] = [];
   const contradictingList: { name: string; reliability: number }[] = [];
+  const neutralList: { name: string; reliability: number }[] = [];
 
   for (const [sourceId, rows] of bySource) {
     const ev = directionalClaimForSource(rows);
@@ -75,6 +78,7 @@ export function computeSourceAgreement(
       contradictingList.push({ name, reliability });
     } else {
       neutral += 1;
+      neutralList.push({ name, reliability });
     }
   }
 
@@ -82,6 +86,7 @@ export function computeSourceAgreement(
     b.reliability - a.reliability;
   supportingList.sort(byReliabilityDesc);
   contradictingList.sort(byReliabilityDesc);
+  neutralList.sort(byReliabilityDesc);
 
   return {
     total: bySource.size,
@@ -90,5 +95,42 @@ export function computeSourceAgreement(
     neutral,
     supportingNames: supportingList.map((s) => s.name),
     contradictingNames: contradictingList.map((s) => s.name),
+    neutralNames: neutralList.map((s) => s.name),
   };
+}
+
+/**
+ * Analyst-facing headline. Directions are relative to a *malicious* claim —
+ * not relative to the platform score. Clean sources that match a benign score
+ * must not read as "disagreeing with us."
+ */
+export function formatSourceAgreementHeadline(agreement: SourceAgreement): string {
+  const { supporting, contradicting, neutral, total } = agreement;
+  if (total === 0) return "No sources yet";
+
+  const parts: string[] = [];
+
+  if (supporting > 0 && contradicting > 0) {
+    parts.push(`${supporting} of ${total} sources flag malicious`);
+    parts.push(`${contradicting} say not malicious`);
+  } else if (supporting > 0) {
+    parts.push(`${supporting} of ${total} sources flag malicious`);
+  } else if (contradicting > 0) {
+    parts.push(`${contradicting} of ${total} sources say not malicious`);
+  } else {
+    parts.push(
+      `${total} source${total === 1 ? "" : "s"} · no clear direction`
+    );
+  }
+
+  if (neutral > 0 && (supporting > 0 || contradicting > 0)) {
+    parts.push(`${neutral} neutral`);
+  }
+
+  return parts.join(" · ");
+}
+
+/** True conflict: at least one source asserts malicious and another pushes back. */
+export function sourceAgreementHasContradiction(agreement: SourceAgreement): boolean {
+  return agreement.supporting > 0 && agreement.contradicting > 0;
 }

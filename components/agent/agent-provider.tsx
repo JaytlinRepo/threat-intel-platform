@@ -44,6 +44,17 @@ import { enrichLookupAgentDeliverReply, webSearchFollowUpContent } from "@/lib/a
 import { enrichPlatformAgentDeliverReply } from "@/lib/agent/platform-deliver";
 import { agentSynthesizeResearchAction } from "@/lib/agent/research-synthesize-actions";
 import { agentPlanToolsAction } from "@/lib/agent/plan-tools-actions";
+import { agentAnalyzeAttachmentsAction } from "@/lib/agent/attachment-actions";
+import { agentAnalyzeArticleAction } from "@/lib/agent/article-actions";
+import { agentRunMcpToolAction } from "@/lib/agent/mcp-tool-actions";
+import { ideListMcpServersAction } from "@/lib/ide/mcp-actions";
+import { buildMcpPlannerCallId, type LoopMcpTool } from "@/lib/agent/loop/llm-tool-loop";
+import { detectArticleLinkRequest, articleUrlHost } from "@/lib/agent/article-link";
+import {
+  attachmentToMeta,
+  sortExtractedIocs,
+  type AgentAttachment,
+} from "@/lib/agent/attachments";
 import { agentSynthesizeWebArticleAction } from "@/lib/agent/web-article-synthesize-actions";
 import { buildThreadFocus } from "@/lib/agent/session-memory";
 import { isLookupAutoWebSearchQuestion } from "@/lib/agent/lookup-indicator-analysis";
@@ -80,7 +91,7 @@ interface AgentContextValue {
   commitPanelWidth: (width: number) => void;
   setPermission: (permission: AgentPermissionMode) => void;
   setSelectedModel: (modelId: string) => void;
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, attachments?: AgentAttachment[]) => void;
   approveAction: (messageId: string, actionId: string) => void;
   rejectAction: (messageId: string, actionId: string) => void;
   clearThread: () => void;
@@ -138,6 +149,31 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const [lookupResearch, setLookupResearch] = useState<AgentLookupResearchContext | null>(null);
   const activeThreadIdRef = useRef(activeThreadId);
   activeThreadIdRef.current = activeThreadId;
+  const mcpToolsRef = useRef<LoopMcpTool[]>([]);
+  const mcpLoadedRef = useRef(false);
+
+  // Load the Lookup user's enabled MCP tools on demand (cached), so the research
+  // loop always has them before it plans — a mount effect races the first send.
+  const ensureMcpToolsLoaded = useCallback(async () => {
+    if (mcpLoadedRef.current || !isLookupPath(pathname)) return;
+    try {
+      const servers = await ideListMcpServersAction();
+      mcpToolsRef.current = servers
+        .filter((s) => s.enabled)
+        .flatMap((s) =>
+          s.tools.map((t) => ({
+            callId: buildMcpPlannerCallId(s.id, t.name),
+            serverId: s.id,
+            serverName: s.name,
+            toolName: t.name,
+            description: t.description,
+          }))
+        );
+      mcpLoadedRef.current = true;
+    } catch {
+      // leave unloaded so a later message retries
+    }
+  }, [pathname]);
 
   const messages = useMemo(() => {
     return threads.find((thread) => thread.id === activeThreadId)?.messages ?? [];
@@ -629,6 +665,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       let citations: AgentMessage["citations"];
 
       if (context.surface === "analyst_ide") {
+        await ensureMcpToolsLoaded();
         const enriched = await enrichLookupAgentDeliverReply({
           question: trimmed,
           baseContent: reply.content,
@@ -650,6 +687,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             reportMilestone(threadId, "planning");
             return agentPlanToolsAction(msgs);
           },
+          mcpTools: mcpToolsRef.current,
+          runMcpTool: (args) => agentRunMcpToolAction(args),
           newToolStepId: newMessageId,
         });
         content = enriched.content;
@@ -757,14 +796,160 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
     },
-    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction, reportMilestone]
+    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction, reportMilestone, ensureMcpToolsLoaded]
+  );
+
+  const deliverAttachmentReply = useCallback(
+    async (trimmed: string, attachments: AgentAttachment[], threadId: string) => {
+      try {
+        reportMilestone(threadId, "writing");
+        const result = await agentAnalyzeAttachmentsAction({
+          question: trimmed,
+          attachments: attachments.map((a) => ({
+            name: a.name,
+            kind: a.kind,
+            mimeType: a.mimeType,
+            text: a.text,
+            dataUrl: a.dataUrl,
+          })),
+        });
+
+        const iocs = sortExtractedIocs(result.iocs);
+        const proposedActions =
+          iocs.length > 0
+            ? [
+                {
+                  id: newMessageId(),
+                  kind: "lookup_open_session" as const,
+                  label:
+                    iocs.length >= 3
+                      ? `Create a collection from ${iocs.length} indicators`
+                      : `Look up ${iocs.length} indicator${iocs.length === 1 ? "" : "s"}`,
+                  ...(iocs.length >= 3
+                    ? { detail: "Runs a bulk lookup and saves them under Collections (Pro/Max)" }
+                    : {}),
+                  payload: { value: iocs.map((i) => i.value).join(", ") },
+                  status: "pending" as const,
+                },
+              ]
+            : undefined;
+
+        const assistantMessage: AgentMessage = {
+          id: newMessageId(),
+          role: "assistant",
+          content: result.prose,
+          mode: "agent",
+          at: new Date().toISOString(),
+          proposedActions,
+        };
+        updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
+
+        if (permission === "auto" && proposedActions?.length) {
+          for (const action of proposedActions) {
+            await runAction(action);
+          }
+        }
+      } catch (err) {
+        const systemMessage: AgentMessage = {
+          id: newMessageId(),
+          role: "system",
+          content: userFacingError(err, "agent"),
+          mode: "agent",
+          at: new Date().toISOString(),
+        };
+        updateThreadMessages(threadId, (prev) => [...prev, systemMessage]);
+      } finally {
+        setInflight((current) => (current?.threadId === threadId ? null : current));
+      }
+    },
+    [permission, updateThreadMessages, runAction, reportMilestone]
+  );
+
+  const deliverArticleReply = useCallback(
+    async (question: string, url: string, iocLike: boolean, threadId: string) => {
+      try {
+        reportMilestone(threadId, "searching", articleUrlHost(url));
+        reportMilestone(threadId, "writing");
+        const result = await agentAnalyzeArticleAction({ question, url });
+
+        if (!result.ok) {
+          updateThreadMessages(threadId, (prev) => [
+            ...prev,
+            {
+              id: newMessageId(),
+              role: "system",
+              content: result.error ?? "I couldn't read that link.",
+              mode: "agent",
+              at: new Date().toISOString(),
+            },
+          ]);
+          return;
+        }
+
+        const iocs = sortExtractedIocs(result.iocs);
+        const actions: NonNullable<AgentMessage["proposedActions"]> = [];
+        if (iocs.length > 0) {
+          actions.push({
+            id: newMessageId(),
+            kind: "lookup_open_session",
+            label:
+              iocs.length >= 3
+                ? `Create a collection from ${iocs.length} indicators`
+                : `Look up ${iocs.length} indicator${iocs.length === 1 ? "" : "s"}`,
+            ...(iocs.length >= 3
+              ? { detail: "Runs a bulk lookup and saves them under Collections (Pro/Max)" }
+              : {}),
+            payload: { value: iocs.map((i) => i.value).join(", ") },
+            status: "pending",
+          });
+        }
+        if (iocLike) {
+          actions.push({
+            id: newMessageId(),
+            kind: "lookup_open_session",
+            label: `Look up ${articleUrlHost(url)} as an indicator`,
+            payload: { value: url },
+            status: "pending",
+          });
+        }
+
+        const assistantMessage: AgentMessage = {
+          id: newMessageId(),
+          role: "assistant",
+          content: result.prose,
+          mode: "agent",
+          at: new Date().toISOString(),
+          proposedActions: actions.length > 0 ? actions : undefined,
+        };
+        updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
+
+        if (permission === "auto" && iocs.length > 0) {
+          await runAction(assistantMessage.proposedActions![0]!);
+        }
+      } catch (err) {
+        updateThreadMessages(threadId, (prev) => [
+          ...prev,
+          {
+            id: newMessageId(),
+            role: "system",
+            content: userFacingError(err, "agent"),
+            mode: "agent",
+            at: new Date().toISOString(),
+          },
+        ]);
+      } finally {
+        setInflight((current) => (current?.threadId === threadId ? null : current));
+      }
+    },
+    [permission, updateThreadMessages, runAction, reportMilestone]
   );
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, attachments?: AgentAttachment[]) => {
       const trimmed = text.trim();
       const threadId = activeThreadIdRef.current;
-      if (!trimmed || inflight?.threadId === threadId) return;
+      const hasAttachments = Boolean(attachments && attachments.length > 0);
+      if ((!trimmed && !hasAttachments) || inflight?.threadId === threadId) return;
 
       if (isLookupPath(pathname)) {
         try {
@@ -787,9 +972,12 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       const userMessage: AgentMessage = {
         id: newMessageId(),
         role: "user",
-        content: trimmed,
+        content: trimmed || (hasAttachments ? "Analyze the attached file(s)." : ""),
         mode: "agent",
         at: new Date().toISOString(),
+        ...(hasAttachments
+          ? { attachments: attachments!.map((a) => attachmentToMeta(a)) }
+          : {}),
       };
 
       updateThreadMessages(threadId, (prev) => [...prev, userMessage]);
@@ -802,6 +990,28 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       });
 
       setInflight({ threadId, thinking: { steps, activeIndex: 0 } });
+
+      // Attachments take a dedicated multimodal analysis path (OCR / IOC
+      // extraction) rather than the text research waterfall.
+      if (hasAttachments) {
+        void deliverAttachmentReply(userMessage.content, attachments!, threadId);
+        return;
+      }
+
+      // A dropped article link is fetched and analyzed (summary + IOCs) rather
+      // than scored as a URL indicator.
+      if (context.surface === "analyst_ide") {
+        const articleLink = detectArticleLinkRequest(trimmed);
+        if (articleLink) {
+          void deliverArticleReply(
+            articleLink.instruction,
+            articleLink.url,
+            articleLink.iocLike,
+            threadId
+          );
+          return;
+        }
+      }
 
       // Start the real work immediately — it drives the thinking trace forward
       // through actual milestones (planning → searching → writing) as the
@@ -836,7 +1046,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       };
       thinkingTimerRef.current = window.setTimeout(tick, WARMUP_LINE_MS);
     },
-    [inflight, context, indicators, pathname, cancelInflight, updateThreadMessages, deliverReply, lookupResearch]
+    [inflight, context, indicators, pathname, cancelInflight, updateThreadMessages, deliverReply, deliverAttachmentReply, deliverArticleReply, lookupResearch]
   );
 
   const clearThread = useCallback(() => {

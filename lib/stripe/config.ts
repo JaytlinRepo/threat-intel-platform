@@ -53,7 +53,7 @@ export function lookupAppBaseUrl(): string {
 }
 
 export function stripeCheckoutSuccessUrl(): string {
-  return `${lookupAppBaseUrl()}/lookup/account/usage?billing=success`;
+  return `${lookupAppBaseUrl()}/lookup?welcome=1&billing=success`;
 }
 
 export function stripeCheckoutCancelUrl(): string {

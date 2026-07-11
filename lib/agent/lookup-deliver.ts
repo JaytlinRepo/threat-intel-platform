@@ -34,7 +34,7 @@ import {
   partitionArticleWebCitations,
 } from "./web-article-synthesis";
 import { runLlmToolLoop } from "./loop/llm-tool-loop";
-import type { PlannerChatMessage } from "./loop/llm-tool-loop";
+import type { LoopMcpTool, PlannerChatMessage, RunMcpToolFn } from "./loop/llm-tool-loop";
 import {
   runResearchDeliverLoop,
   researchToolSteps,
@@ -50,6 +50,7 @@ import { appendResearchPivotOffer } from "./research-pivot-offer";
 import { sanitizeAgentReplyProse } from "./agent-reply-sanitize";
 import { detectSmallTalk } from "./conversational";
 import { isBulkCollectionHelpQuestion } from "./lookup-agent-rubric";
+import { matchLookupAccountNav } from "./lookup-account-nav";
 import { evaluateAgentChatGuardrails } from "./chat-guardrails";
 import { parseLookupWorkflowIntent } from "./lookup-workflow-intent";
 import type { AgentToolStep, AgentWebCitation, AgentMessage } from "./types";
@@ -291,6 +292,9 @@ async function deliverLookupAgentReply(input: {
    *  via the LLM; the deliver orchestration itself runs client-side so this
    *  must hop to the server. Absent/null → deterministic planning. */
   planTools?: (messages: PlannerChatMessage[]) => Promise<string | null>;
+  /** User-registered MCP tools + their server-side executor. */
+  mcpTools?: LoopMcpTool[];
+  runMcpTool?: RunMcpToolFn;
   newToolStepId: () => string;
 }): Promise<{
   content: string;
@@ -313,7 +317,10 @@ async function deliverLookupAgentReply(input: {
   if (
     guardrails.kind !== "allow" ||
     detectSmallTalk(input.question) ||
-    isBulkCollectionHelpQuestion(input.question)
+    isBulkCollectionHelpQuestion(input.question) ||
+    // Account operations are answered + navigated by the sync builder; don't
+    // let the research waterfall run a web search or overwrite the reply.
+    matchLookupAccountNav(input.question)
   ) {
     return { content: guardrails.kind !== "allow" ? guardrails.content : content };
   }
@@ -393,6 +400,8 @@ async function deliverLookupAgentReply(input: {
           webSearch: input.webSearch,
           newToolStepId: input.newToolStepId,
           planFn: input.planTools,
+          mcpTools: input.mcpTools,
+          runMcpTool: input.runMcpTool,
         })
       : null;
     const loopResult =

@@ -4,6 +4,7 @@
 
 import { matchPlatformHelp } from "./platform-help";
 import { evaluateAgentChatGuardrails } from "./chat-guardrails";
+import { lookupAccountNavToAction, matchLookupAccountNav } from "./lookup-account-nav";
 import {
   bulkCollectionHelpReply,
   isBulkCollectionHelpQuestion,
@@ -53,6 +54,17 @@ export function buildLookupAgentReply(input: {
     guardrails.kind === "small_talk"
   ) {
     return { content: guardrails.content };
+  }
+
+  // Account operations — "change my password", "where's my billing", "how much
+  // is left on my plan". Pull up the right Lookup account page for the user.
+  const accountNav = matchLookupAccountNav(input.question);
+  if (accountNav) {
+    const action = { ...lookupAccountNavToAction(accountNav), status: "pending" as const };
+    return {
+      content: accountNav.answer,
+      proposedActions: [action],
+    };
   }
 
   const orchestration = planAgentTools({

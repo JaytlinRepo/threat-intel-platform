@@ -9,9 +9,47 @@ export interface AzureOpenAiConfig {
   usesResponsesApi: boolean;
 }
 
+/** A text or inline-image part of a multimodal message. */
+export type ChatContentPart =
+  | { type: "text"; text: string }
+  | { type: "image"; dataUrl: string };
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
-  content: string;
+  /** String for text-only messages, or parts for multimodal (image) input. */
+  content: string | ChatContentPart[];
+}
+
+/** Flatten a message's content to plain text (token fallback, logging). */
+export function chatMessageText(content: string | ChatContentPart[]): string {
+  if (typeof content === "string") return content;
+  return content
+    .map((part) => (part.type === "text" ? part.text : "[image]"))
+    .join("\n");
+}
+
+/** Serialize content for the Foundry v1 Responses API. */
+function toResponsesContent(
+  content: string | ChatContentPart[]
+): string | Array<Record<string, unknown>> {
+  if (typeof content === "string") return content;
+  return content.map((part) =>
+    part.type === "text"
+      ? { type: "input_text", text: part.text }
+      : { type: "input_image", image_url: part.dataUrl }
+  );
+}
+
+/** Serialize content for the classic Chat Completions API. */
+function toClassicContent(
+  content: string | ChatContentPart[]
+): string | Array<Record<string, unknown>> {
+  if (typeof content === "string") return content;
+  return content.map((part) =>
+    part.type === "text"
+      ? { type: "text", text: part.text }
+      : { type: "image_url", image_url: { url: part.dataUrl } }
+  );
 }
 
 export interface LlmTokenUsage {
@@ -184,7 +222,7 @@ async function azureResponsesCompletion(
     },
     body: JSON.stringify({
       model,
-      input: messages.map((m) => ({ role: m.role, content: m.content })),
+      input: messages.map((m) => ({ role: m.role, content: toResponsesContent(m.content) })),
       temperature: opts?.temperature ?? 0,
       max_output_tokens: opts?.maxTokens ?? 600,
       ...(opts?.jsonObject ? { text: { format: { type: "json_object" } } } : {}),
@@ -208,7 +246,7 @@ async function azureResponsesCompletion(
   };
   const content = extractResponsesText(data);
   if (!content) throw new Error("Azure OpenAI returned an empty response");
-  const inputFallback = messages.map((m) => m.content).join("\n");
+  const inputFallback = messages.map((m) => chatMessageText(m.content)).join("\n");
   return {
     content,
     usage: parseResponsesApiUsage(data, `${inputFallback}\n${content}`),
@@ -239,7 +277,7 @@ async function azureClassicChatCompletion(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      messages,
+      messages: messages.map((m) => ({ role: m.role, content: toClassicContent(m.content) })),
       temperature: opts?.temperature ?? 0,
       max_tokens: opts?.maxTokens ?? 600,
       ...(opts?.jsonObject ? { response_format: { type: "json_object" } } : {}),
@@ -262,7 +300,7 @@ async function azureClassicChatCompletion(
   };
   const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("Azure OpenAI returned an empty response");
-  const inputFallback = messages.map((m) => m.content).join("\n");
+  const inputFallback = messages.map((m) => chatMessageText(m.content)).join("\n");
   return {
     content,
     usage: parseClassicChatUsage(data, `${inputFallback}\n${content}`),

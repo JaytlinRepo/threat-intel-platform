@@ -13,11 +13,23 @@ import {
   type IdeSignupResult,
 } from "@/lib/ide/signup";
 
-export async function signUpAction(input: IdeSignupInput): Promise<IdeSignupResult> {
-  if (!ideSignupEnabled()) {
-    throw new Error("Signup is not enabled on this deployment");
+export type SignUpActionResult =
+  | { ok: true; data: IdeSignupResult }
+  | { ok: false; error: string };
+
+export async function signUpAction(input: IdeSignupInput): Promise<SignUpActionResult> {
+  try {
+    if (!ideSignupEnabled()) {
+      return { ok: false, error: "Signup is not enabled on this deployment" };
+    }
+    const data = await signUpIdeAccount(input);
+    return { ok: true, data };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Signup failed. Try again.",
+    };
   }
-  return signUpIdeAccount(input);
 }
 
 export async function signupVerifyEmailAction(emailToken: string) {

@@ -49,6 +49,14 @@ export const LOOKUP_ABILITIES_CAN: AgentAbility[] = [
     detail: "Scoring on a lookup session, enrichment sources, briefs, and exports.",
   },
   {
+    id: "lookup_account_nav",
+    kind: "can",
+    domain: "navigation",
+    label: "Pull up account settings",
+    detail:
+      "Take you straight to the right page — change your password, plan & usage, billing, notifications, privacy, or support.",
+  },
+  {
     id: "lookup_associated_iocs",
     kind: "can",
     domain: "research",

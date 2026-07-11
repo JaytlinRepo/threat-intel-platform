@@ -6,6 +6,7 @@
  */
 
 import { BRAND_NAME, BRAND_DOMAIN } from "@/lib/brand-constants";
+import { isNonDeliverableEmailAddress } from "./non-deliverable";
 
 export { BRAND_NAME, BRAND_DOMAIN };
 
@@ -70,5 +71,6 @@ export function platformOperatorEmails(): string[] {
   return raw
     .split(",")
     .map((e) => e.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((email) => !isNonDeliverableEmailAddress(email));
 }

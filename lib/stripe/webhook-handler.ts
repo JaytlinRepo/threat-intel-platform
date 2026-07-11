@@ -75,6 +75,32 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
       return;
     }
 
+    case "invoice.paid": {
+      const invoice = event.data.object as Stripe.Invoice;
+      const subscriptionId =
+        typeof invoice.subscription === "string"
+          ? invoice.subscription
+          : invoice.subscription?.id;
+      if (!subscriptionId) return;
+
+      const subscription = await loadSubscription(subscriptionId);
+      const tenantId = tenantIdFromMetadata(subscription.metadata);
+      const customerId =
+        typeof subscription.customer === "string"
+          ? subscription.customer
+          : subscription.customer?.id;
+      if (!tenantId || !customerId) return;
+
+      await applyStripeSubscriptionToTenant({
+        tenantId,
+        userId: userIdFromMetadata(subscription.metadata),
+        subscription,
+        customerId,
+        source: "stripe_invoice_paid",
+      });
+      return;
+    }
+
     case "invoice.payment_failed": {
       const invoice = event.data.object as Stripe.Invoice;
       const customerId =

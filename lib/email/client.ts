@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db/transaction-context";
 import { isDatabaseConfigured } from "@/lib/db/config";
 import type { Prisma } from "@prisma/client";
 import { isEmailDeliveryConfigured, isEmailDevLogMode } from "./config";
+import { isNonDeliverableEmailAddress } from "./non-deliverable";
 import type { SendEmailInput, SendEmailResult } from "./types";
 
 function normalizeRecipients(to: string | string[]): string[] {
@@ -76,6 +77,21 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult[
   const results: SendEmailResult[] = [];
 
   for (const to of recipients) {
+    if (isNonDeliverableEmailAddress(to)) {
+      console.info(
+        `[email] skipped non-deliverable address ${to} (${input.purpose}${
+          input.eventType ? `/${input.eventType}` : ""
+        })`
+      );
+      const result: SendEmailResult = {
+        status: "skipped",
+        error: "Non-deliverable test/fixture address",
+      };
+      await recordDelivery({ ...input, ...result, toAddress: to });
+      results.push(result);
+      continue;
+    }
+
     if (isEmailDeliveryConfigured()) {
       results.push(await sendViaResend(input, to));
       continue;

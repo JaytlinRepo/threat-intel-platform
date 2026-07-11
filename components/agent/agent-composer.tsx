@@ -1,13 +1,31 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AgentComposerControls } from "@/components/agent/agent-controls";
 import { AgentContextReference } from "@/components/agent/agent-context-reference";
 import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips";
+import {
+  AgentAttachmentChips,
+  useAttachmentPicker,
+} from "@/components/agent/agent-attachments";
 import { useAgent } from "@/components/agent/agent-provider";
 import { useLocale } from "@/components/i18n/locale-provider";
 import type { AgentContextSuggestion } from "@/lib/agent/context-suggestions";
-import { ArrowUp } from "lucide-react";
+import { IMAGE_MIME_TYPES } from "@/lib/agent/attachments";
+import { ArrowUp, Paperclip } from "lucide-react";
+
+const ATTACH_ACCEPT = [
+  ...IMAGE_MIME_TYPES,
+  ".txt",
+  ".log",
+  ".csv",
+  ".tsv",
+  ".json",
+  ".md",
+  ".eml",
+  ".ioc",
+  "text/*",
+].join(",");
 
 function matchDraftSuggestions(draft: string, suggestions: AgentContextSuggestion[]) {
   const needle = draft.trim().toLowerCase();
@@ -25,6 +43,8 @@ export function AgentComposer() {
   const { sendMessage, busy, contextSuggestions, messages, context } = useAgent();
   const { t } = useLocale();
   const [draft, setDraft] = useState("");
+  const { attachments, error: attachError, addFiles, remove, clear } = useAttachmentPicker();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const draftCompletions = useMemo(
     () => matchDraftSuggestions(draft, contextSuggestions),
@@ -33,9 +53,10 @@ export function AgentComposer() {
 
   function submit() {
     const text = draft.trim();
-    if (!text || busy) return;
-    sendMessage(text);
+    if ((!text && attachments.length === 0) || busy) return;
+    sendMessage(text, attachments.length > 0 ? attachments : undefined);
     setDraft("");
+    clear();
   }
 
   function onSubmit(e: FormEvent) {
@@ -86,6 +107,14 @@ export function AgentComposer() {
       )}
       <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">
       <div className="relative rounded-lg border border-white/10 bg-white/[0.02]">
+        {(attachments.length > 0 || attachError) && (
+          <div className="space-y-1 px-2 pt-2">
+            <AgentAttachmentChips attachments={attachments} onRemove={remove} />
+            {attachError && (
+              <p className="text-[10px] text-red-300/80">{attachError}</p>
+            )}
+          </div>
+        )}
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -93,15 +122,36 @@ export function AgentComposer() {
           rows={3}
           placeholder={placeholder}
           disabled={busy}
-          className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-12 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
+          className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-20 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
         />
-        <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1.5">
+        <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col items-start gap-1.5">
           <AgentContextReference />
           <AgentComposerControls />
         </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ATTACH_ACCEPT}
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.length) void addFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={busy}
+          aria-label={t("agent.composer.attach")}
+          title={t("agent.composer.attach")}
+          className="absolute bottom-2 right-11 inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/10 text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-40"
+        >
+          <Paperclip className="h-4 w-4" />
+        </button>
         <button
           type="submit"
-          disabled={!draft.trim() || busy}
+          disabled={(!draft.trim() && attachments.length === 0) || busy}
           aria-label={t("agent.composer.send")}
           className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0B1018] disabled:opacity-40"
         >

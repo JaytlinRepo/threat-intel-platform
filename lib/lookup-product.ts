@@ -22,9 +22,23 @@ export const LOOKUP_VERIFY_EMAIL_PATH = LOOKUP_VERIFY_ACCOUNT_PATH;
 export const LOOKUP_ACCOUNT_PATH = "/lookup/account";
 export const LOOKUP_ACCOUNT_USAGE_PATH = "/lookup/account/usage";
 export const LOOKUP_ACCOUNT_SETTINGS_PATH = "/lookup/account/settings";
+export const LOOKUP_ACCOUNT_CONNECTIONS_PATH = "/lookup/account/connections";
 export const LOOKUP_ACCOUNT_SUPPORT_PATH = "/lookup/account/support";
 export const LOOKUP_ACCOUNT_PRIVACY_PATH = "/lookup/account/privacy";
 export const LOOKUP_ACCOUNT_LEGAL_PATH = "/lookup/account/legal";
+export const LOOKUP_BILLING_PAY_PATH = "/lookup/billing/pay";
+
+/** On-site Payment Element page for a paid plan. */
+export function lookupBillingPayPath(
+  plan: string,
+  interval: "monthly" | "annual" = "monthly"
+): string {
+  const params = new URLSearchParams({
+    plan,
+    interval: interval === "annual" ? "annual" : "monthly",
+  });
+  return `${LOOKUP_BILLING_PAY_PATH}?${params.toString()}`;
+}
 
 export function buildLookupLoginUrl(
   callbackUrl: string = LOOKUP_HOME_PATH,

@@ -23,9 +23,11 @@ SERVER="$AZURE_POSTGRES_SERVER"
 
 echo "$PGPASS" > "/tmp/intellescope-pg-${DEPLOY_ENV_NAME}-pass.txt"
 
+PG_LOCATION="${AZURE_POSTGRES_LOCATION:-$AZURE_REGION}"
+
 echo "── Provision Postgres: $DEPLOY_ENV_NAME ──"
 echo "  server: $SERVER"
-echo "  region: $AZURE_REGION"
+echo "  region: $PG_LOCATION"
 echo "  rg:     $AZURE_RESOURCE_GROUP"
 
 az provider register --namespace Microsoft.DBforPostgreSQL --wait >/dev/null 2>&1 || true
@@ -37,7 +39,7 @@ else
   az postgres flexible-server create \
     --resource-group "$AZURE_RESOURCE_GROUP" \
     --name "$SERVER" \
-    --location "$AZURE_REGION" \
+    --location "$PG_LOCATION" \
     --tier Burstable \
     --sku-name Standard_B1ms \
     --storage-size 32 \

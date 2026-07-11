@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
@@ -8,43 +8,61 @@ import {
   resolveClientPending,
   type LegalAcceptanceStatus,
 } from "@/lib/legal/acceptance-client";
+import { isLegalAcceptanceBypassPath } from "@/lib/legal/bypass-paths";
 import type { Role } from "@/lib/types";
-
-const BYPASS_PREFIXES = ["/legal", "/login", "/signup", "/api/"];
 
 function sessionRole(role: string | undefined): Role {
   return role === "admin" ? "admin" : "user";
 }
 
-/** Redirect authenticated users who have not accepted current legal documents. */
+/**
+ * Client backup for legal acceptance. Server layouts redirect first; this
+ * covers client navigations and blocks chrome until the check finishes.
+ */
 export function LegalGate() {
   const router = useRouter();
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const checked = useRef<string | null>(null);
+  const [blocking, setBlocking] = useState(false);
 
   useEffect(() => {
-    if (BYPASS_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return;
-    if (status !== "authenticated" || !session?.userId) return;
+    if (isLegalAcceptanceBypassPath(pathname)) {
+      setBlocking(false);
+      return;
+    }
+    if (status === "loading") return;
+    if (status !== "authenticated" || !session?.userId) {
+      setBlocking(false);
+      return;
+    }
 
     const role = sessionRole(session.role);
     const key = `${session.userId}:${role}:${pathname}`;
-    if (checked.current === key) return;
+    if (checked.current === key) {
+      setBlocking(false);
+      return;
+    }
+
+    setBlocking(true);
+    let cancelled = false;
 
     void (async () => {
       try {
         const res = await fetch("/api/legal/status", { credentials: "same-origin" });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (!cancelled) setBlocking(false);
+          return;
+        }
         const body = (await res.json()) as LegalAcceptanceStatus;
         if (!body.required) {
           checked.current = key;
+          if (!cancelled) setBlocking(false);
           return;
         }
 
         let pending = resolveClientPending(body, role);
 
-        // Prior accepts may live only in localStorage (prototype / persistence-off).
-        // Push those up once so Postgres becomes the source of truth.
         if (!body.clientStorage && pending.length > 0) {
           const covered = pendingCoveredByLocalStorage(pending);
           if (covered.length > 0) {
@@ -64,15 +82,31 @@ export function LegalGate() {
         }
 
         checked.current = key;
+        if (cancelled) return;
+
         if (pending.length > 0) {
           const callback = encodeURIComponent(pathname);
           router.replace(`/legal/accept?callbackUrl=${callback}`);
+          return;
         }
+        setBlocking(false);
       } catch {
-        // Non-blocking — legal gate should not brick the app on network errors.
+        if (!cancelled) setBlocking(false);
       }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [pathname, router, session?.role, session?.userId, status]);
 
-  return null;
+  if (!blocking) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] bg-[#0B1018]"
+      aria-busy="true"
+      aria-label="Checking legal agreements"
+    />
+  );
 }

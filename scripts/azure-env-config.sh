@@ -19,6 +19,9 @@ _resolve_env_file() {
 }
 
 DEPLOY_ENV="${DEPLOY_ENV:-production}"
+# COMPANY_STACK=1 → parallel Intellescope resources in the company Azure subscription
+# (unique ACR/Postgres names; company env files; no custom-domain cutover).
+COMPANY_STACK="${COMPANY_STACK:-0}"
 
 case "$DEPLOY_ENV" in
   dev|development)
@@ -75,3 +78,26 @@ case "$DEPLOY_ENV" in
     return 1 2>/dev/null || exit 1
     ;;
 esac
+
+if [[ "$COMPANY_STACK" == "1" ]]; then
+  AZURE_ACR_NAME="${AZURE_ACR_NAME_OVERRIDE:-intellescopeioacr}"
+  # Postgres stayed in Central US (eastus2 was blocked at create time on free trial).
+  AZURE_POSTGRES_LOCATION="${AZURE_POSTGRES_LOCATION:-centralus}"
+  if [[ "$DEPLOY_ENV_NAME" == "dev" ]]; then
+    AZURE_CONTAINER_ENV="${AZURE_CONTAINER_ENV_OVERRIDE:-intellescope-dev-env}"
+    AZURE_POSTGRES_SERVER="${AZURE_POSTGRES_SERVER_OVERRIDE:-intellescope-pg-io-dev}"
+    ENV_FILE="$(_resolve_env_file ".env.company.dev.local" "$ENV_FILE")"
+  else
+    AZURE_CONTAINER_ENV="${AZURE_CONTAINER_ENV_OVERRIDE:-intellescope-env}"
+    AZURE_POSTGRES_SERVER="${AZURE_POSTGRES_SERVER_OVERRIDE:-intellescope-pg-io-platform}"
+    ENV_FILE="$(_resolve_env_file ".env.company.production.local" "$ENV_FILE")"
+  fi
+  # Parallel stack — do not bind personal custom domains.
+  APP_CUSTOM_DOMAIN=""
+  # Prefer FQDN from deploy unless company env file sets NEXTAUTH_URL explicitly after first deploy.
+  if [[ -z "${NEXTAUTH_URL_OVERRIDE:-}" ]]; then
+    NEXTAUTH_URL=""
+  else
+    NEXTAUTH_URL="$NEXTAUTH_URL_OVERRIDE"
+  fi
+fi

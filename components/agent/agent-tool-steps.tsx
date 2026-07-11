@@ -30,7 +30,9 @@ export function AgentToolSteps({ steps }: { steps: AgentToolStep[] }) {
   const [open, setOpen] = useState(false);
   if (!steps.length) return null;
 
-  const summary = steps.map((step) => shortLabel(step.label)).join(" · ");
+  const summary = steps
+    .map((step) => `${shortLabel(step.label)}${step.external ? " ↗" : ""}`)
+    .join(" · ");
   const hasDetails = steps.some((step) => step.detail);
 
   return (
@@ -52,6 +54,11 @@ export function AgentToolSteps({ steps }: { steps: AgentToolStep[] }) {
           {steps.map((step) => (
             <li key={step.id} className="min-w-0 break-words [overflow-wrap:anywhere]">
               {shortLabel(step.label)}
+              {step.external ? (
+                <span className="ml-1 rounded bg-white/[0.06] px-1 text-[9px] uppercase tracking-wide text-[#D6D8D8]/45">
+                  external
+                </span>
+              ) : null}
               {step.detail ? ` — ${shortDetail(step.detail)}` : null}
             </li>
           ))}

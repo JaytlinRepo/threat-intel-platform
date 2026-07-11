@@ -41,6 +41,8 @@
       "planUsageDescription": "Consultas, briefs e informes se restablecen a diario a las 00:00 UTC. Los tokens del agente en Pro y Max usan una asignación diaria derivada de una cuota mensual, más un tope mensual. Todos los planes incluyen enriquecimiento completo de proveedores.",
       "settings": "Configuración",
       "settingsDescription": "Preferencias personales de Lookup en este dispositivo.",
+      "connections": "Conexiones",
+      "connectionsDescription": "Conecta herramientas externas y servicios de inteligencia de amenazas que tu agente puede usar al investigar.",
       "support": "Soporte",
       "supportDescription": "Ayuda con su cuenta o actualización a la plataforma empresarial.",
       "privacy": "Privacidad",
@@ -117,6 +119,7 @@
       "placeholderDefault": "Pregunte sobre lo que hay aquí, o pídame buscar, abrir, enriquecer, informar…",
       "completeQuestion": "Complete su pregunta",
       "send": "Enviar",
+      "attach": "Adjuntar un archivo o imagen",
       "hint": "Enter para enviar · Mayús+Enter para nueva línea · ⌘⇧I alternar panel"
     },
     "copyMessage": "Copiar mensaje"

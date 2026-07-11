@@ -41,6 +41,8 @@
       "planUsageDescription": "Recherches, briefs et rapports sont réinitialisés chaque jour à 00h00 UTC. Les jetons d'agent Pro et Max utilisent une allocation quotidienne dérivée d'un quota mensuel, plus un plafond mensuel. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
       "settings": "Paramètres",
       "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
+      "connections": "Connexions",
+      "connectionsDescription": "Connectez des outils externes et des services de renseignement sur les menaces que votre agent peut utiliser pendant ses recherches.",
       "support": "Assistance",
       "supportDescription": "Aide pour votre compte ou passage à la plateforme entreprise.",
       "privacy": "Confidentialité",
@@ -117,6 +119,7 @@
       "placeholderDefault": "Posez une question sur ce qui est ici, ou demandez une recherche, ouverture, enrichissement, rapport…",
       "completeQuestion": "Complétez votre question",
       "send": "Envoyer",
+      "attach": "Joindre un fichier ou une image",
       "hint": "Entrée pour envoyer · Maj+Entrée pour nouvelle ligne · ⌘⇧I basculer le panneau"
     },
     "copyMessage": "Copier le message"

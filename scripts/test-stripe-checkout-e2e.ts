@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * End-to-end Stripe Checkout test against dev DB + deployed dev webhook.
+ * End-to-end Stripe embedded subscription payment against DB + webhook.
  *
  * Usage: npx tsx scripts/test-stripe-checkout-e2e.ts
  */
 import { readFileSync } from "node:fs";
-import { chromium } from "playwright";
 import { prisma } from "@/lib/db/client";
 import { signUpIdeAccount } from "@/lib/ide/signup";
 import { completePendingSignupByPhoneCode } from "@/lib/ide/pending-signup";
+import { createPlanSubscriptionPayment } from "@/lib/stripe/embedded-subscription";
 import { getStripeClient } from "@/lib/stripe/client";
 import { parseEnvFile } from "./resolve-local-dev-env.mjs";
 
@@ -26,6 +26,9 @@ function loadEnv() {
   process.env.IDE_SIGNUP_ENABLED = "1";
   process.env.PHONE_VERIFICATION_DEV_MODE = "1";
   process.env.USE_PERSISTENCE = "1";
+  // Never hit Resend with fixture @*.test addresses (causes bounce alerts).
+  process.env.EMAIL_DEV_LOG_MODE = "1";
+  delete process.env.RESEND_API_KEY;
 }
 
 loadEnv();
@@ -48,39 +51,8 @@ async function waitForPlan(tenantId: string, expected: string, timeoutMs = 90000
   throw new Error(`Timed out waiting for plan ${expected} on tenant ${tenantId}`);
 }
 
-async function payWithPlaywright(checkoutUrl: string, sessionId: string) {
-  const stripe = getStripeClient();
-  const browser = await chromium.launch({ headless: true });
-  try {
-    const page = await browser.newPage();
-    page.setDefaultTimeout(60000);
-    await page.goto(checkoutUrl, { waitUntil: "networkidle" });
-    await page.locator("#payment-method-accordion-item-title-card").click({ force: true });
-    await page.locator("#cardNumber").fill("4242424242424242");
-    await page.locator("#cardExpiry").fill("1234");
-    await page.locator("#cardCvc").fill("123");
-    await page.locator("#billingName").fill("Checkout E2E Test");
-    await page.locator("#billingPostalCode").fill("10001");
-    const phone = page.locator("#phoneNumber");
-    if (await phone.isVisible().catch(() => false)) await phone.fill("2015550123");
-    await page.locator('button[type="submit"]').click();
-
-    const started = Date.now();
-    while (Date.now() - started < 90000) {
-      const session = await stripe.checkout.sessions.retrieve(sessionId);
-      if (session.status === "complete" && session.payment_status === "paid") {
-        return session;
-      }
-      await new Promise((r) => setTimeout(r, 2000));
-    }
-    throw new Error("Checkout session did not complete within 90s");
-  } finally {
-    await browser.close();
-  }
-}
-
 async function main() {
-  console.log("Stripe checkout E2E test");
+  console.log("Stripe embedded payment E2E test");
   console.log("Email:", email);
 
   const signup = await signUpIdeAccount({
@@ -99,26 +71,36 @@ async function main() {
   }
 
   const activated = await completePendingSignupByPhoneCode(signup.publicToken, code);
-  if (!activated.checkoutUrl) {
-    throw new Error("Activation did not return a checkout URL — is Stripe configured?");
+  if (!activated.checkoutPath) {
+    throw new Error("Activation did not return a checkout path — is Stripe configured?");
   }
 
   console.log("Tenant:", activated.tenantId);
-  console.log("Checkout session created");
+  console.log("Checkout path:", activated.checkoutPath);
 
-  const sessionId = new URL(activated.checkoutUrl).pathname.split("/").pop()!;
+  const payment = await createPlanSubscriptionPayment({
+    tenantId: activated.tenantId,
+    userId: activated.userId,
+    email: activated.email,
+    name: "Checkout E2E Test",
+    targetPlan: "pro",
+    billingInterval: "monthly",
+  });
+
+  const paymentIntentId = payment.clientSecret.split("_secret")[0];
+  console.log("Confirming PaymentIntent", paymentIntentId);
+
   const stripe = getStripeClient();
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
-  if (session.status !== "open") {
-    throw new Error(`Expected open checkout session, got ${session.status}`);
+  const confirmed = await stripe.paymentIntents.confirm(paymentIntentId, {
+    payment_method: "pm_card_visa",
+    return_url: "https://example.com/lookup?billing=success",
+  });
+  if (confirmed.status !== "succeeded") {
+    throw new Error(`Expected succeeded PaymentIntent, got ${confirmed.status}`);
   }
-  console.log("Stripe session verified (open,", session.amount_total, "cents)");
+  console.log("PaymentIntent succeeded");
 
-  console.log("Completing payment in browser…");
-  const paidSession = await payWithPlaywright(activated.checkoutUrl, sessionId);
-  console.log("Payment completed:", paidSession.status, paidSession.payment_status);
-
-  console.log("Waiting for webhook to upgrade tenant…");
+  console.log("Waiting for webhook / sync to upgrade tenant…");
   const tenant = await waitForPlan(activated.tenantId, "pro");
   console.log("SUCCESS — tenant upgraded:", {
     idePlan: tenant.idePlan,
@@ -128,6 +110,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("FAILED:", err instanceof Error ? err.message : err);
+  console.error(err);
   process.exit(1);
 });

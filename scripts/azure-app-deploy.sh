@@ -71,17 +71,33 @@ fi
 
 ACR_LOGIN_SERVER="$(az acr show --name "$ACR" --resource-group "$RG" --query loginServer -o tsv)"
 IMAGE="$ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG"
+ACR_USER="$(az acr credential show --name "$ACR" --query username -o tsv)"
+ACR_PASS="$(az acr credential show --name "$ACR" --query 'passwords[0].value' -o tsv)"
 
-echo "Building image in ACR..."
-az acr build --registry "$ACR" --image "$IMAGE_NAME:$IMAGE_TAG" "$ROOT" --output none
+# Free-trial / restricted subscriptions often block ACR Tasks — build locally and push.
+# Container Apps requires linux/amd64 (local Mac builds are often arm64).
+DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/amd64}"
+if [[ "${SKIP_IMAGE_BUILD:-0}" == "1" ]]; then
+  echo "Skipping image build (SKIP_IMAGE_BUILD=1) — using existing $IMAGE"
+elif [[ "${LOCAL_DOCKER_BUILD:-0}" == "1" ]] || ! az acr task list --registry "$ACR" &>/dev/null; then
+  echo "Building image locally (docker --platform $DOCKER_PLATFORM) and pushing to ACR..."
+  echo "$ACR_PASS" | docker login "$ACR_LOGIN_SERVER" -u "$ACR_USER" --password-stdin >/dev/null
+  docker build --platform "$DOCKER_PLATFORM" -t "$IMAGE" "$ROOT"
+  docker push "$IMAGE"
+else
+  echo "Building image in ACR..."
+  if ! az acr build --registry "$ACR" --image "$IMAGE_NAME:$IMAGE_TAG" "$ROOT" --output none; then
+    echo "ACR Tasks unavailable — falling back to local docker build..."
+    echo "$ACR_PASS" | docker login "$ACR_LOGIN_SERVER" -u "$ACR_USER" --password-stdin >/dev/null
+    docker build --platform "$DOCKER_PLATFORM" -t "$IMAGE" "$ROOT"
+    docker push "$IMAGE"
+  fi
+fi
 
 if ! az containerapp env show --name "$CONTAINER_ENV" --resource-group "$RG" &>/dev/null; then
   echo "Creating Container Apps environment $CONTAINER_ENV..."
   az containerapp env create --name "$CONTAINER_ENV" --resource-group "$RG" --location "$REGION" --output none
 fi
-
-ACR_USER="$(az acr credential show --name "$ACR" --query username -o tsv)"
-ACR_PASS="$(az acr credential show --name "$ACR" --query 'passwords[0].value' -o tsv)"
 
 SECRET_ARGS=(
   "database-url=$DATABASE_URL"

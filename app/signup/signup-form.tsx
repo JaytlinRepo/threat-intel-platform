@@ -43,7 +43,7 @@ export function SignupForm() {
     setError(null);
     setBusy(true);
     try {
-      const result = await signUpAction({
+      const outcome = await signUpAction({
         fullName: fullName.trim(),
         email: email.trim(),
         phone: phone.trim(),
@@ -52,6 +52,12 @@ export function SignupForm() {
         plan,
         billingInterval: plan === "free" ? undefined : billingInterval,
       });
+      if (!outcome.ok) {
+        setError(outcome.error);
+        setBusy(false);
+        return;
+      }
+      const result = outcome.data;
 
       sessionStorage.setItem(SIGNUP_PASSWORD_KEY, password);
       sessionStorage.setItem("lookup_pending_signup_email", result.email);

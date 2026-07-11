@@ -6,6 +6,7 @@ const SONNET_SYNTHESIS_TASKS: AiTask[] = [
   "agent.act",
   "agent.plan_tools",
   "agent.synthesize",
+  "agent.analyze_attachment",
   "brief.thinking",
   "report.draft",
 ];
@@ -42,6 +43,12 @@ export const TASK_PROFILES: Record<AiTask, ModelProfile> = {
     maxTokens: 350,
     temperature: 0,
     jsonObject: true,
+  },
+  "agent.analyze_attachment": {
+    task: "agent.analyze_attachment",
+    models: modelsForTask("agent.analyze_attachment"),
+    maxTokens: 1100,
+    temperature: 0.2,
   },
   "search.interpret": {
     task: "search.interpret",

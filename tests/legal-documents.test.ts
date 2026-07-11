@@ -11,6 +11,7 @@ import {
   pendingDocumentsForRole,
 } from "@/lib/legal/acceptance-client";
 import { legalAcceptanceRequired } from "@/lib/legal/acceptance-policy";
+import { isLegalAcceptanceBypassPath } from "@/lib/legal/bypass-paths";
 
 describe("legal catalog", () => {
   it("includes core documents at a shared version", () => {
@@ -64,5 +65,21 @@ describe("legal acceptance pending", () => {
 describe("legalAcceptanceRequired", () => {
   it("is false in test env without DATABASE_URL", () => {
     expect(legalAcceptanceRequired()).toBe(false);
+  });
+});
+
+describe("isLegalAcceptanceBypassPath", () => {
+  it("allows legal and auth surfaces without acceptance", () => {
+    expect(isLegalAcceptanceBypassPath("/legal/accept")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/login")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/signup/verify")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/lookup/verify-account")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/lookup/shared/abc")).toBe(true);
+  });
+
+  it("does not bypass Lookup or enterprise app routes", () => {
+    expect(isLegalAcceptanceBypassPath("/lookup")).toBe(false);
+    expect(isLegalAcceptanceBypassPath("/lookup/billing/pay")).toBe(false);
+    expect(isLegalAcceptanceBypassPath("/home")).toBe(false);
   });
 });

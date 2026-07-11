@@ -99,6 +99,7 @@ describe("vendor enrichment brief", () => {
         total: 0,
         supportingNames: [],
         contradictingNames: [],
+        neutralNames: [],
       },
     });
     const intelProfile = buildIndicatorIntelProfile({
@@ -127,6 +128,7 @@ describe("vendor enrichment brief", () => {
         total: 0,
         supportingNames: [],
         contradictingNames: [],
+        neutralNames: [],
       },
       evidence: [],
       sources: {},

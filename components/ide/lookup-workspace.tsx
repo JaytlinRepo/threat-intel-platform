@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import { Columns2, ListChecks, Search, X } from "lucide-react";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
@@ -10,6 +10,7 @@ import { IdeCompareResults } from "@/components/ide/ide-compare-results";
 import { LookupBulkResults } from "@/components/ide/lookup-bulk-results";
 import { LookupBulkSkeleton } from "@/components/ide/lookup-bulk-skeleton";
 import { LookupIdleView } from "@/components/ide/lookup-idle-view";
+import { LookupWelcomePanel } from "@/components/ide/lookup-welcome-panel";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +72,10 @@ export function LookupWorkspace() {
   return (
     <>
       <AgentLookupResearchBridge />
-      <div className="flex h-full min-h-0">
+      <div className="relative flex h-full min-h-0">
+        <Suspense fallback={null}>
+          <LookupWelcomePanel />
+        </Suspense>
         {historyOpen ? (
           <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
             <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">

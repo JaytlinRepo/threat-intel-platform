@@ -41,6 +41,8 @@
       "planUsageDescription": "Lookups, briefs, reports, and manual refreshes reset daily at 00:00 UTC. Free has no manual refreshes; Pro and Max include a daily refresh budget. Pro and Max agent tokens use a daily paced allowance from a monthly quota, plus a monthly hard cap.",
       "settings": "Settings",
       "settingsDescription": "Profile, password, and personal preferences for Lookup.",
+      "connections": "Connections",
+      "connectionsDescription": "Connect external tools and threat-intel services your agent can use while researching.",
       "support": "Support",
       "supportDescription": "Help with your account or upgrading to the enterprise platform.",
       "privacy": "Privacy",
@@ -145,6 +147,7 @@
       "placeholderDefault": "Ask about what's here, or have me search, open, enrich, report…",
       "completeQuestion": "Complete your question",
       "send": "Send",
+      "attach": "Attach a file or image",
       "hint": "Enter to send · Shift+Enter for newline · ⌘⇧I toggle panel"
     },
     "copyMessage": "Copy message"

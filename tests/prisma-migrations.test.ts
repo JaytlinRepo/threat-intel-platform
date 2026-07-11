@@ -29,6 +29,9 @@ describe("prisma migrations", () => {
       "20260710140000_password_reset_request",
       "20260710150000_user_preferred_locale",
       "20260710160000_lookup_session_enrichment_refresh",
+      "20260710170000_tag_glossary",
+      "20260710180000_user_notification_preferences",
+      "20260710190000_lookup_mcp_server",
     ]);
   });
 

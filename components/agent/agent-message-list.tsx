@@ -10,6 +10,7 @@ import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { translatedLookupSuggestionHeadline } from "@/lib/i18n/lookup-headlines";
 import type { AgentMessage } from "@/lib/agent/types";
+import { AgentMessageAttachments } from "@/components/agent/agent-attachments";
 import {
   extractLegacyWebCitations,
   stripLegacyWebDumpFromContent,
@@ -236,6 +237,9 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
             className="absolute right-1 top-1 z-10 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-55"
           />
         ) : null}
+        {message.attachments && message.attachments.length > 0 && (
+          <AgentMessageAttachments attachments={message.attachments} />
+        )}
         {isSystem ? (
           <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[12px] text-[#D6D8D8]/65">
             {message.content}

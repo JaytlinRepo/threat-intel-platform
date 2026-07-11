@@ -21,10 +21,11 @@ import { recordUserLegalAcceptance } from "@/lib/persistence/repositories/legal-
 import { isDisposableEmail } from "@/lib/ide/disposable-domains";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import { generateVerificationToken, hashVerificationToken } from "@/lib/ide/usage";
-import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
+import { lookupBillingPayPath } from "@/lib/lookup-product";
 import { requiresStripeCheckout } from "@/lib/stripe/config";
 import type { BillingInterval } from "@/lib/stripe/pricing";
 import { notifyLookupSignupVerified } from "@/lib/ide/lookup-ops-alerts";
+import { sendLookupWelcomeEmail } from "@/lib/ide/lookup-welcome";
 
 export const SIGNUP_VERIFY_PATH = "/signup/verify";
 /** Email link + SMS code validity — each resend rotates credentials and resets this window. */
@@ -64,6 +65,9 @@ export interface CompletePendingSignupResult {
   tenantId: string;
   userId: string;
   email: string;
+  /** On-site Payment Element path when a paid plan was selected. */
+  checkoutPath?: string;
+  /** @deprecated Hosted Checkout URL — prefer checkoutPath. */
   checkoutUrl?: string;
   selectedPlan: IdePlan;
 }
@@ -188,19 +192,21 @@ export async function createPendingLookupSignup(
     throw new Error("You must accept the Terms of Service and Privacy Policy to create an account.");
   }
 
-  if (await isEmailTaken(email)) {
-    throw new Error("An account with this email already exists. Try signing in.");
-  }
-  if (await isPhoneTaken(phone)) {
-    throw new Error("An account with this phone number already exists. Try signing in.");
-  }
-
+  // Clear incomplete attempts for this email/phone before uniqueness checks so
+  // a restart (same phone, new email, etc.) is not blocked by our own pending row.
   await prisma.pendingLookupSignup.deleteMany({
     where: {
       OR: [{ email }, { phone }],
       completedAt: null,
     },
   });
+
+  if (await isEmailTaken(email)) {
+    throw new Error("An account with this email already exists. Try signing in.");
+  }
+  if (await isPhoneTaken(phone)) {
+    throw new Error("An account with this phone number already exists. Try signing in.");
+  }
 
   const emailToken = generateVerificationToken();
   const phoneCode = generatePhoneOtp();
@@ -383,17 +389,11 @@ async function provisionPendingSignup(
     data: { completedAt: verifiedAt, createdTenantId: enrolled.tenantId },
   });
 
-  let checkoutUrl: string | undefined;
+  let checkoutPath: string | undefined;
   if (requiresStripeCheckout(plan)) {
-    const session = await createPlanCheckoutSession({
-      tenantId: enrolled.tenantId,
-      userId: user.id,
-      email: pending.email,
-      name: pending.fullName,
-      targetPlan: plan,
-      billingInterval: (pending.billingInterval as BillingInterval | null) ?? undefined,
-    });
-    checkoutUrl = session.url;
+    const billingInterval =
+      (pending.billingInterval as BillingInterval | null) ?? "monthly";
+    checkoutPath = lookupBillingPayPath(plan, billingInterval);
   }
 
   await notifyLookupSignupVerified({
@@ -403,16 +403,27 @@ async function provisionPendingSignup(
     userId: user.id,
     verifyChannel: channel,
     selectedPlan: plan,
-    checkoutStarted: Boolean(checkoutUrl),
+    checkoutStarted: Boolean(checkoutPath),
   }).catch((err) => {
     console.error("[signup] lookup signup ops alert failed", err);
+  });
+
+  await sendLookupWelcomeEmail({
+    email: pending.email,
+    fullName: pending.fullName,
+    plan,
+    checkoutStarted: Boolean(checkoutPath),
+    userId: user.id,
+    tenantId: enrolled.tenantId,
+  }).catch((err) => {
+    console.error("[signup] lookup welcome email failed", err);
   });
 
   return {
     tenantId: enrolled.tenantId,
     userId: user.id,
     email: pending.email,
-    checkoutUrl,
+    checkoutPath,
     selectedPlan: plan,
   };
 }
