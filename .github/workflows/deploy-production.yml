@@ -17,6 +17,7 @@ jobs:
     environment: production
     if: github.event.inputs.confirm == 'deploy'
     env:
+      CONFIRM_PRODUCTION: I_UNDERSTAND
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
       SECRETS_ENCRYPTION_KEY: ${{ secrets.SECRETS_ENCRYPTION_KEY }}

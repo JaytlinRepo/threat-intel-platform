@@ -24,7 +24,7 @@ export function LookupEnrichmentRefresh({
   const nextRefreshAt = nextManualRefreshAt(lastManualEnrichmentAt);
 
   async function refresh() {
-    if (!lookup || loading || !canRefresh) return;
+    if (!lookup || loading || !canRefresh || lookup.refreshExhausted) return;
     setLoading(true);
     setError(null);
     try {
@@ -48,12 +48,16 @@ export function LookupEnrichmentRefresh({
           type="button"
           variant="outline"
           size="sm"
-          disabled={loading || !canRefresh || lookup?.busy}
+          disabled={
+            loading || !canRefresh || lookup?.busy || lookup?.refreshExhausted
+          }
           onClick={() => void refresh()}
           title={
-            !canRefresh && nextRefreshAt
-              ? `Available again ${nextRefreshAt.toLocaleString()}`
-              : undefined
+            lookup?.refreshExhausted
+              ? "Daily refresh limit reached"
+              : !canRefresh && nextRefreshAt
+                ? `Available again ${nextRefreshAt.toLocaleString()}`
+                : undefined
           }
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />

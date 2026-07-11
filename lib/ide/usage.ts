@@ -18,6 +18,20 @@ import { isLookupAccountVerified } from "@/lib/auth/account-verification";
 
 export type { UsageSummary } from "./usage-math";
 
+export class UsageLimitError extends Error {
+  readonly kind: UsageKind;
+
+  constructor(message: string, kind: UsageKind) {
+    super(message);
+    this.name = "UsageLimitError";
+    this.kind = kind;
+  }
+}
+
+export function isUsageLimitError(error: unknown): error is UsageLimitError {
+  return error instanceof UsageLimitError;
+}
+
 export async function getIdeTenantContext(userId: string): Promise<{
   tenantId: string;
   userId: string;
@@ -129,8 +143,9 @@ export async function assertUsageAllowed(
   const dayStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
   const dayUsed = await countUsageInPeriod(ctx.tenantId, ctx.userId, dayStart);
   if (quotaExceeded(ctx.plan, kind, dayUsed, quantity)) {
-    throw new Error(
-      `Daily ${label} limit reached on the ${ctx.plan} plan — resets tomorrow (UTC), or upgrade to continue.`
+    throw new UsageLimitError(
+      `Daily ${label} limit reached on the ${ctx.plan} plan — resets tomorrow (UTC), or upgrade to continue.`,
+      kind
     );
   }
 
@@ -138,8 +153,9 @@ export async function assertUsageAllowed(
     const monthStart = monthlyUsagePeriodStart(ctx.usagePeriodStart);
     const monthUsed = await countUsageInPeriod(ctx.tenantId, ctx.userId, monthStart);
     if (monthlyQuotaExceeded(ctx.plan, kind, monthUsed, quantity)) {
-      throw new Error(
-        `Monthly ${label} limit reached on the ${ctx.plan} plan — resets next billing period, or upgrade to continue.`
+      throw new UsageLimitError(
+        `Monthly ${label} limit reached on the ${ctx.plan} plan — resets next billing period, or upgrade to continue.`,
+        kind
       );
     }
   }
@@ -154,13 +170,18 @@ export async function recordUsageEvent(input: {
   quantity?: number;
   metadata?: Record<string, unknown>;
 }): Promise<void> {
+  // Agent turns are 1 unit each in the shared Usage pool. Never store raw
+  // LLM token counts as quantity (tokens belong in metadata only).
+  const quantity =
+    input.kind === "agent_message" ? 1 : Math.max(0, Math.floor(input.quantity ?? 1));
+
   await withTenantContext(input.tenantId, async () => {
     await getDb().usageEvent.create({
       data: {
         tenantId: input.tenantId,
         userId: input.userId,
         kind: input.kind,
-        quantity: input.quantity ?? 1,
+        quantity,
         metadata: input.metadata ? (input.metadata as Prisma.InputJsonValue) : undefined,
       },
     });

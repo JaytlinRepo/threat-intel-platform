@@ -53,6 +53,14 @@ export interface IdeLookupContextValue {
   clearError: () => void;
   bulkAllowed: boolean;
   compareAllowed: boolean;
+  /** Shared Usage / lookups pool exhausted for the UTC day. */
+  usageExhausted: boolean;
+  /** Manual refresh allowance exhausted (or Free = 0). */
+  refreshExhausted: boolean;
+  /** Report allowance exhausted. */
+  reportExhausted: boolean;
+  /** Reload usage meters after a billable action. */
+  refreshUsage: () => Promise<void>;
   initialCompareOpen: boolean;
   history: LookupHistoryEntry[];
   /** Saved bulk indicator collections (persisted per user). */

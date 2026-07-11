@@ -3,6 +3,8 @@ import {
   buildUsageSummary,
   currentUsagePeriodStart,
   dailyAllowanceFromMonthly,
+  isKindUsageExhausted,
+  isSharedUsageExhausted,
   monthlyQuotaExceeded,
   quotaExceeded,
   quotaRemaining,
@@ -53,6 +55,27 @@ describe("IDE plan quotas", () => {
       quotaExceeded("free", "agent_message", { lookup: 5, agent_message: 2, bulk_row: 0 }, 1)
     ).toBe(false);
     expect(quotaRemaining("free", "agent_message", { lookup: 3, agent_message: 2 })).toBe(5);
+  });
+
+  it("exposes exhaustion helpers for UI gating", () => {
+    const start = startOfUtcDay();
+    const exhausted = buildUsageSummary({
+      plan: "free",
+      periodStart: start,
+      used: { lookup: 8, agent_message: 2, bulk_row: 0, manual_refresh: 0, report: 3 },
+    });
+    expect(isSharedUsageExhausted(exhausted)).toBe(true);
+    expect(isKindUsageExhausted(exhausted, "report")).toBe(true);
+    expect(isKindUsageExhausted(exhausted, "manual_refresh")).toBe(true);
+
+    const open = buildUsageSummary({
+      plan: "pro",
+      periodStart: start,
+      used: { lookup: 1, agent_message: 0, report: 1, manual_refresh: 1 },
+    });
+    expect(isSharedUsageExhausted(open)).toBe(false);
+    expect(isKindUsageExhausted(open, "report")).toBe(false);
+    expect(isKindUsageExhausted(open, "manual_refresh")).toBe(false);
   });
 
   it("limits manual refresh separately from lookups", () => {

@@ -32,10 +32,24 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
+# Production env files refuse to load without CONFIRM_PRODUCTION=I_UNDERSTAND
+export ENV_FILE
+export DEPLOY_ENV_NAME
 set -a
 # shellcheck disable=SC1090
-eval "$(node "$ROOT/scripts/load-env-file.mjs" "$ENV_FILE")"
+if ! eval "$(node "$ROOT/scripts/load-env-file.mjs" "$ENV_FILE")"; then
+  echo ""
+  echo "Production deploy blocked. Example:"
+  echo "  CONFIRM_PRODUCTION=I_UNDERSTAND ./scripts/company-azure.sh deploy production"
+  exit 2
+fi
 set +a
+
+if [[ "$DEPLOY_ENV_NAME" == "production" ]]; then
+  if ! node "$ROOT/scripts/production-guards.mjs" assert-deploy; then
+    exit 2
+  fi
+fi
 
 # shellcheck disable=SC1091
 source "$ROOT/scripts/email-env-defaults.sh"

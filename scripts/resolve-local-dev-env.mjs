@@ -7,7 +7,9 @@
 import { readFile } from "node:fs/promises";
 
 export const DEV_POSTGRES_SERVER = "intellescope-pg-dev";
+export const COMPANY_DEV_POSTGRES_SERVER = "intellescope-pg-io-dev";
 export const PROD_POSTGRES_SERVER = "intellescope-pg-platform";
+export const COMPANY_PROD_POSTGRES_SERVER = "intellescope-pg-io-platform";
 export const LOCAL_DOCKER_DATABASE_URL =
   "postgresql://postgres:dev@localhost:5432/threat_intel";
 
@@ -60,12 +62,18 @@ export function isLocalDockerDatabaseUrl(url) {
 
 export function isDevDatabaseUrl(url) {
   const host = databaseHost(url);
-  return host === `${DEV_POSTGRES_SERVER}.postgres.database.azure.com`;
+  return (
+    host === `${DEV_POSTGRES_SERVER}.postgres.database.azure.com` ||
+    host === `${COMPANY_DEV_POSTGRES_SERVER}.postgres.database.azure.com`
+  );
 }
 
 export function isProdDatabaseUrl(url) {
   const host = databaseHost(url);
-  return host === `${PROD_POSTGRES_SERVER}.postgres.database.azure.com`;
+  return (
+    host === `${PROD_POSTGRES_SERVER}.postgres.database.azure.com` ||
+    host === `${COMPANY_PROD_POSTGRES_SERVER}.postgres.database.azure.com`
+  );
 }
 
 /**
@@ -97,13 +105,13 @@ export function assertLocalDevDatabaseRouting(input) {
 
   if (isProdDatabaseUrl(databaseUrl)) {
     errors.push(
-      `Local dev must not use production Postgres (${PROD_POSTGRES_SERVER}). Use .env.dev.local.`
+      `Local dev must not use production Postgres (${PROD_POSTGRES_SERVER} / ${COMPANY_PROD_POSTGRES_SERVER}). Use .env.dev.local or .env.company.dev.local.`
     );
   }
 
   if (!isDevDatabaseUrl(databaseUrl)) {
     errors.push(
-      `Local dev must use the shared dev database (${DEV_POSTGRES_SERVER}). Got host: ${databaseHost(databaseUrl) ?? "invalid"}.`
+      `Local dev must use a shared dev database (${DEV_POSTGRES_SERVER} or ${COMPANY_DEV_POSTGRES_SERVER}). Got host: ${databaseHost(databaseUrl) ?? "invalid"}.`
     );
   }
 
@@ -126,6 +134,8 @@ export function assertLocalDevDatabaseRouting(input) {
 /**
  * Merge dev database config with local overrides.
  * Set LOCAL_DATABASE_MODE=docker to force Docker Postgres instead.
+ * Never reads .env.production.local / .env.company.production.local —
+ * those require CONFIRM_PRODUCTION via load-env-file / deploy scripts.
  */
 export async function resolveLocalDevEnv() {
   const devEnv = await readEnvFile(".env.dev.local");

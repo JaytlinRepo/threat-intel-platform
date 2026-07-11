@@ -11,6 +11,7 @@ import {
   ideLookupAction,
   ideRefreshEnrichmentAction,
   ideRemoveHistoryAction,
+  ideUsageSummaryAction,
 } from "@/lib/ide/actions";
 import {
   bulkCollectionNeedsSessionHydration,
@@ -24,6 +25,11 @@ import {
   hasDuplicateLookupSegments,
 } from "@/lib/ide/lookup-search-input";
 import { IDE_PLAN_LIMITS, normalizeIdePlan } from "@/lib/ide/plans";
+import {
+  isKindUsageExhausted,
+  isSharedUsageExhausted,
+  type UsageSummary,
+} from "@/lib/ide/usage-math";
 import type {
   LookupHistoryEntry,
   LookupSessionWithVerdict,
@@ -72,6 +78,7 @@ export function LookupProvider({
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hydrating, setHydrating] = useState(Boolean(initialSessionId));
+  const [usageSummary, setUsageSummary] = useState<UsageSummary | null>(null);
 
   const tabsRef = useRef<WorkspaceTab[]>([]);
   tabsRef.current = tabs;
@@ -131,6 +138,23 @@ export function LookupProvider({
     }
   }, []);
 
+  const refreshUsage = useCallback(async () => {
+    try {
+      const summary = await ideUsageSummaryAction();
+      setUsageSummary(summary);
+    } catch (err) {
+      console.error("[lookup] failed to load usage:", err);
+    }
+  }, []);
+
+  const usageExhausted = usageSummary ? isSharedUsageExhausted(usageSummary) : false;
+  const refreshExhausted = usageSummary
+    ? isKindUsageExhausted(usageSummary, "manual_refresh")
+    : false;
+  const reportExhausted = usageSummary
+    ? isKindUsageExhausted(usageSummary, "report")
+    : false;
+
   const upsertHistoryEntry = useCallback((session: LookupSessionWithVerdict) => {
     const entry: LookupHistoryEntry = {
       id: session.id,
@@ -152,7 +176,8 @@ export function LookupProvider({
     if (authStatus === "loading") return;
     if (!authUserId) return;
     void refreshMeta();
-  }, [authStatus, authUserId, refreshMeta]);
+    void refreshUsage();
+  }, [authStatus, authUserId, refreshMeta, refreshUsage]);
 
   const collectionsUserId = authSession?.userId;
   const [collectionsReady, setCollectionsReady] = useState(false);
@@ -270,6 +295,14 @@ export function LookupProvider({
 
   const refreshSessionEnrichment = useCallback(
     async (sessionId: string) => {
+      if (refreshExhausted) {
+        setError(
+          "Daily refresh limit reached — resets tomorrow (UTC), or upgrade to continue."
+        );
+        throw new Error(
+          "Daily refresh limit reached — resets tomorrow (UTC), or upgrade to continue."
+        );
+      }
       setBusy(true);
       setBusyKind("lookup");
       setError(null);
@@ -277,16 +310,18 @@ export function LookupProvider({
         const row = await ideRefreshEnrichmentAction(sessionId);
         openLookupTab(row);
         await refreshMeta();
+        await refreshUsage();
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
+        await refreshUsage();
         throw err;
       } finally {
         setBusy(false);
         setBusyKind(null);
       }
     },
-    [openLookupTab, refreshMeta]
+    [openLookupTab, refreshExhausted, refreshMeta, refreshUsage]
   );
 
   const runBulkLookup = useCallback(
@@ -294,6 +329,12 @@ export function LookupProvider({
       if (!bulkAllowed) {
         setError(
           "Bulk lookup requires the Pro or Max plan — upgrade to look up multiple indicators at once."
+        );
+        return;
+      }
+      if (usageExhausted) {
+        setError(
+          "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
         );
         return;
       }
@@ -333,23 +374,31 @@ export function LookupProvider({
         );
         syncCollectionEntry(id, results);
         await refreshMeta();
+        await refreshUsage();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
         setTabs((previous) => previous.filter((tab) => tab.id !== id));
         setCollections((previous) => previous.filter((entry) => entry.id !== id));
         if (activeIdRef.current === id) setActiveId(null);
+        await refreshUsage();
       } finally {
         setBusy(false);
         setBusyKind(null);
       }
     },
-    [bulkAllowed, refreshMeta, resetBulkDraft, syncCollectionEntry]
+    [bulkAllowed, refreshMeta, refreshUsage, resetBulkDraft, syncCollectionEntry, usageExhausted]
   );
 
   const appendLookupSegment = useCallback(
     async (rawSegment: string) => {
       const segment = rawSegment.trim();
       if (!segment) return;
+      if (usageExhausted) {
+        setError(
+          "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
+        );
+        return;
+      }
 
       const segmentKey = segment.toLowerCase();
       if (submittedSegmentsRef.current.has(segmentKey)) return;
@@ -440,13 +489,19 @@ export function LookupProvider({
         setBusyKind(null);
       }
     },
-    [bulkAllowed, openLookupTab, refreshMeta, syncCollectionEntry]
+    [bulkAllowed, openLookupTab, refreshMeta, refreshUsage, syncCollectionEntry, usageExhausted]
   );
 
   const runLookup = useCallback(
     async (raw: string) => {
       const target = raw.trim();
       if (!target) return;
+      if (usageExhausted) {
+        setError(
+          "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
+        );
+        return;
+      }
       const values = target
         .split(",")
         .map((part) => part.trim())
@@ -469,15 +524,25 @@ export function LookupProvider({
         openLookupTab(record);
         upsertHistoryEntry(record);
         await refreshMeta();
+        await refreshUsage();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
+        await refreshUsage();
       } finally {
         setBusy(false);
         setBusyKind(null);
         setPendingLookupValue(null);
       }
     },
-    [openLookupTab, refreshMeta, resetBulkDraft, runBulkLookup, upsertHistoryEntry]
+    [
+      openLookupTab,
+      refreshMeta,
+      refreshUsage,
+      resetBulkDraft,
+      runBulkLookup,
+      upsertHistoryEntry,
+      usageExhausted,
+    ]
   );
 
   const openBulkHistory = useCallback(
@@ -766,6 +831,10 @@ export function LookupProvider({
         clearError,
         bulkAllowed,
         compareAllowed,
+        usageExhausted,
+        refreshExhausted,
+        reportExhausted,
+        refreshUsage,
         initialCompareOpen,
         history,
         collections,

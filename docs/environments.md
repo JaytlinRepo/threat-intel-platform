@@ -104,7 +104,32 @@ npm run test:stripe-checkout:e2e  # signup → Stripe test checkout → webhook 
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` / `_LIVE` | Stripe publishable key (client) |
 
 `azure-app-deploy.sh` resolves the active mode via `scripts/stripe-env-defaults.sh` (same rules as `lib/stripe/env.ts`) and ships the unsuffixed names + `STRIPE_MODE` to Container Apps. Company production should use `STRIPE_MODE=live`.
+
 | `PLATFORM_OPERATOR_EMAILS` | Ops alert recipients (bounces, cron failures) |
+
+### Production safety guards
+
+Destructive or live operations require an explicit confirmation token:
+
+```bash
+CONFIRM_PRODUCTION=I_UNDERSTAND
+```
+
+| Action | Guard |
+|--------|--------|
+| `./scripts/company-azure.sh deploy\|provision-db production` | Refuses without `CONFIRM_PRODUCTION` |
+| Loading `.env.production.local` / `.env.company.production.local` via `load-env-file.mjs` | Same |
+| `npm run db:migrate:deploy` when `DATABASE_URL` is a prod host | Same |
+| `npm run db:reset:production` / `db:provision:production` | Same |
+| Stripe live scripts (`--live` / `sk_live_`) | `CONFIRM_STRIPE_LIVE=I_UNDERSTAND` or `CONFIRM_PRODUCTION` |
+
+Local `npm run dev` / `dev:fast` only merge `.env.dev.local` + `.env.local` — never company/personal production env files. Prod Postgres hosts (`intellescope-pg-platform`, `intellescope-pg-io-platform`) are rejected for local routing.
+
+Example company prod deploy:
+
+```bash
+CONFIRM_PRODUCTION=I_UNDERSTAND ./scripts/company-azure.sh deploy production
+```
 
 `AZURE_CREDENTIALS` can live at repo level (shared SP with Contributor on `Intellescope` RG).
 

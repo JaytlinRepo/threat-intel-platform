@@ -110,7 +110,7 @@ export function IdeTopNavSearch() {
   }, []);
 
   if (!ctx) return null;
-  const { runLookup, busy, bulkAllowed, clearError } = ctx;
+  const { runLookup, busy, bulkAllowed, clearError, usageExhausted } = ctx;
 
   const hasSuggestQuery = canSuggestLookupPrefix(typedQuery);
   const showSuggestions =
@@ -242,12 +242,14 @@ export function IdeTopNavSearch() {
               }
             }}
             placeholder={
-              bulkAllowed
-                ? "IP, domain, URL, hash, or email — separate with commas for bulk"
-                : "IP, domain, URL, hash, or email"
+              usageExhausted
+                ? "Daily Usage limit reached — resets tomorrow (UTC)"
+                : bulkAllowed
+                  ? "IP, domain, URL, hash, or email — separate with commas for bulk"
+                  : "IP, domain, URL, hash, or email"
             }
             className="w-full rounded-lg border border-white/10 bg-white/[0.04] py-2 pl-10 pr-9 text-[14px] outline-none transition-[border-color,background-color] duration-150 focus:border-white/25 focus:bg-white/[0.05] disabled:opacity-60"
-            disabled={busy}
+            disabled={busy || usageExhausted}
             role="combobox"
             aria-expanded={showSuggestions}
             aria-autocomplete="list"

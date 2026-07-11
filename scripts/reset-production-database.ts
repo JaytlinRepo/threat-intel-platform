@@ -25,6 +25,19 @@ async function main() {
     process.exit(1);
   }
 
+  const { assertProductionConfirmed } = await import("./production-guards.mjs");
+  try {
+    assertProductionConfirmed({
+      action: "db:reset:production",
+      databaseUrl: process.env.DATABASE_URL,
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "PRODUCTION_CONFIRM_REQUIRED") {
+      process.exit(2);
+    }
+    throw error;
+  }
+
   console.log("Removing demo customer tenants...");
   for (const tenantId of DEMO_TENANT_IDS) {
     const deleted = await prisma.tenant.deleteMany({ where: { id: tenantId } });

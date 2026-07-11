@@ -28,6 +28,7 @@ import {
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
 import { LookupEnrichmentRefresh } from "@/components/ide/lookup-enrichment-refresh";
 import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
+import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
@@ -53,6 +54,7 @@ const DETAIL_TABS: { id: DetailTab; label: string }[] = [
 ];
 
 export function LookupDetail({ session }: { session: LookupSessionWithVerdict }) {
+  const lookup = useIdeLookup();
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [notes, setNotes] = useState(session.notes ?? "");
   const [reportBusy, setReportBusy] = useState(false);
@@ -92,6 +94,10 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
   }
 
   async function runReport(sensitivity: Sensitivity) {
+    if (lookup?.reportExhausted) {
+      setReportError("Daily report limit reached — resets tomorrow (UTC), or upgrade to continue.");
+      return;
+    }
     setReportBusy(true);
     setReportError(null);
     setReportSensitivity(sensitivity);
@@ -99,8 +105,11 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       const result = await ideGenerateReportAction(session.id, sensitivity);
       setReport(result);
       setReportOpen(true);
-    } catch {
-      setReportError("Couldn't generate the report. Please try again.");
+      await lookup?.refreshUsage();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Couldn't generate the report. Please try again.";
+      setReportError(message);
+      await lookup?.refreshUsage();
     } finally {
       setReportBusy(false);
     }
@@ -314,7 +323,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             <div className="mt-4">
               <IndicatorReportButton
                 defaultSensitivity={reportSensitivity}
-                disabled={reportBusy}
+                disabled={reportBusy || Boolean(lookup?.reportExhausted)}
                 onGenerate={(sensitivity) => void runReport(sensitivity)}
               />
               {reportBusy && (

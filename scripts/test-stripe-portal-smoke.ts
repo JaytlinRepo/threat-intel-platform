@@ -20,6 +20,21 @@ if (!secret.startsWith("sk_live_")) {
   process.exit(1);
 }
 
+const { assertProductionConfirmed } = await import("./production-guards.mjs");
+try {
+  assertProductionConfirmed({
+    action: "test-stripe-portal-smoke (live)",
+    requireLiveStripe: true,
+    stripeLive: true,
+    env: { ...process.env, STRIPE_MODE: "live" },
+  });
+} catch (error) {
+  if (error && typeof error === "object" && "code" in error && error.code === "PRODUCTION_CONFIRM_REQUIRED") {
+    process.exit(2);
+  }
+  throw error;
+}
+
 const stripe = new Stripe(secret, { apiVersion: "2025-02-24.acacia" });
 
 async function main() {

@@ -9,6 +9,7 @@ import {
   useAttachmentPicker,
 } from "@/components/agent/agent-attachments";
 import { useAgent } from "@/components/agent/agent-provider";
+import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useLocale } from "@/components/i18n/locale-provider";
 import type { AgentContextSuggestion } from "@/lib/agent/context-suggestions";
 import { IMAGE_MIME_TYPES } from "@/lib/agent/attachments";
@@ -41,10 +42,13 @@ function matchDraftSuggestions(draft: string, suggestions: AgentContextSuggestio
 
 export function AgentComposer() {
   const { sendMessage, busy, contextSuggestions, messages, context } = useAgent();
+  const lookup = useIdeLookup();
   const { t } = useLocale();
   const [draft, setDraft] = useState("");
   const { attachments, error: attachError, addFiles, remove, clear } = useAttachmentPicker();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const usageExhausted = Boolean(lookup?.usageExhausted);
+  const composerDisabled = busy || usageExhausted;
 
   const draftCompletions = useMemo(
     () => matchDraftSuggestions(draft, contextSuggestions),
@@ -53,7 +57,7 @@ export function AgentComposer() {
 
   function submit() {
     const text = draft.trim();
-    if ((!text && attachments.length === 0) || busy) return;
+    if ((!text && attachments.length === 0) || composerDisabled) return;
     sendMessage(text, attachments.length > 0 ? attachments : undefined);
     setDraft("");
     clear();
@@ -71,19 +75,20 @@ export function AgentComposer() {
     }
   }
 
-  const placeholder =
-    context.surface === "analyst_ide"
+  const placeholder = usageExhausted
+    ? "Daily Usage limit reached — resets tomorrow (UTC)"
+    : context.surface === "analyst_ide"
       ? t("agent.composer.placeholderLookup")
       : t("agent.composer.placeholderDefault");
 
   return (
     <>
-      {!busy && messages.length > 0 && contextSuggestions.length > 0 && (
+      {!composerDisabled && messages.length > 0 && contextSuggestions.length > 0 && (
         <div className="border-t border-white/[0.04] px-3 pt-2">
           <AgentSuggestionChips suggestions={contextSuggestions} />
         </div>
       )}
-      {!busy && draftCompletions.length > 0 && (
+      {!composerDisabled && draftCompletions.length > 0 && (
         <div className="border-t border-white/[0.04] px-3 py-2">
           <p className="mb-1.5 text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">
             {t("agent.composer.completeQuestion")}
@@ -121,7 +126,7 @@ export function AgentComposer() {
           onKeyDown={onKeyDown}
           rows={3}
           placeholder={placeholder}
-          disabled={busy}
+          disabled={composerDisabled}
           className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-20 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
         />
         <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col items-start gap-1.5">
@@ -142,7 +147,7 @@ export function AgentComposer() {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={busy}
+          disabled={composerDisabled}
           aria-label={t("agent.composer.attach")}
           title={t("agent.composer.attach")}
           className="absolute bottom-2 right-11 inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/10 text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-40"
@@ -151,7 +156,7 @@ export function AgentComposer() {
         </button>
         <button
           type="submit"
-          disabled={(!draft.trim() && attachments.length === 0) || busy}
+          disabled={(!draft.trim() && attachments.length === 0) || composerDisabled}
           aria-label={t("agent.composer.send")}
           className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0B1018] disabled:opacity-40"
         >

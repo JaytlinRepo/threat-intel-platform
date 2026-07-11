@@ -21,6 +21,11 @@ function MeterBar({
   const unlimited = isUnlimited(limit);
   const ratio = unlimited ? 0 : limit > 0 ? used / limit : 1;
   const barRatio = unlimited ? 0 : Math.min(ratio, 1);
+  const percentLabel = unlimited
+    ? t("usage.unlimited")
+    : ratio > 1
+      ? `${pct(1)}+`
+      : pct(ratio);
   const countHint = unlimited
     ? undefined
     : t("usage.countHint", { used, limit });
@@ -34,7 +39,7 @@ function MeterBar({
         )}
       >
         <span>{label}</span>
-        <span>{unlimited ? t("usage.unlimited") : pct(ratio)}</span>
+        <span>{percentLabel}</span>
       </div>
       {!unlimited && (
         <div

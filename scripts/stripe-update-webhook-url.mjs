@@ -63,6 +63,23 @@ function resolveSecret(mode) {
 }
 
 const mode = resolveMode();
+if (mode === "live") {
+  const { assertProductionConfirmed } = await import("./production-guards.mjs");
+  try {
+    assertProductionConfirmed({
+      action: "stripe-update-webhook-url --live",
+      requireLiveStripe: true,
+      stripeLive: true,
+      env: { ...env, STRIPE_MODE: "live" },
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "PRODUCTION_CONFIRM_REQUIRED") {
+      process.exit(2);
+    }
+    throw error;
+  }
+}
+
 const key = resolveSecret(mode);
 if (!key) {
   const suffix = mode === "live" ? "LIVE" : "TEST";

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Deploy / provision against the company Azure subscription (parallel stack).
-# Does not touch personal Azure or live DNS.
+# Does not touch personal Azure.
+#
+# Production actions require:
+#   CONFIRM_PRODUCTION=I_UNDERSTAND ./scripts/company-azure.sh deploy production
 #
 # Usage:
 #   ./scripts/company-azure.sh provision-db dev
@@ -25,6 +28,19 @@ fi
 
 export COMPANY_STACK=1
 export DEPLOY_ENV="$ENV_NAME"
+
+if [[ "$ENV_NAME" == "production" || "$ENV_NAME" == "prod" ]]; then
+  if [[ "${CONFIRM_PRODUCTION:-}" != "I_UNDERSTAND" ]]; then
+    echo "Refusing company production ${ACTION} without confirmation." >&2
+    echo "This targets live intellescope.io / company prod Postgres / live Stripe." >&2
+    echo "" >&2
+    echo "Re-run with:" >&2
+    echo "  CONFIRM_PRODUCTION=I_UNDERSTAND ./scripts/company-azure.sh ${ACTION} production" >&2
+    exit 2
+  fi
+  echo "⚠  CONFIRM_PRODUCTION set — proceeding with company production ${ACTION}"
+fi
+
 # Prefer ACR Tasks on paid subs; set LOCAL_DOCKER_BUILD=1 to force local docker.
 # export LOCAL_DOCKER_BUILD=1
 

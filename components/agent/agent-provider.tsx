@@ -59,6 +59,7 @@ import { agentSynthesizeWebArticleAction } from "@/lib/agent/web-article-synthes
 import { buildThreadFocus } from "@/lib/agent/session-memory";
 import { isLookupAutoWebSearchQuestion } from "@/lib/agent/lookup-indicator-analysis";
 import { ideBeginAgentMessageAction } from "@/lib/ide/actions";
+import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { isLookupPath } from "@/lib/lookup-product";
 import { userFacingError } from "@/lib/user-facing-errors";
 import type { CaseTemplateKind } from "@/lib/types";
@@ -113,6 +114,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const lookup = useIdeLookup();
+  const refreshUsage = lookup?.refreshUsage;
   const { open: openEntity, openIndicator, stack } = useEntityOverlay();
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
@@ -954,7 +957,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       if (isLookupPath(pathname)) {
         try {
           await ideBeginAgentMessageAction();
+          await refreshUsage?.();
         } catch (err) {
+          await refreshUsage?.();
           const systemMessage: AgentMessage = {
             id: newMessageId(),
             role: "system",
@@ -1046,7 +1051,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       };
       thinkingTimerRef.current = window.setTimeout(tick, WARMUP_LINE_MS);
     },
-    [inflight, context, indicators, pathname, cancelInflight, updateThreadMessages, deliverReply, deliverAttachmentReply, deliverArticleReply, lookupResearch]
+    [inflight, context, indicators, pathname, cancelInflight, updateThreadMessages, deliverReply, deliverAttachmentReply, deliverArticleReply, lookupResearch, refreshUsage]
   );
 
   const clearThread = useCallback(() => {

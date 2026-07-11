@@ -246,3 +246,19 @@ export function quotaRemaining(
   if (isUnlimited(limit)) return Number.POSITIVE_INFINITY;
   return Math.max(0, limit - usedCountForKind(kind, used));
 }
+
+/** True when the shared Usage pool (lookups + bulk + agent) is spent. */
+export function isSharedUsageExhausted(summary: UsageSummary): boolean {
+  if (isUnlimited(summary.sharedLimit)) return false;
+  return summary.sharedUsed >= summary.sharedLimit;
+}
+
+/** True when a non-shared meter (refresh / report) is spent. */
+export function isKindUsageExhausted(
+  summary: UsageSummary,
+  kind: "manual_refresh" | "report" | "brief"
+): boolean {
+  const limit = summary.limits[kind];
+  if (isUnlimited(limit)) return false;
+  return (summary.used[kind] ?? 0) >= limit;
+}

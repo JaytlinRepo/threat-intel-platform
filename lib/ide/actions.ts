@@ -1114,8 +1114,15 @@ export async function ideUpdateNotificationPreferencesAction(
 
 export async function ideBeginAgentMessageAction(): Promise<void> {
   const { session } = await requireIdeSession();
-  // Soft pre-check only — tokens are recorded after each agent.* LLM call.
-  await assertUsageAllowed(session.userId, "agent_message", 1);
+  // Charge one shared Usage unit for this agent turn before any LLM work.
+  const { tenantId } = await assertUsageAllowed(session.userId, "agent_message", 1);
+  await recordUsageEvent({
+    tenantId,
+    userId: session.userId,
+    kind: "agent_message",
+    quantity: 1,
+    metadata: { phase: "begin" },
+  });
 }
 
 /** @deprecated Use ideBeginAgentMessageAction — kept for older callers. */
