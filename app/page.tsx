@@ -33,7 +33,6 @@ export default function LandingPage() {
         <Hero />
         <WalkthroughSection />
         <CoreServices />
-        <CredibilityRow />
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
         <DeveloperAPI />
@@ -299,32 +298,6 @@ function ServicePillarCard({
   );
 }
 
-function CredibilityRow() {
-  const sectors = [
-    "Financial services",
-    "Healthcare",
-    "Federal civilian",
-    "Critical infrastructure",
-    "Global SaaS",
-  ];
-  return (
-    <section className="border-b border-white/10">
-      <div className="mx-auto max-w-6xl px-6 py-10">
-        <div className="text-center text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-          Built for security operations at
-        </div>
-        <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm text-[#D6D8D8]/70">
-          {sectors.map((s) => (
-            <li key={s} className="tracking-tight">
-              {s}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
 function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
     <section id="threat-intel" className="scroll-mt-24 border-b border-white/10">
@@ -488,7 +461,7 @@ function Footer() {
         <div className="flex items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-[#D6D8D8]" />
           <span className="font-semibold text-[#D6D8D8]">{BRAND_NAME}</span>
-          <span>· evidence-first · per-tenant by default</span>
+          <span>· evidence-first</span>
         </div>
         <div className="flex items-center gap-5">
           <a href="#services" className="hover:text-[#D6D8D8]">Product</a>
