@@ -11,6 +11,7 @@ import type {
   IndicatorEnvironmentSeen,
   SourceObservationRow,
 } from "@/lib/indicator-observations";
+import { BRAND_APP_URL, BRAND_WORDMARK } from "@/lib/brand-constants";
 import { bucketFromScore, bucketLabel, SCORE_MAX } from "@/lib/scoring";
 import { formatObservedAt } from "@/lib/utils";
 import type { Campaign, Indicator, IndicatorType, Sensitivity, ThreatGroup, Verdict } from "@/lib/types";
@@ -30,6 +31,16 @@ export interface IndicatorReportProfileRow {
   value: string;
 }
 
+/** Structured verdict for the report header banner + STIX export. */
+export interface IndicatorReportVerdict {
+  score: number;
+  severityLabel: string;
+  uncertaintyLow: number;
+  uncertaintyHigh: number;
+  /** 0–100, from verdict completeness. */
+  confidence: number;
+}
+
 export interface IndicatorReport {
   title: string;
   generatedAt: string;
@@ -37,6 +48,13 @@ export interface IndicatorReport {
   reportSensitivity: Sensitivity;
   /** Bottom-line finding — CTI executive summary line. */
   headline: string;
+  /** Indicator value + type — needed for STIX / Navigator export. */
+  indicatorValue?: string;
+  indicatorType?: IndicatorType;
+  /** Numeric verdict for the header banner (optional on legacy reports). */
+  verdict?: IndicatorReportVerdict;
+  /** MITRE ATT&CK technique IDs mapped to this indicator. */
+  mitreTechniques?: string[];
   profileRows: IndicatorReportProfileRow[];
   maliciousnessParagraph: string;
   assessmentBullets: string[];
@@ -342,6 +360,16 @@ export function buildIndicatorReport(input: BuildIndicatorReportInput): Indicato
     generatedAt,
     reportSensitivity,
     headline,
+    indicatorValue: input.indicator.value,
+    indicatorType: input.indicator.type,
+    verdict: {
+      score: Math.round(input.verdict.score),
+      severityLabel: bucket,
+      uncertaintyLow: Math.round(input.verdict.uncertaintyLow),
+      uncertaintyHigh: Math.round(input.verdict.uncertaintyHigh),
+      confidence: Math.round((input.verdict.completeness ?? 0) * 100),
+    },
+    mitreTechniques: input.indicator.mitreTechniques ?? [],
     profileRows: buildIndicatorProfileRows({
       indicator: input.indicator,
       verdict: input.verdict,
@@ -464,8 +492,15 @@ function reportBodyHtml(report: IndicatorReport): string {
       : "";
 
   return `
+  <div class="brand-header" style="display:flex;align-items:center;gap:0.65rem;margin-bottom:1.25rem;">
+    <img src="${escapeHtml(BRAND_APP_URL.replace(/\/$/, ""))}/brand/globe-mark.png" alt="" width="40" height="40" style="width:40px;height:40px;" />
+    <div>
+      <div style="font-size:1rem;font-weight:600;letter-spacing:0.04em;">${escapeHtml(BRAND_WORDMARK)}</div>
+      <div class="meta" style="margin:0;">Indicator assessment report</div>
+    </div>
+  </div>
   ${tlp ? `<div class="tlp-banner">${escapeHtml(tlp)}</div>` : ""}
-  <h1>${escapeHtml(report.title)}</h1>
+  <h1>${escapeHtml(report.indicatorValue?.trim() || report.title)}</h1>
   <div class="meta">Generated ${escapeHtml(formatReportTimestamp(report.generatedAt))}</div>
 
   <div class="key-finding">

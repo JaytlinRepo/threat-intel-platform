@@ -128,6 +128,14 @@ export async function requestPasswordReset(
   const user = await findUserForReset(kind, value);
 
   if (!user) {
+    // Anti-enumeration: phone path always returns a pending token so the UI
+    // matches a real reset. Decoy tokens never verify.
+    if (kind === "phone") {
+      return {
+        channel: "phone",
+        publicToken: randomBytes(24).toString("hex"),
+      };
+    }
     return { channel: kind };
   }
 
@@ -168,7 +176,10 @@ export async function requestPasswordReset(
   }
 
   if (!user.phone) {
-    return { channel: "phone" };
+    return {
+      channel: "phone",
+      publicToken: randomBytes(24).toString("hex"),
+    };
   }
 
   const phoneCode = generatePhoneOtp();

@@ -20,7 +20,6 @@ import { IDE_PLAN_LABEL, IDE_PLAN_SUMMARY, type IdePlan } from "@/lib/ide/plans"
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
-import { SIGNUP_PASSWORD_KEY } from "@/components/signup/signup-verify-form";
 
 const PLAN_OPTIONS: IdePlan[] = ["free", "pro", "max"];
 
@@ -59,7 +58,6 @@ export function SignupForm() {
       }
       const result = outcome.data;
 
-      sessionStorage.setItem(SIGNUP_PASSWORD_KEY, password);
       sessionStorage.setItem("lookup_pending_signup_email", result.email);
       if (result.devVerificationLink) {
         sessionStorage.setItem("lookup_pending_dev_email", result.devVerificationLink);

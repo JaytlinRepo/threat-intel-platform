@@ -32,6 +32,8 @@ describe("prisma migrations", () => {
       "20260710170000_tag_glossary",
       "20260710180000_user_notification_preferences",
       "20260710190000_lookup_mcp_server",
+      "20260711180000_agent_message_unit_quantity",
+      "20260711190000_signup_login_token",
     ]);
   });
 

@@ -80,12 +80,6 @@ function UsageMeterBars({ summary, compact }: { summary: UsageSummary; compact?:
         compact={compact}
       />
       <MeterBar
-        label={t("usage.agent")}
-        used={summary.agentTokensUsed}
-        limit={summary.agentTokensLimit}
-        compact={compact}
-      />
-      <MeterBar
         label={t("usage.reports")}
         used={summary.used.report}
         limit={summary.limits.report}

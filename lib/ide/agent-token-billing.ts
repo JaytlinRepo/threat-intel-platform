@@ -1,5 +1,6 @@
 /**
- * Bill Lookup agent LLM calls against the per-plan agentTokens budget.
+ * Bill Lookup agent LLM calls against the shared daily Usage pool
+ * (lookups + bulk + agent turns). Token counts stay in metadata for ops.
  * Server-only — never import this from client components.
  */
 
@@ -17,7 +18,6 @@ export async function recordAgentTokenUsage(input: {
   task?: string;
 }): Promise<void> {
   const tokens = Math.max(0, Math.floor(input.totalTokens));
-  if (tokens <= 0) return;
   if (input.task && !isAgentAiTask(input.task)) return;
 
   try {
@@ -30,10 +30,11 @@ export async function recordAgentTokenUsage(input: {
       tenantId: ctx.tenantId,
       userId: session.userId,
       kind: "agent_message",
-      quantity: tokens,
+      quantity: 1,
       metadata: {
         inputTokens: input.inputTokens ?? null,
         outputTokens: input.outputTokens ?? null,
+        totalTokens: tokens > 0 ? tokens : null,
         modelId: input.modelId ?? null,
         task: input.task ?? null,
       },

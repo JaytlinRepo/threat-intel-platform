@@ -1,6 +1,11 @@
 /** Lookup product — individual-tier indicator research (separate from enterprise platform). */
 
 import { BRAND_NAME, BRAND_WORDMARK } from "@/lib/brand";
+import {
+  isSafeRelativeCallbackPath,
+  sanitizeAppCallbackUrl,
+} from "@/lib/auth/safe-callback-url";
+import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
 
 export const LOOKUP_PRODUCT_NAME = "Lookup";
 
@@ -50,15 +55,8 @@ export function buildLookupLoginUrl(
 }
 
 export function isLookupCallbackUrl(callbackUrl: string): boolean {
-  const path = callbackUrl.startsWith("http")
-    ? (() => {
-        try {
-          return new URL(callbackUrl).pathname;
-        } catch {
-          return callbackUrl;
-        }
-      })()
-    : callbackUrl.split("?")[0] ?? callbackUrl;
+  if (!isSafeRelativeCallbackPath(callbackUrl)) return false;
+  const path = callbackUrl.split("?")[0] ?? callbackUrl;
   return path === LOOKUP_HOME_PATH || path.startsWith(`${LOOKUP_HOME_PATH}/`);
 }
 
@@ -74,11 +72,13 @@ const ENTERPRISE_APP_PREFIXES = [
   "/audit",
   "/ops",
   "/profile",
+  "/legal",
 ] as const;
 
 export function isEnterpriseAppPath(pathname: string): boolean {
+  const path = pathname.split("?")[0] ?? pathname;
   return ENTERPRISE_APP_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`)
   );
 }
 
@@ -93,13 +93,24 @@ export function resolvePostLoginPath(
   callbackUrl: string | null | undefined,
   productKind: string | null | undefined
 ): string | null {
-  const callback = callbackUrl?.trim() || ENTERPRISE_HOME_PATH;
+  // Enterprise UI is closed unless ENTERPRISE_APP_ENABLED=1 — everyone lands on Lookup.
+  if (!enterpriseAppEnabled()) {
+    if (productKind === "analyst_ide" || productKind === "enterprise") {
+      const callback = sanitizeAppCallbackUrl(callbackUrl, LOOKUP_HOME_PATH);
+      return isLookupCallbackUrl(callback) ? callback : LOOKUP_HOME_PATH;
+    }
+    return null;
+  }
+
   if (productKind === "analyst_ide") {
+    const callback = sanitizeAppCallbackUrl(callbackUrl, LOOKUP_HOME_PATH);
     return isLookupCallbackUrl(callback) ? callback : LOOKUP_HOME_PATH;
   }
   if (productKind === "enterprise") {
+    const callback = sanitizeAppCallbackUrl(callbackUrl, ENTERPRISE_HOME_PATH);
     if (isLookupCallbackUrl(callback)) return ENTERPRISE_HOME_PATH;
-    return callback;
+    if (isEnterpriseAppPath(callback)) return callback;
+    return ENTERPRISE_HOME_PATH;
   }
   return null;
 }

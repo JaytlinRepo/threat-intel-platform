@@ -3,6 +3,7 @@ import { LoginForm } from "./login-form";
 import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
 import { passwordLoginEnabled } from "@/lib/auth/password-login-enabled";
+import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
 import { ideSignupEnabled } from "@/lib/ide/signup";
 import { platformAdminDemoLoginEnabled } from "@/lib/auth/platform-admin-login";
 import { isDatabaseConfigured } from "@/lib/db/config";
@@ -28,7 +29,7 @@ export default function LoginPage() {
         entraReady={entraReady}
         passwordLoginEnabled={passwordLoginEnabled()}
         signupEnabled={ideSignupEnabled()}
-        demoLoginEnabled={demoLoginEnabled()}
+        demoLoginEnabled={demoLoginEnabled() && enterpriseAppEnabled()}
         platformAdminLogin={platformAdminLogin}
       />
     </Suspense>

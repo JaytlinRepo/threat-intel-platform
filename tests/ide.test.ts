@@ -31,7 +31,7 @@ describe("IDE plan quotas", () => {
     expect(quotaRemaining("max", "brief", 100)).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it("shares lookups and bulk rows; agent tokens are a separate budget", () => {
+  it("shares lookups, bulk rows, and agent turns on one Usage pool", () => {
     const dailyLookups = IDE_PLAN_LIMITS.free.lookups;
     expect(
       quotaExceeded("free", "lookup", { lookup: dailyLookups - 1, bulk_row: 0 }, 1)
@@ -39,24 +39,20 @@ describe("IDE plan quotas", () => {
     expect(
       quotaExceeded("free", "lookup", { lookup: 4, bulk_row: 6 }, 1)
     ).toBe(true);
-    // Agent tokens do not burn the lookup pool.
+    // Agent turns burn the same Usage pool (one unit per turn).
     expect(
-      quotaExceeded("free", "lookup", { lookup: 0, agent_message: 50_000, bulk_row: 0 }, 1)
+      quotaExceeded("free", "lookup", { lookup: 9, agent_message: 1, bulk_row: 0 }, 1)
+    ).toBe(true);
+    expect(
+      quotaExceeded("free", "agent_message", { lookup: 9, agent_message: 0, bulk_row: 0 }, 1)
     ).toBe(false);
-
-    const tokenLimit = IDE_PLAN_LIMITS.free.agentTokens;
-    expect(quotaExceeded("free", "agent_message", { agent_message: 40_000 }, 15_000)).toBe(
-      true
-    );
-    expect(quotaExceeded("free", "agent_message", { agent_message: 40_000 }, 5_000)).toBe(
-      false
-    );
-    expect(quotaRemaining("free", "agent_message", { agent_message: 10_000 })).toBe(
-      tokenLimit - 10_000
-    );
-    expect(quotaExceeded("max", "agent_message", { agent_message: 5_000_000 }, 1)).toBe(
-      true
-    );
+    expect(
+      quotaExceeded("free", "agent_message", { lookup: 9, agent_message: 1, bulk_row: 0 }, 1)
+    ).toBe(true);
+    expect(
+      quotaExceeded("free", "agent_message", { lookup: 5, agent_message: 2, bulk_row: 0 }, 1)
+    ).toBe(false);
+    expect(quotaRemaining("free", "agent_message", { lookup: 3, agent_message: 2 })).toBe(5);
   });
 
   it("limits manual refresh separately from lookups", () => {
@@ -73,29 +69,29 @@ describe("IDE plan quotas", () => {
     ).toBe(false);
   });
 
-  it("paces Pro/Max monthly agent tokens into a daily allowance; lookups stay full daily", () => {
+  it("meters Pro/Max lookups as full daily allowances (no monthly pacing)", () => {
     const july = new Date("2026-07-15T12:00:00Z");
     expect(utcDaysInMonth(july)).toBe(31);
     expect(dailyAllowanceFromMonthly(500_000, july)).toBe(Math.ceil(500_000 / 31));
     expect(usageLimitForPlan("pro", "lookup", july)).toBe(30);
     expect(usageLimitForPlan("max", "lookup", july)).toBe(100);
-    expect(usageLimitForPlan("pro", "agent_message", july)).toBe(Math.ceil(500_000 / 31));
-    expect(usageLimitForPlan("max", "agent_message", july)).toBe(Math.ceil(1_500_000 / 31));
+    expect(usageLimitForPlan("pro", "agent_message", july)).toBe(30);
+    expect(usageLimitForPlan("max", "agent_message", july)).toBe(100);
     expect(usageLimitForPlan("free", "lookup", july)).toBe(10);
-    expect(usageLimitForPlan("free", "agent_message", july)).toBe(50_000);
+    expect(usageLimitForPlan("free", "agent_message", july)).toBe(10);
     expect(usageLimitForPlan("free", "manual_refresh", july)).toBe(0);
 
     expect(quotaExceeded("pro", "lookup", 29, 1, july)).toBe(false);
     expect(quotaExceeded("pro", "lookup", 30, 1, july)).toBe(true);
-    expect(quotaExceeded("pro", "agent_message", Math.ceil(500_000 / 31), 1, july)).toBe(true);
+    expect(quotaExceeded("pro", "agent_message", { lookup: 30, agent_message: 0 }, 1, july)).toBe(
+      true
+    );
   });
 
-  it("hard-caps Pro/Max agent tokens against the monthly total only", () => {
+  it("does not apply a separate monthly agent-token hard cap", () => {
     expect(monthlyQuotaExceeded("free", "lookup", 10, 1)).toBe(false);
     expect(monthlyQuotaExceeded("pro", "lookup", 30, 1)).toBe(false);
-    expect(monthlyQuotaExceeded("pro", "agent_message", 499_999, 1)).toBe(false);
-    expect(monthlyQuotaExceeded("pro", "agent_message", 500_000, 1)).toBe(true);
-    expect(monthlyQuotaExceeded("max", "agent_message", 1_500_000, 1)).toBe(true);
+    expect(monthlyQuotaExceeded("pro", "agent_message", 500_000, 1)).toBe(false);
     expect(monthlyQuotaExceeded("max", "brief", 1_000_000, 1)).toBe(false);
   });
 
@@ -117,16 +113,16 @@ describe("IDE plan quotas", () => {
     const summary = buildUsageSummary({
       plan: "free",
       periodStart: start,
-      used: { lookup: 3, agent_message: 12_000, bulk_row: 2, manual_refresh: 0 },
+      used: { lookup: 3, agent_message: 2, bulk_row: 2, manual_refresh: 0 },
     });
     expect(summary.resetCadence).toBe("daily");
     expect(summary.used.lookup).toBe(3);
-    expect(summary.sharedUsed).toBe(5);
+    expect(summary.sharedUsed).toBe(7);
     expect(summary.sharedLimit).toBe(IDE_PLAN_LIMITS.free.lookups);
-    expect(summary.agentTokensUsed).toBe(12_000);
-    expect(summary.agentTokensLimit).toBe(IDE_PLAN_LIMITS.free.agentTokens);
+    expect(summary.agentTokensUsed).toBe(2);
+    expect(summary.agentTokensLimit).toBe(IDE_PLAN_LIMITS.free.lookups);
     expect(summary.limits.lookup).toBe(IDE_PLAN_LIMITS.free.lookups);
-    expect(summary.limits.agent_message).toBe(IDE_PLAN_LIMITS.free.agentTokens);
+    expect(summary.limits.agent_message).toBe(IDE_PLAN_LIMITS.free.lookups);
     expect(summary.limits.manual_refresh).toBe(0);
     expect(summary.monthlyAgentTokensLimit).toBeNull();
     expect(new Date(summary.periodEnd).getTime() - new Date(summary.periodStart).getTime()).toBe(
@@ -134,18 +130,17 @@ describe("IDE plan quotas", () => {
     );
   });
 
-  it("summary reports full daily lookups and paced agent tokens for paid plans", () => {
+  it("summary reports full daily lookups for paid plans", () => {
     const start = startOfUtcDay(new Date("2026-07-15T12:00:00Z"));
     const summary = buildUsageSummary({ plan: "pro", periodStart: start, used: {} });
     expect(summary.resetCadence).toBe("daily");
     expect(summary.limits.lookup).toBe(30);
     expect(summary.sharedLimit).toBe(30);
     expect(summary.limits.manual_refresh).toBe(10);
-    expect(summary.agentTokensLimit).toBe(Math.ceil(500_000 / 31));
-    expect(summary.monthlyAgentTokensLimit).toBe(500_000);
+    expect(summary.agentTokensLimit).toBe(30);
+    expect(summary.monthlyAgentTokensLimit).toBeNull();
     expect(IDE_PLAN_LIMITS.max.lookups).toBe(100);
     expect(IDE_PLAN_LIMITS.max.manualRefreshes).toBe(20);
-    expect(IDE_PLAN_LIMITS.max.agentTokens).toBe(1_500_000);
   });
 });
 

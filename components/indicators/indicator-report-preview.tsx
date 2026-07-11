@@ -4,5 +4,5 @@ import { IndicatorReportDocument } from "@/components/indicators/indicator-repor
 import type { IndicatorReport } from "@/lib/indicator-report";
 
 export function IndicatorReportPreview({ report }: { report: IndicatorReport }) {
-  return <IndicatorReportDocument report={report} />;
+  return <IndicatorReportDocument report={report} variant="preview" />;
 }

@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { entraAuthConfigured } from "@/lib/auth/entra-configured";
 import { getAuthSecret } from "@/lib/auth/auth-secret";
+import { passwordLoginEnabled } from "@/lib/auth/password-login-enabled";
+import { checkLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import {
   LOOKUP_HOME_PATH,
   LOOKUP_VERIFY_ACCOUNT_PATH,
@@ -11,6 +13,7 @@ import {
   isLookupPublicPath,
   legacyIdeRedirectPath,
 } from "@/lib/lookup-product";
+import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
 import {
   requireSessionForSensitiveRoutes,
@@ -19,7 +22,8 @@ import {
 
 const PUBLIC_PREFIXES = ["/login", "/signup", "/contact", "/design-system", "/legal"];
 
-const ENTERPRISE_PREFIXES = [
+/** Enterprise UI only — excludes /legal (shared acceptance gate). */
+const ENTERPRISE_UI_PREFIXES = [
   "/home",
   "/dashboards",
   "/workbench",
@@ -29,7 +33,7 @@ const ENTERPRISE_PREFIXES = [
   "/audit",
   "/ops",
   "/profile",
-];
+] as const;
 
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/") return true;
@@ -41,8 +45,8 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
-function isEnterprisePath(pathname: string): boolean {
-  return ENTERPRISE_PREFIXES.some(
+function isEnterpriseUiPath(pathname: string): boolean {
+  return ENTERPRISE_UI_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
@@ -52,7 +56,20 @@ function isSensitiveApiPath(pathname: string): boolean {
 }
 
 function shouldEnforceAppAuth(): boolean {
-  return entraAuthConfigured() || (Boolean(getAuthSecret()) && strictDataSecurityEnabled());
+  if (entraAuthConfigured()) return true;
+  if (!getAuthSecret()) return false;
+  // Password login available ⇒ protect app routes even if demo is still on.
+  if (passwordLoginEnabled()) return true;
+  return strictDataSecurityEnabled();
+}
+
+function clientIp(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 function withSecurityHeaders(request: NextRequest, response: NextResponse): NextResponse {
@@ -69,6 +86,25 @@ export async function middleware(request: NextRequest) {
     return withSecurityHeaders(request, NextResponse.redirect(redirectUrl, 308));
   }
 
+  // Throttle credential / signup-login POSTs by IP before NextAuth runs.
+  if (
+    request.method === "POST" &&
+    (pathname === "/api/auth/callback/credentials" ||
+      pathname === "/api/auth/callback/signup-login" ||
+      pathname === "/api/auth/signin/credentials" ||
+      pathname === "/api/auth/signin/signup-login")
+  ) {
+    if (!checkLoginRateLimit({ ip: clientIp(request) })) {
+      return withSecurityHeaders(
+        request,
+        NextResponse.json(
+          { error: "Too many sign-in attempts. Try again in a few minutes." },
+          { status: 429 }
+        )
+      );
+    }
+  }
+
   const legacyLookup = legacyIdeRedirectPath(pathname);
   if (legacyLookup) {
     const redirectUrl = new URL(legacyLookup, request.url);
@@ -83,7 +119,19 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname.startsWith("/ops") && process.env.OPS_CONSOLE_ENABLED !== "1") {
-    return withSecurityHeaders(request, NextResponse.redirect(new URL("/home", request.url)));
+    return withSecurityHeaders(
+      request,
+      NextResponse.redirect(new URL(LOOKUP_HOME_PATH, request.url))
+    );
+  }
+
+  // Production default: enterprise platform UI is closed. Anyone hitting
+  // /home, /workbench, … is sent to Lookup (no productKind required).
+  if (!enterpriseAppEnabled() && isEnterpriseUiPath(pathname)) {
+    return withSecurityHeaders(
+      request,
+      NextResponse.redirect(new URL(LOOKUP_HOME_PATH, request.url))
+    );
   }
 
   if (requireSessionForSensitiveRoutes() && isSensitiveApiPath(pathname)) {
@@ -104,7 +152,8 @@ export async function middleware(request: NextRequest) {
   const productKind = token?.productKind as string | undefined;
   const emailVerified = token?.emailVerified as boolean | undefined;
 
-  if (token?.userId && productKind === "analyst_ide" && isEnterprisePath(pathname)) {
+  // Lookup tenants never use enterprise UI, even when it is enabled.
+  if (token?.userId && productKind === "analyst_ide" && isEnterpriseUiPath(pathname)) {
     return withSecurityHeaders(
       request,
       NextResponse.redirect(new URL(LOOKUP_HOME_PATH, request.url))

@@ -41,6 +41,10 @@ set +a
 source "$ROOT/scripts/email-env-defaults.sh"
 apply_email_env_defaults
 
+# shellcheck disable=SC1091
+source "$ROOT/scripts/stripe-env-defaults.sh"
+apply_stripe_env_defaults
+
 if [[ -z "${DATABASE_URL:-}" ]]; then
   echo "DATABASE_URL is required in $ENV_FILE"
   exit 1
@@ -114,6 +118,7 @@ SECRET_ARGS=(
 [[ -n "${RESEND_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("resend-webhook-secret=$RESEND_WEBHOOK_SECRET")
 [[ -n "${STRIPE_SECRET_KEY:-}" ]] && SECRET_ARGS+=("stripe-secret-key=$STRIPE_SECRET_KEY")
 [[ -n "${STRIPE_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("stripe-webhook-secret=$STRIPE_WEBHOOK_SECRET")
+[[ -n "${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}" ]] && SECRET_ARGS+=("stripe-publishable-key=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY")
 [[ -n "${TWILIO_AUTH_TOKEN:-}" ]] && SECRET_ARGS+=("twilio-auth-token=$TWILIO_AUTH_TOKEN")
 
 while IFS=$'\t' read -r _int_var _int_secret; do
@@ -131,6 +136,7 @@ ENV_ARGS=(
   "NEXT_PUBLIC_DEMO_DATA=${NEXT_PUBLIC_DEMO_DATA:-$NEXT_PUBLIC_DEMO_DATA_DEFAULT}"
   "SIGNUP_ENABLED=${SIGNUP_ENABLED:-${SIGNUP_ENABLED_DEFAULT:-0}}"
   "IDE_SIGNUP_ENABLED=${IDE_SIGNUP_ENABLED:-${IDE_SIGNUP_ENABLED_DEFAULT:-0}}"
+  "ENTERPRISE_APP_ENABLED=${ENTERPRISE_APP_ENABLED:-${ENTERPRISE_APP_ENABLED_DEFAULT:-0}}"
   "EMAIL_VERIFICATION_DEV_MODE=${EMAIL_VERIFICATION_DEV_MODE:-${EMAIL_VERIFICATION_DEV_MODE_DEFAULT:-0}}"
   "PHONE_VERIFICATION_DEV_MODE=${PHONE_VERIFICATION_DEV_MODE:-${PHONE_VERIFICATION_DEV_MODE_DEFAULT:-0}}"
   "PASSWORD_LOGIN_ENABLED=${PASSWORD_LOGIN_ENABLED:-1}"
@@ -158,8 +164,10 @@ done < <(node "$ROOT/scripts/integration-secrets.mjs" list-deploy-pairs)
 [[ -n "${PLATFORM_OPERATOR_EMAILS:-}" ]] && ENV_ARGS+=("PLATFORM_OPERATOR_EMAILS=${PLATFORM_OPERATOR_EMAILS}")
 [[ -n "${RESEND_API_KEY:-}" ]] && ENV_ARGS+=("RESEND_API_KEY=secretref:resend-api-key")
 [[ -n "${RESEND_WEBHOOK_SECRET:-}" ]] && ENV_ARGS+=("RESEND_WEBHOOK_SECRET=secretref:resend-webhook-secret")
+[[ -n "${STRIPE_MODE:-}" ]] && ENV_ARGS+=("STRIPE_MODE=${STRIPE_MODE}")
 [[ -n "${STRIPE_SECRET_KEY:-}" ]] && ENV_ARGS+=("STRIPE_SECRET_KEY=secretref:stripe-secret-key")
 [[ -n "${STRIPE_WEBHOOK_SECRET:-}" ]] && ENV_ARGS+=("STRIPE_WEBHOOK_SECRET=secretref:stripe-webhook-secret")
+[[ -n "${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}" ]] && ENV_ARGS+=("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=secretref:stripe-publishable-key")
 [[ -n "${STRIPE_PRICE_ID_PRO_MONTHLY:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_PRO_MONTHLY=${STRIPE_PRICE_ID_PRO_MONTHLY}")
 [[ -n "${STRIPE_PRICE_ID_PRO_ANNUAL:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_PRO_ANNUAL=${STRIPE_PRICE_ID_PRO_ANNUAL}")
 [[ -n "${STRIPE_PRICE_ID_MAX_MONTHLY:-}" ]] && ENV_ARGS+=("STRIPE_PRICE_ID_MAX_MONTHLY=${STRIPE_PRICE_ID_MAX_MONTHLY}")

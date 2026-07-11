@@ -18,7 +18,8 @@ import {
   AuthSwitchPanel,
 } from "@/components/auth/auth-page-shell";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
-import { isLookupCallbackUrl } from "@/lib/lookup-product";
+import { isLookupCallbackUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import { sanitizeAppCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { resolveAuthenticatedHomeAction } from "@/app/login/actions";
 import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
@@ -64,15 +65,24 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/home";
+  const callbackUrl = sanitizeAppCallbackUrl(
+    searchParams.get("callbackUrl"),
+    "/home"
+  );
   const lookupSignIn = isLookupCallbackUrl(callbackUrl);
   const forceReauth = searchParams.get("reauth") === "1";
   // Lookup sign-in never uses the "switch account" parking screen — a leftover
   // session should continue into /lookup, not show "Signed in as…" on the form.
   const allowSwitchAccount = forceReauth && !lookupSignIn;
   const passwordResetSuccess = searchParams.get("reset") === "1";
+  const justVerified = searchParams.get("verified") === "1";
   const errorMessage = loginErrorMessage(searchParams.get("error"));
   const alreadySignedIn = status === "authenticated" && Boolean(session?.userId);
+
+  useEffect(() => {
+    const prefill = searchParams.get("email")?.trim();
+    if (prefill) setEmail(prefill);
+  }, [searchParams]);
 
   const demoUsers = useMemo(
     () => users.filter((u) => DEMO_USER_IDS.has(u.id)),
@@ -161,7 +171,11 @@ export function LoginForm({
       await goAfterSignIn();
       return;
     }
-    setPasswordError("Incorrect email or password.");
+    setPasswordError(
+      result?.error && /too many sign-in attempts/i.test(result.error)
+        ? result.error
+        : "Incorrect email or password."
+    );
     setBusy(false);
   }
 
@@ -255,6 +269,12 @@ export function LoginForm({
 
       {passwordResetSuccess && (
         <AuthNote tone="success">Your password was updated. Sign in with your new password.</AuthNote>
+      )}
+
+      {justVerified && (
+        <AuthNote tone="success">
+          Account verified. Sign in with your password to continue.
+        </AuthNote>
       )}
 
       {errorMessage && <AuthNote tone="error">{errorMessage}</AuthNote>}

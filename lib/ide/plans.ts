@@ -1,13 +1,10 @@
 /**
  * Lookup subscription tiers and quotas.
  *
- * Lookups, briefs, reports, and manual refreshes are true per-day allowances
- * (00:00 UTC). Agent tokens on Pro/Max are monthly totals paced into a daily
- * allowance of ceil(monthly / daysInUtcMonth), with the monthly total as a
- * hard cap. Free agent tokens stay a true daily bucket. Lookups and bulk
- * rows share one pool (`lookups`); manual enrichment refresh is a separate
- * daily budget (`manualRefreshes`). Lookup history is kept indefinitely on
- * every tier and survives plan changes.
+ * Lookups, agent turns, and bulk rows share one per-day pool (`lookups`,
+ * 00:00 UTC). Briefs, reports, and manual enrichment refresh are separate
+ * daily budgets. Lookup history is kept indefinitely on every tier and
+ * survives plan changes.
  */
 
 export type IdePlan = "free" | "pro" | "max";
@@ -22,15 +19,14 @@ export type UsageKind =
   | "plan_change";
 
 export interface IdePlanLimits {
-  /** Per-day shared pool (lookups + bulk rows). */
+  /** Per-day shared pool (lookups + bulk rows + agent turns). */
   lookups: number;
   /** Per-day brief allowance. */
   briefs: number;
   /** Per-day report allowance. */
   reports: number;
   /**
-   * Agent LLM token budget. Free: per-day. Pro/Max: monthly total
-   * (paced daily in usage-math).
+   * @deprecated Agent turns share `lookups`. Kept for plan-table compatibility.
    */
   agentTokens: number;
   /** Per-day manual "Refresh from sources" allowance (separate from lookups). */
@@ -92,7 +88,7 @@ export function isUnlimited(limit: number): boolean {
   return !Number.isFinite(limit);
 }
 
-/** Only Pro/Max agent tokens are monthly totals paced into a daily allowance. */
-export function quotaIsMonthlyPaced(plan: IdePlan, kind: UsageKind): boolean {
-  return (plan === "pro" || plan === "max") && kind === "agent_message";
+/** No quotas are monthly-paced; all meter windows are the UTC day. */
+export function quotaIsMonthlyPaced(_plan: IdePlan, _kind: UsageKind): boolean {
+  return false;
 }

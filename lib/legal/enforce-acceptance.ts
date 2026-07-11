@@ -4,6 +4,7 @@
 
 import { redirect } from "next/navigation";
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
+import { sanitizeAppCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { legalAcceptanceRequired } from "@/lib/legal/acceptance-policy";
 import { getLegalAcceptanceStatus } from "@/lib/legal/acceptance-status";
 
@@ -27,9 +28,6 @@ export async function enforceLegalAcceptance(callbackUrl: string): Promise<void>
 
   if (status.pending.length === 0) return;
 
-  const safeCallback =
-    callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
-      ? callbackUrl
-      : "/lookup";
+  const safeCallback = sanitizeAppCallbackUrl(callbackUrl, "/lookup");
   redirect(`/legal/accept?callbackUrl=${encodeURIComponent(safeCallback)}`);
 }

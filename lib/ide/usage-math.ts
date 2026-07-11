@@ -17,13 +17,14 @@ export interface UsageSummary {
   used: Record<UsageKind, number>;
   /** Effective limits for the meter window (agent tokens paced on Pro/Max). */
   limits: Record<UsageKind, number>;
-  /** Lookups + bulk rows against the shared lookups limit. */
+  /** Lookups + bulk rows + agent turns against the shared lookups limit. */
   sharedUsed: number;
   sharedLimit: number;
-  /** Sum of agent_message quantities (token counts). */
+  /** @deprecated Agent turns share the Usage bar; kept for summary compat. */
   agentTokensUsed: number;
+  /** @deprecated Same as sharedLimit for agent turns. */
   agentTokensLimit: number;
-  /** Pro/Max monthly agent token total behind the daily pace; null on Free. */
+  /** Always null — agent no longer has a separate monthly token pool. */
   monthlyAgentTokensLimit: number | null;
 }
 
@@ -37,7 +38,11 @@ const USAGE_KINDS: UsageKind[] = [
 ];
 
 /** Event kinds that burn the shared lookups allowance. */
-export const SHARED_USAGE_KINDS: readonly UsageKind[] = ["lookup", "bulk_row"];
+export const SHARED_USAGE_KINDS: readonly UsageKind[] = [
+  "lookup",
+  "bulk_row",
+  "agent_message",
+];
 
 export function isSharedUsageKind(kind: UsageKind): boolean {
   return (SHARED_USAGE_KINDS as readonly string[]).includes(kind);
@@ -78,7 +83,8 @@ export function planQuotaLimit(plan: IdePlan, kind: UsageKind): number {
     case "lookup":
       return limits.lookups;
     case "agent_message":
-      return limits.agentTokens;
+      // Agent turns share the lookups pool (one unit per turn).
+      return limits.lookups;
     case "brief":
       return limits.briefs;
     case "report":
@@ -174,8 +180,6 @@ export function buildUsageSummary(input: {
   limits.plan_change = 0;
   const sharedUsed = sharedUsageUsed(used);
   const sharedLimit = usageLimitForPlan(plan, "lookup", anchor);
-  const agentTokensUsed = used.agent_message ?? 0;
-  const agentTokensLimit = usageLimitForPlan(plan, "agent_message", anchor);
   return {
     plan,
     resetCadence: cadence,
@@ -185,11 +189,9 @@ export function buildUsageSummary(input: {
     limits,
     sharedUsed,
     sharedLimit,
-    agentTokensUsed,
-    agentTokensLimit,
-    monthlyAgentTokensLimit: quotaIsMonthlyPaced(plan, "agent_message")
-      ? planQuotaLimit(plan, "agent_message")
-      : null,
+    agentTokensUsed: used.agent_message ?? 0,
+    agentTokensLimit: sharedLimit,
+    monthlyAgentTokensLimit: null,
   };
 }
 
@@ -213,7 +215,8 @@ export function quotaExceeded(
   requested = 1,
   anchor?: Date | null
 ): boolean {
-  const limit = usageLimitForPlan(plan, kind, anchor);
+  const limitKind = isSharedUsageKind(kind) ? "lookup" : kind;
+  const limit = usageLimitForPlan(plan, limitKind, anchor);
   if (kind === "bulk_row" && !IDE_PLAN_LIMITS[plan].bulkLookup) return true;
   if (isUnlimited(limit)) return false;
   return usedCountForKind(kind, used) + requested > limit;
@@ -238,7 +241,8 @@ export function quotaRemaining(
   used: number | Partial<Record<UsageKind, number>>,
   anchor?: Date | null
 ): number {
-  const limit = usageLimitForPlan(plan, kind, anchor);
+  const limitKind = isSharedUsageKind(kind) ? "lookup" : kind;
+  const limit = usageLimitForPlan(plan, limitKind, anchor);
   if (isUnlimited(limit)) return Number.POSITIVE_INFINITY;
   return Math.max(0, limit - usedCountForKind(kind, used));
 }

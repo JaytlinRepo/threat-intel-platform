@@ -48,6 +48,8 @@ export interface IdeLookupContextValue {
   /** Value of the single lookup in flight — drives progress chrome. */
   pendingLookupValue: string | null;
   error: string | null;
+  /** History sidebar load failure — separate from lookup errors. */
+  historyError: string | null;
   clearError: () => void;
   bulkAllowed: boolean;
   compareAllowed: boolean;

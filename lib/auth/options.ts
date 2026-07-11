@@ -20,10 +20,14 @@ import { getUserWithPasswordByEmail } from "./password-repository";
 import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 import { loadSessionProfile } from "./session-profile";
-import { resolveDemoSeedUser } from "./resolve-demo-user";
+import { resolveDemoSeedUser, isDemoSeedUserId } from "./resolve-demo-user";
 import { withAuthDatabaseFallback } from "./db-resilience";
 import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
+import {
+  checkLoginRateLimit,
+  clearLoginRateLimit,
+} from "./login-rate-limit";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -94,6 +98,9 @@ export const authOptions: NextAuthOptions = {
               const password = credentials?.password;
               if (!email || !password) return null;
               if (!isDatabaseConfigured()) return null;
+              if (!checkLoginRateLimit({ email })) {
+                throw new Error("Too many sign-in attempts. Try again in a few minutes.");
+              }
               const found = await withAuthDatabaseFallback(
                 () => getUserWithPasswordByEmail(email),
                 null
@@ -101,6 +108,7 @@ export const authOptions: NextAuthOptions = {
               if (!found?.passwordHash) return null;
               const tenantId = found.tenantId;
               if (!verifyPassword(password, found.passwordHash)) return null;
+              clearLoginRateLimit(email);
               const { user } = found;
               await withTenantContext(tenantId, () =>
                 ensureTenant(tenantMetaForId(tenantId))
@@ -116,6 +124,38 @@ export const authOptions: NextAuthOptions = {
               };
             },
           }),
+          CredentialsProvider({
+            id: "signup-login",
+            name: "Post-verify signup login",
+            credentials: {
+              token: { label: "Token", type: "text" },
+            },
+            async authorize(credentials) {
+              const token = credentials?.token?.trim();
+              if (!token || !isDatabaseConfigured()) return null;
+              if (!checkLoginRateLimit({ email: `signup-token:${token.slice(0, 16)}` })) {
+                throw new Error("Too many sign-in attempts. Try again in a few minutes.");
+              }
+              const { consumeSignupLoginToken } = await import("@/lib/ide/pending-signup");
+              const user = await withAuthDatabaseFallback(
+                () => consumeSignupLoginToken(token),
+                null
+              );
+              if (!user) return null;
+              await withTenantContext(user.tenantId, () =>
+                ensureTenant(tenantMetaForId(user.tenantId))
+              );
+              return {
+                id: user.id,
+                email: user.email,
+                name: user.name,
+                tenantId: user.tenantId,
+                role: user.role,
+                productKind: user.productKind,
+                idePlan: user.idePlan,
+              };
+            },
+          }),
         ]
       : []),
     ...(demoLoginEnabled()
@@ -128,7 +168,8 @@ export const authOptions: NextAuthOptions = {
             },
             async authorize(credentials) {
               const userId = credentials?.userId?.trim();
-              if (!userId) return null;
+              // Never accept arbitrary DB user IDs — allowlist seed personas only.
+              if (!userId || !isDemoSeedUserId(userId)) return null;
 
               let user: User | null = null;
               if (isDatabaseConfigured()) {
@@ -198,7 +239,12 @@ export const authOptions: NextAuthOptions = {
           return attachProfileToToken(token);
         }
       }
-      if ((account?.provider === "demo" || account?.provider === "credentials") && user) {
+      if (
+        (account?.provider === "demo" ||
+          account?.provider === "credentials" ||
+          account?.provider === "signup-login") &&
+        user
+      ) {
         const authedUser = user as {
           tenantId?: string;
           role?: Role;
@@ -245,17 +291,19 @@ export const authOptions: NextAuthOptions = {
       return attachProfileToToken(token);
     },
     async session({ session, token }) {
+      // Always attach Lookup claims from the JWT — do not gate on session.user,
+      // or client history loads never see userId and stay empty.
+      session.userId = token.userId as string | undefined;
+      session.role = token.role as Role | undefined;
+      session.tenantId = token.tenantId as string | undefined;
+      session.productKind = token.productKind as string | undefined;
+      session.idePlan = token.idePlan as IdePlan | undefined;
+      session.emailVerified = token.emailVerified as boolean | undefined;
       if (session.user) {
         session.user.email = session.user.email ?? undefined;
         if (typeof token.name === "string") {
           session.user.name = token.name;
         }
-        session.userId = token.userId as string | undefined;
-        session.role = token.role as Role | undefined;
-        session.tenantId = token.tenantId as string | undefined;
-        session.productKind = token.productKind as string | undefined;
-        session.idePlan = token.idePlan as IdePlan | undefined;
-        session.emailVerified = token.emailVerified as boolean | undefined;
       }
       return session;
     },

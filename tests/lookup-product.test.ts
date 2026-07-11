@@ -40,13 +40,34 @@ describe("lookup-product paths", () => {
   });
 
   it("routes post-login by product kind", () => {
-    expect(resolvePostLoginPath("/home", "analyst_ide")).toBe("/lookup");
-    expect(resolvePostLoginPath("/lookup/account", "analyst_ide")).toBe("/lookup/account");
-    expect(resolvePostLoginPath("/lookup", "enterprise")).toBe("/home");
-    expect(resolvePostLoginPath("/dashboards", "enterprise")).toBe("/dashboards");
-    expect(resolvePostLoginPath(null, "analyst_ide")).toBe("/lookup");
-    expect(resolvePostLoginPath("/home", undefined)).toBeNull();
-    expect(resolvePostLoginPath("/home", null)).toBeNull();
+    const previous = process.env.ENTERPRISE_APP_ENABLED;
+    process.env.ENTERPRISE_APP_ENABLED = "1";
+    try {
+      expect(resolvePostLoginPath("/home", "analyst_ide")).toBe("/lookup");
+      expect(resolvePostLoginPath("/lookup/account", "analyst_ide")).toBe("/lookup/account");
+      expect(resolvePostLoginPath("/lookup", "enterprise")).toBe("/home");
+      expect(resolvePostLoginPath("/dashboards", "enterprise")).toBe("/dashboards");
+      expect(resolvePostLoginPath("//evil.example", "enterprise")).toBe("/home");
+      expect(resolvePostLoginPath(null, "analyst_ide")).toBe("/lookup");
+      expect(resolvePostLoginPath("/home", undefined)).toBeNull();
+      expect(resolvePostLoginPath("/home", null)).toBeNull();
+    } finally {
+      if (previous === undefined) delete process.env.ENTERPRISE_APP_ENABLED;
+      else process.env.ENTERPRISE_APP_ENABLED = previous;
+    }
+  });
+
+  it("sends everyone to Lookup when enterprise app is disabled", () => {
+    const previous = process.env.ENTERPRISE_APP_ENABLED;
+    delete process.env.ENTERPRISE_APP_ENABLED;
+    try {
+      expect(resolvePostLoginPath("/home", "enterprise")).toBe("/lookup");
+      expect(resolvePostLoginPath("/dashboards", "enterprise")).toBe("/lookup");
+      expect(resolvePostLoginPath("/lookup/account", "analyst_ide")).toBe("/lookup/account");
+    } finally {
+      if (previous === undefined) delete process.env.ENTERPRISE_APP_ENABLED;
+      else process.env.ENTERPRISE_APP_ENABLED = previous;
+    }
   });
 
   it("maps legacy /ide URLs to lookup", () => {

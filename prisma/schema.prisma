@@ -202,9 +202,13 @@ model PendingLookupSignup {
   expiresAt           DateTime
   completedAt         DateTime?
   createdTenantId     String?
+  /** One-time post-verify sign-in handoff (hashed). Cleared on use. */
+  loginTokenHash      String?
+  loginTokenExpiresAt DateTime?
   createdAt           DateTime  @default(now())
 
   @@index([emailTokenHash])
+  @@index([loginTokenHash])
   @@index([expiresAt])
 }
 

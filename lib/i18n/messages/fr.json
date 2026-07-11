@@ -35,10 +35,10 @@
     "title": "Compte",
     "backToLookup": "Retour à Lookup",
     "pageIntro": "Gérez votre forfait, vos préférences et les options d'assistance.",
-    "usageIntro": "Les recherches sont réinitialisées chaque jour sur tous les forfaits. Pro et Max étalent un quota mensuel de jetons d'agent en allocation quotidienne (00h00 UTC), avec le total mensuel comme plafond. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+    "usageIntro": "Recherches, tours d'agent et lignes en masse partagent un usage quotidien qui se réinitialise à 00h00 UTC. Les actualisations manuelles et les rapports ont des budgets quotidiens séparés. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
     "sections": {
       "planUsage": "Forfait et utilisation",
-      "planUsageDescription": "Recherches, briefs et rapports sont réinitialisés chaque jour à 00h00 UTC. Les jetons d'agent Pro et Max utilisent une allocation quotidienne dérivée d'un quota mensuel, plus un plafond mensuel. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+      "planUsageDescription": "Recherches, tours d'agent et lignes en masse partagent une allocation d'usage quotidienne (00h00 UTC). Free n'a pas d'actualisations manuelles ; Pro et Max incluent un budget quotidien d'actualisation. Les rapports ont leur propre limite quotidienne.",
       "settings": "Paramètres",
       "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
       "connections": "Connexions",
@@ -66,7 +66,7 @@
       "intro": "Réponses rapides sur les forfaits Lookup, l'enrichissement et l'agent d'investigation.",
       "usageLimits": {
         "question": "Qu'est-ce qui compte dans mon utilisation ?",
-        "answer": "Les recherches, rapports générés et jetons de l'agent ont des quotas distincts selon votre forfait. Les recherches sont réinitialisées chaque jour à 00h00 UTC. Pro et Max étalent des quotas mensuels de jetons d'agent en allocation quotidienne (avec plafond mensuel). Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
+        "answer": "Les recherches, tours d'agent et lignes en masse partagent un usage quotidien. Les rapports et actualisations manuelles ont des quotas quotidiens séparés. Tout se réinitialise à 00h00 UTC. Actualiser l'enrichissement sur une recherche ouverte ne démarre pas une nouvelle recherche."
       },
       "vendorKeys": {
         "question": "Comment connecter VirusTotal ou d'autres fournisseurs ?",

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileDown, FileText, X } from "lucide-react";
+import { FileDown, FileJson, FileText, X } from "lucide-react";
 import { TLP_OPTIONS } from "@/components/profile/submit-indicator/submit-indicator-shared";
 import { Button } from "@/components/ui/button";
 import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
@@ -24,6 +24,8 @@ import {
 } from "@/lib/indicator-report";
 import type { Sensitivity } from "@/lib/types";
 import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
+import { buildStixBundle, stixBundleFilename } from "@/lib/report/stix-bundle";
+import { buildNavigatorLayer, navigatorLayerFilename } from "@/lib/report/attack-navigator";
 
 export function IndicatorReportModal({
   record,
@@ -70,6 +72,24 @@ export function IndicatorReportModal({
     openIndicatorReportPdf(displayReport);
   }
 
+  function handleDownloadStix() {
+    downloadFile(
+      stixBundleFilename(displayReport),
+      JSON.stringify(buildStixBundle(displayReport), null, 2),
+      "application/json"
+    );
+  }
+
+  function handleDownloadNavigator() {
+    downloadFile(
+      navigatorLayerFilename(displayReport),
+      JSON.stringify(buildNavigatorLayer(displayReport), null, 2),
+      "application/json"
+    );
+  }
+
+  const hasTechniques = (displayReport.mitreTechniques?.length ?? 0) > 0;
+
   if (typeof window === "undefined") return null;
 
   return createPortal(
@@ -82,7 +102,7 @@ export function IndicatorReportModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[min(92vh,820px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        className="flex max-h-[min(92vh,820px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
@@ -124,6 +144,26 @@ export function IndicatorReportModal({
               <FileDown className="h-3.5 w-3.5" />
               Word (.doc)
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadStix}
+              title="Download a STIX 2.1 bundle (machine-readable IOCs)"
+            >
+              <FileJson className="h-3.5 w-3.5" />
+              STIX
+            </Button>
+            {hasTechniques && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadNavigator}
+                title="Download a MITRE ATT&CK Navigator layer"
+              >
+                <FileJson className="h-3.5 w-3.5" />
+                ATT&CK
+              </Button>
+            )}
             <button
               type="button"
               onClick={onClose}

@@ -74,7 +74,7 @@ describe("buildIdeLookupReport", () => {
     expect(report.tableRows[0]?.source).toContain("12 abuse reports");
     expect(report.assessmentBullets.some((line) => line.includes("VirusTotal"))).toBe(true);
     expect(report.maliciousnessParagraph).toContain("Multiple vendors report malicious context");
-    expect(report.profileRows.some((row) => row.label === "Sources queried")).toBe(true);
+    expect(report.profileRows.some((row) => row.label === "Sources queried")).toBe(false);
   });
 
   it("carries the intel brief summary, bullets, and headline into the report", () => {

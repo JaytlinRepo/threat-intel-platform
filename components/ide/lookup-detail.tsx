@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileDown } from "lucide-react";
+import { FileDown, FileJson } from "lucide-react";
+import { buildStixBundle, stixBundleFilename } from "@/lib/report/stix-bundle";
+import { buildNavigatorLayer, navigatorLayerFilename } from "@/lib/report/attack-navigator";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
@@ -328,7 +330,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
       {reportOpen && displayReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#1a1c1e] shadow-2xl">
+          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#1a1c1e] shadow-2xl">
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
               <Select
                 value={reportSensitivity}
@@ -371,6 +373,38 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                   <FileDown className="h-3.5 w-3.5" />
                   Word (.doc)
                 </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadFile(
+                      stixBundleFilename(displayReport),
+                      JSON.stringify(buildStixBundle(displayReport), null, 2),
+                      "application/json"
+                    )
+                  }
+                  title="Download a STIX 2.1 bundle (machine-readable IOCs)"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                >
+                  <FileJson className="h-3.5 w-3.5" />
+                  STIX
+                </button>
+                {(displayReport.mitreTechniques?.length ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadFile(
+                        navigatorLayerFilename(displayReport),
+                        JSON.stringify(buildNavigatorLayer(displayReport), null, 2),
+                        "application/json"
+                      )
+                    }
+                    title="Download a MITRE ATT&CK Navigator layer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                  >
+                    <FileJson className="h-3.5 w-3.5" />
+                    ATT&amp;CK
+                  </button>
+                )}
                 <LookupShareButton sessionId={session.id} sensitivity={reportSensitivity} />
                 <button
                   type="button"
@@ -381,8 +415,8 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 </button>
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-[#e8eaed]">
-              <div className="mx-auto my-4 max-w-[52rem] shadow-lg">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-transparent">
+              <div className="mx-auto w-full max-w-5xl">
                 <IndicatorReportPreview report={displayReport} />
               </div>
             </div>

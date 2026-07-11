@@ -25,7 +25,7 @@ export function IdeLanding() {
         </h1>
         <p className="mt-4 max-w-xl text-[16px] text-[#D6D8D8]/70">
           Full multi-vendor enrichment, sourced briefs, report export, and an agent assistant.
-          Daily lookup limits; Pro and Max pace monthly agent-token quotas.
+          Daily shared Usage for lookups and agent turns.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link

@@ -7,6 +7,7 @@ import { REPORT_TLP_ROW_LABEL } from "@/lib/indicator-report";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import type { ActivityClass, IndicatorType, Sensitivity } from "@/lib/types";
 import { groupTechniquesByTactic, lookupTechnique } from "@/lib/mitre";
+import { bucketFromScore, bucketLabel } from "@/lib/scoring";
 
 function humanActivityClass(activityClass: ActivityClass): string {
   if (activityClass === "c2") return "Command and control (C2)";
@@ -91,6 +92,13 @@ export function buildIdeLookupReport(input: {
   enrichment: EnrichmentResult;
   reportSensitivity?: Sensitivity;
   brief?: GenerateIndicatorBriefResponse | null;
+  verdictChip?: {
+    score: number;
+    uncertaintyLow: number;
+    uncertaintyHigh: number;
+    completeness: number;
+    confidence: number;
+  };
 }): IndicatorReport {
   const sensitivity = input.reportSensitivity ?? "TLP:AMBER";
   const profileRows: IndicatorReportProfileRow[] = [
@@ -106,12 +114,6 @@ export function buildIdeLookupReport(input: {
       value: input.mitreTechniqueIds.map((id) => `${id} ${lookupTechnique(id).name}`).join(", "),
     });
   }
-
-  const successfulSources = input.enrichment.sources.filter((s) => s.status === "success");
-  profileRows.push({
-    label: "Sources queried",
-    value: `${successfulSources.length} vendor${successfulSources.length === 1 ? "" : "s"}`,
-  });
 
   const mitreBullets = groupTechniquesByTactic(input.mitreTechniqueIds).flatMap(
     ({ tactic, techniques }) =>
@@ -137,6 +139,20 @@ export function buildIdeLookupReport(input: {
     generatedAt: new Date().toISOString(),
     reportSensitivity: sensitivity,
     headline: agentBrief?.headline?.trim() || input.openContext.headline,
+    indicatorValue: input.indicatorValue,
+    indicatorType: input.indicatorType,
+    mitreTechniques: input.mitreTechniqueIds,
+    ...(input.verdictChip
+      ? {
+          verdict: {
+            score: Math.round(input.verdictChip.score),
+            severityLabel: bucketLabel(bucketFromScore(input.verdictChip.score)),
+            uncertaintyLow: Math.round(input.verdictChip.uncertaintyLow),
+            uncertaintyHigh: Math.round(input.verdictChip.uncertaintyHigh),
+            confidence: Math.round(input.verdictChip.confidence * 100),
+          },
+        }
+      : {}),
     profileRows,
     maliciousnessParagraph,
     assessmentBullets,

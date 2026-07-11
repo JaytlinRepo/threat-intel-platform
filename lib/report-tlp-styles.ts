@@ -1,6 +1,6 @@
 import type { Sensitivity } from "@/lib/types";
 
-/** Light-theme TLP badge classes — shared by report preview and export surfaces. */
+/** Light-theme TLP badge classes — Word/HTML export and print surfaces. */
 export function reportTlpBadgeClass(tlp: Sensitivity): string {
   switch (tlp) {
     case "TLP:RED":
@@ -15,6 +15,24 @@ export function reportTlpBadgeClass(tlp: Sensitivity): string {
       return "border-slate-300 bg-slate-50 text-slate-800";
     default:
       return "border-amber-400 bg-amber-50 text-amber-950";
+  }
+}
+
+/** Dark-theme TLP badge classes — in-app report preview. */
+export function reportTlpBadgeClassDark(tlp: Sensitivity): string {
+  switch (tlp) {
+    case "TLP:RED":
+      return "border-red-400/50 bg-red-500/15 text-red-200";
+    case "TLP:AMBER+STRICT":
+      return "border-orange-400/50 bg-orange-500/15 text-orange-200";
+    case "TLP:AMBER":
+      return "border-amber-400/50 bg-amber-500/15 text-amber-200";
+    case "TLP:GREEN":
+      return "border-emerald-400/50 bg-emerald-500/15 text-emerald-200";
+    case "TLP:CLEAR":
+      return "border-white/20 bg-white/[0.06] text-[#D6D8D8]/85";
+    default:
+      return "border-amber-400/50 bg-amber-500/15 text-amber-200";
   }
 }
 

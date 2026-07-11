@@ -6,23 +6,43 @@
  *   node scripts/stripe-update-webhook-url.mjs https://dev.intellescope.io/api/webhooks/stripe
  *   node scripts/stripe-update-webhook-url.mjs --live https://intellescope.io/api/webhooks/stripe
  *   node scripts/stripe-update-webhook-url.mjs --test https://dev.intellescope.io/api/webhooks/stripe
+ *   node scripts/stripe-update-webhook-url.mjs --env-file .env.company.production.local --live https://intellescope.io/api/webhooks/stripe
  *
- * Resolves STRIPE_SECRET_KEY_{TEST|LIVE} then unsuffixed STRIPE_SECRET_KEY from .env.dev.local.
+ * Resolves STRIPE_SECRET_KEY_{TEST|LIVE} then unsuffixed STRIPE_SECRET_KEY.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseEnvFile } from "./resolve-local-dev-env.mjs";
 
 const args = process.argv.slice(2);
 const modeFlag = args.find((a) => a === "--live" || a === "--test");
-const targetUrl = args.find((a) => !a.startsWith("--"))?.trim();
+const envFileFlagIdx = args.findIndex((a) => a === "--env-file");
+const envFileFromFlag =
+  envFileFlagIdx >= 0 ? args[envFileFlagIdx + 1]?.trim() : "";
+const targetUrl = args.find(
+  (a, i) =>
+    !a.startsWith("--") &&
+    !(envFileFlagIdx >= 0 && i === envFileFlagIdx + 1)
+)?.trim();
 if (!targetUrl) {
   console.error(
-    "Usage: node scripts/stripe-update-webhook-url.mjs [--test|--live] <webhook-url>"
+    "Usage: node scripts/stripe-update-webhook-url.mjs [--env-file path] [--test|--live] <webhook-url>"
   );
   process.exit(1);
 }
 
-const env = parseEnvFile(readFileSync(".env.dev.local", "utf8"));
+const envFileCandidates = [
+  envFileFromFlag,
+  ".env.company.production.local",
+  ".env.production.local",
+  ".env.dev.local",
+  ".env.local",
+].filter(Boolean);
+const envFile = envFileCandidates.find((p) => existsSync(p));
+if (!envFile) {
+  console.error(`No env file found (tried: ${envFileCandidates.join(", ")})`);
+  process.exit(1);
+}
+const env = parseEnvFile(readFileSync(envFile, "utf8"));
 
 function resolveMode() {
   if (modeFlag === "--live") return "live";
@@ -47,7 +67,7 @@ const key = resolveSecret(mode);
 if (!key) {
   const suffix = mode === "live" ? "LIVE" : "TEST";
   console.error(
-    `Missing STRIPE_SECRET_KEY_${suffix} (or STRIPE_SECRET_KEY) in .env.dev.local`
+    `Missing STRIPE_SECRET_KEY_${suffix} (or STRIPE_SECRET_KEY) in ${envFile}`
   );
   process.exit(1);
 }

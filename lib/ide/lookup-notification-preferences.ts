@@ -28,7 +28,7 @@ export const DEFAULT_LOOKUP_NOTIFICATION_PREFERENCES: LookupNotificationPreferen
     id: "usage_warnings",
     label: "Usage limits",
     description:
-      "When you are close to your daily lookup/report limits or Pro/Max monthly agent-token limits.",
+      "When you are close to your daily Usage, report, or refresh limits.",
     email: true,
   },
   {

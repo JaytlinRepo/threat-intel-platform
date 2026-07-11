@@ -38,8 +38,17 @@ export type LookupSessionWithVerdict = LookupSessionRecord & {
   intelProfile: import("@/lib/indicator-intel-profile").IndicatorIntelProfile | null;
 };
 
-/** History row with a freshly derived score chip (not persisted). */
-export type LookupHistoryEntry = LookupSessionRecord & {
+/**
+ * Sidebar / typeahead history row — identity only. Enrichment stays on the
+ * full session opened via `ideGetSessionAction`.
+ */
+export type LookupHistoryEntry = {
+  id: string;
+  indicatorType: IndicatorType;
+  value: string;
+  normalizedValue: string;
+  createdAt: string;
+  lastViewedAt: string;
   verdictChip: LookupSessionWithVerdict["verdictChip"];
 };
 
@@ -209,7 +218,7 @@ export async function listLookupHistory(input: {
   tenantId: string;
   userId: string;
   limit?: number;
-}): Promise<LookupSessionRecord[]> {
+}): Promise<LookupHistoryEntry[]> {
   // History is indefinite across all plans and survives upgrades/downgrades.
   // Sidebar only needs identity + timestamps — skip enrichment/brief payloads.
   return withTenantContext(input.tenantId, async () => {
@@ -222,21 +231,19 @@ export async function listLookupHistory(input: {
         indicatorType: true,
         value: true,
         normalizedValue: true,
-        mitreTechniqueIds: true,
-        inferredActivityClass: true,
-        notes: true,
         createdAt: true,
         lastViewedAt: true,
       },
     });
-    return rows.map((row) =>
-      mapRow({
-        ...row,
-        enrichmentJson: null,
-        briefJson: null,
-        lastManualEnrichmentAt: null,
-      })
-    );
+    return rows.map((row) => ({
+      id: row.id,
+      indicatorType: row.indicatorType as IndicatorType,
+      value: row.value,
+      normalizedValue: row.normalizedValue,
+      createdAt: row.createdAt.toISOString(),
+      lastViewedAt: row.lastViewedAt.toISOString(),
+      verdictChip: null,
+    }));
   });
 }
 

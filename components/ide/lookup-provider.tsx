@@ -56,7 +56,7 @@ export function LookupProvider({
   initialCompareOpen?: boolean;
   children: React.ReactNode;
 }) {
-  const { data: authSession } = useSession();
+  const { data: authSession, status: authStatus } = useSession();
   const router = useRouter();
   const plan = normalizeIdePlan(authSession?.idePlan);
   const bulkAllowed = IDE_PLAN_LIMITS[plan].bulkLookup;
@@ -67,6 +67,7 @@ export function LookupProvider({
   const [pendingLookupValue, setPendingLookupValue] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<LookupHistoryEntry[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [collections, setCollections] = useState<SavedBulkCollection[]>([]);
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -121,18 +122,37 @@ export function LookupProvider({
 
   const refreshMeta = useCallback(async () => {
     try {
-      setHistory(await ideHistoryAction());
+      const rows = await ideHistoryAction();
+      setHistory(rows);
+      setHistoryError(null);
     } catch (err) {
       console.error("[lookup] failed to load history:", err);
-      setError(err instanceof Error ? err.message : String(err));
+      setHistoryError(err instanceof Error ? err.message : String(err));
     }
+  }, []);
+
+  const upsertHistoryEntry = useCallback((session: LookupSessionWithVerdict) => {
+    const entry: LookupHistoryEntry = {
+      id: session.id,
+      indicatorType: session.indicatorType,
+      value: session.value,
+      normalizedValue: session.normalizedValue,
+      createdAt: session.createdAt,
+      lastViewedAt: session.lastViewedAt,
+      verdictChip: session.verdictChip,
+    };
+    setHistory((previous) => [
+      entry,
+      ...previous.filter((row) => row.id !== entry.id),
+    ]);
   }, []);
 
   const authUserId = authSession?.userId;
   useEffect(() => {
+    if (authStatus === "loading") return;
     if (!authUserId) return;
     void refreshMeta();
-  }, [authUserId, refreshMeta]);
+  }, [authStatus, authUserId, refreshMeta]);
 
   const collectionsUserId = authSession?.userId;
   const [collectionsReady, setCollectionsReady] = useState(false);
@@ -235,14 +255,17 @@ export function LookupProvider({
       setError(null);
       try {
         const row = await ideGetSessionAction(sessionId);
-        if (row) openLookupTab(row);
+        if (row) {
+          openLookupTab(row);
+          upsertHistoryEntry(row);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setBusy(false);
       }
     },
-    [openLookupTab]
+    [openLookupTab, upsertHistoryEntry]
   );
 
   const refreshSessionEnrichment = useCallback(
@@ -444,6 +467,7 @@ export function LookupProvider({
       try {
         const record = await ideLookupAction({ value: target });
         openLookupTab(record);
+        upsertHistoryEntry(record);
         await refreshMeta();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -453,7 +477,7 @@ export function LookupProvider({
         setPendingLookupValue(null);
       }
     },
-    [openLookupTab, refreshMeta, resetBulkDraft, runBulkLookup]
+    [openLookupTab, refreshMeta, resetBulkDraft, runBulkLookup, upsertHistoryEntry]
   );
 
   const openBulkHistory = useCallback(
@@ -738,6 +762,7 @@ export function LookupProvider({
         busyKind,
         pendingLookupValue,
         error,
+        historyError,
         clearError,
         bulkAllowed,
         compareAllowed,

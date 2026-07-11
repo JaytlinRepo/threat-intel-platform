@@ -65,12 +65,19 @@ export interface CompletePendingSignupResult {
   tenantId: string;
   userId: string;
   email: string;
+  /**
+   * One-time login handoff for the verify page — never the password.
+   * Exchange via the `signup-login` credentials provider; single use, short TTL.
+   */
+  loginToken: string;
   /** On-site Payment Element path when a paid plan was selected. */
   checkoutPath?: string;
   /** @deprecated Hosted Checkout URL — prefer checkoutPath. */
   checkoutUrl?: string;
   selectedPlan: IdePlan;
 }
+
+const LOGIN_TOKEN_TTL_MINUTES = 10;
 
 function signupVerifyUrl(publicToken: string): string {
   return `${BRAND_APP_URL.replace(/\/$/, "")}${SIGNUP_VERIFY_PATH}?pending=${encodeURIComponent(publicToken)}`;
@@ -201,11 +208,16 @@ export async function createPendingLookupSignup(
     },
   });
 
-  if (await isEmailTaken(email)) {
-    throw new Error("An account with this email already exists. Try signing in.");
-  }
-  if (await isPhoneTaken(phone)) {
-    throw new Error("An account with this phone number already exists. Try signing in.");
+  if (await isEmailTaken(email) || await isPhoneTaken(phone)) {
+    // Anti-enumeration: identical success shape; token cannot complete verify.
+    return {
+      publicToken: randomBytes(24).toString("hex"),
+      email,
+      phone,
+      verificationSent: true,
+      phoneVerificationSent: true,
+      selectedPlan: plan,
+    };
   }
 
   const emailToken = generateVerificationToken();
@@ -384,9 +396,17 @@ async function provisionPendingSignup(
 
   await recordSignupLegalAcceptances(enrolled.tenantId, user.id);
 
+  const loginToken = generateVerificationToken();
   await prisma.pendingLookupSignup.update({
     where: { id: pending.id },
-    data: { completedAt: verifiedAt, createdTenantId: enrolled.tenantId },
+    data: {
+      completedAt: verifiedAt,
+      createdTenantId: enrolled.tenantId,
+      loginTokenHash: hashVerificationToken(loginToken),
+      loginTokenExpiresAt: new Date(
+        verifiedAt.getTime() + LOGIN_TOKEN_TTL_MINUTES * 60 * 1000
+      ),
+    },
   });
 
   let checkoutPath: string | undefined;
@@ -423,8 +443,88 @@ async function provisionPendingSignup(
     tenantId: enrolled.tenantId,
     userId: user.id,
     email: pending.email,
+    loginToken,
     checkoutPath,
     selectedPlan: plan,
+  };
+}
+
+export type SignupLoginUser = {
+  id: string;
+  email: string;
+  name: string;
+  tenantId: string;
+  role: "user" | "admin";
+  productKind: string | null;
+  idePlan: string | null;
+};
+
+/**
+ * Consume a one-time post-verify login token. Returns the provisioned user once;
+ * concurrent or replayed uses return null.
+ */
+export async function consumeSignupLoginToken(
+  rawToken: string
+): Promise<SignupLoginUser | null> {
+  const token = rawToken.trim();
+  if (!token) return null;
+
+  const tokenHash = hashVerificationToken(token);
+  const pending = await prisma.pendingLookupSignup.findFirst({
+    where: {
+      loginTokenHash: tokenHash,
+      completedAt: { not: null },
+      createdTenantId: { not: null },
+      loginTokenExpiresAt: { gt: new Date() },
+    },
+    select: {
+      id: true,
+      email: true,
+      createdTenantId: true,
+    },
+  });
+  if (!pending?.createdTenantId) return null;
+
+  // Optimistic lock — only one concurrent consumer wins.
+  const claimed = await prisma.pendingLookupSignup.updateMany({
+    where: {
+      id: pending.id,
+      loginTokenHash: tokenHash,
+      loginTokenExpiresAt: { gt: new Date() },
+    },
+    data: {
+      loginTokenHash: null,
+      loginTokenExpiresAt: null,
+    },
+  });
+  if (claimed.count !== 1) return null;
+
+  const user = await withAuthEmailContext(pending.email, async () =>
+    getDb().user.findFirst({
+      where: {
+        email: { equals: pending.email, mode: "insensitive" },
+        tenantId: pending.createdTenantId!,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        role: true,
+        tenantId: true,
+        tenant: { select: { productKind: true, idePlan: true } },
+      },
+    })
+  );
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.fullName,
+    tenantId: user.tenantId,
+    role: user.role as "user" | "admin",
+    productKind: user.tenant.productKind,
+    idePlan: user.tenant.idePlan,
   };
 }
 

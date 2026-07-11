@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { AgentProvider } from "@/components/agent/agent-provider";
 import { AgentRail } from "@/components/agent/agent-rail";
 import { TopNav } from "@/components/shell/top-nav";
@@ -15,8 +16,14 @@ import {
   enforceLegalAcceptance,
   isLegalAcceptanceBypassPath,
 } from "@/lib/legal/enforce-acceptance";
+import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
+import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  if (!enterpriseAppEnabled()) {
+    redirect(LOOKUP_HOME_PATH);
+  }
+
   const headerList = headers();
   const pathname = headerList.get("x-pathname") ?? "/home";
   const search = headerList.get("x-search") ?? "";

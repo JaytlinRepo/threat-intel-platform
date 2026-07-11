@@ -11,6 +11,7 @@ import {
   writeLocalAcceptance,
   type LegalAcceptanceStatus,
 } from "@/lib/legal/acceptance-client";
+import { sanitizeAppCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { userFacingError } from "@/lib/user-facing-errors";
 import { PageBrandHeader } from "@/components/shell/brand-mark";
@@ -26,7 +27,10 @@ export function LegalAcceptForm() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/lookup";
+  const callbackUrl = sanitizeAppCallbackUrl(
+    searchParams.get("callbackUrl"),
+    "/lookup"
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);

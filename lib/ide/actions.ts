@@ -406,15 +406,10 @@ export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<LookupHistoryEntry[]> {
   const { session, ctx } = await requireIdeSession();
-  const rows = await listLookupHistory({
+  return listLookupHistory({
     tenantId: ctx.tenantId,
     userId: session.userId,
   });
-  // Sidebar list is identity-only; open a row to load enrichment + verdict.
-  return rows.map((record) => ({
-    ...record,
-    verdictChip: null,
-  }));
 }
 
 export async function ideRemoveHistoryAction(sessionId: string): Promise<void> {
@@ -830,6 +825,7 @@ async function buildReportForSession(
     });
   }
 
+  const verdictBundle = buildLookupVerdict(record);
   const report = buildIdeLookupReport({
     indicatorType: record.indicatorType,
     indicatorValue: record.normalizedValue,
@@ -839,6 +835,7 @@ async function buildReportForSession(
     enrichment: record.enrichment,
     reportSensitivity,
     brief,
+    verdictChip: verdictBundle?.chip ?? undefined,
   });
   return { record, report };
 }

@@ -32,7 +32,7 @@ export function LookupWorkspace() {
         .map((row) => ({
           id: row.id,
           at: row.lastViewedAt,
-          label: row.normalizedValue,
+          label: row.normalizedValue || row.value,
           verdictChip: row.verdictChip,
         }))
         .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()),
@@ -95,9 +95,9 @@ export function LookupWorkspace() {
                         isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
                       )}
                     >
-                      <span className="flex items-center gap-1.5 truncate">
+                      <span className="flex min-w-0 items-center gap-1.5">
                         <Search className="h-3 w-3 shrink-0 opacity-60" />
-                        <span className="truncate">{row.label}</span>
+                        <span className="min-w-0 truncate font-mono">{row.label}</span>
                       </span>
                       {row.verdictChip && (
                         <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
@@ -125,7 +125,9 @@ export function LookupWorkspace() {
                 );
               })}
               {historyLines.length === 0 && (
-                <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">No lookups yet.</li>
+                <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">
+                  {ctx.historyError ? "Couldn't load history." : "No lookups yet."}
+                </li>
               )}
             </ul>
 

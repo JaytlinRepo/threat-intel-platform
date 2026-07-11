@@ -15,8 +15,6 @@ import {
   signupVerifyPhoneAction,
 } from "@/app/signup/actions";
 
-const SIGNUP_PASSWORD_KEY = "lookup_pending_signup_password";
-
 export function SignupVerifyForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -30,26 +28,25 @@ export function SignupVerifyForm() {
   const [phoneCode, setPhoneCode] = useState("");
   const [emailHint, setEmailHint] = useState<string | null>(null);
 
-  async function finishSignup(email: string, checkoutPath?: string) {
-    const storedPassword = sessionStorage.getItem(SIGNUP_PASSWORD_KEY);
-    sessionStorage.removeItem(SIGNUP_PASSWORD_KEY);
+  async function finishSignup(input: {
+    email: string;
+    loginToken: string;
+    checkoutPath?: string;
+  }) {
+    const afterAuth = input.checkoutPath ?? `${LOOKUP_HOME_PATH}?welcome=1`;
 
-    const afterAuth = checkoutPath ?? `${LOOKUP_HOME_PATH}?welcome=1`;
-
-    if (storedPassword) {
-      const signInResult = await signIn("credentials", {
-        email,
-        password: storedPassword,
-        redirect: false,
-      });
-      if (signInResult?.ok) {
-        window.location.href = afterAuth;
-        return;
-      }
+    const signInResult = await signIn("signup-login", {
+      token: input.loginToken,
+      redirect: false,
+    });
+    if (signInResult?.ok) {
+      window.location.href = afterAuth;
+      return;
     }
 
+    // Token already used / expired — fall back to password sign-in.
     router.replace(
-      `/login?callbackUrl=${encodeURIComponent(afterAuth)}&verified=1`
+      `/login?callbackUrl=${encodeURIComponent(afterAuth)}&verified=1&email=${encodeURIComponent(input.email)}`
     );
   }
 
@@ -57,7 +54,13 @@ export function SignupVerifyForm() {
     if (!emailToken) return;
     setBusy(true);
     void signupVerifyEmailAction(emailToken)
-      .then((result) => finishSignup(result.email, result.checkoutPath))
+      .then((result) =>
+        finishSignup({
+          email: result.email,
+          loginToken: result.loginToken,
+          checkoutPath: result.checkoutPath,
+        })
+      )
       .catch((err) => setMessage(err instanceof Error ? err.message : String(err)))
       .finally(() => setBusy(false));
   }, [emailToken, router]);
@@ -69,7 +72,11 @@ export function SignupVerifyForm() {
     setMessage(null);
     try {
       const result = await signupVerifyPhoneAction(pendingToken, phoneCode);
-      await finishSignup(result.email, result.checkoutPath);
+      await finishSignup({
+        email: result.email,
+        loginToken: result.loginToken,
+        checkoutPath: result.checkoutPath,
+      });
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     } finally {
@@ -235,5 +242,3 @@ export function SignupVerifyForm() {
     </div>
   );
 }
-
-export { SIGNUP_PASSWORD_KEY };

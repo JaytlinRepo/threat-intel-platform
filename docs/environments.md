@@ -102,6 +102,8 @@ npm run test:stripe-checkout:e2e  # signup → Stripe test checkout → webhook 
 | `STRIPE_WEBHOOK_SECRET_TEST` / `_LIVE` | Stripe webhook signing secret |
 | `STRIPE_PRICE_ID_PRO_MONTHLY_TEST` / `_LIVE` (and annual / Max) | Stripe Price IDs for Lookup Pro/Max |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_TEST` / `_LIVE` | Stripe publishable key (client) |
+
+`azure-app-deploy.sh` resolves the active mode via `scripts/stripe-env-defaults.sh` (same rules as `lib/stripe/env.ts`) and ships the unsuffixed names + `STRIPE_MODE` to Container Apps. Company production should use `STRIPE_MODE=live`.
 | `PLATFORM_OPERATOR_EMAILS` | Ops alert recipients (bounces, cron failures) |
 
 `AZURE_CREDENTIALS` can live at repo level (shared SP with Contributor on `Intellescope` RG).
