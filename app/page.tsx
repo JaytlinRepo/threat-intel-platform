@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
 import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
+import { WalkthroughVideoCard } from "@/components/landing/walkthrough-video-card";
 import { ParticleGlobe } from "@/components/design-system";
 import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
 import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
@@ -30,6 +31,7 @@ export default function LandingPage() {
       <Nav />
       <main>
         <Hero />
+        <WalkthroughSection />
         <CoreServices />
         <CredibilityRow />
         <PipelineTabs preview={preview} />
@@ -173,6 +175,16 @@ function ComplianceBadge({ label, sub }: { label: string; sub?: string }) {
   );
 }
 
+function WalkthroughSection() {
+  return (
+    <section id="walkthrough" className="border-b border-white/10">
+      <div className="mx-auto max-w-[1680px] px-6 py-10 md:py-12">
+        <WalkthroughVideoCard />
+      </div>
+    </section>
+  );
+}
+
 function CoreServices() {
   const pillars = [
     {
@@ -190,6 +202,7 @@ function CoreServices() {
       cta: "See connectors",
     },
     {
+      id: "threat-intel-pillar",
       icon: Radar,
       title: "Threat intelligence",
       body:
@@ -216,7 +229,7 @@ function CoreServices() {
       href: "/submit",
       cta: "Try submit + coach",
     },
-  ];
+  ] as const;
 
   return (
     <section id="services" className="border-b border-white/10">
@@ -236,39 +249,53 @@ function CoreServices() {
 
         <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {pillars.map((pillar) => (
-            <article
-              key={pillar.title}
-              id={pillar.id}
-              className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-                <pillar.icon className="h-5 w-5 text-[#D6D8D8]" />
-              </div>
-              <h3 className="mt-5 text-xl font-medium tracking-tight text-[#D6D8D8]">
-                {pillar.title}
-              </h3>
-              <p className="mt-3 flex-1 text-[14px] leading-relaxed text-[#D6D8D8]/70">
-                {pillar.body}
-              </p>
-              <ul className="mt-5 space-y-2 text-[13px] text-[#D6D8D8]/80">
-                {pillar.bullets.map((bullet) => (
-                  <li key={bullet} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={pillar.href}
-                className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8] hover:underline"
-              >
-                {pillar.cta} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </article>
+            <ServicePillarCard key={pillar.id} pillar={pillar} />
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+function ServicePillarCard({
+  pillar,
+}: {
+  pillar: {
+    id: string;
+    icon: typeof Plug;
+    title: string;
+    body: string;
+    bullets: readonly string[];
+    href: string;
+    cta: string;
+  };
+}) {
+  const Icon = pillar.icon;
+  return (
+    <article
+      id={pillar.id}
+      className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6"
+    >
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
+        <Icon className="h-5 w-5 text-[#D6D8D8]" />
+      </div>
+      <h3 className="mt-5 text-xl font-medium tracking-tight text-[#D6D8D8]">{pillar.title}</h3>
+      <p className="mt-3 flex-1 text-[14px] leading-relaxed text-[#D6D8D8]/70">{pillar.body}</p>
+      <ul className="mt-5 space-y-2 text-[13px] text-[#D6D8D8]/80">
+        {pillar.bullets.map((bullet) => (
+          <li key={bullet} className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+            <span>{bullet}</span>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={pillar.href}
+        className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8] hover:underline"
+      >
+        {pillar.cta} <ArrowRight className="h-3.5 w-3.5" />
+      </Link>
+    </article>
   );
 }
 
