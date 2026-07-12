@@ -20,6 +20,8 @@ import {
 } from "@/lib/consortium-hub";
 import { MorningBrief } from "@/components/dashboard/morning-brief";
 import { buildMorningBrief } from "@/lib/morning-brief";
+import { AlertsInbox } from "@/components/alerts/alerts-inbox";
+import { deriveActNowAlerts } from "@/lib/alerts/alert-adapter";
 import { useLiveDashboardQueue } from "@/components/dashboard/use-live-dashboard-queue";
 import { LiveDashboardActivitySection } from "@/components/dashboard/live-dashboard-widgets";
 import { computeScoreDispositionDisagreements } from "@/lib/score-disposition-calibration";
@@ -194,11 +196,30 @@ export function LiveView() {
     [watchlists, savedSearches, indicators, evidence, sources, user]
   );
 
+  // De-dup the three priority surfaces so no indicator repeats across them:
+  //   inbox  = "act now" (block/investigate)
+  //   brief  = the top monitor-tier priorities that AREN'T already acting-now
+  //   queue  = the full list, with inbox+brief items flagged as featured
+  const actNowIds = useMemo(
+    () =>
+      new Set(
+        deriveActNowAlerts(aboveFloor, { threatGroups: groups, tenantAssets }).map(
+          (a) => a.indicatorId
+        )
+      ),
+    [aboveFloor, groups, tenantAssets]
+  );
+
+  const briefRanked = useMemo(
+    () => aboveFloor.filter((r) => !actNowIds.has(r.i.id)),
+    [aboveFloor, actNowIds]
+  );
+
   const morningPriorities = useMemo(
     () =>
       user
         ? buildMorningBrief(
-            aboveFloor,
+            briefRanked,
             evidence,
             sources,
             groups,
@@ -209,8 +230,14 @@ export function LiveView() {
             3
           )
         : [],
-    [aboveFloor, evidence, sources, groups, tenantAssets, irs, campaigns, indicators, user]
+    [briefRanked, evidence, sources, groups, tenantAssets, irs, campaigns, indicators, user]
   );
+
+  const featuredIndicatorIds = useMemo(() => {
+    const ids = new Set(actNowIds);
+    for (const p of morningPriorities) ids.add(p.indicator.id);
+    return ids;
+  }, [actNowIds, morningPriorities]);
 
   if (!user) {
     return (
@@ -221,16 +248,25 @@ export function LiveView() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-8">
+    <div className="w-full min-w-0 space-y-6">
       {showOnboardingBanner && (
         <LiveViewAdminOnboardingBanner onDismiss={() => setBannerDismissed(true)} />
       )}
 
-      <MorningBrief priorities={morningPriorities} newSinceLastLook={newSinceLastLook} />
+      <AlertsInbox
+        ranked={aboveFloor}
+        threatGroups={groups}
+        tenantAssets={tenantAssets}
+        onOpenIndicator={openIndicator}
+      />
+
+      {morningPriorities.length > 0 && (
+        <MorningBrief priorities={morningPriorities} newSinceLastLook={newSinceLastLook} />
+      )}
 
       <LiveDashboardActivitySection activity={activity} />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <LiveViewActiveQueue
           lastLook={lastLook}
           newSinceLastLook={newSinceLastLook}
@@ -254,6 +290,7 @@ export function LiveView() {
           multiPartnerMin={multiPartnerMin}
           participantWorkspaceCount={participantWorkspaces.length}
           totalIndicatorCount={indicators.length}
+          featuredIndicatorIds={featuredIndicatorIds}
         />
 
         <LiveViewRightRail

@@ -5,13 +5,12 @@ import Link from "next/link";
 import { useWorkbenchListQuery } from "@/components/workbench/workbench-query-context";
 import { filterWatchlists } from "@/lib/workbench-entity-search";
 import { useEntitySearchInterpretation } from "@/lib/use-entity-search-interpretation";
-import { useStore } from "@/lib/store";
+import { useStore, useSourcesMap } from "@/lib/store";
 import {
   isQueryWatchlist,
   parseWatchlistInput,
   visibleByScope,
   watchlistMatches,
-  watchlistSummary,
 } from "@/lib/saved-searches";
 import { watchlistNewMatches, watchlistQueryMatches } from "@/lib/watchlist-alerts";
 import { WATCHLIST_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
@@ -35,7 +34,7 @@ export default function WatchlistsPage() {
   const savedSearches = useStore((s) => s.savedSearches);
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
-  const sourcesById = useStore((s) => s.sourcesById());
+  const sourcesById = useSourcesMap();
   const addWatchlist = useStore((s) => s.addWatchlist);
   const removeWatchlist = useStore((s) => s.removeWatchlist);
   const acknowledgeWatchlist = useStore((s) => s.acknowledgeWatchlist);

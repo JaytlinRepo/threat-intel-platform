@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
   Briefcase,
   CheckCircle2,
@@ -198,8 +199,13 @@ export default function AccountPage() {
       {/* Submission quality — only when present */}
       {user.qualityScore !== undefined && (
         <section className="rounded-xl border border-white/10 bg-card p-5">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-            Submission quality (§6.6)
+          <div className="flex items-center gap-2">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              Submission quality (§6.6)
+            </div>
+            <TooltipInfo>
+              Visible to your CTI lead. Not gamified — a management surface, not a leaderboard.
+            </TooltipInfo>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-6">
             <div>
@@ -215,9 +221,6 @@ export default function AccountPage() {
               </div>
             </div>
           </div>
-          <p className="mt-4 text-[13px] text-[#D6D8D8]/70">
-            Visible to your CTI lead. Not gamified — a management surface, not a leaderboard.
-          </p>
         </section>
       )}
     </div>

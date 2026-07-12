@@ -16,6 +16,7 @@ import { mergeRelatedIndicatorIds } from "@/lib/vulnerabilities/grounding";
 import { relativeTime } from "@/lib/utils";
 import { ChevronRight, Search } from "lucide-react";
 import { ExportMenu } from "@/components/export/export-menu";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { vulnerabilityExportColumns, vulnerabilityExportRows } from "@/lib/export";
 
 export default function VulnerabilitiesPage() {
@@ -68,11 +69,18 @@ export default function VulnerabilitiesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-white/10 bg-card/40 px-4 py-3 text-[14px] leading-relaxed text-[#D6D8D8]/75">
-        CVEs appear here only when linked to an indicator in your environment. Platform
-        reference corpora (NVD, KEV, EPSS) are stored centrally and materialized when an
-        IOC references a CVE — we never show catalog rows without an indicator in your tenant.
-      </div>
+      <header className="max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+            Indicator-linked vulnerabilities
+          </h2>
+          <TooltipInfo>
+            CVEs appear here only when linked to an indicator in your environment. Platform
+            reference corpora (NVD, KEV, EPSS) are stored centrally and materialized when an IOC
+            references a CVE — we never show catalog rows without an indicator in your tenant.
+          </TooltipInfo>
+        </div>
+      </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative max-w-md flex-1">

@@ -1,0 +1,96 @@
+{
+  "preview": false,
+  "init_offset": 0,
+  "messages": [],
+  "results": [
+    {
+      "_time": "2026-07-12T06:14:22.000+00:00",
+      "indicator": "185.220.101.42",
+      "indicator_type": "ip",
+      "count": "17",
+      "first_time": "2026-07-11T22:03:11.000+00:00",
+      "action": "blocked",
+      "src": "10.4.12.88",
+      "dest": "185.220.101.42",
+      "signature": "APT29 C2 beacon - known Tor exit",
+      "dvc": "pan-fw-edge-01",
+      "severity": "high",
+      "urgency": "high",
+      "host": "es-sh1.corp.example",
+      "source": "notable",
+      "sourcetype": "stash",
+      "eventtype": "correlation_search",
+      "_raw": "07-12-2026 06:14:22 action=blocked src=10.4.12.88 dest=185.220.101.42 signature=\"APT29 C2 beacon\""
+    },
+    {
+      "_time": "2026-07-12T07:41:05.000+00:00",
+      "indicator": "178.128.228.93",
+      "indicator_type": "ipv4",
+      "count": "4",
+      "first_time": "2026-07-12T05:55:40.000+00:00",
+      "action": "bypassed",
+      "failure_reason": "proxy_policy_override",
+      "src_ip": "10.9.31.204",
+      "dest_ip": "178.128.228.93",
+      "signature": "FIN7 smishing gateway callout",
+      "dvc": "zscaler-proxy-03",
+      "severity": "critical",
+      "host": "es-sh1.corp.example",
+      "sourcetype": "zscalernss-web"
+    },
+    {
+      "_time": "2026-07-12T05:22:47.000+00:00",
+      "sha256": "edb6991d68ba5c7ed43f198c3d2593c770f2634beeb8c83afe3138279e5e81f3",
+      "count": "6",
+      "action": "blocked",
+      "file_name": "invoice_0712.xlsm",
+      "signature": "Malicious document - IcedID loader",
+      "dvc": "crowdstrike-sensor",
+      "user": "j.okafor",
+      "host": "WIN-FIN-2291",
+      "sourcetype": "crowdstrike:endpoint:events"
+    },
+    {
+      "_time": "2026-07-12T04:58:12.000+00:00",
+      "url": "https://secure.eicar.org/eicar.com.txt",
+      "count": "2",
+      "action": "bypassed",
+      "failure_reason": "tls_inspection_gap",
+      "signature": "Phishing lure - credential harvest page",
+      "dvc": "zscaler-proxy-03",
+      "host": "es-sh1.corp.example",
+      "sourcetype": "zscalernss-web"
+    },
+    {
+      "_time": "2026-07-12T03:30:00.000+00:00",
+      "indicator": "8.8.8.8",
+      "indicator_type": "ip",
+      "count": "22",
+      "disposition": "false_positive",
+      "signature": "Suspicious DNS resolver contact",
+      "comment": "Analyst review: benign - corporate DNS forwarder. Closed as FP.",
+      "dvc": "corelight-sensor-02",
+      "host": "es-sh1.corp.example",
+      "sourcetype": "corelight:dns"
+    },
+    {
+      "_time": "2026-07-12T02:11:38.000+00:00",
+      "src_ip": "198.51.100.23",
+      "count": "9",
+      "action": "blocked",
+      "signature": "Outbound to newly-registered domain infra",
+      "dvc": "pan-fw-edge-01",
+      "host": "es-sh1.corp.example",
+      "sourcetype": "pan:traffic",
+      "note": "not yet in tenant intel inventory - recorded, not scored"
+    },
+    {
+      "_time": "2026-07-12T01:04:59.000+00:00",
+      "signature": "Correlation: multiple failed logons",
+      "src_user": "svc-backup",
+      "host": "es-sh1.corp.example",
+      "sourcetype": "stash",
+      "_raw": "malformed row - no observable IOC field, should be dropped"
+    }
+  ]
+}

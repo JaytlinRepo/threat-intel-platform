@@ -3,7 +3,6 @@
 import type { ComputedCluster } from "@/lib/clusters";
 import { discoveredPeers } from "@/lib/indicator-discoveries";
 import type { Indicator } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
 import { EntityLink } from "@/components/shell/entity-overlay";
 
 export function DiscoveredAssociationsSection({
@@ -49,14 +48,6 @@ export function DiscoveredAssociationsSection({
                 >
                   {disc.label}
                 </EntityLink>
-                {disc.discoveryScore != null && (
-                  <Badge
-                    variant="outline"
-                    className="border-violet-400/30 text-[10px] uppercase tracking-widest text-violet-200"
-                  >
-                    {Math.round(disc.discoveryScore * 100)}% signal
-                  </Badge>
-                )}
               </div>
               <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{disc.bridge}</p>
               {peers.length > 0 && (

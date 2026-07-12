@@ -6,10 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStore } from "@/lib/store";
 import { useCurrentUser, useIsAdmin } from "@/components/profile/use-current-user";
 import { useOpsAccess } from "@/components/ops/use-ops-access";
 import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
+import { canAccessDeveloperConsole } from "@/lib/rbac";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
   APP_PAGE_TITLE,
   DASHBOARD_EYEBROW,
@@ -19,6 +20,8 @@ interface Section {
   href: string;
   label: string;
   admin: boolean;
+  /** Visible only to the Developer role (not User or Tenant admin). */
+  developer?: boolean;
   group: "personal" | "team" | "integrations" | "organization";
 }
 
@@ -28,21 +31,21 @@ const SECTIONS: Section[] = [
   { href: "/profile/submit-indicator", label: "Submit indicator", admin: false, group: "personal" },
   { href: "/profile/notifications", label: "Notifications", admin: false, group: "personal" },
   { href: "/profile/api-keys", label: "Personal API tokens", admin: false, group: "personal" },
+  { href: "/profile/developers", label: "Developers", admin: false, developer: true, group: "personal" },
+  { href: "/profile/support", label: "Support", admin: false, group: "personal" },
 
   // Team management — admin-only
   { href: "/profile/team/members", label: "Team members", admin: true, group: "team" },
   { href: "/profile/team/cases", label: "Cases & workload", admin: true, group: "team" },
   { href: "/profile/team/quality", label: "Analyst quality", admin: true, group: "team" },
 
-  // Plumbing — bidirectional integrations + identity + audit destination
+  // Plumbing — bidirectional integrations + identity
   { href: "/profile/integrations", label: "Connectors", admin: true, group: "integrations" },
   { href: "/profile/service-principals", label: "Service principals", admin: true, group: "integrations" },
   { href: "/profile/webhooks", label: "Webhooks", admin: true, group: "integrations" },
   { href: "/profile/identity", label: "Identity provider", admin: true, group: "integrations" },
-  { href: "/profile/audit-destination", label: "Audit destination", admin: true, group: "integrations" },
 
   // Organization — tenant admin operational settings
-  { href: "/profile/tenant", label: "Tenant", admin: true, group: "organization" },
   { href: "/profile/audit", label: "Audit log", admin: true, group: "organization" },
   { href: "/profile/consortium", label: "Consortium hub", admin: true, group: "organization" },
 ];
@@ -65,9 +68,17 @@ function profilePageTitle(pathname: string): { title: string; description: strin
       "/profile/submit-indicator": "Contribute a new IOC to the inventory.",
       "/profile/notifications": "Alert preferences and delivery channels.",
       "/profile/api-keys": "Personal API tokens for automation.",
+      "/profile/developers": "API v1 endpoints for tenant data.",
+      "/profile/support": "Email the support team for help with your account or the platform.",
       "/profile/team/members": "Invite and manage analysts.",
+      "/profile/team/cases": "Case counts and per-analyst load.",
+      "/profile/team/quality": "Promotion accuracy and override rate per analyst.",
       "/profile/integrations": "Inbound and outbound connectors.",
-      "/profile/tenant": "Tenant-wide settings and policies.",
+      "/profile/service-principals": "Non-human API access for integrations and SOAR playbooks.",
+      "/profile/webhooks": "Outbound notifications when platform state changes.",
+      "/profile/identity": "Single source of truth for who can sign in.",
+      "/profile/audit": "Every action that affects data state is logged immutably.",
+      "/profile/consortium": "Optional multi-partner mode for ISAC and consortium operators.",
     };
     return {
       title: match.label,
@@ -81,6 +92,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname();
   const user = useCurrentUser();
   const isAdmin = useIsAdmin();
+  const isDeveloper = canAccessDeveloperConsole(user);
   const { access } = useOpsAccess(user?.id);
   const canAccessOps = access?.canAccessOps ?? false;
   const { title, description } = profilePageTitle(pathname);
@@ -104,17 +116,20 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
       </Link>
       <header className="mt-4 space-y-1.5">
         <div className={DASHBOARD_EYEBROW}>Account</div>
-        <h1 className={APP_PAGE_TITLE}>{title}</h1>
-        {description && (
-          <p className="mt-1 text-[15px] text-[#D6D8D8]/70">{description}</p>
-        )}
+        <div className="flex items-center gap-2">
+          <h1 className={APP_PAGE_TITLE}>{title}</h1>
+          {description ? <TooltipInfo>{description}</TooltipInfo> : null}
+        </div>
       </header>
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10">
         <nav className="space-y-5">
           {(["personal", "team", "integrations", "organization"] as const).map((g) => {
             const items = SECTIONS.filter(
-              (s) => s.group === g && (isAdmin || !s.admin)
+              (s) =>
+                s.group === g &&
+                (isAdmin || !s.admin) &&
+                (isDeveloper || !s.developer)
             );
             if (items.length === 0) return null;
             return (

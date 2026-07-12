@@ -20,6 +20,7 @@ import type { IntegrationKind } from "@/lib/types";
 import { PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
 import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { CheckCircle2, Plug } from "lucide-react";
 
 export default function AddConnectorPage() {
@@ -48,11 +49,13 @@ export default function AddConnectorPage() {
       <IntegrationsBackLink />
 
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Add connector</h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Connect an environment data source from your SIEM or EDR stack. Vendor enrichment
-          (VirusTotal, GreyNoise, AbuseIPDB) is included with the platform — not configured here.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Add connector</h2>
+          <TooltipInfo>
+            Connect an environment data source from your SIEM or EDR stack. Vendor enrichment
+            (VirusTotal, GreyNoise, AbuseIPDB) is included with the platform — not configured here.
+          </TooltipInfo>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">

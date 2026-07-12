@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import {
   customerConnectorCatalogEntries,
   isCustomerConnectorKind,
+  connectorLightsUpAlerting,
   type CatalogEntry,
 } from "@/lib/integration-catalog";
 import type { Integration, IntegrationCategory } from "@/lib/types";
@@ -14,11 +15,10 @@ import {
   ArrowUp,
   PlusCircle,
 } from "lucide-react";
-import { ConnectionBadge } from "@/components/integrations/connection-badge";
 import { customerOutcomeLine } from "@/lib/integrations/connection-state";
 import { adminLastSyncLine, PROFILE_ADMIN_INTEGRATIONS_MESSAGE } from "@/lib/integrations/admin-sync-summary";
-import { IncludedEnrichmentCard } from "@/components/integrations/included-enrichment-card";
 import { ProfileAdminGate } from "@/components/profile/profile-detail-shared";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { BRAND_NAME } from "@/lib/brand";
 
 export default function ConnectorsHub() {
@@ -61,14 +61,14 @@ export default function ConnectorsHub() {
     <ProfileAdminGate message={PROFILE_ADMIN_INTEGRATIONS_MESSAGE}>
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-2">
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Environment connectors
           </h2>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
+          <TooltipInfo>
             Connect your SIEM or EDR once — {BRAND_NAME} handles syncing and monitoring. Vendor
             enrichment is included separately; no API keys needed.
-          </p>
+          </TooltipInfo>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {visibleIntegrations.length === 0 && (
@@ -88,8 +88,6 @@ export default function ConnectorsHub() {
           </Link>
         </div>
       </header>
-
-      <IncludedEnrichmentCard />
 
       {visibleIntegrations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center">
@@ -125,14 +123,12 @@ export default function ConnectorsHub() {
         </div>
       ) : (
         <>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-5 py-4">
-            <p className="text-[14px] text-[#D6D8D8]">
-              <span className="font-mono tabular-nums">{connectedCount}</span> of{" "}
-              <span className="font-mono tabular-nums">{visibleIntegrations.length}</span>{" "}
-              connectors connected. {BRAND_NAME} monitors health and will reach out if anything needs
-              attention.
-            </p>
-          </div>
+          <p className="text-[14px] text-[#D6D8D8]/80">
+            <span className="font-mono tabular-nums text-[#D6D8D8]">{connectedCount}</span> of{" "}
+            <span className="font-mono tabular-nums text-[#D6D8D8]">{visibleIntegrations.length}</span>{" "}
+            connectors connected. {BRAND_NAME} monitors health and will reach out if anything needs
+            attention.
+          </p>
 
           <CategorySection
             title="Your environment connectors"
@@ -164,9 +160,9 @@ function CategorySection({
   return (
     <section>
       <div className="flex items-baseline justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-2">
           <h3 className="text-[14px] font-medium text-[#D6D8D8]">{title}</h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{subtitle}</p>
+          <TooltipInfo>{subtitle}</TooltipInfo>
         </div>
         <span className="text-[13px] text-[#D6D8D8]/70">
           <span className="font-mono tabular-nums text-[#D6D8D8]">{integrations.length}</span>{" "}
@@ -187,24 +183,49 @@ function CategorySection({
 function AvailableCatalogSection({ entries }: { entries: CatalogEntry[] }) {
   if (entries.length === 0) return null;
 
+  // Capability buckets: what each source LIGHTS UP, not just its vendor category.
+  const detectAndAlert = entries.filter((e) => connectorLightsUpAlerting(e.kind));
+  const businessContext = entries.filter((e) => !connectorLightsUpAlerting(e.kind));
+
   return (
     <section className="space-y-6 border-t border-white/10 pt-8">
-      <div>
+      <div className="flex items-center gap-2">
         <h3 className="text-[14px] font-medium text-[#D6D8D8]">Available connectors</h3>
-        <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-          Connect an environment data source you have not added yet.
-        </p>
+        <TooltipInfo>
+          Grouped by what they turn on. Bring whichever SIEM or EDR you already run — any one is
+          enough to activate alerting.
+        </TooltipInfo>
       </div>
-      <CatalogGrid title="Detection & response" entries={entries} />
+      <CatalogGrid
+        title="Detect & alert"
+        note="Connect any ONE of these to turn on alerting. Splunk, CrowdStrike, Sentinel, Defender — same result."
+        entries={detectAndAlert}
+      />
+      <CatalogGrid
+        title="Business context"
+        note="Sharpens which threats actually matter by mapping them to your assets and services."
+        entries={businessContext}
+      />
     </section>
   );
 }
 
-function CatalogGrid({ title, entries }: { title: string; entries: CatalogEntry[] }) {
+function CatalogGrid({
+  title,
+  note,
+  entries,
+}: {
+  title: string;
+  note: string;
+  entries: CatalogEntry[];
+}) {
   if (entries.length === 0) return null;
   return (
     <div>
-      <h4 className="text-[13px] uppercase tracking-widest text-[#D6D8D8]/65">{title}</h4>
+      <div className="flex items-center gap-2">
+        <h4 className="text-[13px] uppercase tracking-widest text-[#D6D8D8]/65">{title}</h4>
+        <TooltipInfo>{note}</TooltipInfo>
+      </div>
       <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
         {entries.map((e) => (
           <li key={e.kind}>
@@ -247,7 +268,6 @@ function ConnectorRow({ integration }: { integration: Integration }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-medium text-[#D6D8D8]">{i.displayName}</span>
             <span className="text-[13px] text-[#D6D8D8]/65">{i.vendor}</span>
-            <ConnectionBadge integration={i} />
           </div>
           {outcome && (
             <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{outcome}</p>

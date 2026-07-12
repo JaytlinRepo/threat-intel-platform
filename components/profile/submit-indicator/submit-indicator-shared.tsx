@@ -2,6 +2,7 @@
 
 import type { IndicatorType, Sensitivity, SubmissionDraft } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export type SubmitPhase = "compose" | "enriching" | "gaps" | "submitted";
 export type SubmitMode = "single" | "bulk";
@@ -52,13 +53,15 @@ export function SubmitIndicatorPageHeader({
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           Intelligence submission
         </div>
-        <h2 className="mt-2 text-[24px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Submit indicator
-        </h2>
-        <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/70">
-          Structured IOC intake with schema validation, narrative coaching, and vendor enrichment
-          before provisional promotion.
-        </p>
+        <div className="mt-2 flex items-center gap-2">
+          <h2 className="text-[24px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+            Submit indicator
+          </h2>
+          <TooltipInfo>
+            Structured IOC intake with schema validation, narrative coaching, and vendor enrichment
+            before provisional promotion.
+          </TooltipInfo>
+        </div>
         {prefillHint && (
           <p className="mt-3 rounded-md border border-sky-400/20 bg-sky-400/[0.06] px-3 py-2 text-[13px] text-sky-200/90">
             Pre-filled from link — review{" "}

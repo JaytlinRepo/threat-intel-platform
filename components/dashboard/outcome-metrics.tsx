@@ -5,6 +5,7 @@ import type { OutcomeMetrics } from "@/lib/outcome-metrics";
 import { cn } from "@/lib/utils";
 import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 function MetricCard({
   label,
@@ -92,13 +93,13 @@ export function OutcomeMetricsPanel({
   return (
     <section className={showHeader ? "space-y-4" : undefined}>
       {showHeader && (
-        <div>
+        <div className="flex items-center gap-2">
           <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Decision outcomes · last {metrics.windowDays} days
           </h2>
-          <p className="mt-1 max-w-3xl text-[13px] text-[#D6D8D8]/70">
+          <TooltipInfo>
             What the platform delivered — risks caught, noise suppressed, and analyst time saved.
-          </p>
+          </TooltipInfo>
         </div>
       )}
 

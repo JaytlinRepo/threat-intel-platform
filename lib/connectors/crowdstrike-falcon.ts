@@ -23,6 +23,10 @@ import type {
 } from "./types";
 import { AdapterError } from "./types";
 import type { IndicatorType } from "../types";
+import {
+  crowdstrikeDetectionsFixture,
+  normalizeFalconDetections,
+} from "./crowdstrike-detections";
 
 const DEFAULT_BASE = "https://api.crowdstrike.com";
 
@@ -59,7 +63,9 @@ export const crowdstrikeFalconAdapter: Adapter = {
     kind: "crowdstrike_falcon",
     vendor: "CrowdStrike",
     displayName: "CrowdStrike Falcon",
-    pullOutput: "claims",
+    // Detections pull (environment observations) + outbound IOC push, plus
+    // intel claims — same D&R shape as Splunk ES.
+    pullOutput: "both",
     defaultPollIntervalMinutes: 15,
     authFields: [
       {
@@ -85,11 +91,22 @@ export const crowdstrikeFalconAdapter: Adapter = {
 
   async pull(ctx: AdapterContext): Promise<AdapterResult> {
     const cfg = ctx.config as CrowdStrikeConfig;
+    const workspaceId = ctx.workspaceId ?? (ctx.config.workspaceId as string | undefined);
+    // Detections → workspace observations (environment truth). Fixture when
+    // unconfigured; live two-step Alerts API pull lands in a follow-up.
+    const workspaceObservations =
+      !cfg.clientId || !cfg.clientSecret
+        ? workspaceId
+          ? normalizeFalconDetections(crowdstrikeDetectionsFixture(), workspaceId, ctx.lastPullAt)
+          : []
+        : [];
+
     if (!cfg.clientId || !cfg.clientSecret) {
-      return fixturePullResult();
+      const fixture = fixturePullResult();
+      return { ...fixture, workspaceObservations };
     }
-    // Live Falcon intel pull lands in a follow-up — connector CVE bundles wire through hints.cveLinks.
-    return { claims: [] };
+    // Live Falcon intel + detections pull lands in a follow-up — connector CVE bundles wire through hints.cveLinks.
+    return { claims: [], workspaceObservations };
   },
 
   async push(ctx: AdapterContext, command: PushCommand): Promise<PushResult> {

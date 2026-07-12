@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export function IntegrationsBackLink({
   href = "/profile/integrations",
@@ -72,8 +73,10 @@ export function IntegrationMappingSection({
   if (Object.keys(mapping).length === 0) return null;
   return (
     <section className="rounded-xl border border-white/10 bg-card p-5">
-      <h3 className="text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
-      <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{description}</p>
+      <div className="flex items-center gap-2">
+        <h3 className="text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
+        <TooltipInfo>{description}</TooltipInfo>
+      </div>
       <ul className="mt-4 divide-y divide-white/5 rounded-md border border-white/5">
         {Object.entries(mapping).map(([native, mapped]) => (
           <li key={native} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">

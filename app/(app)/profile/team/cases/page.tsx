@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 import { ProfileAdminDenied, ProfileMetricTile } from "@/components/profile/profile-detail-shared";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { aggregateAnalystWorkload } from "@/lib/dashboard-data";
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -55,10 +56,12 @@ export default function TeamCasesPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">Cases &amp; workload</h2>
-        <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
-          Case counts and per-analyst load — the management view of operational work.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Cases &amp; workload</h2>
+          <TooltipInfo>
+            Case counts and per-analyst load — the management view of operational work.
+          </TooltipInfo>
+        </div>
       </header>
 
       <section className="grid grid-cols-3 gap-3">
@@ -68,11 +71,11 @@ export default function TeamCasesPage() {
       </section>
 
       <section>
-        <div className="mb-3">
+        <div className="mb-3 flex items-center gap-2">
           <h3 className="text-[16px] font-medium text-[#D6D8D8]">Workload distribution</h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+          <TooltipInfo>
             Open and in-progress cases per analyst — for rebalancing assignments.
-          </p>
+          </TooltipInfo>
         </div>
         <div className="rounded-xl border border-white/10 bg-card p-4">
           {workload.length === 0 ? (
@@ -101,11 +104,9 @@ export default function TeamCasesPage() {
       </section>
 
       <section>
-        <div className="mb-3">
+        <div className="mb-3 flex items-center gap-2">
           <h3 className="text-[16px] font-medium text-[#D6D8D8]">By assignee</h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-            Current load and recent throughput per analyst.
-          </p>
+          <TooltipInfo>Current load and recent throughput per analyst.</TooltipInfo>
         </div>
         <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
           <table className="w-full text-[14px]">

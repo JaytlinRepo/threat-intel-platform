@@ -5,6 +5,7 @@ import { getParticipantWorkspaces } from "@/lib/consortium-hub";
 import { cn } from "@/lib/utils";
 import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { Building2, Network } from "lucide-react";
 
 export default function ConsortiumHubSettings() {
@@ -33,14 +34,16 @@ export default function ConsortiumHubSettings() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
-          Consortium hub
-        </h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Optional multi-partner mode for ISAC and consortium operators. Each partner
-          workspace stays isolated — hub operators see cross-partner observation rollups
-          in-platform, not in a central Splunk.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+            Consortium hub
+          </h2>
+          <TooltipInfo>
+            Optional multi-partner mode for ISAC and consortium operators. Each partner workspace
+            stays isolated — hub operators see cross-partner observation rollups in-platform, not in
+            a central Splunk.
+          </TooltipInfo>
+        </div>
       </header>
 
       <div className="rounded-xl border border-white/10 bg-card p-6">
@@ -48,14 +51,15 @@ export default function ConsortiumHubSettings() {
           <div className="flex items-start gap-3">
             <Network className="mt-0.5 h-4 w-4 text-[hsl(var(--brand-cyan))]" />
             <div>
-              <div className="text-[15px] font-semibold text-[#D6D8D8]">
-                Enable consortium hub
+              <div className="flex items-center gap-2">
+                <div className="text-[15px] font-semibold text-[#D6D8D8]">
+                  Enable consortium hub
+                </div>
+                <TooltipInfo>
+                  Off by default. Most tenants operate a single environment and do not need partner
+                  rollups. Turn on only when you operate multiple isolated partner workspaces.
+                </TooltipInfo>
               </div>
-              <p className="mt-1 max-w-lg text-[14px] text-[#D6D8D8]/70">
-                Off by default. Most tenants operate a single environment and do not
-                need partner rollups. Turn on only when you operate multiple isolated
-                partner workspaces.
-              </p>
             </div>
           </div>
           <button
@@ -125,24 +129,24 @@ export default function ConsortiumHubSettings() {
           </div>
 
           <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-6">
-            <div className="text-[15px] font-medium text-[#D6D8D8]">Live partner data</div>
-            <p className="mt-2 max-w-xl text-[14px] text-[#D6D8D8]/70">
-              Add one Splunk ES connector per partner workspace under{" "}
-              <span className="text-[#D6D8D8]">Profile → Connectors</span>, assign the
-              workspace, and run sync. Splunk search columns (<span className="font-mono">indicator</span>,{" "}
-              <span className="font-mono">count</span>, <span className="font-mono">_time</span>,{" "}
-              <span className="font-mono">action</span>) are normalized into platform observation
-              rows automatically.
-            </p>
+            <div className="flex items-center gap-2">
+              <div className="text-[15px] font-medium text-[#D6D8D8]">Live partner data</div>
+              <TooltipInfo>
+                Add one Splunk ES connector per partner workspace under Profile → Connectors,
+                assign the workspace, and run sync. Splunk search columns (indicator, count, _time,
+                action) are normalized into platform observation rows automatically.
+              </TooltipInfo>
+            </div>
           </div>
 
           <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-6">
-            <div className="text-[15px] font-medium text-[#D6D8D8]">Demo walkthrough</div>
-            <p className="mt-2 max-w-xl text-[14px] text-[#D6D8D8]/70">
-              Seeds three partner workspaces and observation rows for indicators already in
-              your inventory. Switch to Analyst or Admin in the avatar menu for hub-operator
-              views.
-            </p>
+            <div className="flex items-center gap-2">
+              <div className="text-[15px] font-medium text-[#D6D8D8]">Demo walkthrough</div>
+              <TooltipInfo>
+                Seeds three partner workspaces and observation rows for indicators already in your
+                inventory. Switch to Analyst or Admin in the avatar menu for hub-operator views.
+              </TooltipInfo>
+            </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {indicators.length === 0 && (
                 <button

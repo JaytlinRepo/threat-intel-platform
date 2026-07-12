@@ -10,21 +10,21 @@ const ACTION_STYLES: Record<
     border: "border-red-400/35",
     bg: "bg-red-500/[0.08]",
     icon: Ban,
-    tone: "text-red-200",
+    tone: "text-red-300",
     label: "Block",
   },
   monitor: {
     border: "border-amber-400/35",
     bg: "bg-amber-500/[0.08]",
     icon: Eye,
-    tone: "text-amber-200",
+    tone: "text-amber-300",
     label: "Monitor",
   },
   allow: {
     border: "border-emerald-400/30",
     bg: "bg-emerald-500/[0.06]",
     icon: ShieldCheck,
-    tone: "text-emerald-200",
+    tone: "text-emerald-300",
     label: "Allow",
   },
 };
@@ -37,11 +37,29 @@ export function DecisionBadge({
 }: {
   action: RecommendationAction;
   confidencePct: number;
-  variant?: "default" | "compact";
+  /** `text` = colored label only (no border, fill, or icon). */
+  variant?: "default" | "compact" | "text";
   className?: string;
 }) {
   const style = ACTION_STYLES[action];
   const Icon = style.icon;
+
+  if (variant === "text") {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-baseline gap-1.5 text-[12px] font-medium uppercase tracking-widest",
+          style.tone,
+          className
+        )}
+      >
+        <span>{style.label}</span>
+        <span className="font-mono tabular-nums normal-case tracking-normal opacity-80">
+          {confidencePct}%
+        </span>
+      </span>
+    );
+  }
 
   return (
     <span

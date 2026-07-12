@@ -24,20 +24,15 @@ export function AgentEnterpriseLookupResearchBridge() {
   openSessionRef.current = openSession;
   refreshSessionRef.current = refreshSession;
 
-  const lastSessionIdRef = useRef<string | null>(null);
-  const lastHistoryKeyRef = useRef<string>("");
+  const lastFingerprintRef = useRef<string>("");
 
   useEffect(() => {
-    const sessionId = session?.id ?? null;
+    const sessionId = session?.id ?? "";
     const historyKey = history.map((row) => row.id).join(",");
-    if (
-      lastSessionIdRef.current === sessionId &&
-      lastHistoryKeyRef.current === historyKey
-    ) {
-      return;
-    }
-    lastSessionIdRef.current = sessionId;
-    lastHistoryKeyRef.current = historyKey;
+    const hasEnrichment = Boolean(session?.enrichment);
+    const fingerprint = `${sessionId}|${historyKey}|${hasEnrichment}`;
+    if (lastFingerprintRef.current === fingerprint) return;
+    lastFingerprintRef.current = fingerprint;
 
     registerLookupResearch(
       buildAgentLookupResearchFromEnterpriseSession({

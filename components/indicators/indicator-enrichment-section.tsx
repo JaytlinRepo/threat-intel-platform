@@ -28,10 +28,7 @@ export function IndicatorEnrichmentSection({
 
   return (
     <div className="space-y-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          External source summaries appear in the intel brief. Use refresh to pull live vendor data.
-        </p>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <Button
           type="button"
           variant="outline"

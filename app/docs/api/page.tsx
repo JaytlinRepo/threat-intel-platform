@@ -1,0 +1,233 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  DocsChrome,
+  DocsCodeBlock,
+  DocsMethodBadge,
+} from "@/components/docs/docs-chrome";
+import {
+  DEVELOPER_API_ERROR_EXAMPLES,
+  DEVELOPER_API_EXAMPLES,
+} from "@/lib/api/developer-api-examples";
+import {
+  DEVELOPER_API_ENDPOINTS,
+  type DeveloperApiEndpoint,
+} from "@/lib/api/developer-catalog";
+import { BRAND_NAME } from "@/lib/brand";
+
+export const metadata: Metadata = {
+  title: `API v1 · Developer docs · ${BRAND_NAME}`,
+  description: `REST API v1 reference for ${BRAND_NAME} — authentication, endpoints, and mock request/response examples.`,
+};
+
+const TOC = [
+  { id: "overview", label: "Overview" },
+  { id: "auth", label: "Authentication" },
+  { id: "conventions", label: "Conventions" },
+  { id: "errors", label: "Errors" },
+  { id: "endpoints", label: "Endpoint catalog" },
+  { id: "examples", label: "Mock requests & responses" },
+] as const;
+
+function permissionLabel(endpoint: DeveloperApiEndpoint): string {
+  return Array.isArray(endpoint.permission)
+    ? endpoint.permission.join(" · ")
+    : endpoint.permission;
+}
+
+function exampleAnchor(method: string, path: string): string {
+  return `ex-${method.toLowerCase()}-${path.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
+export default function DeveloperApiDocsPage() {
+  return (
+    <DocsChrome activePath="/docs/api">
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <p className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+            Developer
+          </p>
+          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+            API v1
+          </h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/65">
+            Tenant-scoped REST for indicators, evidence, cases, and reference data.
+          </p>
+          <nav className="mt-6 space-y-1" aria-label="On this page">
+            {TOC.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <p className="mt-8 text-[13px] text-[#D6D8D8]/60">
+            Looking for Lookup?{" "}
+            <Link href="/docs" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+              User guide
+            </Link>
+          </p>
+        </aside>
+
+        <article className="min-w-0 space-y-16">
+          <header id="overview" className="scroll-mt-28 space-y-4 border-b border-white/10 pb-10">
+            <p className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              Reference
+            </p>
+            <h2 className="text-3xl font-medium tracking-[-0.02em] text-[#D6D8D8] md:text-4xl">
+              How to call API v1
+            </h2>
+            <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/75">
+              Base path is <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[13px]">/api/v1</code>.
+              Replace <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[13px]">YOUR_TENANT_HOST</code>{" "}
+              with your tenant hostname. Every mutation is audit-logged. Submissions still require
+              analytical context — bare indicators are rejected.
+            </p>
+          </header>
+
+          <section id="auth" className="scroll-mt-28 space-y-4">
+            <h3 className="text-[20px] font-medium text-[#D6D8D8]">Authentication</h3>
+            <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-[#D6D8D8]/75">
+              <li>
+                Sign in to your tenant and open{" "}
+                <strong className="font-medium text-[#D6D8D8]/90">My account → Personal API tokens</strong>.
+              </li>
+              <li>Create a token. Copy the secret once — it is shown only at creation.</li>
+              <li>
+                Send it on every request:{" "}
+                <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px]">
+                  Authorization: Bearer pk_live_…
+                </code>
+              </li>
+            </ol>
+            <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70">
+              Tokens inherit the caller’s role permissions (User, Admin, or Developer). Service
+              principal secrets use the same header shape when configured by an admin.
+            </p>
+            <DocsCodeBlock label="Header">
+              {`Authorization: Bearer pk_live_••••••••••••
+Content-Type: application/json`}
+            </DocsCodeBlock>
+          </section>
+
+          <section id="conventions" className="scroll-mt-28 space-y-4">
+            <h3 className="text-[20px] font-medium text-[#D6D8D8]">Conventions</h3>
+            <ul className="space-y-3 text-[14px] leading-relaxed text-[#D6D8D8]/75">
+              <li>
+                <strong className="font-medium text-[#D6D8D8]/90">Pagination</strong> — list routes
+                accept <code className="font-mono text-[12px]">limit</code> (1–100, default 50) and{" "}
+                <code className="font-mono text-[12px]">cursor</code>. Responses wrap rows in{" "}
+                <code className="font-mono text-[12px]">{"{ data, pagination }"}</code>. Pass{" "}
+                <code className="font-mono text-[12px]">pagination.nextCursor</code> as the next{" "}
+                <code className="font-mono text-[12px]">cursor</code>.
+              </li>
+              <li>
+                <strong className="font-medium text-[#D6D8D8]/90">Soft delete</strong> — deleting an
+                indicator deprecates it; deleting a case moves it to{" "}
+                <code className="font-mono text-[12px]">cold</code>. Evidence and audit are append-only
+                (no PATCH/DELETE).
+              </li>
+              <li>
+                <strong className="font-medium text-[#D6D8D8]/90">No bare indicators</strong> —{" "}
+                <code className="font-mono text-[12px]">POST /api/v1/indicators</code> requires{" "}
+                <code className="font-mono text-[12px]">type</code>,{" "}
+                <code className="font-mono text-[12px]">value</code>,{" "}
+                <code className="font-mono text-[12px]">activityClass</code>,{" "}
+                <code className="font-mono text-[12px]">sensitivity</code>, and non-empty{" "}
+                <code className="font-mono text-[12px]">context</code>.
+              </li>
+            </ul>
+          </section>
+
+          <section id="errors" className="scroll-mt-28 space-y-4">
+            <h3 className="text-[20px] font-medium text-[#D6D8D8]">Errors</h3>
+            <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+              Failures return JSON with an <code className="font-mono text-[12px]">error</code> object.
+              Validation failures may include a <code className="font-mono text-[12px]">details</code>{" "}
+              array.
+            </p>
+            <div className="space-y-3">
+              {DEVELOPER_API_ERROR_EXAMPLES.map((example) => (
+                <DocsCodeBlock key={example.status} label={`HTTP ${example.status}`}>
+                  {JSON.stringify(example.body, null, 2)}
+                </DocsCodeBlock>
+              ))}
+            </div>
+          </section>
+
+          <section id="endpoints" className="scroll-mt-28 space-y-4">
+            <h3 className="text-[20px] font-medium text-[#D6D8D8]">Endpoint catalog</h3>
+            <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-black/20">
+              {DEVELOPER_API_ENDPOINTS.map((endpoint) => {
+                const href = `#${exampleAnchor(endpoint.method, endpoint.path)}`;
+                return (
+                  <li
+                    key={`${endpoint.method}:${endpoint.path}`}
+                    className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <DocsMethodBadge method={endpoint.method} />
+                        <code className="font-mono text-[13px] text-[#D6D8D8]">{endpoint.path}</code>
+                      </div>
+                      <p className="text-[14px] text-[#D6D8D8]/75">{endpoint.summary}</p>
+                      {endpoint.notes ? (
+                        <p className="text-[13px] text-[#D6D8D8]/60">{endpoint.notes}</p>
+                      ) : null}
+                      <a
+                        href={href}
+                        className="inline-block text-[13px] text-[#D6D8D8]/65 underline hover:text-[#D6D8D8]"
+                      >
+                        Mock request & response
+                      </a>
+                    </div>
+                    <div className="shrink-0 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                      {permissionLabel(endpoint)}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section id="examples" className="scroll-mt-28 space-y-10">
+            <div className="space-y-3">
+              <h3 className="text-[20px] font-medium text-[#D6D8D8]">Mock requests & responses</h3>
+              <p className="max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/75">
+                Illustrative payloads for local scripts and client stubs. IDs and timestamps are
+                examples — use values from your tenant. Secrets are never returned by the API.
+              </p>
+            </div>
+
+            {DEVELOPER_API_EXAMPLES.map((example) => (
+              <div
+                key={`${example.method}:${example.path}`}
+                id={exampleAnchor(example.method, example.path)}
+                className="scroll-mt-28 space-y-4 border-t border-white/10 pt-10"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <DocsMethodBadge method={example.method} />
+                  <code className="font-mono text-[14px] text-[#D6D8D8]">{example.path}</code>
+                </div>
+                <h4 className="text-[17px] font-medium text-[#D6D8D8]">{example.title}</h4>
+                <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">{example.description}</p>
+                <DocsCodeBlock label="curl">{example.curl}</DocsCodeBlock>
+                {example.requestBody !== undefined ? (
+                  <DocsCodeBlock label="Request body">
+                    {JSON.stringify(example.requestBody, null, 2)}
+                  </DocsCodeBlock>
+                ) : null}
+                <DocsCodeBlock label={`Response ${example.responseStatus}`}>
+                  {JSON.stringify(example.responseBody, null, 2)}
+                </DocsCodeBlock>
+              </div>
+            ))}
+          </section>
+        </article>
+      </main>
+    </DocsChrome>
+  );
+}

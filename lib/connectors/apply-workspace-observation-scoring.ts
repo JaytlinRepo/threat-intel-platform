@@ -18,6 +18,38 @@ const THREAT_DISPOSITIONS = new Set<DispositionOutcome>([
   "pending",
 ]);
 
+/** Synthesize a provisional Indicator from a control-bypass observation — a
+ *  known-bad your controls let through that the tenant wasn't yet tracking.
+ *  Marked internalObservation + internalBypassed so it lands in the act-now
+ *  inbox immediately; state "provisional" so analysts can confirm/deprecate it. */
+export function makeProvisionalIndicatorFromObservation(
+  obs: NormalizedWorkspaceObservation,
+  submittedBy: string,
+  now: string = new Date().toISOString()
+): Indicator {
+  const value = normalizeIndicatorValue(obs.indicatorType, obs.indicatorValue);
+  const slug = value.replace(/[^a-z0-9]+/gi, "_").slice(0, 48);
+  return {
+    id: `ind_auto_${obs.indicatorType}_${slug}`,
+    type: obs.indicatorType,
+    value,
+    state: "provisional",
+    createdAt: now,
+    submittedBy,
+    sensitivity: "TLP:AMBER",
+    activityClass: "unknown",
+    tags: ["auto-created", "control-bypass"],
+    threatGroupIds: [],
+    campaignIds: [],
+    internalObservation: true,
+    internalObservationCount: obs.encounterCount,
+    internalBypassed: true,
+    isMassScanner: false,
+    description:
+      "Auto-created from a control bypass in tenant telemetry — a known-bad your controls let through that wasn't yet tracked. Confirm scope or deprecate.",
+  };
+}
+
 export function workspaceObservationQualifiesForScoring(
   obs: Pick<
     NormalizedWorkspaceObservation,
@@ -144,6 +176,7 @@ export function applyWorkspaceObservationScoring(
   const indicatorsToUpdate: Indicator[] = [];
   const touchedIndicatorIds = new Set<string>();
   const maxEncountersByIndicator = new Map<string, number>();
+  const bypassedIndicatorIds = new Set<string>();
 
   let telemetryEvidenceCreated = 0;
   let telemetryEvidenceUpdated = 0;
@@ -217,6 +250,7 @@ export function applyWorkspaceObservationScoring(
       indicator.id,
       Math.max(maxEncountersByIndicator.get(indicator.id) ?? 0, obs.encounterCount)
     );
+    if (obs.dispositionOutcome === "bypassed") bypassedIndicatorIds.add(indicator.id);
   }
 
   const mergedEvidence = [
@@ -237,6 +271,7 @@ export function applyWorkspaceObservationScoring(
         reconciled.internalObservationCount ?? 0,
         encounterTotal
       ),
+      internalBypassed: reconciled.internalBypassed || bypassedIndicatorIds.has(indId),
     });
   }
 

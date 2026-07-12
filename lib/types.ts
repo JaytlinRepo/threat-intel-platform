@@ -60,6 +60,9 @@ export interface Indicator {
   campaignIds: string[];
   internalObservation: boolean; // §4.6 — strongest single signal
   internalObservationCount?: number;
+  /** A known-bad that BYPASSED a control in-environment (not just seen). The
+   *  control-gap signal — escalates harder than a blocked sighting. */
+  internalBypassed?: boolean;
   isMassScanner: boolean; // §4.6 — confirmed mass scanner classification
   expiresAt?: string;
   /** Last manual “Refresh from sources” for this indicator (tenant-scoped). */
@@ -456,12 +459,11 @@ export interface Campaign {
   summary: string;
 }
 
-// Two roles, on purpose. User does the work. Admin gets settings + security
-// configuration on top. The doc had a 5-tier RBAC; in practice the platform
-// works the same for everyone using it day-to-day — only configuration rights
-// differ. Position title (free text on /profile/account) carries the "what's
-// your job" identity; role carries permissions.
-export type Role = "user" | "admin";
+// Three roles. User does the work. Developer matches User operationally and
+// unlocks the API catalog. Admin gets settings + security configuration on top.
+// Position title (free text on /profile/account) carries the "what's your job"
+// identity; role carries permissions.
+export type Role = "user" | "admin" | "developer";
 
 export interface User {
   id: string;
@@ -552,6 +554,8 @@ export type AuditAction =
   | "ir.created"
   | "ir.updated"
   | "threat_group.update"
+  | "campaign.update"
+  | "campaign.delete"
   | "integration.push";
 
 export interface AuditEntry {

@@ -166,7 +166,7 @@ function renderCell(
           <DecisionBadge
             action={record.recommendation.action}
             confidencePct={record.recommendation.confidencePct}
-            variant="compact"
+            variant="text"
           />
         </span>
       );

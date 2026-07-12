@@ -56,6 +56,7 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
   const [stack, setStack] = useState<EntityTarget[]>([]);
   const target = stack[stack.length - 1] ?? null;
   const stackRef = useRef(stack);
@@ -105,7 +106,7 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
         pendingIndicatorTabRef.current = null;
       }
     },
-    [open, router, pathname, searchParams]
+    [open, router, pathname, searchKey, searchParams]
   );
   const openThreatGroup = useCallback((id: string) => open("threat_group", id), [open]);
   const openCluster = useCallback((id: string) => open("cluster", id), [open]);
@@ -139,7 +140,7 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
     }
 
     setStack([{ kind: "indicator", id: urlId }]);
-  }, [searchParams, pathname, openIndicator]);
+  }, [searchKey, pathname, openIndicator, searchParams]);
 
   // Keep indicator id in the URL while the overlay is open so refresh stays in context.
   useEffect(() => {
@@ -165,15 +166,18 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
         : null;
 
     const next = applyIndicatorOverlayToSearchParams(
-      new URLSearchParams(searchParams.toString()),
+      new URLSearchParams(searchKey),
       stackId,
       pathname,
       { tab: pendingIndicatorTabRef.current ?? urlTab }
     );
     pendingIndicatorTabRef.current = null;
     const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [stack, pathname, searchParams, router]);
+    const href = qs ? `${pathname}?${qs}` : pathname;
+    const current = searchKey ? `${pathname}?${searchKey}` : pathname;
+    if (href === current) return;
+    router.replace(href, { scroll: false });
+  }, [stack, pathname, searchKey, searchParams, router]);
 
   const value = useMemo(
     () => ({

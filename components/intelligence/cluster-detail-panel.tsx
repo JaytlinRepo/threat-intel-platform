@@ -11,6 +11,7 @@ import {
   ScoredIndicatorEntityLink,
 } from "@/components/intelligence/intelligence-detail-shared";
 import { EntityLink } from "@/components/shell/entity-overlay";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime, cn } from "@/lib/utils";
 import type { Indicator } from "@/lib/types";
 import {
@@ -132,13 +133,15 @@ export function ClusterDetailPanel({ id }: { id: string }) {
 
       {cluster.kind === "custom" && cluster.customDimensions && cluster.customDimensions.length > 0 && (
         <section className="rounded-xl border border-sky-400/20 bg-sky-400/[0.04] p-5">
-          <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
-            Analyst-defined rule
+          <div className="flex items-center gap-2">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
+              Analyst-defined rule
+            </div>
+            <TooltipInfo>
+              {cluster.customRuleName ?? cluster.label} — indicators grouped when all selected
+              dimensions match.
+            </TooltipInfo>
           </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
-            {cluster.customRuleName ?? cluster.label} — indicators grouped when all selected
-            dimensions match.
-          </p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {cluster.customDimensions.map((d) => (
               <li
@@ -285,23 +288,23 @@ function CollapsibleSection({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span
-              className={cn(
-                "text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70",
-                labelClassName
-              )}
-            >
-              {label}
-            </span>
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70",
+                  labelClassName
+                )}
+              >
+                {label}
+              </span>
+              {helper && <TooltipInfo>{helper}</TooltipInfo>}
+            </div>
             {countSummary && (
               <span className="font-mono text-[11px] tabular-nums text-[#D6D8D8]/55">
                 {countSummary}
               </span>
             )}
           </div>
-          {helper && (
-            <p className="mt-1 text-[13px] text-[#D6D8D8]/65">{helper}</p>
-          )}
         </div>
       </button>
       {open && (

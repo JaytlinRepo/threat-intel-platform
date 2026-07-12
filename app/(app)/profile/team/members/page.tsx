@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 import { ProfileAdminDenied, ProfilePermissionToggle } from "@/components/profile/profile-detail-shared";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { canEdit, canRead, canSubmit, ROLE_LABEL, ROLE_SUMMARY } from "@/lib/rbac";
 
 export default function TeamMembersPage() {
@@ -16,14 +16,13 @@ export default function TeamMembersPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">Team members</h2>
-        <p className="mt-1 max-w-2xl text-[14px] text-[#D6D8D8]/70">
-          Tenant role (User vs Tenant admin) is assigned by your identity provider at sign-in — see{" "}
-          <Link href="/profile/identity" className="text-[hsl(var(--brand-cyan))] hover:underline">
-            Identity provider
-          </Link>
-          . Grant read, edit, and submit permissions per analyst below.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Team members</h2>
+          <TooltipInfo>
+            Tenant role (User, Developer, or Tenant admin) is assigned by your identity provider at
+            sign-in. Grant read, edit, and submit permissions per analyst below.
+          </TooltipInfo>
+        </div>
       </header>
 
       <div className="overflow-x-auto rounded-xl border border-white/10 bg-card">

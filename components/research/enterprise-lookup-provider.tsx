@@ -19,6 +19,7 @@ import {
 } from "@/lib/enterprise-lookup/actions";
 import {
   enterpriseLookupSessionHref,
+  enterpriseLookupSessionIdFromSearchParams,
   isCurrentEnterpriseLookupHref,
   isEnterpriseLookupPath,
 } from "@/lib/enterprise-lookup/paths";
@@ -49,6 +50,11 @@ export function useEnterpriseLookup(): EnterpriseLookupContextValue {
   return ctx;
 }
 
+/**
+ * Sync the address bar to a session deep-link. Avoid calling this after a
+ * `?value=` enrich — flipping value→session remounts the useSearchParams
+ * Suspense tree and can blow Radix composeRefs (max update depth).
+ */
 function replaceSessionUrl(
   router: ReturnType<typeof useRouter>,
   sessionId: string
@@ -62,6 +68,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
   const [history, setHistory] = useState<LookupHistoryEntry[]>([]);
   const [session, setSession] = useState<LookupSessionWithVerdict | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,6 +84,8 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
     setHistory(rows);
   }, []);
 
+  const clearError = useCallback(() => setError(null), []);
+
   const runLookup = useCallback(
     async (value: string) => {
       const trimmed = value.trim();
@@ -90,9 +99,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         const next = await enterpriseLookupAction({ value: trimmed });
         setSession(next);
         await reloadHistory();
-        if (isEnterpriseLookupPath(pathname)) {
-          replaceSessionUrl(router, next.id);
-        }
+        // Keep `?value=` in the URL — do not canonicalize to `?session=`.
         return next;
       } catch (err) {
         setError(userFacingError(err, "agent"));
@@ -102,12 +109,12 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         setBusy(false);
       }
     },
-    [pathname, reloadHistory, router]
+    [reloadHistory]
   );
 
   const openSession = useCallback(
     async (sessionId: string) => {
-      const key = `selected:${sessionId}`;
+      const key = `session:${sessionId}`;
       if (sessionRef.current?.id === sessionId) {
         if (isEnterpriseLookupPath(pathname)) {
           replaceSessionUrl(router, sessionId);
@@ -177,22 +184,22 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
   }, [reloadHistory]);
 
   const valueParam = searchParams.get("value")?.trim() ?? "";
-  const selectedParam = searchParams.get("selected")?.trim() ?? "";
+  const sessionParam = enterpriseLookupSessionIdFromSearchParams(searchParams) ?? "";
 
   useEffect(() => {
     if (!bootstrapped || !isEnterpriseLookupPath(pathname)) return;
 
     let cancelled = false;
     void (async () => {
-      if (selectedParam) {
-        const key = `selected:${selectedParam}`;
-        if (sessionRef.current?.id === selectedParam) return;
+      if (sessionParam) {
+        const key = `session:${sessionParam}`;
+        if (sessionRef.current?.id === sessionParam) return;
         if (inflightKeyRef.current === key) return;
         inflightKeyRef.current = key;
         setBusy(true);
         setError(null);
         try {
-          const next = await enterpriseLookupGetAction(selectedParam);
+          const next = await enterpriseLookupGetAction(sessionParam);
           if (cancelled) return;
           if (!next) {
             setError("Lookup session not found");
@@ -216,8 +223,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
           current &&
           current.normalizedValue.toLowerCase() === valueParam.toLowerCase()
         ) {
-          // Already enriched this value — canonicalize URL once without re-fetch.
-          replaceSessionUrl(router, current.id);
+          // Already enriched — leave `?value=` alone (no session canonicalize).
           return;
         }
         if (inflightKeyRef.current === key) return;
@@ -229,7 +235,6 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
           if (cancelled) return;
           setSession(next);
           await reloadHistory();
-          replaceSessionUrl(router, next.id);
         } catch (err) {
           if (!cancelled) setError(userFacingError(err, "agent"));
         } finally {
@@ -242,9 +247,9 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
     return () => {
       cancelled = true;
     };
-    // Intentionally keyed on URL params + bootstrap, not session (avoids loops).
+    // searchKey captures param identity without URLSearchParams object churn.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- URL-driven bootstrap
-  }, [bootstrapped, pathname, selectedParam, valueParam]);
+  }, [bootstrapped, pathname, searchKey, sessionParam, valueParam, reloadHistory]);
 
   const value = useMemo<EnterpriseLookupContextValue>(
     () => ({
@@ -255,9 +260,9 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
       runLookup,
       openSession,
       refreshSession,
-      clearError: () => setError(null),
+      clearError,
     }),
-    [history, session, busy, error, runLookup, openSession, refreshSession]
+    [history, session, busy, error, runLookup, openSession, refreshSession, clearError]
   );
 
   return (

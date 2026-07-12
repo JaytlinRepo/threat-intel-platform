@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 import { ProfileAdminDenied } from "@/components/profile/profile-detail-shared";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { cn } from "@/lib/utils";
 
 export default function TeamQualityPage() {
@@ -35,11 +36,13 @@ export default function TeamQualityPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">Analyst quality</h2>
-        <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
-          Promotion accuracy and override rate per analyst. Defensive metrics for calibration —
-          not a leaderboard.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Analyst quality</h2>
+          <TooltipInfo>
+            Promotion accuracy and override rate per analyst. Defensive metrics for calibration —
+            not a leaderboard.
+          </TooltipInfo>
+        </div>
       </header>
 
       <div className="overflow-hidden rounded-xl border border-white/10 bg-card">

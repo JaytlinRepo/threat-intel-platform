@@ -18,22 +18,30 @@ import { Badge } from "@/components/ui/badge";
 import {
   Activity,
   ChevronDown,
+  Code2,
+  LifeBuoy,
   LogOut,
   Plus,
   ShieldCheck,
   UserCog,
 } from "lucide-react";
-import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
+import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_DEVELOPER_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
 import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
 import { buildLookupLoginUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import { canAccessDeveloperConsole } from "@/lib/rbac";
 import type { Role, User } from "@/lib/types";
 
 const DEMO_PERSONAS = [
   { id: DEFAULT_DEMO_USER_ID, label: "Analyst view" },
+  { id: DEFAULT_DEMO_DEVELOPER_ID, label: "Developer view" },
   { id: DEFAULT_DEMO_ADMIN_ID, label: "Admin view" },
 ] as const;
 
-const DEMO_USER_IDS = new Set<string>([DEFAULT_DEMO_USER_ID, DEFAULT_DEMO_ADMIN_ID]);
+const DEMO_USER_IDS = new Set<string>([
+  DEFAULT_DEMO_USER_ID,
+  DEFAULT_DEMO_DEVELOPER_ID,
+  DEFAULT_DEMO_ADMIN_ID,
+]);
 
 function initials(name: string): string {
   return name
@@ -196,6 +204,20 @@ export function AvatarMenu() {
                 Activity
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/profile/support" className="flex items-center gap-2 text-[15px]">
+                <LifeBuoy className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                Support
+              </Link>
+            </DropdownMenuItem>
+            {canAccessDeveloperConsole(user) && (
+              <DropdownMenuItem asChild>
+                <Link href="/profile/developers" className="flex items-center gap-2 text-[15px]">
+                  <Code2 className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                  Developers
+                </Link>
+              </DropdownMenuItem>
+            )}
 
             {canSubmit(user) && (
               <DropdownMenuItem asChild>

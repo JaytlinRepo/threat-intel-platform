@@ -1,6 +1,7 @@
-// Demo session — two fixed personas for the public preview (one per RBAC role).
+// Demo session — fixed personas for the public preview.
 
 export const DEFAULT_DEMO_USER_ID = "u_priya";
+export const DEFAULT_DEMO_DEVELOPER_ID = "u_alex";
 export const DEFAULT_DEMO_ADMIN_ID = "u_kira";
 export const GLOBEX_DEMO_USER_ID = "u_globex_analyst";
 export const GLOBEX_DEMO_ADMIN_ID = "u_globex_admin";

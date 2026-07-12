@@ -2,6 +2,7 @@
 
 import { Ban, Eye, ShieldCheck } from "lucide-react";
 import { EntityLink } from "@/components/shell/entity-overlay";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import type { MorningBriefPriority } from "@/lib/morning-brief";
 import type { RecommendationAction } from "@/lib/indicator-recommendation";
 import { cn } from "@/lib/utils";
@@ -136,12 +137,15 @@ export function MorningBrief({
           <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
             Morning brief
           </div>
-          <h2 className="mt-1 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
-            What to focus on now
-          </h2>
-          <p className="mt-1 max-w-2xl text-[14px] text-[#D6D8D8]/70">
-            Three mission-ranked priorities with recommended actions and evidence — not a feed dump.
-          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <h2 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+              What to focus on now
+            </h2>
+            <TooltipInfo>
+              Mission-ranked priorities to keep watching, with the evidence behind them — separate
+              from the act-now alerts above.
+            </TooltipInfo>
+          </div>
         </div>
         {newSinceLastLook != null && newSinceLastLook > 0 && (
           <div className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80">

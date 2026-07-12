@@ -41,6 +41,7 @@ export function LiveViewActiveQueue({
   multiPartnerMin,
   participantWorkspaceCount,
   totalIndicatorCount,
+  featuredIndicatorIds,
 }: {
   lastLook: Date | null;
   newSinceLastLook: number | null;
@@ -64,6 +65,8 @@ export function LiveViewActiveQueue({
   multiPartnerMin: number;
   participantWorkspaceCount: number;
   totalIndicatorCount: number;
+  /** Indicators already surfaced above (inbox + brief) — marked, not repeated. */
+  featuredIndicatorIds?: Set<string>;
 }) {
   return (
     <div>
@@ -238,7 +241,7 @@ export function LiveViewActiveQueue({
       >
         <div className="space-y-2">
           {visible.map(({ i }) => (
-            <TriageRow key={i.id} indicator={i} />
+            <TriageRow key={i.id} indicator={i} featured={featuredIndicatorIds?.has(i.id)} />
           ))}
           {aboveFloor.length === 0 && !showSuppressed && totalIndicatorCount === 0 && (
             <EmptyState

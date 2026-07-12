@@ -8,9 +8,10 @@
 import { ProfileAdminDenied, ProfileField, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 import { StatusPill } from "@/components/integrations/status-pill";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { useStore } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
-import { CheckCircle2, Fingerprint, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Fingerprint, ShieldCheck } from "lucide-react";
 
 const KIND_LABEL: Record<string, { name: string; vendor: string }> = {
   entra_id: { name: "Microsoft Entra ID", vendor: "Microsoft" },
@@ -31,15 +32,15 @@ export default function IdentityPage() {
   return (
     <div className="space-y-8">
       <header>
-        <div>
+        <div className="flex items-center gap-2">
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Identity provider
           </h2>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Single source of truth for who can sign in and what they&apos;re allowed to do.
-            Group membership in the IdP drives role assignment; users can&apos;t be elevated
-            inside the platform.
-          </p>
+          <TooltipInfo>
+            Single source of truth for who can sign in and what they&apos;re allowed to do. Group
+            membership in the IdP drives role assignment; users can&apos;t be elevated inside the
+            platform.
+          </TooltipInfo>
         </div>
       </header>
 
@@ -64,22 +65,6 @@ export default function IdentityPage() {
 
         <dl className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[14px]">
           <ProfileField
-            label="SCIM provisioning"
-            value={
-              idp.scimEndpointConfigured ? (
-                <span className="inline-flex items-center gap-1 text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" />
-                  Configured
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-amber-300">
-                  <XCircle className="h-3 w-3" />
-                  Not configured
-                </span>
-              )
-            }
-          />
-          <ProfileField
             label="Just-in-time elevation (PIM)"
             value={
               idp.pimEnabled ? (
@@ -98,12 +83,12 @@ export default function IdentityPage() {
       {/* Group → role mappings */}
       <section className="rounded-xl border border-white/10 bg-card p-5">
         <div className="flex items-baseline justify-between">
-          <div>
+          <div className="flex items-center gap-2">
             <h3 className="text-[15px] font-medium text-[#D6D8D8]">Group → role mappings</h3>
-            <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-              When a user signs in, the IdP's group membership claims are evaluated in
-              order — the first match assigns the role.
-            </p>
+            <TooltipInfo>
+              When a user signs in, the IdP&apos;s group membership claims are evaluated in order —
+              the first match assigns the role.
+            </TooltipInfo>
           </div>
           <span className="text-[13px] text-[#D6D8D8]/70">
             <span className="font-mono tabular-nums text-[#D6D8D8]">

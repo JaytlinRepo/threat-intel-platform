@@ -208,3 +208,28 @@ export function buildCasePatch(input: {
 
   return { ok: true, case: updated, auditEntry, platformEvents };
 }
+
+/** Soft-delete: move the case to cold. Cases are not hard-deleted (audit trail). */
+export function buildCaseDelete(input: {
+  existing: Case;
+  actor: Pick<User, "id">;
+}):
+  | {
+      ok: true;
+      case: Case;
+      auditEntry: AuditEntry;
+      platformEvents: PlatformEvent[];
+    }
+  | { ok: false; message: string } {
+  if (input.existing.status === "cold") {
+    return { ok: false, message: "case is already cold" };
+  }
+  return buildCasePatch({
+    existing: input.existing,
+    body: {
+      status: "cold",
+      resolutionNote: input.existing.resolutionNote ?? "Closed via API delete",
+    },
+    actor: input.actor,
+  });
+}

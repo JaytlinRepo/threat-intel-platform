@@ -34,14 +34,16 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
   return (
     <div className={APP_AREA_SHELL}>
       <header className="space-y-1.5">
-        <div className={cn("flex items-center gap-1.5", DASHBOARD_EYEBROW)}>
+        <div className={DASHBOARD_EYEBROW}>
           <span>Lookup</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <h1 className={APP_PAGE_TITLE}>Personal research lookup</h1>
           <TooltipInfo>
-            Personal research only — enrich an IOC with your tenant vendors. Results
-            are not added to inventory.
+            Personal research only — enrich an IOC with your tenant vendors. Results are not added
+            to inventory.
           </TooltipInfo>
         </div>
-        <h1 className={APP_PAGE_TITLE}>Personal research lookup</h1>
       </header>
 
       <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">

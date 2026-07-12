@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { cn } from "@/lib/utils";
 
 export function CollapsibleSection({
@@ -40,37 +41,40 @@ export function CollapsibleSection({
         className
       )}
     >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left hover:bg-white/[0.03]"
-        aria-expanded={open}
-      >
+      <div className="flex w-full items-start justify-between gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className="text-left text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              aria-expanded={open}
+            >
               {title}
-            </span>
+            </button>
             {badge != null && badge !== "" && (
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#D6D8D8]/75">
                 {badge}
               </span>
             )}
+            {subtitle ? <TooltipInfo>{subtitle}</TooltipInfo> : null}
           </div>
-          {subtitle && !open && (
-            <p className="mt-1 line-clamp-1 text-[13px] text-[#D6D8D8]/60">{subtitle}</p>
-          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {action}
-          <ChevronDown
-            className={cn(
-              "h-4 w-4 text-[#D6D8D8]/55 transition-transform",
-              open && "rotate-180"
-            )}
-          />
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="rounded p-0.5 text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+            aria-expanded={open}
+            aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
+          >
+            <ChevronDown
+              className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
+            />
+          </button>
         </div>
-      </button>
+      </div>
       {open && <div className="border-t border-white/[0.06] px-4 py-4">{children}</div>}
     </section>
   );

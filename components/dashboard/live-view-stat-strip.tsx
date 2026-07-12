@@ -1,14 +1,5 @@
 "use client";
 
-import {
-  Activity,
-  AlertTriangle,
-  Building2,
-  EyeOff,
-  ShieldAlert,
-  ShieldCheck,
-  Target,
-} from "lucide-react";
 import { StatTile } from "@/components/dashboard";
 
 export function LiveViewStatStrip({
@@ -42,17 +33,16 @@ export function LiveViewStatStrip({
 }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-      <StatTile label="Critical" value={critical} icon={AlertTriangle} tone="critical" series={trendSeries.critical} />
-      <StatTile label="High" value={high} icon={Activity} tone="high" series={trendSeries.high} />
-      <StatTile label="Customer KEV" value={knownExploited} icon={ShieldAlert} tone="critical" series={trendSeries.critical} />
-      <StatTile label="Internally observed" value={internal} icon={Target} tone="internal" series={trendSeries.internal} />
-      <StatTile label="Mass scanners" value={massScanners} icon={EyeOff} tone="scanner" series={trendSeries.scanner} />
-      <StatTile label="Low-confidence" value={lowConfidence} icon={ShieldCheck} tone="muted" series={trendSeries.muted} />
+      <StatTile label="Critical" value={critical} tone="critical" series={trendSeries.critical} />
+      <StatTile label="High" value={high} tone="high" series={trendSeries.high} />
+      <StatTile label="Customer KEV" value={knownExploited} tone="critical" series={trendSeries.critical} />
+      <StatTile label="Internally observed" value={internal} tone="internal" series={trendSeries.internal} />
+      <StatTile label="Mass scanners" value={massScanners} tone="scanner" series={trendSeries.scanner} />
+      <StatTile label="Low-confidence" value={lowConfidence} tone="muted" series={trendSeries.muted} />
       {hubView && participantWorkspaceCount > 0 && (
         <StatTile
           label="Multi-partner signal"
           value={multiPartnerSignals}
-          icon={Building2}
           tone="internal"
           series={trendSeries.internal}
         />

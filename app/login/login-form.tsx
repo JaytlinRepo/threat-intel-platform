@@ -26,9 +26,8 @@ import { useStore } from "@/lib/store";
 import { ROLE_LABEL } from "@/lib/rbac";
 import {
   DEFAULT_DEMO_ADMIN_ID,
+  DEFAULT_DEMO_DEVELOPER_ID,
   DEFAULT_DEMO_USER_ID,
-  GLOBEX_DEMO_ADMIN_ID,
-  GLOBEX_DEMO_USER_ID,
 } from "@/lib/demo-session";
 import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
 import { BRAND_WORDMARK } from "@/lib/brand";
@@ -36,9 +35,8 @@ import type { User } from "@/lib/types";
 
 const DEMO_USER_IDS = new Set([
   DEFAULT_DEMO_USER_ID,
+  DEFAULT_DEMO_DEVELOPER_ID,
   DEFAULT_DEMO_ADMIN_ID,
-  GLOBEX_DEMO_USER_ID,
-  GLOBEX_DEMO_ADMIN_ID,
 ]);
 
 export function LoginForm({
@@ -255,8 +253,8 @@ export function LoginForm({
   const showMicrosoftLookup = microsoftEnabled;
   const showPassword = passwordLoginEnabled;
   const showDemo = demoLoginEnabled && !lookupSignIn;
-  const showPlatformAdmin =
-    platformAdminLogin && !lookupSignIn && searchParams.get("ops") === "1";
+  // Env-gated (OPS_CONSOLE + PLATFORM_OPERATOR_ALLOW_DEMO); show on local /login without ?ops=1.
+  const showPlatformAdmin = platformAdminLogin != null && !lookupSignIn;
   const showSocial = showEntra || showGoogle || showMicrosoftLookup;
   const showAnyMethod = showSocial || showPassword || showDemo || showPlatformAdmin;
 
@@ -507,8 +505,7 @@ export function LoginForm({
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-medium">{u.fullName}</div>
                   <div className="text-[13px] text-[#D6D8D8]/60">
-                    {u.team} · {ROLE_LABEL[u.role]}
-                    {u.id.startsWith("u_globex") ? " · Globex" : " · Acme"}
+                    {u.team} · {ROLE_LABEL[u.role]} · Acme
                   </div>
                 </div>
                 {busy ? (

@@ -47,6 +47,20 @@ export const seedUsers: User[] = [
     workspaceId: TENANT_PRODUCTION_WORKSPACE_ID,
   },
   {
+    id: "u_alex",
+    fullName: "Alex Chen",
+    email: "alex.chen@acmefinancial.com",
+    role: "developer",
+    positionTitle: "Detection Engineering",
+    team: "Detection Engineering",
+    canRead: true,
+    canEdit: true,
+    canSubmitIndicators: true,
+    qualityScore: 0.9,
+    overrideRate: 0.04,
+    workspaceId: TENANT_PRODUCTION_WORKSPACE_ID,
+  },
+  {
     id: "u_kira",
     fullName: "Kira Volkov",
     email: "kira.volkov@acmefinancial.com",
@@ -1457,6 +1471,7 @@ export const seedIdpConfig: IdpConfig = {
   scimEndpointConfigured: true,
   groupRoleMappings: [
     { groupName: "SG-Platform-Admins", role: "admin" },
+    { groupName: "SG-Platform-Developers", role: "developer" },
     { groupName: "SG-Platform-Users", role: "user" },
   ],
   pimEnabled: true,

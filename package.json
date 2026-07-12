@@ -18,6 +18,8 @@
     "test:ui": "vitest --ui",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build && node scripts/verify-build.mjs",
     "verify:quick": "npm test",
+    "docs:screenshots": "node scripts/capture-lookup-docs-screenshots.mjs",
+    "test:api:v1": "tsx scripts/smoke-api-v1.ts",
     "test:virustotal": "node --env-file=.env.local --import tsx scripts/test-virustotal.ts",
     "test:greynoise": "node --env-file=.env.local --import tsx scripts/test-greynoise.ts",
     "test:abuseipdb": "node --env-file=.env.local --import tsx scripts/test-abuseipdb.ts",

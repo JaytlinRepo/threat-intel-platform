@@ -21,6 +21,7 @@ import {
   useChartUid,
   type ChartLayout,
 } from "./chart-interactive";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export interface ForecastChartProps {
   forecast: ForecastResult;
@@ -100,15 +101,15 @@ export function ForecastChart({
       label={label}
       insight={insight}
       aside={
-        projected.length > 0 ? (
-          <span className="text-[12px] text-[#D6D8D8]/72">+{projected.length}d projected</span>
-        ) : undefined
-      }
-      footer={
-        <p className="mt-2 text-[12px] leading-snug text-[#D6D8D8]/75">
-          Solid line is observed; dashed line projects the linear trend. The band shows the 95%
-          prediction interval.
-        </p>
+        <div className="flex items-center gap-2">
+          <TooltipInfo>
+            Solid line is observed; dashed line projects the linear trend. The band shows the 95%
+            prediction interval.
+          </TooltipInfo>
+          {projected.length > 0 ? (
+            <span className="text-[12px] text-[#D6D8D8]/72">+{projected.length}d projected</span>
+          ) : null}
+        </div>
       }
     >
       <div className="relative">

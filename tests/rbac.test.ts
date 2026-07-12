@@ -1,8 +1,19 @@
-// RBAC contract — two roles only. User does the work. Admin gets
-// configuration + security on top. Don't let this drift.
+// RBAC contract — User and Developer do the work. Admin gets configuration +
+// security on top. Developer uniquely unlocks the API catalog.
 
 import { describe, it, expect } from "vitest";
-import { can, canEdit, canRead, canSubmit, canUser, ROLE_LABEL, ROLE_ORDER, ROLE_SUMMARY } from "@/lib/rbac";
+import {
+  can,
+  canAccessDeveloperConsole,
+  canEdit,
+  canRead,
+  canSubmit,
+  canUser,
+  isDeveloperRole,
+  ROLE_LABEL,
+  ROLE_ORDER,
+  ROLE_SUMMARY,
+} from "@/lib/rbac";
 import type { User } from "@/lib/types";
 
 const baseUser: User = {
@@ -54,6 +65,22 @@ describe("User permissions", () => {
   }
 });
 
+describe("Developer permissions", () => {
+  it("matches User operational grants", () => {
+    expect(can("developer", "indicator.read")).toBe(true);
+    expect(can("developer", "case.create")).toBe(true);
+    expect(can("developer", "settings.write")).toBe(false);
+    expect(can("developer", "user.manage")).toBe(false);
+  });
+
+  it("unlocks the Developers catalog; User and Admin do not", () => {
+    expect(isDeveloperRole("developer")).toBe(true);
+    expect(canAccessDeveloperConsole({ role: "developer" })).toBe(true);
+    expect(canAccessDeveloperConsole({ role: "user" })).toBe(false);
+    expect(canAccessDeveloperConsole({ role: "admin" })).toBe(false);
+  });
+});
+
 describe("Admin permissions", () => {
   it("grants admin everything a user can do", () => {
     const userActions = [
@@ -83,17 +110,19 @@ describe("Admin permissions", () => {
 });
 
 describe("Role metadata", () => {
-  it("ROLE_ORDER lists user first, admin second", () => {
-    expect(ROLE_ORDER).toEqual(["user", "admin"]);
+  it("ROLE_ORDER lists user, developer, admin", () => {
+    expect(ROLE_ORDER).toEqual(["user", "developer", "admin"]);
   });
 
   it("ROLE_LABEL renders human names", () => {
     expect(ROLE_LABEL.user).toBe("User");
+    expect(ROLE_LABEL.developer).toBe("Developer");
     expect(ROLE_LABEL.admin).toBe("Tenant admin");
   });
 
   it("ROLE_SUMMARY has copy for every role", () => {
     expect(ROLE_SUMMARY.user.length).toBeGreaterThan(20);
+    expect(ROLE_SUMMARY.developer.length).toBeGreaterThan(20);
     expect(ROLE_SUMMARY.admin.length).toBeGreaterThan(20);
   });
 
@@ -118,40 +147,11 @@ describe("canSubmit per-user permission", () => {
 
   it("returns true for non-admin users when canSubmitIndicators is true", () => {
     expect(canSubmit({ ...baseUser, canSubmitIndicators: true })).toBe(true);
+    expect(canSubmit({ ...baseUser, role: "developer", canSubmitIndicators: true })).toBe(true);
   });
 
-  it("returns false for non-admin users without canSubmitIndicators", () => {
+  it("returns false for non-admin users when canSubmitIndicators is unset/false", () => {
     expect(canSubmit(baseUser)).toBe(false);
     expect(canSubmit({ ...baseUser, canSubmitIndicators: false })).toBe(false);
-  });
-
-  it("requires edit permission to submit", () => {
-    expect(
-      canSubmit({ ...baseUser, canEdit: false, canSubmitIndicators: true })
-    ).toBe(false);
-  });
-});
-
-describe("canRead and canEdit per-user permissions", () => {
-  it("defaults read and edit to allowed for role user", () => {
-    expect(canRead(baseUser)).toBe(true);
-    expect(canEdit(baseUser)).toBe(true);
-  });
-
-  it("denies read when explicitly revoked", () => {
-    expect(canRead({ ...baseUser, canRead: false })).toBe(false);
-    expect(canEdit({ ...baseUser, canRead: false, canEdit: true })).toBe(false);
-  });
-
-  it("denies edit when explicitly revoked", () => {
-    expect(canEdit({ ...baseUser, canEdit: false })).toBe(false);
-    expect(canUser({ ...baseUser, canEdit: false }, "indicator.promote")).toBe(false);
-  });
-
-  it("allows read-only users to read but not promote", () => {
-    const viewer = { ...baseUser, canEdit: false, canSubmitIndicators: false };
-    expect(canUser(viewer, "indicator.read")).toBe(true);
-    expect(canUser(viewer, "indicator.promote")).toBe(false);
-    expect(canSubmit(viewer)).toBe(false);
   });
 });

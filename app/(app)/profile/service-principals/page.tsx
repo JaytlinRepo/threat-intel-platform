@@ -14,6 +14,7 @@ import { relativeTime } from "@/lib/utils";
 import { ProfileOneTimeSecretReveal } from "@/components/profile/one-time-secret-reveal";
 import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
   KeyRound,
   PlusCircle,
@@ -21,7 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-const ROLE_OPTIONS: Role[] = ["user", "admin"];
+const ROLE_OPTIONS: Role[] = ["user", "developer", "admin"];
 
 export default function ServicePrincipalsPage() {
   const isAdmin = useIsAdmin();
@@ -76,15 +77,15 @@ export default function ServicePrincipalsPage() {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-2">
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Service principals
           </h2>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
+          <TooltipInfo>
             Non-human API access for integrations and SOAR playbooks that run without a human
-            session. Every action a principal takes is audit-logged under its name — never the
-            human who created it. Scope each one to the smallest role that works.
-          </p>
+            session. Every action a principal takes is audit-logged under its name — never the human
+            who created it. Scope each one to the smallest role that works.
+          </TooltipInfo>
         </div>
         {!showForm && (
           <button

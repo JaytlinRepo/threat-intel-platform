@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { Layers, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 
 const DIMENSION_GROUPS = [
@@ -86,12 +87,12 @@ export function CustomClusterBuilder() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-[#D6D8D8]/70" />
-          <div>
+          <div className="flex items-center gap-2">
             <h3 className="text-[14px] font-medium text-[#D6D8D8]">Your cluster rules</h3>
-            <p className="text-[12px] text-[#D6D8D8]/60">
+            <TooltipInfo>
               Combine dimensions analysts care about — clusters need shared patterns and activity,
               not indicator type alone.
-            </p>
+            </TooltipInfo>
           </div>
         </div>
         {!expanded && (
@@ -251,9 +252,6 @@ export function CustomClusterBuilder() {
               <div className="flex items-center gap-2">
                 <Layers className="h-3.5 w-3.5 shrink-0 text-sky-300/80" />
                 <span className="text-[14px] font-medium text-[#D6D8D8]">{def.name}</span>
-                <span className="rounded-full border border-sky-400/25 bg-sky-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-sky-200/90">
-                  Custom
-                </span>
               </div>
               <p className="mt-1 text-[12px] text-[#D6D8D8]/60">
                 {def.dimensions.map((d) => dimensionLabel(d)).join(" + ")} · min{" "}

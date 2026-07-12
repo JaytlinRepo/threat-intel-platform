@@ -61,14 +61,6 @@ export function TopScoredIndicators({ rows, onSelect, windowDays }: TopScoredInd
                     <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
                       {indicator.type}
                     </Badge>
-                    {indicator.internalObservation && (
-                      <Badge
-                        variant="outline"
-                        className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018] text-[11px] uppercase tracking-widest"
-                      >
-                        Internal
-                      </Badge>
-                    )}
                   </div>
                   <div className="mt-0.5 text-[13px] text-[#D6D8D8]/78 capitalize">
                     {indicator.activityClass.replace(/_/g, " ")} ·{" "}

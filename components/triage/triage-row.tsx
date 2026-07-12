@@ -25,13 +25,20 @@ import {
 import { dashboardCardClass } from "@/components/dashboard/dashboard-card";
 import { cn, relativeTime } from "@/lib/utils";
 import { ChevronDown, FlaskConical, TerminalSquare } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // §2.7 — default row carries the minimum signal needed to triage:
-//   relevance · value · verdict · activity · age · IR match · internal-obs / scanner badge.
+//   relevance · value · verdict · activity · age · IR match / scanner badge.
 // Everything else (type, evidence/source counts, relevance breakdown,
 // threat groups) is one click away.
-export function TriageRow({ indicator }: { indicator: Indicator }) {
+export function TriageRow({
+  indicator,
+  featured = false,
+}: {
+  indicator: Indicator;
+  /** Already surfaced above (act-now inbox / brief) — shown here for the full
+   *  list, marked so it doesn't read as a blind repeat. */
+  featured?: boolean;
+}) {
   const evidence = useEvidenceFor(indicator.id);
   const sources = useSourcesMap();
   const irs = useStore((s) => s.intelligenceRequirements);
@@ -142,28 +149,8 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                   {indicator.state}
                 </Badge>
               )}
-              {/* These two signals are load-bearing for §2.7 / §4.6 — never hide */}
+              {/* Mass-scanner badge stays load-bearing for §2.7 — never hide */}
               {indicator.isMassScanner && <MassScannerBadge />}
-              {indicator.internalObservation && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    {/* The platform's single strongest signal. Outline pill in
-                       the shared chip vocabulary, but prefixed with a cyan dot
-                       so it visually pops as the indicator that anchors the
-                       relevance ranking. Brand cyan is otherwise reserved for
-                       the particle globe; this is its single in-app appearance. */}
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded border border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-[#D6D8D8]"
-                    >
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[hsl(var(--brand-cyan))] shadow-[0_0_6px_hsl(var(--brand-cyan)/0.6)]" />
-                      Internal obs · {indicator.internalObservationCount ?? "—"}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Strongest single relevance signal (§2.7). Internal sightings near-veto noise classification (§4.6).
-                  </TooltipContent>
-                </Tooltip>
-              )}
               {hubRollup && <PartnerObservationBadge rollup={hubRollup} />}
               {cveSignal && <IndicatorCveDecisionChip signal={cveSignal} />}
               {localObs?.observed && user.workspaceId && (
@@ -186,14 +173,23 @@ export function TriageRow({ indicator }: { indicator: Indicator }) {
                   </span>
                 </>
               )}
+              {featured && (
+                <>
+                  <span className="text-[#D6D8D8]/55">·</span>
+                  <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/45">
+                    Flagged above
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Platform decision — what to do, not just how risky */}
+          {/* Recommendation as colored text — no tag chrome on the queue row */}
           <div className="hidden sm:flex shrink-0 flex-col items-end gap-2">
             <DecisionBadge
               action={decision.recommendation.action}
               confidencePct={decision.recommendation.confidencePct}
+              variant="text"
             />
             <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
           </div>

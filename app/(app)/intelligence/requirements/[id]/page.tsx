@@ -22,8 +22,9 @@ import {
   type RequirementFormValues,
 } from "@/components/intelligence/requirement-form";
 import { Badge } from "@/components/ui/badge";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { ArrowLeft, ArrowUpRight, Pencil, Target } from "lucide-react";
-import { relativeTime } from "@/lib/utils";
+import { cn, relativeTime } from "@/lib/utils";
 
 export default function RequirementRecord() {
   const params = useParams<{ id: string }>();
@@ -126,17 +127,28 @@ export default function RequirementRecord() {
         )}
 
         {!isEditingDetails && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {coverage && <CoverageBadge status={coverage.status} variant="full" />}
-          <Badge
-            variant={ir.priority === "p0" ? "destructive" : ir.priority === "p1" ? "default" : "outline"}
-            className="text-[12px] uppercase tracking-widest"
+          <span
+            className={cn(
+              "text-[12px] font-medium uppercase tracking-widest",
+              ir.priority === "p0"
+                ? "text-red-300"
+                : ir.priority === "p1"
+                  ? "text-[#D6D8D8]"
+                  : "text-[#D6D8D8]/65"
+            )}
           >
             {ir.priority}
-          </Badge>
-          <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
+          </span>
+          <span
+            className={cn(
+              "text-[12px] font-medium uppercase tracking-widest",
+              ir.active ? "text-emerald-300/90" : "text-[#D6D8D8]/55"
+            )}
+          >
             {ir.active ? "Active" : "Inactive"}
-          </Badge>
+          </span>
           <span className="text-[13px] text-[#D6D8D8]/70">
             Owner · {owner?.fullName ?? ir.owner}
           </span>
@@ -195,13 +207,13 @@ export default function RequirementRecord() {
 
       <section>
         <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-2">
             <h3 className="text-[16px] font-medium text-[#D6D8D8]">Match rule</h3>
-            <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
-              The declarative rule that decides which indicators answer this requirement.
-              Displayed here so the analyst sees exactly what counts as a match
+            <TooltipInfo>
+              The declarative rule that decides which indicators answer this requirement. Displayed
+              here so the analyst sees exactly what counts as a match
               {isAdmin ? " — admins can edit it" : ""}.
-            </p>
+            </TooltipInfo>
           </div>
           {isAdmin && !isEditingRule && (
             <button
@@ -235,13 +247,13 @@ export default function RequirementRecord() {
       </section>
 
       <section>
-        <div className="mb-3">
+        <div className="mb-3 flex items-center gap-2">
           <h3 className="text-[16px] font-medium text-[#D6D8D8]">
             Matching indicators · {matchingIndicators.length}
           </h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+          <TooltipInfo>
             Indicators currently in inventory that satisfy this requirement&apos;s match rule.
-          </p>
+          </TooltipInfo>
         </div>
 
         {matchingIndicators.length === 0 ? (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { RequirementForm } from "@/components/intelligence/requirement-form";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { ArrowLeft } from "lucide-react";
 
 export default function NewRequirementPage() {
@@ -40,11 +41,13 @@ export default function NewRequirementPage() {
       </Link>
 
       <header>
-        <h2 className="text-[20px] font-medium text-[#D6D8D8]">Add requirement</h2>
-        <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
-          Define what your CTI team is tasked to track. After saving, author a match rule so
-          indicators can be scored against it.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Add requirement</h2>
+          <TooltipInfo>
+            Define what your CTI team is tasked to track. After saving, author a match rule so
+            indicators can be scored against it.
+          </TooltipInfo>
+        </div>
       </header>
 
       <RequirementForm

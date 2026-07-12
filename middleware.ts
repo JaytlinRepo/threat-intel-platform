@@ -20,7 +20,16 @@ import {
   strictDataSecurityEnabled,
 } from "@/lib/security/production-hardening";
 
-const PUBLIC_PREFIXES = ["/login", "/signup", "/auth", "/contact", "/design-system", "/legal", "/shared"];
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/signup",
+  "/auth",
+  "/contact",
+  "/docs",
+  "/design-system",
+  "/legal",
+  "/shared",
+];
 
 /** Enterprise UI only — excludes /legal (shared acceptance gate). */
 const ENTERPRISE_UI_PREFIXES = [

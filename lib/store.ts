@@ -10,6 +10,7 @@ import {
   canonicalizeIndicator,
   canonicalizeWorkspaceObservation,
   indicatorLookupKey,
+  normalizeIndicatorValue,
   workspaceObservationLookupKey,
 } from "@/lib/indicator-normalize";
 import { sourceIdForKind } from "@/lib/integration-catalog";
@@ -107,6 +108,8 @@ import { applyNormalizedClaims } from "./connectors/apply-normalized-claims";
 import {
   applyWorkspaceObservationScoring,
   localTenantWorkspaceIds,
+  makeProvisionalIndicatorFromObservation,
+  workspaceObservationAffectsTenantScoring,
 } from "./connectors/apply-workspace-observation-scoring";
 import { applyTenantAssets } from "./connectors/apply-tenant-assets";
 import { reconcileIndicatorTenantSignals } from "./connectors/ingest-scoring";
@@ -367,6 +370,7 @@ interface StoreState {
     telemetryEvidenceCreated: number;
     telemetryEvidenceUpdated: number;
     indicatorsScoringUpdated: number;
+    indicatorsAutoCreated: number;
   };
   ingestTenantAssets: (input: {
     integrationId: string;
@@ -395,6 +399,10 @@ interface StoreState {
   addWatchlist: (w: Watchlist) => void;
   removeWatchlist: (id: string) => void;
   acknowledgeWatchlist: (id: string) => void;
+
+  /** Acknowledged intelligence-alert ids (tenant-shared; suppresses the alert). */
+  acknowledgedAlertIds: string[];
+  acknowledgeIntelligenceAlert: (id: string) => void;
 
   /** Replace core entities from Postgres hydration (persistence mode). */
   hydratePersistenceCore: (payload: TenantHydrationPayload) => void;
@@ -453,6 +461,7 @@ export const useStore = create<StoreState>((set, get) => ({
   savedSearches: initialTenant.savedSearches,
   clusterDefinitions: initialTenant.clusterDefinitions,
   watchlists: initialTenant.watchlists,
+  acknowledgedAlertIds: [],
   indicatorReports:
     typeof window !== "undefined" ? loadIndicatorReports(TENANT_ACME.id) : [],
   intelligencePreviewActive: false,
@@ -671,6 +680,7 @@ export const useStore = create<StoreState>((set, get) => ({
     let telemetryEvidenceCreated = 0;
     let telemetryEvidenceUpdated = 0;
     let indicatorsScoringUpdated = 0;
+    let indicatorsAutoCreated = 0;
 
     set((s) => {
       const integration = s.integrations.find((i) => i.id === input.integrationId);
@@ -748,14 +758,47 @@ export const useStore = create<StoreState>((set, get) => ({
       ];
 
       let nextEvidence = s.evidence;
-      let nextIndicators = s.indicators;
+
+      // Auto-create provisional indicators for BYPASSED known-bads the tenant
+      // doesn't yet track — a control gap on an untracked IOC should still
+      // surface. Gated to observations that affect this tenant's own scoring
+      // (not partner-only consortium rollups). Scoring then attaches telemetry
+      // evidence + the internalBypassed signal to the new indicator.
+      const provisional: Indicator[] = [];
+      if (integration) {
+        const tenantWorkspaceIds = localTenantWorkspaceIds(s.users);
+        const seenKeys = new Set(s.indicators.map((i) => indicatorLookupKey(i.type, i.value)));
+        for (const obs of observations) {
+          if (obs.dispositionOutcome !== "bypassed" || !obs.observed) continue;
+          if (
+            !workspaceObservationAffectsTenantScoring(obs, {
+              tenantWorkspaceIds,
+              consortiumHubEnabled: s.tenantFeatures.consortiumHub,
+              integrationWorkspaceId: integration.workspaceId,
+            })
+          ) {
+            continue;
+          }
+          const value = normalizeIndicatorValue(obs.indicatorType, obs.indicatorValue);
+          const key = indicatorLookupKey(obs.indicatorType, value);
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+          provisional.push(makeProvisionalIndicatorFromObservation(obs, s.currentUserId));
+        }
+      }
+      indicatorsAutoCreated = provisional.length;
+
+      const baseIndicators = provisional.length
+        ? [...s.indicators, ...provisional]
+        : s.indicators;
+      let nextIndicators = baseIndicators;
 
       if (integration) {
         const scoring = applyWorkspaceObservationScoring({
           integration,
           actorId: s.currentUserId,
           observations,
-          indicators: s.indicators,
+          indicators: baseIndicators,
           evidence: s.evidence,
           tenantWorkspaceIds: localTenantWorkspaceIds(s.users),
           consortiumHubEnabled: s.tenantFeatures.consortiumHub,
@@ -778,7 +821,7 @@ export const useStore = create<StoreState>((set, get) => ({
           const indicatorPatch = new Map(
             scoring.indicatorsToUpdate.map((i) => [i.id, i] as const)
           );
-          nextIndicators = s.indicators.map((i) => indicatorPatch.get(i.id) ?? i);
+          nextIndicators = baseIndicators.map((i) => indicatorPatch.get(i.id) ?? i);
         }
       }
 
@@ -796,6 +839,7 @@ export const useStore = create<StoreState>((set, get) => ({
       telemetryEvidenceCreated,
       telemetryEvidenceUpdated,
       indicatorsScoringUpdated,
+      indicatorsAutoCreated,
     };
   },
 
@@ -995,6 +1039,14 @@ export const useStore = create<StoreState>((set, get) => ({
         watchlist.id === id ? { ...watchlist, lastAcknowledgedAt: now } : watchlist
       ),
     }));
+  },
+
+  acknowledgeIntelligenceAlert: (id) => {
+    set((s) =>
+      s.acknowledgedAlertIds.includes(id)
+        ? s
+        : { acknowledgedAlertIds: [...s.acknowledgedAlertIds, id] }
+    );
   },
 
   updateUserProfile: (id, patch) => {

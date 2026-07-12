@@ -35,7 +35,7 @@ export default function ThreatGroupsTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-1.5 max-w-2xl">
+      <header className="max-w-2xl">
         <div className="flex items-center gap-2">
           <h2 className="text-[20px] font-medium text-[#D6D8D8]">
             The actors behind the activity
@@ -43,12 +43,10 @@ export default function ThreatGroupsTab() {
           <TooltipInfo>
             Profiles of the threat actors your indicators are attributed to — aliases, campaigns,
             infrastructure, and what evidence supports the attribution. Aliases collapse to one
-            canonical record (APT29 = Cozy Bear = Midnight Blizzard).
+            canonical record (APT29 = Cozy Bear = Midnight Blizzard). Who&apos;s tied to your
+            indicators — click an actor to read the full profile.
           </TooltipInfo>
         </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          Who&apos;s tied to your indicators. Click an actor to read the full profile.
-        </p>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

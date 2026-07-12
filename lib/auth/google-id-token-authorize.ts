@@ -29,6 +29,10 @@ export type GoogleIdTokenAuthUser = {
   idePlan: string | null;
 };
 
+function lookupSessionRole(role: string): "user" | "admin" {
+  return role === "admin" ? "admin" : "user";
+}
+
 async function resolveUserByEmail(email: string) {
   return withAuthEmailContext(email, async () => {
     const rows = await getDb().user.findMany({
@@ -88,7 +92,7 @@ export async function authorizeGoogleIdToken(
       email: platformUser.email,
       name: platformUser.fullName || claims.name,
       tenantId: platformUser.tenantId,
-      role: platformUser.role,
+      role: lookupSessionRole(platformUser.role),
       productKind: "analyst_ide",
       idePlan: profile?.idePlan ?? null,
     };
@@ -132,7 +136,7 @@ export async function authorizeGoogleIdToken(
     email: platformUser.email,
     name: platformUser.fullName || claims.name,
     tenantId: platformUser.tenantId,
-    role: platformUser.role,
+    role: lookupSessionRole(platformUser.role),
     productKind: "analyst_ide",
     idePlan: normalizeIdePlan(
       provisioned.checkoutPath ? "free" : provisioned.selectedPlan

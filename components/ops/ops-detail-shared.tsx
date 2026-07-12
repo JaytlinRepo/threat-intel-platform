@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export function OpsPageHeader({
   title,
@@ -11,9 +12,9 @@ export function OpsPageHeader({
 }) {
   return (
     <header className={children ? "flex flex-wrap items-start justify-between gap-4" : undefined}>
-      <div>
+      <div className="flex items-center gap-2">
         <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">{title}</h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">{description}</p>
+        {description ? <TooltipInfo>{description}</TooltipInfo> : null}
       </div>
       {children}
     </header>

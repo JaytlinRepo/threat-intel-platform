@@ -10,7 +10,6 @@ import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { computeWeekOverview, computeTopScoredInWindow } from "@/lib/week-overview";
 import { computeIRMatches } from "@/lib/ir-match";
 import { computeDailyActivityStacks } from "@/lib/dashboard-charts";
-import { Eye, Inbox, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DashboardSectionHeader } from "@/components/dashboard/section-header";
 
@@ -65,7 +64,6 @@ export function PatternsView() {
           <StatTile
             label="New indicators"
             value={overview.newCount.value}
-            icon={Inbox}
             tone="muted"
             series={overview.newCount.series}
             growthIsGood
@@ -73,7 +71,6 @@ export function PatternsView() {
           <StatTile
             label="Internally observed"
             value={overview.internallyObserved.value}
-            icon={Eye}
             tone="internal"
             series={overview.internallyObserved.series}
             growthIsGood
@@ -81,7 +78,6 @@ export function PatternsView() {
           <StatTile
             label="Attributed to actor"
             value={overview.attributed.value}
-            icon={Users}
             tone="muted"
             series={overview.attributed.series}
             growthIsGood
@@ -89,7 +85,6 @@ export function PatternsView() {
           <StatTile
             label="ATT&CK tagged"
             value={overview.techniqueTagged.value}
-            icon={Target}
             tone="muted"
             series={overview.techniqueTagged.series}
             growthIsGood

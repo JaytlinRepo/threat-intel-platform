@@ -16,6 +16,7 @@ import {
 } from "@/lib/email/preferences-actions";
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import { Button } from "@/components/ui/button";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -91,14 +92,16 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
-          Notifications
-        </h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Choose what we notify you about and how. Email goes to{" "}
-          <span className="font-mono text-[14px] text-[#D6D8D8]/85">{user.email}</span>;
-          in-app alerts appear in the activity feed and header.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+            Notifications
+          </h2>
+          <TooltipInfo>
+            Choose what we notify you about and how. Email goes to{" "}
+            <span className="font-mono text-[13px]">{user.email}</span>; in-app alerts appear in the
+            activity feed and header.
+          </TooltipInfo>
+        </div>
       </header>
 
       <section className="overflow-hidden rounded-xl border border-white/10 bg-card">

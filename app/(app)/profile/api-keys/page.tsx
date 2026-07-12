@@ -12,6 +12,7 @@ import { ProfileOneTimeSecretReveal } from "@/components/profile/one-time-secret
 import type { PersonalApiKey } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
 import { SecretCredentialField } from "@/components/integrations/secret-credential-field";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { PlusCircle, ShieldOff } from "lucide-react";
 
 export default function ApiKeysPage() {
@@ -80,14 +81,16 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
-          Personal API tokens
-        </h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Personal tokens for scripting against the platform API — submitting indicators,
-          querying inventory, or automating triage. Vendor enrichment does not require keys here;
-          connect environment sources like Splunk under Connectors instead.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+            Personal API tokens
+          </h2>
+          <TooltipInfo>
+            Personal tokens for scripting against the platform API — submitting indicators,
+            querying inventory, or automating triage. Vendor enrichment does not require keys here;
+            connect environment sources like Splunk under Connectors instead.
+          </TooltipInfo>
+        </div>
       </header>
 
       <div className="rounded-xl border border-amber-300/25 bg-amber-300/5 px-5 py-4">
@@ -124,11 +127,11 @@ export default function ApiKeysPage() {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="flex items-center gap-2">
             <h3 className="text-[15px] font-medium text-[#D6D8D8]">Your API keys</h3>
-            <p className="mt-1 max-w-xl text-[14px] text-[#D6D8D8]/65">
+            <TooltipInfo>
               Keys inherit your user permissions and are audit-logged under your identity.
-            </p>
+            </TooltipInfo>
           </div>
           {!showForm && (
             <button

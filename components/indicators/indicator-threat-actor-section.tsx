@@ -5,6 +5,7 @@ import { Crosshair, Globe2, Shield, Skull, Swords } from "lucide-react";
 import { ThreatActorSnippet } from "@/components/intelligence/threat-actor-snippet";
 import { MitreTechniqueExplain } from "@/components/mitre/mitre-technique-explain";
 import { EntityLink } from "@/components/shell/entity-overlay";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { lookupTechnique } from "@/lib/mitre";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import { cn } from "@/lib/utils";
@@ -224,14 +225,14 @@ export function IndicatorThreatActorSection({
         className
       )}
     >
-      <div>
+      <div className="flex items-center gap-2">
         <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-violet-200/80">
           <Crosshair className="h-3.5 w-3.5" />
           Indicator Threat Actor
         </div>
-        <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+        <TooltipInfo>
           Attribution, techniques, and malware linked to this indicator.
-        </p>
+        </TooltipInfo>
       </div>
       <ThreatActorBody context={context} />
     </section>

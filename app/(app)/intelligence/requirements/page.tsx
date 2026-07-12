@@ -3,12 +3,11 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { Badge } from "@/components/ui/badge";
 import { ExportMenu } from "@/components/export/export-menu";
 import { CoverageBadge } from "@/components/intelligence/coverage-badge";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { computeIRCoverage, coverageStatusRank } from "@/lib/ir-coverage";
-import { relativeTime } from "@/lib/utils";
+import { cn, relativeTime } from "@/lib/utils";
 import type { ExportColumn } from "@/lib/export";
 import { ChevronRight, PlusCircle } from "lucide-react";
 
@@ -75,7 +74,7 @@ export default function RequirementsTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-1.5 max-w-2xl">
+      <header className="max-w-2xl">
         <div className="flex items-center gap-2">
           <h2 className="text-[20px] font-medium text-[#D6D8D8]">
             What your team is tasked to track
@@ -85,12 +84,10 @@ export default function RequirementsTab() {
             <span className="italic">
               &ldquo;Are nation-state actors targeting our sector?&rdquo;
             </span>{" "}
-            Sorted by coverage state so requirements with no recent matches surface first.
+            Sorted by coverage state so requirements with no recent matches surface first. Click any
+            to see what you&apos;ve collected against it.
           </TooltipInfo>
         </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          Standing priorities. Click any to see what you&apos;ve collected against it.
-        </p>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -160,20 +157,20 @@ export default function RequirementsTab() {
           >
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-[15px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h3>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <CoverageBadge status={coverage.status} variant="full" />
-                <Badge
-                  variant={
+                <span
+                  className={cn(
+                    "text-[11px] font-medium uppercase tracking-widest",
                     ir.priority === "p0"
-                      ? "destructive"
+                      ? "text-red-300"
                       : ir.priority === "p1"
-                      ? "default"
-                      : "outline"
-                  }
-                  className="text-[11px] uppercase tracking-widest"
+                        ? "text-[#D6D8D8]"
+                        : "text-[#D6D8D8]/65"
+                  )}
                 >
                   {ir.priority}
-                </Badge>
+                </span>
               </div>
             </div>
             <p className="mt-2 text-[14px] leading-relaxed text-[#D6D8D8]/80">{ir.description}</p>

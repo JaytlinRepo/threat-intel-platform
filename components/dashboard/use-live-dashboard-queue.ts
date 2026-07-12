@@ -143,7 +143,9 @@ export function useLiveDashboardQueue(input: {
   };
 
   const isBucketSuppressed = (r: LiveRankedIndicator) =>
-    isLiveQueueBucketSuppressed(r.verdict.score);
+    // A confirmed control bypass near-vetoes noise classification (§4.6) — a
+    // low vendor score can't bury a known-bad that got THROUGH our controls.
+    !r.i.internalBypassed && isLiveQueueBucketSuppressed(r.verdict.score);
 
   const isNoiseSuppressed = (r: LiveRankedIndicator) => {
     const ev = evidence.filter((e) => e.subjectId === r.i.id);

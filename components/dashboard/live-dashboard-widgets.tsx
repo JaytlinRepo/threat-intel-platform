@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Gauge } from "lucide-react";
 import { dashboardCardClass } from "@/components/dashboard";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { summarizeByType } from "@/lib/indicator-activity";
 import type { ModelCalibration } from "@/lib/demo-metrics";
 import { priorityTier } from "@/lib/live-dashboard";
@@ -143,13 +144,16 @@ export function LiveDashboardDisagreementCard({
 
   return (
     <div className={dashboardCardClass("lg")}>
-      <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
-        <MessageSquareWarning className="h-3.5 w-3.5 text-amber-300" />
-        Score vs disposition · 30d
+      <div className="flex items-center gap-2">
+        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
+          <MessageSquareWarning className="h-3.5 w-3.5 text-amber-300" />
+          Score vs disposition · 30d
+        </div>
+        <TooltipInfo>
+          Analyst outcomes that diverged from the model score at deploy time — review for
+          calibration.
+        </TooltipInfo>
       </div>
-      <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/70">
-        Analyst outcomes that diverged from the model score at deploy time — review for calibration.
-      </p>
       <ul className="mt-3 space-y-2">
         {preview.map((row) => (
           <li key={`${row.indicatorId}-${row.recordedAt}`}>
@@ -297,37 +301,45 @@ export function LiveDashboardActivitySection({
 
   return (
     <section className="space-y-4">
-      <button
-        type="button"
-        onClick={() => setCollapsed((v) => !v)}
-        className="group grid w-full grid-cols-[1rem_1fr] items-start gap-3 text-left"
-        aria-expanded={!collapsed}
-      >
-        <ChevronDown
-          className={cn(
-            "mt-1 h-4 w-4 shrink-0 text-[#D6D8D8]/78 transition-transform",
-            collapsed && "-rotate-90"
-          )}
-        />
-        <div className="space-y-1">
-          <div className={DASHBOARD_EYEBROW}>Indicator activity · last 24h</div>
-          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8] group-hover:text-white">
-            What&apos;s showing up right now
-            {collapsed && totalSurfaced > 0 && (
-              <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-[#D6D8D8]/78">
-                · {totalSurfaced} surfaced
-              </span>
+      <div className="grid grid-cols-[1rem_1fr] items-start gap-3">
+        <button
+          type="button"
+          onClick={() => setCollapsed((v) => !v)}
+          className="mt-1 inline-flex text-[#D6D8D8]/78 hover:text-[#D6D8D8]"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Expand activity" : "Collapse activity"}
+        >
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 shrink-0 transition-transform",
+              collapsed && "-rotate-90"
             )}
-          </h2>
-          {!collapsed && (
-            <p className="max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/70">
+          />
+        </button>
+        <div className="min-w-0 space-y-1">
+          <div className={DASHBOARD_EYEBROW}>Indicator activity · last 24h</div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              className="text-left text-[20px] font-medium tracking-tight text-[#D6D8D8] hover:text-white"
+              aria-expanded={!collapsed}
+            >
+              What&apos;s showing up right now
+              {collapsed && totalSurfaced > 0 && (
+                <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-[#D6D8D8]/78">
+                  · {totalSurfaced} surfaced
+                </span>
+              )}
+            </button>
+            <TooltipInfo>
               New arrivals, dormant indicators waking up, and deprecated records that just generated
               signal again. Re-emergence is the most surprising signal in the inventory — quiet
               things returning to life.
-            </p>
-          )}
+            </TooltipInfo>
+          </div>
         </div>
-      </button>
+      </div>
 
       {!collapsed && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

@@ -10,6 +10,7 @@ import {
   THREATGRID_PLATFORM_ADMIN_SUBTITLE,
   THREATGRID_PLATFORM_ADMIN_TITLE,
 } from "@/lib/copy/admin-terminology";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { cn } from "@/lib/utils";
 
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
@@ -49,6 +50,8 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
     { href: "/ops/enrichment-health", label: "Enrichment health" } as const,
     { href: "/ops/platform-integrations", label: "Platform integrations" } as const,
     { href: "/ops/connector-health", label: "Connector health" } as const,
+    { href: "/ops/audit-destination", label: "Audit destination" } as const,
+    { href: "/ops/tenant-infrastructure", label: "Tenant infrastructure" } as const,
   ];
 
   return (
@@ -64,10 +67,12 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
         <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
           {THREATGRID_PLATFORM_ADMIN_TITLE}
         </div>
-        <h1 className="mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
-          Platform owner console
-        </h1>
-        <p className="mt-1 text-[15px] text-[#D6D8D8]/70">{THREATGRID_PLATFORM_ADMIN_SUBTITLE}</p>
+        <div className="mt-2 flex items-center gap-2">
+          <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+            Platform owner console
+          </h1>
+          <TooltipInfo>{THREATGRID_PLATFORM_ADMIN_SUBTITLE}</TooltipInfo>
+        </div>
       </header>
 
       <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[220px_1fr]">

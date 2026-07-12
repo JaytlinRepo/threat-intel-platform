@@ -1,0 +1,378 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { DocsChrome } from "@/components/docs/docs-chrome";
+import { BRAND_NAME } from "@/lib/brand";
+import {
+  LOOKUP_PRODUCT_NAME,
+  LOOKUP_TAGLINE,
+  buildLookupLoginUrl,
+} from "@/lib/lookup-product";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: `Documentation · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
+  description: `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, and account settings.`,
+};
+
+const TOC = [
+  { id: "start", label: "Get started" },
+  { id: "verify", label: "Verify your account" },
+  { id: "first-lookup", label: "Run your first lookup" },
+  { id: "detail", label: "Read a result" },
+  { id: "agent", label: "Investigation assistant" },
+  { id: "reports", label: "Reports & sharing" },
+  { id: "account", label: "Plan, usage & settings" },
+  { id: "limits", label: "What Lookup is (and isn’t)" },
+] as const;
+
+export default function DocsPage() {
+  return (
+    <DocsChrome activePath="/docs">
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <p className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+            Documentation
+          </p>
+          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+            {LOOKUP_PRODUCT_NAME}
+          </h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/65">
+            End-to-end guide for researching indicators in {LOOKUP_TAGLINE}.
+          </p>
+          <nav className="mt-6 space-y-1" aria-label="On this page">
+            {TOC.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <p className="mt-8 text-[13px] text-[#D6D8D8]/60">
+            Building integrations?{" "}
+            <Link href="/docs/api" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+              API v1 reference
+            </Link>
+          </p>
+        </aside>
+
+        <article className="min-w-0 space-y-16">
+          <header className="space-y-4 border-b border-white/10 pb-10">
+            <p className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              User guide
+            </p>
+            <h2 className="text-3xl font-medium tracking-[-0.02em] text-[#D6D8D8] md:text-4xl">
+              How to use {LOOKUP_PRODUCT_NAME}
+            </h2>
+            <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/75">
+              {LOOKUP_PRODUCT_NAME} is personal indicator research — paste an IP, domain, URL,
+              hash, or email, review vendor context and a transparent score, ask the investigation
+              assistant, and export or share a report. This guide covers the full path from signup
+              to daily use.
+            </p>
+          </header>
+
+          <DocSection id="start" title="Get started">
+            <DocFigure
+              src="/docs/lookup/lookup-docs-signup.png"
+              alt="Lookup signup screen with plan picker and Continue with Google or Microsoft"
+              caption="Sign up — choose Free, Pro, or Max, then continue with Google, Microsoft, or email."
+            />
+            <ol className="mt-6 space-y-4">
+              <Step n={1} title="Create an account">
+                Go to{" "}
+                <Link href="/signup" className="underline hover:text-[#D6D8D8]">
+                  Sign up
+                </Link>
+                . Choose <strong className="font-medium text-[#D6D8D8]">Free</strong>,{" "}
+                <strong className="font-medium text-[#D6D8D8]">Pro</strong>, or{" "}
+                <strong className="font-medium text-[#D6D8D8]">Max</strong>, accept Terms and Privacy,
+                then continue with Google, Microsoft, or email.
+              </Step>
+              <Step n={2} title="Or sign in">
+                From the landing page, use{" "}
+                <Link href={buildLookupLoginUrl()} className="underline hover:text-[#D6D8D8]">
+                  Sign In
+                </Link>
+                . Lookup sign-in is separate from the enterprise platform.
+              </Step>
+              <Step n={3} title="Open Lookup">
+                After authentication you land on Lookup. The first visit may show a short welcome
+                checklist — choose <em>Start researching</em> when you are ready.
+              </Step>
+            </ol>
+            <div className="mt-6">
+              <DocFigure
+                src="/docs/lookup/lookup-docs-login.png"
+                alt="Lookup sign-in screen with email, password, and social options"
+                caption="Sign in — email and password, or Continue with Google / Microsoft."
+              />
+            </div>
+          </DocSection>
+
+          <DocSection id="verify" title="Verify your account">
+            <p>
+              Before you can research indicators, Lookup asks you to verify recovery contact
+              details. This protects your account and unlocks the workspace.
+            </p>
+            <ul className="mt-4 space-y-2">
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Email signup</strong> — confirm the
+                link in your inbox and/or complete the phone code when prompted.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Google or Microsoft signup</strong> —
+                add and confirm a phone number on the verify screen.
+              </Bullet>
+            </ul>
+            <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
+              If you signed up for a paid plan, billing completes after verification. You can review
+              plan and usage anytime from Account.
+            </p>
+          </DocSection>
+
+          <DocSection id="first-lookup" title="Run your first lookup">
+            <DocFigure
+              src="/docs/lookup/lookup-docs-search.png"
+              alt="Lookup home with top search bar, History panel, and Intellescope wordmark"
+              caption="Lookup home — search from the top bar; History and Collections sit on the left."
+            />
+            <ol className="mt-6 space-y-4">
+              <Step n={1} title="Enter an indicator">
+                In the top search bar, paste a single value — or several values separated by commas
+                for a bulk run.
+              </Step>
+              <Step n={2} title="Press Enter">
+                Lookup opens a session for that indicator (or a bulk results view). Prior lookups
+                appear in the left <strong className="font-medium text-[#D6D8D8]">History</strong>{" "}
+                panel so you can reopen them later.
+              </Step>
+              <Step n={3} title="Watch usage">
+                Daily quotas reset at 00:00 UTC. If the search bar says usage is exhausted, wait for
+                reset or upgrade under Plan &amp; usage.
+              </Step>
+            </ol>
+          </DocSection>
+
+          <DocSection id="detail" title="Read a result">
+            <DocFigure
+              src="/docs/lookup/lookup-docs-detail.png"
+              alt="Lookup indicator detail for 1.1.1.1 with Overview tab, threat score, and assessment"
+              caption="After a lookup — Overview shows score, assessment, and source agreement. Use Intelligence, ATT&CK, and Reports for deeper context."
+            />
+            <p className="mt-6">
+              Each lookup opens a detail view. Work left to right through the tabs:
+            </p>
+            <ul className="mt-4 space-y-3">
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Overview</strong> — threat score,
+                assessment, source agreement, community remarks, and your notes.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Intelligence</strong> — related
+                indicators and source resources. Use{" "}
+                <em>Refresh from sources</em> when your plan includes refreshes.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">ATT&amp;CK</strong> — MITRE technique
+                context tied to the session.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Reports</strong> — generate, preview,
+                download, or share a report (see below).
+              </Bullet>
+            </ul>
+            <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
+              Scores and vendor claims are presented for you to inspect — Lookup does not auto-publish
+              analytical conclusions on your behalf.
+            </p>
+          </DocSection>
+
+          <DocSection id="agent" title="Investigation assistant">
+            <p>
+              Open the <strong className="font-medium text-[#D6D8D8]">Investigation assistant</strong>{" "}
+              from the top bar (right rail). Ask about the open lookup, compare two indicators,
+              refresh enrichment, or request cited web context.
+            </p>
+            <ul className="mt-4 space-y-2">
+              <Bullet>Starter prompts appear until you ask your first question.</Bullet>
+              <Bullet>
+                The assistant stays scoped to research — it will not invent findings or act as your
+                enterprise workbench.
+              </Bullet>
+              <Bullet>Agent turns count toward your daily Lookup usage pool.</Bullet>
+            </ul>
+          </DocSection>
+
+          <DocSection id="reports" title="Reports & sharing">
+            <ol className="space-y-4">
+              <Step n={1} title="Open the Reports tab">
+                On an indicator session, choose <em>Reports</em>, set TLP if prompted, and generate.
+              </Step>
+              <Step n={2} title="Export">
+                Download PDF, Word, STIX, or ATT&amp;CK Navigator formats when offered.
+              </Step>
+              <Step n={3} title="Share">
+                Create a share link for a read-only report page. Recipients can open the shared
+                report without your full account history.
+              </Step>
+            </ol>
+            <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
+              Report generation counts against your daily report quota.
+            </p>
+          </DocSection>
+
+          <DocSection id="account" title="Plan, usage & settings">
+            <DocFigure
+              src="/docs/lookup/lookup-docs-account.png"
+              alt="Lookup Account Plan and usage with meters and Free Pro Max plans"
+              caption="Avatar menu → Account → Plan & usage for quotas and upgrades."
+            />
+            <ul className="mt-6 space-y-3">
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Plan &amp; usage</strong> — meters for
+                lookups, refreshes, reports, and agent activity; upgrade Free ↔ Pro ↔ Max.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Settings</strong> — name, password,
+                language, and email notification preferences.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Connections</strong> — optional research
+                tools for the assistant.
+              </Bullet>
+              <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">Support</strong> — email support and FAQ.
+              </Bullet>
+            </ul>
+          </DocSection>
+
+          <DocSection id="limits" title="What Lookup is (and isn’t)">
+            <ul className="space-y-3">
+              <Bullet>
+                Lookup is <strong className="font-medium text-[#D6D8D8]">personal research</strong> —
+                indicator sessions for you, not a shared enterprise inventory.
+              </Bullet>
+              <Bullet>
+                Vendor enrichment is included with your plan. You do not need to bring your own
+                threat-intel API keys to start researching.
+              </Bullet>
+              <Bullet>
+                Lookup is a web application. There is no customer-facing Lookup API for scripting
+                inventory (that belongs to the enterprise platform).
+              </Bullet>
+              <Bullet>
+                Need team inventory, cases, connectors, and disposition loops? That is the{" "}
+                <strong className="font-medium text-[#D6D8D8]">enterprise platform</strong> — contact
+                sales from Plan &amp; usage or the{" "}
+                <Link href="/contact" className="underline hover:text-[#D6D8D8]">
+                  Contact
+                </Link>{" "}
+                page. Lookup accounts do not convert in place.
+              </Bullet>
+            </ul>
+          </DocSection>
+
+          <section className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+            <h3 className="text-[18px] font-medium text-[#D6D8D8]">Ready to research?</h3>
+            <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+              Open Lookup or create an account to follow this guide in the product.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href={buildLookupLoginUrl()}
+                className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-5 py-2.5 text-[14px] font-medium text-[#0B1018] hover:bg-white"
+              >
+                Open Lookup <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 px-5 py-2.5 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70"
+              >
+                Create account
+              </Link>
+            </div>
+          </section>
+        </article>
+      </main>
+    </DocsChrome>
+  );
+}
+
+function DocSection({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-28 space-y-4">
+      <h3 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">{title}</h3>
+      <div className="space-y-3 text-[15px] leading-relaxed text-[#D6D8D8]/80">{children}</div>
+    </section>
+  );
+}
+
+function Step({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex gap-3">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 font-mono text-[12px] text-[#D6D8D8]">
+        {n}
+      </span>
+      <div>
+        <div className="font-medium text-[#D6D8D8]">{title}</div>
+        <div className="mt-1 text-[14px] leading-relaxed text-[#D6D8D8]/75">{children}</div>
+      </div>
+    </li>
+  );
+}
+
+function Bullet({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5">
+      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300/90" />
+      <span className="text-[14px] leading-relaxed text-[#D6D8D8]/75">{children}</span>
+    </li>
+  );
+}
+
+function DocFigure({
+  src,
+  alt,
+  caption,
+}: {
+  src: string;
+  alt: string;
+  caption: string;
+}) {
+  return (
+    <figure className="overflow-hidden rounded-xl border border-white/10 bg-black/30">
+      <Image
+        src={src}
+        alt={alt}
+        width={1280}
+        height={720}
+        className={cn("h-auto w-full object-cover object-top")}
+        sizes="(max-width: 1024px) 100vw, 720px"
+      />
+      <figcaption className="border-t border-white/10 px-4 py-3 text-[13px] text-[#D6D8D8]/65">
+        {caption}
+      </figcaption>
+    </figure>
+  );
+}

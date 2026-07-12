@@ -151,7 +151,7 @@ The Source signals chip shows count only (`N sources changed reliability this we
 
 **Why:**
 
-The five tiers were a process distinction dressed up as a security boundary. In practice every user of the platform needs to submit indicators, work cases, mark dispositions, and review peer submissions — those are the daily operational actions. The only meaningful boundary is "who gets to configure the platform" (integrations, identity, audit destination, user management, settings.write). That maps to one role: Admin. Everyone else is a User.
+The five tiers were a process distinction dressed up as a security boundary. In practice every user of the platform needs to submit indicators, work cases, mark dispositions, and review peer submissions — those are the daily operational actions. The only meaningful boundary is "who gets to configure the platform" (integrations, identity, user management, settings.write). That maps to one role: Admin. Everyone else is a User. Audit destination is **not** a tenant-admin concern — it belongs to the application owner (`/ops/audit-destination`).
 
 Concrete check: the only checks that actually fired differently between Analyst, Senior Analyst, and CTI Lead were peer-review-promote and bulk-submit. Both should be open to every authenticated user — gating those is a process choice for the team to make through review, not a permission boundary.
 
@@ -159,7 +159,7 @@ Concrete check: the only checks that actually fired differently between Analyst,
 
 - Position title (free-text "Senior Threat Intel Analyst", "Director, Security Ops") on `/profile/account` carries the "what's your job?" identity. Independent of the role.
 - Admin still gets all configuration + security rights: `user.manage`, `settings.write`, `integration.configure`, `service_principal.manage`, `audit.read_all`.
-- IdP group mapping simplified from 5 groups to 2: `SG-Platform-Admins → admin`, `SG-Platform-Users → user`.
+- IdP group mapping: `SG-Platform-Admins → admin`, `SG-Platform-Developers → developer`, `SG-Platform-Users → user`.
 
 **What would flip this:**
 
@@ -585,3 +585,39 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Freemium conversion needs social signup without bypassing plan selection or phone recovery. Keeping Entra exclusive for enterprise preserves SCIM/ops enrollment. Same-tab redirect is the reliable OAuth UX after popup shells repeatedly produced blank windows.
 
 **What would flip this:** Apple Sign In (same pattern), or allowing Google/Microsoft email verify alone to unlock without phone.
+
+---
+
+## 20 · Audit destination is platform-owner only
+
+**Date:** 2026-07-12
+
+**The call:** Audit log mirroring configuration lives under `/ops/audit-destination`, not tenant My account. Tenant admins see the immutable audit log; they do not configure where events ship.
+
+**Why:** Destination wiring (Log Analytics workspace, HEC endpoint, retention) is an application-owner / platform-ops concern. Exposing it in the tenant profile conflates tenant admin with platform owner.
+
+**What would flip this:** A customer contract that requires self-serve destination configuration inside the tenant.
+
+---
+
+## 21 · Tenant Azure topology is platform-owner only
+
+**Date:** 2026-07-12
+
+**The call:** Subscription ID, region pinning, CMK paths, and compute/storage topology live under `/ops/tenant-infrastructure`. They are removed from tenant My account.
+
+**Why:** Those details are application-owner / ops concerns. Tenant admins operate the product; they do not need the Azure blueprint.
+
+**What would flip this:** A compliance requirement that tenant admins must attest to residency/CMK details inside the product UI.
+
+---
+
+## 22 · Developer role unlocks the REST API catalog
+
+**Date:** 2026-07-12
+
+**The call:** Add a third tenant role, **Developer**. Operational permissions match User. Only Developers see `/profile/developers` (REST endpoint catalog). IdP group `SG-Platform-Developers → developer`.
+
+**Why:** Automation builders need a first-class surface for data APIs without giving every analyst that surface, and without collapsing API docs into Tenant admin.
+
+**What would flip this:** Folding the catalog into Personal API tokens for all users, or requiring Tenant admins to see it as well.

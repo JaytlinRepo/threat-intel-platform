@@ -156,7 +156,6 @@ app/(app)/                  ← authenticated app surfaces
     ├── service-principals/ ← admin: non-human API access
     ├── webhooks/           ← admin: outbound notifications
     ├── identity/           ← admin: IdP + SCIM + group→role
-    ├── audit-destination/  ← admin: where audit logs mirror
     └── audit/              ← admin: audit log viewer
 
 lib/
@@ -239,18 +238,20 @@ The core entities (full type definitions in `lib/types.ts`):
 
 ---
 
-## RBAC — two roles only
+## RBAC — three roles
 
-`lib/types.ts`: `type Role = "user" | "admin"`.
+`lib/types.ts`: `type Role = "user" | "admin" | "developer"`.
 
 - **User** — full operational access. Submit, bulk submit, promote provisional,
   deprecate, contribute evidence, work cases, mark dispositions, override
   validation warnings, read own audit log.
+- **Developer** — same operational access as User, plus the Developers catalog
+  (`/profile/developers`) for tenant REST API endpoints.
 - **Admin** — User + configuration: integration.configure, service_principal.manage,
   user.manage, settings.write, audit.read_team / audit.read_all.
 
 The doc's five-tier vocabulary (Viewer / Analyst / Senior Analyst / CTI Lead /
-Admin) is collapsed deliberately. See `docs/decisions.md §7` for rationale.
+Admin) is collapsed deliberately. See `docs/decisions.md §7` and §22.
 
 **Position title** is a separate, free-text identity field on `/profile/account`
 ("Senior Threat Intelligence Analyst", "Director, Security Operations"). It
@@ -413,7 +414,7 @@ naming decision toward the reader.
 - **Lib modules: kebab-case.** `lib/search-query.ts`, `lib/case-templates.ts`,
   `lib/coach.ts`. One module = one file = one cohesive concept.
 - **Route segments: kebab-case URL paths.** `/intelligence/threat-groups/`,
-  `/profile/audit-destination/`. The folder name matches the URL.
+  `/ops/audit-destination/`. The folder name matches the URL.
 - **Component files: kebab-case.** `components/coach/coach-panel.tsx`,
   `components/export/export-menu.tsx`. The exported component itself stays
   PascalCase (`CoachPanel`, `ExportMenu`).

@@ -1,4 +1,4 @@
-import { buildCasePatch, type ApiPatchCaseBody } from "@/lib/api/case-from-body";
+import { buildCaseDelete, buildCasePatch, type ApiPatchCaseBody } from "@/lib/api/case-from-body";
 import { toApiCaseSummary } from "@/lib/api/case-dto";
 import { apiBadRequest, apiNotFound } from "@/lib/api/errors";
 import { resolveApiAuth } from "@/lib/api/resolve-auth";
@@ -63,5 +63,43 @@ export async function PATCH(
 
   return NextResponse.json({
     data: toApiCaseSummary(built.case, new Date().toISOString()),
+  });
+}
+
+/** Soft-delete: move the case to cold. History is retained. */
+export async function DELETE(
+  request: Request,
+  { params }: { params: { id: string } }
+) {
+  const auth = await resolveApiAuth(request, "case.dispose");
+  if (auth instanceof NextResponse) return auth;
+
+  const existing = await getCaseForApi(auth.tenantId, params.id);
+  if (!existing) return apiNotFound("Case not found");
+
+  const built = buildCaseDelete({
+    existing: existing.case,
+    actor: apiUserFromAuth(auth),
+  });
+  if (!built.ok) return apiBadRequest(built.message);
+
+  await updateCaseRepo(
+    { tenantId: auth.tenantId, actorId: auth.userId },
+    {
+      case: built.case,
+      auditEntry: built.auditEntry,
+      platformEvents: built.platformEvents,
+    }
+  );
+
+  commitApiMutation({
+    tenantId: auth.tenantId,
+    auditEntry: built.auditEntry,
+    platformEvents: built.platformEvents,
+  });
+
+  return NextResponse.json({
+    data: toApiCaseSummary(built.case, new Date().toISOString()),
+    meta: { softDeleted: true, status: "cold" },
   });
 }

@@ -5,6 +5,7 @@ import { formatClaimForDisplay } from "@/lib/enrichment/format";
 import { filterEnrichmentSourcesForResourceList } from "@/lib/enrichment/vendor-display";
 import { userFacingError } from "@/lib/user-facing-errors";
 import { IndicatorTagChip } from "@/components/indicators/indicator-tag-chip";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { CheckCircle2, CircleAlert, Info, Loader2, MinusCircle } from "lucide-react";
 
 export function SourceResourcesView({
@@ -25,14 +26,12 @@ export function SourceResourcesView({
 }) {
   if (loading) {
     return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-[13px] text-[#D6D8D8]/70">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Querying configured sources…
-        </div>
-        <p className="text-[13px] text-[#D6D8D8]/55">
+      <div className="flex items-center gap-2 text-[13px] text-[#D6D8D8]/70">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Querying configured sources…
+        <TooltipInfo>
           We pull what each vendor returns — you decide what it means.
-        </p>
+        </TooltipInfo>
       </div>
     );
   }
@@ -70,10 +69,14 @@ export function SourceResourcesView({
 
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-[#D6D8D8]/65">
-        What external sources reported for{" "}
-        <span className="font-mono text-[#D6D8D8]">{enrichment.indicatorValue}</span>.
-      </p>
+      <div className="flex items-center gap-2">
+        <span className="text-[13px] font-medium text-[#D6D8D8]">Vendor claims</span>
+        <TooltipInfo>
+          What external sources reported for{" "}
+          <span className="font-mono">{enrichment.indicatorValue}</span>. We pull what each vendor
+          returns — you decide what it means.
+        </TooltipInfo>
+      </div>
 
       <ul className="space-y-2">
         {visibleSources.map((source) => (

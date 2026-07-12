@@ -15,35 +15,30 @@ export type StatTone = "critical" | "high" | "internal" | "scanner" | "muted";
 
 const STAT_TONE: Record<
   StatTone,
-  { stripe: string; icon: string; numeral: string; spark: string }
+  { stripe: string; numeral: string; spark: string }
 > = {
   critical: {
     stripe: "bg-[hsl(var(--sev-critical))]",
-    icon: "text-[hsl(var(--sev-critical))]",
     numeral: "text-[hsl(var(--sev-critical))]",
     spark: "hsl(var(--sev-critical))",
   },
   high: {
     stripe: "bg-[hsl(var(--sev-high))]",
-    icon: "text-[hsl(var(--sev-high))]",
     numeral: "text-[hsl(var(--sev-high))]",
     spark: "hsl(var(--sev-high))",
   },
   internal: {
     stripe: "bg-[hsl(var(--brand-cyan))]",
-    icon: "text-[hsl(var(--brand-cyan))]",
     numeral: "text-[#D6D8D8]",
     spark: "hsl(var(--brand-cyan))",
   },
   scanner: {
     stripe: "bg-amber-400",
-    icon: "text-amber-300",
     numeral: "text-[#D6D8D8]",
     spark: "rgb(252 211 77)",
   },
   muted: {
     stripe: "bg-white/10",
-    icon: "text-[#D6D8D8]/75",
     numeral: "text-[#D6D8D8]/82",
     spark: "rgba(214, 216, 216, 0.4)",
   },
@@ -99,7 +94,6 @@ function TrendMicroline({
 export interface StatTileProps {
   label: string;
   value: number;
-  icon: React.ComponentType<{ className?: string }>;
   tone: StatTone;
   /** Trajectory, oldest → newest. Length determines the sparkline range. */
   series: number[];
@@ -107,7 +101,7 @@ export interface StatTileProps {
   growthIsGood?: boolean;
 }
 
-export function StatTile({ label, value, icon: Icon, tone, series, growthIsGood }: StatTileProps) {
+export function StatTile({ label, value, tone, series, growthIsGood }: StatTileProps) {
   const t = STAT_TONE[tone];
   const heavy = value > 0 && tone !== "muted";
   const trend = pickTrendFraming(series);
@@ -118,10 +112,7 @@ export function StatTile({ label, value, icon: Icon, tone, series, growthIsGood 
       {heavy && (
         <span aria-hidden className={`absolute left-0 top-0 h-full w-[3px] ${t.stripe}`} />
       )}
-      <div className="flex items-start justify-between">
-        <div className={DASHBOARD_EYEBROW}>{label}</div>
-        <Icon className={`h-4 w-4 ${t.icon}`} />
-      </div>
+      <div className={DASHBOARD_EYEBROW}>{label}</div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div
           className={cn(

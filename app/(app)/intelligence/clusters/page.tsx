@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
 import { CustomClusterBuilder } from "@/components/clusters/custom-cluster-builder";
-import { Eye, GitBranch, Layers, Network, ScanSearch, Search, SlidersHorizontal, Workflow } from "lucide-react";
+import { GitBranch, Layers, Network, ScanSearch, Search, SlidersHorizontal, Workflow } from "lucide-react";
 
 const KIND_META: Record<
   ClusterKind,
@@ -82,21 +82,20 @@ export default function ClustersIndex() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1.5 max-w-2xl">
+      <header className="max-w-2xl">
         <div className="flex items-center gap-2">
           <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
             Indicators that move together
           </h2>
           <TooltipInfo>
-            Runs association analysis on the same vendor-shaped evidence your integrations
-            will produce (Mandiant, Recorded Future, SIEM telemetry, passive DNS). Surfaces
-            hidden graph paths and composite weak signals — inspectable reasoning, not opaque ML.
+            Runs association analysis on the same vendor-shaped evidence your integrations will
+            produce (Mandiant, Recorded Future, SIEM telemetry, passive DNS). Surfaces hidden graph
+            paths and composite weak signals — inspectable reasoning, not opaque ML. Mock source
+            data, production-shaped analysis: discovered associations flag links you would miss in
+            a flat IOC list, each with an evidence chain. Seed evidence mirrors Mandiant, RF, SIEM,
+            and sandbox claim shapes.
           </TooltipInfo>
         </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          Mock source data, production-shaped analysis. Discovered associations flag links you
-          would miss in a flat IOC list — each one shows the evidence chain.
-        </p>
       </header>
 
       <CustomClusterBuilder />
@@ -142,14 +141,6 @@ export default function ClustersIndex() {
         ))}
       </ul>
 
-      <div className="rounded-xl border border-white/5 bg-card/40 p-4">
-        <p className="text-[13px] leading-relaxed text-[#D6D8D8]/70">
-          <span className="font-medium text-[#D6D8D8]">Mock data, real analysis.</span> Seed
-          evidence mirrors Mandiant, RF, SIEM, and sandbox claim shapes. The association engine
-          runs the same logic production will — surfacing 2-hop paths and weak-signal fusion your
-          team would not see in a spreadsheet.
-        </p>
-      </div>
     </div>
   );
 }
@@ -199,23 +190,6 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
               <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
                 {meta.label}
               </span>
-              {cluster.hasInternal && (
-                <span className="rounded-full border border-[#D6D8D8]/40 bg-[#D6D8D8]/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]">
-                  <Eye className="mr-1 inline h-2.5 w-2.5" />
-                  Internal hit
-                </span>
-              )}
-              {cluster.kind === "custom" && cluster.customRuleName && (
-                <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-sky-200">
-                  <SlidersHorizontal className="mr-1 inline h-2.5 w-2.5" />
-                  {cluster.customRuleName}
-                </span>
-              )}
-              {cluster.kind === "emergent" && cluster.discoveryScore != null && (
-                <span className="rounded-full border border-violet-400/35 bg-violet-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-violet-200">
-                  {Math.round(cluster.discoveryScore * 100)}% signal
-                </span>
-              )}
             </div>
             <div className="mt-1 text-[13px] text-[#D6D8D8]/70">
               <span className="text-[#D6D8D8]/55">Linked by · </span>

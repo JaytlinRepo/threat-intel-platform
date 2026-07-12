@@ -19,21 +19,19 @@ export default function SourcesTab() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-1.5 max-w-2xl">
+      <header className="max-w-2xl">
         <div className="flex items-center gap-2">
           <h2 className="text-[20px] font-medium text-[#D6D8D8]">
             Sources your team has contributed through
           </h2>
           <TooltipInfo>
             Feeds, partners, internal telemetry, and analyst assertions that have contributed
-            evidence to your indicators. On-demand vendor enrichment (GreyNoise, VirusTotal, etc.)
-            is shown per indicator under Source resources — not listed here.
+            evidence to your indicators. Only sources with real evidence claims in your tenant —
+            reliability is learned from your outcomes. On-demand vendor enrichment (GreyNoise,
+            VirusTotal, etc.) is shown per indicator under Source resources — not listed here.
+            Click a row to see what it contributed.
           </TooltipInfo>
         </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          Only sources with real evidence claims in your tenant. Reliability is learned from your
-          outcomes — click a row to see what it contributed.
-        </p>
       </header>
 
       {sorted.length === 0 ? (

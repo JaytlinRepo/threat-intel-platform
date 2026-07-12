@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
 import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { Lock } from "lucide-react";
 
 export default function ProfileAudit() {
@@ -18,14 +19,12 @@ export default function ProfileAudit() {
   return (
     <div className="space-y-4">
       <header>
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Audit log</h2>
-        <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-          Every action that affects data state is logged immutably. Events also mirror to your{" "}
-          <a href="/profile/audit-destination" className="text-[hsl(var(--brand-cyan))] hover:underline">
-            audit destination
-          </a>
-          .
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Audit log</h2>
+          <TooltipInfo>
+            Every action that affects data state is logged immutably.
+          </TooltipInfo>
+        </div>
       </header>
 
       <div className="flex items-center justify-end">

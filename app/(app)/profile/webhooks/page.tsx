@@ -13,6 +13,7 @@ import { useStore } from "@/lib/store";
 import type { WebhookEventType, WebhookSubscription } from "@/lib/types";
 import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
 import {
   CheckCircle2,
@@ -126,15 +127,18 @@ export default function WebhooksPage() {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-2">
           <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
             Webhooks
           </h2>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#D6D8D8]/70">
-            Outbound notifications when platform state changes. Payloads are HMAC-signed
-            using the tenant's <code className="rounded bg-white/[0.04] px-1 py-0.5 text-[13px] font-mono text-[#D6D8D8]/80">PLATFORM_WEBHOOK_SIGNING_SECRET</code>;
-            receivers verify with the matching header.
-          </p>
+          <TooltipInfo>
+            Outbound notifications when platform state changes. Payloads are HMAC-signed using the
+            tenant&apos;s{" "}
+            <code className="rounded bg-white/[0.04] px-1 py-0.5 text-[12px] font-mono">
+              PLATFORM_WEBHOOK_SIGNING_SECRET
+            </code>
+            ; receivers verify with the matching header.
+          </TooltipInfo>
         </div>
         {!showForm && (
           <button
@@ -258,16 +262,14 @@ function WebhookRow({ hook: w, onRemove }: { hook: WebhookSubscription; onRemove
             <StatusBadge status={w.status} />
           </div>
           <div className="mt-1 truncate font-mono text-[13px] text-[#D6D8D8]/70">{w.url}</div>
-          <ul className="mt-2 flex flex-wrap gap-1">
-            {w.events.map((e) => (
-              <li
-                key={e}
-                className="rounded-full border border-white/10 bg-white/[0.02] px-2 py-0.5 font-mono text-[12px] text-[#D6D8D8]/70"
-              >
-                {e}
-              </li>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {w.events.map((e, index) => (
+              <span key={e} className="inline-flex items-center gap-2">
+                {index > 0 && <span className="text-[#D6D8D8]/35">·</span>}
+                <span className="font-mono text-[12px] text-[hsl(var(--brand-cyan))]/85">{e}</span>
+              </span>
             ))}
-          </ul>
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
             <span>Created {relativeTime(w.createdAt)}</span>
             {w.lastDeliveredAt && (

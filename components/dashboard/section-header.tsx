@@ -1,4 +1,7 @@
-import { DASHBOARD_EYEBROW, DASHBOARD_LEAD } from "./dashboard-typography";
+"use client";
+
+import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { DASHBOARD_EYEBROW } from "./dashboard-typography";
 
 export function DashboardSectionHeader({
   title,
@@ -9,8 +12,10 @@ export function DashboardSectionHeader({
 }) {
   return (
     <div className="mb-3">
-      <h2 className="text-[17px] font-medium tracking-tight text-[#D6D8D8]">{title}</h2>
-      {subtitle && <p className={`mt-1 ${DASHBOARD_LEAD}`}>{subtitle}</p>}
+      <div className="flex items-center gap-2">
+        <h2 className="text-[17px] font-medium tracking-tight text-[#D6D8D8]">{title}</h2>
+        {subtitle && <TooltipInfo>{subtitle}</TooltipInfo>}
+      </div>
     </div>
   );
 }

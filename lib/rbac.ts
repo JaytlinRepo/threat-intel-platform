@@ -1,6 +1,7 @@
-// RBAC — two roles. User does the work; Admin gets configuration + security
-// rights on top. Every submission still passes validation regardless of role
-// (per §7.4 — role doesn't bypass validation).
+// RBAC — three roles. User and Developer do the work; Developer also sees the
+// API catalog. Admin gets configuration + security rights on top. Every
+// submission still passes validation regardless of role (per §7.4 — role
+// doesn't bypass validation).
 
 import type { Role, User } from "./types";
 import { BRAND_NAME } from "./brand";
@@ -28,8 +29,8 @@ export type Action =
   | "integration.configure"
   | "service_principal.manage";
 
-// User = full operational access. Admin = User + configuration + audit-all +
-// user/integration/secret management.
+// User = full operational access. Developer = User + API catalog. Admin =
+// User + configuration + audit-all + user/integration/secret management.
 const USER_ACTIONS: Action[] = [
   "indicator.read",
   "indicator.submit",
@@ -60,6 +61,7 @@ const ADMIN_ACTIONS: Action[] = [
 
 const ROLE_ACTIONS: Record<Role, Action[]> = {
   user: USER_ACTIONS,
+  developer: USER_ACTIONS,
   admin: ADMIN_ACTIONS,
 };
 
@@ -67,17 +69,28 @@ export function can(role: Role, action: Action): boolean {
   return ROLE_ACTIONS[role].includes(action);
 }
 
+/** Developers catalog + REST API reference — not granted to plain User or Admin. */
+export function isDeveloperRole(role: Role | null | undefined): boolean {
+  return role === "developer";
+}
+
+export function canAccessDeveloperConsole(user: Pick<User, "role"> | null | undefined): boolean {
+  return isDeveloperRole(user?.role);
+}
+
 export const ROLE_LABEL: Record<Role, string> = {
   user: "User",
+  developer: "Developer",
   admin: "Tenant admin",
 };
 
 export const ROLE_SUMMARY: Record<Role, string> = {
   user: "Full operational access within your tenant. Submit indicators, work cases, mark dispositions, review peers, override warnings.",
-  admin: `Tenant-wide settings for your organization — connectors, team permissions, audit destination, and identity. Does not grant ${BRAND_NAME} platform admin access.`,
+  developer: `Same operational access as User, plus the Developers catalog for ${BRAND_NAME} REST API endpoints. Assigned via identity provider.`,
+  admin: `Tenant-wide settings for your organization — connectors, team permissions, and identity. Does not grant ${BRAND_NAME} platform admin access.`,
 };
 
-export const ROLE_ORDER: Role[] = ["user", "admin"];
+export const ROLE_ORDER: Role[] = ["user", "developer", "admin"];
 
 const READ_ACTIONS: Action[] = [
   "indicator.read",

@@ -258,6 +258,36 @@ export function isCustomerConnectorKind(kind: IntegrationKind): boolean {
   return CUSTOMER_CONNECTOR_KINDS.includes(kind);
 }
 
+/** What a customer connector lights up — drives the capability-tagged gallery.
+ *  "detections" = emits environment observations (the thing that turns on
+ *  detect-and-alert); "push" = accepts outbound block commands; "assets" =
+ *  feeds the asset inventory / business-relevance layer. Static metadata so the
+ *  client gallery needs no server-adapter import. */
+export type ConnectorCapability = "detections" | "push" | "assets";
+
+const CONNECTOR_CAPABILITIES: Partial<Record<IntegrationKind, ConnectorCapability[]>> = {
+  splunk_es: ["detections", "push"],
+  defender_xdr: ["detections", "push"],
+  crowdstrike_falcon: ["detections", "push"],
+  microsoft_sentinel: ["detections"],
+  servicenow_cmdb: ["assets"],
+};
+
+export function connectorCapabilities(kind: IntegrationKind): ConnectorCapability[] {
+  return CONNECTOR_CAPABILITIES[kind] ?? [];
+}
+
+/** True when connecting this source turns on the detect-and-alert experience. */
+export function connectorLightsUpAlerting(kind: IntegrationKind): boolean {
+  return connectorCapabilities(kind).includes("detections");
+}
+
+export const CONNECTOR_CAPABILITY_LABEL: Record<ConnectorCapability, string> = {
+  detections: "Detections",
+  push: "Block push",
+  assets: "Asset inventory",
+};
+
 export function customerConnectorCatalogEntries(): CatalogEntry[] {
   return INTEGRATION_CATALOG.filter(
     (e) => isCustomerConnectorKind(e.kind) && isKindAdapterWired(e.kind)

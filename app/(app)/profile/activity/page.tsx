@@ -17,6 +17,7 @@ import {
 } from "@/lib/events";
 import type { EventKind, EventScopeKind } from "@/lib/types";
 import { ActivityRow } from "@/components/activity/activity-row";
+import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { Activity } from "lucide-react";
 
 const KIND_LABELS: { value: EventKind; label: string }[] = [
@@ -141,13 +142,15 @@ function ActivityBody() {
             <Activity className="h-3.5 w-3.5" />
             Activity
           </div>
-          <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
-            What&apos;s been happening
-          </h2>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
-            Chronological log of platform events relevant to you.
-            {isAdmin && " As an admin, you can also see every event in the tenant."}
-          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+              What&apos;s been happening
+            </h2>
+            <TooltipInfo>
+              Chronological log of platform events relevant to you.
+              {isAdmin ? " As an admin, you can also see every event in the tenant." : ""}
+            </TooltipInfo>
+          </div>
         </div>
         <div className="text-[12px] text-[#D6D8D8]/70">
           <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> event
