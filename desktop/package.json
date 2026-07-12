@@ -1,0 +1,53 @@
+{
+  "name": "intellescope-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Intellescope enterprise desktop shell — platform UI + agent-readable research browser",
+  "main": "electron/main.mjs",
+  "author": "Intellescope",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dev": "INTELLESCOPE_DESKTOP_URL=http://localhost:3001/home electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "io.intellescope.desktop",
+    "productName": "Intellescope",
+    "copyright": "Copyright © Intellescope",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "icons/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "icons/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "icon": "icons/icon-256.png",
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "icon": "icons/icon-256.png",
+      "target": [
+        "AppImage"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  }
+}

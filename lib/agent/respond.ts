@@ -120,7 +120,10 @@ function describeCurrentContext(ctx: AgentPageContext): string {
   const filterLine = ctx.workbenchQuery
     ? `\n\n**Workbench filter:** \`${ctx.workbenchQuery}\``
     : "";
-  return `${ctx.narrative}${materialLine}${filterLine}`;
+  const researchLine = ctx.desktopResearchMaterial
+    ? `\n\n**Desktop research tab (shared with agent):**\n${ctx.desktopResearchMaterial}`
+    : "";
+  return `${ctx.narrative}${materialLine}${filterLine}${researchLine}`;
 }
 
 function groundedContextReply(

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'"
+    />
+    <title>Intellescope</title>
+    <link rel="stylesheet" href="./shell.css" />
+  </head>
+  <body>
+    <header class="chrome">
+      <div class="brand">
+        <img src="../icons/icon-32.png" alt="" width="28" height="28" />
+        <span class="wordmark">Intellescope</span>
+        <span class="badge">Desktop</span>
+      </div>
+      <nav class="modes" role="tablist" aria-label="Desktop mode">
+        <button type="button" class="mode active" data-mode="platform" role="tab" aria-selected="true">
+          Platform
+        </button>
+        <button type="button" class="mode" data-mode="split" role="tab" aria-selected="false">
+          Split research
+        </button>
+        <button type="button" class="mode" data-mode="research" role="tab" aria-selected="false">
+          Research
+        </button>
+      </nav>
+      <div class="research-bar" id="research-bar" hidden>
+        <button type="button" id="back" title="Back" aria-label="Back">←</button>
+        <button type="button" id="forward" title="Forward" aria-label="Forward">→</button>
+        <button type="button" id="reload" title="Reload" aria-label="Reload">↻</button>
+        <form id="url-form" class="url-form">
+          <input
+            id="url"
+            type="url"
+            spellcheck="false"
+            placeholder="https:// — research tab the agent can read"
+            autocomplete="off"
+          />
+        </form>
+        <label class="share">
+          <input type="checkbox" id="share-pause" />
+          Pause agent share
+        </label>
+      </div>
+    </header>
+    <main id="content" class="content mode-platform" aria-live="polite"></main>
+    <script src="./shell.js"></script>
+  </body>
+</html>

@@ -38,6 +38,8 @@ import type {
 import { buildThinkingSteps } from "@/lib/agent/thinking";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
+import { useDesktopResearchContext } from "@/lib/desktop/use-desktop-research-context";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
 import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
 import { enrichLookupAgentDeliverReply, webSearchFollowUpContent } from "@/lib/agent/lookup-deliver";
@@ -164,6 +166,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   activeThreadIdRef.current = activeThreadId;
   const mcpToolsRef = useRef<LoopMcpTool[]>([]);
   const mcpLoadedRef = useRef(false);
+  const desktopResearch = useDesktopResearchContext();
 
   // Load the Lookup user's enabled MCP tools on demand (cached), so the research
   // loop always has them before it plans — a mount effect races the first send.
@@ -256,8 +259,20 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           threatGroups,
           clusterDefinitions,
         },
+        desktopResearchMaterial: desktopResearch.agentMaterial,
       }),
-    [pathname, searchKey, overlayStack, indicators, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions]
+    [
+      pathname,
+      searchKey,
+      overlayStack,
+      indicators,
+      vulnerabilities,
+      indicatorCveLinks,
+      cases,
+      threatGroups,
+      clusterDefinitions,
+      desktopResearch.agentMaterial,
+    ]
   );
 
   const lastAssistantMessage = useMemo(() => {
@@ -573,6 +588,16 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           }
         },
         webSearch: async (query) => agentWebSearchAction({ query }),
+        browserNavigate: async (url) => {
+          const bridge = getDesktopBridge();
+          if (!bridge) {
+            return {
+              ok: false,
+              message: "Research browser is only available in Intellescope Desktop.",
+            };
+          }
+          return bridge.navigateResearch(url);
+        },
       });
     },
     [router, openEntity, openIndicator, addCase, appendAudit, addIndicatorReport, applyIndicatorEnrichment]

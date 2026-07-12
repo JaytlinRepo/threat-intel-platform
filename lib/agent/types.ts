@@ -36,6 +36,8 @@ export interface AgentPageContext {
   focus?: AgentContextEntity;
   focusMaterial?: AgentFocusMaterial;
   caseMaterial?: AgentFocusMaterial;
+  /** Desktop research-browser extract (Intellescope Desktop only). */
+  desktopResearchMaterial?: string;
   summary: string;
 }
 
@@ -51,7 +53,8 @@ export type AgentActionKind =
   | "lookup_refresh"
   | "lookup_open_session"
   | "lookup_compare"
-  | "web_search";
+  | "web_search"
+  | "browser_navigate";
 
 export interface AgentProposedAction {
   id: string;

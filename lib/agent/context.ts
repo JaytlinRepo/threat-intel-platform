@@ -145,6 +145,7 @@ export function buildAgentPageContext(input: {
   searchParams: URLSearchParams;
   overlayStack?: AgentContextEntity[];
   material?: AgentContextMaterial;
+  desktopResearchMaterial?: string | null;
 }): AgentPageContext {
   const overlayStack = input.overlayStack ?? [];
   const material = input.material;
@@ -219,12 +220,17 @@ export function buildAgentPageContext(input: {
   if (working) summaryParts.push(working.headline.replace(/\*\*/g, ""));
   if (indicatorTab) summaryParts.push(`${indicatorTabLabel(indicatorTab)} tab`);
   if (overlayStack.length > 1) summaryParts.push(`${overlayStack.length} overlays`);
+  if (input.desktopResearchMaterial) summaryParts.push("desktop research tab");
+
+  const desktopNote = input.desktopResearchMaterial
+    ? ` Desktop research browser is sharing a tab with the agent.`
+    : "";
 
   return {
     pathname: input.pathname,
     surface,
     locationLabel,
-    narrative,
+    narrative: `${narrative}${desktopNote}`,
     workbenchTab,
     workbenchQuery,
     dashboardView,
@@ -239,6 +245,7 @@ export function buildAgentPageContext(input: {
     focusMaterial,
     caseMaterial,
     caseIndicatorIds,
+    desktopResearchMaterial: input.desktopResearchMaterial?.trim() || undefined,
     summary: summaryParts.join(" · "),
   };
 }

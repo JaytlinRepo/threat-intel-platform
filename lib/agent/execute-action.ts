@@ -20,6 +20,7 @@ export interface AgentActionExecutor {
     message: string;
     citations?: Array<{ title: string; url: string; snippet?: string }>;
   }>;
+  browserNavigate?: (url: string) => Promise<{ ok: boolean; message: string }>;
 }
 
 export async function executeAgentAction(
@@ -141,6 +142,16 @@ export async function executeAgentAction(
         return { ok: false, message: "Web search is not available." };
       }
       return exec.webSearch(query);
+    }
+    case "browser_navigate": {
+      const url = action.payload.url;
+      if (!url || !exec.browserNavigate) {
+        return {
+          ok: false,
+          message: "Research browser navigation is only available in Intellescope Desktop.",
+        };
+      }
+      return exec.browserNavigate(url);
     }
     default:
       return { ok: false, message: "Unknown action." };

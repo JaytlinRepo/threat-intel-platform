@@ -33,6 +33,7 @@ export type AgentToolId =
   | "lookup_refresh"
   | "lookup_open_session"
   | "lookup_compare"
+  | "browser_navigate"
   | "describe_context"
   | "platform_help";
 

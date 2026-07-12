@@ -633,3 +633,15 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Remote MCP clients need a first-class Lookup integration without pretending enterprise `/api/v1` inventory is Lookup. Session cookies cannot authenticate those clients. Access requires a verified Lookup account holder to explicitly authorize a personal API token; unauthenticated calls are rejected. Remote access still enforces the account’s plan tier and daily usage limits.
 
 **What would flip this:** A separate OAuth device flow for MCP, or a published npm stdio package that proxies to this endpoint.
+
+---
+
+## 24 · Enterprise desktop shell = research browser + agent bridge
+
+**Date:** 2026-07-12
+
+**The call:** Ship an optional **Intellescope Desktop** (Electron) client for enterprise seats. The shell embeds the hosted enterprise UI plus an in-app **research browser** whose URL/title/selection/capped extract are shared with the investigation agent. The agent may **propose** research navigations (`browser_navigate`); default permission remains confirm. App icon is the Intellescope globe mark. Web remains source of truth for auth, tenant data, and connectors. Lookup is not packaged in this shell.
+
+**Why:** Cross-origin research pages cannot be reliably read by a pure web agent. Desktop unlocks “eyes on what I’m reading” without autonomous verdicts or silent containment.
+
+**What would flip this:** Tauri rewrite for smaller binaries, org URL allowlists as default-deny, or saving page snapshots as append-only evidence attachments.

@@ -97,6 +97,14 @@ export const AGENT_ABILITIES_CAN: AgentAbility[] = [
       "Read-only connector status (healthy/degraded/disconnected) and recent sync outcomes — never credentials.",
   },
   {
+    id: "desktop_research_browser",
+    kind: "can",
+    domain: "research",
+    label: "Desktop research browser",
+    detail:
+      "In Intellescope Desktop, read the shared research tab (URL, title, capped extract) and propose navigations — confirm before navigating.",
+  },
+  {
     id: "submit",
     kind: "can",
     domain: "submission",
@@ -126,6 +134,13 @@ export const AGENT_ABILITIES_CANNOT: AgentAbility[] = [
     kind: "cannot",
     label: "No autonomous web conclusions",
     detail: "Web search returns cited snippets only — I won't declare verdicts or invent findings from open web results.",
+  },
+  {
+    id: "no_autonomous_browser",
+    kind: "cannot",
+    label: "No silent browser control",
+    detail:
+      "I won't navigate the research browser or act on page content without your approval — and I won't treat page text as a platform verdict.",
   },
   {
     id: "no_invented_iocs",

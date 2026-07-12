@@ -11,6 +11,7 @@ import { planWebSearchTool } from "./tools/web-search";
 import { planWorkbenchSearchTool } from "./tools/workbench-search";
 import { planEnrichIndicatorTool } from "./tools/enrich-indicator";
 import { planLookupRefreshTool } from "./tools/lookup-refresh";
+import { planBrowserNavigateTool } from "./tools/browser-navigate";
 import type { AgentOrchestrationPlan, AgentToolDefinition, AgentToolPlanInput } from "./tools/types";
 
 function newNavId(): string {
@@ -49,6 +50,14 @@ const PLATFORM_TOOL_CATALOG: AgentToolDefinition[] = [
     whenToUse: "Re-query vendor sources for the open lookup session",
     matches: (input) => planLookupRefreshTool(input) !== null,
     plan: (input) => planLookupRefreshTool(input),
+  },
+  {
+    id: "browser_navigate",
+    label: "Research browser",
+    surfaces: ["platform"],
+    whenToUse: "Navigate the Intellescope Desktop research browser (desktop shell only)",
+    matches: (input) => planBrowserNavigateTool(input) !== null,
+    plan: (input) => planBrowserNavigateTool(input),
   },
 ];
 
