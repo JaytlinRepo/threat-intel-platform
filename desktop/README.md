@@ -46,7 +46,12 @@ cd desktop
 npm run dist
 ```
 
-Outputs under `desktop/release/` (macOS `.dmg` / `.icns` branded with the Intellescope logo).
+Outputs under `desktop/release/`. For the public landing page downloads, copy/rename:
+
+- macOS `.dmg` → `public/downloads/Intellescope-mac.dmg`
+- Windows NSIS `.exe` → `public/downloads/Intellescope-windows-setup.exe`
+
+Or set `DESKTOP_DOWNLOAD_MAC_URL` / `DESKTOP_DOWNLOAD_WINDOWS_URL` to CDN or GitHub Release URLs.
 
 ## Agent bridge
 

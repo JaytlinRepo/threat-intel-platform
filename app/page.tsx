@@ -11,6 +11,8 @@ import {
   Plug,
   Sparkles,
   Radar,
+  Download,
+  Monitor,
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
 import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
@@ -20,6 +22,7 @@ import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-p
 import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
+import { desktopDownloadHref } from "@/lib/desktop/download-links";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0B1018. Type-color-at-low-alpha for hairlines. Severity color confined
@@ -37,6 +40,7 @@ export default function LandingPage() {
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
         <DeveloperAPI />
+        <DesktopDownload />
         <ClosingCTA />
       </main>
       <Footer />
@@ -53,6 +57,7 @@ function Nav() {
           <NavItem label="Threat Intel" href="#threat-intel" />
           <NavItem label="AI Integrations" href="#ai-integrations" />
           <NavItem label="Developers" href="#developers" />
+          <NavItem label="Desktop" href="#download" />
           <Link
             href="/docs"
             className="inline-flex items-center text-[#D6D8D8]/75 transition-colors hover:text-[#D6D8D8]"
@@ -444,6 +449,81 @@ function Capability({
   );
 }
 
+function DesktopDownload() {
+  const macHref = desktopDownloadHref("mac");
+  const windowsHref = desktopDownloadHref("windows");
+
+  return (
+    <section id="download" className="scroll-mt-24 border-b border-white/10">
+      <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2">
+          <div className="space-y-5">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              Enterprise desktop
+            </div>
+            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
+              Research browser the agent can read — on your machine.
+            </h2>
+            <p className="text-[#D6D8D8]/70 leading-relaxed">
+              Intellescope Desktop embeds the enterprise platform beside an in-app research
+              browser. The investigation agent sees the shared tab and can propose navigations;
+              you approve before anything moves. Same evidence-first commitments as the web app.
+            </p>
+            <ul className="space-y-2 text-[15px] text-[#D6D8D8]/80">
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+                Split view: platform + research tab
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+                Pause agent share anytime
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+                Confirm before research navigation
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-4">
+            <a
+              href={macHref}
+              className="flex items-center gap-4 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-black/30">
+                <Monitor className="h-5 w-5 text-[#D6D8D8]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium text-[#D6D8D8]">Download for Mac</span>
+                <span className="block text-[13px] text-[#D6D8D8]/65">macOS · Apple silicon &amp; Intel · .dmg</span>
+              </span>
+              <Download className="h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+            </a>
+            <a
+              href={windowsHref}
+              className="flex items-center gap-4 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-black/30">
+                <Monitor className="h-5 w-5 text-[#D6D8D8]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium text-[#D6D8D8]">Download for Windows</span>
+                <span className="block text-[13px] text-[#D6D8D8]/65">Windows 10/11 · x64 · setup .exe</span>
+              </span>
+              <Download className="h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+            </a>
+            <p className="text-[13px] text-[#D6D8D8]/65">
+              Enterprise seats only. Prefer local development? Run{" "}
+              <code className="font-mono text-[12px] text-[#D6D8D8]/80">npm run desktop:dev</code>{" "}
+              against your app URL.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ClosingCTA() {
   return (
     <section id="demo" className="border-b border-white/10">
@@ -489,6 +569,7 @@ function Footer() {
         <div className="flex items-center gap-5">
           <a href="#services" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
+          <a href="#download" className="hover:text-[#D6D8D8]">Desktop</a>
           <Link href="/docs" className="hover:text-[#D6D8D8]">Documentation</Link>
           <Link href="/docs/api" className="hover:text-[#D6D8D8]">API v1</Link>
           <Link href="/contact" className="hover:text-[#D6D8D8]">Contact</Link>
