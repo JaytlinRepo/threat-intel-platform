@@ -79,8 +79,9 @@ export default function ProfileDevelopersPage() {
         <div className="flex items-center gap-2">
           <h3 className="text-[15px] font-medium text-[#D6D8D8]">Data endpoints</h3>
           <TooltipInfo>
-            Responses are JSON. List routes use cursor pagination (
-            <code className="text-[12px]">limit</code>, <code className="text-[12px]">cursor</code>
+            Responses are JSON. List routes are paginated (
+            <code className="text-[12px]">limit</code>, page token in{" "}
+            <code className="text-[12px]">cursor</code>
             ). {BRAND_NAME} never returns bare indicators — submit paths still require analytical
             context.
           </TooltipInfo>

@@ -1,0 +1,81 @@
+import type { LookupHistoryEntry, LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import type { IndicatorReport } from "@/lib/indicator-report";
+
+const MAX_CLAIMS = 40;
+
+/** Compact session payload for MCP / external clients. */
+export function toLookupMcpSession(session: LookupSessionWithVerdict) {
+  const enrichment = session.enrichment;
+  return {
+    sessionId: session.id,
+    type: session.indicatorType,
+    value: session.normalizedValue,
+    activityClass: session.inferredActivityClass ?? "unknown",
+    mitreTechniqueIds: session.mitreTechniqueIds,
+    tags: session.tags,
+    traits: session.traits,
+    score: session.verdictChip
+      ? {
+          score: session.verdictChip.score,
+          uncertaintyLow: session.verdictChip.uncertaintyLow,
+          uncertaintyHigh: session.verdictChip.uncertaintyHigh,
+          completeness: session.verdictChip.completeness,
+          confidence: session.verdictChip.confidence,
+          severity: session.verdictChip.severity,
+        }
+      : null,
+    sources:
+      enrichment?.sources.map((source) => ({
+        kind: source.kind,
+        displayName: source.displayName,
+        vendor: source.vendor,
+        status: source.status,
+        claimCount: source.claims.length,
+        message: source.message ?? null,
+      })) ?? [],
+    claims:
+      enrichment?.claims.slice(0, MAX_CLAIMS).map((claim) => ({
+        claimType: claim.claimType,
+        claimSummary: claim.claimSummary,
+        signal: claim.signal,
+        sourceConfidence: claim.sourceConfidence,
+        observedAt: claim.observedAt,
+        assertedAt: claim.assertedAt,
+      })) ?? [],
+    claimsTruncated: (enrichment?.claims.length ?? 0) > MAX_CLAIMS,
+    lastViewedAt: session.lastViewedAt,
+    createdAt: session.createdAt,
+  };
+}
+
+export function toLookupMcpHistory(rows: LookupHistoryEntry[]) {
+  return rows.map((row) => ({
+    sessionId: row.id,
+    type: row.indicatorType,
+    value: row.normalizedValue,
+    score: row.verdictChip
+      ? {
+          score: row.verdictChip.score,
+          severity: row.verdictChip.severity,
+          confidence: row.verdictChip.confidence,
+        }
+      : null,
+    lastViewedAt: row.lastViewedAt,
+  }));
+}
+
+export function toLookupMcpReport(report: IndicatorReport) {
+  return {
+    title: report.title,
+    headline: report.headline,
+    reportSensitivity: report.reportSensitivity,
+    maliciousness: report.maliciousnessParagraph,
+    assessment: report.assessmentBullets,
+    profile: report.profileRows,
+    vendors: report.tableRows,
+    environment: report.environmentParagraph,
+    briefSummary: report.briefSummary ?? null,
+    verdict: report.verdict ?? null,
+    mitreTechniques: report.mitreTechniques ?? [],
+  };
+}

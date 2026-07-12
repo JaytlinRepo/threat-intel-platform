@@ -31,11 +31,9 @@ describe("docs search index", () => {
     expect(searchDocs(INDEX, "   ")).toEqual([]);
   });
 
-  it("requires all tokens to match", () => {
-    const results = searchDocs(INDEX, "threat groups");
-    expect(results.length).toBeGreaterThan(0);
-    expect(results.every((r) => /threat|group/i.test(`${r.title} ${r.blurb}`))).toBe(
-      true
-    );
+  it("indexes lookup MCP topics", () => {
+    expect(INDEX.some((e) => e.id === "mcp-overview")).toBe(true);
+    const results = searchDocs(INDEX, "lookup_indicator");
+    expect(results.some((r) => r.href.startsWith("/docs#mcp"))).toBe(true);
   });
 });

@@ -24,7 +24,7 @@ export function customerConnectionLabel(state: CustomerConnectionState): string 
     case "paused":
       return "Paused";
     case "sharing":
-      return "Sharing data";
+      return "Active";
     case "connected":
       return "Connected";
   }
@@ -36,7 +36,7 @@ export function customerOutcomeLine(integration: Integration): string | null {
     return "Add credentials to connect your environment.";
   }
   if (state === "paused") {
-    return "Paused — resume when you're ready to share indicators again.";
+    return "Paused — resume when you're ready to sync again.";
   }
 
   const lastAt = integration.lastPullAt || integration.lastPushAt;
@@ -54,5 +54,5 @@ export function customerOutcomeLine(integration: Integration): string | null {
     return `Connected — ${BRAND_NAME} is managing sync in the background.`;
   }
 
-  return `Connected — ${BRAND_NAME} will start sharing once indicators flow.`;
+  return `Connected — ${BRAND_NAME} will start syncing once detections flow.`;
 }

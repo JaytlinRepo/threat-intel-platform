@@ -6,12 +6,8 @@ import { authOptions } from "@/lib/auth/options";
 import { verifyEmailToken } from "@/lib/auth/email-verification";
 import { verifyPhoneOtp, sendPhoneVerificationOtp } from "@/lib/auth/phone-verification";
 import { maskPhoneNumber } from "@/lib/auth/phone";
-import { enrichIndicator } from "@/lib/enrichment/orchestrator";
-import {
-  isServerConfiguredForKind,
-  resolveServerCredentialsForKind,
-} from "@/lib/server/tenant-credentials";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
+import { isServerConfiguredForKind } from "@/lib/server/tenant-credentials";
 import { withTenantContext, withAuthLookupContext } from "@/lib/db/tenant-context";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
@@ -44,14 +40,11 @@ import {
   deleteLookupSession,
   findLookupSessionByValue,
   getLookupSession,
-  listLookupHistory,
-  searchLookupHistoryByPrefix,
   updateLookupSession,
   type LookupSessionRecord,
   type LookupSessionWithVerdict,
   type LookupHistoryEntry,
 } from "./lookup-repository";
-import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
 import type { IdeBulkLookupRow } from "./bulk-lookup";
 import {
@@ -59,7 +52,6 @@ import {
   BULK_LOOKUP_CONCURRENCY,
   mapWithConcurrency,
 } from "./bulk-lookup";
-import { resolveLookupSessionMitre } from "./lookup-mitre";
 import {
   assertUsageAllowed,
   getIdeTenantContext,
@@ -67,7 +59,6 @@ import {
   recordUsageEvent,
 } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
-import { buildIdeLookupReport } from "./report";
 import { IDE_PLAN_LIMITS } from "./plans";
 import type { IdePlan } from "./plans";
 import { changeIdeTenantPlan } from "./plan-upgrade-service";
@@ -85,16 +76,8 @@ import {
 } from "@/lib/stripe/sync-subscription";
 import { getStripeClient } from "@/lib/stripe/client";
 import { lookupBillingPayPath } from "@/lib/lookup-product";
-import { countChargeableLookupInputs, parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
-import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
-import {
-  canSuggestLookupPrefix,
-  enrichmentCacheSuggestions,
-  mergeLookupSuggestions,
-  LOOKUP_SUGGEST_LIMIT,
-  type LookupSuggestion,
-} from "./lookup-suggest";
-import { searchVendorEnrichmentIndicatorsByPrefix } from "@/lib/persistence/repositories/vendor-cache";
+import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
+import type { LookupSuggestion } from "./lookup-suggest";
 import {
   formatLookupAuthorName,
   validateLookupRemarkInput,
@@ -105,6 +88,16 @@ import {
   listLookupCommunityRemarks,
   postLookupCommunityRemark,
 } from "./community-remark-repository";
+import {
+  performBuildLookupReport,
+  performGenerateLookupReport,
+  performGetLookupSession,
+  performLookup,
+  performLookupHistory,
+  performSuggestLookup,
+  runLookupEnrichment,
+  withLookupDerivedView,
+} from "./lookup-ops";
 import {
   changeLookupAccountPassword,
   getLookupAccountLocale,
@@ -149,22 +142,7 @@ async function runEnrichment(
   value: string,
   options?: { bypassCache?: boolean }
 ) {
-  await withTenantContext(tenantId, async () => {
-    await ensureTenant(tenantMetaForId(tenantId));
-  });
-  const kinds = applicableEnrichmentKinds(type);
-  const credentialEntries = await Promise.all(
-    kinds.map(async (kind) => [kind, await resolveServerCredentialsForKind(tenantId, kind, [])] as const)
-  );
-  const credentialMap = new Map<string, Record<string, string>>(credentialEntries);
-  return enrichIndicator({
-    tenantId,
-    indicatorType: type,
-    indicatorValue: value,
-    bypassCache: options?.bypassCache,
-    resolveCredentials: (kind) => credentialMap.get(kind) ?? {},
-    toolPlanMode: "standard",
-  });
+  return runLookupEnrichment(tenantId, type, value, options);
 }
 
 export async function ideSignUpAction(input: IdeSignupInput) {
@@ -505,7 +483,7 @@ export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<LookupHistoryEntry[]> {
   const { session, ctx } = await requireIdeSession();
-  return listLookupHistory({
+  return performLookupHistory({
     tenantId: ctx.tenantId,
     userId: session.userId,
   });
@@ -526,49 +504,15 @@ export async function ideSuggestLookupAction(input: {
   prefix: string;
 }): Promise<LookupSuggestion[]> {
   const { session, ctx } = await requireIdeSession();
-  const prefix = input.prefix.trim();
-  if (!canSuggestLookupPrefix(prefix)) return [];
-
-  const [historyRows, cacheRows] = await Promise.all([
-    searchLookupHistoryByPrefix({
-      tenantId: ctx.tenantId,
-      userId: session.userId,
-      prefix,
-      limit: 6,
-    }),
-    searchVendorEnrichmentIndicatorsByPrefix({ prefix, limit: 6 }),
-  ]);
-
-  return mergeLookupSuggestions({
-    history: historyRows.map((row) => ({
-      value: row.normalizedValue,
-      indicatorType: row.indicatorType,
-    })),
-    enrichmentCache: enrichmentCacheSuggestions(cacheRows, 6),
-    limit: LOOKUP_SUGGEST_LIMIT,
-  });
+  return performSuggestLookup(
+    { tenantId: ctx.tenantId, userId: session.userId },
+    input.prefix
+  );
 }
 
 /** Attach the derived (non-persisted) verdict, traits, and intel profile to a record. */
 function withDerivedView(record: LookupSessionRecord): LookupSessionWithVerdict {
-  const mitre = resolveLookupSessionMitre(record);
-  const normalized: LookupSessionRecord = {
-    ...record,
-    mitreTechniqueIds: mitre.mitreTechniqueIds,
-    inferredActivityClass: mitre.inferredActivityClass,
-  };
-  const bundle = buildLookupVerdict(normalized);
-  const intel = buildLookupIntel(normalized);
-  return {
-    ...normalized,
-    verdict: bundle?.verdict ?? null,
-    verdictEvidence: bundle?.evidence ?? [],
-    verdictSources: bundle?.sources ?? [],
-    verdictChip: bundle?.chip ?? null,
-    traits: intel.traits,
-    tags: intel.tags,
-    intelProfile: intel.intelProfile,
-  };
+  return withLookupDerivedView(record);
 }
 
 export async function ideLookupAction(input: {
@@ -579,92 +523,10 @@ export async function ideLookupAction(input: {
   refresh?: boolean;
 }): Promise<LookupSessionWithVerdict> {
   const { session, ctx } = await requireIdeSession();
-  const { tenantId } = ctx;
-  const { type, value } = parseLookupInput(input.value, input.indicatorType);
-
-  let existing: LookupSessionRecord | null = null;
-  if (input.sessionId) {
-    existing = await getLookupSession(tenantId, session.userId, input.sessionId);
-    if (!existing) throw new Error("Lookup session not found");
-  } else {
-    existing = await findLookupSessionByValue(tenantId, session.userId, value);
-  }
-
-  const needsRecovery = existing
-    ? await lookupEnrichmentNeedsRecovery(existing.enrichment, type, tenantId)
-    : false;
-  const shouldEnrich = shouldRunLookupEnrichment({
-    hasExistingSession: Boolean(existing),
-    refresh: Boolean(input.refresh),
-    needsRecovery,
-  });
-  if (!shouldEnrich && existing) {
-    const record = await updateLookupSession({
-      tenantId,
-      sessionId: existing.id,
-      userId: session.userId,
-    });
-    return withDerivedView(record);
-  }
-
-  const isCredentialRecovery = Boolean(existing && needsRecovery && !input.refresh);
-  const isManualRefresh = Boolean(existing && input.refresh);
-  if (isManualRefresh) {
-    assertManualRefreshAllowed(existing!.lastManualEnrichmentAt);
-    await assertUsageAllowed(session.userId, "manual_refresh");
-  }
-  if (!isCredentialRecovery && !isManualRefresh) {
-    await assertUsageAllowed(session.userId, "lookup");
-  }
-
-  const enrichment = await runEnrichment(tenantId, type, value, {
-    bypassCache: Boolean(input.refresh) || needsRecovery,
-  });
-  const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
-  const manualRefreshAt = isManualRefresh ? new Date() : undefined;
-
-  let record: LookupSessionRecord;
-  if (existing) {
-    record = await updateLookupSession({
-      tenantId,
-      sessionId: existing.id,
-      userId: session.userId,
-      enrichment,
-      brief: null,
-      mitreTechniqueIds: techniqueIds,
-      inferredActivityClass: activityClass,
-      lastManualEnrichmentAt: manualRefreshAt,
-    });
-  } else {
-    record = await createLookupSession({
-      tenantId,
-      userId: session.userId,
-      indicatorType: type,
-      value: input.value.trim(),
-      normalizedValue: value,
-      enrichment,
-      mitreTechniqueIds: techniqueIds,
-      inferredActivityClass: activityClass,
-    });
-  }
-
-  if (isManualRefresh) {
-    await recordUsageEvent({
-      tenantId,
-      userId: session.userId,
-      kind: "manual_refresh",
-      metadata: { sessionId: record.id, value },
-    });
-  } else if (!isCredentialRecovery) {
-    await recordUsageEvent({
-      tenantId,
-      userId: session.userId,
-      kind: "lookup",
-      metadata: { sessionId: record.id, value, refresh: false },
-    });
-  }
-
-  return withDerivedView(record);
+  return performLookup(
+    { tenantId: ctx.tenantId, userId: session.userId },
+    input
+  );
 }
 
 export async function ideRefreshEnrichmentAction(
@@ -709,41 +571,10 @@ export async function ideGetSessionAction(
   sessionId: string
 ): Promise<LookupSessionWithVerdict | null> {
   const { session, ctx } = await requireIdeSession();
-  const existing = await getLookupSession(ctx.tenantId, session.userId, sessionId);
-  if (!existing) return null;
-
-  const needsRecovery = await lookupEnrichmentNeedsRecovery(
-    existing.enrichment,
-    existing.indicatorType,
-    ctx.tenantId
+  return performGetLookupSession(
+    { tenantId: ctx.tenantId, userId: session.userId },
+    sessionId
   );
-
-  if (needsRecovery) {
-    const enrichment = await runEnrichment(
-      ctx.tenantId,
-      existing.indicatorType,
-      existing.normalizedValue,
-      { bypassCache: true }
-    );
-    const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
-    const record = await updateLookupSession({
-      tenantId: ctx.tenantId,
-      sessionId,
-      userId: session.userId,
-      enrichment,
-      brief: null,
-      mitreTechniqueIds: techniqueIds,
-      inferredActivityClass: activityClass,
-    });
-    return withDerivedView(record);
-  }
-
-  const record = await updateLookupSession({
-    tenantId: ctx.tenantId,
-    sessionId,
-    userId: session.userId,
-  });
-  return withDerivedView(record);
 }
 
 export async function ideSaveNotesAction(sessionId: string, notes: string): Promise<void> {
@@ -906,53 +737,25 @@ async function buildReportForSession(
   sessionId: string,
   reportSensitivity?: import("@/lib/types").Sensitivity
 ) {
-  const record = await getLookupSession(tenantId, userId, sessionId);
-  if (!record?.enrichment) throw new Error("Lookup session not found");
-
-  const openContext = buildIdeOpenContext({
-    indicatorType: record.indicatorType,
-    indicatorValue: record.normalizedValue,
-    enrichment: record.enrichment,
-    activityClass: record.inferredActivityClass ?? "unknown",
-  });
-
-  let brief = record.brief;
-  if (!brief) {
-    brief = await ideEnsureBriefAction(sessionId).catch((error: unknown) => {
-      console.error("[ide] brief unavailable for report, continuing without it:", error);
-      return null;
-    });
-  }
-
-  const verdictBundle = buildLookupVerdict(record);
-  const report = buildIdeLookupReport({
-    indicatorType: record.indicatorType,
-    indicatorValue: record.normalizedValue,
-    activityClass: record.inferredActivityClass ?? "unknown",
-    mitreTechniqueIds: record.mitreTechniqueIds,
-    openContext,
-    enrichment: record.enrichment,
+  return performBuildLookupReport(
+    { tenantId, userId },
+    sessionId,
     reportSensitivity,
-    brief,
-    verdictChip: verdictBundle?.chip ?? undefined,
-  });
-  return { record, report };
+    (id) => ideEnsureBriefAction(id)
+  );
 }
 
 export async function ideGenerateReportAction(
   sessionId: string,
   reportSensitivity?: import("@/lib/types").Sensitivity
 ) {
-  const { session } = await requireIdeSession();
-  const { tenantId } = await assertUsageAllowed(session.userId, "report");
-  const { report } = await buildReportForSession(
-    tenantId,
-    session.userId,
+  const { session, ctx } = await requireIdeSession();
+  return performGenerateLookupReport(
+    { tenantId: ctx.tenantId, userId: session.userId },
     sessionId,
-    reportSensitivity
+    reportSensitivity,
+    (id) => ideEnsureBriefAction(id)
   );
-  await recordUsageEvent({ tenantId, userId: session.userId, kind: "report", metadata: { sessionId } });
-  return report;
 }
 
 /** Create a public read-only share link for a lookup report. */

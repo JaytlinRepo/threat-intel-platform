@@ -43,6 +43,8 @@
       "settingsDescription": "Profile, password, and personal preferences for Lookup.",
       "connections": "Connections",
       "connectionsDescription": "Connect external tools and threat-intel services your agent can use while researching.",
+      "api": "API & MCP",
+      "apiDescription": "Authorize remote MCP access for your Lookup account and manage personal API tokens.",
       "support": "Support",
       "supportDescription": "Help with your account or upgrading to the enterprise platform.",
       "privacy": "Privacy",

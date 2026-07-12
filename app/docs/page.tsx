@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { DocsChrome } from "@/components/docs/docs-chrome";
+import { LookupMcpGuideSection } from "@/components/docs/lookup-mcp-guide-section";
 import { BRAND_NAME } from "@/lib/brand";
 import {
   LOOKUP_PRODUCT_NAME,
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: `Documentation · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
-  description: `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, and account settings.`,
+  description: `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, account settings, and MCP.`,
 };
 
 const TOC = [
@@ -24,7 +25,17 @@ const TOC = [
   { id: "agent", label: "Investigation assistant" },
   { id: "reports", label: "Reports & sharing" },
   { id: "account", label: "Plan, usage & settings" },
-  { id: "limits", label: "What Lookup is (and isn’t)" },
+  {
+    id: "mcp",
+    label: "Remote MCP",
+    children: [
+      { id: "mcp-auth", label: "Authorization" },
+      { id: "mcp-connect", label: "Client setup" },
+      { id: "mcp-tools", label: "Tools" },
+      { id: "mcp-examples", label: "Mock calls" },
+      { id: "mcp-quotas", label: "Plans & limits" },
+    ],
+  },
 ] as const;
 
 export default function DocsPage() {
@@ -43,13 +54,25 @@ export default function DocsPage() {
           </p>
           <nav className="mt-6 space-y-1" aria-label="On this page">
             {TOC.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
-              >
-                {item.label}
-              </a>
+              <div key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                >
+                  {item.label}
+                </a>
+                {"children" in item && item.children
+                  ? item.children.map((child) => (
+                      <a
+                        key={child.id}
+                        href={`#${child.id}`}
+                        className="block rounded-md py-1 pl-5 pr-2 text-[13px] text-[#D6D8D8]/60 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                      >
+                        {child.label}
+                      </a>
+                    ))
+                  : null}
+              </div>
             ))}
           </nav>
           <p className="mt-8 text-[13px] text-[#D6D8D8]/60">
@@ -246,36 +269,20 @@ export default function DocsPage() {
                 tools for the assistant.
               </Bullet>
               <Bullet>
+                <strong className="font-medium text-[#D6D8D8]">API &amp; MCP</strong> — personal
+                tokens and the remote MCP endpoint (
+                <a href="#mcp" className="underline hover:text-[#D6D8D8]">
+                  see Remote MCP below
+                </a>
+                ).
+              </Bullet>
+              <Bullet>
                 <strong className="font-medium text-[#D6D8D8]">Support</strong> — email support and FAQ.
               </Bullet>
             </ul>
           </DocSection>
 
-          <DocSection id="limits" title="What Lookup is (and isn’t)">
-            <ul className="space-y-3">
-              <Bullet>
-                Lookup is <strong className="font-medium text-[#D6D8D8]">personal research</strong> —
-                indicator sessions for you, not a shared enterprise inventory.
-              </Bullet>
-              <Bullet>
-                Vendor enrichment is included with your plan. You do not need to bring your own
-                threat-intel API keys to start researching.
-              </Bullet>
-              <Bullet>
-                Lookup is a web application. There is no customer-facing Lookup API for scripting
-                inventory (that belongs to the enterprise platform).
-              </Bullet>
-              <Bullet>
-                Need team inventory, cases, connectors, and disposition loops? That is the{" "}
-                <strong className="font-medium text-[#D6D8D8]">enterprise platform</strong> — contact
-                sales from Plan &amp; usage or the{" "}
-                <Link href="/contact" className="underline hover:text-[#D6D8D8]">
-                  Contact
-                </Link>{" "}
-                page. Lookup accounts do not convert in place.
-              </Bullet>
-            </ul>
-          </DocSection>
+          <LookupMcpGuideSection />
 
           <section className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
             <h3 className="text-[18px] font-medium text-[#D6D8D8]">Ready to research?</h3>

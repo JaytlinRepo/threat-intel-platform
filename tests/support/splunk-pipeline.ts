@@ -10,6 +10,7 @@ import { computeVerdict } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { computeIRMatches } from "@/lib/ir-match";
 import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
+import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { evaluateIndicatorThreatFocus } from "@/lib/indicator-threat-focus";
 import { isLiveQueueBucketSuppressed, LIVE_RELEVANCE_FLOOR } from "@/lib/live-dashboard";
 import { deriveActNowAlerts, type RankedForAlert } from "@/lib/alerts/alert-adapter";
@@ -121,12 +122,27 @@ export function rankAndAlert(): { aboveFloor: AboveFloorRow[]; alerts: Intellige
       !evaluateIndicatorThreatFocus({ indicator: r.i, evidence: r.ev, sources }).suppressInThreatFocusView
   );
 
-  const forAlert: RankedForAlert[] = aboveFloorRows.map((r) => ({
-    i: r.i,
-    verdict: { score: r.verdict.score },
-    relevance: { total: r.relevance.total, irAlignment: r.relevance.irAlignment },
-    cveSignal: r.cveSignal ? { kevLinked: r.cveSignal.kevLinked } : null,
-  }));
+  const forAlert: RankedForAlert[] = aboveFloorRows.map((r) => {
+    const rec = buildIndicatorDecisionRecord({
+      indicator: r.i,
+      evidence: r.ev,
+      sources,
+      tenantAssets,
+      indicatorCveLinks,
+      vulnerabilities,
+    }).recommendation;
+    return {
+      i: r.i,
+      verdict: { score: r.verdict.score },
+      relevance: { total: r.relevance.total, irAlignment: r.relevance.irAlignment },
+      cveSignal: r.cveSignal ? { kevLinked: r.cveSignal.kevLinked } : null,
+      recommendation: {
+        action: rec.action,
+        actionLabel: rec.actionLabel,
+        confidencePct: rec.confidencePct,
+      },
+    };
+  });
 
   const alerts = deriveActNowAlerts(forAlert, { threatGroups: groups, tenantAssets });
 

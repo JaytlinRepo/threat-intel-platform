@@ -71,6 +71,7 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [urlErrorDismissed, setUrlErrorDismissed] = useState(false);
+  const [continueStalled, setContinueStalled] = useState(false);
 
   function startBusy(method: NonNullable<typeof busyMethod>) {
     setBusyMethod(method);
@@ -129,13 +130,23 @@ export function LoginForm({
     [users]
   );
 
+  // Soft client transitions can stall on a cold compile (first /home after a
+  // cache wipe). Hard navigation always leaves this spinner screen.
+  function navigateAfterAuth(dest: string) {
+    window.location.assign(dest);
+  }
+
   // Already signed in → go to the right product. Never show the form underneath.
   useEffect(() => {
     if (allowSwitchAccount || !alreadySignedIn) return;
     let cancelled = false;
+    setContinueStalled(false);
     const fallback = lookupSignIn ? callbackUrl : callbackUrl || "/home";
-    const timer = window.setTimeout(() => {
-      if (!cancelled) router.replace(fallback);
+    const stallTimer = window.setTimeout(() => {
+      if (!cancelled) setContinueStalled(true);
+    }, 4000);
+    const fallbackTimer = window.setTimeout(() => {
+      if (!cancelled) navigateAfterAuth(fallback);
     }, 8000);
     void resolveAuthenticatedHomeAction(callbackUrl)
       .then((dest) => {
@@ -146,30 +157,34 @@ export function LoginForm({
           void signOut({ callbackUrl: dest });
           return;
         }
-        router.replace(dest);
+        navigateAfterAuth(dest);
       })
       .catch(() => {
-        if (!cancelled) router.replace(fallback);
+        if (!cancelled) navigateAfterAuth(fallback);
       })
       .finally(() => {
-        window.clearTimeout(timer);
+        window.clearTimeout(fallbackTimer);
       });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(stallTimer);
+      window.clearTimeout(fallbackTimer);
     };
   }, [
     allowSwitchAccount,
     alreadySignedIn,
     session?.productKind,
-    router,
     callbackUrl,
     lookupSignIn,
   ]);
 
   async function goAfterSignIn() {
     const dest = await resolveAuthenticatedHomeAction(callbackUrl);
-    router.push(dest);
+    if (dest.startsWith("/login")) {
+      void signOut({ callbackUrl: dest });
+      return;
+    }
+    navigateAfterAuth(dest);
   }
 
   async function signInAs(userId: string) {
@@ -295,11 +310,30 @@ export function LoginForm({
   }
 
   if (alreadySignedIn) {
+    const fallback = lookupSignIn ? callbackUrl : callbackUrl || "/home";
     return (
       <AuthPageShell wordmark={BRAND_WORDMARK}>
-        <div className="flex items-center justify-center gap-2 py-16 text-[15px] text-[#D6D8D8]/70">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {lookupSignIn ? "Taking you to Lookup…" : "Signing you in…"}
+        <div className="flex flex-col items-center justify-center gap-4 py-16 text-[15px] text-[#D6D8D8]/70">
+          <div className="flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {lookupSignIn ? "Taking you to Lookup…" : "Signing you in…"}
+          </div>
+          {continueStalled ? (
+            <div className="flex flex-col items-center gap-3">
+              <AuthPrimaryButton
+                type="button"
+                onClick={() => navigateAfterAuth(fallback)}
+              >
+                Continue
+              </AuthPrimaryButton>
+              <AuthSecondaryButton
+                type="button"
+                onClick={() => void signOut({ callbackUrl: "/login" })}
+              >
+                Sign out
+              </AuthSecondaryButton>
+            </div>
+          ) : null}
         </div>
       </AuthPageShell>
     );

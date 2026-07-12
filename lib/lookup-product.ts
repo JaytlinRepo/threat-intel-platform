@@ -28,6 +28,7 @@ export const LOOKUP_ACCOUNT_PATH = "/lookup/account";
 export const LOOKUP_ACCOUNT_USAGE_PATH = "/lookup/account/usage";
 export const LOOKUP_ACCOUNT_SETTINGS_PATH = "/lookup/account/settings";
 export const LOOKUP_ACCOUNT_CONNECTIONS_PATH = "/lookup/account/connections";
+export const LOOKUP_ACCOUNT_API_PATH = "/lookup/account/api";
 export const LOOKUP_ACCOUNT_SUPPORT_PATH = "/lookup/account/support";
 export const LOOKUP_ACCOUNT_PRIVACY_PATH = "/lookup/account/privacy";
 export const LOOKUP_ACCOUNT_LEGAL_PATH = "/lookup/account/legal";

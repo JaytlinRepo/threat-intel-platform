@@ -72,14 +72,6 @@ const LOOKUP_ENTRIES: DocsSearchEntry[] = [
     keywords: ["billing", "plan", "usage", "settings", "profile"],
     blurb: "Manage plan, usage, and account preferences.",
   },
-  {
-    id: "lookup-limits",
-    guide: "lookup",
-    title: "What Lookup is (and isn’t)",
-    href: "/docs#limits",
-    keywords: ["enterprise", "limits", "scope"],
-    blurb: "How Lookup differs from the enterprise platform.",
-  },
 ];
 
 const API_SECTION_ENTRIES: DocsSearchEntry[] = [
@@ -104,7 +96,7 @@ const API_SECTION_ENTRIES: DocsSearchEntry[] = [
     guide: "api",
     title: "Conventions",
     href: "/docs/api#conventions",
-    keywords: ["pagination", "cursor", "limit", "soft delete", "context"],
+    keywords: ["pagination", "page token", "limit", "soft delete", "context"],
     blurb: "Pagination, soft-delete, and no bare indicators.",
   },
   {
@@ -130,6 +122,63 @@ const API_SECTION_ENTRIES: DocsSearchEntry[] = [
     href: "/docs/api#examples",
     keywords: ["curl", "mock", "example", "sample"],
     blurb: "curl and sample JSON for each endpoint.",
+  },
+];
+
+const MCP_ENTRIES: DocsSearchEntry[] = [
+  {
+    id: "mcp-overview",
+    guide: "lookup",
+    title: "Connect via remote MCP",
+    href: "/docs#mcp",
+    keywords: ["mcp", "model context protocol", "remote", "streamable http"],
+    blurb: "Remote MCP for personal indicator research from any MCP client.",
+  },
+  {
+    id: "mcp-auth",
+    guide: "lookup",
+    title: "MCP authorization",
+    href: "/docs#mcp-auth",
+    keywords: ["bearer", "token", "api key", "pk_live", "authorize", "account", "sign in"],
+    blurb: "A Lookup account holder must authorize a token before MCP works.",
+  },
+  {
+    id: "mcp-connect",
+    guide: "lookup",
+    title: "MCP client setup",
+    href: "/docs#mcp-connect",
+    keywords: ["mcpServers", "headers", "url", "remote mcp"],
+    blurb: "Register Lookup as a remote Streamable HTTP MCP server.",
+  },
+  {
+    id: "mcp-tools",
+    guide: "lookup",
+    title: "Lookup MCP tools",
+    href: "/docs#mcp-tools",
+    keywords: [
+      "lookup_indicator",
+      "get_lookup_session",
+      "list_lookup_history",
+      "get_lookup_report",
+      "suggest_indicators",
+    ],
+    blurb: "lookup_indicator, history, report, and suggest tools.",
+  },
+  {
+    id: "mcp-examples",
+    guide: "lookup",
+    title: "Lookup MCP mock calls",
+    href: "/docs#mcp-examples",
+    keywords: ["tools/call", "json-rpc", "mock"],
+    blurb: "Sample JSON-RPC tools/call payloads and results.",
+  },
+  {
+    id: "mcp-quotas",
+    guide: "lookup",
+    title: "MCP plans & limits",
+    href: "/docs#mcp-quotas",
+    keywords: ["quota", "usage", "billing", "limits", "tier", "free", "pro", "max", "plan"],
+    blurb: "Remote MCP still enforces your Lookup plan tier and daily limits.",
   },
 ];
 
@@ -162,6 +211,7 @@ export function buildDocsSearchIndex(input: {
   return [
     ...LOOKUP_ENTRIES,
     ...API_SECTION_ENTRIES,
+    ...MCP_ENTRIES,
     ...buildApiEndpointSearchEntries(input),
   ];
 }

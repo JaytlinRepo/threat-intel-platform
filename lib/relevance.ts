@@ -9,7 +9,7 @@ import type {
   User,
   Verdict,
 } from "./types";
-import { SCORE_BASE } from "./scoring";
+import { SCORE_BASE, SCORE_MAX } from "./scoring";
 
 interface RelevanceInput {
   indicator: Indicator;
@@ -53,11 +53,14 @@ export function computeRelevance(input: RelevanceInput): RelevanceComponents {
 
   // Verdict floor — if computed verdict is critical/high, that boosts relevance.
   // But mass scanner classification suppresses relevance unless internally observed.
-  // Guard the 0/0 case (SCORE_BASE can be 0): a verdict score of exactly 0
-  // yields NaN, which would poison the whole relevance sum. Treat it as no
-  // boost. score>0 keeps its existing behaviour (dominant boost).
-  const rawVerdictBoost = verdict ? (verdict.score - SCORE_BASE) / SCORE_BASE : 0;
-  const verdictBoost = Number.isNaN(rawVerdictBoost) ? 0 : Math.max(0, rawVerdictBoost);
+  // Normalize the verdict contribution to a real 0..1 fraction of the score
+  // scale. (Dividing by SCORE_BASE was a bug: SCORE_BASE is 0, so every score>0
+  // produced Infinity and pinned the whole relevance sum to 1.0 — which
+  // flattened the ranking so every indicator read "100". Clamped so it can
+  // never go negative or exceed 1.)
+  const verdictBoost = verdict
+    ? clamp((verdict.score - SCORE_BASE) / (SCORE_MAX - SCORE_BASE), 0, 1)
+    : 0;
   const massScannerSuppression = indicator.isMassScanner && !indicator.internalObservation ? -0.4 : 0;
 
   // Weighted sum. Internal observation gets the largest single weight.

@@ -23,9 +23,9 @@ export const DEVELOPER_API_ENDPOINTS: DeveloperApiEndpoint[] = [
   {
     method: "GET",
     path: "/api/v1/indicators",
-    summary: "List indicators in the tenant inventory (cursor pagination).",
+    summary: "List indicators in the tenant inventory (paginated).",
     permission: "indicator.read",
-    notes: "Query: limit (1–100, default 50), cursor",
+    notes: "Query: limit (1–100, default 50), cursor (page token)",
   },
   {
     method: "POST",
@@ -57,14 +57,14 @@ export const DEVELOPER_API_ENDPOINTS: DeveloperApiEndpoint[] = [
     path: "/api/v1/evidence",
     summary: "List evidence claims (optionally filtered to one indicator).",
     permission: "indicator.read",
-    notes: "Query: limit, cursor, indicatorId. Evidence is append-only — no PATCH/DELETE.",
+    notes: "Query: limit, cursor (page token), indicatorId. Evidence is append-only — no PATCH/DELETE.",
   },
   {
     method: "GET",
     path: "/api/v1/cases",
     summary: "List cases.",
     permission: "case.read",
-    notes: "Query: limit, cursor",
+    notes: "Query: limit, cursor (page token)",
   },
   {
     method: "POST",
@@ -95,21 +95,21 @@ export const DEVELOPER_API_ENDPOINTS: DeveloperApiEndpoint[] = [
     path: "/api/v1/dispositions",
     summary: "List closed-loop disposition outcomes.",
     permission: "disposition.read",
-    notes: "Query: limit, cursor, indicatorId",
+    notes: "Query: limit, cursor (page token), indicatorId",
   },
   {
     method: "GET",
     path: "/api/v1/sources",
     summary: "List contributing sources and reliability metadata.",
     permission: "indicator.read",
-    notes: "Query: limit, cursor",
+    notes: "Query: limit, cursor (page token)",
   },
   {
     method: "GET",
     path: "/api/v1/threat-groups",
     summary: "List threat group records.",
     permission: "indicator.read",
-    notes: "Query: limit, cursor",
+    notes: "Query: limit, cursor (page token)",
   },
   {
     method: "GET",
@@ -128,7 +128,7 @@ export const DEVELOPER_API_ENDPOINTS: DeveloperApiEndpoint[] = [
     path: "/api/v1/campaigns",
     summary: "List campaigns.",
     permission: "indicator.read",
-    notes: "Query: limit, cursor",
+    notes: "Query: limit, cursor (page token)",
   },
   {
     method: "GET",
@@ -153,7 +153,7 @@ export const DEVELOPER_API_ENDPOINTS: DeveloperApiEndpoint[] = [
     path: "/api/v1/audit",
     summary: "List audit events (own events unless admin).",
     permission: ["audit.read_own", "audit.read_all"],
-    notes: "Query: limit, cursor. Audit is append-only — no PATCH/DELETE.",
+    notes: "Query: limit, cursor (page token). Audit is append-only — no PATCH/DELETE.",
   },
   {
     method: "GET",

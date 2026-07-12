@@ -1,22 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, ChevronDown, Clock, EyeIcon, Inbox, ShieldAlert } from "lucide-react";
+import { Building2, Clock, Inbox, ShieldAlert } from "lucide-react";
 import { TriageRow } from "@/components/triage/triage-row";
 import { EmptyState } from "@/components/onboarding/empty-state";
-import { WorkbenchScrollTable } from "@/components/workbench/workbench-list-table";
+import {
+  WorkbenchListPagination,
+  WorkbenchScrollTable,
+} from "@/components/workbench/workbench-list-table";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import {
   LiveDashboardDeltaBadge,
 } from "@/components/dashboard/live-dashboard-widgets";
 import {
-  LIVE_RELEVANCE_FLOOR,
   formatLiveDashboardClock,
   formatLiveDashboardHours,
 } from "@/lib/live-dashboard";
 import type { WatchlistQueueHit } from "@/lib/watchlist-alerts";
 import type { LiveRankedIndicator } from "@/components/dashboard/use-live-dashboard-queue";
 import { cn } from "@/lib/utils";
+
+const LIVE_QUEUE_PAGE_SIZE = 10;
 
 export function LiveViewActiveQueue({
   lastLook,
@@ -25,10 +30,7 @@ export function LiveViewActiveQueue({
   onAcknowledgeWatchlist,
   onOpenIndicator,
   aboveFloor,
-  belowFloor,
-  visible,
-  showSuppressed,
-  onToggleSuppressed,
+  queue,
   queueDelta,
   queueStats,
   activeGroups,
@@ -49,10 +51,7 @@ export function LiveViewActiveQueue({
   onAcknowledgeWatchlist: (watchlistId: string) => void;
   onOpenIndicator: (indicatorId: string) => void;
   aboveFloor: LiveRankedIndicator[];
-  belowFloor: LiveRankedIndicator[];
-  visible: LiveRankedIndicator[];
-  showSuppressed: boolean;
-  onToggleSuppressed: () => void;
+  queue: LiveRankedIndicator[];
   queueDelta: number;
   queueStats: { avgDwellH: number; oldestH: number };
   activeGroups: Array<{ id: string; name: string; count: number }>;
@@ -68,8 +67,12 @@ export function LiveViewActiveQueue({
   /** Indicators already surfaced above (inbox + brief) — marked, not repeated. */
   featuredIndicatorIds?: Set<string>;
 }) {
+  const filterKey = `${multiPartnerOnly ? 1 : 0}:${kevLinkedOnly ? 1 : 0}`;
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage, pageSize } =
+    useWorkbenchListPage(queue, `${filterKey}:${queue.length}`, LIVE_QUEUE_PAGE_SIZE);
+
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col">
       {lastLook && (
         <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[14px]">
           <Clock className="h-3 w-3 text-[hsl(var(--brand-cyan))]" />
@@ -235,60 +238,49 @@ export function LiveViewActiveQueue({
         </div>
       )}
 
-      <WorkbenchScrollTable
-        className="mt-6 max-h-[min(36rem,calc(100vh-22rem))]"
-        innerClassName="p-2"
-      >
-        <div className="space-y-2">
-          {visible.map(({ i }) => (
-            <TriageRow key={i.id} indicator={i} featured={featuredIndicatorIds?.has(i.id)} />
-          ))}
-          {aboveFloor.length === 0 && !showSuppressed && totalIndicatorCount === 0 && (
-            <EmptyState
-              icon={Inbox}
-              title="No indicators yet"
-              description="Submit indicators manually to start triage. Environment feeds are connected by your tenant admin."
-              action={{
-                label: "Submit an indicator",
-                href: "/profile/submit-indicator",
-              }}
-            />
-          )}
-          {aboveFloor.length === 0 && !showSuppressed && totalIndicatorCount > 0 && (
-            <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
-              <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing relevant today.</div>
-              <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
-                No indicators cleared the relevance floor for this analyst. Volume is shown but
-                never weighted — see Workbench for the full inventory.
-              </p>
-            </div>
-          )}
+      {queue.length === 0 && totalIndicatorCount === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            icon={Inbox}
+            title="No indicators yet"
+            description="Submit indicators manually to start triage. Environment feeds are connected by your tenant admin."
+            action={{
+              label: "Submit an indicator",
+              href: "/profile/submit-indicator",
+            }}
+          />
         </div>
-      </WorkbenchScrollTable>
-
-      {belowFloor.length > 0 && (
-        <button
-          onClick={onToggleSuppressed}
-          className="mt-4 flex w-full items-center justify-between rounded-md border border-dashed border-white/15 bg-white/[0.02] px-4 py-3 text-[14px] text-[#D6D8D8]/70 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
-          aria-expanded={showSuppressed}
-        >
-          <span className="inline-flex items-center gap-2">
-            <EyeIcon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-            <span>
-              <span className="font-mono tabular-nums text-[#D6D8D8]">{belowFloor.length}</span>{" "}
-              {belowFloor.length === 1 ? "indicator" : "indicators"} below the relevance floor
-              <span className="ml-1 text-[#D6D8D8]/78">
-                (≤ {(LIVE_RELEVANCE_FLOOR * 100).toFixed(0)})
-              </span>
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#D6D8D8]">
-            {showSuppressed ? "Hide" : "Show all"}
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${showSuppressed ? "rotate-180" : ""}`}
+      ) : queue.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
+          <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing in queue</div>
+          <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
+            No indicators match the current filters. Clear partner or KEV filters, or open Workbench
+            for the full inventory.
+          </p>
+        </div>
+      ) : (
+        <WorkbenchScrollTable
+          className="mt-6 min-h-0 flex-1 max-h-none"
+          paged
+          innerClassName="p-2"
+          footer={
+            <WorkbenchListPagination
+              total={queue.length}
+              pageStart={pageStart}
+              pageEnd={pageEnd}
+              safePage={safePage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              onPageChange={setPage}
             />
-          </span>
-        </button>
+          }
+        >
+          <div className="space-y-2">
+            {pageRows.map(({ i }) => (
+              <TriageRow key={i.id} indicator={i} featured={featuredIndicatorIds?.has(i.id)} />
+            ))}
+          </div>
+        </WorkbenchScrollTable>
       )}
     </div>
   );

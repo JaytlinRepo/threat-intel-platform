@@ -1,37 +1,77 @@
 import type { DeveloperApiMethod } from "@/lib/api/developer-catalog";
 
-/** Public mock examples for API v1 docs — request/response shapes only. */
+/** Public mock examples for API v1 docs — Python requests + JSON responses. */
 
 export interface DeveloperApiExample {
   method: DeveloperApiMethod;
   path: string;
   title: string;
   description: string;
-  curl: string;
+  /** Python `requests` snippet shown in the docs. */
+  python: string;
   requestHeaders?: Record<string, string>;
   requestBody?: unknown;
   responseStatus: number;
   responseBody: unknown;
 }
 
-const AUTH_HEADER = "Authorization: Bearer pk_live_••••••••••••";
-
-function curlGet(path: string, query = ""): string {
-  return `curl -sS \\
-  -H "${AUTH_HEADER}" \\
-  "https://YOUR_TENANT_HOST${path}${query}"`;
+function pythonLiteral(value: unknown): string {
+  return JSON.stringify(value, null, 4);
 }
 
-function curlJson(method: string, path: string, body?: unknown): string {
+function pythonGet(path: string, query = ""): string {
+  return `import requests
+
+BASE = "https://YOUR_TENANT_HOST"
+TOKEN = "pk_live_••••••••••••"
+
+headers = {
+    "Authorization": f"Bearer {TOKEN}",
+}
+
+response = requests.get(
+    f"{BASE}${path}${query}",
+    headers=headers,
+    timeout=30,
+)
+response.raise_for_status()
+data = response.json()
+print(data)`;
+}
+
+function pythonJson(method: string, path: string, body?: unknown): string {
+  const verb = method.toLowerCase();
   const lines = [
-    `curl -sS -X ${method} \\`,
-    `  -H "${AUTH_HEADER}" \\`,
-    `  -H "Content-Type: application/json" \\`,
+    "import requests",
+    "",
+    'BASE = "https://YOUR_TENANT_HOST"',
+    'TOKEN = "pk_live_••••••••••••"',
+    "",
+    "headers = {",
+    '    "Authorization": f"Bearer {TOKEN}",',
   ];
   if (body !== undefined) {
-    lines.push(`  -d '${JSON.stringify(body)}' \\`);
+    lines.push('    "Content-Type": "application/json",');
   }
-  lines.push(`  "https://YOUR_TENANT_HOST${path}"`);
+  lines.push("}", "");
+  if (body !== undefined) {
+    lines.push(`payload = ${pythonLiteral(body)}`, "");
+    lines.push(`response = requests.${verb}(`);
+    lines.push(`    f"{BASE}${path}",`);
+    lines.push("    headers=headers,");
+    lines.push("    json=payload,");
+    lines.push("    timeout=30,");
+    lines.push(")");
+  } else {
+    lines.push(`response = requests.${verb}(`);
+    lines.push(`    f"{BASE}${path}",`);
+    lines.push("    headers=headers,");
+    lines.push("    timeout=30,");
+    lines.push(")");
+  }
+  lines.push("response.raise_for_status()");
+  lines.push("data = response.json()");
+  lines.push("print(data)");
   return lines.join("\n");
 }
 
@@ -48,8 +88,8 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/indicators",
     title: "List indicators",
     description:
-      "Returns a page of indicator summaries. Pass limit (1–100) and an optional cursor from the previous page’s nextCursor.",
-    curl: curlGet("/api/v1/indicators", "?limit=2"),
+      "Returns a page of indicator summaries. Pass limit (1–100) and an optional page token from the previous page’s pagination.nextCursor.",
+    python: pythonGet("/api/v1/indicators", "?limit=2"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -76,7 +116,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "Submit an indicator",
     description:
       "Creates a provisional indicator. Context is required — bare values are rejected. activityClass and sensitivity must use platform vocabulary.",
-    curl: curlJson("POST", "/api/v1/indicators", {
+    python: pythonJson("POST", "/api/v1/indicators", {
       type: "ip",
       value: "203.0.113.50",
       activityClass: "c2",
@@ -113,7 +153,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/indicators/:id",
     title: "Get indicator detail",
     description: "Includes attached evidence claims and attribution arrays.",
-    curl: curlGet("/api/v1/indicators/ind_033"),
+    python: pythonGet("/api/v1/indicators/ind_033"),
     responseStatus: 200,
     responseBody: {
       data: {
@@ -153,7 +193,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "Update or promote / deprecate",
     description:
       "Patch curation fields, or set state to published (promote) or deprecated.",
-    curl: curlJson("PATCH", "/api/v1/indicators/ind_044", {
+    python: pythonJson("PATCH", "/api/v1/indicators/ind_044", {
       description: "Confirmed C2 after IR-4412",
       state: "published",
     }),
@@ -186,7 +226,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "Deprecate an indicator",
     description:
       "Soft-delete: sets state to deprecated. Evidence is retained for chain of custody.",
-    curl: `curl -sS -X DELETE \\\n  -H "${AUTH_HEADER}" \\\n  "https://YOUR_TENANT_HOST/api/v1/indicators/ind_044"`,
+    python: pythonJson("DELETE", "/api/v1/indicators/ind_044"),
     responseStatus: 200,
     responseBody: {
       data: {
@@ -210,7 +250,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "List evidence",
     description:
       "Evidence is append-only. Filter with indicatorId when you need claims for one IOC.",
-    curl: curlGet("/api/v1/evidence", "?indicatorId=ind_033&limit=10"),
+    python: pythonGet("/api/v1/evidence", "?indicatorId=ind_033&limit=10"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -233,7 +273,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/cases",
     title: "List cases",
     description: "Analytical workspaces for coordinating response.",
-    curl: curlGet("/api/v1/cases", "?limit=5"),
+    python: pythonGet("/api/v1/cases", "?limit=5"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -256,7 +296,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/cases",
     title: "Create a case",
     description: "title, severity, and summary are required.",
-    curl: curlJson("POST", "/api/v1/cases", {
+    python: pythonJson("POST", "/api/v1/cases", {
       title: "Finance subnet beacon review",
       severity: "elevated",
       summary: "Correlating C2 candidates from IR-4412.",
@@ -287,7 +327,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/cases/:id",
     title: "Get one case",
     description: "Fetch a single case by id.",
-    curl: curlGet("/api/v1/cases/case_b2"),
+    python: pythonGet("/api/v1/cases/case_b2"),
     responseStatus: 200,
     responseBody: {
       data: {
@@ -308,7 +348,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "Update a case",
     description:
       "Change assignment, severity, summary, indicators, or status. Resolving statuses require resolutionNote.",
-    curl: curlJson("PATCH", "/api/v1/cases/case_b2", {
+    python: pythonJson("PATCH", "/api/v1/cases/case_b2", {
       status: "in_progress",
       assignedTo: "u_alex",
     }),
@@ -332,7 +372,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/cases/:id",
     title: "Close a case (cold)",
     description: "Soft-delete: moves the case to cold. History remains.",
-    curl: `curl -sS -X DELETE \\\n  -H "${AUTH_HEADER}" \\\n  "https://YOUR_TENANT_HOST/api/v1/cases/case_b2"`,
+    python: pythonJson("DELETE", "/api/v1/cases/case_b2"),
     responseStatus: 200,
     responseBody: {
       data: {
@@ -353,7 +393,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/dispositions",
     title: "List dispositions",
     description: "Closed-loop outcomes when an indicator met your controls.",
-    curl: curlGet("/api/v1/dispositions", "?indicatorId=ind_033"),
+    python: pythonGet("/api/v1/dispositions", "?indicatorId=ind_033"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -378,7 +418,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/sources",
     title: "List sources",
     description: "Contributing sources and reliability metadata for your tenant.",
-    curl: curlGet("/api/v1/sources"),
+    python: pythonGet("/api/v1/sources"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -399,7 +439,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/threat-groups",
     title: "List threat groups",
     description: "Canonical actor records with aliases.",
-    curl: curlGet("/api/v1/threat-groups"),
+    python: pythonGet("/api/v1/threat-groups"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -421,7 +461,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/threat-groups/:id",
     title: "Get one threat group",
     description: "Fetch a single threat group by id.",
-    curl: curlGet("/api/v1/threat-groups/tg_apt29"),
+    python: pythonGet("/api/v1/threat-groups/tg_apt29"),
     responseStatus: 200,
     responseBody: {
       data: {
@@ -440,7 +480,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/threat-groups/:id",
     title: "Update a threat group",
     description: "Patch name, aliases, motivation, origin, active, or ATT&CK techniques.",
-    curl: curlJson("PATCH", "/api/v1/threat-groups/tg_apt29", {
+    python: pythonJson("PATCH", "/api/v1/threat-groups/tg_apt29", {
       aliases: ["Cozy Bear", "Midnight Blizzard", "The Dukes"],
       justification: "Alias update from sector advisory",
     }),
@@ -466,7 +506,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/campaigns",
     title: "List campaigns",
     description: "Campaign timeline records linked to threat groups.",
-    curl: curlGet("/api/v1/campaigns"),
+    python: pythonGet("/api/v1/campaigns"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -486,7 +526,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/campaigns/:id",
     title: "Get one campaign",
     description: "Fetch a single campaign by id.",
-    curl: curlGet("/api/v1/campaigns/camp_1"),
+    python: pythonGet("/api/v1/campaigns/camp_1"),
     responseStatus: 200,
     responseBody: {
       data: {
@@ -503,7 +543,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/campaigns/:id",
     title: "Update a campaign",
     description: "Update name, summary, dates, or threatGroupId.",
-    curl: curlJson("PATCH", "/api/v1/campaigns/camp_1", {
+    python: pythonJson("PATCH", "/api/v1/campaigns/camp_1", {
       summary: "Credential harvest — closed after mailbox resets.",
       endedAt: "2026-02-01T00:00:00.000Z",
     }),
@@ -528,7 +568,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     path: "/api/v1/campaigns/:id",
     title: "Delete a campaign",
     description: "Removes the campaign record. Prefer ending the campaign when history matters.",
-    curl: `curl -sS -X DELETE \\\n  -H "${AUTH_HEADER}" \\\n  "https://YOUR_TENANT_HOST/api/v1/campaigns/camp_1"`,
+    python: pythonJson("DELETE", "/api/v1/campaigns/camp_1"),
     responseStatus: 200,
     responseBody: {
       data: { id: "camp_1" },
@@ -541,7 +581,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "List audit events",
     description:
       "Immutable activity log. Non-admins receive their own events; admins can read the full tenant log.",
-    curl: curlGet("/api/v1/audit", "?limit=5"),
+    python: pythonGet("/api/v1/audit", "?limit=5"),
     responseStatus: 200,
     responseBody: {
       data: [
@@ -564,7 +604,7 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
     title: "Export my data",
     description:
       "GDPR Art. 15 export of the authenticated user’s profile and API key metadata (secrets never included).",
-    curl: curlGet("/api/v1/users/me"),
+    python: pythonGet("/api/v1/users/me"),
     responseStatus: 200,
     responseBody: {
       exportedAt: "2026-07-12T16:30:00.000Z",

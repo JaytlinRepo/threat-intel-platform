@@ -31,7 +31,7 @@ export function LiveViewRightRail({
   const hasModelHealth = scoreDisagreements.length > 0;
 
   return (
-    <aside className="space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+    <aside className="space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
       <div className={dashboardCardClass("lg")}>
         <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
           Intelligence requirements

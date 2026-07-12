@@ -4,6 +4,7 @@
 
 import type { Indicator, ThreatGroup, TenantAsset, Verdict } from "@/lib/types";
 import { correlateIndicatorToAssets } from "@/lib/org-context";
+import type { RecommendationAction } from "@/lib/indicator-recommendation";
 import {
   actNowAlerts,
   deriveIntelligenceAlerts,
@@ -11,12 +12,22 @@ import {
   type IntelligenceAlert,
 } from "./intelligence-alert";
 
+/** The authoritative recommendation from the decision record (the same engine
+ *  the queue row + morning brief use). When supplied, the alert uses it verbatim
+ *  so the inbox and the queue can never disagree about the same indicator. */
+export interface AlertRecommendationInput {
+  action: RecommendationAction;
+  actionLabel: string;
+  confidencePct: number;
+}
+
 /** Minimal shape from useLiveDashboardQueue's ranked items. */
 export interface RankedForAlert {
   i: Indicator;
   verdict: Pick<Verdict, "score">;
   relevance: { total: number; irAlignment: number };
   cveSignal?: { kevLinked?: boolean } | null;
+  recommendation?: AlertRecommendationInput;
 }
 
 function humanActivity(activity: string): string {
@@ -38,13 +49,30 @@ function recommendation(
   type: Indicator["type"],
   score: number,
   internalObservation: boolean,
-  internalBypassed: boolean
-): { action: "block" | "monitor" | "investigate"; text: string } {
+  internalBypassed: boolean,
+  decisionRec?: AlertRecommendationInput
+): { action: string; text: string; confidence?: number } {
   const noun = indicatorNoun(type);
-  // A control bypass is the strongest call to act — recommend containment.
+  // A control bypass is the strongest call to act — recommend containment. This
+  // is an alert-specific escalation the decision record doesn't model, so it
+  // overrides even the authoritative recommendation.
   if (internalBypassed) {
-    return { action: "block", text: `Contain — this ${noun} bypassed your controls` };
+    return {
+      action: "block",
+      text: `Contain — this ${noun} bypassed your controls`,
+      confidence: decisionRec ? decisionRec.confidencePct / 100 : undefined,
+    };
   }
+  // Prefer the authoritative decision-record recommendation so the inbox and the
+  // queue row never disagree about the same indicator (block/monitor/allow).
+  if (decisionRec) {
+    return {
+      action: decisionRec.action,
+      text: decisionRec.actionLabel,
+      confidence: decisionRec.confidencePct / 100,
+    };
+  }
+  // Fallback heuristic — only when no decision record is supplied.
   if (score >= 800) return { action: "block", text: `Block this ${noun}` };
   if (internalObservation) {
     return { action: "investigate", text: "Investigate — confirm scope in your environment" };
@@ -76,7 +104,8 @@ export function rankedToAlertSignals(
       ind.type,
       r.verdict.score,
       Boolean(ind.internalObservation),
-      internalBypassed
+      internalBypassed,
+      r.recommendation
     );
     return {
       indicatorId: ind.id,
@@ -93,6 +122,7 @@ export function rankedToAlertSignals(
       kevLinked: Boolean(r.cveSignal?.kevLinked),
       recommendationAction: rec.action,
       recommendationText: rec.text,
+      recommendationConfidence: rec.confidence,
     };
   });
 }

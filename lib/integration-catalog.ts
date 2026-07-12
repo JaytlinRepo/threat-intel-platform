@@ -341,6 +341,9 @@ export function createIntegrationFromCatalog(
   const now = new Date().toISOString();
   const authConfigured = opts?.authConfigured ?? false;
   const isTi = entry.category === "threat_intel";
+  // Push settings only apply to connectors that actually accept block commands —
+  // not asset-inventory (CMDB) or pull-only detection sources (e.g. Sentinel).
+  const canPush = connectorCapabilities(entry.kind).includes("push");
   const wired = isKindAdapterWired(entry.kind);
 
   return {
@@ -355,15 +358,15 @@ export function createIntegrationFromCatalog(
         ? "healthy"
         : "never_configured",
     authConfigured: wired && authConfigured,
-    pushIntervalSeconds: isTi ? undefined : 120,
+    pushIntervalSeconds: canPush ? 120 : undefined,
     pullIntervalSeconds: isTi ? 900 : 300,
     pushCount24h: 0,
     pullCount24h: 0,
     errorCount24h: 0,
     pollIntervalMinutes: isTi ? 15 : undefined,
-    pushSeverityThreshold: isTi ? undefined : "medium",
-    pushTlpCeiling: isTi ? undefined : "TLP:AMBER",
-    pushAction: isTi ? undefined : "block",
+    pushSeverityThreshold: canPush ? "medium" : undefined,
+    pushTlpCeiling: canPush ? "TLP:AMBER" : undefined,
+    pushAction: canPush ? "block" : undefined,
     bypassCauseMapping:
       entry.kind === "splunk_es"
         ? {

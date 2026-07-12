@@ -36,10 +36,11 @@ describe("developer API catalog", () => {
     expect(exampleKeys).toEqual(catalogKeys);
   });
 
-  it("includes curl and a response body on every example", () => {
+  it("includes a Python requests snippet and response body on every example", () => {
     for (const example of DEVELOPER_API_EXAMPLES) {
-      expect(example.curl).toContain("Authorization: Bearer");
-      expect(example.curl).toContain(example.path.replace(":id", ""));
+      expect(example.python).toContain("import requests");
+      expect(example.python).toContain("Bearer");
+      expect(example.python).toContain(example.path.replace(":id", ""));
       expect(example.responseBody).toBeTruthy();
       expect(example.responseStatus).toBeGreaterThanOrEqual(200);
     }

@@ -1,0 +1,225 @@
+import Link from "next/link";
+import {
+  DocsCodeBlock,
+  DocsMethodBadge,
+} from "@/components/docs/docs-chrome";
+import { LOOKUP_MCP_TOOLS } from "@/lib/lookup/mcp/tools";
+
+const EXAMPLE_LOOKUP_RESPONSE = {
+  sessionId: "ls_abc123",
+  type: "ip",
+  value: "203.0.113.45",
+  activityClass: "c2",
+  mitreTechniqueIds: ["T1071"],
+  score: {
+    score: 720,
+    uncertaintyLow: 610,
+    uncertaintyHigh: 810,
+    completeness: 0.72,
+    confidence: 0.81,
+    severity: "elevated",
+  },
+  sources: [
+    {
+      kind: "virustotal",
+      displayName: "VirusTotal",
+      vendor: "VirusTotal",
+      status: "success",
+      claimCount: 3,
+      message: null,
+    },
+  ],
+  claims: [
+    {
+      claimType: "reputation_assertion",
+      claimSummary: "Malicious reputation from vendor feed",
+      signal: "supporting",
+      sourceConfidence: 0.82,
+    },
+  ],
+  claimsTruncated: false,
+};
+
+/** MCP subsection embedded in the Lookup user guide. */
+export function LookupMcpGuideSection() {
+  return (
+    <section id="mcp" className="scroll-mt-28 space-y-10">
+      <div className="space-y-3">
+        <h3 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+          Connect via remote MCP
+        </h3>
+        <p className="text-[15px] leading-relaxed text-[#D6D8D8]/80">
+          Lookup exposes a Streamable HTTP MCP server so any remote MCP client can research
+          indicators with your account. It uses the same enrichment and scoring path as the web
+          app — structured vendor claims and a transparent score. Remote access does not bypass
+          your plan tier or daily usage limits.
+        </p>
+        <p className="text-[14px] text-[#D6D8D8]/70">
+          Endpoint:{" "}
+          <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[13px]">
+            /api/lookup/mcp
+          </code>
+        </p>
+      </div>
+
+      <div id="mcp-auth" className="scroll-mt-28 space-y-3">
+        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Authorization</h4>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+          MCP is not anonymous. A person with a Lookup account must sign in and explicitly authorize
+          remote access before any client can call tools. Requests without a valid Bearer token are
+          rejected with HTTP 401.
+        </p>
+        <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-[#D6D8D8]/75">
+          <li>
+            <Link href="/signup" className="underline hover:text-[#D6D8D8]">
+              Create a Lookup account
+            </Link>{" "}
+            or{" "}
+            <Link href="/login?callbackUrl=/lookup/account/api" className="underline hover:text-[#D6D8D8]">
+              sign in
+            </Link>
+            .
+          </li>
+          <li>Verify your email or phone if prompted.</li>
+          <li>
+            Open{" "}
+            <Link href="/lookup/account/api" className="underline hover:text-[#D6D8D8]">
+              Account → API &amp; MCP
+            </Link>
+            , confirm authorization, and create a personal API token.
+          </li>
+          <li>
+            Send{" "}
+            <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px]">
+              Authorization: Bearer pk_live_…
+            </code>{" "}
+            on every MCP request. Revoke the token to withdraw access.
+          </li>
+        </ol>
+        <p className="text-[14px] text-[#D6D8D8]/70">
+          Tokens must belong to a verified Lookup account. Enterprise inventory automation uses{" "}
+          <Link href="/docs/api" className="underline hover:text-[#D6D8D8]">
+            API v1
+          </Link>
+          , not this endpoint.
+        </p>
+      </div>
+
+      <div id="mcp-connect" className="scroll-mt-28 space-y-3">
+        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Client setup</h4>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+          Register Lookup as a remote MCP server in any host that supports Streamable HTTP.
+          Provide the URL and Bearer token — exact config shape varies by client:
+        </p>
+        <DocsCodeBlock label="Remote MCP connection">
+          {`URL:     https://YOUR_HOST/api/lookup/mcp
+Header:  Authorization: Bearer pk_live_YOUR_TOKEN
+
+Example mcpServers entry (JSON):
+{
+  "mcpServers": {
+    "intellescope-lookup": {
+      "url": "https://YOUR_HOST/api/lookup/mcp",
+      "headers": {
+        "Authorization": "Bearer pk_live_YOUR_TOKEN"
+      }
+    }
+  }
+}`}
+        </DocsCodeBlock>
+        <DocsCodeBlock label="Initialize (JSON-RPC)">
+          {`curl -sS -X POST "https://YOUR_HOST/api/lookup/mcp" \\
+  -H "Authorization: Bearer pk_live_YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {},
+      "clientInfo": { "name": "example", "version": "1.0.0" }
+    }
+  }'`}
+        </DocsCodeBlock>
+      </div>
+
+      <div id="mcp-tools" className="scroll-mt-28 space-y-3">
+        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Tools</h4>
+        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-black/20">
+          {LOOKUP_MCP_TOOLS.map((tool) => (
+            <li key={tool.name} className="space-y-2 px-5 py-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <DocsMethodBadge method="TOOL" />
+                <code className="font-mono text-[13px] text-[#D6D8D8]">{tool.name}</code>
+              </div>
+              <p className="text-[14px] text-[#D6D8D8]/75">{tool.description}</p>
+              {tool.inputSchema ? (
+                <DocsCodeBlock label="inputSchema">
+                  {JSON.stringify(tool.inputSchema, null, 2)}
+                </DocsCodeBlock>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div id="mcp-examples" className="scroll-mt-28 space-y-3">
+        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Mock calls</h4>
+        <DocsCodeBlock label="tools/call · lookup_indicator">
+          {`{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "lookup_indicator",
+    "arguments": { "value": "203.0.113.45" }
+  }
+}`}
+        </DocsCodeBlock>
+        <DocsCodeBlock label="Tool result (text JSON)">
+          {JSON.stringify(
+            {
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify(EXAMPLE_LOOKUP_RESPONSE, null, 2),
+                },
+              ],
+            },
+            null,
+            2
+          )}
+        </DocsCodeBlock>
+      </div>
+
+      <div id="mcp-quotas" className="scroll-mt-28 space-y-3">
+        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Plans &amp; limits</h4>
+        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+          Remote MCP runs as your Lookup account. Free, Pro, and Max tiers and daily quotas still
+          apply — the same meters you see under Account → Plan &amp; usage. Exceeding a limit returns
+          an error from the tool; upgrading your plan raises the same ceilings for both the web app
+          and MCP.
+        </p>
+        <ul className="space-y-2 text-[14px] leading-relaxed text-[#D6D8D8]/75">
+          <li>
+            <code className="font-mono text-[12px]">lookup_indicator</code> bills lookup usage (or
+            manual refresh when <code className="font-mono text-[12px]">refresh</code> is true).
+          </li>
+          <li>
+            <code className="font-mono text-[12px]">get_lookup_report</code> bills the report quota.
+          </li>
+          <li>
+            <code className="font-mono text-[12px]">suggest_indicators</code> and reading history do
+            not bill usage.
+          </li>
+          <li>
+            Responses emphasize structured source claims and scores — treat any brief text as
+            optional synthesis, not authoritative narrative.
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+}

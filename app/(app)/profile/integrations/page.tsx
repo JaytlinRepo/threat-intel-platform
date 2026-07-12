@@ -279,7 +279,7 @@ function ConnectorRow({ integration }: { integration: Integration }) {
         {showCounters && (
           <div className="flex items-center gap-5 text-[13px] text-[#D6D8D8]/70">
             {i.pushCount24h > 0 && (
-              <Counter icon={ArrowUp} label="shared" value={i.pushCount24h} />
+              <Counter icon={ArrowUp} label="pushed" value={i.pushCount24h} />
             )}
             {i.pullCount24h > 0 && (
               <Counter icon={ArrowDown} label="received" value={i.pullCount24h} />

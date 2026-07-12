@@ -22,6 +22,7 @@ import { MorningBrief } from "@/components/dashboard/morning-brief";
 import { buildMorningBrief } from "@/lib/morning-brief";
 import { AlertsInbox } from "@/components/alerts/alerts-inbox";
 import { deriveActNowAlerts } from "@/lib/alerts/alert-adapter";
+import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { useLiveDashboardQueue } from "@/components/dashboard/use-live-dashboard-queue";
 import { LiveDashboardActivitySection } from "@/components/dashboard/live-dashboard-widgets";
 import { computeScoreDispositionDisagreements } from "@/lib/score-disposition-calibration";
@@ -60,7 +61,6 @@ export function LiveView() {
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [multiPartnerOnly, setMultiPartnerOnly] = useState(false);
   const [kevLinkedOnly, setKevLinkedOnly] = useState(false);
-  const [showSuppressed, setShowSuppressed] = useState(false);
 
   const hubView = user ? canViewPartnerRollup(user, tenantFeatures) : false;
   const isAdmin = user?.role === "admin";
@@ -99,7 +99,7 @@ export function LiveView() {
     !bannerDismissed &&
     needsFirstIntegration(indicators.length, integrations.filter((i) => i.authConfigured).length);
 
-  const { ranked, aboveFloor, belowFloor, withPartnerFilter } = useLiveDashboardQueue({
+  const { ranked, aboveFloor, withPartnerFilter } = useLiveDashboardQueue({
     indicators,
     evidence,
     sources,
@@ -118,7 +118,7 @@ export function LiveView() {
     tenantAssets,
   });
 
-  const visible = showSuppressed ? withPartnerFilter(ranked) : aboveFloor;
+  const queue = withPartnerFilter(ranked);
 
   const knownExploited = useMemo(
     () => countKevVulnerabilities(vulnerabilities, evidence, indicatorCveLinks),
@@ -196,18 +196,47 @@ export function LiveView() {
     [watchlists, savedSearches, indicators, evidence, sources, user]
   );
 
+  // Attach the AUTHORITATIVE decision-record recommendation (the same engine the
+  // queue row + morning brief use) to each above-floor item, so the act-now inbox
+  // and the queue can never disagree about the same indicator.
+  const aboveFloorForAlert = useMemo(
+    () =>
+      aboveFloor.map((r) => {
+        const ev = evidence.filter(
+          (e) => e.subjectId === r.i.id && e.subjectKind === "indicator"
+        );
+        const rec = buildIndicatorDecisionRecord({
+          indicator: r.i,
+          evidence: ev,
+          sources,
+          tenantAssets,
+          indicatorCveLinks,
+          vulnerabilities,
+        }).recommendation;
+        return {
+          ...r,
+          recommendation: {
+            action: rec.action,
+            actionLabel: rec.actionLabel,
+            confidencePct: rec.confidencePct,
+          },
+        };
+      }),
+    [aboveFloor, evidence, sources, tenantAssets, indicatorCveLinks, vulnerabilities]
+  );
+
   // De-dup the three priority surfaces so no indicator repeats across them:
-  //   inbox  = "act now" (block/investigate)
+  //   inbox  = "act now" (block / control-bypass containment)
   //   brief  = the top monitor-tier priorities that AREN'T already acting-now
   //   queue  = the full list, with inbox+brief items flagged as featured
   const actNowIds = useMemo(
     () =>
       new Set(
-        deriveActNowAlerts(aboveFloor, { threatGroups: groups, tenantAssets }).map(
+        deriveActNowAlerts(aboveFloorForAlert, { threatGroups: groups, tenantAssets }).map(
           (a) => a.indicatorId
         )
       ),
-    [aboveFloor, groups, tenantAssets]
+    [aboveFloorForAlert, groups, tenantAssets]
   );
 
   const briefRanked = useMemo(
@@ -254,7 +283,7 @@ export function LiveView() {
       )}
 
       <AlertsInbox
-        ranked={aboveFloor}
+        ranked={aboveFloorForAlert}
         threatGroups={groups}
         tenantAssets={tenantAssets}
         onOpenIndicator={openIndicator}
@@ -266,7 +295,7 @@ export function LiveView() {
 
       <LiveDashboardActivitySection activity={activity} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[1fr_320px]">
         <LiveViewActiveQueue
           lastLook={lastLook}
           newSinceLastLook={newSinceLastLook}
@@ -274,10 +303,7 @@ export function LiveView() {
           onAcknowledgeWatchlist={acknowledgeWatchlist}
           onOpenIndicator={openIndicator}
           aboveFloor={aboveFloor}
-          belowFloor={belowFloor}
-          visible={visible}
-          showSuppressed={showSuppressed}
-          onToggleSuppressed={() => setShowSuppressed((v) => !v)}
+          queue={queue}
           queueDelta={queueDelta}
           queueStats={queueStats}
           activeGroups={activeGroups}

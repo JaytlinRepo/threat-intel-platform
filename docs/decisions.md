@@ -621,3 +621,15 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Automation builders need a first-class surface for data APIs without giving every analyst that surface, and without collapsing API docs into Tenant admin.
 
 **What would flip this:** Folding the catalog into Personal API tokens for all users, or requiring Tenant admins to see it as well.
+
+---
+
+## 23 · Lookup exposes a remote MCP server for third-party clients
+
+**Date:** 2026-07-12
+
+**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app (`lookup_indicator`, session, history, report, suggest). Document as a subsection of the Lookup guide (`/docs#mcp`). Account surface: `/lookup/account/api`.
+
+**Why:** Remote MCP clients need a first-class Lookup integration without pretending enterprise `/api/v1` inventory is Lookup. Session cookies cannot authenticate those clients. Access requires a verified Lookup account holder to explicitly authorize a personal API token; unauthenticated calls are rejected. Remote access still enforces the account’s plan tier and daily usage limits.
+
+**What would flip this:** A separate OAuth device flow for MCP, or a published npm stdio package that proxies to this endpoint.

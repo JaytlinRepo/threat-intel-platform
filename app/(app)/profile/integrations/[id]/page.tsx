@@ -68,7 +68,13 @@ export default function ConnectorDetailPage() {
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#D6D8D8]/70">
             <span>{i.vendor}</span>
             <span className="text-[#D6D8D8]/55">·</span>
-            <span>{i.category === "detection_response" ? "Detection & response" : "Threat intel feed"}</span>
+            <span>
+              {i.category === "detection_response"
+                ? "Detection & response"
+                : i.category === "organizational_context"
+                  ? "Business context"
+                  : "Threat intel feed"}
+            </span>
           </div>
           {outcomeLine && <p className="mt-2 text-[14px] text-[#D6D8D8]/75">{outcomeLine}</p>}
         </div>
@@ -117,7 +123,7 @@ export default function ConnectorDetailPage() {
           </p>
           <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <IntegrationOutcomeTile
-              label="Indicators shared"
+              label="Indicators pushed"
               value={i.pushCount24h.toLocaleString()}
               icon={ArrowUp}
             />

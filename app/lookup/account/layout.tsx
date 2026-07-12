@@ -10,6 +10,7 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { BrandMarkButton } from "@/components/shell/brand-mark";
 import { LegalGate } from "@/components/legal/legal-gate";
 import {
+  LOOKUP_ACCOUNT_API_PATH,
   LOOKUP_ACCOUNT_CONNECTIONS_PATH,
   LOOKUP_ACCOUNT_LEGAL_PATH,
   LOOKUP_ACCOUNT_PRIVACY_PATH,
@@ -22,6 +23,9 @@ import {
 function accountPageDescription(pathname: string, t: (key: string) => string): string {
   if (pathname.startsWith(LOOKUP_ACCOUNT_CONNECTIONS_PATH)) {
     return t("account.sections.connectionsDescription");
+  }
+  if (pathname.startsWith(LOOKUP_ACCOUNT_API_PATH)) {
+    return t("account.sections.apiDescription");
   }
   if (pathname.startsWith(LOOKUP_ACCOUNT_SETTINGS_PATH)) {
     return t("account.sections.settingsDescription");

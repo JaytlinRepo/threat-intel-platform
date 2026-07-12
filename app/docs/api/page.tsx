@@ -17,7 +17,7 @@ import { BRAND_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: `API v1 · Developer docs · ${BRAND_NAME}`,
-  description: `REST API v1 reference for ${BRAND_NAME} — authentication, endpoints, and mock request/response examples.`,
+  description: `REST API v1 reference for ${BRAND_NAME} — authentication, endpoints, and Python requests mock examples.`,
 };
 
 const TOC = [
@@ -107,9 +107,14 @@ export default function DeveloperApiDocsPage() {
               Tokens inherit the caller’s role permissions (User, Admin, or Developer). Service
               principal secrets use the same header shape when configured by an admin.
             </p>
-            <DocsCodeBlock label="Header">
-              {`Authorization: Bearer pk_live_••••••••••••
-Content-Type: application/json`}
+            <DocsCodeBlock label="Python">
+              {`import requests
+
+TOKEN = "pk_live_••••••••••••"
+headers = {
+    "Authorization": f"Bearer {TOKEN}",
+    "Content-Type": "application/json",
+}`}
             </DocsCodeBlock>
           </section>
 
@@ -118,11 +123,12 @@ Content-Type: application/json`}
             <ul className="space-y-3 text-[14px] leading-relaxed text-[#D6D8D8]/75">
               <li>
                 <strong className="font-medium text-[#D6D8D8]/90">Pagination</strong> — list routes
-                accept <code className="font-mono text-[12px]">limit</code> (1–100, default 50) and{" "}
-                <code className="font-mono text-[12px]">cursor</code>. Responses wrap rows in{" "}
-                <code className="font-mono text-[12px]">{"{ data, pagination }"}</code>. Pass{" "}
-                <code className="font-mono text-[12px]">pagination.nextCursor</code> as the next{" "}
-                <code className="font-mono text-[12px]">cursor</code>.
+                accept <code className="font-mono text-[12px]">limit</code> (1–100, default 50) and an
+                optional page token in the{" "}
+                <code className="font-mono text-[12px]">cursor</code> query parameter. Responses wrap
+                rows in <code className="font-mono text-[12px]">{"{ data, pagination }"}</code>. Pass{" "}
+                <code className="font-mono text-[12px]">pagination.nextCursor</code> as the next page
+                token.
               </li>
               <li>
                 <strong className="font-medium text-[#D6D8D8]/90">Soft delete</strong> — deleting an
@@ -197,8 +203,9 @@ Content-Type: application/json`}
             <div className="space-y-3">
               <h3 className="text-[20px] font-medium text-[#D6D8D8]">Mock requests & responses</h3>
               <p className="max-w-2xl text-[14px] leading-relaxed text-[#D6D8D8]/75">
-                Illustrative payloads for local scripts and client stubs. IDs and timestamps are
-                examples — use values from your tenant. Secrets are never returned by the API.
+                Examples use the Python{" "}
+                <code className="font-mono text-[12px]">requests</code> library. IDs and timestamps
+                are illustrative — use values from your tenant. Secrets are never returned by the API.
               </p>
             </div>
 
@@ -214,12 +221,7 @@ Content-Type: application/json`}
                 </div>
                 <h4 className="text-[17px] font-medium text-[#D6D8D8]">{example.title}</h4>
                 <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">{example.description}</p>
-                <DocsCodeBlock label="curl">{example.curl}</DocsCodeBlock>
-                {example.requestBody !== undefined ? (
-                  <DocsCodeBlock label="Request body">
-                    {JSON.stringify(example.requestBody, null, 2)}
-                  </DocsCodeBlock>
-                ) : null}
+                <DocsCodeBlock label="Python request">{example.python}</DocsCodeBlock>
                 <DocsCodeBlock label={`Response ${example.responseStatus}`}>
                   {JSON.stringify(example.responseBody, null, 2)}
                 </DocsCodeBlock>

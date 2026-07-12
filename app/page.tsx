@@ -37,7 +37,6 @@ export default function LandingPage() {
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
         <DeveloperAPI />
-        <DocumentationTeaser />
         <ClosingCTA />
       </main>
       <Footer />
@@ -409,8 +408,16 @@ function DeveloperAPI() {
             </ul>
             <div>
               <Link
-                href="/docs/api"
+                href="/docs#mcp"
                 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8] hover:underline"
+              >
+                Remote MCP in the guide <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div>
+              <Link
+                href="/docs/api"
+                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline"
               >
                 Open API v1 docs <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -434,75 +441,6 @@ function Capability({
       <Icon className="h-3.5 w-3.5 text-[#D6D8D8]" />
       <span>{label}</span>
     </li>
-  );
-}
-
-function DocumentationTeaser() {
-  return (
-    <section id="documentation" className="scroll-mt-24 border-b border-white/10">
-      <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-          <div className="space-y-5">
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
-              Documentation
-            </div>
-            <h2 className="text-3xl font-medium tracking-[-0.02em] text-[#D6D8D8] md:text-4xl">
-              Lookup, step by step.
-            </h2>
-            <p className="max-w-xl text-[15px] leading-relaxed text-[#D6D8D8]/70">
-              Sign up, verify, research an indicator, read the score and sources, use the
-              investigation assistant, and export a report — without wiring your own feeds first.
-            </p>
-            <ul className="space-y-2 text-[14px] text-[#D6D8D8]/75">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300/90" />
-                First lookup walkthrough with screenshots
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300/90" />
-                Detail tabs, reports, and sharing
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300/90" />
-                Plan, usage, and account settings
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300/90" />
-                API v1 reference with mock requests
-              </li>
-            </ul>
-            <div className="flex flex-wrap gap-4">
-              <Link
-                href="/docs"
-                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8] hover:underline"
-              >
-                Open the Lookup guide <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/docs/api"
-                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline"
-              >
-                API v1 docs <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-          <Link
-            href="/docs#first-lookup"
-            className="group overflow-hidden rounded-xl border border-white/10 bg-black/30 transition-colors hover:border-white/20"
-          >
-            {/* Static guide preview — next/image not required for public marketing asset */}
-            <img
-              src="/docs/lookup/lookup-docs-search.png"
-              alt="Lookup search workspace preview"
-              className="h-auto w-full object-cover object-top opacity-90 transition-opacity group-hover:opacity-100"
-            />
-            <div className="border-t border-white/10 px-4 py-3 text-[13px] text-[#D6D8D8]/65">
-              Guide preview — run your first lookup
-            </div>
-          </Link>
-        </div>
-      </div>
-    </section>
   );
 }
 
