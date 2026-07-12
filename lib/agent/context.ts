@@ -15,6 +15,7 @@ import {
 import type { AgentContextEntity, AgentPageContext } from "./types";
 import { BRAND_NAME } from "@/lib/brand";
 import { isLookupPath } from "@/lib/lookup-product";
+import { isEnterpriseLookupPath } from "@/lib/enterprise-lookup/paths";
 
 const DASHBOARD_VIEW_LABEL: Record<string, string> = {
   live: "Live activity",
@@ -33,6 +34,7 @@ const INTELLIGENCE_TAB_LABEL: Record<string, string> = {
 
 function surfaceFromPath(pathname: string): string {
   if (isLookupPath(pathname)) return "analyst_ide";
+  if (isEnterpriseLookupPath(pathname)) return "enterprise_lookup";
   if (pathname.startsWith("/workbench")) return "workbench";
   if (pathname.startsWith("/intelligence")) return "intelligence";
   if (pathname.startsWith("/dashboards")) return "dashboards";
@@ -96,6 +98,7 @@ function buildLocationLabel(input: {
     return "Profile & settings";
   }
   if (input.surface === "ops") return "Operations";
+  if (input.surface === "enterprise_lookup") return "Lookup · Personal research";
   if (input.surface === "analyst_ide") {
     if (input.pathname.includes("/compare")) return "Compare";
     if (input.pathname.includes("/bulk")) return "Bulk lookup";

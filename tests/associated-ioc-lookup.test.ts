@@ -105,6 +105,58 @@ describe("runAgentResearchTools association routing", () => {
     expect(bundle.tools.some((tool) => tool.toolId === "lookup_session_analyze")).toBe(false);
     expect(bundle.claims.some((claim) => claim.fact.includes("relay.tor.example"))).toBe(true);
   });
+
+  it("includes associated_ioc_lookup for association questions on platform", async () => {
+    const { makeEvidence, makeIndicator, makeSource, makeThreatGroup } = await import(
+      "@/tests/fixtures"
+    );
+    const indicator = makeIndicator({
+      id: "ind_focus",
+      type: "ip",
+      value: "185.220.101.42",
+      threatGroupIds: ["tg_1"],
+    });
+    const peer = makeIndicator({
+      id: "ind_peer",
+      type: "domain",
+      value: "peer.example",
+      threatGroupIds: ["tg_1"],
+    });
+    const source = makeSource({ id: "src_vt", category: "vendor", name: "VirusTotal" });
+    const evidence = makeEvidence({
+      id: "ev_pdns",
+      subjectId: indicator.id,
+      sourceId: source.id,
+      claimType: "passive_dns",
+      claimValue: "VirusTotal resolution: 185.220.101.42 ↔ relay.tor.example",
+      chainOfCustody: [{ at: "2026-07-01T00:00:00.000Z", by: "system", action: "enriched" }],
+    });
+
+    const bundle = runAgentResearchTools("any related indicators?", {
+      question: "any related indicators?",
+      surface: "platform",
+      pageContext: {
+        pathname: "/workbench/indicators",
+        surface: "platform",
+        locationLabel: "Indicators",
+        narrative: "",
+        overlayStack: [],
+        summary: "",
+        focus: { kind: "indicator", id: indicator.id },
+      },
+      tenant: {
+        indicators: [indicator, peer],
+        evidence: [evidence],
+        sources: { [source.id]: source },
+        cases: [],
+        threatGroups: [makeThreatGroup({ id: "tg_1" })],
+      },
+    });
+
+    expect(bundle.tools.some((tool) => tool.toolId === "associated_ioc_lookup")).toBe(true);
+    expect(bundle.claims.some((claim) => claim.fact.includes("relay.tor.example"))).toBe(true);
+    expect(bundle.claims.some((claim) => claim.fact.includes("peer.example"))).toBe(true);
+  });
 });
 
 describe("formatAssociationDeliverReply", () => {
@@ -118,11 +170,11 @@ describe("formatAssociationDeliverReply", () => {
       },
     });
     const text = formatAssociationDeliverReply({
-      session: { ...lookupSession, enrichment: enrichmentWithPassiveDns() },
+      value: lookupSession.normalizedValue,
       tool: tool ?? undefined,
       webCitationCount: 2,
     });
-    expect(text).toContain("co-occur");
+    expect(text).toContain("associated");
     expect(text).toContain("relay.tor.example");
     expect(text).toMatch(/Want me to look up \*\*relay\.tor\.example\*\*/);
     expect(text).not.toContain("From the open web");

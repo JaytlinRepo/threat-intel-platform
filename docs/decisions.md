@@ -563,3 +563,15 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Launch scope is the analyst workflow in-browser. Scripting access adds docs, auth, rate limits, and support surface before the core product is proven.
 
 **What would flip this:** Repeated customer demand for automation (bulk headless lookup, SIEM integration) with capacity to support API keys, versioning, and abuse controls — treated as a new product decision, not a launch default.
+
+---
+
+## 19 · Enterprise Lookup is personal research (no inventory)
+
+**Date:** 2026-07-11
+
+**The call:** Enterprise exposes a top-nav **Lookup** destination at `/research` (label “Lookup”). It reuses `LookupSession` + vendor enrichment for **personal research only**. There is no “Add to inventory,” submit, or any path that creates or updates tenant `Indicator` / inventory evidence from this surface. Freemium Lookup remains at `/lookup` (`analyst_ide`); enterprise actions are gated on `productKind === "enterprise"` and do not loosen IDE session checks.
+
+**Why:** Analysts need ad-hoc enrichment without violating no-bare-indicators or polluting the inventory. Keeping research sessions per-user preserves tenant isolation while matching the Lookup research UX shape.
+
+**What would flip this:** An explicit product decision to promote research sessions into inventory via the full three-layer submit/validation path — never a silent auto-promote.

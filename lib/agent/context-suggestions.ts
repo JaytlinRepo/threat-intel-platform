@@ -292,6 +292,26 @@ function surfaceSuggestions(context: AgentPageContext): AgentContextSuggestion[]
     }
   }
 
+  if (context.surface === "enterprise_lookup") {
+    return [
+      {
+        id: "lookup_help",
+        label: "Lookup vs inventory",
+        prompt: "how does lookup work?",
+      },
+      {
+        id: "lookup_example",
+        label: "Look up an IP",
+        prompt: "look up 203.0.113.50",
+      },
+      {
+        id: "lookup_abilities",
+        label: "What can you help with?",
+        prompt: "what can you help with?",
+      },
+    ];
+  }
+
   return AGENT_CHAT_STARTER_PROMPTS.map((prompt, index) => ({
     id: `starter_${index}`,
     label: promptLabel(prompt),

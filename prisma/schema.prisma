@@ -513,6 +513,28 @@ model LookupShareLink {
   @@index([sessionId])
 }
 
+/// Public read-only enterprise indicator-report permalinks. Same capability
+/// model as LookupShareLink: unguessable token is the public read key; owner
+/// ops filter by tenantId + userId. No RLS (token-gated public read).
+model IndicatorReportShareLink {
+  id             String   @id @default(cuid())
+  token          String   @unique
+  tenantId       String
+  userId         String
+  indicatorId    String
+  indicatorType  String
+  indicatorValue String
+  tlp            String
+  snapshotJson   Json
+  revoked        Boolean  @default(false)
+  viewCount      Int      @default(0)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, userId, createdAt(sort: Desc)])
+  @@index([indicatorId])
+}
+
 // A user-registered remote MCP (Model Context Protocol) server whose tools the
 // Lookup agent can call. Scoped per user; the auth header value is encrypted at
 // rest (lib/secrets/crypto). App-enforced access — always scope by userId.

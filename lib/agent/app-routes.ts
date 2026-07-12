@@ -1,3 +1,5 @@
+import { ENTERPRISE_LOOKUP_PATH, enterpriseLookupHref } from "@/lib/enterprise-lookup/paths";
+import { extractRawIocCandidate } from "@/lib/agent/indicator-resolve";
 import { WORKBENCH_TABS, type WorkbenchTabRoot } from "@/lib/workbench-tabs";
 import { interpret, isEmptyStructuredQuery, renderQuery } from "@/lib/search-query";
 
@@ -156,7 +158,42 @@ export function shouldUseWorkbenchSearch(question: string): boolean {
  * Map natural-language navigation to an in-app destination.
  * Search/workbench query is a separate tool — only used when filtering is intended.
  */
+export function isEnterpriseLookupResearchIntent(question: string): boolean {
+  const lower = question.toLowerCase();
+  if (/\b(look\s*up|lookup)\s+online\b/.test(lower)) return false;
+  if (/\b(google|internet|on the web)\b/.test(lower) && /\b(look\s*up|lookup)\b/.test(lower)) {
+    return false;
+  }
+  if (/\bin\s+(lookup|research)\b/.test(lower)) return true;
+  if (/\bpersonal\s+research\b/.test(lower)) return true;
+  if (/\b(look\s*up|lookup)\b/.test(lower)) return true;
+  if (
+    /\bresearch\b/.test(lower) &&
+    Boolean(extractRawIocCandidate(question)) &&
+    !/\b(open|show|view)\s+(the\s+)?(indicator|inventory)\b/.test(lower)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Look up an IOC in enterprise personal research (`/research?value=`), not inventory. */
+export function resolveEnterpriseLookupIocNavigation(
+  question: string
+): AppNavTarget | null {
+  if (!isEnterpriseLookupResearchIntent(question)) return null;
+  const value = extractRawIocCandidate(question);
+  if (!value) return null;
+  return {
+    href: enterpriseLookupHref(value),
+    label: `Look up ${value}`,
+  };
+}
+
 export function resolveAppNavigation(question: string): AppNavTarget | null {
+  const researchIoc = resolveEnterpriseLookupIocNavigation(question);
+  if (researchIoc) return researchIoc;
+
   if (!hasNavigationIntent(question)) return null;
 
   const lower = question.toLowerCase();
@@ -214,6 +251,17 @@ export function resolveAppNavigation(question: string): AppNavTarget | null {
 
   if (/\bintelligence\b/.test(lower) && !/\bindicators?\b/.test(lower)) {
     return { href: "/intelligence/threat-groups", label: "Go to intelligence" };
+  }
+
+  if (
+    /\blookup\b/.test(lower) &&
+    !/\b(lookup account|lookup product|analyst ide)\b/.test(lower)
+  ) {
+    return { href: ENTERPRISE_LOOKUP_PATH, label: "Go to Lookup" };
+  }
+
+  if (/\bresearch\b/.test(lower) && /\b(open|go|show|take me)\b/i.test(question)) {
+    return { href: ENTERPRISE_LOOKUP_PATH, label: "Go to Lookup" };
   }
 
   if (/\bworkbench\b/.test(lower)) {

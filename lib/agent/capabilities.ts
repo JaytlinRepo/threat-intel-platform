@@ -44,8 +44,23 @@ export const AGENT_CAPABILITIES: AgentCapability[] = [
     id: "app_navigation",
     domain: "navigation",
     label: "Navigate the app",
-    description: "Open dashboards, intelligence, workbench tabs, and indicator overlays.",
-    examples: ["patterns this week", "take me to clusters", "go to reports for 203.0.113.50"],
+    description:
+      "Open dashboards, intelligence, workbench tabs, Lookup (personal research), and indicator overlays.",
+    examples: [
+      "patterns this week",
+      "take me to clusters",
+      "open lookup",
+      "look up 203.0.113.50",
+      "go to reports for 203.0.113.50",
+    ],
+  },
+  {
+    id: "enterprise_lookup",
+    domain: "research",
+    label: "Personal research Lookup",
+    description:
+      "Enrich an IOC in Lookup without adding it to tenant inventory. Results stay in your research history.",
+    examples: ["open lookup", "look up 203.0.113.50", "research evil.example.com in lookup"],
   },
   {
     id: "create_case",

@@ -64,8 +64,36 @@ describe("resolveAppNavigation", () => {
     ["go to workbench events", "/workbench/events"],
     ["show me groups", "/workbench/groups"],
     ["open workbench", "/workbench/indicators"],
+    ["open lookup", "/research"],
+    ["go to lookup", "/research"],
+    ["take me to research", "/research"],
+    ["look up 203.0.113.50", "/research?value=203.0.113.50"],
+    ["lookup evil.example.com in lookup", "/research?value=evil.example.com"],
   ])("maps %s → %s", (prompt, href) => {
     expect(resolveAppNavigation(prompt)?.href).toBe(href);
+  });
+
+  it("look up an IOC prefers personal research over inventory open", () => {
+    const actions = parseNavigationIntent(
+      "look up 203.0.113.50",
+      dashboardsContext,
+      indicators
+    );
+    expect(actions[0]?.kind).toBe("navigate");
+    expect(actions[0]?.payload.href).toBe("/research?value=203.0.113.50");
+    expect(actions[1]?.kind).toBe("open_entity");
+    expect(actions[1]?.payload.id).toBe("ind_test_ip");
+  });
+
+  it("look up skips inventory probe when already on Lookup", () => {
+    const lookupCtx = buildAgentPageContext({
+      pathname: "/research",
+      searchParams: new URLSearchParams(),
+    });
+    const actions = parseNavigationIntent("look up 203.0.113.50", lookupCtx, indicators);
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.kind).toBe("navigate");
+    expect(actions[0]?.payload.href).toBe("/research?value=203.0.113.50");
   });
 });
 

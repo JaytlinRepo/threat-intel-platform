@@ -88,6 +88,17 @@ describe("buildAgentPageContext", () => {
     expect(ctx.routeCaseId).toBe("case_phish_1");
     expect(ctx.caseMaterial?.headline).toContain("Phishing infrastructure");
   });
+
+  it("labels enterprise Lookup as personal research", () => {
+    const ctx = buildAgentPageContext({
+      pathname: "/research",
+      searchParams: new URLSearchParams("value=203.0.113.50"),
+      material,
+    });
+    expect(ctx.surface).toBe("enterprise_lookup");
+    expect(ctx.locationLabel).toBe("Lookup · Personal research");
+    expect(ctx.narrative).toContain("Personal research");
+  });
 });
 
 describe("contextGrounding", () => {

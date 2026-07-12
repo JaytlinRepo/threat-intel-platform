@@ -89,6 +89,17 @@ describe("buildAgentContextSuggestions", () => {
     const suggestions = buildAgentContextSuggestions({ context, material, indicators });
     expect(suggestions[0]?.prompt).toContain("high severity");
   });
+
+  it("offers Lookup-specific prompts on /research", () => {
+    const context = buildAgentPageContext({
+      pathname: "/research",
+      searchParams: new URLSearchParams(),
+      material,
+    });
+    const suggestions = buildAgentContextSuggestions({ context, material, indicators });
+    expect(suggestions.some((s) => s.prompt.includes("lookup"))).toBe(true);
+    expect(suggestions.some((s) => /look up/i.test(s.prompt))).toBe(true);
+  });
 });
 
 describe("agentSuggestionHeadline", () => {

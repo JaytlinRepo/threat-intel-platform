@@ -39,7 +39,16 @@ export const AGENT_ABILITIES_CAN: AgentAbility[] = [
     kind: "can",
     domain: "navigation",
     label: "Navigate and open records",
-    detail: "Go to dashboards, intelligence views, indicator tabs, and overlays.",
+    detail:
+      "Go to dashboards, intelligence, workbench, Lookup (personal research), indicator tabs, and overlays.",
+  },
+  {
+    id: "enterprise_lookup",
+    kind: "can",
+    domain: "research",
+    label: "Personal research Lookup",
+    detail:
+      "Open Lookup to enrich an IOC with tenant vendors — personal research history only; never adds to inventory.",
   },
   {
     id: "web_search",
@@ -60,7 +69,32 @@ export const AGENT_ABILITIES_CAN: AgentAbility[] = [
     kind: "can",
     domain: "cases",
     label: "Cases and reports",
-    detail: "Start templated investigations and generate exportable indicator reports.",
+    detail:
+      "Start templated investigations, generate exportable indicator reports, and create shareable report links (TLP:RED blocked).",
+  },
+  {
+    id: "associated_iocs",
+    kind: "can",
+    domain: "research",
+    label: "Associated indicators",
+    detail:
+      "List vendor passive-DNS peers and tenant-graph relatives for the focused indicator.",
+  },
+  {
+    id: "closed_loop",
+    kind: "can",
+    domain: "research",
+    label: "Closed-loop dispositions",
+    detail:
+      "Summarize blocked/bypassed outcomes and bypass causes from this tenant's detection stack.",
+  },
+  {
+    id: "detection_stack_health",
+    kind: "can",
+    domain: "research",
+    label: "Detection-stack health",
+    detail:
+      "Read-only connector status (healthy/degraded/disconnected) and recent sync outcomes — never credentials.",
   },
   {
     id: "submit",
@@ -74,7 +108,7 @@ export const AGENT_ABILITIES_CAN: AgentAbility[] = [
     kind: "can",
     domain: "navigation",
     label: "Explain analyst workflows",
-    detail: "Scoring, evidence, submit validation, cases, and how to use what you see.",
+    detail: "Scoring, evidence, submit validation, cases, dispositions, and how to use what you see.",
   },
 ];
 
@@ -103,7 +137,8 @@ export const AGENT_ABILITIES_CANNOT: AgentAbility[] = [
     id: "no_admin",
     kind: "cannot",
     label: "No admin or backend setup",
-    detail: "Connectors, identity, webhooks, audit export, and tenant config are out of scope.",
+    detail:
+      "I won't configure connectors, rotate secrets, or change identity/webhooks — I can summarize read-only connector health.",
   },
   {
     id: "no_product_engineering",
@@ -143,12 +178,42 @@ export const AGENT_RESEARCH_ASSIST: AgentAbility[] = [
     label: "Build an investigation",
     detail: 'Try "start a phishing case" or "generate a report for this indicator".',
   },
+  {
+    id: "research_disposition",
+    kind: "research",
+    domain: "research",
+    label: "Closed-loop outcomes",
+    detail: 'Ask "what was bypassed last 7 days" or "false positives for this indicator".',
+  },
+  {
+    id: "research_stack_health",
+    kind: "research",
+    domain: "research",
+    label: "Connector health",
+    detail: 'Ask "which connectors are degraded" for read-only detection-stack status.',
+  },
+  {
+    id: "research_associated",
+    kind: "research",
+    domain: "research",
+    label: "Associated IOCs",
+    detail: 'Ask "are there related indicators?" on an open indicator.',
+  },
+  {
+    id: "research_enterprise_lookup",
+    kind: "research",
+    domain: "research",
+    label: "Ad-hoc Lookup research",
+    detail:
+      'Say "open lookup" or "look up 203.0.113.10" for personal research enrichment — not inventory.',
+  },
 ];
 
 export const AGENT_CHAT_STARTER_PROMPTS = [
-  "high severity domains last 7 days",
-  "open 203.0.113.10",
-  "enrich this indicator",
+  "what was bypassed last 7 days",
+  "which connectors are degraded",
+  "are there related indicators?",
+  "open lookup",
   "what can you help with?",
 ] as const;
 

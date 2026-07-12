@@ -34,6 +34,13 @@ describe("matchPlatformHelp", () => {
     expect(match?.answer).toContain("Auto");
   });
 
+  it("explains enterprise Lookup vs inventory", () => {
+    const match = matchPlatformHelp("how does lookup work?");
+    expect(match?.topicId).toBe("enterprise-lookup");
+    expect(match?.answer).toContain("personal research");
+    expect(match?.navigation?.href).toBe("/research");
+  });
+
   it("refuses admin and backend topics", () => {
     expect(isAdminOrBackendQuestion("how do I configure webhooks?")).toBe(true);
     const match = matchPlatformHelp("how do I configure webhooks?");

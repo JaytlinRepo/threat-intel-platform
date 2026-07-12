@@ -50,6 +50,7 @@ import { agentRunMcpToolAction } from "@/lib/agent/mcp-tool-actions";
 import { ideListMcpServersAction } from "@/lib/ide/mcp-actions";
 import { buildMcpPlannerCallId, type LoopMcpTool } from "@/lib/agent/loop/llm-tool-loop";
 import { detectArticleLinkRequest, articleUrlHost } from "@/lib/agent/article-link";
+import { proposedActionsFromExtractedIocs } from "@/lib/agent/extracted-ioc-actions";
 import {
   attachmentToMeta,
   sortExtractedIocs,
@@ -129,6 +130,11 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   );
   const threatGroups = useStore((s) => s.threatGroups);
   const clusterDefinitions = useStore((s) => s.clusterDefinitions);
+  const dispositions = useStore((s) => s.dispositions);
+  const integrations = useStore((s) => s.integrations);
+  const integrationSyncEvents = useStore((s) => s.integrationSyncEvents);
+  const intelligenceRequirements = useStore((s) => s.intelligenceRequirements);
+  const watchlists = useStore((s) => s.watchlists);
   const currentTenantId = useStore((s) => s.currentTenantId);
   const addCase = useStore((s) => s.addCase);
   const appendAudit = useStore((s) => s.appendAudit);
@@ -698,48 +704,73 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         citations = enriched.citations;
         toolSteps = enriched.toolSteps ?? toolSteps;
       } else {
-        const threadFocus = buildThreadFocus(thread?.messages ?? [], indicators, {
-          indicators,
-          vulnerabilities,
-          indicatorCveLinks,
-          cases,
-          threatGroups,
-          clusterDefinitions,
-        });
-        const enriched = await enrichPlatformAgentDeliverReply({
-          question: trimmed,
-          baseContent: reply.content,
-          researchContext: {
+        // Enterprise only — do not run research over navigate/open/workflow actions.
+        const skipResearchEnrich =
+          (reply.proposedActions?.length ?? 0) > 0 &&
+          (reply.proposedActions ?? []).every((action) =>
+            [
+              "navigate",
+              "open_entity",
+              "run_search",
+              "generate_report",
+              "enrich_indicator",
+              "create_case",
+              "submit_indicator",
+            ].includes(action.kind)
+          );
+        if (!skipResearchEnrich) {
+          const threadFocus = buildThreadFocus(thread?.messages ?? [], indicators, {
+            indicators,
+            vulnerabilities,
+            indicatorCveLinks,
+            cases,
+            threatGroups,
+            clusterDefinitions,
+          });
+          const enriched = await enrichPlatformAgentDeliverReply({
             question: trimmed,
-            surface: context.surface,
-            pageContext: context,
-            tenant: {
-              indicators,
-              evidence,
-              sources: sourcesById,
-              cases,
-              threatGroups,
+            baseContent: reply.content,
+            researchContext: {
+              question: trimmed,
+              surface: context.surface,
+              pageContext: context,
+              tenant: {
+                indicators,
+                evidence,
+                sources: sourcesById,
+                cases,
+                threatGroups,
+                dispositions,
+                integrations,
+                integrationSyncEvents,
+                intelligenceRequirements,
+                watchlists,
+              },
+              threadFocus,
+              indicatorIndex: indicators,
             },
-            threadFocus,
-            indicatorIndex: indicators,
-          },
-          webSearch: async (query) => {
-            reportMilestone(threadId, "searching", query);
-            return agentWebSearchAction({ query });
-          },
-          synthesizeResearch: async (args) => {
-            reportMilestone(threadId, "writing");
-            return agentSynthesizeResearchAction(args);
-          },
-          planTools: async (msgs) => {
-            reportMilestone(threadId, "planning");
-            return agentPlanToolsAction(msgs);
-          },
-          newToolStepId: newMessageId,
-        });
-        content = enriched.content;
-        citations = enriched.citations;
-        toolSteps = enriched.toolSteps ?? toolSteps;
+            webSearch: async (query) => {
+              reportMilestone(threadId, "searching", query);
+              return agentWebSearchAction({ query });
+            },
+            synthesizeResearch: async (args) => {
+              reportMilestone(threadId, "writing");
+              return agentSynthesizeResearchAction(args);
+            },
+            synthesizeWebArticles: async (args) => {
+              reportMilestone(threadId, "writing");
+              return agentSynthesizeWebArticleAction(args);
+            },
+            planTools: async (msgs) => {
+              reportMilestone(threadId, "planning");
+              return agentPlanToolsAction(msgs);
+            },
+            newToolStepId: newMessageId,
+          });
+          content = enriched.content;
+          citations = enriched.citations;
+          toolSteps = enriched.toolSteps ?? toolSteps;
+        }
       }
 
       const assistantMessage: AgentMessage = {
@@ -799,7 +830,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
     },
-    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, lookupResearch, permission, updateThreadMessages, runAction, reportMilestone, ensureMcpToolsLoaded]
+    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, dispositions, integrations, integrationSyncEvents, intelligenceRequirements, watchlists, lookupResearch, permission, updateThreadMessages, runAction, reportMilestone, ensureMcpToolsLoaded]
   );
 
   const deliverAttachmentReply = useCallback(
@@ -818,24 +849,10 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         });
 
         const iocs = sortExtractedIocs(result.iocs);
-        const proposedActions =
-          iocs.length > 0
-            ? [
-                {
-                  id: newMessageId(),
-                  kind: "lookup_open_session" as const,
-                  label:
-                    iocs.length >= 3
-                      ? `Create a collection from ${iocs.length} indicators`
-                      : `Look up ${iocs.length} indicator${iocs.length === 1 ? "" : "s"}`,
-                  ...(iocs.length >= 3
-                    ? { detail: "Runs a bulk lookup and saves them under Collections (Pro/Max)" }
-                    : {}),
-                  payload: { value: iocs.map((i) => i.value).join(", ") },
-                  status: "pending" as const,
-                },
-              ]
-            : undefined;
+        const proposedActions = proposedActionsFromExtractedIocs(context.surface, iocs, {
+          indicators,
+          newId: newMessageId,
+        }).map((action) => ({ ...action, status: "pending" as const }));
 
         const assistantMessage: AgentMessage = {
           id: newMessageId(),
@@ -843,11 +860,11 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           content: result.prose,
           mode: "agent",
           at: new Date().toISOString(),
-          proposedActions,
+          proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
         };
         updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
 
-        if (permission === "auto" && proposedActions?.length) {
+        if (permission === "auto" && proposedActions.length) {
           for (const action of proposedActions) {
             await runAction(action);
           }
@@ -865,7 +882,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
     },
-    [permission, updateThreadMessages, runAction, reportMilestone]
+    [permission, updateThreadMessages, runAction, reportMilestone, context.surface, indicators]
   );
 
   const deliverArticleReply = useCallback(
@@ -890,31 +907,11 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         }
 
         const iocs = sortExtractedIocs(result.iocs);
-        const actions: NonNullable<AgentMessage["proposedActions"]> = [];
-        if (iocs.length > 0) {
-          actions.push({
-            id: newMessageId(),
-            kind: "lookup_open_session",
-            label:
-              iocs.length >= 3
-                ? `Create a collection from ${iocs.length} indicators`
-                : `Look up ${iocs.length} indicator${iocs.length === 1 ? "" : "s"}`,
-            ...(iocs.length >= 3
-              ? { detail: "Runs a bulk lookup and saves them under Collections (Pro/Max)" }
-              : {}),
-            payload: { value: iocs.map((i) => i.value).join(", ") },
-            status: "pending",
-          });
-        }
-        if (iocLike) {
-          actions.push({
-            id: newMessageId(),
-            kind: "lookup_open_session",
-            label: `Look up ${articleUrlHost(url)} as an indicator`,
-            payload: { value: url },
-            status: "pending",
-          });
-        }
+        const actions = proposedActionsFromExtractedIocs(context.surface, iocs, {
+          indicators,
+          iocLikeUrl: iocLike ? url : undefined,
+          newId: newMessageId,
+        }).map((action) => ({ ...action, status: "pending" as const }));
 
         const assistantMessage: AgentMessage = {
           id: newMessageId(),
@@ -926,8 +923,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         };
         updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
 
-        if (permission === "auto" && iocs.length > 0) {
-          await runAction(assistantMessage.proposedActions![0]!);
+        if (permission === "auto" && actions.length > 0) {
+          await runAction(actions[0]!);
         }
       } catch (err) {
         updateThreadMessages(threadId, (prev) => [
@@ -944,7 +941,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
     },
-    [permission, updateThreadMessages, runAction, reportMilestone]
+    [permission, updateThreadMessages, runAction, reportMilestone, context.surface, indicators]
   );
 
   const sendMessage = useCallback(
@@ -1005,7 +1002,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       // A dropped article link is fetched and analyzed (summary + IOCs) rather
       // than scored as a URL indicator.
-      if (context.surface === "analyst_ide") {
+      {
         const articleLink = detectArticleLinkRequest(trimmed);
         if (articleLink) {
           void deliverArticleReply(

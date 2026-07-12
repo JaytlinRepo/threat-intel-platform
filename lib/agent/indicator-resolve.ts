@@ -3,7 +3,7 @@ import {
   normalizeIndicatorValue,
   refangIndicatorValue,
 } from "@/lib/indicator-normalize";
-import type { Indicator, IndicatorType } from "@/lib/types";
+import type { Indicator } from "@/lib/types";
 
 const INDICATOR_ID_RE = /\bind_[a-z0-9_]+\b/i;
 const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
@@ -68,5 +68,17 @@ export function resolveIndicatorFromText(
     }
   }
 
+  return null;
+}
+
+/** Raw IOC string in text (IP / hash / domain) — does not require a tenant record. */
+export function extractRawIocCandidate(text: string): string | null {
+  const refanged = refangIndicatorValue(text);
+  const ipMatch = refanged.match(IP_RE);
+  if (ipMatch) return ipMatch[0];
+  const hashMatch = refanged.match(HASH_RE);
+  if (hashMatch) return hashMatch[0];
+  const domainMatch = refanged.match(DOMAIN_RE);
+  if (domainMatch) return domainMatch[0];
   return null;
 }

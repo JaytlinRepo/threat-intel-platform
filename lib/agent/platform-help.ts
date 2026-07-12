@@ -94,6 +94,19 @@ const ANALYST_TOPICS: HelpTopic[] = [
     navigation: { href: "/workbench/indicators", label: "Go to workbench indicators" },
   },
   {
+    id: "enterprise-lookup",
+    patterns: [
+      /\bhow (does|do) lookup work\b/i,
+      /\b(personal )?research lookup\b/i,
+      /\blookup vs (inventory|submit|workbench)\b/i,
+      /\b(what('s| is)|difference between)\b.*\blookup\b/i,
+      /\bdoes lookup (add|submit|create).*(inventory|indicator)\b/i,
+    ],
+    answer:
+      "**Lookup** (top nav) is **personal research**: paste an IOC, enrich with your tenant’s vendors, and keep the session in your history. It does **not** add indicators to inventory or skip submit validation.\n\nUse **Workbench → Indicators** for tenant records, and **Submit indicator** when you want something in inventory with analytical context. In Agent mode say *open lookup* or *look up 203.0.113.50*.",
+    navigation: { href: "/research", label: "Go to Lookup" },
+  },
+  {
     id: "dashboards",
     patterns: [
       /\b(live|patterns|trends)\b.*\b(dashboard|view|tab)\b/i,

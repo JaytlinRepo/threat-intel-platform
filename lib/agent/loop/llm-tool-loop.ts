@@ -26,6 +26,8 @@ import {
   runMitreTechniqueLookupTool,
 } from "../research-tools/mitre-group-lookup";
 import { runTenantCaseSearchTool } from "../research-tools/tenant-case-search";
+import { runTenantDetectionStackHealthTool } from "../research-tools/tenant-detection-stack";
+import { runTenantDispositionSearchTool } from "../research-tools/tenant-dispositions";
 import { runTenantIndicatorGetTool } from "../research-tools/tenant-indicator";
 import { runTenantSearchTool } from "../research-tools/tenant-search";
 import { runTenantThreatGroupGetTool } from "../research-tools/tenant-threat-group";
@@ -127,6 +129,20 @@ const PLANNER_TOOLS: PlannerToolDef[] = [
     available: (ctx) => Boolean(ctx.tenant) && ctx.surface !== "analyst_ide",
   },
   {
+    id: "tenant_disposition_search",
+    description:
+      "Closed-loop dispositions and bypass causes in this tenant (blocked, bypassed, false positive).",
+    queryHint: "e.g. 'bypassed last 7 days' or 'false positives'",
+    available: (ctx) => Boolean(ctx.tenant) && ctx.surface !== "analyst_ide",
+  },
+  {
+    id: "tenant_detection_stack_health",
+    description:
+      "Read-only detection-stack connector health (status, last sync, errors) — never credentials.",
+    queryHint: "e.g. 'which connectors are degraded'",
+    available: (ctx) => Boolean(ctx.tenant) && ctx.surface !== "analyst_ide",
+  },
+  {
     id: "mitre_group_lookup",
     description: "MITRE ATT&CK reference profile for a threat group (aliases, techniques, motivation).",
     queryHint: "actor name, e.g. 'Volt Typhoon'",
@@ -147,9 +163,11 @@ const PLANNER_TOOLS: PlannerToolDef[] = [
   {
     id: "associated_ioc_lookup",
     description:
-      "List IOCs associated with the open lookup via vendor passive DNS / co-occurrence (from enrichment — not a stored graph).",
-    queryHint: "leave empty — uses the open lookup session",
-    available: (ctx) => Boolean(ctx.lookupSession),
+      "List IOCs associated with the focused indicator via vendor passive DNS / co-occurrence, plus tenant-graph peers on the platform.",
+    queryHint: "leave empty — uses the open lookup or focused tenant indicator",
+    available: (ctx) =>
+      Boolean(ctx.lookupSession) ||
+      (ctx.surface !== "analyst_ide" && Boolean(ctx.tenant)),
   },
   {
     id: "lookup_session_analyze",
@@ -222,6 +240,10 @@ function executePlannedCall(
       return runTenantThreatGroupGetTool(withQuestion(`${query} threat actor`));
     case "tenant_case_search":
       return runTenantCaseSearchTool(withQuestion(`cases about ${query}`));
+    case "tenant_disposition_search":
+      return runTenantDispositionSearchTool(withQuestion(query));
+    case "tenant_detection_stack_health":
+      return runTenantDetectionStackHealthTool(withQuestion(query));
     case "mitre_group_lookup":
       return runMitreGroupLookupTool(`${query} threat actor`, null);
     case "mitre_technique_lookup":
@@ -255,7 +277,7 @@ ${catalog}
 Rules:
 - Choose 1-${MAX_CALLS_PER_ROUND} tools that together answer the analyst's question. Fewer, well-targeted calls beat many.
 - "our / we / my" questions are about tenant data — prefer tenant_* tools first.
-- "associated / related / linked indicators" on an open lookup → associated_ioc_lookup first, then web_search for public reporting.
+- "associated / related / linked indicators" on an open lookup or focused tenant indicator → associated_ioc_lookup first, then web_search for public reporting.
 - Technique IDs (T#### or T####.###) → mitre_technique_lookup first; add web_search only for recent reporting or procedure examples.
 - web_search is for external advisories, vendor reporting, or news the platform can't know.${mcpRule}
 - query is a short retrieval phrase (an actor name, IOC value, CVE id, or 3-6 word search) — never the analyst's full sentence.

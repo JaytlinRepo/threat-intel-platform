@@ -76,6 +76,22 @@ function planFromExistingParsers(input: AgentToolPlanInput): AgentProposedAction
   }
 
   const threadFocus = input.threadFocus ?? {};
+
+  // Workflow mutations (report / enrich / case / submit) beat tab-open navigation
+  // so "generate report" is not reduced to "open Reports tab". Lookup returns earlier.
+  const workflow = parseWorkflowIntent(
+    input.question,
+    input.context,
+    input.indicators,
+    threadFocus
+  );
+  const workflowPriority = workflow.filter((action) =>
+    ["generate_report", "enrich_indicator", "create_case", "submit_indicator"].includes(
+      action.kind
+    )
+  );
+  if (workflowPriority.length > 0) return workflowPriority;
+
   const navigation = parseNavigationIntent(
     input.question,
     input.context,
@@ -84,12 +100,6 @@ function planFromExistingParsers(input: AgentToolPlanInput): AgentProposedAction
   );
   if (navigation.length > 0) return navigation;
 
-  const workflow = parseWorkflowIntent(
-    input.question,
-    input.context,
-    input.indicators,
-    threadFocus
-  );
   if (workflow.length > 0) return workflow;
 
   return [];

@@ -24,6 +24,8 @@ export type AgentToolId =
   | "tenant_threat_group_get"
   | "tenant_case_search"
   | "tenant_search"
+  | "tenant_disposition_search"
+  | "tenant_detection_stack_health"
   | "lookup_session_analyze"
   | "generate_report"
   | "create_case"

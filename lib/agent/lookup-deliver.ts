@@ -515,7 +515,7 @@ async function deliverLookupAgentReply(input: {
     const researchCitations = assocTool?.citations ?? [];
     return {
       content: formatAssociationDeliverReply({
-        session,
+        value: session.normalizedValue,
         tool: assocTool,
         webCitationCount: webCitations.length,
       }),

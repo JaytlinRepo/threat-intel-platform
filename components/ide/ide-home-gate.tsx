@@ -81,6 +81,16 @@ export function IdeHomeGate({
   }
 
   if (productKind !== "analyst_ide") {
+    // Enterprise sessions that land on /lookup (middleware race, stale callback)
+    // should go to the platform home — not sit on the Lookup marketing wall.
+    if (productKind === "enterprise" && typeof window !== "undefined") {
+      window.location.replace("/home");
+      return (
+        <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+          Opening the platform…
+        </div>
+      );
+    }
     return <IdeLanding />;
   }
 

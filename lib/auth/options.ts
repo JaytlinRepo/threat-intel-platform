@@ -193,12 +193,16 @@ export const authOptions: NextAuthOptions = {
                   undefined
                 );
               }
+              // Platform demo personas are always enterprise — do not depend on a
+              // DB profile load (seed-only / RLS miss would otherwise leave
+              // productKind unset and bounce back to Lookup login).
               return {
                 id: user.id,
                 email: user.email,
                 name: user.fullName,
                 tenantId,
                 role: user.role,
+                productKind: "enterprise",
               };
             },
           }),

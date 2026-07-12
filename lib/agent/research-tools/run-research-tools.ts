@@ -2,7 +2,7 @@
  * Code-planned research tool runner — CVE, MITRE, tenant, and lookup session tools.
  */
 
-import { shouldUseWorkbenchSearch } from "../app-routes";
+import { shouldUseWorkbenchSearch, resolveAppNavigation } from "../app-routes";
 import {
   isLookupDeepAnalysisQuestion,
   isLookupCveQuestion,
@@ -29,6 +29,8 @@ import {
   runMitreTechniqueLookupTool,
 } from "./mitre-group-lookup";
 import { runTenantCaseSearchTool } from "./tenant-case-search";
+import { runTenantDetectionStackHealthTool } from "./tenant-detection-stack";
+import { runTenantDispositionSearchTool } from "./tenant-dispositions";
 import { runTenantIndicatorGetTool } from "./tenant-indicator";
 import { runTenantSearchTool } from "./tenant-search";
 import { runTenantThreatGroupGetTool } from "./tenant-threat-group";
@@ -62,11 +64,22 @@ export function shouldRunAgentResearchTools(
     if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) return true;
   }
 
+  // Platform / enterprise only — Lookup never enters this branch.
   if (ctx?.surface !== "analyst_ide" && ctx?.tenant) {
+    // "open intelligence tab" / "go to dashboards" are UI navigation, not research.
+    if (resolveAppNavigation(question)) return false;
+    if (isLookupAssociationQuestion(question)) return true;
     if (isIndicatorScopedQuestion(question)) return true;
     if (shouldUseWorkbenchSearch(question)) return true;
     if (/\b(cases?|investigation)\b/i.test(question)) return true;
     if (ctx.pageContext?.focus?.kind === "threat_group") return true;
+    if (
+      /\b(disposition|bypassed?|bypass cause|false positives?|detection stack|connector|integration|degraded|disconnected)\b/i.test(
+        question
+      )
+    ) {
+      return true;
+    }
   }
 
   return false;
@@ -92,6 +105,11 @@ export function runAgentResearchTools(
     }
   }
 
+  if (ctx.tenant && ctx.surface !== "analyst_ide" && isLookupAssociationQuestion(question)) {
+    const associated = runAssociatedIocLookupTool(ctx);
+    if (associated) tools.push(associated);
+  }
+
   if (isLookupCveQuestion(question)) {
     const cve = runCveLookupTool(question);
     if (cve) tools.push(cve);
@@ -110,6 +128,12 @@ export function runAgentResearchTools(
   }
 
   if (ctx.tenant && ctx.surface !== "analyst_ide") {
+    const dispositions = runTenantDispositionSearchTool(ctx);
+    if (dispositions) tools.push(dispositions);
+
+    const stackHealth = runTenantDetectionStackHealthTool(ctx);
+    if (stackHealth) tools.push(stackHealth);
+
     const indicator = runTenantIndicatorGetTool(ctx);
     if (indicator) tools.push(indicator);
 

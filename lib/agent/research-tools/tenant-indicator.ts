@@ -96,6 +96,47 @@ export function runTenantIndicatorGetTool(
     });
   }
 
+  if (indicator.isMassScanner) {
+    claims.push({
+      id: `ind_${indicator.id}_mass_scanner`,
+      source: "tenant_indicator",
+      fact: "Flagged as a **mass scanner** — de-emphasized unless internally observed.",
+    });
+  }
+
+  if (indicator.internalObservation) {
+    const count = indicator.internalObservationCount ?? 1;
+    claims.push({
+      id: `ind_${indicator.id}_internal`,
+      source: "tenant_environment",
+      fact: `Internally observed in this tenant (**${count}** observation${count === 1 ? "" : "s"}).`,
+    });
+  }
+
+  const dispositions = (ctx.tenant.dispositions ?? [])
+    .filter((row) => row.indicatorId === indicator.id)
+    .sort((a, b) => {
+      const aStamp = Date.parse(a.lastEncounterAt ?? a.deployedAt) || 0;
+      const bStamp = Date.parse(b.lastEncounterAt ?? b.deployedAt) || 0;
+      return bStamp - aStamp;
+    });
+  const latestDisposition = dispositions[0];
+  if (latestDisposition) {
+    const bypass = latestDisposition.bypassCause
+      ? `; bypass **${latestDisposition.bypassCause.replace(/_/g, " ")}**`
+      : "";
+    claims.push({
+      id: `ind_${indicator.id}_disposition`,
+      source: "tenant_environment",
+      fact: `Latest disposition: **${latestDisposition.outcome.replace(/_/g, " ")}** via ${latestDisposition.controlKind.replace(
+        /_/g,
+        " "
+      )} (${latestDisposition.encounterCount} encounter${
+        latestDisposition.encounterCount === 1 ? "" : "s"
+      })${bypass}.`,
+    });
+  }
+
   return {
     toolId: "tenant_indicator_get",
     label: "Tenant indicator",

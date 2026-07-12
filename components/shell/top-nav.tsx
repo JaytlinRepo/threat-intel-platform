@@ -8,14 +8,16 @@ import { CommandPalette } from "./command-palette";
 import { AgentToggleButton } from "@/components/agent/agent-toggle-button";
 import { cn } from "@/lib/utils";
 
-// Three top-level destinations only. Settings/audit live in the avatar dropdown.
+// Top-level destinations. Settings/audit live in the avatar dropdown.
 // Submit is an action inside Workbench, not a destination here.
+// Lookup is personal research at /research (freemium product stays at /lookup).
 // Dashboards holds all three §10.1 audiences (24h analyst, 7d CTI lead,
 // 30/90d executive); /home redirects there for back-compat.
 const NAV = [
   { href: "/dashboards", label: "Dashboards" },
   { href: "/intelligence", label: "Intelligence" },
   { href: "/workbench", label: "Workbench" },
+  { href: "/research", label: "Lookup" },
 ];
 
 export function TopNav() {

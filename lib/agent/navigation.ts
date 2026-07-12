@@ -4,11 +4,13 @@ import {
   detectWorkbenchTab,
   hasNavigationIntent,
   resolveAppNavigation,
+  resolveEnterpriseLookupIocNavigation,
   shouldUseWorkbenchSearch,
 } from "@/lib/agent/app-routes";
 import type { AgentPageContext, AgentProposedAction } from "@/lib/agent/types";
 import {
   type AgentThreadFocus,
+  isIndicatorAnalysisFollowUp,
   referencesDeicticIndicator,
   resolveSessionIndicator,
 } from "@/lib/agent/session-memory";
@@ -18,7 +20,13 @@ function newId(): string {
   return `act_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export { detectWorkbenchTab, hasNavigationIntent, shouldUseWorkbenchSearch, resolveAppNavigation } from "@/lib/agent/app-routes";
+export {
+  detectWorkbenchTab,
+  hasNavigationIntent,
+  shouldUseWorkbenchSearch,
+  resolveAppNavigation,
+  resolveEnterpriseLookupIocNavigation,
+} from "@/lib/agent/app-routes";
 export { resolveIndicatorFromText } from "@/lib/agent/indicator-resolve";
 
 import {
@@ -50,16 +58,20 @@ function searchNavigationAction(question: string): AgentProposedAction | null {
 
 function detectIndicatorTab(question: string): IndicatorTab | null {
   const lower = question.toLowerCase();
-  if (/\breports?\b/.test(lower)) return "reports";
+  // "generate report" / "build a report" is workflow — not the Reports tab.
+  const reportGeneration =
+    /\b(generate|build|pull|create|export)\b/.test(lower) && /\breports?\b/.test(lower);
+  if (/\breports?\b/.test(lower) && !reportGeneration) return "reports";
   if (/\b(intel|intelligence)\b/.test(lower)) return "intelligence";
   if (/\b(activity|audit trail)\b/.test(lower)) return "activity";
   if (/\bassociations?\b/.test(lower)) return "associations";
   if (/\bsplunk\b/.test(lower)) return "splunk";
-  if (/\b(summary|overview)\b/.test(lower)) return "overview";
+  if (/\b(summary|overview)\b/.test(lower) && !reportGeneration) return "overview";
   return null;
 }
 
 function wantsIndicatorOpen(question: string, indicator: Pick<Indicator, "value">): boolean {
+  if (isIndicatorAnalysisFollowUp(question)) return false;
   const lower = question.toLowerCase();
   return (
     IP_RE.test(question) ||
@@ -79,6 +91,7 @@ export function plansIndicatorOpen(
   indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
   threadFocus: AgentThreadFocus = {}
 ): boolean {
+  if (isIndicatorAnalysisFollowUp(question)) return false;
   const indicator = resolveSessionIndicator(question, ctx, indicators, threadFocus);
   const indicatorTab = detectIndicatorTab(question);
   if (!indicator) return false;
@@ -96,6 +109,43 @@ export function parseNavigationIntent(
   threadFocus: AgentThreadFocus = {}
 ): AgentProposedAction[] {
   const actions: AgentProposedAction[] = [];
+
+  // Analysis follow-ups ("tell me about it") keep thread focus for research —
+  // they must not re-emit open_entity.
+  if (isIndicatorAnalysisFollowUp(question)) {
+    return [];
+  }
+
+  // Personal research Lookup — "look up / research this IOC".
+  // Off Lookup: also probe inventory and offer open-if-present (research still first).
+  // On Lookup: research only — no inventory probe.
+  const researchLookup = resolveEnterpriseLookupIocNavigation(question);
+  if (researchLookup) {
+    const proposed: AgentProposedAction[] = [
+      {
+        id: newId(),
+        kind: "navigate",
+        label: researchLookup.label,
+        detail: "Personal research — not inventory",
+        payload: { href: researchLookup.href },
+      },
+    ];
+
+    if (ctx.surface !== "enterprise_lookup") {
+      const inventoryHit = resolveIndicatorFromText(question, indicators);
+      if (inventoryHit) {
+        proposed.push({
+          id: newId(),
+          kind: "open_entity",
+          label: `Open ${inventoryHit.value} in inventory`,
+          detail: "Already in your tenant inventory",
+          payload: { kind: "indicator", id: inventoryHit.id },
+        });
+      }
+    }
+
+    return proposed.slice(0, 3);
+  }
 
   const indicator = resolveSessionIndicator(question, ctx, indicators, threadFocus);
   const indicatorTab = detectIndicatorTab(question);

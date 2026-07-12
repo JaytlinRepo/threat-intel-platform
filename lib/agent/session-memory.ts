@@ -26,10 +26,26 @@ export function referencesDeicticIndicator(question: string): boolean {
   );
 }
 
+/**
+ * Follow-up wants analysis of the focused indicator — not another open/navigate.
+ * Shared by enterprise routing; Lookup session scope has its own inquiry detectors.
+ */
+export function isIndicatorAnalysisFollowUp(question: string): boolean {
+  const lower = question.toLowerCase().trim();
+  return (
+    /\b(tell me (more )?(about|of)|what about|describe|explain|summarize|overview)\b/i.test(
+      lower
+    ) ||
+    /\b(how bad|how risky|what supports|why (is|was)|what (is|does) (it|this))\b/i.test(lower) ||
+    /^(about|regarding)\s+it\??$/i.test(lower)
+  );
+}
+
 /** Follow-up is about an indicator even when the user omits "it" / "this indicator". */
 export function isIndicatorScopedQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   if (referencesDeicticIndicator(question)) return true;
+  if (isIndicatorAnalysisFollowUp(question)) return true;
   return (
     /\b(score|verdict|relevance|evidence|enrich(?:ment)?|report|cve|vulnerability|kev|tags|associations|activity|priority|triage)\b/i.test(
       lower

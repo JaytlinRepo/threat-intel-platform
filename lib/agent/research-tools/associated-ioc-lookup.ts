@@ -1,32 +1,91 @@
 /**
- * Associated IOC lookup — passive-DNS and vendor co-occurrence peers for the
- * open lookup session. Reads the enrichment snapshot already on the session;
- * Lookup does not store a relationship graph.
+ * Associated IOC lookup — passive-DNS / vendor co-occurrence peers, plus
+ * tenant-graph relatives on the platform surface.
  */
 
 import {
   collectRelatedIndicators,
   virustotalRelationsUrl,
 } from "@/lib/enrichment/related-indicators";
+import { enrichmentResultFromStoredEvidence } from "@/lib/enrichment/stored-vendor-data";
+import { computeRelatedIndicators } from "@/lib/indicator-relations";
+import type { Indicator } from "@/lib/types";
 import { isLookupAssociationQuestion } from "../lookup-indicator-analysis";
 import type { AgentLookupActiveSession } from "../lookup-research-context";
+import { extractResearchPivotHints, formatResearchPivotOffer } from "../research-pivot-offer";
+import { resolveSessionIndicator } from "../session-memory";
 import type { AgentResearchRunContext } from "./context";
 import type { AgentResearchToolResult } from "./types";
-import { extractResearchPivotHints, formatResearchPivotOffer } from "../research-pivot-offer";
 
 const MAX_ASSOCIATED_IOCS = 12;
 const MAX_PEERS_IN_REPLY = 6;
 
-export function runAssociatedIocLookupTool(
-  ctx: AgentResearchRunContext
-): AgentResearchToolResult | null {
-  if (!isLookupAssociationQuestion(ctx.question)) return null;
+function resolvePlatformFocusIndicator(ctx: AgentResearchRunContext): Indicator | null {
+  if (!ctx.tenant) return null;
+  const focused = resolveSessionIndicator(
+    ctx.question,
+    ctx.pageContext ?? {
+      pathname: "/workbench/indicators",
+      surface: "platform",
+      locationLabel: "Workbench",
+      narrative: "",
+      overlayStack: [],
+      summary: "",
+    },
+    ctx.tenant.indicators,
+    ctx.threadFocus ?? {}
+  );
+  if (!focused) return null;
+  return ctx.tenant.indicators.find((row) => row.id === focused.id) ?? null;
+}
 
-  const session = ctx.lookupSession;
-  if (!session || ctx.surface !== "analyst_ide") return null;
+function buildPeerClaims(input: {
+  value: string;
+  peers: Array<{ value: string; type: string; observedAt?: string; source: string }>;
+  summaryFact: string;
+  vtUrl?: string;
+}): AgentResearchToolResult {
+  const claims: AgentResearchToolResult["claims"] = [
+    {
+      id: "associated_ioc_summary",
+      source: "vendor_enrichment",
+      fact: input.summaryFact,
+    },
+  ];
 
+  for (const [index, peer] of input.peers.slice(0, MAX_ASSOCIATED_IOCS).entries()) {
+    const observed = peer.observedAt ? ` · ${peer.observedAt.slice(0, 10)}` : "";
+    claims.push({
+      id: `associated_ioc_${index}`,
+      source: peer.source,
+      fact: `\`${peer.value}\` (${peer.type.replace(/_/g, " ")})${observed}`,
+    });
+  }
+
+  if (input.peers.length > MAX_ASSOCIATED_IOCS) {
+    claims.push({
+      id: "associated_ioc_truncated",
+      source: "vendor_enrichment",
+      fact: `_…${input.peers.length - MAX_ASSOCIATED_IOCS} more peers — ask me to narrow or open VirusTotal relations._`,
+    });
+  }
+
+  return {
+    toolId: "associated_ioc_lookup",
+    label: "Associated IOC lookup",
+    detail: `${input.peers.length} peer${input.peers.length === 1 ? "" : "s"} · ${input.value}`,
+    claims,
+    citations: input.vtUrl
+      ? [{ title: `${input.value} · VT relations`, url: input.vtUrl }]
+      : undefined,
+  };
+}
+
+function runLookupAssociatedIoc(
+  ctx: AgentResearchRunContext,
+  session: AgentLookupActiveSession
+): AgentResearchToolResult {
   const enrichment = session.enrichment;
-  const claims: AgentResearchToolResult["claims"] = [];
   const value = session.normalizedValue;
 
   if (!enrichment) {
@@ -59,58 +118,150 @@ export function runAssociatedIocLookupTool(
           fact: `No passive-DNS or vendor co-occurrence peers in the current enrichment for **${value}**. Want me to **refresh enrichment** with VirusTotal configured, or search public reporting?`,
         },
       ],
-      citations: vtUrl
-        ? [{ title: `${value} · VT relations`, url: vtUrl }]
-        : undefined,
+      citations: vtUrl ? [{ title: `${value} · VT relations`, url: vtUrl }] : undefined,
     };
   }
 
-  claims.push({
-    id: "associated_ioc_summary",
-    source: "vendor_enrichment",
-    fact: `**${peers.length}** associated IOC${peers.length === 1 ? "" : "s"} from vendor passive DNS / co-occurrence on **${value}** (enrichment snapshot — not stored in Lookup).`,
+  return buildPeerClaims({
+    value,
+    peers,
+    vtUrl,
+    summaryFact: `**${peers.length}** associated IOC${peers.length === 1 ? "" : "s"} from vendor passive DNS / co-occurrence on **${value}** (enrichment snapshot — not stored in Lookup).`,
   });
+}
 
-  for (const [index, peer] of peers.slice(0, MAX_ASSOCIATED_IOCS).entries()) {
-    const observed = peer.observedAt ? ` · ${peer.observedAt.slice(0, 10)}` : "";
-    claims.push({
-      id: `associated_ioc_${index}`,
+function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchToolResult | null {
+  const indicator = resolvePlatformFocusIndicator(ctx);
+  if (!indicator || !ctx.tenant) return null;
+
+  const value = indicator.value;
+  const enrichment = enrichmentResultFromStoredEvidence(
+    indicator,
+    ctx.tenant.evidence,
+    ctx.tenant.sources
+  );
+  const vendorPeers = enrichment ? collectRelatedIndicators(enrichment) : [];
+  const vtUrl = virustotalRelationsUrl(indicator.type, indicator.value);
+
+  const related = computeRelatedIndicators(
+    indicator,
+    ctx.tenant.indicators,
+    ctx.tenant.evidence,
+    ctx.tenant.sources,
+    ctx.tenant.threatGroups,
+    []
+  );
+  const tenantPeers = [
+    ...related.sameThreatGroup,
+    ...related.sameCampaign,
+    ...related.sameCluster,
+  ]
+    .filter(
+      (row, index, all) => all.findIndex((candidate) => candidate.id === row.id) === index
+    )
+    .map((row) => ({
+      type: row.type,
+      value: row.value,
+      source: "tenant_graph",
+      observedAt: row.createdAt,
+    }));
+
+  const peers = [
+    ...vendorPeers.map((peer) => ({
+      type: peer.type,
+      value: peer.value,
       source: peer.source,
-      fact: `\`${peer.value}\` (${peer.type.replace(/_/g, " ")})${observed}`,
-    });
+      observedAt: peer.observedAt,
+    })),
+    ...tenantPeers.filter(
+      (peer) =>
+        !vendorPeers.some(
+          (vendor) =>
+            vendor.value.toLowerCase() === peer.value.toLowerCase() && vendor.type === peer.type
+        )
+    ),
+  ];
+
+  if (!enrichment && peers.length === 0) {
+    return {
+      toolId: "associated_ioc_lookup",
+      label: "Associated IOC lookup",
+      detail: value,
+      claims: [
+        {
+          id: "associated_ioc_no_enrichment",
+          source: "vendor_enrichment",
+          fact: `No vendor enrichment or tenant-graph peers for **${value}** — want me to **enrich this indicator** so I can list passive-DNS associations?`,
+        },
+      ],
+    };
   }
 
-  if (peers.length > MAX_ASSOCIATED_IOCS) {
-    claims.push({
-      id: "associated_ioc_truncated",
-      source: "vendor_enrichment",
-      fact: `_…${peers.length - MAX_ASSOCIATED_IOCS} more peers in vendor data — open VirusTotal relations for the full graph._`,
-    });
+  if (peers.length === 0) {
+    return {
+      toolId: "associated_ioc_lookup",
+      label: "Associated IOC lookup",
+      detail: value,
+      claims: [
+        {
+          id: "associated_ioc_none",
+          source: "vendor_enrichment",
+          fact: `No passive-DNS or tenant-related peers found for **${value}**. Want me to **enrich** again or search public reporting?`,
+        },
+      ],
+      citations: vtUrl ? [{ title: `${value} · VT relations`, url: vtUrl }] : undefined,
+    };
   }
 
-  return {
-    toolId: "associated_ioc_lookup",
-    label: "Associated IOC lookup",
-    detail: `${peers.length} peer${peers.length === 1 ? "" : "s"} · ${value}`,
-    claims,
-    citations: vtUrl ? [{ title: `${value} · VT relations`, url: vtUrl }] : undefined,
-  };
+  const vendorCount = vendorPeers.length;
+  const tenantCount = peers.length - vendorCount;
+  const parts = [
+    vendorCount > 0 ? `${vendorCount} from vendor enrichment` : null,
+    tenantCount > 0 ? `${tenantCount} from tenant attribution/clusters` : null,
+  ].filter(Boolean);
+
+  return buildPeerClaims({
+    value,
+    peers,
+    vtUrl,
+    summaryFact: `**${peers.length}** associated IOC${peers.length === 1 ? "" : "s"} for **${value}** (${parts.join("; ")}).`,
+  });
+}
+
+export function runAssociatedIocLookupTool(
+  ctx: AgentResearchRunContext
+): AgentResearchToolResult | null {
+  if (!isLookupAssociationQuestion(ctx.question)) return null;
+
+  if (ctx.surface === "analyst_ide") {
+    const session = ctx.lookupSession;
+    if (!session) return null;
+    return runLookupAssociatedIoc(ctx, session);
+  }
+
+  return runPlatformAssociatedIoc(ctx);
 }
 
 /** Compact association answer — direct reply + peer list + one research-support line. */
 export function formatAssociationDeliverReply(input: {
-  session: AgentLookupActiveSession;
+  value: string;
   tool: AgentResearchToolResult | undefined;
   webCitationCount: number;
+  /** When true, phrase refresh as platform enrich rather than Lookup refresh. */
+  platform?: boolean;
 }): string {
-  const value = input.session.normalizedValue;
+  const value = input.value;
 
   if (!input.tool) {
-    return `Open a lookup on **${value}** first — I need an enrichment snapshot to list associated IOCs.`;
+    return input.platform
+      ? `Open an indicator first — I need a focused record to list associated IOCs.`
+      : `Open a lookup on **${value}** first — I need an enrichment snapshot to list associated IOCs.`;
   }
 
   if (input.tool.claims.some((claim) => claim.id === "associated_ioc_no_enrichment")) {
-    return `No vendor enrichment on **${value}** yet — want me to **refresh enrichment** (VirusTotal recommended) and check passive-DNS peers?`;
+    return input.platform
+      ? `No vendor enrichment on **${value}** yet — want me to **enrich this indicator** and check passive-DNS peers?`
+      : `No vendor enrichment on **${value}** yet — want me to **refresh enrichment** (VirusTotal recommended) and check passive-DNS peers?`;
   }
 
   const peerFacts = input.tool.claims
@@ -122,25 +273,27 @@ export function formatAssociationDeliverReply(input: {
       input.webCitationCount > 0
         ? ` I also pulled **${input.webCitationCount}** public reference${input.webCitationCount === 1 ? "" : "s"} below — co-mentioned IOCs may appear there.`
         : "";
-    return `No passive-DNS peers in current vendor enrichment for **${value}**.${support}`;
+    return `No associated peers in current data for **${value}**.${support}`;
   }
 
   const shown = peerFacts.slice(0, MAX_PEERS_IN_REPLY);
   const extra = peerFacts.length - shown.length;
   const opener =
     peerFacts.length === 1
-      ? `One IOC co-occurs with **${value}** in vendor passive DNS (not a confirmed link):`
-      : `**${peerFacts.length}** IOCs co-occur with **${value}** in vendor passive DNS (not confirmed campaign links):`;
+      ? `One IOC is associated with **${value}** (not a confirmed campaign link):`
+      : `**${peerFacts.length}** IOCs are associated with **${value}** (not confirmed campaign links):`;
 
   const bullets = shown.map((fact) => `• ${fact}`);
   if (extra > 0) {
-    bullets.push(`• _…${extra} more in vendor data_`);
+    bullets.push(`• _…${extra} more in current data_`);
   }
 
   const support =
     input.webCitationCount > 0
       ? undefined
-      : "I can compare any peer you reopen side-by-side.";
+      : input.platform
+        ? "I can open any peer already in your inventory, or submit one that isn't."
+        : "I can compare any peer you reopen side-by-side.";
 
   const pivotOffer = formatResearchPivotOffer(
     extractResearchPivotHints({
