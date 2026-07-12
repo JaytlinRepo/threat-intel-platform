@@ -69,7 +69,8 @@
     "test:enrichment-endpoints": "node --import tsx scripts/test-enrichment-endpoints.ts",
     "desktop:dev": "npm --prefix desktop run dev",
     "desktop:install": "npm --prefix desktop install",
-    "desktop:dist": "npm --prefix desktop run dist"
+    "desktop:dist": "npm --prefix desktop run dist",
+    "desktop:publish-downloads": "node scripts/publish-desktop-downloads.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.14.10",

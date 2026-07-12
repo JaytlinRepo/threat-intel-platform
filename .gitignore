@@ -26,6 +26,12 @@ node_modules
 /desktop/release/
 /desktop/icons/icon.iconset/
 
+# Built installers served from the landing page (generate via npm run desktop:publish-downloads)
+/public/downloads/*.dmg
+/public/downloads/*.exe
+/public/downloads/*.zip
+/public/downloads/*.blockmap
+
 # debug
 npm-debug.log*
 yarn-debug.log*

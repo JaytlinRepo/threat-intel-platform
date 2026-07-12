@@ -13,8 +13,15 @@ import { RESEARCH_EXTRACT_SCRIPT } from "./research-extract.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
-const PLATFORM_URL =
-  process.env.INTELLESCOPE_DESKTOP_URL?.trim() || "http://localhost:3001/home";
+const DEFAULT_DEV_PLATFORM_URL = "http://localhost:3001/home";
+const DEFAULT_PACKAGED_PLATFORM_URL = "https://intellescope.io/home";
+
+function platformUrl() {
+  const fromEnv = process.env.INTELLESCOPE_DESKTOP_URL?.trim();
+  if (fromEnv) return fromEnv;
+  return app.isPackaged ? DEFAULT_PACKAGED_PLATFORM_URL : DEFAULT_DEV_PLATFORM_URL;
+}
+
 const RESEARCH_HOME =
   process.env.INTELLESCOPE_RESEARCH_HOME?.trim() || "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
 
@@ -168,7 +175,7 @@ function createPlatformView() {
       sandbox: true,
     },
   });
-  void view.webContents.loadURL(PLATFORM_URL);
+  void view.webContents.loadURL(platformUrl());
   view.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeHttpUrl(url)) {
       void shell.openExternal(url);

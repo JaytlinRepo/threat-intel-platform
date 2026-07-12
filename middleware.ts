@@ -29,6 +29,7 @@ const PUBLIC_PREFIXES = [
   "/design-system",
   "/legal",
   "/shared",
+  "/downloads",
 ];
 
 /** Enterprise UI only — excludes /legal (shared acceptance gate). */
@@ -225,6 +226,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm|vtt|mp3)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm|vtt|mp3|dmg|exe|zip|AppImage)$).*)",
   ],
 };

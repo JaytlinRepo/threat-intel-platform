@@ -488,6 +488,7 @@ function DesktopDownload() {
           <div className="space-y-4">
             <a
               href={macHref}
+              download
               className="flex items-center gap-4 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-black/30">
@@ -501,6 +502,7 @@ function DesktopDownload() {
             </a>
             <a
               href={windowsHref}
+              download
               className="flex items-center gap-4 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-black/30">
@@ -513,9 +515,9 @@ function DesktopDownload() {
               <Download className="h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
             </a>
             <p className="text-[13px] text-[#D6D8D8]/65">
-              Enterprise seats only. Prefer local development? Run{" "}
-              <code className="font-mono text-[12px] text-[#D6D8D8]/80">npm run desktop:dev</code>{" "}
-              against your app URL.
+              No account required to download. Sign in from the desktop app after install (enterprise
+              seat). For local builds, run{" "}
+              <code className="font-mono text-[12px] text-[#D6D8D8]/80">npm run desktop:dev</code>.
             </p>
           </div>
         </div>
