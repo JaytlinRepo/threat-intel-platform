@@ -148,6 +148,55 @@ export function platformProposedActionsFromExtractedIocs(
   return actions;
 }
 
+/** Enterprise Lookup page: personal research only — never submit to inventory. */
+export function enterpriseResearchProposedActionsFromExtractedIocs(
+  iocs: ExtractedIoc[],
+  options?: { iocLikeUrl?: string; newId?: () => string }
+): AgentProposedAction[] {
+  const newId = options?.newId ?? newActionId;
+  const actions: AgentProposedAction[] = [];
+
+  if (iocs.length === 1) {
+    const ioc = iocs[0]!;
+    actions.push({
+      id: newId(),
+      kind: "lookup_open_session",
+      label: `Look up ${ioc.value}`,
+      detail: "Personal research — not inventory",
+      payload: { value: ioc.value },
+    });
+  } else if (iocs.length > 1) {
+    actions.push({
+      id: newId(),
+      kind: "lookup_open_session",
+      label: `Look up ${iocs[0]!.value}`,
+      detail: `${iocs.length} IOCs extracted — research the first (not inventory)`,
+      payload: { value: iocs[0]!.value },
+    });
+    for (const ioc of iocs.slice(1, 4)) {
+      actions.push({
+        id: newId(),
+        kind: "navigate",
+        label: `Research ${ioc.value}`,
+        detail: "Personal research — not inventory",
+        payload: { href: enterpriseLookupHref(ioc.value) },
+      });
+    }
+  }
+
+  if (options?.iocLikeUrl) {
+    actions.push({
+      id: newId(),
+      kind: "lookup_open_session",
+      label: `Look up ${options.iocLikeUrl}`,
+      detail: "Personal research — not inventory",
+      payload: { value: options.iocLikeUrl },
+    });
+  }
+
+  return actions.slice(0, 3);
+}
+
 export function proposedActionsFromExtractedIocs(
   surface: string,
   iocs: ExtractedIoc[],
@@ -159,6 +208,9 @@ export function proposedActionsFromExtractedIocs(
 ): AgentProposedAction[] {
   if (surface === "analyst_ide") {
     return lookupProposedActionsFromExtractedIocs(iocs, options);
+  }
+  if (surface === "enterprise_lookup") {
+    return enterpriseResearchProposedActionsFromExtractedIocs(iocs, options);
   }
   return platformProposedActionsFromExtractedIocs(iocs, options);
 }

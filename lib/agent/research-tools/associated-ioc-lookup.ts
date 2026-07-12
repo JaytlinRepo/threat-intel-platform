@@ -233,7 +233,7 @@ export function runAssociatedIocLookupTool(
 ): AgentResearchToolResult | null {
   if (!isLookupAssociationQuestion(ctx.question)) return null;
 
-  if (ctx.surface === "analyst_ide") {
+  if (ctx.surface === "analyst_ide" || ctx.surface === "enterprise_lookup") {
     const session = ctx.lookupSession;
     if (!session) return null;
     return runLookupAssociatedIoc(ctx, session);

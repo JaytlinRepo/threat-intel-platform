@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -56,6 +57,10 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bootstrapped, setBootstrapped] = useState(false);
+  /** Dedupes parallel enrich/get for the same URL key while in flight. */
+  const inflightKeyRef = useRef<string | null>(null);
+  const sessionRef = useRef<LookupSessionWithVerdict | null>(null);
+  sessionRef.current = session;
 
   const reloadHistory = useCallback(async () => {
     const rows = await enterpriseLookupHistoryAction(50);
@@ -66,6 +71,9 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
     async (value: string) => {
       const trimmed = value.trim();
       if (!trimmed) return null;
+      const key = `value:${trimmed.toLowerCase()}`;
+      if (inflightKeyRef.current === key) return sessionRef.current;
+      inflightKeyRef.current = key;
       setBusy(true);
       setError(null);
       try {
@@ -80,6 +88,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         setError(userFacingError(err, "agent"));
         return null;
       } finally {
+        if (inflightKeyRef.current === key) inflightKeyRef.current = null;
         setBusy(false);
       }
     },
@@ -88,6 +97,15 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
 
   const openSession = useCallback(
     async (sessionId: string) => {
+      const key = `selected:${sessionId}`;
+      if (inflightKeyRef.current === key) return;
+      if (sessionRef.current?.id === sessionId) {
+        if (isEnterpriseLookupPath(pathname)) {
+          router.replace(enterpriseLookupSessionHref(sessionId), { scroll: false });
+        }
+        return;
+      }
+      inflightKeyRef.current = key;
       setBusy(true);
       setError(null);
       try {
@@ -104,6 +122,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
       } catch (err) {
         setError(userFacingError(err, "agent"));
       } finally {
+        if (inflightKeyRef.current === key) inflightKeyRef.current = null;
         setBusy(false);
       }
     },
@@ -112,6 +131,9 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
 
   const refreshSession = useCallback(
     async (sessionId: string) => {
+      const key = `refresh:${sessionId}`;
+      if (inflightKeyRef.current === key) return;
+      inflightKeyRef.current = key;
       setBusy(true);
       setError(null);
       try {
@@ -121,6 +143,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
       } catch (err) {
         setError(userFacingError(err, "agent"));
       } finally {
+        if (inflightKeyRef.current === key) inflightKeyRef.current = null;
         setBusy(false);
       }
     },
@@ -152,7 +175,10 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
     let cancelled = false;
     void (async () => {
       if (selectedParam) {
-        if (session?.id === selectedParam) return;
+        const key = `selected:${selectedParam}`;
+        if (sessionRef.current?.id === selectedParam) return;
+        if (inflightKeyRef.current === key) return;
+        inflightKeyRef.current = key;
         setBusy(true);
         setError(null);
         try {
@@ -167,18 +193,23 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         } catch (err) {
           if (!cancelled) setError(userFacingError(err, "agent"));
         } finally {
+          if (inflightKeyRef.current === key) inflightKeyRef.current = null;
           if (!cancelled) setBusy(false);
         }
         return;
       }
 
       if (valueParam) {
+        const key = `value:${valueParam.toLowerCase()}`;
+        const current = sessionRef.current;
         if (
-          session &&
-          session.normalizedValue.toLowerCase() === valueParam.toLowerCase()
+          current &&
+          current.normalizedValue.toLowerCase() === valueParam.toLowerCase()
         ) {
           return;
         }
+        if (inflightKeyRef.current === key) return;
+        inflightKeyRef.current = key;
         setBusy(true);
         setError(null);
         try {
@@ -190,6 +221,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         } catch (err) {
           if (!cancelled) setError(userFacingError(err, "agent"));
         } finally {
+          if (inflightKeyRef.current === key) inflightKeyRef.current = null;
           if (!cancelled) setBusy(false);
         }
       }

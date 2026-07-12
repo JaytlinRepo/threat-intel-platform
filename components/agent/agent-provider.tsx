@@ -716,6 +716,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               "enrich_indicator",
               "create_case",
               "submit_indicator",
+              "lookup_open_session",
+              "lookup_refresh",
             ].includes(action.kind)
           );
         if (!skipResearchEnrich) {
@@ -734,6 +736,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               question: trimmed,
               surface: context.surface,
               pageContext: context,
+              lookupSession: lookupResearch?.activeSession,
               tenant: {
                 indicators,
                 evidence,

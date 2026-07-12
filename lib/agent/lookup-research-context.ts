@@ -159,6 +159,74 @@ export function buildAgentLookupResearchContext(input: {
   };
 }
 
+/** Enterprise `/research` — single active session + history (no compare/bulk tabs). */
+export function buildAgentLookupResearchFromEnterpriseSession(input: {
+  session: LookupSessionWithVerdict | null;
+  history: Array<{
+    id: string;
+    value: string;
+    normalizedValue: string;
+    indicatorType: IndicatorType;
+  }>;
+}): AgentLookupResearchContext {
+  const recentHistory: AgentLookupHistoryRow[] = input.history.slice(0, 12).map((row) => ({
+    sessionId: row.id,
+    value: row.value,
+    normalizedValue: row.normalizedValue,
+    indicatorType: row.indicatorType,
+  }));
+
+  if (!input.session) {
+    return {
+      activeTabKind: null,
+      bulkValues: [],
+      recentHistory,
+    };
+  }
+
+  const session = input.session;
+  const vendorSourceCount =
+    session.enrichment?.sources?.filter((s) => s.status === "success").length ?? 0;
+  const agreement = buildLookupSourceAgreement(session);
+  const profile = session.intelProfile;
+
+  return {
+    activeTabKind: "lookup",
+    activeSession: {
+      sessionId: session.id,
+      value: session.value,
+      normalizedValue: session.normalizedValue,
+      indicatorType: session.indicatorType,
+      hasBrief: Boolean(session.brief),
+      hasEnrichment: Boolean(session.enrichment),
+      score: session.verdictChip?.score,
+      severity: session.verdictChip?.severity,
+      vendorSourceCount,
+      evidenceCount: session.verdictEvidence?.length ?? 0,
+      activityClass: session.inferredActivityClass ?? undefined,
+      tags: session.tags.length > 0 ? session.tags : undefined,
+      assessment: profile
+        ? {
+            headline: profile.assessment.headline,
+            summary: profile.assessment.summary,
+            verdictLine: profile.assessment.verdictLine,
+            bullets: profile.unifiedBullets.slice(0, 6),
+          }
+        : undefined,
+      sourceAgreement: agreement
+        ? {
+            supporting: agreement.supporting,
+            contradicting: agreement.contradicting,
+            total: agreement.total,
+          }
+        : undefined,
+      enrichment: session.enrichment ?? null,
+    },
+    bulkValues: [],
+    recentHistory,
+  };
+}
+
 export function resolveLookupValueFromText(
   question: string,
   research: AgentLookupResearchContext

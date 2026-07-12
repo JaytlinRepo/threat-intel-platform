@@ -16,6 +16,7 @@ import {
   useEnterpriseLookup,
 } from "@/components/research/enterprise-lookup-provider";
 import { EnterpriseLookupWorkspace } from "@/components/research/enterprise-lookup-workspace";
+import { AgentEnterpriseLookupResearchBridge } from "@/components/agent/agent-enterprise-lookup-research-bridge";
 import { enterpriseLookupHref } from "@/lib/enterprise-lookup/paths";
 
 function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
@@ -103,6 +104,7 @@ export default function ResearchLookupPage() {
   return (
     <Suspense fallback={<LookupFallback />}>
       <EnterpriseLookupProvider>
+        <AgentEnterpriseLookupResearchBridge />
         <ResearchLookupChrome>
           <EnterpriseLookupWorkspace />
         </ResearchLookupChrome>

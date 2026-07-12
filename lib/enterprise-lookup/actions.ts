@@ -195,12 +195,15 @@ export async function enterpriseLookupGetAction(
   const { session, ctx } = await requireEnterpriseSession();
   const record = await getLookupSession(ctx.tenantId, session.userId, sessionId);
   if (!record) return null;
-  const touched = await updateLookupSession({
+  // Touch lastViewedAt without blocking the response on a second round-trip.
+  void updateLookupSession({
     tenantId: ctx.tenantId,
     sessionId: record.id,
     userId: session.userId,
+  }).catch(() => {
+    /* best-effort history ordering */
   });
-  return withEnterpriseLookupView(touched);
+  return withEnterpriseLookupView(record);
 }
 
 export async function enterpriseLookupHistoryAction(

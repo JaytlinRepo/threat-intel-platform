@@ -54,13 +54,22 @@ const PLATFORM_TOOL_CATALOG: AgentToolDefinition[] = [
 
 function surfaceAllowed(tool: AgentToolDefinition, surface: string): boolean {
   if (tool.surfaces.includes("both")) return true;
-  if (surface === "analyst_ide") return tool.surfaces.includes("lookup");
+  if (surface === "analyst_ide" || surface === "enterprise_lookup") {
+    return tool.surfaces.includes("lookup");
+  }
   return tool.surfaces.includes("platform");
 }
 
 function planFromExistingParsers(input: AgentToolPlanInput): AgentProposedAction[] {
-  if (input.context.surface === "analyst_ide") {
-    return parseLookupWorkflowIntent(input.question, input.lookupResearch);
+  if (
+    input.context.surface === "analyst_ide" ||
+    input.context.surface === "enterprise_lookup"
+  ) {
+    const actions = parseLookupWorkflowIntent(input.question, input.lookupResearch);
+    if (input.context.surface === "enterprise_lookup") {
+      return actions.filter((action) => action.kind !== "lookup_compare");
+    }
+    return actions;
   }
 
   const productivity = resolveProductivityNavigation(input.question);

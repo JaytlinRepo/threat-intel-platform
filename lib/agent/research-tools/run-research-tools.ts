@@ -58,14 +58,17 @@ export function shouldRunAgentResearchTools(
     return true;
   }
 
-  if (ctx?.surface === "analyst_ide" && ctx.lookupSession) {
+  if (
+    (ctx?.surface === "analyst_ide" || ctx?.surface === "enterprise_lookup") &&
+    ctx.lookupSession
+  ) {
     if (isLookupAssociationQuestion(question)) return true;
     if (isLookupDeepAnalysisQuestion(question)) return true;
     if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) return true;
   }
 
-  // Platform / enterprise only — Lookup never enters this branch.
-  if (ctx?.surface !== "analyst_ide" && ctx?.tenant) {
+  // Platform / enterprise inventory surfaces — Lookup IDE never enters this branch.
+  if (ctx?.surface !== "analyst_ide" && ctx?.surface !== "enterprise_lookup" && ctx?.tenant) {
     // "open intelligence tab" / "go to dashboards" are UI navigation, not research.
     if (resolveAppNavigation(question)) return false;
     if (isLookupAssociationQuestion(question)) return true;
@@ -95,7 +98,10 @@ export function runAgentResearchTools(
     ? resolveActorFromConversation(messages)
     : null;
 
-  if (ctx.lookupSession && ctx.surface === "analyst_ide") {
+  if (
+    ctx.lookupSession &&
+    (ctx.surface === "analyst_ide" || ctx.surface === "enterprise_lookup")
+  ) {
     if (isLookupAssociationQuestion(question)) {
       const associated = runAssociatedIocLookupTool(ctx);
       if (associated) tools.push(associated);
@@ -105,7 +111,12 @@ export function runAgentResearchTools(
     }
   }
 
-  if (ctx.tenant && ctx.surface !== "analyst_ide" && isLookupAssociationQuestion(question)) {
+  if (
+    ctx.tenant &&
+    ctx.surface !== "analyst_ide" &&
+    ctx.surface !== "enterprise_lookup" &&
+    isLookupAssociationQuestion(question)
+  ) {
     const associated = runAssociatedIocLookupTool(ctx);
     if (associated) tools.push(associated);
   }

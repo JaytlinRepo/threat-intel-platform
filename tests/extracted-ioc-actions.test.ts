@@ -49,5 +49,8 @@ describe("proposedActionsFromExtractedIocs", () => {
       "lookup_open_session"
     );
     expect(proposedActionsFromExtractedIocs("platform", iocs)[0]?.kind).toBe("submit_indicator");
+    const research = proposedActionsFromExtractedIocs("enterprise_lookup", iocs);
+    expect(research.every((a) => a.kind !== "submit_indicator")).toBe(true);
+    expect(research[0]?.kind).toBe("lookup_open_session");
   });
 });
