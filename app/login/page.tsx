@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { entraAuthConfigured } from "@/lib/auth/entra-configured";
+import { googleAuthConfigured } from "@/lib/auth/google-configured";
+import { microsoftAuthConfigured } from "@/lib/auth/microsoft-configured";
 import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
 import { passwordLoginEnabled } from "@/lib/auth/password-login-enabled";
 import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
@@ -31,6 +33,8 @@ export default function LoginPage() {
         signupEnabled={ideSignupEnabled()}
         demoLoginEnabled={demoLoginEnabled() && enterpriseAppEnabled()}
         platformAdminLogin={platformAdminLogin}
+        googleEnabled={googleAuthConfigured() && isDatabaseConfigured()}
+        microsoftEnabled={microsoftAuthConfigured() && isDatabaseConfigured()}
       />
     </Suspense>
   );

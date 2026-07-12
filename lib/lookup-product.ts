@@ -47,10 +47,11 @@ export function lookupBillingPayPath(
 
 export function buildLookupLoginUrl(
   callbackUrl: string = LOOKUP_HOME_PATH,
-  options?: { reauth?: boolean }
+  options?: { reauth?: boolean; signedOut?: boolean }
 ): string {
   const params = new URLSearchParams({ callbackUrl });
   if (options?.reauth) params.set("reauth", "1");
+  if (options?.signedOut) params.set("signedOut", "1");
   return `/login?${params.toString()}`;
 }
 
@@ -130,7 +131,6 @@ export function isLookupPath(pathname: string): boolean {
 }
 
 export function isLookupPublicPath(pathname: string): boolean {
-  if (pathname === LOOKUP_HOME_PATH) return true;
   return LOOKUP_PUBLIC_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );

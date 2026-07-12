@@ -78,6 +78,8 @@ Secrets pulled from `.env.local` (only what's set is applied):
 | `AUTH_SECRET` | NextAuth session signing (auto-generated if missing) |
 | `SECRETS_ENCRYPTION_KEY` | Encrypted connector credentials in Postgres |
 | `ENTRA_TENANT_ID` / `ENTRA_CLIENT_ID` / `ENTRA_CLIENT_SECRET` | Enterprise SSO (optional) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Lookup Google OAuth (optional) |
+| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` / `MICROSOFT_TENANT_ID` | Lookup Microsoft OAuth (optional; tenant usually `common`) |
 | `VIRUSTOTAL_API_KEY` / `GREYNOISE_API_KEY` / `ABUSEIPDB_API_KEY` | Platform enrichment (optional) |
 
 Override defaults with env vars (see the script header): `AZURE_REGION`,

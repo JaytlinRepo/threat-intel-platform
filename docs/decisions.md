@@ -575,3 +575,13 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Analysts need ad-hoc enrichment without violating no-bare-indicators or polluting the inventory. Keeping research sessions per-user preserves tenant isolation while matching the Lookup research UX shape.
 
 **What would flip this:** An explicit product decision to promote research sessions into inventory via the full three-layer submit/validation path — never a silent auto-promote.
+
+## 20 · Lookup Google OAuth: plan picker first, phone unlock after
+
+**Date:** 2026-07-12
+
+**The call:** Lookup offers **Google and Microsoft** sign-in and sign-up (Apple deferred). Signup always shows the **plan picker** (and terms) before social OAuth. New social accounts are provisioned as `analyst_ide` only — never enterprise. Social signup leaves the account **unverified until phone OTP**; email alone does not unlock Lookup for OAuth-only users. Existing Lookup users can sign in by email match. Enterprise tenants linked to that email are refused (`GoogleEnterpriseDenied` / `MicrosoftEnterpriseDenied`) and stay on Entra/password. Lookup Microsoft uses a **separate** app registration (`MICROSOFT_*`, tenant `common`) from enterprise Entra (`ENTRA_*`). Social OAuth uses a **same-tab redirect**.
+
+**Why:** Freemium conversion needs social signup without bypassing plan selection or phone recovery. Keeping Entra exclusive for enterprise preserves SCIM/ops enrollment. Same-tab redirect is the reliable OAuth UX after popup shells repeatedly produced blank windows.
+
+**What would flip this:** Apple Sign In (same pattern), or allowing Google/Microsoft email verify alone to unlock without phone.

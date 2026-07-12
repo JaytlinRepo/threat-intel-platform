@@ -19,6 +19,7 @@ import { ParticleGlobe } from "@/components/design-system";
 import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
 import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
+import { buildLookupLoginUrl } from "@/lib/lookup-product";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0B1018. Type-color-at-low-alpha for hairlines. Severity color confined
@@ -60,7 +61,7 @@ function Nav() {
           Contact
         </Link>
         <Link
-          href="/login"
+          href={buildLookupLoginUrl()}
           className="hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
         >
           Sign In

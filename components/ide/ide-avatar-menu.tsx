@@ -22,7 +22,7 @@ import type { UsageSummary } from "@/lib/ide/usage-math";
 import {
   LOOKUP_ACCOUNT_PATH,
   LOOKUP_ACCOUNT_SETTINGS_PATH,
-  LOOKUP_HOME_PATH,
+  buildLookupLoginUrl,
 } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
 
@@ -216,7 +216,7 @@ export function IdeAvatarMenu() {
         <DropdownMenuItem
           onSelect={(e) => {
             e.preventDefault();
-            void signOut({ callbackUrl: LOOKUP_HOME_PATH });
+            void signOut({ callbackUrl: buildLookupLoginUrl(undefined, { signedOut: true }) });
           }}
           className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"
         >

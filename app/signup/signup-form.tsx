@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle";
 import {
@@ -10,21 +10,40 @@ import {
   AuthField,
   AuthFormHeader,
   AuthNote,
+  AuthOrDivider,
   AuthPageShell,
   AuthPrimaryButton,
+  AuthSecondaryButton,
   AuthSwitchPanel,
 } from "@/components/auth/auth-page-shell";
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
-import { LOOKUP_WORDMARK, buildLookupLoginUrl } from "@/lib/lookup-product";
+import {
+  LOOKUP_VERIFY_ACCOUNT_PATH,
+  LOOKUP_WORDMARK,
+  buildLookupLoginUrl,
+} from "@/lib/lookup-product";
 import { IDE_PLAN_LABEL, IDE_PLAN_SUMMARY, type IdePlan } from "@/lib/ide/plans";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
+import { loginErrorMessage } from "@/lib/auth/login-errors";
+import {
+  signInWithOAuthRedirect,
+  type LookupOAuthProvider,
+} from "@/lib/auth/google-popup-signin";
 import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
+import { beginLookupOauthSignupAction } from "./google-actions";
 
 const PLAN_OPTIONS: IdePlan[] = ["free", "pro", "max"];
 
-export function SignupForm() {
+export function SignupForm({
+  googleEnabled,
+  microsoftEnabled,
+}: {
+  googleEnabled: boolean;
+  microsoftEnabled: boolean;
+}) {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -34,13 +53,27 @@ export function SignupForm() {
   const [plan, setPlan] = useState<IdePlan>("free");
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [busyMethod, setBusyMethod] = useState<null | "google" | "microsoft" | "email">(null);
+  const [error, setError] = useState<string | null>(
+    () => loginErrorMessage(searchParams.get("error"))
+  );
+  const showSocial = googleEnabled || microsoftEnabled;
+
+  function startBusy(method: NonNullable<typeof busyMethod>) {
+    setBusyMethod(method);
+    setBusy(true);
+  }
+
+  function stopBusy() {
+    setBusy(false);
+    setBusyMethod(null);
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
     setError(null);
-    setBusy(true);
+    startBusy("email");
     try {
       const outcome = await signUpAction({
         fullName: fullName.trim(),
@@ -53,7 +86,7 @@ export function SignupForm() {
       });
       if (!outcome.ok) {
         setError(outcome.error);
-        setBusy(false);
+        stopBusy();
         return;
       }
       const result = outcome.data;
@@ -71,8 +104,49 @@ export function SignupForm() {
       router.push(`${verifyUrl.pathname}${verifyUrl.search}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-      setBusy(false);
+      stopBusy();
     }
+  }
+
+  function continueWithSocial(provider: LookupOAuthProvider) {
+    if (busy) return;
+    if (provider === "google" && !googleEnabled) return;
+    if (provider === "microsoft" && !microsoftEnabled) return;
+    if (!acceptedTerms) {
+      setError(`Accept the terms to continue with ${provider === "google" ? "Google" : "Microsoft"}.`);
+      return;
+    }
+    setError(null);
+    startBusy(provider);
+
+    void (async () => {
+      let intentError: string | null = null;
+      const outcome = await signInWithOAuthRedirect(provider, LOOKUP_VERIFY_ACCOUNT_PATH, {
+        beforeNavigate: async () => {
+          const prepared = await beginLookupOauthSignupAction({
+            provider,
+            plan,
+            billingInterval: plan === "free" ? undefined : billingInterval,
+            acceptedTerms: true,
+          });
+          if (!prepared.ok) {
+            intentError = prepared.error;
+            return false;
+          }
+          return true;
+        },
+      });
+
+      if (outcome === "redirect") return;
+      if (intentError) {
+        setError(intentError);
+      } else {
+        setError(
+          `${provider === "google" ? "Google" : "Microsoft"} sign-in failed. Try again.`
+        );
+      }
+      stopBusy();
+    })();
   }
 
   return (
@@ -90,66 +164,117 @@ export function SignupForm() {
     >
       <AuthFormHeader
         title="Sign Up"
-        description="Choose a plan, then verify by email or text. Your account is created only after you confirm."
+        description={
+          showSocial
+            ? "Choose a plan, then continue with Google, Microsoft, or email. Social signups confirm a phone number next."
+            : "Choose a plan, then verify by email or text. Your account is created only after you confirm."
+        }
       />
 
       {error && <AuthNote tone="error">{error}</AuthNote>}
 
-      <form className="space-y-5" onSubmit={onSubmit}>
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-[13px] text-[#D6D8D8]/65">Plan</legend>
-          {plan !== "free" && (
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="text-[13px] text-[#D6D8D8]/55">Billing</span>
-              <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
-            </div>
-          )}
-          {PLAN_OPTIONS.map((optionId) => {
-            const priceLabel =
-              optionId !== "free" ? formatPlanPrice(optionId, billingInterval) : "Free";
-            return (
-              <label
-                key={optionId}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors",
-                  plan === optionId
-                    ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/[0.06]"
-                    : "border-white/10 bg-white/[0.02] hover:border-white/20"
-                )}
-              >
-                <input
-                  type="radio"
-                  name="plan"
-                  value={optionId}
-                  checked={plan === optionId}
-                  onChange={() => setPlan(optionId)}
-                  className="mt-1"
-                />
-                <span className="flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-[15px] font-medium text-[#D6D8D8]">
-                      {IDE_PLAN_LABEL[optionId]}
-                    </span>
-                    {priceLabel && (
-                      <span className="text-[13px] text-[#D6D8D8]/60">{priceLabel}</span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] text-[#D6D8D8]/60">
-                    {optionId === "free" ? "Base usage" : IDE_PLAN_SUMMARY[optionId]}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-[13px] text-[#D6D8D8]/65">Plan</legend>
         {plan !== "free" && (
-          <AuthNote tone="warning">
-            After verification, you&apos;ll complete payment through Stripe. Your workspace starts on
-            Free until checkout succeeds.
-          </AuthNote>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <span className="text-[13px] text-[#D6D8D8]/55">Billing</span>
+            <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
+          </div>
         )}
+        {PLAN_OPTIONS.map((optionId) => {
+          const priceLabel =
+            optionId !== "free" ? formatPlanPrice(optionId, billingInterval) : "Free";
+          return (
+            <label
+              key={optionId}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors",
+                plan === optionId
+                  ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/[0.06]"
+                  : "border-white/10 bg-white/[0.02] hover:border-white/20"
+              )}
+            >
+              <input
+                type="radio"
+                name="plan"
+                value={optionId}
+                checked={plan === optionId}
+                onChange={() => setPlan(optionId)}
+                className="mt-1"
+              />
+              <span className="flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-[15px] font-medium text-[#D6D8D8]">
+                    {IDE_PLAN_LABEL[optionId]}
+                  </span>
+                  {priceLabel && (
+                    <span className="text-[13px] text-[#D6D8D8]/60">{priceLabel}</span>
+                  )}
+                </span>
+                <span className="mt-0.5 block text-[13px] text-[#D6D8D8]/60">
+                  {optionId === "free" ? "Base usage" : IDE_PLAN_SUMMARY[optionId]}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
 
+      {plan !== "free" && (
+        <AuthNote tone="warning">
+          After verification, you&apos;ll complete payment through Stripe. Your workspace starts on
+          Free until checkout succeeds.
+        </AuthNote>
+      )}
+
+      <label className="flex items-start gap-3 text-[13px] leading-relaxed text-[#D6D8D8]/70">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={acceptedTerms}
+          onChange={(event) => setAcceptedTerms(event.target.checked)}
+          required
+        />
+        <span>
+          I agree to the{" "}
+          <Link href="/legal/terms" target="_blank" className="underline hover:text-[#D6D8D8]">
+            Terms of Service
+          </Link>
+          ,{" "}
+          <Link href="/legal/privacy" target="_blank" className="underline hover:text-[#D6D8D8]">
+            Privacy Policy
+          </Link>
+          , and processing of personal data for account verification and billing.
+        </span>
+      </label>
+
+      {showSocial && (
+        <>
+          {googleEnabled && (
+            <AuthSecondaryButton
+              type="button"
+              disabled={busy || !acceptedTerms}
+              onClick={() => continueWithSocial("google")}
+            >
+              {busyMethod === "google" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Continue with Google
+            </AuthSecondaryButton>
+          )}
+          {microsoftEnabled && (
+            <AuthSecondaryButton
+              type="button"
+              disabled={busy || !acceptedTerms}
+              onClick={() => continueWithSocial("microsoft")}
+            >
+              {busyMethod === "microsoft" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Continue with Microsoft
+            </AuthSecondaryButton>
+          )}
+          <AuthOrDivider />
+        </>
+      )}
+
+      <form className="space-y-5" onSubmit={onSubmit}>
         <AuthField label="Full name" htmlFor="signup-name" required>
           <input
             id="signup-name"
@@ -195,7 +320,7 @@ export function SignupForm() {
           label="Password"
           htmlFor="signup-password"
           required
-          hint='At least 12 characters, with a letter and a number.'
+          hint="At least 12 characters, with a letter and a number."
         >
           <input
             id="signup-password"
@@ -210,33 +335,12 @@ export function SignupForm() {
           />
         </AuthField>
 
-        <AuthNote>
-          Registration confirmation will be emailed and texted to you. By submitting you agree to the{" "}
-          <Link href="/legal/terms" target="_blank" className="underline hover:text-[#D6D8D8]">
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/legal/privacy" target="_blank" className="underline hover:text-[#D6D8D8]">
-            Privacy Policy
-          </Link>
-          .
-        </AuthNote>
-
-        <label className="flex items-start gap-3 text-[13px] leading-relaxed text-[#D6D8D8]/70">
-          <input
-            type="checkbox"
-            className="mt-0.5"
-            checked={acceptedTerms}
-            onChange={(event) => setAcceptedTerms(event.target.checked)}
-            required
-          />
-          <span>I agree to the processing of personal data for account verification and billing.</span>
-        </label>
+        <AuthNote>Registration confirmation will be emailed and texted to you.</AuthNote>
 
         <div className="flex justify-end pt-1">
           <AuthPrimaryButton disabled={busy || !acceptedTerms}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Sign Up
+            {busyMethod === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Sign Up with email
           </AuthPrimaryButton>
         </div>
       </form>

@@ -3,15 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { IdeAppShell } from "@/components/ide/ide-app-shell";
-import { IdeLanding } from "@/components/ide/ide-landing";
 import { LookupProvider } from "@/components/ide/lookup-provider";
 import { LookupWorkspace } from "@/components/ide/lookup-workspace";
 import { resolveSessionProductKindAction } from "@/app/login/actions";
-import { LOOKUP_VERIFY_ACCOUNT_PATH } from "@/lib/lookup-product";
+import { LOOKUP_VERIFY_ACCOUNT_PATH, buildLookupLoginUrl } from "@/lib/lookup-product";
 
 /**
- * /lookup entry: marketing when signed out / enterprise; workspace for Lookup.
- * Classifies missing JWT productKind once from the server — no session.update() loop.
+ * /lookup entry: workspace for Lookup tenants.
+ * Signed-out visitors are sent to Lookup login (no marketing wall).
  */
 export function IdeHomeGate({
   initialSessionId,
@@ -60,16 +59,19 @@ export function IdeHomeGate({
     };
   }, [status, session?.userId, jwtKind]);
 
-  if (status === "loading") {
+  useEffect(() => {
+    if (status === "loading") return;
+    if (status === "unauthenticated" || !session?.userId) {
+      window.location.replace(buildLookupLoginUrl());
+    }
+  }, [status, session?.userId]);
+
+  if (status === "loading" || status === "unauthenticated" || !session?.userId) {
     return (
       <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
-        Loading…
+        {status === "loading" ? "Loading…" : "Redirecting to sign in…"}
       </div>
     );
-  }
-
-  if (!session?.userId) {
-    return <IdeLanding />;
   }
 
   if (!jwtKind && !classifyDone) {
@@ -81,8 +83,7 @@ export function IdeHomeGate({
   }
 
   if (productKind !== "analyst_ide") {
-    // Enterprise sessions that land on /lookup (middleware race, stale callback)
-    // should go to the platform home — not sit on the Lookup marketing wall.
+    // Enterprise sessions that land on /lookup should go to the platform home.
     if (productKind === "enterprise" && typeof window !== "undefined") {
       window.location.replace("/home");
       return (
@@ -91,7 +92,14 @@ export function IdeHomeGate({
         </div>
       );
     }
-    return <IdeLanding />;
+    if (typeof window !== "undefined") {
+      window.location.replace(buildLookupLoginUrl());
+    }
+    return (
+      <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+        Redirecting to sign in…
+      </div>
+    );
   }
 
   if (session.emailVerified === false) {

@@ -9,6 +9,8 @@ function isHttpsRequest(request: NextRequest): boolean {
 }
 
 function contentSecurityPolicy(strict: boolean): string {
+  // accounts.google.com — Google Identity Services (in-app Lookup sign-in modal)
+  const googleGsi = "https://accounts.google.com";
   const base = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -18,11 +20,18 @@ function contentSecurityPolicy(strict: boolean): string {
     "img-src 'self' data: https:",
     "font-src 'self' data:",
     "connect-src 'self' https:",
+    `frame-src ${googleGsi}`,
   ];
   if (strict) {
-    base.push("script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'");
+    base.push(
+      `script-src 'self' 'unsafe-inline' ${googleGsi}`,
+      "style-src 'self' 'unsafe-inline'"
+    );
   } else {
-    base.push("script-src 'self' 'unsafe-inline' 'unsafe-eval'", "style-src 'self' 'unsafe-inline'");
+    base.push(
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${googleGsi}`,
+      "style-src 'self' 'unsafe-inline'"
+    );
   }
   return base.join("; ");
 }
@@ -41,7 +50,7 @@ export function applySecurityHeaders(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(), payment=()"
   );
-  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   response.headers.set("Cross-Origin-Resource-Policy", "same-site");
 
   if (isHttpsRequest(request)) {

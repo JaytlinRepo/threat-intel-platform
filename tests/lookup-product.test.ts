@@ -16,10 +16,11 @@ describe("lookup-product paths", () => {
     expect(isLookupPath("/ide")).toBe(false);
   });
 
-  it("treats lookup home and verify routes as public", () => {
-    expect(isLookupPublicPath("/lookup")).toBe(true);
+  it("treats verify and shared routes as public, not lookup home", () => {
+    expect(isLookupPublicPath("/lookup")).toBe(false);
     expect(isLookupPublicPath("/lookup/verify-account")).toBe(true);
     expect(isLookupPublicPath("/lookup/verify-email")).toBe(true);
+    expect(isLookupPublicPath("/lookup/shared/abc")).toBe(true);
     expect(isLookupPublicPath("/lookup/account")).toBe(false);
   });
 
@@ -30,6 +31,9 @@ describe("lookup-product paths", () => {
     );
     expect(buildLookupLoginUrl(LOOKUP_HOME_PATH, { reauth: true })).toBe(
       "/login?callbackUrl=%2Flookup&reauth=1"
+    );
+    expect(buildLookupLoginUrl(undefined, { signedOut: true })).toBe(
+      "/login?callbackUrl=%2Flookup&signedOut=1"
     );
   });
 

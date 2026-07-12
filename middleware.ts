@@ -20,7 +20,7 @@ import {
   strictDataSecurityEnabled,
 } from "@/lib/security/production-hardening";
 
-const PUBLIC_PREFIXES = ["/login", "/signup", "/contact", "/design-system", "/legal", "/shared"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/auth", "/contact", "/design-system", "/legal", "/shared"];
 
 /** Enterprise UI only — excludes /legal (shared acceptance gate). */
 const ENTERPRISE_UI_PREFIXES = [
@@ -92,8 +92,10 @@ export async function middleware(request: NextRequest) {
     request.method === "POST" &&
     (pathname === "/api/auth/callback/credentials" ||
       pathname === "/api/auth/callback/signup-login" ||
+      pathname === "/api/auth/callback/google-id-token" ||
       pathname === "/api/auth/signin/credentials" ||
-      pathname === "/api/auth/signin/signup-login")
+      pathname === "/api/auth/signin/signup-login" ||
+      pathname === "/api/auth/signin/google-id-token")
   ) {
     if (!checkLoginRateLimit({ ip: clientIp(request) })) {
       return withSecurityHeaders(

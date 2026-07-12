@@ -12,8 +12,11 @@ import type { Role, User } from "@/lib/types";
 import type { NextAuthOptions } from "next-auth";
 import AzureADProvider from "next-auth/providers/azure-ad";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import { getAuthSecret } from "./auth-secret";
 import { entraAuthConfigured } from "./entra-configured";
+import { googleAuthConfigured } from "./google-configured";
+import { microsoftAuthConfigured, microsoftLookupTenantId } from "./microsoft-configured";
 import { demoLoginEnabled } from "./demo-login-enabled";
 import { passwordLoginEnabled } from "./password-login-enabled";
 import { getUserWithPasswordByEmail } from "./password-repository";
@@ -28,6 +31,11 @@ import {
   checkLoginRateLimit,
   clearLoginRateLimit,
 } from "./login-rate-limit";
+import {
+  attachLookupSocialJwt,
+  isLookupSocialProvider,
+  lookupSocialSignInGate,
+} from "./lookup-social-oauth";
 
 async function resolveUserByEmail(email: string): Promise<User | null> {
   return withAuthEmailContext(email, async () => {
@@ -80,6 +88,45 @@ export const authOptions: NextAuthOptions = {
               params: {
                 scope: "openid profile email User.Read",
               },
+            },
+          }),
+        ]
+      : []),
+    ...(microsoftAuthConfigured()
+      ? [
+          AzureADProvider({
+            id: "microsoft",
+            name: "Microsoft",
+            clientId: process.env.MICROSOFT_CLIENT_ID!,
+            clientSecret: process.env.MICROSOFT_CLIENT_SECRET!,
+            tenantId: microsoftLookupTenantId(),
+            allowDangerousEmailAccountLinking: true,
+            authorization: {
+              params: {
+                scope: "openid profile email User.Read",
+              },
+            },
+          }),
+        ]
+      : []),
+    ...(googleAuthConfigured()
+      ? [
+          GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            allowDangerousEmailAccountLinking: true,
+          }),
+          CredentialsProvider({
+            id: "google-id-token",
+            name: "Google Identity",
+            credentials: {
+              idToken: { label: "ID token", type: "text" },
+            },
+            async authorize(credentials) {
+              const { authorizeGoogleIdToken } = await import(
+                "@/lib/auth/google-id-token-authorize"
+              );
+              return authorizeGoogleIdToken(credentials?.idToken);
             },
           }),
         ]
@@ -215,21 +262,32 @@ export const authOptions: NextAuthOptions = {
   useSecureCookies: secureSessionCookiesEnabled(),
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider !== "azure-ad") return true;
-      if (!isDatabaseConfigured()) {
-        return "/login?error=DatabaseRequired";
+      if (account?.provider === "azure-ad") {
+        if (!isDatabaseConfigured()) {
+          return "/login?error=DatabaseRequired";
+        }
+        const email = user.email?.trim();
+        if (!email) return "/login?error=AccessDenied";
+        const platformUser = await withAuthDatabaseFallback(
+          () => resolveUserByEmail(email),
+          null
+        );
+        if (!platformUser?.tenantId) {
+          return "/login?error=NotProvisioned";
+        }
+        const tenantId = platformUser.tenantId;
+        await withTenantContext(tenantId, () => ensureTenant(tenantMetaForId(tenantId)));
+        return true;
       }
-      const email = user.email?.trim();
-      if (!email) return "/login?error=AccessDenied";
-      const platformUser = await withAuthDatabaseFallback(
-        () => resolveUserByEmail(email),
-        null
-      );
-      if (!platformUser?.tenantId) {
-        return "/login?error=NotProvisioned";
+
+      if (isLookupSocialProvider(account?.provider)) {
+        return lookupSocialSignInGate({
+          provider: account.provider,
+          email: user.email,
+          resolveUserByEmail,
+        });
       }
-      const tenantId = platformUser.tenantId;
-      await withTenantContext(tenantId, () => ensureTenant(tenantMetaForId(tenantId)));
+
       return true;
     },
     async jwt({ token, user, account, trigger, session }) {
@@ -246,7 +304,8 @@ export const authOptions: NextAuthOptions = {
       if (
         (account?.provider === "demo" ||
           account?.provider === "credentials" ||
-          account?.provider === "signup-login") &&
+          account?.provider === "signup-login" ||
+          account?.provider === "google-id-token") &&
         user
       ) {
         const authedUser = user as {
@@ -276,6 +335,18 @@ export const authOptions: NextAuthOptions = {
           token.tenantId = platformUser.tenantId;
         }
         return attachProfileToToken(token);
+      }
+      if (isLookupSocialProvider(account?.provider) && user?.email) {
+        return attachProfileToToken(
+          await attachLookupSocialJwt({
+            provider: account.provider,
+            email: user.email,
+            name: user.name,
+            token,
+            resolveUserByEmail,
+            resolveUserById,
+          })
+        );
       }
       if (token.userId && token.tenantId) {
         return attachProfileToToken(token);

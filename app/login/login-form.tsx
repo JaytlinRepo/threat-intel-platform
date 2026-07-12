@@ -18,6 +18,7 @@ import {
   AuthSwitchPanel,
 } from "@/components/auth/auth-page-shell";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
+import { signInWithOAuthRedirect } from "@/lib/auth/google-popup-signin";
 import { isLookupCallbackUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 import { sanitizeAppCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { resolveAuthenticatedHomeAction } from "@/app/login/actions";
@@ -47,6 +48,8 @@ export function LoginForm({
   signupEnabled,
   demoLoginEnabled,
   platformAdminLogin,
+  googleEnabled,
+  microsoftEnabled,
 }: {
   entraEnabled: boolean;
   entraReady: boolean;
@@ -54,6 +57,8 @@ export function LoginForm({
   signupEnabled: boolean;
   demoLoginEnabled: boolean;
   platformAdminLogin: User | null;
+  googleEnabled: boolean;
+  microsoftEnabled: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -61,9 +66,23 @@ export function LoginForm({
   const users = useStore((s) => s.users);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const [busy, setBusy] = useState(false);
+  const [busyMethod, setBusyMethod] = useState<
+    null | "google" | "microsoft" | "entra" | "password" | "demo"
+  >(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [urlErrorDismissed, setUrlErrorDismissed] = useState(false);
+
+  function startBusy(method: NonNullable<typeof busyMethod>) {
+    setBusyMethod(method);
+    setBusy(true);
+  }
+
+  function stopBusy() {
+    setBusy(false);
+    setBusyMethod(null);
+  }
 
   const callbackUrl = sanitizeAppCallbackUrl(
     searchParams.get("callbackUrl"),
@@ -76,13 +95,36 @@ export function LoginForm({
   const allowSwitchAccount = forceReauth && !lookupSignIn;
   const passwordResetSuccess = searchParams.get("reset") === "1";
   const justVerified = searchParams.get("verified") === "1";
-  const errorMessage = loginErrorMessage(searchParams.get("error"));
+  const justSignedOut = searchParams.get("signedOut") === "1";
   const alreadySignedIn = status === "authenticated" && Boolean(session?.userId);
+  const errorMessage =
+    urlErrorDismissed || alreadySignedIn
+      ? null
+      : loginErrorMessage(searchParams.get("error"));
+
+  function clearLoginUrlError() {
+    setUrlErrorDismissed(true);
+    setPasswordError(null);
+    const hasError = Boolean(searchParams.get("error"));
+    const hasSignedOut = searchParams.get("signedOut") === "1";
+    if (!hasError && !hasSignedOut) return;
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("error");
+    next.delete("signedOut");
+    const query = next.toString();
+    router.replace(query ? `/login?${query}` : "/login");
+  }
 
   useEffect(() => {
     const prefill = searchParams.get("email")?.trim();
     if (prefill) setEmail(prefill);
   }, [searchParams]);
+
+  // A new failure in the URL should surface again after a dismissed prior error.
+  const urlErrorCode = searchParams.get("error");
+  useEffect(() => {
+    if (urlErrorCode) setUrlErrorDismissed(false);
+  }, [urlErrorCode]);
 
   const demoUsers = useMemo(
     () => users.filter((u) => DEMO_USER_IDS.has(u.id)),
@@ -133,7 +175,7 @@ export function LoginForm({
   }
 
   async function signInAs(userId: string) {
-    setBusy(true);
+    startBusy("demo");
     setCurrentUser(userId);
     try {
       const result = await signIn("demo", { userId, redirect: false });
@@ -151,17 +193,44 @@ export function LoginForm({
 
   async function signInWithEntra() {
     if (!entraReady) return;
-    setBusy(true);
+    clearLoginUrlError();
+    startBusy("entra");
     // productKind is only known after the OAuth round-trip; middleware sends
     // analyst_ide tenants away from enterprise paths if callback is /home.
     await signIn("azure-ad", { callbackUrl });
   }
 
+  function signInWithGoogle() {
+    if (!googleEnabled || busy) return;
+    clearLoginUrlError();
+    startBusy("google");
+    const dest = lookupSignIn ? callbackUrl : LOOKUP_HOME_PATH;
+    void (async () => {
+      const outcome = await signInWithOAuthRedirect("google", dest);
+      if (outcome === "redirect") return;
+      setPasswordError("Google sign-in failed. Try again.");
+      stopBusy();
+    })();
+  }
+
+  function signInWithMicrosoftLookup() {
+    if (!microsoftEnabled || busy) return;
+    clearLoginUrlError();
+    startBusy("microsoft");
+    const dest = lookupSignIn ? callbackUrl : LOOKUP_HOME_PATH;
+    void (async () => {
+      const outcome = await signInWithOAuthRedirect("microsoft", dest);
+      if (outcome === "redirect") return;
+      setPasswordError("Microsoft sign-in failed. Try again.");
+      stopBusy();
+    })();
+  }
+
   async function signInWithPassword(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setPasswordError(null);
-    setBusy(true);
+    clearLoginUrlError();
+    startBusy("password");
     const result = await signIn("credentials", {
       email: email.trim(),
       password,
@@ -176,15 +245,20 @@ export function LoginForm({
         ? result.error
         : "Incorrect email or password."
     );
-    setBusy(false);
+    stopBusy();
   }
 
   const showEntra = entraEnabled && !lookupSignIn;
+  // Google / Lookup Microsoft are Lookup-only auth, but show on plain /login too
+  // so marketing "Sign In" isn't a dead end when ENTERPRISE_APP_ENABLED is on.
+  const showGoogle = googleEnabled;
+  const showMicrosoftLookup = microsoftEnabled;
   const showPassword = passwordLoginEnabled;
   const showDemo = demoLoginEnabled && !lookupSignIn;
   const showPlatformAdmin =
     platformAdminLogin && !lookupSignIn && searchParams.get("ops") === "1";
-  const showAnyMethod = showEntra || showPassword || showDemo || showPlatformAdmin;
+  const showSocial = showEntra || showGoogle || showMicrosoftLookup;
+  const showAnyMethod = showSocial || showPassword || showDemo || showPlatformAdmin;
 
   // Enterprise-only switch-account mode. Lookup always continues instead.
   if (alreadySignedIn && allowSwitchAccount) {
@@ -258,12 +332,22 @@ export function LoginForm({
         title="Sign In"
         description={
           lookupSignIn
-            ? "Use the email and password for your Lookup account."
-            : showEntra && showPassword
-              ? "Continue with Microsoft, or sign in with email and password."
-              : showEntra
-                ? "Use your work account via Microsoft Entra ID."
-                : "Use the email and password for your account."
+            ? showSocial && showPassword
+              ? "Continue with Google or Microsoft, or sign in with email and password."
+              : showSocial
+                ? "Continue with Google or Microsoft."
+                : "Use the email and password for your Lookup account."
+            : showEntra && (showGoogle || showMicrosoftLookup) && showPassword
+              ? "Work Microsoft is enterprise SSO. Google / Microsoft (Lookup) are for personal Lookup accounts."
+              : showEntra && showPassword
+                ? "Continue with your work Microsoft account, or email and password."
+                : showSocial && showPassword
+                  ? "Continue with Google or Microsoft for Lookup, or email and password."
+                  : showEntra
+                    ? "Use your work account via Microsoft Entra ID."
+                    : showSocial
+                      ? "Continue with Google or Microsoft for Lookup."
+                      : "Use the email and password for your account."
         }
       />
 
@@ -277,9 +361,13 @@ export function LoginForm({
         </AuthNote>
       )}
 
+      {justSignedOut && !alreadySignedIn && (
+        <AuthNote tone="success">Signed out.</AuthNote>
+      )}
+
       {errorMessage && <AuthNote tone="error">{errorMessage}</AuthNote>}
 
-      {(showEntra || showPassword) && (
+      {(showSocial || showPassword) && (
         <div className="space-y-5">
           {showEntra && (
             <>
@@ -294,13 +382,27 @@ export function LoginForm({
                 disabled={busy || !entraReady}
                 onClick={() => void signInWithEntra()}
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Continue with Microsoft
+                {busyMethod === "entra" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {showMicrosoftLookup ? "Continue with work Microsoft" : "Continue with Microsoft"}
               </AuthSecondaryButton>
             </>
           )}
 
-          {showEntra && showPassword && <AuthOrDivider />}
+          {showGoogle && (
+            <AuthSecondaryButton disabled={busy} onClick={signInWithGoogle}>
+              {busyMethod === "google" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Continue with Google
+            </AuthSecondaryButton>
+          )}
+
+          {showMicrosoftLookup && (
+            <AuthSecondaryButton disabled={busy} onClick={signInWithMicrosoftLookup}>
+              {busyMethod === "microsoft" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {showEntra ? "Continue with Microsoft (Lookup)" : "Continue with Microsoft"}
+            </AuthSecondaryButton>
+          )}
+
+          {showSocial && showPassword && <AuthOrDivider />}
 
           {showPassword && (
             <form className="space-y-4" onSubmit={signInWithPassword}>
@@ -339,7 +441,7 @@ export function LoginForm({
               {passwordError && <AuthNote tone="error">{passwordError}</AuthNote>}
               <div className="flex justify-end pt-1">
                 <AuthPrimaryButton disabled={busy}>
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {busyMethod === "password" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Sign In
                 </AuthPrimaryButton>
               </div>
@@ -370,7 +472,7 @@ export function LoginForm({
               <div className="text-[15px] font-medium">{platformAdminLogin.fullName}</div>
               <div className="text-[13px] text-[#D6D8D8]/65">{platformAdminLogin.email}</div>
             </div>
-            {busy ? (
+            {busyMethod === "demo" ? (
               <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
             ) : (
               <ArrowRight className="h-3.5 w-3.5 text-[#D6D8D8]/55" />

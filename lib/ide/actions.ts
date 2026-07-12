@@ -181,7 +181,106 @@ export async function ideVerifyPhoneAction(code: string) {
   const { session } = await requireIdeSession();
   const result = await verifyPhoneOtp(session.userId, code);
   if (!result) throw new Error("Invalid or expired verification code");
+
+  // Google / SSO-only accounts: treating phone verify as full unlock also marks
+  // email verified (Google already asserted the address).
+  await withAuthLookupContext(session.userId, async () => {
+    const { getDb } = await import("@/lib/db/transaction-context");
+    const row = await getDb().user.findFirst({
+      where: { id: session.userId },
+      select: { passwordHash: true, emailVerifiedAt: true },
+    });
+    if (row && !row.passwordHash && !row.emailVerifiedAt) {
+      await getDb().user.update({
+        where: { id: session.userId },
+        data: { emailVerifiedAt: new Date() },
+      });
+    }
+  });
+
   return result;
+}
+
+/** Status for /lookup/verify-account — drives phone-collect vs OTP vs email UI. */
+export async function ideVerificationStatusAction(): Promise<{
+  hasPassword: boolean;
+  hasPhone: boolean;
+  maskedPhone: string | null;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  accountVerified: boolean;
+}> {
+  const { session, ctx } = await requireIdeSession();
+  const row = await withAuthLookupContext(session.userId, async () => {
+    const { getDb } = await import("@/lib/db/transaction-context");
+    return getDb().user.findFirst({
+      where: { id: session.userId },
+      select: {
+        passwordHash: true,
+        phone: true,
+        phoneVerifiedAt: true,
+        emailVerifiedAt: true,
+      },
+    });
+  });
+  return {
+    hasPassword: Boolean(row?.passwordHash),
+    hasPhone: Boolean(row?.phone),
+    maskedPhone: row?.phone ? maskPhoneNumber(row.phone) : null,
+    phoneVerified: Boolean(row?.phoneVerifiedAt ?? ctx.phoneVerifiedAt),
+    emailVerified: Boolean(row?.emailVerifiedAt ?? ctx.emailVerifiedAt),
+    accountVerified: ctx.accountVerified,
+  };
+}
+
+/** OAuth Lookup signup: collect phone, then SMS OTP (required before unlock). */
+export async function ideSetPhoneAndSendOtpAction(phoneRaw: string): Promise<{
+  maskedPhone: string;
+  devCode?: string;
+}> {
+  const { session, ctx } = await requireIdeSession();
+  if (ctx.phoneVerifiedAt) {
+    throw new Error("Phone is already verified");
+  }
+  const { normalizePhoneNumber } = await import("@/lib/auth/phone");
+  const phone = normalizePhoneNumber(phoneRaw);
+
+  const { withAuthPhoneContext } = await import("@/lib/db/tenant-context");
+  const { getDb } = await import("@/lib/db/transaction-context");
+  const taken = await withAuthPhoneContext(phone, async () => {
+    const existing = await getDb().user.findFirst({
+      where: { phone, NOT: { id: session.userId } },
+      select: { id: true },
+    });
+    return Boolean(existing);
+  });
+  if (taken) {
+    throw new Error("An account with this phone number already exists. Try signing in.");
+  }
+
+  await withAuthLookupContext(session.userId, async () => {
+    await getDb().user.update({
+      where: { id: session.userId },
+      data: { phone, phoneVerifiedAt: null },
+    });
+  });
+
+  const delivery = await sendPhoneVerificationOtp({
+    userId: session.userId,
+    phone,
+  });
+  return {
+    maskedPhone: maskPhoneNumber(phone),
+    devCode: delivery.devCode,
+  };
+}
+
+export async function ideConsumeOauthCheckoutAction(): Promise<{ path: string | null }> {
+  await requireIdeSession();
+  const { consumeLookupOauthCheckoutPath } = await import(
+    "@/lib/auth/lookup-oauth-signup-intent"
+  );
+  return { path: await consumeLookupOauthCheckoutPath() };
 }
 
 export async function ideResendVerificationAction(): Promise<{ devLink?: string }> {

@@ -4,6 +4,7 @@ import { LOOKUP_SHARED_PATH, LOOKUP_VERIFY_ACCOUNT_PATH } from "@/lib/lookup-pro
 export function isLegalAcceptanceBypassPath(pathname: string): boolean {
   if (pathname.startsWith("/legal")) return true;
   if (pathname.startsWith("/login") || pathname.startsWith("/signup")) return true;
+  if (pathname.startsWith("/auth/")) return true;
   if (pathname.startsWith("/api/")) return true;
   if (pathname.startsWith(LOOKUP_VERIFY_ACCOUNT_PATH)) return true;
   if (pathname.startsWith("/lookup/verify-email")) return true;
