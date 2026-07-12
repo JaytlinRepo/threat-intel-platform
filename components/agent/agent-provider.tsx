@@ -287,7 +287,20 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   );
 
   const registerLookupResearch = useCallback((research: AgentLookupResearchContext | null) => {
-    setLookupResearch(research);
+    setLookupResearch((previous) => {
+      if (previous === research) return previous;
+      const prevId = previous?.activeSession?.sessionId ?? null;
+      const nextId = research?.activeSession?.sessionId ?? null;
+      const prevHistory = previous?.recentHistory.map((row) => row.sessionId).join(",") ?? "";
+      const nextHistory = research?.recentHistory.map((row) => row.sessionId).join(",") ?? "";
+      if (prevId === nextId && prevHistory === nextHistory && Boolean(previous) === Boolean(research)) {
+        // Same identity footprint — keep previous object to avoid suggestion/ref churn.
+        if (previous && research && previous.activeSession?.hasEnrichment === research.activeSession?.hasEnrichment) {
+          return previous;
+        }
+      }
+      return research;
+    });
   }, []);
 
   const registerLookupExecutor = useCallback((executor: LookupAgentExecutor | null) => {

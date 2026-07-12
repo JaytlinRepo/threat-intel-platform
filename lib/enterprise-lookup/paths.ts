@@ -12,3 +12,10 @@ export function enterpriseLookupSessionHref(sessionId: string): string {
 export function isEnterpriseLookupPath(pathname: string): boolean {
   return pathname === ENTERPRISE_LOOKUP_PATH || pathname.startsWith(`${ENTERPRISE_LOOKUP_PATH}/`);
 }
+
+/** True when the browser is already on this research URL (avoids replace remount loops). */
+export function isCurrentEnterpriseLookupHref(href: string): boolean {
+  if (typeof window === "undefined") return false;
+  const current = `${window.location.pathname}${window.location.search}`;
+  return current === href;
+}

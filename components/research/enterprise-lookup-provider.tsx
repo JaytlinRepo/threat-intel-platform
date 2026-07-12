@@ -19,6 +19,7 @@ import {
 } from "@/lib/enterprise-lookup/actions";
 import {
   enterpriseLookupSessionHref,
+  isCurrentEnterpriseLookupHref,
   isEnterpriseLookupPath,
 } from "@/lib/enterprise-lookup/paths";
 import type {
@@ -46,6 +47,15 @@ export function useEnterpriseLookup(): EnterpriseLookupContextValue {
     throw new Error("useEnterpriseLookup must be used within EnterpriseLookupProvider");
   }
   return ctx;
+}
+
+function replaceSessionUrl(
+  router: ReturnType<typeof useRouter>,
+  sessionId: string
+): void {
+  const href = enterpriseLookupSessionHref(sessionId);
+  if (isCurrentEnterpriseLookupHref(href)) return;
+  router.replace(href, { scroll: false });
 }
 
 export function EnterpriseLookupProvider({ children }: { children: ReactNode }) {
@@ -81,7 +91,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         setSession(next);
         await reloadHistory();
         if (isEnterpriseLookupPath(pathname)) {
-          router.replace(enterpriseLookupSessionHref(next.id), { scroll: false });
+          replaceSessionUrl(router, next.id);
         }
         return next;
       } catch (err) {
@@ -98,13 +108,13 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
   const openSession = useCallback(
     async (sessionId: string) => {
       const key = `selected:${sessionId}`;
-      if (inflightKeyRef.current === key) return;
       if (sessionRef.current?.id === sessionId) {
         if (isEnterpriseLookupPath(pathname)) {
-          router.replace(enterpriseLookupSessionHref(sessionId), { scroll: false });
+          replaceSessionUrl(router, sessionId);
         }
         return;
       }
+      if (inflightKeyRef.current === key) return;
       inflightKeyRef.current = key;
       setBusy(true);
       setError(null);
@@ -117,7 +127,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
         }
         setSession(next);
         if (isEnterpriseLookupPath(pathname)) {
-          router.replace(enterpriseLookupSessionHref(next.id), { scroll: false });
+          replaceSessionUrl(router, next.id);
         }
       } catch (err) {
         setError(userFacingError(err, "agent"));
@@ -206,6 +216,8 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
           current &&
           current.normalizedValue.toLowerCase() === valueParam.toLowerCase()
         ) {
+          // Already enriched this value — canonicalize URL once without re-fetch.
+          replaceSessionUrl(router, current.id);
           return;
         }
         if (inflightKeyRef.current === key) return;
@@ -217,7 +229,7 @@ export function EnterpriseLookupProvider({ children }: { children: ReactNode }) 
           if (cancelled) return;
           setSession(next);
           await reloadHistory();
-          router.replace(enterpriseLookupSessionHref(next.id), { scroll: false });
+          replaceSessionUrl(router, next.id);
         } catch (err) {
           if (!cancelled) setError(userFacingError(err, "agent"));
         } finally {
