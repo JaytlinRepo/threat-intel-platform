@@ -3,6 +3,24 @@ import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { matchesType } from "@/lib/validation";
 import type { IndicatorType } from "@/lib/types";
 
+/** Lookup accepts these types today — email is deferred until enrichment coverage improves. */
+export const LOOKUP_SUPPORTED_INDICATOR_TYPES = [
+  "ip",
+  "domain",
+  "url",
+  "hash_sha256",
+  "hash_md5",
+] as const satisfies readonly IndicatorType[];
+
+export type LookupSupportedIndicatorType =
+  (typeof LOOKUP_SUPPORTED_INDICATOR_TYPES)[number];
+
+export function isLookupSupportedIndicatorType(
+  type: IndicatorType
+): type is LookupSupportedIndicatorType {
+  return (LOOKUP_SUPPORTED_INDICATOR_TYPES as readonly string[]).includes(type);
+}
+
 export function parseLookupInput(
   raw: string,
   explicitType?: IndicatorType
@@ -10,7 +28,12 @@ export function parseLookupInput(
   const trimmed = raw.trim();
   const inferred = explicitType ?? inferIndicatorType(trimmed);
   if (!inferred) {
-    throw new Error("Could not determine indicator type — use IP, domain, URL, hash, or email");
+    throw new Error("Could not determine indicator type — use IP, domain, URL, or hash");
+  }
+  if (!isLookupSupportedIndicatorType(inferred)) {
+    throw new Error(
+      "Email lookups are not available yet — use an IP, domain, URL, or hash"
+    );
   }
   const value = normalizeIndicatorValue(inferred, trimmed);
   if (!matchesType(inferred, value)) {

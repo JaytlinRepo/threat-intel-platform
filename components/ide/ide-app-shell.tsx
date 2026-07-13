@@ -14,6 +14,7 @@ import { IdePanelLayoutProvider, useIdePanelLayout } from "@/components/ide/ide-
 import { IdePanelToggleButton } from "@/components/ide/ide-panel-toggle-button";
 import { IdeTopNavSearch } from "@/components/ide/ide-top-nav-search";
 import { EntityOverlayProvider } from "@/components/shell/entity-overlay";
+import { LookupAnalyticsProvider } from "@/components/ide/lookup-analytics-provider";
 
 function IdeAppShellHeader() {
   const lookup = useIdeLookup();
@@ -59,19 +60,21 @@ function IdeAppShellHeader() {
 
 export function IdeAppShell({ children }: { children: React.ReactNode }) {
   return (
-    <EntityOverlayProvider>
-      <AgentProvider>
-        <IdePanelLayoutProvider>
-          <LegalGate />
-          <div className="flex h-screen flex-col overflow-hidden bg-transparent text-[#D6D8D8]">
-            <IdeAppShellHeader />
-            <div className="flex min-h-0 min-w-0 flex-1">
-              <main className="min-h-0 min-w-0 flex-1">{children}</main>
-              <AgentRail />
+    <LookupAnalyticsProvider>
+      <EntityOverlayProvider>
+        <AgentProvider>
+          <IdePanelLayoutProvider>
+            <LegalGate />
+            <div className="flex h-screen flex-col overflow-hidden bg-transparent text-[#D6D8D8]">
+              <IdeAppShellHeader />
+              <div className="flex min-h-0 min-w-0 flex-1">
+                <main className="min-h-0 min-w-0 flex-1">{children}</main>
+                <AgentRail />
+              </div>
             </div>
-          </div>
-        </IdePanelLayoutProvider>
-      </AgentProvider>
-    </EntityOverlayProvider>
+          </IdePanelLayoutProvider>
+        </AgentProvider>
+      </EntityOverlayProvider>
+    </LookupAnalyticsProvider>
   );
 }

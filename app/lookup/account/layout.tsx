@@ -19,6 +19,7 @@ import {
   LOOKUP_ACCOUNT_USAGE_PATH,
   LOOKUP_HOME_PATH,
 } from "@/lib/lookup-product";
+import { LookupAnalyticsProvider } from "@/components/ide/lookup-analytics-provider";
 
 function accountPageDescription(pathname: string, t: (key: string) => string): string {
   if (pathname.startsWith(LOOKUP_ACCOUNT_CONNECTIONS_PATH)) {
@@ -51,7 +52,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   return (
-    <>
+    <LookupAnalyticsProvider>
       <LegalGate />
       <div className="flex h-screen flex-col overflow-hidden bg-transparent text-[#D6D8D8]">
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 md:px-6">
@@ -80,6 +81,6 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </div>
-    </>
+    </LookupAnalyticsProvider>
   );
 }

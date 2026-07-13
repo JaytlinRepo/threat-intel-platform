@@ -59,7 +59,7 @@ export function LookupWelcomePanel() {
         </div>
 
         <p className="mt-3 text-[14px] leading-relaxed text-[#D6D8D8]/75">
-          Paste an IP, domain, URL, hash, or email in the search bar to pull multi-vendor
+          Paste an IP, domain, URL, or hash in the search bar to pull multi-vendor
           enrichment. Open a result for sourced claims, then use the agent rail when you want
           help framing the next question.
         </p>

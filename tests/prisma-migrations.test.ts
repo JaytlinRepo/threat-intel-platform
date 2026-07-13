@@ -35,6 +35,8 @@ describe("prisma migrations", () => {
       "20260711180000_agent_message_unit_quantity",
       "20260711190000_signup_login_token",
       "20260712000000_indicator_report_share_link",
+      "20260713090000_site_counter",
+      "20260713120000_lookup_analytics",
     ]);
   });
 

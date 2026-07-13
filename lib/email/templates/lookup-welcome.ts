@@ -17,7 +17,7 @@ export function lookupWelcomeTemplate(input: {
   const planNote =
     input.plan === "free"
       ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">
-          You're on the <strong>Free</strong> plan. Paste an IP, domain, URL, hash, or email in Lookup to pull multi-vendor enrichment and a sourced brief.
+          You're on the <strong>Free</strong> plan. Paste an IP, domain, URL, or hash in Lookup to pull multi-vendor enrichment and a sourced brief.
         </p>`
       : input.checkoutStarted
         ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">

@@ -26,6 +26,10 @@ import {
   desktopDownloadHref,
   desktopDownloadsEnabled,
 } from "@/lib/desktop/download-links";
+import {
+  formatSiteViewCount,
+  recordAndGetLandingPageViews,
+} from "@/lib/site-views";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0B1018. Type-color-at-low-alpha for hairlines. Severity color confined
@@ -34,9 +38,10 @@ import {
 // Must be request-time: desktop download visibility depends on INTELLESCOPE_ENV.
 export const dynamic = "force-dynamic";
 
-export default function LandingPage() {
+export default async function LandingPage() {
   const preview = buildLandingPreview();
   const showDesktopDownloads = desktopDownloadsEnabled();
+  const viewCount = await recordAndGetLandingPageViews();
   return (
     <div className="min-h-screen bg-transparent text-[#D6D8D8]">
       <Nav showDesktopDownloads={showDesktopDownloads} />
@@ -50,7 +55,10 @@ export default function LandingPage() {
         {showDesktopDownloads ? <DesktopDownload /> : null}
         <ClosingCTA />
       </main>
-      <Footer showDesktopDownloads={showDesktopDownloads} />
+      <Footer
+        showDesktopDownloads={showDesktopDownloads}
+        viewCount={viewCount}
+      />
     </div>
   );
 }
@@ -568,14 +576,31 @@ function ClosingCTA() {
   );
 }
 
-function Footer({ showDesktopDownloads }: { showDesktopDownloads: boolean }) {
+function Footer({
+  showDesktopDownloads,
+  viewCount,
+}: {
+  showDesktopDownloads: boolean;
+  viewCount: number | null;
+}) {
   return (
     <footer>
       <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#D6D8D8]/70">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-[#D6D8D8]" />
           <span className="font-semibold text-[#D6D8D8]">{BRAND_NAME}</span>
           <span>· evidence-first</span>
+          {viewCount != null ? (
+            <>
+              <span className="text-[#D6D8D8]/55">·</span>
+              <span>
+                <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                  {formatSiteViewCount(viewCount)}
+                </span>{" "}
+                views
+              </span>
+            </>
+          ) : null}
         </div>
         <div className="flex items-center gap-5">
           <a href="#services" className="hover:text-[#D6D8D8]">Product</a>

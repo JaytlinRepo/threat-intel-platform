@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/** Add the current public IP to the Azure dev Postgres firewall. */
+/** Add the current public IP to the Azure company-dev Postgres firewall. */
 import { spawn } from "node:child_process";
+import { resolveLocalDevEnv, databaseHost } from "./resolve-local-dev-env.mjs";
 
 async function publicIp() {
   const response = await fetch("https://api.ipify.org");
@@ -19,10 +20,20 @@ function run(command, args) {
   });
 }
 
+function serverNameFromDatabaseUrl(url) {
+  const host = databaseHost(url);
+  if (!host?.endsWith(".postgres.database.azure.com")) {
+    throw new Error(`Not an Azure Postgres URL host: ${host ?? "unknown"}`);
+  }
+  return host.replace(".postgres.database.azure.com", "");
+}
+
 async function main() {
+  const { databaseUrl } = await resolveLocalDevEnv();
+  const serverName = serverNameFromDatabaseUrl(databaseUrl);
   const ip = await publicIp();
   const ruleName = `local-dev-${ip.replace(/\./g, "-")}-${new Date().toISOString().slice(0, 10)}`;
-  console.log(`Allowlisting ${ip} on intellescope-pg-dev (${ruleName})…`);
+  console.log(`Allowlisting ${ip} on ${serverName} (${ruleName})…`);
   await run("az", [
     "postgres",
     "flexible-server",
@@ -31,7 +42,7 @@ async function main() {
     "--resource-group",
     "Intellescope",
     "--server-name",
-    "intellescope-pg-dev",
+    serverName,
     "--name",
     ruleName,
     "--start-ip-address",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { ChevronDown, Loader2, LogOut, UserCog } from "lucide-react";
+import { trackLookupSignOut } from "@/components/ide/lookup-analytics-provider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -216,6 +217,7 @@ export function IdeAvatarMenu() {
         <DropdownMenuItem
           onSelect={(e) => {
             e.preventDefault();
+            trackLookupSignOut();
             void signOut({ callbackUrl: buildLookupLoginUrl(undefined, { signedOut: true }) });
           }}
           className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"

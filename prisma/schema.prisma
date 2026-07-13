@@ -34,6 +34,8 @@ model Tenant {
   users        User[]
   lookupSessions LookupSession[]
   usageEvents  UsageEvent[]
+  lookupAnalyticsSessions LookupAnalyticsSession[]
+  lookupAnalyticsEvents   LookupAnalyticsEvent[]
   indicators   Indicator[]
   evidence     Evidence[]
   cases        Case[]
@@ -108,6 +110,8 @@ model User {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   lookupSessions LookupSession[]
   usageEvents    UsageEvent[]
+  lookupAnalyticsSessions LookupAnalyticsSession[]
+  lookupAnalyticsEvents   LookupAnalyticsEvent[]
   emailVerificationTokens EmailVerificationToken[]
   phoneVerificationTokens PhoneVerificationToken[]
 
@@ -802,4 +806,54 @@ model IndicatorCveLink {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+}
+
+/// Platform-wide counters (landing pageviews, etc.) — not tenant-scoped; no RLS.
+model SiteCounter {
+  key       String   @id
+  count     BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Lookup product-analytics session — time-in-app / sign-out duration.
+model LookupAnalyticsSession {
+  id        String    @id
+  tenantId  String
+  userId    String
+  startedAt DateTime  @default(now())
+  lastSeenAt DateTime @default(now())
+  endedAt   DateTime?
+  endReason String?
+  userAgent String?
+  pathStart String?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events LookupAnalyticsEvent[]
+
+  @@index([tenantId, userId, startedAt])
+  @@index([tenantId, endedAt])
+}
+
+/// Lookup product-analytics events — page views, clicks, heartbeats, sign-out.
+model LookupAnalyticsEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  sessionId String
+  kind      String
+  path      String?
+  target    String?
+  metadata  Json?
+  clientAt  DateTime?
+  createdAt DateTime @default(now())
+
+  tenant  Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user    User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session LookupAnalyticsSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([tenantId, kind, createdAt])
 }

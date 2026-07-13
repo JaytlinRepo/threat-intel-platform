@@ -34,10 +34,9 @@ describe("planVendorEnrichmentTools", () => {
     expect(plan.selectedKinds).toEqual(["virustotal", "alienvault_otx", "abuse_ch"]);
   });
 
-  it("standard email plan queries tenant MISP", () => {
+  it("standard email plan selects no vendors while Lookup email is disabled", () => {
     const plan = planVendorEnrichmentTools({ indicatorType: "email", mode: "standard" });
-    expect(plan.selectedKinds).toEqual(["misp"]);
-    expect(plan.rationale).toContain("MISP");
+    expect(plan.selectedKinds).toEqual([]);
   });
 
   it("targeted plan honors explicit vendor list", () => {

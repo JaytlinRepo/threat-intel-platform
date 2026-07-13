@@ -32,7 +32,8 @@ const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
     "misp",
   ],
   hash_md5: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "misp"],
-  email: ["misp"],
+  // Email deferred in Lookup until we have non-MISP coverage for self-serve tenants.
+  email: [],
 };
 
 export function applicableEnrichmentKinds(type: IndicatorType): IntegrationKind[] {

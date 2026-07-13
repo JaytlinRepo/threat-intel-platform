@@ -93,7 +93,7 @@ export default function DocsPage() {
             </h2>
             <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/75">
               {LOOKUP_PRODUCT_NAME} is personal indicator research — paste an IP, domain, URL,
-              hash, or email, review vendor context and a transparent score, ask the investigation
+              hash, review vendor context and a transparent score, ask the investigation
               assistant, and export or share a report. This guide covers the full path from signup
               to daily use.
             </p>

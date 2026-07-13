@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   countChargeableLookupInputs,
+  parseLookupInput,
   shouldRunLookupEnrichment,
 } from "@/lib/ide/lookup-quota";
 
 describe("lookup quota helpers", () => {
+  it("rejects email indicators", () => {
+    expect(() => parseLookupInput("analyst@example.com")).toThrow(/Email lookups are not available/);
+    expect(() => parseLookupInput("analyst@example.com", "email")).toThrow(
+      /Email lookups are not available/
+    );
+  });
+
+  it("still accepts IP, domain, URL, and hash", () => {
+    expect(parseLookupInput("203.0.113.1").type).toBe("ip");
+    expect(parseLookupInput("evil.example.com").type).toBe("domain");
+  });
+
   it("skips duplicate normalized values in a bulk batch", () => {
     const chargeable = countChargeableLookupInputs(
       ["203.0.113.1", "203.0.113.1", "evil.example"],

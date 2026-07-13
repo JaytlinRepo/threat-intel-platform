@@ -23,7 +23,6 @@ const INDICATOR_TYPES: IndicatorType[] = [
   "url",
   "hash_sha256",
   "hash_md5",
-  "email",
 ];
 
 const SENSITIVITIES: Sensitivity[] = [
@@ -38,7 +37,7 @@ export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
   {
     name: "lookup_indicator",
     description:
-      "Research an IP, domain, URL, hash, or email with vendor enrichment and a transparent score. Counts against Lookup daily usage.",
+      "Research an IP, domain, URL, or hash with vendor enrichment and a transparent score. Counts against Lookup daily usage.",
     inputSchema: {
       type: "object",
       properties: {

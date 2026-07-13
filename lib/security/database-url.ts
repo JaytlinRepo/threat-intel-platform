@@ -1,7 +1,14 @@
 import { strictDataSecurityEnabled } from "./production-hardening";
 
-const DEV_POSTGRES_HOST = "intellescope-pg-dev.postgres.database.azure.com";
-const PROD_POSTGRES_HOST = "intellescope-pg-platform.postgres.database.azure.com";
+const DEV_POSTGRES_HOSTS = new Set([
+  "intellescope-pg-dev.postgres.database.azure.com",
+  "intellescope-pg-io-dev.postgres.database.azure.com",
+]);
+
+const PROD_POSTGRES_HOSTS = new Set([
+  "intellescope-pg-platform.postgres.database.azure.com",
+  "intellescope-pg-io-platform.postgres.database.azure.com",
+]);
 
 function databaseHostname(url: string): string | null {
   try {
@@ -18,14 +25,19 @@ export function assertLocalDevDatabaseHost(): void {
   if (!url) return;
 
   const host = databaseHostname(url);
-  if (host === PROD_POSTGRES_HOST) {
+  if (host && PROD_POSTGRES_HOSTS.has(host)) {
     throw new Error(
       "Local dev is locked to the shared dev database — production Postgres is not allowed."
     );
   }
-  if (host !== DEV_POSTGRES_HOST && host !== "localhost" && host !== "127.0.0.1") {
+  if (
+    host &&
+    !DEV_POSTGRES_HOSTS.has(host) &&
+    host !== "localhost" &&
+    host !== "127.0.0.1"
+  ) {
     throw new Error(
-      `Local dev is locked to ${DEV_POSTGRES_HOST} — got ${host ?? "invalid host"}.`
+      `Local dev is locked to company/shared Azure Dev Postgres — got ${host}.`
     );
   }
 }

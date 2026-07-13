@@ -88,7 +88,7 @@ describe("applicableEnrichmentKinds", () => {
       "recorded_future",
       "misp",
     ]);
-    expect(applicableEnrichmentKinds("email")).toEqual(["misp"]);
+    expect(applicableEnrichmentKinds("email")).toEqual([]);
   });
 });
 
