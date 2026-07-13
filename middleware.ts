@@ -14,6 +14,7 @@ import {
   legacyIdeRedirectPath,
 } from "@/lib/lookup-product";
 import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
+import { desktopDownloadsEnabled } from "@/lib/desktop/downloads-enabled";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
 import {
   requireSessionForSensitiveRoutes,
@@ -29,7 +30,6 @@ const PUBLIC_PREFIXES = [
   "/design-system",
   "/legal",
   "/shared",
-  "/downloads",
 ];
 
 /** Enterprise UI only — excludes /legal (shared acceptance gate). */
@@ -46,11 +46,16 @@ const ENTERPRISE_UI_PREFIXES = [
   "/profile",
 ] as const;
 
+function isDownloadsPath(pathname: string): boolean {
+  return pathname === "/downloads" || pathname.startsWith("/downloads/");
+}
+
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/") return true;
   if (pathname.startsWith("/api/")) return true;
   if (pathname.startsWith("/_next/")) return true;
   if (isLookupPublicPath(pathname)) return true;
+  if (isDownloadsPath(pathname) && desktopDownloadsEnabled()) return true;
   return PUBLIC_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
@@ -95,6 +100,11 @@ export async function middleware(request: NextRequest) {
     const redirectUrl = new URL(request.url);
     redirectUrl.hostname = "intellescope.io";
     return withSecurityHeaders(request, NextResponse.redirect(redirectUrl, 308));
+  }
+
+  // Desktop installers are not public on production unless explicitly opted in.
+  if (isDownloadsPath(pathname) && !desktopDownloadsEnabled()) {
+    return withSecurityHeaders(request, new NextResponse(null, { status: 404 }));
   }
 
   // Throttle credential / signup-login POSTs by IP before NextAuth runs.
@@ -226,6 +236,9 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // Include /downloads/* installers so production can 404 them; other static
+    // binaries stay out of middleware.
+    "/downloads/:path*",
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm|vtt|mp3|dmg|exe|zip|AppImage)$).*)",
   ],
 };

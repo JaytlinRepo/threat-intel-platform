@@ -22,7 +22,10 @@ import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-p
 import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
-import { desktopDownloadHref } from "@/lib/desktop/download-links";
+import {
+  desktopDownloadHref,
+  desktopDownloadsEnabled,
+} from "@/lib/desktop/download-links";
 
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0B1018. Type-color-at-low-alpha for hairlines. Severity color confined
@@ -30,9 +33,10 @@ import { desktopDownloadHref } from "@/lib/desktop/download-links";
 
 export default function LandingPage() {
   const preview = buildLandingPreview();
+  const showDesktopDownloads = desktopDownloadsEnabled();
   return (
     <div className="min-h-screen bg-transparent text-[#D6D8D8]">
-      <Nav />
+      <Nav showDesktopDownloads={showDesktopDownloads} />
       <main>
         <Hero />
         <WalkthroughSection />
@@ -40,15 +44,15 @@ export default function LandingPage() {
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
         <DeveloperAPI />
-        <DesktopDownload />
+        {showDesktopDownloads ? <DesktopDownload /> : null}
         <ClosingCTA />
       </main>
-      <Footer />
+      <Footer showDesktopDownloads={showDesktopDownloads} />
     </div>
   );
 }
 
-function Nav() {
+function Nav({ showDesktopDownloads }: { showDesktopDownloads: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10">
       <div className="flex h-[72px] w-full items-center gap-6 px-6 md:px-10">
@@ -57,7 +61,9 @@ function Nav() {
           <NavItem label="Threat Intel" href="#threat-intel" />
           <NavItem label="AI Integrations" href="#ai-integrations" />
           <NavItem label="Developers" href="#developers" />
-          <NavItem label="Desktop" href="#download" />
+          {showDesktopDownloads ? (
+            <NavItem label="Desktop" href="#download" />
+          ) : null}
           <Link
             href="/docs"
             className="inline-flex items-center text-[#D6D8D8]/75 transition-colors hover:text-[#D6D8D8]"
@@ -559,7 +565,7 @@ function ClosingCTA() {
   );
 }
 
-function Footer() {
+function Footer({ showDesktopDownloads }: { showDesktopDownloads: boolean }) {
   return (
     <footer>
       <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#D6D8D8]/70">
@@ -571,7 +577,9 @@ function Footer() {
         <div className="flex items-center gap-5">
           <a href="#services" className="hover:text-[#D6D8D8]">Product</a>
           <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
-          <a href="#download" className="hover:text-[#D6D8D8]">Desktop</a>
+          {showDesktopDownloads ? (
+            <a href="#download" className="hover:text-[#D6D8D8]">Desktop</a>
+          ) : null}
           <Link href="/docs" className="hover:text-[#D6D8D8]">Documentation</Link>
           <Link href="/docs/api" className="hover:text-[#D6D8D8]">API v1</Link>
           <Link href="/contact" className="hover:text-[#D6D8D8]">Contact</Link>
