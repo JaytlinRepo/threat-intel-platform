@@ -86,10 +86,20 @@ export interface AgentThinkingState {
   activeIndex: number;
 }
 
+/** Where a citation came from — Feed library hits are labeled in Sources. */
+export type AgentCitationOrigin =
+  | "feed_library"
+  | "rss"
+  | "freshrss"
+  | "tavily"
+  | "deterministic";
+
 export interface AgentWebCitation {
   title: string;
   url: string;
   snippet?: string;
+  /** Present when the hit came from a known search path (web_search). */
+  origin?: AgentCitationOrigin;
 }
 
 export interface AgentMessage {

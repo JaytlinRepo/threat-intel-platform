@@ -17,5 +17,28 @@ services:
       timeout: 5s
       retries: 5
 
+  # Local FreshRSS for Lookup agent article citations (opt-in via FRESHRSS_*).
+  # UI: http://localhost:8081  — provision with: npm run freshrss:setup
+  freshrss:
+    image: freshrss/freshrss:latest
+    container_name: tip-freshrss
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      TZ: America/New_York
+      CRON_MIN: "14,44"
+    volumes:
+      - tip_freshrss_data:/var/www/FreshRSS/data
+      - tip_freshrss_extensions:/var/www/FreshRSS/extensions
+    healthcheck:
+      test: ["CMD", "cli/health.php"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
 volumes:
   tip_pg_data:
+  tip_freshrss_data:
+  tip_freshrss_extensions:

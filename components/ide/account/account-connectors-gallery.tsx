@@ -73,6 +73,7 @@ export function AccountConnectorsGallery() {
                   <div className="text-[13px] font-medium text-[#D6D8D8]">{connector.name}</div>
                   <div className="text-[10px] uppercase tracking-wide text-[#D6D8D8]/40">
                     {connector.category}
+                    {connector.kind === "feed_library" ? " · RSS" : ""}
                   </div>
                 </div>
                 <button

@@ -368,7 +368,9 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       // Always attach Lookup claims from the JWT — do not gate on session.user,
       // or client history loads never see userId and stay empty.
-      session.userId = token.userId as string | undefined;
+      session.userId =
+        (token.userId as string | undefined) ||
+        (typeof token.sub === "string" && token.sub ? token.sub : undefined);
       session.role = token.role as Role | undefined;
       session.tenantId = token.tenantId as string | undefined;
       session.productKind = token.productKind as string | undefined;

@@ -4,16 +4,24 @@
  * otherwise deterministic portal / search-hub links.
  */
 
+import type { AgentCitationOrigin } from "@/lib/agent/types";
 import {
   resolveThreatActorBrief,
   threatActorBriefSummarySnippet,
 } from "@/lib/agent/threat-actor-briefs";
-import { searchThreatIntelRss } from "@/lib/server/threat-intel-rss";
+import { searchFreshRss } from "@/lib/server/freshrss";
+import {
+  isFeedBrowseIntent,
+  parseRequestedArticleCount,
+  searchThreatIntelRss,
+} from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
 
 export type WebSearchHit = {
   title: string;
   url: string;
   snippet: string;
+  origin?: AgentCitationOrigin;
 };
 
 export type WebSearchProvider = "tavily" | "rss" | "deterministic" | "hybrid";
@@ -23,6 +31,17 @@ export type WebSearchResponse = {
   provider: WebSearchProvider;
   results: WebSearchHit[];
 };
+
+/** Stamp origin on hits that lack one (merge preserves the first writer's stamp). */
+export function withWebSearchOrigin(
+  hits: ReadonlyArray<Omit<WebSearchHit, "origin"> & { origin?: AgentCitationOrigin }>,
+  origin: AgentCitationOrigin
+): WebSearchHit[] {
+  return hits.map((hit) => ({
+    ...hit,
+    origin: hit.origin ?? origin,
+  }));
+}
 
 const CVE_RE = /\bCVE-\d{4}-\d+\b/i;
 const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
@@ -38,6 +57,7 @@ const CVE_INTENT_RE = /\b(cve|vulnerability|exploit|kev)\b/i;
 const INFRA_INTENT_RE = /\b(asn|whois|hosting|netblock|registrar)\b/i;
 
 const MAX_MERGED_RESULTS = 5;
+const MAX_FEED_BROWSE_MERGED = 10;
 
 function encodePathSegment(value: string): string {
   return encodeURIComponent(value);
@@ -351,7 +371,10 @@ export function isRssArticleWebSearchIntent(query: string): boolean {
   return RSS_ARTICLE_INTENT_RE.test(query);
 }
 
-function mergeWebSearchHits(...batches: WebSearchHit[][]): WebSearchHit[] {
+function mergeWebSearchHits(
+  batches: WebSearchHit[][],
+  maxResults = MAX_MERGED_RESULTS
+): WebSearchHit[] {
   const seen = new Set<string>();
   const merged: WebSearchHit[] = [];
   for (const batch of batches) {
@@ -360,7 +383,7 @@ function mergeWebSearchHits(...batches: WebSearchHit[][]): WebSearchHit[] {
       if (!key || seen.has(key)) continue;
       seen.add(key);
       merged.push(hit);
-      if (merged.length >= MAX_MERGED_RESULTS) return merged;
+      if (merged.length >= maxResults) return merged;
     }
   }
   return merged;
@@ -415,14 +438,43 @@ async function runTavilySearch(query: string, apiKey: string): Promise<WebSearch
     }));
 }
 
-export async function runWebSearch(query: string): Promise<WebSearchResponse> {
+export async function runWebSearch(
+  query: string,
+  options?: {
+    /** Extra RSS feeds from the user's Feed library connector (merged with built-ins). */
+    extraRssFeeds?: readonly ThreatIntelRssFeed[];
+  }
+): Promise<WebSearchResponse> {
   const trimmed = query.trim();
   if (!trimmed) {
     return { query: trimmed, provider: "deterministic", results: [] };
   }
 
   const wantsRssArticles = isRssArticleWebSearchIntent(trimmed);
-  const rssHits = wantsRssArticles ? await searchThreatIntelRss(trimmed) : [];
+  const extraRssFeeds = options?.extraRssFeeds ?? [];
+  const articleLimit =
+    parseRequestedArticleCount(trimmed) ??
+    (isFeedBrowseIntent(trimmed) ? MAX_FEED_BROWSE_MERGED : MAX_MERGED_RESULTS);
+  const mergeLimit = Math.min(
+    Math.max(articleLimit, MAX_MERGED_RESULTS),
+    MAX_FEED_BROWSE_MERGED
+  );
+  // Owner FreshRSS is opt-in (FRESHRSS_SHARE_WITH_LOOKUP=1) and only consulted
+  // for article/RSS intents — same gate as the built-in threat-intel feeds —
+  // so routine IOC portal packs do not pay a FreshRSS round-trip.
+  const [rssHits, libraryRssHits, freshRssHits] = await Promise.all([
+    wantsRssArticles
+      ? searchThreatIntelRss(trimmed, { limit: mergeLimit })
+      : Promise.resolve([]),
+    wantsRssArticles && extraRssFeeds.length > 0
+      ? searchThreatIntelRss(trimmed, { feeds: extraRssFeeds, limit: mergeLimit })
+      : Promise.resolve([]),
+    wantsRssArticles ? searchFreshRss(trimmed) : Promise.resolve([]),
+  ]);
+
+  const feedBrowseHits = [...freshRssHits, ...libraryRssHits, ...rssHits];
+  const preferFeedCitations =
+    wantsRssArticles && isFeedBrowseIntent(trimmed) && feedBrowseHits.length > 0;
 
   const apiKey = process.env.TAVILY_API_KEY?.trim();
   let tavilyHits: WebSearchHit[] = [];
@@ -430,7 +482,9 @@ export async function runWebSearch(query: string): Promise<WebSearchResponse> {
   let deterministicHits: WebSearchHit[] = [];
   let deterministicUsed = false;
 
-  if (apiKey) {
+  // Named-feed browse ("pull articles from Mandiant") — don't dilute RSS with
+  // Tavily homepage noise when the feed already returned citations.
+  if (!preferFeedCitations && apiKey) {
     try {
       tavilyHits = await runTavilySearch(trimmed, apiKey);
       tavilyUsed = tavilyHits.length > 0;
@@ -440,7 +494,7 @@ export async function runWebSearch(query: string): Promise<WebSearchResponse> {
     }
   }
 
-  if (!tavilyUsed) {
+  if (!preferFeedCitations && !tavilyUsed) {
     // When pulling articles, never use related-IOC portal packs as the filler.
     deterministicHits = wantsRssArticles
       ? deterministicOpenWebSearchResults(trimmed)
@@ -448,15 +502,38 @@ export async function runWebSearch(query: string): Promise<WebSearchResponse> {
     deterministicUsed = true;
   }
 
-  // Articles: prefer real feed items, then live search / open-web hubs.
+  // Articles: owner FreshRSS → user Feed library → built-in feeds → live search.
+  // Origin stamps let Sources show when an included Feed library feed contributed.
   const results = wantsRssArticles
-    ? mergeWebSearchHits(rssHits, tavilyHits, deterministicHits)
-    : mergeWebSearchHits(tavilyHits, deterministicHits);
+    ? mergeWebSearchHits(
+        preferFeedCitations
+          ? [
+              withWebSearchOrigin(freshRssHits, "freshrss"),
+              withWebSearchOrigin(libraryRssHits, "feed_library"),
+              withWebSearchOrigin(rssHits, "rss"),
+            ]
+          : [
+              withWebSearchOrigin(freshRssHits, "freshrss"),
+              withWebSearchOrigin(libraryRssHits, "feed_library"),
+              withWebSearchOrigin(rssHits, "rss"),
+              withWebSearchOrigin(tavilyHits, "tavily"),
+              withWebSearchOrigin(deterministicHits, "deterministic"),
+            ],
+        mergeLimit
+      )
+    : mergeWebSearchHits(
+        [
+          withWebSearchOrigin(tavilyHits, "tavily"),
+          withWebSearchOrigin(deterministicHits, "deterministic"),
+        ],
+        mergeLimit
+      );
 
   return {
     query: trimmed,
     provider: resolveProvider({
-      rssCount: wantsRssArticles ? rssHits.length : 0,
+      rssCount:
+        (wantsRssArticles ? rssHits.length + libraryRssHits.length : 0) + freshRssHits.length,
       tavilyUsed,
       deterministicUsed:
         deterministicUsed &&

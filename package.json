@@ -46,6 +46,7 @@
     "db:push": "prisma db push",
     "db:up": "docker compose up -d",
     "db:local:up": "docker compose up -d",
+    "freshrss:setup": "node scripts/setup-freshrss-local.mjs",
     "db:local:provision": "docker compose up -d && sleep 2 && DATABASE_URL=postgresql://postgres:dev@localhost:5432/threat_intel npx prisma migrate deploy && DATABASE_URL=postgresql://postgres:dev@localhost:5432/threat_intel NEXT_PUBLIC_DEMO_DATA=0 npx tsx prisma/seed.ts && DATABASE_URL=postgresql://postgres:dev@localhost:5432/threat_intel npx tsx scripts/provision-dev-login-user.ts",
     "db:firewall:dev": "node scripts/db-firewall-dev.mjs",
     "db:env:sync": "node scripts/sync-local-database-env.mjs",

@@ -128,7 +128,11 @@
   },
   "citations": {
     "sourcesOne": "{{count}} source",
-    "sourcesMany": "{{count}} sources"
+    "sourcesMany": "{{count}} sources",
+    "fromFeedLibraryOne": "{{count}} de la bibliothèque de flux",
+    "fromFeedLibraryMany": "{{count}} de la bibliothèque de flux",
+    "feedLibraryChip": "Feed",
+    "feedLibraryTooltip": "Depuis votre bibliothèque de flux"
   },
   "common": {
     "account": "Compte"

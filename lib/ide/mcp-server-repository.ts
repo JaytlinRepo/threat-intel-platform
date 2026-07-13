@@ -3,6 +3,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
+import { isFeedLibrarySentinelUrl } from "@/lib/ide/feed-library-repository";
 import { decryptSecret, encryptSecret, secretsEncryptionEnabled } from "@/lib/secrets/crypto";
 import type { McpToolDef } from "@/lib/server/mcp/types";
 
@@ -66,7 +67,7 @@ export async function listMcpServers(
     where: { tenantId, userId },
     orderBy: { createdAt: "desc" },
   });
-  return rows.map(toRecord);
+  return rows.filter((row) => !isFeedLibrarySentinelUrl(row.url)).map(toRecord);
 }
 
 export async function createMcpServer(input: {
@@ -78,9 +79,11 @@ export async function createMcpServer(input: {
   authHeaderValue?: string | null;
   tools: McpToolDef[];
 }): Promise<McpServerRecord> {
-  const count = await prisma.lookupMcpServer.count({
+  const rows = await prisma.lookupMcpServer.findMany({
     where: { tenantId: input.tenantId, userId: input.userId },
+    select: { url: true },
   });
+  const count = rows.filter((row) => !isFeedLibrarySentinelUrl(row.url)).length;
   if (count >= MAX_MCP_SERVERS_PER_USER) {
     throw new Error(`You can connect up to ${MAX_MCP_SERVERS_PER_USER} MCP servers.`);
   }
@@ -143,14 +146,16 @@ export async function loadEnabledMcpServerConfigs(
     where: { tenantId, userId, enabled: true },
     orderBy: { createdAt: "desc" },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    url: row.url,
-    authHeaderName: row.authHeaderName ?? undefined,
-    authHeaderValue: row.authCiphertext ? safeDecrypt(row.authCiphertext) : undefined,
-    tools: Array.isArray(row.toolsJson) ? (row.toolsJson as unknown as StoredTool[]) : [],
-  }));
+  return rows
+    .filter((row) => !isFeedLibrarySentinelUrl(row.url))
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      url: row.url,
+      authHeaderName: row.authHeaderName ?? undefined,
+      authHeaderValue: row.authCiphertext ? safeDecrypt(row.authCiphertext) : undefined,
+      tools: Array.isArray(row.toolsJson) ? (row.toolsJson as unknown as StoredTool[]) : [],
+    }));
 }
 
 function safeDecrypt(ciphertext: string): string | undefined {

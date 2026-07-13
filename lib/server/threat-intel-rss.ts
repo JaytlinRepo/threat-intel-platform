@@ -3,6 +3,9 @@
  * Presentation only — titles, permalinks, snippets from allowlisted feeds.
  */
 
+import { isUnsafeArticleUrl } from "@/lib/agent/article-link";
+
+
 export type ThreatIntelRssCitation = {
   title: string;
   url: string;
@@ -26,9 +29,17 @@ export type ThreatIntelRssItem = {
 };
 
 const CACHE_TTL_MS = 20 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 3_000;
+const FETCH_TIMEOUT_MS = 8_000;
 const MAX_RESULTS = 5;
+/** Cap when the analyst asks for N articles from a named feed. */
+const MAX_BROWSE_RESULTS = 10;
 const MIN_SCORE = 2;
+/** Floor score when the query names this feed (browse / pull-from-feed). */
+const FEED_MENTION_SCORE = 5;
+
+const FEED_BROWSE_INTENT_RE =
+  /\b(pull|latest|recent|from|feed|feeds|blog|blogs|articles?|news|posts?)\b/i;
+const REQUESTED_COUNT_RE = /\b(\d{1,2})\s+(?:articles?|posts?|items?|stories|blogs?)\b/i;
 
 /** Allowlisted public threat-intel / security news feeds (≤10). */
 export const THREAT_INTEL_RSS_FEEDS: readonly ThreatIntelRssFeed[] = [
@@ -71,8 +82,10 @@ export const THREAT_INTEL_RSS_FEEDS: readonly ThreatIntelRssFeed[] = [
   {
     id: "mandiant",
     label: "Mandiant",
-    url: "https://www.mandiant.com/resources/blog/rss.xml",
-    tags: ["vendor", "apt"],
+    // Legacy mandiant.com/blog/rss.xml 301s to a consulting landing page (no feed).
+    // Google Cloud hosts Mandiant/GTIG threat-intel posts here.
+    url: "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/",
+    tags: ["vendor", "apt", "gtig"],
   },
   {
     id: "recorded_future",
@@ -246,6 +259,10 @@ async function fetchFeedItems(
   feed: ThreatIntelRssFeed,
   fetchImpl: typeof fetch
 ): Promise<ThreatIntelRssItem[]> {
+  if (isUnsafeArticleUrl(feed.url)) {
+    return [];
+  }
+
   const cached = feedCache.get(feed.id);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached.items;
@@ -257,10 +274,15 @@ async function fetchFeedItems(
         Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
         "User-Agent": "IntellescopeThreatIntelRss/1.0",
       },
+      redirect: "follow",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) {
       return cached?.items ?? [];
+    }
+    // Mock/fetch polyfills may omit response.url — only reject when a final URL is present and unsafe.
+    if (response.url && isUnsafeArticleUrl(response.url)) {
+      return [];
     }
     const xml = await response.text();
     const items = parseFeedItems(xml, feed);
@@ -295,23 +317,97 @@ export function tokenizeThreatIntelRssQuery(query: string): {
   return { tokens: [...new Set(tokens)], iocs: [...new Set(iocs)] };
 }
 
+/** How many articles the analyst asked for (capped). */
+export function parseRequestedArticleCount(query: string): number | null {
+  const match = query.match(REQUESTED_COUNT_RE);
+  if (!match?.[1]) return null;
+  const count = Number.parseInt(match[1], 10);
+  if (!Number.isFinite(count) || count < 1) return null;
+  return Math.min(count, MAX_BROWSE_RESULTS);
+}
+
+export function isFeedBrowseIntent(query: string): boolean {
+  return FEED_BROWSE_INTENT_RE.test(query);
+}
+
+/**
+ * Feed ids whose label/id appear in the query (e.g. "mandiant feed" → mandiant).
+ * Longer labels win first so "CISA Advisories" beats a bare "cisa" collision.
+ */
+export function matchFeedsMentionedInQuery(
+  query: string,
+  feeds: ReadonlyArray<Pick<ThreatIntelRssFeed, "id" | "label">>
+): string[] {
+  const normalized = ` ${query.toLowerCase()} `;
+  const ranked = [...feeds].sort((a, b) => b.label.length - a.label.length);
+  const mentioned: string[] = [];
+  const seen = new Set<string>();
+
+  for (const feed of ranked) {
+    const label = feed.label.toLowerCase().trim();
+    const idSlug = feed.id.toLowerCase().replace(/_/g, " ");
+    const idRaw = feed.id.toLowerCase();
+    const needles = [label, idSlug, idRaw].filter((needle) => needle.length >= 3);
+    const hit = needles.some((needle) => normalized.includes(` ${needle} `));
+    if (!hit || seen.has(feed.id)) continue;
+    seen.add(feed.id);
+    mentioned.push(feed.id);
+  }
+
+  return mentioned;
+}
+
+function sortItemsByRecency(items: ThreatIntelRssItem[]): ThreatIntelRssItem[] {
+  return [...items].sort((a, b) => {
+    const timeA = a.publishedAt ? Date.parse(a.publishedAt) : NaN;
+    const timeB = b.publishedAt ? Date.parse(b.publishedAt) : NaN;
+    const hasA = Number.isFinite(timeA);
+    const hasB = Number.isFinite(timeB);
+    if (hasA && hasB) return timeB - timeA;
+    if (hasA) return -1;
+    if (hasB) return 1;
+    return 0;
+  });
+}
+
+function toRssCitation(item: ThreatIntelRssItem): ThreatIntelRssCitation {
+  return {
+    title: `${item.feedLabel} · ${item.title}`,
+    url: item.url,
+    snippet: item.summary || `Article from ${item.feedLabel} — verify before acting.`,
+  };
+}
+
 export function scoreThreatIntelRssItem(
   item: ThreatIntelRssItem,
   tokens: string[],
-  iocs: string[]
+  iocs: string[],
+  mentionedFeedIds: ReadonlySet<string> = new Set()
 ): number {
   const haystack = `${item.title} ${item.summary}`.toLowerCase();
   let score = 0;
+
+  if (mentionedFeedIds.has(item.feedId)) {
+    score += FEED_MENTION_SCORE;
+  }
 
   for (const ioc of iocs) {
     if (haystack.includes(ioc.toLowerCase())) score += 8;
   }
 
   for (const token of tokens) {
+    // Feed name tokens are handled via mentionedFeedIds — don't require them in headlines.
+    if (mentionedFeedIds.has(item.feedId) && tokenMatchesFeed(token, item)) continue;
     if (haystack.includes(token)) score += 1;
   }
 
   return score;
+}
+
+function tokenMatchesFeed(token: string, item: ThreatIntelRssItem): boolean {
+  const label = item.feedLabel.toLowerCase();
+  const id = item.feedId.toLowerCase().replace(/_/g, " ");
+  return label.includes(token) || id.includes(token) || token === item.feedId.toLowerCase();
 }
 
 export function matchThreatIntelRssItems(
@@ -320,22 +416,41 @@ export function matchThreatIntelRssItems(
   limit = MAX_RESULTS
 ): ThreatIntelRssCitation[] {
   const { tokens, iocs } = tokenizeThreatIntelRssQuery(query);
-  if (tokens.length === 0 && iocs.length === 0) return [];
+  const feedsInItems = [
+    ...new Map(
+      items.map((item) => [item.feedId, { id: item.feedId, label: item.feedLabel }] as const)
+    ).values(),
+  ];
+  const mentionedIds = matchFeedsMentionedInQuery(query, feedsInItems);
+  const mentionedFeedIds = new Set(mentionedIds);
+  const browseLimit = Math.min(
+    Math.max(limit, parseRequestedArticleCount(query) ?? limit),
+    MAX_BROWSE_RESULTS
+  );
+
+  // "pull N articles from Mandiant feed" — return recent items even when
+  // headlines don't contain the vendor name (they usually don't).
+  if (mentionedIds.length > 0 && isFeedBrowseIntent(query)) {
+    const fromFeeds = sortItemsByRecency(
+      items.filter((item) => mentionedFeedIds.has(item.feedId))
+    );
+    if (fromFeeds.length > 0) {
+      return fromFeeds.slice(0, browseLimit).map(toRssCitation);
+    }
+  }
+
+  if (tokens.length === 0 && iocs.length === 0 && mentionedIds.length === 0) return [];
 
   const ranked = items
     .map((item) => ({
       item,
-      score: scoreThreatIntelRssItem(item, tokens, iocs),
+      score: scoreThreatIntelRssItem(item, tokens, iocs, mentionedFeedIds),
     }))
     .filter((row) => row.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+    .slice(0, browseLimit);
 
-  return ranked.map(({ item }) => ({
-    title: `${item.feedLabel} · ${item.title}`,
-    url: item.url,
-    snippet: item.summary || `Article from ${item.feedLabel} — verify before acting.`,
-  }));
+  return ranked.map(({ item }) => toRssCitation(item));
 }
 
 /** Parse RSS/Atom XML into items (exported for fixture tests). */
@@ -352,6 +467,7 @@ export async function searchThreatIntelRss(
   options?: {
     fetchImpl?: typeof fetch;
     feeds?: readonly ThreatIntelRssFeed[];
+    limit?: number;
   }
 ): Promise<ThreatIntelRssCitation[]> {
   if (!isThreatIntelRssEnabled()) return [];
@@ -361,8 +477,9 @@ export async function searchThreatIntelRss(
 
   const fetchImpl = options?.fetchImpl ?? fetch;
   const feeds = options?.feeds ?? THREAT_INTEL_RSS_FEEDS;
+  const limit = options?.limit ?? parseRequestedArticleCount(trimmed) ?? MAX_RESULTS;
 
   const batches = await Promise.all(feeds.map((feed) => fetchFeedItems(feed, fetchImpl)));
   const items = batches.flat();
-  return matchThreatIntelRssItems(items, trimmed, MAX_RESULTS);
+  return matchThreatIntelRssItems(items, trimmed, limit);
 }

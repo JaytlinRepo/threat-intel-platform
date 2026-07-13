@@ -102,12 +102,25 @@ function isGeneralAnalystTopicQuestion(question: string): boolean {
 
 function isLookupIndicatorInquiry(question: string): boolean {
   const lower = question.toLowerCase();
+  // A bare deictic explain/assess request points at the ACTIVE lookup — e.g.
+  // "explain this to me", "break this down", "summarize it", "what is this",
+  // "walk me through it". With an active session these refer to the looked-up
+  // indicator, so the agent should explain its verdict + enrichment, not run a
+  // generic web search.
+  const explainVerb =
+    /\b(explain|describe|summari[sz]e|analy[sz]e|unpack|assess|walk me through|tell me about)\b/.test(
+      lower
+    );
+  const deictic = /\b(this|it|that)\b/.test(lower);
   return (
     /\btell me about (this )?(indicator|ioc|ip|domain|hash|lookup|email|url)\b/.test(lower) ||
     /\b(explain|analyze|analyse|summarize|summarise|break down) (this )?(indicator|ioc|lookup|ip|domain|hash)\b/.test(
       lower
     ) ||
-    /\bwhat do you know about (this|it|the indicator|this ioc)\b/.test(lower)
+    /\bwhat do you know about (this|it|the indicator|this ioc)\b/.test(lower) ||
+    /\bwhat is (this|it|that)\b/.test(lower) ||
+    /\bbreak (this|it|that) down\b/.test(lower) ||
+    (explainVerb && deictic)
   );
 }
 
@@ -142,19 +155,21 @@ export function isLookupSessionScopedQuestion(
   session?: AgentLookupActiveSession
 ): boolean {
   if (!session) return false;
+  // Deictic indicator asks ("what is this", "explain it") win over term-definition
+  // follow-up heuristics that also match a leading "what is …".
+  if (isLookupIndicatorInquiry(question)) return true;
   if (isLookupConversationFollowUpQuestion(question)) return false;
 
   if (isGeneralAnalystTopicQuestion(question)) {
     const lower = question.toLowerCase();
     if (lower.includes(session.normalizedValue.toLowerCase())) return true;
-    if (referencesDeicticIndicator(question) || isLookupIndicatorInquiry(question)) return true;
+    if (referencesDeicticIndicator(question)) return true;
     return false;
   }
 
   const lower = question.toLowerCase();
   if (lower.includes(session.normalizedValue.toLowerCase())) return true;
   if (referencesDeicticIndicator(question)) return true;
-  if (isLookupIndicatorInquiry(question)) return true;
 
   if (
     /\b(this|it|this ip|this domain|this indicator|this ioc|behind this|for this|on this)\b/.test(

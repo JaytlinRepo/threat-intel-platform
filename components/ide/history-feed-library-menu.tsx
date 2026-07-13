@@ -1,0 +1,387 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Check, ChevronDown, History, Loader2, Plus, Rss, Search, Trash2 } from "lucide-react";
+import {
+  ideAddCustomFeedAction,
+  ideDiscoverFeedsByPhraseAction,
+  ideGetFeedLibraryAction,
+  ideProbeFeedUrlAction,
+  ideRemoveCustomFeedAction,
+  ideToggleFeedLibraryFeedAction,
+} from "@/lib/ide/feed-library-actions";
+import { searchFeedLibraryCatalog } from "@/lib/ide/feed-library-catalog";
+import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
+import {
+  useIdePanelLayout,
+  type IdeSidebarView,
+} from "@/components/ide/ide-panel-layout-context";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+const VIEW_LABEL: Record<IdeSidebarView, string> = {
+  history: "History",
+  feed_library: "Feed library",
+};
+
+type DiscoverCandidate = ThreatIntelRssFeed & { source?: "catalog" | "web" };
+
+function looksLikeFeedInputUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  // bare host / path that isn't a multi-word phrase
+  if (/\s/.test(trimmed)) return false;
+  return /^(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(trimmed);
+}
+
+/**
+ * Sidebar header title + view switcher. Choosing a view replaces the left rail.
+ */
+export function HistorySidebarHeader() {
+  const { sidebarView, setSidebarView } = useIdePanelLayout();
+
+  return (
+    <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+      <div className="min-w-0 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+        {VIEW_LABEL[sidebarView]}
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Switch sidebar view"
+            title="History or Feed library"
+            className="inline-flex h-5 w-5 items-center justify-center rounded text-[#D6D8D8]/65 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]/80 data-[state=open]:bg-white/[0.06]"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="z-[100] min-w-[10.5rem] border-white/10 bg-[#151d2e] p-1 text-[#D6D8D8] shadow-xl"
+        >
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
+            onSelect={() => setSidebarView("history")}
+          >
+            <History className="h-3.5 w-3.5 opacity-70" />
+            History
+            {sidebarView === "history" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
+            onSelect={() => setSidebarView("feed_library")}
+          >
+            <Rss className="h-3.5 w-3.5 opacity-70" />
+            Feed library
+            {sidebarView === "feed_library" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+/** Full-rail Feed library search + include list (replaces History when selected). */
+export function HistoryFeedLibraryPanel() {
+  const [query, setQuery] = useState("");
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [includedFeedIds, setIncludedFeedIds] = useState<string[]>([]);
+  const [customFeeds, setCustomFeeds] = useState<ThreatIntelRssFeed[]>([]);
+  const [candidates, setCandidates] = useState<DiscoverCandidate[]>([]);
+  const [busyFeedId, setBusyFeedId] = useState<string | null>(null);
+  const [findBusy, setFindBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  const applyState = useCallback(
+    (state: {
+      connected: boolean;
+      includedFeedIds: string[];
+      customFeeds: ThreatIntelRssFeed[];
+    }) => {
+      setConnected(state.connected);
+      setIncludedFeedIds(state.includedFeedIds);
+      setCustomFeeds(state.customFeeds);
+    },
+    []
+  );
+
+  const refreshState = useCallback(async () => {
+    try {
+      const state = await ideGetFeedLibraryAction();
+      applyState(state);
+      setReady(true);
+      return state.connected;
+    } catch {
+      setConnected(false);
+      setIncludedFeedIds([]);
+      setCustomFeeds([]);
+      setReady(true);
+      return false;
+    }
+  }, [applyState]);
+
+  useEffect(() => {
+    void refreshState();
+  }, [refreshState]);
+
+  const feeds = useMemo(() => {
+    const included = new Set(includedFeedIds);
+    const customIds = new Set(customFeeds.map((feed) => feed.id));
+    const filterQuery = looksLikeFeedInputUrl(query) ? "" : query;
+    return searchFeedLibraryCatalog(filterQuery, customFeeds).map((feed) => ({
+      ...feed,
+      included: included.has(feed.id),
+      isCustom: customIds.has(feed.id),
+    }));
+  }, [query, includedFeedIds, customFeeds]);
+
+  async function toggleFeed(feedId: string, include: boolean) {
+    setBusyFeedId(feedId);
+    setIncludedFeedIds((previous) =>
+      include
+        ? [...new Set([...previous, feedId])]
+        : previous.filter((id) => id !== feedId)
+    );
+    try {
+      const next = await ideToggleFeedLibraryFeedAction(feedId, include);
+      applyState(next);
+    } catch {
+      await refreshState();
+    } finally {
+      setBusyFeedId(null);
+    }
+  }
+
+  async function removeCustom(feedId: string) {
+    setBusyFeedId(feedId);
+    try {
+      const next = await ideRemoveCustomFeedAction(feedId);
+      applyState(next);
+      setStatusMessage("Removed custom feed.");
+    } catch {
+      await refreshState();
+    } finally {
+      setBusyFeedId(null);
+    }
+  }
+
+  async function addFeed(feed: ThreatIntelRssFeed) {
+    setBusyFeedId(feed.id);
+    setStatusMessage(null);
+    try {
+      const result = await ideAddCustomFeedAction(feed);
+      if (!result.ok) {
+        setStatusMessage(result.message);
+        return;
+      }
+      applyState(result.state);
+      setCandidates((previous) => previous.filter((row) => row.url !== feed.url));
+      setQuery("");
+      setStatusMessage(`Added ${feed.label}.`);
+    } catch {
+      setStatusMessage("Could not save that feed.");
+    } finally {
+      setBusyFeedId(null);
+    }
+  }
+
+  async function acceptCandidate(feed: DiscoverCandidate) {
+    if (feed.source === "catalog") {
+      await toggleFeed(feed.id, true);
+      setCandidates((previous) => previous.filter((row) => row.url !== feed.url));
+      setStatusMessage(`Included ${feed.label}.`);
+      return;
+    }
+    await addFeed(feed);
+  }
+
+  async function findFeeds() {
+    const raw = query.trim();
+    if (raw.length < 2) {
+      setStatusMessage("Enter a phrase or paste a feed/site URL.");
+      return;
+    }
+    setFindBusy(true);
+    setStatusMessage(null);
+    setCandidates([]);
+    try {
+      if (looksLikeFeedInputUrl(raw)) {
+        const result = await ideProbeFeedUrlAction(raw);
+        if (!result.ok) {
+          setStatusMessage(result.message);
+          return;
+        }
+        if (result.mode === "feed") {
+          await addFeed(result.feed);
+          return;
+        }
+        setCandidates(result.candidates.map((feed) => ({ ...feed, source: "web" as const })));
+        setStatusMessage(
+          result.candidates.length === 1
+            ? "Found a feed — click to add."
+            : `Found ${result.candidates.length} feeds — pick one.`
+        );
+        return;
+      }
+
+      const result = await ideDiscoverFeedsByPhraseAction(raw);
+      if (!result.ok) {
+        setStatusMessage(result.message);
+        return;
+      }
+      setCandidates(result.candidates);
+      setStatusMessage(result.message);
+    } catch {
+      setStatusMessage("Could not find feeds. Try another phrase or URL.");
+    } finally {
+      setFindBusy(false);
+    }
+  }
+
+  if (ready && connected === false) {
+    return (
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-1 py-1">
+        <p className="text-[12px] leading-snug text-[#D6D8D8]/65">
+          Connect Feed library under Account → Connections.
+        </p>
+        <Link
+          href="/lookup/account/connections"
+          className="inline-flex text-[12px] text-[#D6D8D8]/85 underline-offset-2 hover:underline"
+        >
+          Open Connections
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-2 shrink-0 space-y-1">
+        <form
+          className="flex gap-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void findFeeds();
+          }}
+        >
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              if (statusMessage) setStatusMessage(null);
+            }}
+            placeholder="Search, phrase, or URL…"
+            className="min-w-0 flex-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5 text-[12px] text-[#D6D8D8] outline-none placeholder:text-[#D6D8D8]/40 focus:border-white/20"
+          />
+          <button
+            type="submit"
+            disabled={findBusy || query.trim().length < 2}
+            title="Find feeds"
+            aria-label="Find feeds"
+            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-[#D6D8D8]/80 hover:bg-white/[0.08] disabled:opacity-50"
+          >
+            {findBusy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Search className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </form>
+        {statusMessage ? (
+          <p className="text-[11px] leading-snug text-[#D6D8D8]/50">{statusMessage}</p>
+        ) : null}
+        {candidates.length > 0 ? (
+          <ul className="max-h-36 space-y-0.5 overflow-y-auto rounded-md border border-sky-400/15 bg-sky-500/[0.05] p-1">
+            {candidates.map((feed) => (
+              <li key={`${feed.source ?? "web"}-${feed.url}`}>
+                <button
+                  type="button"
+                  onClick={() => void acceptCandidate(feed)}
+                  disabled={busyFeedId === feed.id}
+                  className="flex w-full items-start gap-2 rounded px-1.5 py-1 text-left hover:bg-white/[0.05] disabled:opacity-50"
+                >
+                  <Plus className="mt-0.5 h-3 w-3 shrink-0 text-sky-300/80" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12px] text-[#D6D8D8]">{feed.label}</span>
+                    <span className="mt-0.5 block truncate text-[10px] text-[#D6D8D8]/45">
+                      {feed.source === "catalog" ? "catalog" : "new"} · {feed.url}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+        {!ready ? (
+          <li className="flex items-center gap-2 px-2 py-1.5 text-[12px] text-[#D6D8D8]/50">
+            <Loader2 className="h-3 w-3 animate-spin" /> Loading…
+          </li>
+        ) : feeds.length === 0 ? (
+          <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/50">No feeds match.</li>
+        ) : (
+          feeds.map((feed) => (
+            <li key={feed.id} className="group flex items-start gap-0.5">
+              <button
+                type="button"
+                onClick={() => void toggleFeed(feed.id, !feed.included)}
+                disabled={busyFeedId === feed.id}
+                className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-white/[0.05] disabled:opacity-50"
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                    feed.included
+                      ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
+                      : "border-white/15 text-[#D6D8D8]/40"
+                  )}
+                >
+                  {busyFeedId === feed.id ? (
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  ) : feed.included ? (
+                    <Check className="h-2.5 w-2.5" />
+                  ) : (
+                    <Plus className="h-2.5 w-2.5" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] text-[#D6D8D8]">{feed.label}</span>
+                  <span className="mt-0.5 block truncate text-[10px] text-[#D6D8D8]/45">
+                    {feed.isCustom
+                      ? "custom"
+                      : (feed.tags ?? []).slice(0, 3).join(" · ") || feed.id}
+                  </span>
+                </span>
+              </button>
+              {feed.isCustom ? (
+                <button
+                  type="button"
+                  title="Remove custom feed"
+                  onClick={() => void removeCustom(feed.id)}
+                  disabled={busyFeedId === feed.id}
+                  className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#D6D8D8]/35 opacity-0 transition-opacity hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              ) : null}
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/** @deprecated Alias for hot-reload safety — use HistorySidebarHeader. */
+export const HistoryFeedLibraryMenu = HistorySidebarHeader;

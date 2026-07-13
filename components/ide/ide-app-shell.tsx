@@ -68,7 +68,7 @@ export function IdeAppShell({ children }: { children: React.ReactNode }) {
             <div className="flex h-screen flex-col overflow-hidden bg-transparent text-[#D6D8D8]">
               <IdeAppShellHeader />
               <div className="flex min-h-0 min-w-0 flex-1">
-                <main className="min-h-0 min-w-0 flex-1">{children}</main>
+                <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
                 <AgentRail />
               </div>
             </div>

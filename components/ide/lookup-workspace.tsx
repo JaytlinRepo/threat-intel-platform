@@ -4,6 +4,10 @@ import { Suspense, useMemo } from "react";
 import { Columns2, ListChecks, Search, X } from "lucide-react";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
+import {
+  HistoryFeedLibraryPanel,
+  HistorySidebarHeader,
+} from "@/components/ide/history-feed-library-menu";
 import { LookupDetail } from "@/components/ide/lookup-detail";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
@@ -21,10 +25,11 @@ const TAB_ICONS = {
 } as const;
 
 export function LookupWorkspace() {
-  const { historyOpen } = useIdePanelLayout();
+  const { historyOpen, sidebarView } = useIdePanelLayout();
   const ctx = useIdeLookup();
   const history = ctx?.history ?? [];
   const collections = ctx?.collections ?? [];
+  const showFeedLibrary = sidebarView === "feed_library";
 
   const historyLines = useMemo(
     () =>
@@ -70,18 +75,19 @@ export function LookupWorkspace() {
   const activeTab = tabs.find((tab) => tab.id === activeId);
 
   return (
-    <>
+    <div className="relative flex min-h-0 flex-1">
       <AgentLookupResearchBridge />
-      <div className="relative flex h-full min-h-0">
-        <Suspense fallback={null}>
-          <LookupWelcomePanel />
-        </Suspense>
-        {historyOpen ? (
-          <aside className="hidden w-56 shrink-0 flex-col border-r border-white/10 p-3 lg:flex">
-            <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
-              History
-            </div>
-            <ul className="min-h-0 max-h-[42%] space-y-1 overflow-y-auto">
+      <Suspense fallback={null}>
+        <LookupWelcomePanel />
+      </Suspense>
+      {historyOpen ? (
+          <aside className="flex h-full min-h-0 w-56 shrink-0 flex-col overflow-hidden border-r border-white/10 p-3">
+            <HistorySidebarHeader />
+            {showFeedLibrary ? (
+              <HistoryFeedLibraryPanel />
+            ) : (
+              <>
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {historyLines.map((row) => {
                 const isOpen = tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
 
@@ -126,14 +132,18 @@ export function LookupWorkspace() {
               })}
               {historyLines.length === 0 && (
                 <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">
-                  {ctx.historyError ? "Couldn't load history." : "No lookups yet."}
+                  {ctx.historyError ? (
+                    <span className="text-red-300/80">Couldn't load history.</span>
+                  ) : (
+                    "No lookups yet."
+                  )}
                 </li>
               )}
             </ul>
 
-            <div className="my-3 border-t border-white/[0.06]" />
+            <div className="my-3 shrink-0 border-t border-white/[0.06]" />
 
-            <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+            <div className="mb-2 shrink-0 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
               Collections
             </div>
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
@@ -177,6 +187,8 @@ export function LookupWorkspace() {
                 </li>
               )}
             </ul>
+              </>
+            )}
           </aside>
         ) : null}
 
@@ -276,7 +288,6 @@ export function LookupWorkspace() {
             )}
           </div>
         </div>
-      </div>
-    </>
+    </div>
   );
 }

@@ -82,6 +82,30 @@ describe("matchThreatIntelRssItems", () => {
     expect(top?.item.url).toContain("cve-2024-1234");
     expect(top?.score).toBeGreaterThanOrEqual(8);
   });
+
+  it("browses a named feed even when headlines omit the vendor name", () => {
+    const mandiantFeed = { id: "mandiant", label: "Mandiant", url: "https://example.test/m.xml" };
+    const xml = `<?xml version="1.0"?>
+<rss version="2.0"><channel>
+  <item>
+    <title>UNC3944 ransomware trends in retail</title>
+    <link>https://example.test/m1</link>
+    <description>Campaign reporting without the vendor name in the title.</description>
+    <pubDate>Wed, 08 Jul 2026 12:00:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>APT29 cloud mailbox abuse</title>
+    <link>https://example.test/m2</link>
+    <description>Mailbox compromise tradecraft.</description>
+    <pubDate>Tue, 07 Jul 2026 12:00:00 GMT</pubDate>
+  </item>
+</channel></rss>`;
+    const items = parseThreatIntelRssXml(xml, mandiantFeed);
+    const hits = matchThreatIntelRssItems(items, "pull 10 articles for me from mandiant feed");
+    expect(hits).toHaveLength(2);
+    expect(hits[0]?.url).toContain("m1");
+    expect(hits.every((hit) => hit.title.startsWith("Mandiant ·"))).toBe(true);
+  });
 });
 
 describe("searchThreatIntelRss", () => {
@@ -154,5 +178,45 @@ describe("runWebSearch with RSS", () => {
     );
     expect(response.results.some((hit) => hit.url.includes("/relations"))).toBe(false);
     expect(response.results.some((hit) => hit.url.includes("duckduckgo.com"))).toBe(true);
+  });
+
+  it("returns named-feed browse hits as feed_library when extra feeds are supplied", async () => {
+    const mandiantXml = `<?xml version="1.0"?>
+<rss version="2.0"><channel>
+  <item>
+    <title>Frontline threat trends 2025</title>
+    <link>https://www.mandiant.com/resources/blog/frontline-2025</link>
+    <description>Annual frontline observations.</description>
+    <pubDate>Wed, 08 Jul 2026 12:00:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>UNC group infrastructure reuse</title>
+    <link>https://www.mandiant.com/resources/blog/unc-infra</link>
+    <description>Infrastructure patterns.</description>
+    <pubDate>Tue, 07 Jul 2026 12:00:00 GMT</pubDate>
+  </item>
+</channel></rss>`;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(mandiantXml, { status: 200 }))
+    );
+    process.env.TAVILY_API_KEY = "tvly-test";
+
+    const response = await runWebSearch("pull 10 articles for me from mandiant feed", {
+      extraRssFeeds: [
+        {
+          id: "mandiant",
+          label: "Mandiant",
+          url: "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/",
+        },
+      ],
+    });
+
+    expect(response.results.length).toBeGreaterThanOrEqual(2);
+    expect(response.results.every((hit) => hit.origin === "feed_library")).toBe(true);
+    expect(response.results.every((hit) => hit.title.startsWith("Mandiant ·"))).toBe(true);
+    expect(response.results.some((hit) => hit.url.includes("mandiant.com/resources/blog"))).toBe(
+      true
+    );
   });
 });

@@ -156,7 +156,11 @@
   },
   "citations": {
     "sourcesOne": "{{count}} source",
-    "sourcesMany": "{{count}} sources"
+    "sourcesMany": "{{count}} sources",
+    "fromFeedLibraryOne": "{{count}} from Feed library",
+    "fromFeedLibraryMany": "{{count}} from Feed library",
+    "feedLibraryChip": "Feed",
+    "feedLibraryTooltip": "From your Feed library"
   },
   "common": {
     "account": "Account"

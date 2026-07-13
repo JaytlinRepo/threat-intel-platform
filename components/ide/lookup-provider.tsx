@@ -173,11 +173,27 @@ export function LookupProvider({
 
   const authUserId = authSession?.userId;
   useEffect(() => {
-    if (authStatus === "loading") return;
-    if (!authUserId) return;
+    // Server actions resolve the user from the session cookie — do not gate on
+    // client `userId` or history stays stuck at [] ("No lookups yet.") while
+    // the avatar still shows a display name from session.user.
+    if (authStatus !== "authenticated") return;
     void refreshMeta();
     void refreshUsage();
+    // Retry once — first server-action call can race session hydration.
+    const retry = window.setTimeout(() => {
+      void refreshMeta();
+    }, 400);
+    return () => window.clearTimeout(retry);
   }, [authStatus, authUserId, refreshMeta, refreshUsage]);
+
+  useEffect(() => {
+    if (authStatus !== "authenticated") return;
+    const onFocus = () => {
+      void refreshMeta();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [authStatus, refreshMeta]);
 
   const collectionsUserId = authSession?.userId;
   const [collectionsReady, setCollectionsReady] = useState(false);

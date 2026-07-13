@@ -530,10 +530,10 @@ export async function ideBillingPortalAction(): Promise<{ url: string }> {
 export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<LookupHistoryEntry[]> {
-  const { session, ctx } = await requireIdeSession();
+  const { ctx } = await requireIdeSession();
   return performLookupHistory({
     tenantId: ctx.tenantId,
-    userId: session.userId,
+    userId: ctx.userId,
   });
 }
 

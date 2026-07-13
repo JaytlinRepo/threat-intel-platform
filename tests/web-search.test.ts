@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { runWebSearch } from "@/lib/server/web-search";
+import { runWebSearch, withWebSearchOrigin } from "@/lib/server/web-search";
 
 describe("runWebSearch deterministic intent", () => {
   beforeEach(() => {
@@ -37,5 +37,36 @@ describe("runWebSearch deterministic intent", () => {
     expect(response.results.some((hit) => hit.url.includes("attack.mitre.org"))).toBe(true);
     expect(response.results.some((hit) => hit.url.includes("otx.alienvault.com"))).toBe(true);
     expect(response.results[0]?.title).toContain("MITRE ATT&CK");
+  });
+
+  it("stamps deterministic article fallbacks with origin", async () => {
+    const response = await runWebSearch(
+      "mandiant m-trends articles and news coverage ransomware"
+    );
+    expect(response.results.length).toBeGreaterThan(0);
+    expect(response.results.every((hit) => hit.origin === "deterministic")).toBe(true);
+  });
+});
+
+describe("withWebSearchOrigin", () => {
+  it("stamps feed_library origin without overwriting an existing stamp", () => {
+    const stamped = withWebSearchOrigin(
+      [
+        {
+          title: "Mandiant · M-Trends 2025",
+          url: "https://www.mandiant.com/resources/blog/m-trends-2025",
+          snippet: "From included feed",
+        },
+        {
+          title: "Already tagged",
+          url: "https://example.com/a",
+          snippet: "x",
+          origin: "tavily",
+        },
+      ],
+      "feed_library"
+    );
+    expect(stamped[0]?.origin).toBe("feed_library");
+    expect(stamped[1]?.origin).toBe("tavily");
   });
 });

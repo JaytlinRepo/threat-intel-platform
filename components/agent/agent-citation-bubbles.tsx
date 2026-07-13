@@ -10,8 +10,17 @@ import { cn } from "@/lib/utils";
 const COLLAPSE_AT = 2;
 const LABEL_MAX = 28;
 
-function citationTooltip(citation: AgentWebCitation): string {
-  return [citation.title, citation.snippet, citation.url].filter(Boolean).join("\n\n");
+function citationTooltip(
+  citation: AgentWebCitation,
+  feedLibraryTooltip: string
+): string {
+  const lines = [
+    citation.origin === "feed_library" ? feedLibraryTooltip : null,
+    citation.title,
+    citation.snippet,
+    citation.url,
+  ].filter(Boolean);
+  return lines.join("\n\n");
 }
 
 interface AgentCitationBubblesProps {
@@ -19,15 +28,32 @@ interface AgentCitationBubblesProps {
   className?: string;
 }
 
-function CitationChip({ citation, index }: { citation: AgentWebCitation; index: number }) {
+function CitationChip({
+  citation,
+  feedLabel,
+  feedTooltip,
+}: {
+  citation: AgentWebCitation;
+  feedLabel: string;
+  feedTooltip: string;
+}) {
+  const isFeedLibrary = citation.origin === "feed_library";
   return (
     <a
       href={citation.url}
       target="_blank"
       rel="noopener noreferrer"
-      title={citationTooltip(citation)}
-      className="inline-flex max-w-[9.5rem] items-center gap-0.5 rounded border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-[#D6D8D8]/75 transition-colors hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-[#D6D8D8]/90"
+      title={citationTooltip(citation, feedTooltip)}
+      className={cn(
+        "inline-flex max-w-[11rem] items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] transition-colors",
+        isFeedLibrary
+          ? "border-sky-400/25 bg-sky-500/[0.08] text-[#D6D8D8]/85 hover:border-sky-400/40 hover:bg-sky-500/[0.12]"
+          : "border-white/[0.08] bg-white/[0.03] text-[#D6D8D8]/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-[#D6D8D8]/90"
+      )}
     >
+      {isFeedLibrary ? (
+        <span className="shrink-0 text-sky-300/80">{feedLabel}</span>
+      ) : null}
       <span className="min-w-0 truncate">{citationBubbleLabel(citation.title, LABEL_MAX)}</span>
       <ExternalLink className="h-2.5 w-2.5 shrink-0 text-[#D6D8D8]/40" aria-hidden />
     </a>
@@ -40,11 +66,22 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
   const [open, setOpen] = useState(!needsCollapse);
   if (citations.length === 0) return null;
 
+  const feedLibraryCount = citations.filter(
+    (citation) => citation.origin === "feed_library"
+  ).length;
   const labels = citations.map((citation) => citationBubbleLabel(citation.title, LABEL_MAX));
   const sourcesLabel =
     citations.length === 1
       ? t("citations.sourcesOne", { count: citations.length })
       : t("citations.sourcesMany", { count: citations.length });
+  const feedLibraryLabel =
+    feedLibraryCount === 0
+      ? null
+      : feedLibraryCount === 1
+        ? t("citations.fromFeedLibraryOne", { count: feedLibraryCount })
+        : t("citations.fromFeedLibraryMany", { count: feedLibraryCount });
+  const feedChip = t("citations.feedLibraryChip");
+  const feedTooltip = t("citations.feedLibraryTooltip");
 
   if (needsCollapse && !open) {
     const preview = labels.slice(0, 2).join(" · ");
@@ -56,7 +93,14 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
           className="max-w-full text-left text-[10px] leading-snug text-[#D6D8D8]/42 hover:text-[#D6D8D8]/58"
         >
           <span className="text-[#D6D8D8]/35">▸ </span>
-          {sourcesLabel} · {preview}
+          {sourcesLabel}
+          {feedLibraryLabel ? (
+            <>
+              {" · "}
+              <span className="text-sky-300/70">{feedLibraryLabel}</span>
+            </>
+          ) : null}{" "}
+          · {preview}
           {labels.length > 2 ? "…" : ""}
         </button>
       </div>
@@ -79,11 +123,22 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
         >
           <span className="text-[#D6D8D8]/35">▾ </span>
           {sourcesLabel}
+          {feedLibraryLabel ? (
+            <>
+              {" · "}
+              <span className="text-sky-300/70">{feedLibraryLabel}</span>
+            </>
+          ) : null}
         </button>
       ) : null}
       <div className="flex min-w-0 flex-wrap gap-1">
         {citations.map((citation, index) => (
-          <CitationChip key={`${citation.url}-${index}`} citation={citation} index={index} />
+          <CitationChip
+            key={`${citation.url}-${index}`}
+            citation={citation}
+            feedLabel={feedChip}
+            feedTooltip={feedTooltip}
+          />
         ))}
       </div>
     </div>

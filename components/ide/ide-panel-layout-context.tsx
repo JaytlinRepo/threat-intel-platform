@@ -10,15 +10,16 @@ import {
   type ReactNode,
 } from "react";
 import { useSession } from "next-auth/react";
-import {
-  loadHistoryPanelOpen,
-  saveHistoryPanelOpen,
-} from "@/lib/ide/history-panel-storage";
+import { saveHistoryPanelOpen } from "@/lib/ide/history-panel-storage";
+
+export type IdeSidebarView = "history" | "feed_library";
 
 type IdePanelLayoutContextValue = {
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
   toggleHistoryOpen: () => void;
+  sidebarView: IdeSidebarView;
+  setSidebarView: (view: IdeSidebarView) => void;
 };
 
 const IdePanelLayoutContext = createContext<IdePanelLayoutContextValue | null>(null);
@@ -27,9 +28,14 @@ export function IdePanelLayoutProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const userId = session?.userId;
   const [historyOpen, setHistoryOpenState] = useState(true);
+  const [sidebarView, setSidebarView] = useState<IdeSidebarView>("history");
 
   useEffect(() => {
-    setHistoryOpenState(loadHistoryPanelOpen(userId));
+    // Keep the history rail visible by default — a stuck "closed" preference
+    // made the panel look broken after recent layout changes.
+    setHistoryOpenState(true);
+    saveHistoryPanelOpen(userId, true);
+    setSidebarView("history");
   }, [userId]);
 
   const setHistoryOpen = useCallback(
@@ -53,8 +59,10 @@ export function IdePanelLayoutProvider({ children }: { children: ReactNode }) {
       historyOpen,
       setHistoryOpen,
       toggleHistoryOpen,
+      sidebarView,
+      setSidebarView,
     }),
-    [historyOpen, setHistoryOpen, toggleHistoryOpen]
+    [historyOpen, setHistoryOpen, toggleHistoryOpen, sidebarView]
   );
 
   return (

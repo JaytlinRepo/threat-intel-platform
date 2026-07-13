@@ -7,7 +7,12 @@
  * To offer a new connector, add an entry here. Auth (when a tool needs it) is
  * the OWNER's, resolved server-side from `authSecretEnv` — never entered by the
  * user. The connect flow provisions the vetted MCP server for that user.
+ *
+ * `feed_library` is a special non-MCP connector: users include RSS feeds from
+ * a searchable catalog; the agent pulls those feeds for article citations.
  */
+
+export type ResearchConnectorKind = "mcp" | "feed_library";
 
 export interface ResearchConnector {
   id: string;
@@ -15,21 +20,33 @@ export interface ResearchConnector {
   description: string;
   /** Grouping label shown in the gallery. */
   category: string;
-  /** Vetted MCP server endpoint. */
-  url: string;
+  kind: ResearchConnectorKind;
+  /** Vetted MCP server endpoint — required when kind is `mcp`. */
+  url?: string;
   /** Header carrying owner auth, if the server needs it (e.g. "Authorization"). */
   authHeaderName?: string;
   /** Env var holding the owner's auth value; resolved server-side at connect time. */
   authSecretEnv?: string;
 }
 
+export const FEED_LIBRARY_CONNECTOR_ID = "feed_library";
+
 export const RESEARCH_CONNECTORS: ResearchConnector[] = [
+  {
+    id: FEED_LIBRARY_CONNECTOR_ID,
+    name: "Feed library",
+    description:
+      "Search, include, paste, or discover RSS threat-intel feeds. When connected, use the History ▾ menu to open Feed library — your agent pulls included feeds for article citations.",
+    category: "Feeds",
+    kind: "feed_library",
+  },
   {
     id: "deepwiki",
     name: "DeepWiki",
     description:
       "Ask questions about public GitHub repositories — handy for detection-tooling docs like Sigma, YARA, Suricata, and nuclei.",
     category: "Reference",
+    kind: "mcp",
     url: "https://mcp.deepwiki.com/mcp",
   },
 ];
@@ -44,5 +61,6 @@ export interface ResearchConnectorView {
   name: string;
   description: string;
   category: string;
+  kind: ResearchConnectorKind;
   connected: boolean;
 }

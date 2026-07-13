@@ -645,3 +645,15 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Cross-origin research pages cannot be reliably read by a pure web agent. Desktop unlocks “eyes on what I’m reading” without autonomous verdicts or silent containment.
 
 **What would flip this:** Tauri rewrite for smaller binaries, org URL allowlists as default-deny, or saving page snapshots as append-only evidence attachments.
+
+---
+
+## 25 · FreshRSS is self-hosted, opt-in for Lookup article citations
+
+**Date:** 2026-07-13
+
+**The call:** Integrate [FreshRSS](https://freshrss.org) as an optional owner-curated RSS source for Lookup agent article/RSS questions (`lib/server/freshrss.ts` → `web-search`). Soft-fails when unset. Local Docker on `:8081` via `npm run freshrss:setup`. Matches are exposed to Lookup only when `FRESHRSS_SHARE_WITH_LOOKUP=1`. Lookup users also get a **Feed library** research connector (`feed_library`) — connect under Account → Connections, then use the History ▾ control to search/include catalog feeds; the agent merges those feeds into article web search.
+
+**Why:** Built-in public threat feeds are not a substitute for the operator’s curated subscriptions. FreshRSS is self-hosted (not a SaaS signup), so credentials stay in env and the feed set stays under our control. Sharing must be explicit because a single aggregator instance would otherwise leak matches across every Lookup tenant. Per-user Feed library selections are isolated via the user’s Lookup session row (sentinel MCP URL), not a shared env instance.
+
+**What would flip this:** Per-tenant FreshRSS credentials, custom OPML upload, or a dedicated multi-tenant feed service with isolation.
