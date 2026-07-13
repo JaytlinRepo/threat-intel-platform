@@ -30,6 +30,9 @@ import {
 // Landing page — Maze-aligned dark aesthetic end to end.
 // Base #0B1018. Type-color-at-low-alpha for hairlines. Severity color confined
 // to the score chip + a single 4px brand-gradient dot on the secondary CTA.
+//
+// Must be request-time: desktop download visibility depends on INTELLESCOPE_ENV.
+export const dynamic = "force-dynamic";
 
 export default function LandingPage() {
   const preview = buildLandingPreview();
