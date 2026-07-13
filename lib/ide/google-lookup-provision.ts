@@ -13,7 +13,7 @@ import { enrollCustomer } from "@/lib/ops/customer-enrollment";
 import { slugifyCustomerName, tenantIdFromSlug } from "@/lib/ops/customer-slug";
 import { userAcceptanceDocuments } from "@/lib/legal/catalog";
 import { recordUserLegalAcceptance } from "@/lib/persistence/repositories/legal-acceptance";
-import { isDisposableEmail } from "@/lib/ide/disposable-domains";
+import { assertSignupEmailAllowed } from "@/lib/ide/signup-email-policy";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import { ideSignupEnabled } from "@/lib/ide/signup";
 import { lookupBillingPayPath } from "@/lib/lookup-product";
@@ -82,9 +82,7 @@ export async function provisionGoogleLookupUser(input: {
   if (!email || !email.includes("@")) {
     throw new Error("A verified Google email is required");
   }
-  if (isDisposableEmail(email)) {
-    throw new Error("Use a lasting email address — disposable domains are not supported");
-  }
+  assertSignupEmailAllowed(email, "sso");
   if (await isEmailTaken(email)) {
     throw new Error("An account with this email already exists. Try signing in.");
   }

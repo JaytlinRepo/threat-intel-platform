@@ -18,7 +18,7 @@ import { enrollCustomer } from "@/lib/ops/customer-enrollment";
 import { slugifyCustomerName, tenantIdFromSlug } from "@/lib/ops/customer-slug";
 import { userAcceptanceDocuments } from "@/lib/legal/catalog";
 import { recordUserLegalAcceptance } from "@/lib/persistence/repositories/legal-acceptance";
-import { isDisposableEmail } from "@/lib/ide/disposable-domains";
+import { assertSignupEmailAllowed } from "@/lib/ide/signup-email-policy";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import { generateVerificationToken, hashVerificationToken } from "@/lib/ide/usage";
 import { lookupBillingPayPath } from "@/lib/lookup-product";
@@ -189,9 +189,7 @@ export async function createPendingLookupSignup(
 
   if (!fullName) throw new Error("Your name is required");
   if (!email) throw new Error("Email is required");
-  if (isDisposableEmail(email)) {
-    throw new Error("Disposable email addresses are not allowed. Use a work or personal email you control.");
-  }
+  assertSignupEmailAllowed(email, "password");
 
   const strengthError = passwordStrengthError(input.password);
   if (strengthError) throw new Error(strengthError);

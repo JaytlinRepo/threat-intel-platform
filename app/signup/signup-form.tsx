@@ -166,8 +166,8 @@ export function SignupForm({
         title="Sign Up"
         description={
           showSocial
-            ? "Choose a plan, then continue with Google, Microsoft, or email. Social signups confirm a phone number next."
-            : "Choose a plan, then verify by email or text. Your account is created only after you confirm."
+            ? "Choose a plan, then continue with Google, Microsoft, or a reputable email (Gmail, Outlook, iCloud, …). Company addresses: use work Google or Microsoft."
+            : "Choose a plan, then verify with a reputable email (Gmail, Outlook, iCloud, …). Your account is created only after you confirm."
         }
       />
 
@@ -335,6 +335,10 @@ export function SignupForm({
           />
         </AuthField>
 
+        <AuthNote>
+          Email signup accepts lasting providers (Gmail, Outlook, iCloud, Yahoo, Proton, …).
+          For a company domain, use Google or Microsoft instead.
+        </AuthNote>
         <AuthNote>Registration confirmation will be emailed and texted to you.</AuthNote>
 
         <div className="flex justify-end pt-1">
