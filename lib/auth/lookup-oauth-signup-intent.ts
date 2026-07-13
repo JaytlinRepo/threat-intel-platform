@@ -112,9 +112,14 @@ export async function writeLookupOauthCheckoutPath(path: string): Promise<void> 
   });
 }
 
-export async function consumeLookupOauthCheckoutPath(): Promise<string | null> {
+export async function peekLookupOauthCheckoutPath(): Promise<string | null> {
   const path = cookies().get(LOOKUP_OAUTH_CHECKOUT_COOKIE)?.value?.trim() || null;
-  cookies().delete(LOOKUP_OAUTH_CHECKOUT_COOKIE);
   if (!path || !path.startsWith("/lookup/")) return null;
+  return path;
+}
+
+export async function consumeLookupOauthCheckoutPath(): Promise<string | null> {
+  const path = await peekLookupOauthCheckoutPath();
+  cookies().delete(LOOKUP_OAUTH_CHECKOUT_COOKIE);
   return path;
 }

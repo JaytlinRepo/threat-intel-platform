@@ -1,7 +1,8 @@
 /**
  * JIT-provision a Lookup (analyst_ide) tenant from Google OAuth signup.
  * Leaves emailVerifiedAt / phoneVerifiedAt null so middleware requires phone
- * unlock. Never creates enterprise tenants.
+ * unlock. Ops/welcome emails fire after phone verify — not here.
+ * Never creates enterprise tenants.
  */
 
 import { randomBytes } from "node:crypto";
@@ -16,8 +17,6 @@ import { isDisposableEmail } from "@/lib/ide/disposable-domains";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import { ideSignupEnabled } from "@/lib/ide/signup";
 import { lookupBillingPayPath } from "@/lib/lookup-product";
-import { notifyLookupSignupVerified } from "@/lib/ide/lookup-ops-alerts";
-import { sendLookupWelcomeEmail } from "@/lib/ide/lookup-welcome";
 import { requiresStripeCheckout } from "@/lib/stripe/config";
 import type { BillingInterval } from "@/lib/stripe/pricing";
 import { prisma } from "@/lib/db/client";
@@ -121,35 +120,13 @@ export async function provisionGoogleLookupUser(input: {
     });
   });
 
-  // Leave emailVerifiedAt / phoneVerifiedAt null until phone OTP (1B).
+  // Leave emailVerifiedAt / phoneVerifiedAt null until phone OTP.
+  // Ops + welcome emails wait until ideVerifyPhoneAction unlocks Lookup access.
   await recordSignupLegalAcceptances(enrolled.tenantId, user.id);
 
   const checkoutPath = requiresStripeCheckout(selectedPlan)
     ? lookupBillingPayPath(selectedPlan, input.billingInterval ?? "monthly")
     : undefined;
-
-  await notifyLookupSignupVerified({
-    email,
-    fullName,
-    tenantId: enrolled.tenantId,
-    userId: user.id,
-    verifyChannel: "email",
-    selectedPlan,
-    checkoutStarted: Boolean(checkoutPath),
-  }).catch((err) => {
-    console.error("[signup] google lookup ops alert failed", err);
-  });
-
-  await sendLookupWelcomeEmail({
-    email,
-    fullName,
-    plan: selectedPlan,
-    checkoutStarted: Boolean(checkoutPath),
-    userId: user.id,
-    tenantId: enrolled.tenantId,
-  }).catch((err) => {
-    console.error("[signup] google lookup welcome email failed", err);
-  });
 
   return {
     userId: user.id,

@@ -156,17 +156,24 @@ export async function ideVerifyEmailAction(token: string) {
 }
 
 export async function ideVerifyPhoneAction(code: string) {
-  const { session } = await requireIdeSession();
+  const { session, ctx } = await requireIdeSession();
+  const wasAlreadyVerified = Boolean(ctx.phoneVerifiedAt);
   const result = await verifyPhoneOtp(session.userId, code);
   if (!result) throw new Error("Invalid or expired verification code");
 
   // Google / SSO-only accounts: treating phone verify as full unlock also marks
   // email verified (Google already asserted the address).
-  await withAuthLookupContext(session.userId, async () => {
+  const profile = await withAuthLookupContext(session.userId, async () => {
     const { getDb } = await import("@/lib/db/transaction-context");
     const row = await getDb().user.findFirst({
       where: { id: session.userId },
-      select: { passwordHash: true, emailVerifiedAt: true },
+      select: {
+        passwordHash: true,
+        emailVerifiedAt: true,
+        email: true,
+        fullName: true,
+        tenant: { select: { idePlan: true } },
+      },
     });
     if (row && !row.passwordHash && !row.emailVerifiedAt) {
       await getDb().user.update({
@@ -174,7 +181,48 @@ export async function ideVerifyPhoneAction(code: string) {
         data: { emailVerifiedAt: new Date() },
       });
     }
+    return row;
   });
+
+  // First phone unlock for SSO Lookup accounts — ops + welcome only once they can access.
+  if (!wasAlreadyVerified && profile && !profile.passwordHash) {
+    const { normalizeIdePlan } = await import("@/lib/ide/plans");
+    const { notifyLookupSignupVerified } = await import("@/lib/ide/lookup-ops-alerts");
+    const { sendLookupWelcomeEmail } = await import("@/lib/ide/lookup-welcome");
+    const { peekLookupOauthCheckoutPath } = await import(
+      "@/lib/auth/lookup-oauth-signup-intent"
+    );
+    const plan = normalizeIdePlan(profile.tenant?.idePlan);
+    const checkoutPath = await peekLookupOauthCheckoutPath();
+    const checkoutStarted = Boolean(checkoutPath);
+    const selectedFromCheckout = checkoutPath
+      ? normalizeIdePlan(new URL(checkoutPath, "https://intellescope.local").searchParams.get("plan"))
+      : plan;
+    const selectedPlan = checkoutStarted ? selectedFromCheckout : plan;
+
+    await notifyLookupSignupVerified({
+      email: profile.email,
+      fullName: profile.fullName,
+      tenantId: ctx.tenantId,
+      userId: session.userId,
+      verifyChannel: "phone",
+      selectedPlan,
+      checkoutStarted,
+    }).catch((err) => {
+      console.error("[signup] google lookup ops alert failed", err);
+    });
+
+    await sendLookupWelcomeEmail({
+      email: profile.email,
+      fullName: profile.fullName,
+      plan: selectedPlan,
+      checkoutStarted,
+      userId: session.userId,
+      tenantId: ctx.tenantId,
+    }).catch((err) => {
+      console.error("[signup] google lookup welcome email failed", err);
+    });
+  }
 
   return result;
 }

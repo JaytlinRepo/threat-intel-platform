@@ -1,10 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import * as opsAlerts from "@/lib/email/ops-alerts";
+import * as emailClient from "@/lib/email/client";
 import {
   notifyLookupPaidPlanSelected,
   notifyLookupSignupVerified,
   shouldNotifyLookupPaidPlan,
 } from "@/lib/ide/lookup-ops-alerts";
+import {
+  lookupPlanUpgradeOpsTemplate,
+  lookupSignupUnlockedOpsTemplate,
+} from "@/lib/email/templates/lookup-ops-lifecycle";
 
 describe("shouldNotifyLookupPaidPlan", () => {
   it("alerts when moving onto Pro or Max", () => {
@@ -20,13 +24,48 @@ describe("shouldNotifyLookupPaidPlan", () => {
   });
 });
 
+describe("lookup lifecycle ops templates", () => {
+  it("renders a celebratory signup email with tier, not JSON", () => {
+    const { subject, html } = lookupSignupUnlockedOpsTemplate({
+      fullName: "Ada Analyst",
+      email: "analyst@example.com",
+      plan: "pro",
+      verifyChannel: "email",
+      checkoutStarted: true,
+    });
+    expect(subject).toContain("analyst@example.com");
+    expect(subject).toContain("Pro");
+    expect(html).toContain("They’re in");
+    expect(html).toContain("Pro");
+    expect(html).not.toContain("JSON.stringify");
+    expect(html).not.toMatch(/"tenantId"/);
+  });
+
+  it("renders an upgrade email with from → to tier", () => {
+    const { subject, html } = lookupPlanUpgradeOpsTemplate({
+      email: "analyst@example.com",
+      tenantId: "tenant_1",
+      previousPlan: "free",
+      nextPlan: "max",
+      billingStatus: "active",
+      source: "stripe_checkout",
+    });
+    expect(subject).toContain("Max");
+    expect(html).toContain("Plan upgraded");
+    expect(html).toContain("Max");
+    expect(html).toContain("Free");
+    expect(html).not.toMatch(/\{\s*"tenantId"/);
+  });
+});
+
 describe("lookup ops alert senders", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    process.env.PLATFORM_OPERATOR_EMAILS = "ops@intellescope.io";
   });
 
-  it("sends signup verified ops alert", async () => {
-    const spy = vi.spyOn(opsAlerts, "sendOpsAlert").mockResolvedValue([{ status: "sent" }]);
+  it("sends signup verified ops email with HTML body", async () => {
+    const spy = vi.spyOn(emailClient, "sendEmail").mockResolvedValue([{ status: "sent" }]);
     await notifyLookupSignupVerified({
       email: "analyst@example.com",
       fullName: "Ada Analyst",
@@ -39,17 +78,16 @@ describe("lookup ops alert senders", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "lookup_signup_verified",
-        title: expect.stringContaining("analyst@example.com"),
-        details: expect.objectContaining({
-          selectedPlan: "pro",
-          checkoutStarted: true,
-        }),
+        purpose: "ops_alert",
+        to: ["ops@intellescope.io"],
+        subject: expect.stringContaining("analyst@example.com"),
+        html: expect.stringContaining("They’re in"),
       })
     );
   });
 
-  it("sends paid plan ops alert for Pro/Max transitions", async () => {
-    const spy = vi.spyOn(opsAlerts, "sendOpsAlert").mockResolvedValue([{ status: "sent" }]);
+  it("sends paid plan ops email for Pro/Max transitions", async () => {
+    const spy = vi.spyOn(emailClient, "sendEmail").mockResolvedValue([{ status: "sent" }]);
     await notifyLookupPaidPlanSelected({
       tenantId: "tenant_1",
       email: "analyst@example.com",
@@ -61,13 +99,14 @@ describe("lookup ops alert senders", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "lookup_paid_plan",
-        title: expect.stringContaining("Max"),
+        subject: expect.stringContaining("Max"),
+        html: expect.stringContaining("Plan upgraded"),
       })
     );
   });
 
   it("does not send paid plan alert for free", async () => {
-    const spy = vi.spyOn(opsAlerts, "sendOpsAlert").mockResolvedValue([{ status: "sent" }]);
+    const spy = vi.spyOn(emailClient, "sendEmail").mockResolvedValue([{ status: "sent" }]);
     await notifyLookupPaidPlanSelected({
       tenantId: "tenant_1",
       previousPlan: "pro",

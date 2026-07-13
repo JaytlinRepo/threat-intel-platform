@@ -2,11 +2,42 @@
  * Ops alerts for Lookup self-serve lifecycle — verified signup and paid tiers.
  */
 
-import { sendOpsAlert } from "@/lib/email/ops-alerts";
+import { platformOperatorEmails } from "@/lib/email/addresses";
+import { fromAddressForPurpose } from "@/lib/email/config";
+import { sendEmail } from "@/lib/email/client";
+import {
+  lookupPlanUpgradeOpsTemplate,
+  lookupSignupUnlockedOpsTemplate,
+} from "@/lib/email/templates/lookup-ops-lifecycle";
+import type { SendEmailResult } from "@/lib/email/types";
 import { IDE_PLAN_LABEL, type IdePlan } from "@/lib/ide/plans";
 
 const PAID_PLANS = new Set<IdePlan>(["pro", "max"]);
 
+async function sendLifecycleOpsEmail(input: {
+  subject: string;
+  html: string;
+  eventType: string;
+  details: Record<string, unknown>;
+}): Promise<SendEmailResult[]> {
+  const recipients = platformOperatorEmails();
+  if (recipients.length === 0) {
+    console.warn("[email] ops alert skipped — no PLATFORM_OPERATOR_EMAILS configured");
+    return [{ status: "skipped", error: "No operator emails configured" }];
+  }
+
+  return sendEmail({
+    purpose: "ops_alert",
+    from: fromAddressForPurpose("ops_alert"),
+    to: recipients,
+    subject: input.subject,
+    html: input.html,
+    eventType: input.eventType,
+    metadata: input.details,
+  });
+}
+
+/** Fire only after the account can access Lookup (email or phone verified on our side). */
 export async function notifyLookupSignupVerified(input: {
   email: string;
   fullName: string;
@@ -16,16 +47,17 @@ export async function notifyLookupSignupVerified(input: {
   selectedPlan: IdePlan;
   checkoutStarted: boolean;
 }): Promise<void> {
-  const planLabel = IDE_PLAN_LABEL[input.selectedPlan];
-  const checkoutNote = input.checkoutStarted
-    ? ` Checkout started for ${planLabel}.`
-    : input.selectedPlan === "free"
-      ? ""
-      : ` Selected ${planLabel} but checkout did not start.`;
+  const { subject, html } = lookupSignupUnlockedOpsTemplate({
+    fullName: input.fullName,
+    email: input.email,
+    plan: input.selectedPlan,
+    verifyChannel: input.verifyChannel,
+    checkoutStarted: input.checkoutStarted,
+  });
 
-  await sendOpsAlert({
-    title: `Lookup signup verified — ${input.email}`,
-    body: `${input.fullName} verified via ${input.verifyChannel} and created a Lookup account (plan: ${planLabel}).${checkoutNote}`,
+  await sendLifecycleOpsEmail({
+    subject,
+    html,
     eventType: "lookup_signup_verified",
     details: {
       email: input.email,
@@ -58,15 +90,18 @@ export async function notifyLookupPaidPlanSelected(input: {
 }): Promise<void> {
   if (!shouldNotifyLookupPaidPlan(input)) return;
 
-  const fromLabel = IDE_PLAN_LABEL[input.previousPlan];
-  const toLabel = IDE_PLAN_LABEL[input.nextPlan];
-  const who = input.email?.trim() || input.tenantId;
+  const { subject, html } = lookupPlanUpgradeOpsTemplate({
+    email: input.email,
+    tenantId: input.tenantId,
+    previousPlan: input.previousPlan,
+    nextPlan: input.nextPlan,
+    billingStatus: input.billingStatus,
+    source: input.source,
+  });
 
-  await sendOpsAlert({
-    title: `Lookup ${toLabel} plan — ${who}`,
-    body: `Tenant moved from ${fromLabel} to ${toLabel} (${input.source}${
-      input.billingStatus ? `, status ${input.billingStatus}` : ""
-    }).`,
+  await sendLifecycleOpsEmail({
+    subject,
+    html,
     eventType: "lookup_paid_plan",
     details: {
       tenantId: input.tenantId,
@@ -74,6 +109,7 @@ export async function notifyLookupPaidPlanSelected(input: {
       email: input.email ?? null,
       previousPlan: input.previousPlan,
       nextPlan: input.nextPlan,
+      nextPlanLabel: IDE_PLAN_LABEL[input.nextPlan],
       billingStatus: input.billingStatus,
       source: input.source,
     },
