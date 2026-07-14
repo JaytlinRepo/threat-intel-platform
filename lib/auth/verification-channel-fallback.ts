@@ -21,19 +21,29 @@ export async function sendWithChannelBackup(input: {
   primary: () => Promise<ChannelSendResult>;
   backup: () => Promise<ChannelSendResult>;
 }): Promise<DualChannelSendResult> {
-  const primary = await input.primary().catch((error: unknown) => ({
-    delivered: false as const,
-    error: error instanceof Error ? error.message : String(error),
-  }));
+  let primary: ChannelSendResult;
+  try {
+    primary = await input.primary();
+  } catch (error: unknown) {
+    primary = {
+      delivered: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 
   if (primary.delivered || primary.devCode || primary.devLink) {
     return { primary, usedBackup: false };
   }
 
-  const backup = await input.backup().catch((error: unknown) => ({
-    delivered: false as const,
-    error: error instanceof Error ? error.message : String(error),
-  }));
+  let backup: ChannelSendResult;
+  try {
+    backup = await input.backup();
+  } catch (error: unknown) {
+    backup = {
+      delivered: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 
   return { primary, backup, usedBackup: true };
 }
