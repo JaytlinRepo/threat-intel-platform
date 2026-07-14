@@ -1,12 +1,12 @@
 "use server";
 
-import { requireIdeSession } from "@/lib/ide/require-session";
+import { requireLookupResearchSession } from "@/lib/ide/require-session";
 import { isUnsafeArticleUrl } from "@/lib/agent/article-link";
 import {
   FEED_LIBRARY_CATALOG,
   searchFeedLibraryCatalog,
 } from "@/lib/ide/feed-library-catalog";
-import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
 import {
   discoverFeedsByPhrase,
   probeFeedOrDiscover,
@@ -26,14 +26,14 @@ export type FeedLibraryCatalogRow = ThreatIntelRssFeed & {
 };
 
 export async function ideGetFeedLibraryAction(): Promise<FeedLibraryState> {
-  const { ctx } = await requireIdeSession();
+  const { ctx } = await requireLookupResearchSession();
   return getFeedLibraryState(ctx.tenantId, ctx.userId);
 }
 
 export async function ideSearchFeedLibraryAction(
   query: string
 ): Promise<{ connected: boolean; feeds: FeedLibraryCatalogRow[] }> {
-  const { ctx } = await requireIdeSession();
+  const { ctx } = await requireLookupResearchSession();
   const state = await getFeedLibraryState(ctx.tenantId, ctx.userId);
   const included = new Set(state.includedFeedIds);
   const customIds = new Set(state.customFeeds.map((feed) => feed.id));
@@ -49,19 +49,19 @@ export async function ideToggleFeedLibraryFeedAction(
   feedId: string,
   include: boolean
 ): Promise<FeedLibraryState> {
-  const { ctx } = await requireIdeSession();
+  const { ctx } = await requireLookupResearchSession();
   return toggleFeedLibraryInclusion(ctx.tenantId, ctx.userId, feedId, include);
 }
 
 export async function ideProbeFeedUrlAction(rawUrl: string): Promise<FeedProbeResult> {
-  await requireIdeSession();
+  await requireLookupResearchSession();
   return probeFeedOrDiscover(rawUrl);
 }
 
 export async function ideAddCustomFeedAction(
   feed: ThreatIntelRssFeed
 ): Promise<{ ok: true; state: FeedLibraryState } | { ok: false; message: string }> {
-  const { ctx } = await requireIdeSession();
+  const { ctx } = await requireLookupResearchSession();
   try {
     // Re-validate URL shape quickly; full fetch already happened in probe.
     if (!feed.id || !feed.url || !feed.label || !/^https?:\/\//i.test(feed.url)) {
@@ -86,7 +86,7 @@ export async function ideAddCustomFeedAction(
 }
 
 export async function ideRemoveCustomFeedAction(feedId: string): Promise<FeedLibraryState> {
-  const { ctx } = await requireIdeSession();
+  const { ctx } = await requireLookupResearchSession();
   return removeCustomFeedFromLibrary(ctx.tenantId, ctx.userId, feedId);
 }
 
@@ -99,7 +99,7 @@ export async function ideDiscoverFeedsByPhraseAction(phrase: string): Promise<
     }
   | { ok: false; message: string }
 > {
-  const { ctx } = await requireIdeSession();
+  const { ctx } = await requireLookupResearchSession();
   const state = await getFeedLibraryState(ctx.tenantId, ctx.userId);
   if (!state.connected) {
     return { ok: false, message: "Connect Feed library first." };

@@ -133,8 +133,8 @@ export function AccountApiMcpSection() {
         </div>
         <p className="text-[13px] text-[#D6D8D8]/65">
           Full setup guide:{" "}
-          <Link href="/docs#mcp" className="underline hover:text-[#D6D8D8]">
-            Lookup guide · Remote MCP
+          <Link href="/docs/mcp" className="underline hover:text-[#D6D8D8]">
+            Remote MCP docs
           </Link>
           .
         </p>

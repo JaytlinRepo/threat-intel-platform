@@ -133,6 +133,20 @@ export async function applyStripeSubscriptionToTenant(input: {
     console.error("[stripe] lookup paid-plan ops alert failed", err);
   });
 
+  if (previousPlan !== nextPlan) {
+    const { notifyLookupPlanChangedCustomer } = await import(
+      "@/lib/ide/lookup-customer-notifications"
+    );
+    await notifyLookupPlanChangedCustomer({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      previousPlan,
+      nextPlan,
+    }).catch((err) => {
+      console.error("[stripe] lookup plan-changed customer email failed", err);
+    });
+  }
+
   return { plan: nextPlan, billingStatus };
 }
 

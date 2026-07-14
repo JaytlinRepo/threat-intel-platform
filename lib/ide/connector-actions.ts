@@ -1,6 +1,6 @@
 "use server";
 
-import { requireIdeSession } from "@/lib/ide/require-session";
+import { requireLookupResearchSession } from "@/lib/ide/require-session";
 import { connectMcpServer } from "@/lib/server/mcp/client";
 import {
   findResearchConnector,
@@ -22,7 +22,7 @@ import { isSkillsSentinelUrl } from "@/lib/ide/skill-repository";
 
 /** Catalog + which the current user has connected (matched by vetted URL / feed library). */
 export async function ideListResearchConnectorsAction(): Promise<ResearchConnectorView[]> {
-  const { session, ctx } = await requireIdeSession();
+  const { session, ctx } = await requireLookupResearchSession();
   const [servers, feedLibrary] = await Promise.all([
     listMcpServers(ctx.tenantId, session.userId),
     getFeedLibraryState(ctx.tenantId, session.userId),
@@ -50,7 +50,7 @@ export async function ideListResearchConnectorsAction(): Promise<ResearchConnect
 export async function ideConnectResearchConnectorAction(
   connectorId: string
 ): Promise<{ ok: boolean; error?: string }> {
-  const { session, ctx } = await requireIdeSession();
+  const { session, ctx } = await requireLookupResearchSession();
   const connector = findResearchConnector(connectorId);
   if (!connector) return { ok: false, error: "Unknown connector." };
 
@@ -92,7 +92,7 @@ export async function ideConnectResearchConnectorAction(
 export async function ideDisconnectResearchConnectorAction(
   connectorId: string
 ): Promise<{ ok: true }> {
-  const { session, ctx } = await requireIdeSession();
+  const { session, ctx } = await requireLookupResearchSession();
   const connector = findResearchConnector(connectorId);
   if (!connector) return { ok: true };
 

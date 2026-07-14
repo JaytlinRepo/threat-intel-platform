@@ -7,7 +7,7 @@ import { isUnsafeArticleUrl } from "@/lib/agent/article-link";
 import {
   THREAT_INTEL_RSS_FEEDS,
   type ThreatIntelRssFeed,
-} from "@/lib/server/threat-intel-rss";
+} from "@/lib/feeds/threat-intel-rss-feeds";
 
 /** Extra public feeds users can opt into (not auto-pulled until included). */
 const OPTIONAL_FEED_LIBRARY: readonly ThreatIntelRssFeed[] = [

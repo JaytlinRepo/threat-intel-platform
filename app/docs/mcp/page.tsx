@@ -1,6 +1,68 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DocsChrome } from "@/components/docs/docs-chrome";
+import { LookupMcpGuideSection } from "@/components/docs/lookup-mcp-guide-section";
+import { BRAND_NAME } from "@/lib/brand";
+import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
 
-/** MCP docs live under the Lookup guide as a subsection. */
-export default function LookupMcpDocsRedirectPage() {
-  redirect("/docs#mcp");
+export const metadata: Metadata = {
+  title: `Remote MCP · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
+  description: `Connect remote MCP clients to ${LOOKUP_PRODUCT_NAME} — authorization, tools, quotas, and setup.`,
+};
+
+const TOC = [
+  { id: "mcp", label: "Overview" },
+  { id: "mcp-auth", label: "Authorization" },
+  { id: "mcp-connect", label: "Client setup" },
+  { id: "mcp-tools", label: "Tools" },
+  { id: "mcp-examples", label: "Mock calls" },
+  { id: "mcp-quotas", label: "Plans & limits" },
+] as const;
+
+export default function DocsMcpPage() {
+  return (
+    <DocsChrome activePath="/docs/mcp">
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <p className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+            Lookup
+          </p>
+          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+            Remote MCP
+          </h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/65">
+            Streamable HTTP MCP for personal indicator research from any compatible client.
+          </p>
+          <nav className="mt-6 space-y-1" aria-label="On this page">
+            {TOC.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <p className="mt-8 space-y-1 text-[13px] text-[#D6D8D8]/60">
+            <span className="block">
+              Enterprise inventory?{" "}
+              <Link href="/docs/api" className="underline hover:text-[#D6D8D8]">
+                API v1
+              </Link>
+            </span>
+            <span className="block">
+              <Link href="/docs" className="underline hover:text-[#D6D8D8]">
+                Lookup guide
+              </Link>
+            </span>
+          </p>
+        </aside>
+
+        <article className="min-w-0">
+          <LookupMcpGuideSection />
+        </article>
+      </main>
+    </DocsChrome>
+  );
 }

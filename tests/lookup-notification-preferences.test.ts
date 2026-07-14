@@ -31,7 +31,7 @@ describe("lookup notification preferences", () => {
       usage_warnings: { email: false },
     });
     expect(extracted.usage_warnings?.email).toBe(false);
-    expect(extracted.case_assigned).toBeUndefined();
+    expect("case_assigned" in extracted).toBe(false);
 
     const merged = mergeStoredWithLookupNotificationPrefs(
       { case_assigned: { email: true, inApp: true } },

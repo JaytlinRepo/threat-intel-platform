@@ -34,6 +34,19 @@ describe("docs search index", () => {
   it("indexes lookup MCP topics", () => {
     expect(INDEX.some((e) => e.id === "mcp-overview")).toBe(true);
     const results = searchDocs(INDEX, "lookup_indicator");
-    expect(results.some((r) => r.href.startsWith("/docs#mcp"))).toBe(true);
+    expect(results.some((r) => r.href.startsWith("/docs/mcp"))).toBe(true);
+  });
+
+  it("indexes Skills topics", () => {
+    expect(INDEX.some((e) => e.id === "skills-overview")).toBe(true);
+    expect(INDEX.some((e) => e.id === "skills-match")).toBe(true);
+    const results = searchDocs(INDEX, "phishing-triage");
+    expect(results.some((r) => r.href.startsWith("/docs/skills"))).toBe(true);
+  });
+
+  it("indexes Releases topics", () => {
+    expect(INDEX.some((e) => e.id === "releases-index")).toBe(true);
+    const results = searchDocs(INDEX, "changelog");
+    expect(results.some((r) => r.href.startsWith("/docs/releases"))).toBe(true);
   });
 });

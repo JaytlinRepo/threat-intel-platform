@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { DocsChrome } from "@/components/docs/docs-chrome";
-import { LookupMcpGuideSection } from "@/components/docs/lookup-mcp-guide-section";
 import { BRAND_NAME } from "@/lib/brand";
 import {
   LOOKUP_PRODUCT_NAME,
@@ -14,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: `Documentation · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
-  description: `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, account settings, and MCP.`,
+  description: `How to use ${BRAND_NAME} ${LOOKUP_PRODUCT_NAME} end to end — sign up, research indicators, reports, and account settings.`,
 };
 
 const TOC = [
@@ -25,17 +24,6 @@ const TOC = [
   { id: "agent", label: "Investigation assistant" },
   { id: "reports", label: "Reports & sharing" },
   { id: "account", label: "Plan, usage & settings" },
-  {
-    id: "mcp",
-    label: "Remote MCP",
-    children: [
-      { id: "mcp-auth", label: "Authorization" },
-      { id: "mcp-connect", label: "Client setup" },
-      { id: "mcp-tools", label: "Tools" },
-      { id: "mcp-examples", label: "Mock calls" },
-      { id: "mcp-quotas", label: "Plans & limits" },
-    ],
-  },
 ] as const;
 
 export default function DocsPage() {
@@ -54,32 +42,36 @@ export default function DocsPage() {
           </p>
           <nav className="mt-6 space-y-1" aria-label="On this page">
             {TOC.map((item) => (
-              <div key={item.id}>
-                <a
-                  href={`#${item.id}`}
-                  className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
-                >
-                  {item.label}
-                </a>
-                {"children" in item && item.children
-                  ? item.children.map((child) => (
-                      <a
-                        key={child.id}
-                        href={`#${child.id}`}
-                        className="block rounded-md py-1 pl-5 pr-2 text-[13px] text-[#D6D8D8]/60 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
-                      >
-                        {child.label}
-                      </a>
-                    ))
-                  : null}
-              </div>
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+              >
+                {item.label}
+              </a>
             ))}
           </nav>
-          <p className="mt-8 text-[13px] text-[#D6D8D8]/60">
-            Building integrations?{" "}
-            <Link href="/docs/api" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
-              API v1 reference
-            </Link>
+          <p className="mt-8 space-y-1 text-[13px] text-[#D6D8D8]/60">
+            <span className="block">
+              <Link href="/docs/releases" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+                Releases
+              </Link>
+            </span>
+            <span className="block">
+              <Link href="/docs/skills" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+                Skills
+              </Link>
+            </span>
+            <span className="block">
+              <Link href="/docs/mcp" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+                Remote MCP
+              </Link>
+            </span>
+            <span className="block">
+              <Link href="/docs/api" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+                API v1 reference
+              </Link>
+            </span>
           </p>
         </aside>
 
@@ -224,6 +216,13 @@ export default function DocsPage() {
             <ul className="mt-4 space-y-2">
               <Bullet>Starter prompts appear until you ask your first question.</Bullet>
               <Bullet>
+                Installed{" "}
+                <Link href="/docs/skills" className="underline hover:text-[#D6D8D8]">
+                  Skills
+                </Link>{" "}
+                can load a playbook when your question matches (slash name or description overlap).
+              </Bullet>
+              <Bullet>
                 The assistant stays scoped to research — it will not invent findings or act as your
                 enterprise workbench.
               </Bullet>
@@ -265,15 +264,19 @@ export default function DocsPage() {
                 language, and email notification preferences.
               </Bullet>
               <Bullet>
-                <strong className="font-medium text-[#D6D8D8]">Connections</strong> — optional research
-                tools for the assistant.
+                <strong className="font-medium text-[#D6D8D8]">Connections</strong> — research
+                connectors and{" "}
+                <Link href="/docs/skills" className="underline hover:text-[#D6D8D8]">
+                  Skills
+                </Link>{" "}
+                for the Investigation assistant.
               </Bullet>
               <Bullet>
                 <strong className="font-medium text-[#D6D8D8]">API &amp; MCP</strong> — personal
                 tokens and the remote MCP endpoint (
-                <a href="#mcp" className="underline hover:text-[#D6D8D8]">
-                  see Remote MCP below
-                </a>
+                <Link href="/docs/mcp" className="underline hover:text-[#D6D8D8]">
+                  Remote MCP docs
+                </Link>
                 ).
               </Bullet>
               <Bullet>
@@ -281,8 +284,6 @@ export default function DocsPage() {
               </Bullet>
             </ul>
           </DocSection>
-
-          <LookupMcpGuideSection />
 
           <section className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
             <h3 className="text-[18px] font-medium text-[#D6D8D8]">Ready to research?</h3>

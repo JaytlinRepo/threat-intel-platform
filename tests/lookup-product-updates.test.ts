@@ -49,6 +49,8 @@ describe("lookup product update templates", () => {
 describe("lookup product update validation", () => {
   it("accepts relative CTA paths and https URLs", () => {
     expect(resolveProductUpdateCtaUrl("/lookup")).toMatch(/\/lookup$/);
+    expect(resolveProductUpdateCtaUrl(undefined)).toMatch(/\/docs\/releases$/);
+    expect(resolveProductUpdateCtaUrl("")).toMatch(/\/docs\/releases$/);
     expect(resolveProductUpdateCtaUrl("https://example.com/x")).toBe("https://example.com/x");
   });
 

@@ -9,17 +9,39 @@ import { cn } from "@/lib/utils";
 const DOC_GUIDES = [
   { href: "/docs", label: "Lookup guide", match: (path: string) => path === "/docs" },
   {
+    href: "/docs/releases",
+    label: "Releases",
+    match: (path: string) => path.startsWith("/docs/releases"),
+  },
+  {
+    href: "/docs/skills",
+    label: "Skills",
+    match: (path: string) => path.startsWith("/docs/skills"),
+  },
+  {
+    href: "/docs/mcp",
+    label: "Remote MCP",
+    match: (path: string) => path.startsWith("/docs/mcp"),
+  },
+  {
     href: "/docs/api",
     label: "API v1",
     match: (path: string) => path.startsWith("/docs/api"),
   },
 ] as const;
 
+export type DocsActivePath =
+  | "/docs"
+  | "/docs/releases"
+  | "/docs/skills"
+  | "/docs/mcp"
+  | "/docs/api";
+
 export function DocsChrome({
   activePath,
   children,
 }: {
-  activePath: "/docs" | "/docs/api";
+  activePath: DocsActivePath;
   children: React.ReactNode;
 }) {
   return (

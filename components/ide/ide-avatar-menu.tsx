@@ -27,8 +27,9 @@ import {
 } from "@/lib/lookup-product";
 import {
   demoLoginProviderEnabled,
-  userMayUseDemoLogin,
+  demoLoginUserFlagsEnabled,
 } from "@/lib/auth/demo-login-enabled";
+import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
 import {
   DEFAULT_DEMO_ADMIN_ID,
   DEFAULT_DEMO_USER_ID,
@@ -220,9 +221,10 @@ export function IdeAvatarMenu() {
           </Link>
         </DropdownMenuItem>
 
-        {session?.canAccessDemoLogin &&
-        userMayUseDemoLogin(session.canAccessDemoLogin) &&
-        demoLoginProviderEnabled() ? (
+        {session?.canAccessDemoLogin === true &&
+        demoLoginUserFlagsEnabled() &&
+        demoLoginProviderEnabled() &&
+        enterpriseAppEnabled() ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">

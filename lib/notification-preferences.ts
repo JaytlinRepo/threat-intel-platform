@@ -62,7 +62,8 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreference[] = [
   {
     id: "product_updates",
     label: "Product updates",
-    description: "Occasional email about new platform features, connectors, and analyst workflows.",
+    description:
+      "Off by default. Opt in for occasional email about new platform features — product blasts only go to this toggle.",
     email: false,
     inApp: false,
   },

@@ -195,7 +195,7 @@ export function buildUsageSummary(input: {
   };
 }
 
-function usedCountForKind(
+export function usedCountForKind(
   kind: UsageKind,
   used: number | Partial<Record<UsageKind, number>>
 ): number {

@@ -15,7 +15,7 @@ import {
   parseRequestedArticleCount,
   searchThreatIntelRss,
 } from "@/lib/server/threat-intel-rss";
-import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
 
 export type WebSearchHit = {
   title: string;

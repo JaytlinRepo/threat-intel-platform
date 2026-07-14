@@ -7,7 +7,7 @@
 import type { Prisma } from "@prisma/client";
 import { isUnsafeArticleUrl } from "@/lib/agent/article-link";
 import { prisma } from "@/lib/db/client";
-import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
 
 export const FEED_LIBRARY_SENTINEL_URL = "intellescope://feed-library";
 

@@ -12,7 +12,7 @@ import {
   ideToggleFeedLibraryFeedAction,
 } from "@/lib/ide/feed-library-actions";
 import { searchFeedLibraryCatalog } from "@/lib/ide/feed-library-catalog";
-import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
 import {
   useIdePanelLayout,
   type IdeSidebarView,

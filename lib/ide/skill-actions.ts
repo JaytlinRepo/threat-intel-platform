@@ -1,6 +1,6 @@
 "use server";
 
-import { requireIdeSession } from "@/lib/ide/require-session";
+import { requireLookupResearchSession } from "@/lib/ide/require-session";
 import {
   SKILL_CATALOG,
   searchSkillCatalog,
@@ -24,23 +24,23 @@ import {
 } from "@/lib/ide/skill-repository";
 
 export async function ideGetSkillsAction(): Promise<SkillsState> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   return ensureSkillsReady(ctx.tenantId, session.userId);
 }
 
 export async function ideListSkillCatalogAction(query = ""): Promise<SkillCatalogEntry[]> {
-  await requireIdeSession();
+  await requireLookupResearchSession();
   return searchSkillCatalog(query);
 }
 
 export async function ideConnectSkillsAction(): Promise<SkillsState> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   await connectSkills(ctx.tenantId, session.userId);
   return getSkillsState(ctx.tenantId, session.userId);
 }
 
 export async function ideDisconnectSkillsAction(): Promise<{ ok: true }> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   await disconnectSkills(ctx.tenantId, session.userId);
   return { ok: true };
 }
@@ -48,7 +48,7 @@ export async function ideDisconnectSkillsAction(): Promise<{ ok: true }> {
 export async function ideInstallCatalogSkillAction(
   catalogId: string
 ): Promise<{ ok: true; state: SkillsState } | { ok: false; message: string }> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   try {
     const state = await installCatalogSkill(ctx.tenantId, session.userId, catalogId);
     return { ok: true, state };
@@ -65,7 +65,7 @@ export async function ideAddSkillAction(input: {
   description: string;
   body: string;
 }): Promise<{ ok: true; state: SkillsState } | { ok: false; message: string }> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   try {
     const state = await addSkill(ctx.tenantId, session.userId, {
       name: input.name,
@@ -82,17 +82,17 @@ export async function ideUpdateSkillAction(
   skillId: string,
   patch: Partial<Pick<Skill, "name" | "description" | "body" | "enabled">>
 ): Promise<SkillsState> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   return updateSkill(ctx.tenantId, session.userId, skillId, patch);
 }
 
 export async function ideToggleSkillAction(skillId: string, enabled: boolean): Promise<SkillsState> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   return toggleSkill(ctx.tenantId, session.userId, skillId, enabled);
 }
 
 export async function ideRemoveSkillAction(skillId: string): Promise<SkillsState> {
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   return removeSkill(ctx.tenantId, session.userId, skillId);
 }
 
@@ -102,7 +102,7 @@ export async function ideResolveMatchedSkillAction(
 ): Promise<{ skillName: string; guidance: string } | null> {
   const trimmed = question?.trim();
   if (!trimmed) return null;
-  const { ctx, session } = await requireIdeSession();
+  const { ctx, session } = await requireLookupResearchSession();
   const state = await getSkillsState(ctx.tenantId, session.userId);
   if (!state.connected || state.skills.length === 0) return null;
   const matched = matchSkill(trimmed, state.skills);
@@ -115,6 +115,6 @@ export async function ideResolveMatchedSkillAction(
 
 /** Catalog size for UI chrome (no auth needed beyond IDE session). */
 export async function ideSkillCatalogCountAction(): Promise<number> {
-  await requireIdeSession();
+  await requireLookupResearchSession();
   return SKILL_CATALOG.length;
 }

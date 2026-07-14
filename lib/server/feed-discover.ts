@@ -14,8 +14,8 @@ import {
 } from "@/lib/ide/feed-library-catalog";
 import {
   parseThreatIntelRssXml,
-  type ThreatIntelRssFeed,
 } from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
 import { extractViaTavily } from "@/lib/server/tavily-extract";
 
 const FETCH_TIMEOUT_MS = 8_000;

@@ -40,14 +40,14 @@ const EXAMPLE_LOOKUP_RESPONSE = {
   claimsTruncated: false,
 };
 
-/** MCP subsection embedded in the Lookup user guide. */
+/** MCP guide body (`/docs/mcp`). */
 export function LookupMcpGuideSection() {
   return (
     <section id="mcp" className="scroll-mt-28 space-y-10">
       <div className="space-y-3">
-        <h3 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+        <h2 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">
           Connect via remote MCP
-        </h3>
+        </h2>
         <p className="text-[15px] leading-relaxed text-[#D6D8D8]/80">
           Lookup exposes a Streamable HTTP MCP server so any remote MCP client can research
           indicators with your account. It uses the same enrichment and scoring path as the web
@@ -63,7 +63,7 @@ export function LookupMcpGuideSection() {
       </div>
 
       <div id="mcp-auth" className="scroll-mt-28 space-y-3">
-        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Authorization</h4>
+        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Authorization</h3>
         <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
           MCP is not anonymous. A person with a Lookup account must sign in and explicitly authorize
           remote access before any client can call tools. Requests without a valid Bearer token are
@@ -106,7 +106,7 @@ export function LookupMcpGuideSection() {
       </div>
 
       <div id="mcp-connect" className="scroll-mt-28 space-y-3">
-        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Client setup</h4>
+        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Client setup</h3>
         <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
           Register Lookup as a remote MCP server in any host that supports Streamable HTTP.
           Provide the URL and Bearer token — exact config shape varies by client:
@@ -146,7 +146,7 @@ Example mcpServers entry (JSON):
       </div>
 
       <div id="mcp-tools" className="scroll-mt-28 space-y-3">
-        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Tools</h4>
+        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Tools</h3>
         <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-black/20">
           {LOOKUP_MCP_TOOLS.map((tool) => (
             <li key={tool.name} className="space-y-2 px-5 py-4">
@@ -166,7 +166,7 @@ Example mcpServers entry (JSON):
       </div>
 
       <div id="mcp-examples" className="scroll-mt-28 space-y-3">
-        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Mock calls</h4>
+        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Mock calls</h3>
         <DocsCodeBlock label="tools/call · lookup_indicator">
           {`{
   "jsonrpc": "2.0",
@@ -195,7 +195,7 @@ Example mcpServers entry (JSON):
       </div>
 
       <div id="mcp-quotas" className="scroll-mt-28 space-y-3">
-        <h4 className="text-[17px] font-medium text-[#D6D8D8]">Plans &amp; limits</h4>
+        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Plans &amp; limits</h3>
         <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
           Remote MCP runs as your Lookup account. Free, Pro, and Max tiers and daily quotas still
           apply — the same meters you see under Account → Plan &amp; usage. Exceeding a limit returns

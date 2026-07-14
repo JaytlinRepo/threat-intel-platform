@@ -17,9 +17,8 @@ import {
 import type { SendEmailResult } from "@/lib/email/types";
 import {
   LOOKUP_ACCOUNT_SETTINGS_PATH,
-  LOOKUP_HOME_PATH,
-  LOOKUP_PRODUCT_NAME,
 } from "@/lib/lookup-product";
+import { DOCS_RELEASES_PATH } from "@/lib/docs/releases";
 import { isSafeRelativeCallbackPath } from "@/lib/auth/safe-callback-url";
 import {
   isLookupEmailEnabledForEvent,
@@ -72,7 +71,7 @@ function displayName(fullName: string, email: string): string {
 
 export function resolveProductUpdateCtaUrl(raw?: string): string {
   const trimmed = (raw ?? "").trim();
-  if (!trimmed) return appUrl(LOOKUP_HOME_PATH);
+  if (!trimmed) return appUrl(DOCS_RELEASES_PATH);
   if (isSafeRelativeCallbackPath(trimmed)) return appUrl(trimmed);
   try {
     const url = new URL(trimmed);
@@ -110,10 +109,7 @@ export function validateProductUpdateContent(input: ProductUpdateContent): {
   if (bodyPlain.length > MAX_BODY_CHARS) {
     throw new Error(`Body must be ${MAX_BODY_CHARS} characters or fewer.`);
   }
-  const ctaLabel = (input.ctaLabel?.trim() || `Open ${LOOKUP_PRODUCT_NAME}`).slice(
-    0,
-    MAX_CTA_LABEL_CHARS
-  );
+  const ctaLabel = (input.ctaLabel?.trim() || "See what's new").slice(0, MAX_CTA_LABEL_CHARS);
   const campaignId = input.campaignId?.trim() || null;
   return {
     subject,

@@ -126,7 +126,7 @@
     "notifications": {
       "loading": "Loading notification preferences…",
       "title": "Email notifications",
-      "description": "Choose which Lookup emails we send to your account address.",
+      "description": "Choose which Lookup emails we send. Product updates stay off until you opt in.",
       "save": "Save notifications"
     }
   },

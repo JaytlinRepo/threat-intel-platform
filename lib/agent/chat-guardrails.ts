@@ -37,7 +37,8 @@ export function evaluateAgentChatGuardrails(
   options?: { surface?: string }
 ): AgentChatGuardrailResult {
   const trimmed = question.trim();
-  const isLookup = options?.surface === "analyst_ide";
+  const isLookup =
+    options?.surface === "analyst_ide" || options?.surface === "enterprise_lookup";
   if (!trimmed) {
     return { kind: "refusal", content: "Ask a question or tell me what you want to do in the platform." };
   }

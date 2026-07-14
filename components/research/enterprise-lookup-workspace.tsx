@@ -1,29 +1,92 @@
 "use client";
 
+import { useState } from "react";
+import { Check, ChevronDown, History, Rss, BookMarked } from "lucide-react";
 import { cn, relativeTime } from "@/lib/utils";
 import { useEnterpriseLookup } from "@/components/research/enterprise-lookup-provider";
 import { EnterpriseLookupDetail } from "@/components/research/enterprise-lookup-detail";
+import {
+  HistoryFeedLibraryPanel,
+} from "@/components/ide/history-feed-library-menu";
+import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+type SidebarView = "history" | "feed_library" | "skills";
+
+const VIEW_LABEL: Record<SidebarView, string> = {
+  history: "History",
+  feed_library: "Feed library",
+  skills: "Skills",
+};
 
 export function EnterpriseLookupWorkspace() {
   const { history, session, busy, error, openSession } = useEnterpriseLookup();
+  const [sidebarView, setSidebarView] = useState<SidebarView>("history");
 
   return (
-    <div className="grid min-h-[28rem] gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="rounded-lg border border-white/10 bg-white/[0.02] p-3">
-        <div className="mb-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
-          Your research history
+    <div className="grid min-h-[32rem] gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="flex min-h-[28rem] flex-col rounded-lg border border-white/10 bg-white/[0.02] p-3">
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+          <div className="min-w-0 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+            {VIEW_LABEL[sidebarView]}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Switch sidebar view"
+                title="History, Feed library, or Skills"
+                className="inline-flex h-5 w-5 items-center justify-center rounded text-[#D6D8D8]/65 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]/80"
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="z-[100] min-w-[10.5rem] border-white/10 bg-[#151d2e] p-1 text-[#D6D8D8] shadow-xl"
+            >
+              {(
+                [
+                  { id: "history", icon: History, label: "History" },
+                  { id: "feed_library", icon: Rss, label: "Feed library" },
+                  { id: "skills", icon: BookMarked, label: "Skills" },
+                ] as const
+              ).map((option) => (
+                <DropdownMenuItem
+                  key={option.id}
+                  className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
+                  onSelect={() => setSidebarView(option.id)}
+                >
+                  <option.icon className="h-3.5 w-3.5 opacity-70" />
+                  {option.label}
+                  {sidebarView === option.id ? (
+                    <Check className="ml-auto h-3.5 w-3.5" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        {history.length === 0 ? (
+
+        {sidebarView === "feed_library" ? (
+          <HistoryFeedLibraryPanel />
+        ) : sidebarView === "skills" ? (
+          <HistorySkillsPanel />
+        ) : history.length === 0 ? (
           <p className="text-[13px] text-[#D6D8D8]/55">
-            Lookups you run stay here for you only — they are not added to tenant
-            inventory.
+            Lookups you run stay here for you only — they are not added to tenant inventory.
           </p>
         ) : (
-          <ul className="max-h-[36rem] space-y-1 overflow-y-auto">
+          <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
             {history.map((row) => {
               const active = session?.id === row.id;
               return (
-                <li key={row.id}>
+                <li key={row.id} className="group relative">
                   <button
                     type="button"
                     onClick={() => void openSession(row.id)}
@@ -32,13 +95,29 @@ export function EnterpriseLookupWorkspace() {
                       active && "bg-white/[0.06]"
                     )}
                   >
-                    <div className="truncate font-mono text-[12px] text-[#D6D8D8]">
-                      {row.normalizedValue}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-mono text-[12px] text-[#D6D8D8]">
+                          {row.normalizedValue}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#D6D8D8]/50">
+                          {row.indicatorType.replace(/_/g, " ")} ·{" "}
+                          {relativeTime(row.lastViewedAt)}
+                        </div>
+                      </div>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#D6D8D8]/50">
-                      {row.indicatorType.replace(/_/g, " ")} ·{" "}
-                      {relativeTime(row.lastViewedAt)}
-                    </div>
+                    {row.verdictChip ? (
+                      <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
+                        {Math.round(row.verdictChip.score)}
+                        <span className="ml-1.5 uppercase tracking-wider">
+                          {row.verdictChip.severity === "benign"
+                            ? "Benign"
+                            : row.verdictChip.severity === "unknown"
+                              ? "—"
+                              : row.verdictChip.severity}
+                        </span>
+                      </div>
+                    ) : null}
                   </button>
                 </li>
               );
@@ -58,11 +137,11 @@ export function EnterpriseLookupWorkspace() {
         )}
         {!busy && !session && !error && (
           <div className="flex h-full min-h-[16rem] flex-col items-center justify-center px-4 text-center">
-            <p className="text-[15px] text-[#D6D8D8]/80">Personal research lookup</p>
+            <p className="text-[15px] text-[#D6D8D8]/80">Paste an indicator to research</p>
             <p className="mt-2 max-w-md text-[13px] text-[#D6D8D8]/60">
-              Paste an IOC in the search bar above to enrich it with your tenant&apos;s
-              configured vendors. Results stay in your research history and are never
-              promoted to inventory from this tab.
+              Results enrich with your tenant&apos;s configured vendors and stay in personal
+              history only. Use History ▾ for Feed library and Skills on this account — never
+              shared with freemium Lookup.
             </p>
           </div>
         )}

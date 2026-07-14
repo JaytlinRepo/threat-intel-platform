@@ -1,9 +1,11 @@
 /**
- * Searchable documentation index for Lookup guide + API v1.
+ * Searchable documentation index for Lookup guides + API v1.
  * Keep entries aligned with section ids / anchors on those pages.
  */
 
-export type DocsGuide = "lookup" | "api";
+import { listDocsReleases } from "@/lib/docs/releases";
+
+export type DocsGuide = "lookup" | "releases" | "skills" | "mcp" | "api";
 
 export interface DocsSearchEntry {
   id: string;
@@ -74,6 +76,69 @@ const LOOKUP_ENTRIES: DocsSearchEntry[] = [
   },
 ];
 
+const RELEASES_ENTRIES: DocsSearchEntry[] = [
+  {
+    id: "releases-index",
+    guide: "releases",
+    title: "Releases",
+    href: "/docs/releases",
+    keywords: ["changelog", "what's new", "whats new", "release notes", "shipped"],
+    blurb: "What's new in Lookup — shipped features and product changes.",
+  },
+  ...listDocsReleases().map((release) => ({
+    id: `release-${release.id}`,
+    guide: "releases" as const,
+    title: release.title,
+    href: `/docs/releases#${release.id}`,
+    keywords: [release.date, ...release.highlights.slice(0, 3)],
+    blurb: release.summary,
+  })),
+];
+
+const SKILLS_ENTRIES: DocsSearchEntry[] = [
+  {
+    id: "skills-overview",
+    guide: "skills",
+    title: "Skills overview",
+    href: "/docs/skills#skills",
+    keywords: ["skill", "skills", "playbook", "recommend"],
+    blurb: "Analyst playbooks the assistant loads when a question matches.",
+  },
+  {
+    id: "skills-manage",
+    guide: "skills",
+    title: "Install and manage Skills",
+    href: "/docs/skills#skills-manage",
+    keywords: [
+      "install",
+      "catalog",
+      "custom skill",
+      "enable",
+      "disable",
+      "connections",
+      "phishing-triage",
+      "/phishing-triage",
+    ],
+    blurb: "Account → Connections → Skills, or History ▾ → Skills.",
+  },
+  {
+    id: "skills-match",
+    guide: "skills",
+    title: "How Skills matching works",
+    href: "/docs/skills#skills-match",
+    keywords: ["slash", "match", "description", "/phishing-triage"],
+    blurb: "Force with /name or match on description overlap.",
+  },
+  {
+    id: "skills-limits",
+    guide: "skills",
+    title: "What Skills are not",
+    href: "/docs/skills#skills-limits",
+    keywords: ["playbook", "automation", "mcp"],
+    blurb: "Recommend-only — separate from Remote MCP.",
+  },
+];
+
 const API_SECTION_ENTRIES: DocsSearchEntry[] = [
   {
     id: "api-overview",
@@ -128,33 +193,33 @@ const API_SECTION_ENTRIES: DocsSearchEntry[] = [
 const MCP_ENTRIES: DocsSearchEntry[] = [
   {
     id: "mcp-overview",
-    guide: "lookup",
+    guide: "mcp",
     title: "Connect via remote MCP",
-    href: "/docs#mcp",
+    href: "/docs/mcp#mcp",
     keywords: ["mcp", "model context protocol", "remote", "streamable http"],
     blurb: "Remote MCP for personal indicator research from any MCP client.",
   },
   {
     id: "mcp-auth",
-    guide: "lookup",
+    guide: "mcp",
     title: "MCP authorization",
-    href: "/docs#mcp-auth",
+    href: "/docs/mcp#mcp-auth",
     keywords: ["bearer", "token", "api key", "pk_live", "authorize", "account", "sign in"],
     blurb: "A Lookup account holder must authorize a token before MCP works.",
   },
   {
     id: "mcp-connect",
-    guide: "lookup",
+    guide: "mcp",
     title: "MCP client setup",
-    href: "/docs#mcp-connect",
+    href: "/docs/mcp#mcp-connect",
     keywords: ["mcpServers", "headers", "url", "remote mcp"],
     blurb: "Register Lookup as a remote Streamable HTTP MCP server.",
   },
   {
     id: "mcp-tools",
-    guide: "lookup",
+    guide: "mcp",
     title: "Lookup MCP tools",
-    href: "/docs#mcp-tools",
+    href: "/docs/mcp#mcp-tools",
     keywords: [
       "lookup_indicator",
       "get_lookup_session",
@@ -166,17 +231,17 @@ const MCP_ENTRIES: DocsSearchEntry[] = [
   },
   {
     id: "mcp-examples",
-    guide: "lookup",
+    guide: "mcp",
     title: "Lookup MCP mock calls",
-    href: "/docs#mcp-examples",
+    href: "/docs/mcp#mcp-examples",
     keywords: ["tools/call", "json-rpc", "mock"],
     blurb: "Sample JSON-RPC tools/call payloads and results.",
   },
   {
     id: "mcp-quotas",
-    guide: "lookup",
+    guide: "mcp",
     title: "MCP plans & limits",
-    href: "/docs#mcp-quotas",
+    href: "/docs/mcp#mcp-quotas",
     keywords: ["quota", "usage", "billing", "limits", "tier", "free", "pro", "max", "plan"],
     blurb: "Remote MCP still enforces your Lookup plan tier and daily limits.",
   },
@@ -210,8 +275,10 @@ export function buildDocsSearchIndex(input: {
 }): DocsSearchEntry[] {
   return [
     ...LOOKUP_ENTRIES,
-    ...API_SECTION_ENTRIES,
+    ...RELEASES_ENTRIES,
+    ...SKILLS_ENTRIES,
     ...MCP_ENTRIES,
+    ...API_SECTION_ENTRIES,
     ...buildApiEndpointSearchEntries(input),
   ];
 }
@@ -259,5 +326,16 @@ export function searchDocs(
 }
 
 export function guideLabel(guide: DocsGuide): string {
-  return guide === "lookup" ? "Lookup" : "API v1";
+  switch (guide) {
+    case "lookup":
+      return "Lookup";
+    case "releases":
+      return "Releases";
+    case "skills":
+      return "Skills";
+    case "mcp":
+      return "Remote MCP";
+    case "api":
+      return "API v1";
+  }
 }

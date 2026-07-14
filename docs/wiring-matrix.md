@@ -130,6 +130,6 @@ Billing is not wired — upgrades apply limits immediately for pre-launch testin
 | P2 | `PersonalApiKey` in `loadTenantCore` | Not started |
 | P3 | Per-customer `DATABASE_URL` router (tenant registry) | Documented in `tenant-isolation.md` |
 | P3 | IdP config in Postgres | Zustand seed only |
-| P3 | IDE plan changes / billing | Stripe checkout + webhooks for Pro/Max; self-serve free tier |
+| P3 | IDE plan changes / billing | ✅ Stripe checkout + Customer Portal + webhooks; plan-change + usage warning emails honor notification prefs |
 
 Revisit quarterly or when shipping dedicated customer environments.

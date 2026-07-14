@@ -4,11 +4,6 @@ import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  APP_AREA_SHELL,
-  APP_PAGE_TITLE,
-  DASHBOARD_EYEBROW,
-} from "@/components/dashboard/dashboard-typography";
 import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
@@ -32,21 +27,23 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className={APP_AREA_SHELL}>
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 md:px-6">
       <header className="space-y-1.5">
-        <div className={DASHBOARD_EYEBROW}>
-          <span>Lookup</span>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+          Lookup
         </div>
         <div className="flex items-center gap-2">
-          <h1 className={APP_PAGE_TITLE}>Personal research lookup</h1>
+          <h1 className="text-[24px] font-medium tracking-tight text-[#D6D8D8] md:text-[28px]">
+            Personal research
+          </h1>
           <TooltipInfo>
-            Personal research only — enrich an IOC with your tenant vendors. Results are not added
-            to inventory.
+            Enrich an IOC with your tenant vendors. Results stay in your history and are never
+            added to inventory from this surface — freemium Lookup is a separate product.
           </TooltipInfo>
         </div>
       </header>
 
-      <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
+      <div className="rounded-xl border border-white/12 bg-card p-2.5 shadow-sm ring-1 ring-white/[0.03]">
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -61,9 +58,10 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
                 setDraft("");
               }
             }}
-            placeholder="Paste an IP, domain, hash, URL, or email…"
-            className="h-14 min-w-0 flex-1 border-0 bg-transparent pl-4 pr-2 text-[15px] focus-visible:ring-0 focus-visible:ring-offset-0"
+            placeholder="Paste an IP, domain, hash, or URL…"
+            className="h-12 min-w-0 flex-1 border-0 bg-transparent pl-3 pr-2 text-[15px] focus-visible:ring-0 focus-visible:ring-offset-0"
             disabled={lookup.busy}
+            aria-label="Look up indicator"
           />
           {draft && (
             <div className="flex shrink-0 items-center gap-1.5 pr-1">
@@ -79,7 +77,10 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={submit}
                 disabled={lookup.busy}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-60"
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8]",
+                  "hover:border-[#D6D8D8]/60 disabled:opacity-60"
+                )}
               >
                 Look up
                 <CornerDownLeft className="h-3 w-3" />
@@ -104,13 +105,13 @@ function LookupFallback() {
 
 export default function ResearchLookupPage() {
   return (
-    <Suspense fallback={<LookupFallback />}>
-      <EnterpriseLookupProvider>
-        <AgentEnterpriseLookupResearchBridge />
-        <ResearchLookupChrome>
+    <EnterpriseLookupProvider>
+      <AgentEnterpriseLookupResearchBridge />
+      <ResearchLookupChrome>
+        <Suspense fallback={<LookupFallback />}>
           <EnterpriseLookupWorkspace />
-        </ResearchLookupChrome>
-      </EnterpriseLookupProvider>
-    </Suspense>
+        </Suspense>
+      </ResearchLookupChrome>
+    </EnterpriseLookupProvider>
   );
 }

@@ -1,22 +1,25 @@
 /**
  * Curated threat-intel RSS/Atom for agent article citations.
  * Presentation only — titles, permalinks, snippets from allowlisted feeds.
+ *
+ * Feed constants live in lib/feeds/threat-intel-rss-feeds.ts so the client
+ * Feed library UI can import the catalog without pulling Node DNS/SSRF code.
  */
 
 import { isUnsafeArticleUrl } from "@/lib/agent/article-link";
+import {
+  THREAT_INTEL_RSS_FEEDS,
+  type ThreatIntelRssFeed,
+} from "@/lib/feeds/threat-intel-rss-feeds";
+import { safePublicGet } from "@/lib/server/safe-public-fetch";
 
+export type { ThreatIntelRssFeed };
+export { THREAT_INTEL_RSS_FEEDS };
 
 export type ThreatIntelRssCitation = {
   title: string;
   url: string;
   snippet: string;
-};
-
-export type ThreatIntelRssFeed = {
-  id: string;
-  label: string;
-  url: string;
-  tags?: string[];
 };
 
 export type ThreatIntelRssItem = {
@@ -40,60 +43,6 @@ const FEED_MENTION_SCORE = 5;
 const FEED_BROWSE_INTENT_RE =
   /\b(pull|latest|recent|from|feed|feeds|blog|blogs|articles?|news|posts?)\b/i;
 const REQUESTED_COUNT_RE = /\b(\d{1,2})\s+(?:articles?|posts?|items?|stories|blogs?)\b/i;
-
-/** Allowlisted public threat-intel / security news feeds (≤10). */
-export const THREAT_INTEL_RSS_FEEDS: readonly ThreatIntelRssFeed[] = [
-  {
-    id: "cisa_advisories",
-    label: "CISA Advisories",
-    url: "https://www.cisa.gov/cybersecurity-advisories/all.xml",
-    tags: ["advisory", "cisa", "government"],
-  },
-  {
-    id: "cisa_news",
-    label: "CISA News",
-    url: "https://www.cisa.gov/news.xml",
-    tags: ["news", "cisa"],
-  },
-  {
-    id: "krebs",
-    label: "Krebs on Security",
-    url: "https://krebsonsecurity.com/feed/",
-    tags: ["blog", "investigative"],
-  },
-  {
-    id: "msrc",
-    label: "Microsoft Security",
-    url: "https://api.msrc.microsoft.com/update-guide/rss",
-    tags: ["vendor", "microsoft", "patch"],
-  },
-  {
-    id: "google_tag",
-    label: "Google TAG",
-    url: "https://blog.google/threat-analysis-group/rss/",
-    tags: ["apt", "tag", "google"],
-  },
-  {
-    id: "unit42",
-    label: "Unit 42",
-    url: "https://unit42.paloaltonetworks.com/feed/",
-    tags: ["vendor", "malware", "apt"],
-  },
-  {
-    id: "mandiant",
-    label: "Mandiant",
-    // Legacy mandiant.com/blog/rss.xml 301s to a consulting landing page (no feed).
-    // Google Cloud hosts Mandiant/GTIG threat-intel posts here.
-    url: "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/",
-    tags: ["vendor", "apt", "gtig"],
-  },
-  {
-    id: "recorded_future",
-    label: "Recorded Future",
-    url: "https://www.recordedfuture.com/feed",
-    tags: ["vendor", "intel"],
-  },
-] as const;
 
 const STOP_WORDS = new Set([
   "a",
@@ -269,23 +218,16 @@ async function fetchFeedItems(
   }
 
   try {
-    const response = await fetchImpl(feed.url, {
+    const fetched = await safePublicGet({
+      url: feed.url,
       headers: {
         Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
         "User-Agent": "IntellescopeThreatIntelRss/1.0",
       },
-      redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      timeoutMs: FETCH_TIMEOUT_MS,
+      fetchImpl,
     });
-    if (!response.ok) {
-      return cached?.items ?? [];
-    }
-    // Mock/fetch polyfills may omit response.url — only reject when a final URL is present and unsafe.
-    if (response.url && isUnsafeArticleUrl(response.url)) {
-      return [];
-    }
-    const xml = await response.text();
-    const items = parseFeedItems(xml, feed);
+    const items = parseFeedItems(fetched.body, feed);
     feedCache.set(feed.id, { fetchedAt: Date.now(), items });
     return items;
   } catch {

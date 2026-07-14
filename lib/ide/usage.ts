@@ -169,6 +169,7 @@ export async function recordUsageEvent(input: {
   kind: UsageKind;
   quantity?: number;
   metadata?: Record<string, unknown>;
+  plan?: IdePlan;
 }): Promise<void> {
   // Agent turns are 1 unit each in the shared Usage pool. Never store raw
   // LLM token counts as quantity (tokens belong in metadata only).
@@ -186,6 +187,26 @@ export async function recordUsageEvent(input: {
       },
     });
   });
+
+  // Best-effort usage warning emails (opt-in). Never block metering.
+  try {
+    const { maybeNotifyLookupUsageWarning } = await import(
+      "@/lib/ide/lookup-customer-notifications"
+    );
+    const ctx = await getIdeTenantContext(input.userId);
+    if (!ctx || ctx.productKind !== "analyst_ide") return;
+    const dayStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
+    const usedByKind = await countUsageInPeriod(ctx.tenantId, ctx.userId, dayStart);
+    await maybeNotifyLookupUsageWarning({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      plan: input.plan ?? ctx.plan,
+      kind: input.kind,
+      usedByKind,
+    });
+  } catch (err) {
+    console.error("[lookup] usage warning email failed", err);
+  }
 }
 
 export function hashVerificationToken(token: string): string {

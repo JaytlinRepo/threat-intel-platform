@@ -36,7 +36,10 @@ export function buildThinkingSteps(input: {
 
   const steps: AgentThinkingStep[] = [step("read", "Reading your question")];
 
-  if (context.surface === "analyst_ide" && lookupResearch?.activeSession) {
+  if (
+    (context.surface === "analyst_ide" || context.surface === "enterprise_lookup") &&
+    lookupResearch?.activeSession
+  ) {
     steps.push(
       step(
         "session",

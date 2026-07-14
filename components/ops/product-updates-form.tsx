@@ -22,8 +22,8 @@ export function ProductUpdatesForm() {
   const [subject, setSubject] = useState("");
   const [headline, setHeadline] = useState("");
   const [bodyPlain, setBodyPlain] = useState("");
-  const [ctaUrl, setCtaUrl] = useState("/lookup");
-  const [ctaLabel, setCtaLabel] = useState(`Open ${LOOKUP_PRODUCT_NAME}`);
+  const [ctaUrl, setCtaUrl] = useState("/docs/releases");
+  const [ctaLabel, setCtaLabel] = useState("See what's new");
   const [campaignId, setCampaignId] = useState("");
   const [confirmPhrase, setConfirmPhrase] = useState("");
   const [busy, setBusy] = useState<"count" | "dry" | "send" | null>(null);
@@ -38,14 +38,22 @@ export function ProductUpdatesForm() {
 
   useEffect(() => {
     if (audience === "enterprise") {
-      setCtaUrl((current) => (current === "/lookup" ? "/home" : current));
+      setCtaUrl((current) =>
+        current === "/lookup" || current === "/docs/releases" ? "/home" : current
+      );
       setCtaLabel((current) =>
-        current === `Open ${LOOKUP_PRODUCT_NAME}` ? `Open ${BRAND_NAME}` : current
+        current === `Open ${LOOKUP_PRODUCT_NAME}` || current === "See what's new"
+          ? `Open ${BRAND_NAME}`
+          : current
       );
     } else {
-      setCtaUrl((current) => (current === "/home" ? "/lookup" : current));
+      setCtaUrl((current) =>
+        current === "/home" || current === "/lookup" ? "/docs/releases" : current
+      );
       setCtaLabel((current) =>
-        current === `Open ${BRAND_NAME}` ? `Open ${LOOKUP_PRODUCT_NAME}` : current
+        current === `Open ${BRAND_NAME}` || current === `Open ${LOOKUP_PRODUCT_NAME}`
+          ? "See what's new"
+          : current
       );
     }
   }, [audience]);

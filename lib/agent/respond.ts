@@ -246,7 +246,7 @@ export function buildAgentReply(input: {
   messages?: AgentMessage[];
   lookupResearch?: AgentLookupResearchContext | null;
 }): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
-  if (input.context.surface === "analyst_ide") {
+  if (input.context.surface === "analyst_ide" || input.context.surface === "enterprise_lookup") {
     return buildLookupAgentReply({
       question: input.question,
       context: input.context,

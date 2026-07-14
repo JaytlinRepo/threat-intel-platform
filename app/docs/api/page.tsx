@@ -64,11 +64,18 @@ export default function DeveloperApiDocsPage() {
               </a>
             ))}
           </nav>
-          <p className="mt-8 text-[13px] text-[#D6D8D8]/60">
-            Looking for Lookup?{" "}
-            <Link href="/docs" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
-              User guide
-            </Link>
+          <p className="mt-8 space-y-1 text-[13px] text-[#D6D8D8]/60">
+            <span className="block">
+              Looking for Lookup?{" "}
+              <Link href="/docs" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+                User guide
+              </Link>
+            </span>
+            <span className="block">
+              <Link href="/docs/mcp" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+                Remote MCP
+              </Link>
+            </span>
           </p>
         </aside>
 

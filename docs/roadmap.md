@@ -6,7 +6,7 @@ This is a CTI analyst workbench prototype: a single workspace for ingesting indi
 
 The product has **pivoted since the original scaffold** (see `docs/decisions.md` §11): it is now **indicators-first**. Dashboards show Live / Patterns / Trends (not per-role landing pages). Team management lives under Profile → Team. Triage queues were deleted in favor of the Live activity dashboard.
 
-**Last updated:** 2026-06-16 (Phase A complete · Phase B persistence schema started)
+**Last updated:** 2026-07-14 (Lookup self-serve + Stripe + MCP live · enterprise Lookup at `/research`)
 
 ## Where we are
 
@@ -109,9 +109,11 @@ If a proposed feature can't clear these, it doesn't ship.
 - **AI-generated summaries of records** — violates no-summaries commitment.
 - **Cross-tenant comparisons or benchmarks** — violates isolation.
 - **Visual playbook / automation builder** — out of scope through v1.5.
-- **Self-service signup / freemium tier** — sales-led motion only.
+- **Self-service signup / freemium tier** — ~~sales-led only~~ **shipped** as Lookup (`analyst_ide`) with Google/Microsoft OAuth, Stripe Pro/Max, and remote MCP. Enterprise remains sales-led enroll.
 - **Role-specific landing pages** — decision §1; personal state on Home is fine.
 - **Workflow-tool dashboards** — team quality / workload moved to Profile → Team (decision §11).
+- **Lookup ↔ enterprise account handoff / history import** — deferred by design (decision §15); prevents personal research leakage into tenant inventory.
+- **Apple Sign In / email IOCs in Lookup** — deferred (coverage + OAuth later).
 
 ## How to use this document
 

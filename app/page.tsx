@@ -430,7 +430,7 @@ function DeveloperAPI() {
             </ul>
             <div>
               <Link
-                href="/docs#mcp"
+                href="/docs/mcp"
                 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8] hover:underline"
               >
                 Remote MCP in the guide <ArrowRight className="h-3.5 w-3.5" />

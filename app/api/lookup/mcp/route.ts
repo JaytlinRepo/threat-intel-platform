@@ -20,7 +20,7 @@ export async function GET() {
     version: LOOKUP_MCP_SERVER_INFO.version,
     transport: "streamable-http",
     protocolVersion: "2025-06-18",
-    documentation: "/docs#mcp",
+    documentation: "/docs/mcp",
     authorization: {
       type: "bearer",
       required: true,

@@ -570,9 +570,9 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Date:** 2026-07-11
 
-**The call:** Enterprise exposes a top-nav **Lookup** destination at `/research` (label “Lookup”). It reuses `LookupSession` + vendor enrichment for **personal research only**. There is no “Add to inventory,” submit, or any path that creates or updates tenant `Indicator` / inventory evidence from this surface. Freemium Lookup remains at `/lookup` (`analyst_ide`); enterprise actions are gated on `productKind === "enterprise"` and do not loosen IDE session checks.
+**The call:** Enterprise exposes a top-nav **Lookup** destination at `/research` (label “Lookup”). It reuses `LookupSession` + vendor enrichment for **personal research only**. There is no “Add to inventory,” submit, or any path that creates or updates tenant `Indicator` / inventory evidence from this surface. Freemium Lookup remains at `/lookup` (`analyst_ide`). Feed library and Skills on `/research` use `requireLookupResearchSession` (allows `enterprise` **or** `analyst_ide`) so tenant analysts get the same research tools without sharing history or accounts across productKinds.
 
-**Why:** Analysts need ad-hoc enrichment without violating no-bare-indicators or polluting the inventory. Keeping research sessions per-user preserves tenant isolation while matching the Lookup research UX shape.
+**Why:** Analysts need ad-hoc enrichment without violating no-bare-indicators or polluting the inventory. Keeping research sessions per-user preserves tenant isolation while matching the Lookup research UX shape. Widening only the personal-research session gate (not freemium billing actions) keeps Feed library / Skills usable in both products.
 
 **What would flip this:** An explicit product decision to promote research sessions into inventory via the full three-layer submit/validation path — never a silent auto-promote.
 
@@ -629,7 +629,7 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Date:** 2026-07-12
 
-**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app (`lookup_indicator`, session, history, report, suggest). Document as a subsection of the Lookup guide (`/docs#mcp`). Account surface: Connections → API & MCP (`/lookup/account/connections?section=api`).
+**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app (`lookup_indicator`, session, history, report, suggest). Documented at `/docs/mcp` (own docs tab, next to Skills and API v1). Account surface: Connections → API & MCP (`/lookup/account/connections?section=api`).
 
 **Why:** Remote MCP clients need a first-class Lookup integration without pretending enterprise `/api/v1` inventory is Lookup. Session cookies cannot authenticate those clients. Access requires a verified Lookup account holder to explicitly authorize a personal API token; unauthenticated calls are rejected. Remote access still enforces the account’s plan tier and daily usage limits.
 
@@ -658,3 +658,27 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Built-in public threat feeds are not a substitute for the operator’s curated subscriptions. FreshRSS is self-hosted (not a SaaS signup), so credentials stay in env and the feed set stays under our control. Sharing must be explicit because a single aggregator instance would otherwise leak matches across every Lookup tenant. Per-user Feed library selections are isolated via the user’s Lookup session row (sentinel MCP URL), not a shared env instance.
 
 **What would flip this:** Per-tenant FreshRSS credentials, custom OPML upload, or a dedicated multi-tenant feed service with isolation.
+
+---
+
+## 26 · Lookup Skills are recommend-only playbooks
+
+**Date:** 2026-07-14
+
+**The call:** Lookup ships **Skills** — kebab-named playbooks (catalog or custom) that the Investigation assistant may load when a slash name or description match fires. Skills are managed under Account → Connections → Skills and History ▾ → Skills. Matching injects the skill body for that turn only. Skills never auto-enforce blocks, inventory mutations, or connector actions — recommend; the analyst decides. Documented at `/docs/skills` (own docs tab). Skills are separate from remote MCP (§23) and from Feed library / other research connectors.
+
+**Why:** CTI work repeats structured procedures (phishing triage, infra pivots). Soft playbooks keep code-first automation without a drag-and-drop builder or silent enforcement that would violate the no-AI-summaries / analyst-decides posture.
+
+**What would flip this:** Executable skill runtimes (scripts/VM), mandatory matching, or auto-apply to inventory/D&R without an explicit promote path.
+
+---
+
+## 27 · Docs Releases tab is the public changelog
+
+**Date:** 2026-07-14
+
+**The call:** Ship a **Releases** docs tab at `/docs/releases` backed by `lib/docs/releases.ts` (dated entries, newest first). Lookup product-update email CTAs default to this page (`See what's new`). Ops blasts may still override the CTA. This is presentation of shipped product changes — not an AI-written summary feed.
+
+**Why:** Opt-in product-update email needed a durable, linkable surface so recipients can reread what shipped without digging through ops history. Keeping notes in-repo next to the docs chrome matches Skills / MCP / API v1.
+
+**What would flip this:** A CMS or marketing site owning the changelog, or versioned GitHub Releases as the canonical source with docs only mirroring.

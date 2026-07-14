@@ -11,7 +11,7 @@ import {
   scoreFeedLibraryCatalogMatch,
   searchFeedLibraryCatalog,
 } from "@/lib/ide/feed-library-catalog";
-import type { ThreatIntelRssFeed } from "@/lib/server/threat-intel-rss";
+import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
 
 describe("feed discover", () => {
   it("parses alternate RSS/Atom link tags from HTML", () => {

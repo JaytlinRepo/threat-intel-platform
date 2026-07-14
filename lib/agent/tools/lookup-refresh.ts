@@ -12,7 +12,9 @@ export function planLookupRefreshTool(input: AgentToolPlanInput): {
   toolStep: { id: string; label: string; detail?: string };
   actions: AgentProposedAction[];
 } | null {
-  if (input.context.surface !== "analyst_ide") return null;
+  if (input.context.surface !== "analyst_ide" && input.context.surface !== "enterprise_lookup") {
+    return null;
+  }
   if (!input.lookupResearch?.activeSession) return null;
   if (!wantsLookupRefresh(input.question)) return null;
 

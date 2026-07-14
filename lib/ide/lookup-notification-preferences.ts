@@ -21,7 +21,7 @@ export const DEFAULT_LOOKUP_NOTIFICATION_PREFERENCES: LookupNotificationPreferen
     id: "billing_alerts",
     label: "Billing & subscription",
     description:
-      "Payment failures, plan changes, and subscription renewals for your Lookup account.",
+      "Payment failures and plan changes for your Lookup account (manage renewals in the billing portal).",
     email: true,
   },
   {
@@ -34,7 +34,8 @@ export const DEFAULT_LOOKUP_NOTIFICATION_PREFERENCES: LookupNotificationPreferen
   {
     id: "product_updates",
     label: "Product updates",
-    description: "Occasional email about new Lookup features and enrichment sources.",
+    description:
+      "Off by default. Opt in for occasional email about new Lookup features — we never add you to product blasts without this toggle.",
     email: false,
   },
 ];

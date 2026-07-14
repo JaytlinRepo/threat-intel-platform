@@ -7,7 +7,7 @@ Remote **Model Context Protocol** endpoint for personal Lookup research.
 | URL | `POST /api/lookup/mcp` (also `GET` for discovery) |
 | Transport | Streamable HTTP JSON-RPC (`2025-06-18`) |
 | Auth | `Authorization: Bearer pk_live_…` (Lookup personal API token) |
-| Docs | `/docs#mcp` (Lookup guide subsection) |
+| Docs | `/docs/mcp` |
 | Tokens UI | `/lookup/account/connections?section=api` |
 
 ## Tools
