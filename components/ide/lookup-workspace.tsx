@@ -8,6 +8,7 @@ import {
   HistoryFeedLibraryPanel,
   HistorySidebarHeader,
 } from "@/components/ide/history-feed-library-menu";
+import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
 import { LookupDetail } from "@/components/ide/lookup-detail";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
@@ -30,6 +31,7 @@ export function LookupWorkspace() {
   const history = ctx?.history ?? [];
   const collections = ctx?.collections ?? [];
   const showFeedLibrary = sidebarView === "feed_library";
+  const showSkills = sidebarView === "skills";
 
   const historyLines = useMemo(
     () =>
@@ -85,6 +87,8 @@ export function LookupWorkspace() {
             <HistorySidebarHeader />
             {showFeedLibrary ? (
               <HistoryFeedLibraryPanel />
+            ) : showSkills ? (
+              <HistorySkillsPanel />
             ) : (
               <>
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">

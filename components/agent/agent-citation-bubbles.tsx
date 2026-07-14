@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { BookOpen } from "lucide-react";
+import { ArticleReaderModal } from "./article-reader-modal";
 import { citationBubbleLabel } from "@/lib/agent/citation-label";
 import type { AgentWebCitation } from "@/lib/agent/types";
 import { useLocale } from "@/components/i18n/locale-provider";
@@ -38,25 +39,34 @@ function CitationChip({
   feedTooltip: string;
 }) {
   const isFeedLibrary = citation.origin === "feed_library";
+  const [reader, setReader] = useState(false);
   return (
-    <a
-      href={citation.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={citationTooltip(citation, feedTooltip)}
-      className={cn(
-        "inline-flex max-w-[11rem] items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] transition-colors",
-        isFeedLibrary
-          ? "border-sky-400/25 bg-sky-500/[0.08] text-[#D6D8D8]/85 hover:border-sky-400/40 hover:bg-sky-500/[0.12]"
-          : "border-white/[0.08] bg-white/[0.03] text-[#D6D8D8]/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-[#D6D8D8]/90"
+    <>
+      <button
+        type="button"
+        onClick={() => setReader(true)}
+        title={citationTooltip(citation, feedTooltip)}
+        className={cn(
+          "inline-flex max-w-[11rem] items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] transition-colors",
+          isFeedLibrary
+            ? "border-sky-400/25 bg-sky-500/[0.08] text-[#D6D8D8]/85 hover:border-sky-400/40 hover:bg-sky-500/[0.12]"
+            : "border-white/[0.08] bg-white/[0.03] text-[#D6D8D8]/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-[#D6D8D8]/90"
+        )}
+      >
+        {isFeedLibrary ? (
+          <span className="shrink-0 text-sky-300/80">{feedLabel}</span>
+        ) : null}
+        <span className="min-w-0 truncate">{citationBubbleLabel(citation.title, LABEL_MAX)}</span>
+        <BookOpen className="h-2.5 w-2.5 shrink-0 text-[#D6D8D8]/40" aria-hidden />
+      </button>
+      {reader && (
+        <ArticleReaderModal
+          url={citation.url}
+          title={citation.title}
+          onClose={() => setReader(false)}
+        />
       )}
-    >
-      {isFeedLibrary ? (
-        <span className="shrink-0 text-sky-300/80">{feedLabel}</span>
-      ) : null}
-      <span className="min-w-0 truncate">{citationBubbleLabel(citation.title, LABEL_MAX)}</span>
-      <ExternalLink className="h-2.5 w-2.5 shrink-0 text-[#D6D8D8]/40" aria-hidden />
-    </a>
+    </>
   );
 }
 

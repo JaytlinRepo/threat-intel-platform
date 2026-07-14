@@ -13,6 +13,7 @@ export interface UserWithPassword {
   passwordHash: string | null;
   productKind: string;
   idePlan: string | null;
+  accountVerified: boolean;
 }
 
 /** Look up a single user + password hash by email (pre-tenant RLS context). */
@@ -34,6 +35,7 @@ export async function getUserWithPasswordByEmail(
       passwordHash: row.passwordHash ?? null,
       productKind: row.tenant.productKind,
       idePlan: row.tenant.idePlan,
+      accountVerified: Boolean(row.emailVerifiedAt || row.phoneVerifiedAt),
     };
   });
 }

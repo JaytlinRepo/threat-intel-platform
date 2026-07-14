@@ -482,6 +482,11 @@ export interface User {
   /** Per-user submit permission. Admin role implies true regardless. Default
    *  false for newly-created users; an admin grants it on /profile/team/members. */
   canSubmitIndicators?: boolean;
+  /**
+   * When true (and DEMO_LOGIN_USER_FLAGS=1 on the deployment), this user may
+   * open enterprise demo personas even if DEMO_LOGIN_ENABLED=0.
+   */
+  canAccessDemoLogin?: boolean;
   qualityScore?: number; // §6.6
   overrideRate?: number;
   /** When consortium hub is enabled: hub operators see cross-partner rollups;

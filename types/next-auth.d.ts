@@ -11,6 +11,7 @@ declare module "next-auth" {
     productKind?: string;
     idePlan?: IdePlan;
     emailVerified?: boolean;
+    canAccessDemoLogin?: boolean;
   }
 }
 
@@ -22,5 +23,6 @@ declare module "next-auth/jwt" {
     productKind?: string;
     idePlan?: IdePlan;
     emailVerified?: boolean;
+    canAccessDemoLogin?: boolean;
   }
 }

@@ -53,17 +53,13 @@ export function PersistenceHydrator() {
             return;
           }
 
-          const snapshot = body.payload.snapshot;
-          const isEmptyTenant =
-            snapshot.indicators.length === 0 &&
-            snapshot.cases.length === 0 &&
-            snapshot.evidence.length === 0;
-          // Only seed Acme-style demo data for the demo tenant itself.
-          if (
-            isEmptyTenant &&
-            demoDataEnabled() &&
-            (session?.tenantId === TENANT_ACME.id || !session?.tenantId)
-          ) {
+          const isAcmeDemoTenant =
+            session?.tenantId === TENANT_ACME.id || !session?.tenantId;
+          // Acme + demo mode: always use the in-memory seed (relative
+          // hoursAgo/daysAgo). Postgres freezes absolute timestamps from the
+          // last `db:seed:demo`, so the Live dashboard's 24h lenses go empty
+          // within a day even though indicators still exist in the DB.
+          if (demoDataEnabled() && isAcmeDemoTenant) {
             loadDemoDataset();
             return;
           }

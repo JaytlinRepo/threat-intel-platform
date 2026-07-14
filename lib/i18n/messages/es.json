@@ -42,7 +42,7 @@
       "settings": "Configuración",
       "settingsDescription": "Preferencias personales de Lookup en este dispositivo.",
       "connections": "Conexiones",
-      "connectionsDescription": "Conecta herramientas externas y servicios de inteligencia de amenazas que tu agente puede usar al investigar.",
+      "connectionsDescription": "Directorio de Skills, Connectors y API & MCP (tokens y acceso remoto).",
       "api": "API y MCP",
       "apiDescription": "Autorice el acceso MCP remoto para su cuenta Lookup y gestione tokens API personales.",
       "support": "Soporte",

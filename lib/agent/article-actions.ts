@@ -49,3 +49,26 @@ export async function agentAnalyzeArticleAction(input: {
 
   return { ok: true, url: article.url, title: article.title, ...result };
 }
+
+export type ReadArticleResult =
+  | { ok: true; url: string; title?: string; text: string; images?: string[] }
+  | { ok: false; error: string };
+
+/**
+ * Fetch + extract a citation's article for the in-platform reader, so users can
+ * read it without leaving the app. Read-only (no LLM analysis); SSRF-checked.
+ */
+export async function readArticleAction(url: string): Promise<ReadArticleResult> {
+  if (isUnsafeArticleUrl(url)) {
+    return { ok: false, error: "That link isn't a public web address I can read." };
+  }
+  const extracted = await extractArticle(url);
+  if (!extracted.ok) return { ok: false, error: extracted.error };
+  return {
+    ok: true,
+    url: extracted.article.url,
+    title: extracted.article.title,
+    text: extracted.article.text,
+    images: extracted.article.images,
+  };
+}

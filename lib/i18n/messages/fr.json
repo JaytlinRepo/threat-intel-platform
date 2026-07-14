@@ -42,7 +42,7 @@
       "settings": "Paramètres",
       "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
       "connections": "Connexions",
-      "connectionsDescription": "Connectez des outils externes et des services de renseignement sur les menaces que votre agent peut utiliser pendant ses recherches.",
+      "connectionsDescription": "Répertoire Skills, Connecteurs, et API & MCP (jetons et accès distant).",
       "api": "API et MCP",
       "apiDescription": "Autorisez l'accès MCP distant pour votre compte Lookup et gérez les jetons API personnels.",
       "support": "Assistance",

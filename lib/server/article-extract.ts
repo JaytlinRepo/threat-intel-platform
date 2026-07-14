@@ -13,7 +13,11 @@ const MAX_ARTICLE_CHARS = 16_000;
 export interface ExtractedArticle {
   url: string;
   title?: string;
+  /** Article body — Markdown (Tavily's default), so the reader can render real
+   *  headings/links/lists/images rather than a flat text dump. */
   text: string;
+  /** Image URLs pulled from the page, for the reader's lead image / figures. */
+  images?: string[];
 }
 
 export type ArticleExtractResult =
@@ -37,7 +41,14 @@ export async function extractArticle(rawUrl: string): Promise<ArticleExtractResu
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // advanced depth pulls the article body, not just above-the-fold chrome.
-      body: JSON.stringify({ api_key: apiKey, urls: [url], extract_depth: "advanced" }),
+      // markdown format + images let the reader render real structure.
+      body: JSON.stringify({
+        api_key: apiKey,
+        urls: [url],
+        extract_depth: "advanced",
+        format: "markdown",
+        include_images: true,
+      }),
       signal: AbortSignal.timeout(EXTRACT_TIMEOUT_MS),
     });
   } catch {
@@ -49,7 +60,7 @@ export async function extractArticle(rawUrl: string): Promise<ArticleExtractResu
   }
 
   const body = (await response.json().catch(() => null)) as {
-    results?: Array<{ url?: string; raw_content?: string; title?: string }>;
+    results?: Array<{ url?: string; raw_content?: string; title?: string; images?: string[] }>;
     failed_results?: Array<{ url?: string; error?: string }>;
   } | null;
 
@@ -59,12 +70,19 @@ export async function extractArticle(rawUrl: string): Promise<ArticleExtractResu
     return { ok: false, error: "I reached the page but couldn't extract readable article text from it." };
   }
 
+  const images = Array.isArray(hit.images)
+    ? hit.images
+        .filter((src): src is string => typeof src === "string" && /^https:\/\//i.test(src))
+        .slice(0, 12)
+    : [];
+
   return {
     ok: true,
     article: {
       url: hit.url || url,
       title: hit.title?.trim() || undefined,
       text: rawContent.slice(0, MAX_ARTICLE_CHARS),
+      images,
     },
   };
 }

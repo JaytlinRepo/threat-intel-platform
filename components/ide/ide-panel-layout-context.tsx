@@ -12,7 +12,7 @@ import {
 import { useSession } from "next-auth/react";
 import { saveHistoryPanelOpen } from "@/lib/ide/history-panel-storage";
 
-export type IdeSidebarView = "history" | "feed_library";
+export type IdeSidebarView = "history" | "feed_library" | "skills";
 
 type IdePanelLayoutContextValue = {
   historyOpen: boolean;

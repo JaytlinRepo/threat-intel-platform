@@ -471,6 +471,7 @@ export function toUser(row: PrismaUser): User {
     canRead: row.canRead,
     canEdit: row.canEdit,
     canSubmitIndicators: row.role === "admin" ? true : row.canSubmitIndicators,
+    canAccessDemoLogin: row.canAccessDemoLogin === true,
   };
 }
 

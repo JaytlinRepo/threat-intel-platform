@@ -296,6 +296,9 @@ async function deliverLookupAgentReply(input: {
   mcpTools?: LoopMcpTool[];
   runMcpTool?: RunMcpToolFn;
   newToolStepId: () => string;
+  /** Matched Skills playbook — injected into planner + research synthesis. */
+  skillGuidance?: string;
+  skillName?: string;
 }): Promise<{
   content: string;
   citations?: AgentWebCitation[];
@@ -402,6 +405,7 @@ async function deliverLookupAgentReply(input: {
           planFn: input.planTools,
           mcpTools: input.mcpTools,
           runMcpTool: input.runMcpTool,
+          skillGuidance: input.skillGuidance,
         })
       : null;
     const loopResult =
@@ -420,11 +424,25 @@ async function deliverLookupAgentReply(input: {
     // NEVER dumped as bare citation chips; they're summarized via Sonnet and
     // the citations ride below as supporting sources.
     const sections: string[] = [];
+    const synthesizeQuestion = input.skillGuidance?.trim()
+      ? `${input.question}\n\n${input.skillGuidance.trim()}`
+      : input.question;
+
+    if (input.skillName?.trim()) {
+      loopResult.toolSteps = [
+        {
+          id: input.newToolStepId(),
+          label: "Skill",
+          detail: input.skillName.trim(),
+        },
+        ...loopResult.toolSteps,
+      ];
+    }
 
     if (bundle.claims.length > 0) {
       if (input.synthesizeResearch) {
         const synthesized = await input.synthesizeResearch({
-          question: input.question,
+          question: synthesizeQuestion,
           bundle,
         });
         sections.push(synthesized.prose);
@@ -435,7 +453,7 @@ async function deliverLookupAgentReply(input: {
 
     if (loopResult.webCitations.length > 0 && !hasPlatformResearchAnswer(input.question, bundle)) {
       const webBody = await buildWebArticleReplyBody({
-        question: input.question,
+        question: synthesizeQuestion,
         citations: loopResult.webCitations,
         // Only anchor the web summary to the open IOC for session-scoped
         // questions — a standalone actor/CVE query is not about this session's value.

@@ -628,7 +628,7 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Date:** 2026-07-12
 
-**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app (`lookup_indicator`, session, history, report, suggest). Document as a subsection of the Lookup guide (`/docs#mcp`). Account surface: `/lookup/account/api`.
+**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app (`lookup_indicator`, session, history, report, suggest). Document as a subsection of the Lookup guide (`/docs#mcp`). Account surface: Connections → API & MCP (`/lookup/account/connections?section=api`).
 
 **Why:** Remote MCP clients need a first-class Lookup integration without pretending enterprise `/api/v1` inventory is Lookup. Session cookies cannot authenticate those clients. Access requires a verified Lookup account holder to explicitly authorize a personal API token; unauthenticated calls are rejected. Remote access still enforces the account’s plan tier and daily usage limits.
 

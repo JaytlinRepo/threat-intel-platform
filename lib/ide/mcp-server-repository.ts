@@ -4,6 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { isFeedLibrarySentinelUrl } from "@/lib/ide/feed-library-repository";
+import { isSkillsSentinelUrl } from "@/lib/ide/skill-repository";
 import { decryptSecret, encryptSecret, secretsEncryptionEnabled } from "@/lib/secrets/crypto";
 import type { McpToolDef } from "@/lib/server/mcp/types";
 
@@ -67,7 +68,7 @@ export async function listMcpServers(
     where: { tenantId, userId },
     orderBy: { createdAt: "desc" },
   });
-  return rows.filter((row) => !isFeedLibrarySentinelUrl(row.url)).map(toRecord);
+  return rows.filter((row) => !isFeedLibrarySentinelUrl(row.url) && !isSkillsSentinelUrl(row.url)).map(toRecord);
 }
 
 export async function createMcpServer(input: {
@@ -83,7 +84,7 @@ export async function createMcpServer(input: {
     where: { tenantId: input.tenantId, userId: input.userId },
     select: { url: true },
   });
-  const count = rows.filter((row) => !isFeedLibrarySentinelUrl(row.url)).length;
+  const count = rows.filter((row) => !isFeedLibrarySentinelUrl(row.url) && !isSkillsSentinelUrl(row.url)).length;
   if (count >= MAX_MCP_SERVERS_PER_USER) {
     throw new Error(`You can connect up to ${MAX_MCP_SERVERS_PER_USER} MCP servers.`);
   }
@@ -147,7 +148,7 @@ export async function loadEnabledMcpServerConfigs(
     orderBy: { createdAt: "desc" },
   });
   return rows
-    .filter((row) => !isFeedLibrarySentinelUrl(row.url))
+    .filter((row) => !isFeedLibrarySentinelUrl(row.url) && !isSkillsSentinelUrl(row.url))
     .map((row) => ({
       id: row.id,
       name: row.name,

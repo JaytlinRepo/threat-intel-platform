@@ -15,7 +15,10 @@ export async function withAuthDatabaseFallback<T>(
     return await operation();
   } catch (error) {
     if (!allowAuthDatabaseFallback()) throw error;
-    console.warn("[auth] Database unavailable; continuing with offline fallback.");
+    const detail = error instanceof Error ? error.message : String(error);
+    console.warn(
+      `[auth] Database unavailable; continuing with offline fallback. (${detail})`
+    );
     return fallback;
   }
 }

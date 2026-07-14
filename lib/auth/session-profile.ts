@@ -7,6 +7,7 @@ export interface SessionProfile {
   productKind: string;
   idePlan: IdePlan;
   emailVerified: boolean;
+  canAccessDemoLogin: boolean;
 }
 
 export async function loadSessionProfile(userId: string): Promise<SessionProfile | null> {
@@ -16,6 +17,7 @@ export async function loadSessionProfile(userId: string): Promise<SessionProfile
       select: {
         emailVerifiedAt: true,
         phoneVerifiedAt: true,
+        canAccessDemoLogin: true,
         tenant: { select: { productKind: true, idePlan: true } },
       },
     });
@@ -25,6 +27,7 @@ export async function loadSessionProfile(userId: string): Promise<SessionProfile
       idePlan: normalizeIdePlan(row.tenant.idePlan),
       // Session field name is historical — true when email OR phone is verified.
       emailVerified: isLookupAccountVerified(row),
+      canAccessDemoLogin: row.canAccessDemoLogin === true,
     };
   });
 }

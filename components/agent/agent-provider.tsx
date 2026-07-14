@@ -50,6 +50,7 @@ import { agentAnalyzeAttachmentsAction } from "@/lib/agent/attachment-actions";
 import { agentAnalyzeArticleAction } from "@/lib/agent/article-actions";
 import { agentRunMcpToolAction } from "@/lib/agent/mcp-tool-actions";
 import { ideListMcpServersAction } from "@/lib/ide/mcp-actions";
+import { ideResolveMatchedSkillAction } from "@/lib/ide/skill-actions";
 import { buildMcpPlannerCallId, type LoopMcpTool } from "@/lib/agent/loop/llm-tool-loop";
 import { detectArticleLinkRequest, articleUrlHost } from "@/lib/agent/article-link";
 import { proposedActionsFromExtractedIocs } from "@/lib/agent/extracted-ioc-actions";
@@ -725,6 +726,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       if (context.surface === "analyst_ide") {
         await ensureMcpToolsLoaded();
+        const matchedSkill = await ideResolveMatchedSkillAction(trimmed).catch(() => null);
         const enriched = await enrichLookupAgentDeliverReply({
           question: trimmed,
           baseContent: reply.content,
@@ -749,6 +751,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           mcpTools: mcpToolsRef.current,
           runMcpTool: (args) => agentRunMcpToolAction(args),
           newToolStepId: newMessageId,
+          skillGuidance: matchedSkill?.guidance,
+          skillName: matchedSkill?.skillName,
         });
         content = enriched.content;
         citations = enriched.citations;

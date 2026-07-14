@@ -17,15 +17,14 @@ import { getAuthSecret } from "./auth-secret";
 import { entraAuthConfigured } from "./entra-configured";
 import { googleAuthConfigured } from "./google-configured";
 import { microsoftAuthConfigured, microsoftLookupTenantId } from "./microsoft-configured";
-import { demoLoginEnabled } from "./demo-login-enabled";
+import { demoLoginProviderEnabled } from "./demo-login-enabled";
+import { authorizeDemoPersonaLogin } from "./authorize-demo-login";
 import { passwordLoginEnabled } from "./password-login-enabled";
 import { getUserWithPasswordByEmail } from "./password-repository";
 import { verifyPassword } from "./password";
 import { sessionMaxAgeSeconds, secureSessionCookiesEnabled } from "./session-policy";
 import { loadSessionProfile } from "./session-profile";
-import { resolveDemoSeedUser, isDemoSeedUserId } from "./resolve-demo-user";
 import { withAuthDatabaseFallback } from "./db-resilience";
-import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
 import { normalizeIdePlan, type IdePlan } from "@/lib/ide/plans";
 import {
   checkLoginRateLimit,
@@ -72,6 +71,7 @@ async function attachProfileToToken(token: Record<string, unknown>) {
     token.productKind = profile.productKind;
     token.idePlan = profile.idePlan;
     token.emailVerified = profile.emailVerified;
+    token.canAccessDemoLogin = profile.canAccessDemoLogin;
   }
   return token;
 }
@@ -168,6 +168,7 @@ export const authOptions: NextAuthOptions = {
                 role: user.role,
                 productKind: found.productKind,
                 idePlan: found.idePlan,
+                emailVerified: found.accountVerified,
               };
             },
           }),
@@ -200,12 +201,13 @@ export const authOptions: NextAuthOptions = {
                 role: user.role,
                 productKind: user.productKind,
                 idePlan: user.idePlan,
+                emailVerified: true,
               };
             },
           }),
         ]
       : []),
-    ...(demoLoginEnabled()
+    ...(demoLoginProviderEnabled()
       ? [
           CredentialsProvider({
             id: "demo",
@@ -214,43 +216,9 @@ export const authOptions: NextAuthOptions = {
               userId: { label: "User ID", type: "text" },
             },
             async authorize(credentials) {
-              const userId = credentials?.userId?.trim();
-              // Never accept arbitrary DB user IDs — allowlist seed personas only.
-              if (!userId || !isDemoSeedUserId(userId)) return null;
-
-              let user: User | null = null;
-              if (isDatabaseConfigured()) {
-                user = await withAuthDatabaseFallback(
-                  () => resolveUserById(userId),
-                  null
-                );
-              }
-              if (!user && !strictDataSecurityEnabled()) {
-                user = resolveDemoSeedUser(userId);
-              }
-              if (!user?.tenantId) return null;
-
-              const tenantId = user.tenantId;
-              if (isDatabaseConfigured()) {
-                await withAuthDatabaseFallback(
-                  () =>
-                    withTenantContext(tenantId, () =>
-                      ensureTenant(tenantMetaForId(tenantId))
-                    ),
-                  undefined
-                );
-              }
-              // Platform demo personas are always enterprise — do not depend on a
-              // DB profile load (seed-only / RLS miss would otherwise leave
-              // productKind unset and bounce back to Lookup login).
-              return {
-                id: user.id,
-                email: user.email,
-                name: user.fullName,
-                tenantId,
-                role: user.role,
-                productKind: "enterprise",
-              };
+              return authorizeDemoPersonaLogin(
+                credentials as Record<"userId", string> | undefined
+              );
             },
           }),
         ]
@@ -314,6 +282,7 @@ export const authOptions: NextAuthOptions = {
           id?: string;
           productKind?: string;
           idePlan?: string | null;
+          emailVerified?: boolean;
         };
         token.userId = authedUser.id;
         token.role = authedUser.role;
@@ -322,6 +291,11 @@ export const authOptions: NextAuthOptions = {
         // if the follow-up profile load fails under RLS.
         if (authedUser.productKind) token.productKind = authedUser.productKind;
         if (authedUser.idePlan != null) token.idePlan = normalizeIdePlan(authedUser.idePlan);
+        // Stamp verification from authorize so a failed profile hydrate cannot
+        // bounce a verified Lookup account onto /lookup/verify-account.
+        if (typeof authedUser.emailVerified === "boolean") {
+          token.emailVerified = authedUser.emailVerified;
+        }
         return attachProfileToToken(token);
       }
       if (account?.provider === "azure-ad" && user?.email) {
@@ -376,6 +350,7 @@ export const authOptions: NextAuthOptions = {
       session.productKind = token.productKind as string | undefined;
       session.idePlan = token.idePlan as IdePlan | undefined;
       session.emailVerified = token.emailVerified as boolean | undefined;
+      session.canAccessDemoLogin = token.canAccessDemoLogin === true;
       if (session.user) {
         session.user.email = session.user.email ?? undefined;
         if (typeof token.name === "string") {

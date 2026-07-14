@@ -4,12 +4,13 @@
  * enrichment sources (VirusTotal, GreyNoise, …), which the platform owner
  * configures centrally and users never touch.
  *
+ * Skills are NOT connectors — they live in the Skills directory (peer to
+ * Connectors on Account → Connections). Feed library is a special non-MCP
+ * connector for RSS inclusion.
+ *
  * To offer a new connector, add an entry here. Auth (when a tool needs it) is
  * the OWNER's, resolved server-side from `authSecretEnv` — never entered by the
  * user. The connect flow provisions the vetted MCP server for that user.
- *
- * `feed_library` is a special non-MCP connector: users include RSS feeds from
- * a searchable catalog; the agent pulls those feeds for article citations.
  */
 
 export type ResearchConnectorKind = "mcp" | "feed_library";

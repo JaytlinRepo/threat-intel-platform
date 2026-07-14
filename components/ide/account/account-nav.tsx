@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "@/components/i18n/locale-provider";
 import {
-  LOOKUP_ACCOUNT_API_PATH,
   LOOKUP_ACCOUNT_CONNECTIONS_PATH,
   LOOKUP_ACCOUNT_LEGAL_PATH,
   LOOKUP_ACCOUNT_PRIVACY_PATH,
@@ -18,7 +17,6 @@ const ACCOUNT_TABS = [
   { href: LOOKUP_ACCOUNT_USAGE_PATH, labelKey: "account.sections.planUsage" },
   { href: LOOKUP_ACCOUNT_SETTINGS_PATH, labelKey: "account.sections.settings" },
   { href: LOOKUP_ACCOUNT_CONNECTIONS_PATH, labelKey: "account.sections.connections" },
-  { href: LOOKUP_ACCOUNT_API_PATH, labelKey: "account.sections.api" },
   { href: LOOKUP_ACCOUNT_SUPPORT_PATH, labelKey: "account.sections.support" },
   { href: LOOKUP_ACCOUNT_PRIVACY_PATH, labelKey: "account.sections.privacy" },
   { href: LOOKUP_ACCOUNT_LEGAL_PATH, labelKey: "account.sections.legal" },

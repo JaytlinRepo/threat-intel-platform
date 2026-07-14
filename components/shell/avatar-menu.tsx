@@ -26,21 +26,24 @@ import {
   UserCog,
 } from "lucide-react";
 import { DEFAULT_DEMO_ADMIN_ID, DEFAULT_DEMO_DEVELOPER_ID, DEFAULT_DEMO_USER_ID } from "@/lib/demo-session";
-import { demoLoginEnabled } from "@/lib/auth/demo-login-enabled";
+import {
+  demoLoginEnabled,
+  demoLoginProviderEnabled,
+  userMayUseDemoLogin,
+} from "@/lib/auth/demo-login-enabled";
 import { buildLookupLoginUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 import { canAccessDeveloperConsole } from "@/lib/rbac";
 import type { Role, User } from "@/lib/types";
 
 const DEMO_PERSONAS = [
-  { id: DEFAULT_DEMO_USER_ID, label: "Analyst view" },
-  { id: DEFAULT_DEMO_DEVELOPER_ID, label: "Developer view" },
-  { id: DEFAULT_DEMO_ADMIN_ID, label: "Admin view" },
+  { id: DEFAULT_DEMO_USER_ID, label: "Analyst (Priya)", name: "Priya Iyer" },
+  { id: DEFAULT_DEMO_ADMIN_ID, label: "Admin (Kira)", name: "Kira Volkov" },
 ] as const;
 
 const DEMO_USER_IDS = new Set<string>([
   DEFAULT_DEMO_USER_ID,
-  DEFAULT_DEMO_DEVELOPER_ID,
   DEFAULT_DEMO_ADMIN_ID,
+  DEFAULT_DEMO_DEVELOPER_ID,
 ]);
 
 function initials(name: string): string {
@@ -88,15 +91,29 @@ export function AvatarMenu() {
     storeUser;
 
   const isLookupSession = session?.productKind === "analyst_ide";
+  const mayUseDemo = userMayUseDemoLogin(session?.canAccessDemoLogin);
   const showDemoPersonas =
-    demoLoginEnabled() &&
+    mayUseDemo &&
     !isLookupSession &&
-    (status !== "authenticated" || !session?.userId || DEMO_USER_IDS.has(session.userId));
+    (demoLoginEnabled()
+      ? status !== "authenticated" ||
+        !session?.userId ||
+        DEMO_USER_IDS.has(session.userId) ||
+        Boolean(session?.canAccessDemoLogin)
+      : Boolean(session?.canAccessDemoLogin));
+  const showDemoEntryForLookup =
+    mayUseDemo &&
+    Boolean(session?.canAccessDemoLogin) &&
+    isLookupSession &&
+    status === "authenticated";
 
   async function switchDemoPersona(userId: string) {
     setCurrentUser(userId);
-    if (status === "authenticated" && demoLoginEnabled()) {
-      await signIn("demo", { userId, redirect: false });
+    if (status === "authenticated" && demoLoginProviderEnabled()) {
+      const result = await signIn("demo", { userId, redirect: false });
+      if (result?.ok) {
+        window.location.assign("/home");
+      }
     }
   }
 
@@ -245,6 +262,17 @@ export function AvatarMenu() {
           </>
         )}
 
+        {showDemoEntryForLookup ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/login?demo=1" className="flex items-center gap-2 text-[15px]">
+                Open enterprise demo
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : null}
+
         {showDemoPersonas ? (
           <>
             <DropdownMenuSeparator />
@@ -253,9 +281,8 @@ export function AvatarMenu() {
               Demo persona
             </DropdownMenuLabel>
 
-            {DEMO_PERSONAS.map(({ id, label }) => {
+            {DEMO_PERSONAS.map(({ id, label, name }) => {
               const persona = users.find((u) => u.id === id);
-              if (!persona) return null;
               const active = id === currentUserId;
               return (
                 <DropdownMenuItem
@@ -273,7 +300,9 @@ export function AvatarMenu() {
                     />
                     <span className="truncate">{label}</span>
                   </span>
-                  <span className="text-[12px] text-[#D6D8D8]/55">{persona.fullName}</span>
+                  <span className="text-[12px] text-[#D6D8D8]/55">
+                    {persona?.fullName ?? name}
+                  </span>
                 </DropdownMenuItem>
               );
             })}

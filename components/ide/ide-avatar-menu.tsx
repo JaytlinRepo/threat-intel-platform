@@ -212,6 +212,17 @@ export function IdeAvatarMenu() {
           </Link>
         </DropdownMenuItem>
 
+        {session?.canAccessDemoLogin ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/login?demo=1" className="flex items-center gap-2 text-[15px]">
+                Open enterprise demo
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : null}
+
         <DropdownMenuSeparator />
 
         <DropdownMenuItem

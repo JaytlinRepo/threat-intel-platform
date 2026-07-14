@@ -86,6 +86,8 @@ export interface LlmToolLoopInput {
   mcpTools?: LoopMcpTool[];
   /** Executes an MCP tool call server-side (secrets, external fetch). */
   runMcpTool?: RunMcpToolFn;
+  /** Matched Skills playbook text — guides tool selection; never enforces. */
+  skillGuidance?: string;
 }
 
 export interface LlmToolLoopResult {
@@ -339,9 +341,13 @@ export async function runLlmToolLoop(
 
   try {
     for (let round = 1; round <= MAX_ROUNDS; round += 1) {
+      const skillBlock =
+        round === 1 && input.skillGuidance?.trim()
+          ? `\n\nSkill playbook (follow when planning tools):\n${input.skillGuidance.trim()}`
+          : "";
       const userContent =
         round === 1
-          ? `${contextLine}\n\nAnalyst question: ${input.question}`
+          ? `${contextLine}\n\nAnalyst question: ${input.question}${skillBlock}`
           : `Results so far:\n${resultsDigest(executed, webCitations)}\n\nIf these answer the question, respond {"done":true}. Otherwise request up to 2 more calls (e.g. a refined web_search): {"calls":[...]}`;
 
       const raw = await plan([

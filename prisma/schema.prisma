@@ -104,6 +104,8 @@ model User {
   canRead              Boolean  @default(true)
   canEdit              Boolean  @default(true)
   canSubmitIndicators  Boolean  @default(false)
+  /// When true (and DEMO_LOGIN_USER_FLAGS=1), this user may open enterprise demo personas on prod even if DEMO_LOGIN_ENABLED=0.
+  canAccessDemoLogin   Boolean  @default(false)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

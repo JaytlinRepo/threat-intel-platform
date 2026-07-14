@@ -102,7 +102,7 @@ export function AccountApiMcpSection() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
-            href={buildLookupLoginUrl("/lookup/account/api")}
+            href={buildLookupLoginUrl("/lookup/account/connections?section=api")}
             className="inline-flex items-center rounded-md border border-white/15 bg-white/[0.06] px-3 py-2 text-[13px] text-[#D6D8D8] hover:bg-white/[0.1]"
           >
             Sign in to authorize

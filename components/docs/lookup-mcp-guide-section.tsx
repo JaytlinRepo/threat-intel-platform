@@ -75,7 +75,7 @@ export function LookupMcpGuideSection() {
               Create a Lookup account
             </Link>{" "}
             or{" "}
-            <Link href="/login?callbackUrl=/lookup/account/api" className="underline hover:text-[#D6D8D8]">
+            <Link href="/login?callbackUrl=%2Flookup%2Faccount%2Fconnections%3Fsection%3Dapi" className="underline hover:text-[#D6D8D8]">
               sign in
             </Link>
             .
@@ -83,8 +83,8 @@ export function LookupMcpGuideSection() {
           <li>Verify your email or phone if prompted.</li>
           <li>
             Open{" "}
-            <Link href="/lookup/account/api" className="underline hover:text-[#D6D8D8]">
-              Account → API &amp; MCP
+            <Link href="/lookup/account/connections?section=api" className="underline hover:text-[#D6D8D8]">
+              Account → Connections → API &amp; MCP
             </Link>
             , confirm authorization, and create a personal API token.
           </li>

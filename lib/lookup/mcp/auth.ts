@@ -33,7 +33,7 @@ export async function authenticateLookupApiRequest(
     return {
       kind: "response",
       response: lookupMcpUnauthorized(
-        "Authorization required. Create a token in Lookup Account → API & MCP after signing in."
+        "Authorization required. Create a token in Lookup Account → Connections → API & MCP after signing in."
       ),
     };
   }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, History, Loader2, Plus, Rss, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, History, Loader2, Plus, Rss, Search, Trash2, BookMarked } from "lucide-react";
 import {
   ideAddCustomFeedAction,
   ideDiscoverFeedsByPhraseAction,
@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 const VIEW_LABEL: Record<IdeSidebarView, string> = {
   history: "History",
   feed_library: "Feed library",
+  skills: "Skills",
 };
 
 type DiscoverCandidate = ThreatIntelRssFeed & { source?: "catalog" | "web" };
@@ -57,7 +58,7 @@ export function HistorySidebarHeader() {
           <button
             type="button"
             aria-label="Switch sidebar view"
-            title="History or Feed library"
+            title="History, Feed library, or Skills"
             className="inline-flex h-5 w-5 items-center justify-center rounded text-[#D6D8D8]/65 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]/80 data-[state=open]:bg-white/[0.06]"
           >
             <ChevronDown className="h-3.5 w-3.5" />
@@ -82,6 +83,14 @@ export function HistorySidebarHeader() {
             <Rss className="h-3.5 w-3.5 opacity-70" />
             Feed library
             {sidebarView === "feed_library" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
+            onSelect={() => setSidebarView("skills")}
+          >
+            <BookMarked className="h-3.5 w-3.5 opacity-70" />
+            Skills
+            {sidebarView === "skills" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

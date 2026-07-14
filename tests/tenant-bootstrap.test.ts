@@ -25,6 +25,12 @@ describe("tenant bootstrap", () => {
     expect(demo.indicators.length).toBeGreaterThan(0);
     expect(demo.integrations.length).toBeGreaterThan(0);
   });
+
+  it("rebases demo indicator timestamps so the Live dashboard stays fresh", () => {
+    const demo = createDemoTenantData();
+    const newest = Math.max(...demo.indicators.map((i) => Date.parse(i.createdAt)));
+    expect(Date.now() - newest).toBeLessThan(5 * 60_000);
+  });
 });
 
 describe("integration catalog", () => {

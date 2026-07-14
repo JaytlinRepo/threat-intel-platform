@@ -261,7 +261,7 @@ async function searchTavilyForFeedPages(phrase: string, apiKey: string): Promise
   };
   return (body.results ?? [])
     .map((row) => row.url?.trim())
-    .filter((url): url is string => Boolean(url) && /^https?:\/\//i.test(url));
+    .filter((url): url is string => typeof url === "string" && /^https?:\/\//i.test(url));
 }
 
 /**

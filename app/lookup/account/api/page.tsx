@@ -1,7 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
+import { LOOKUP_ACCOUNT_API_PATH } from "@/lib/lookup-product";
 
-import { AccountApiMcpSection } from "@/components/ide/account/account-api-mcp-section";
-
-export default function AccountApiPage() {
-  return <AccountApiMcpSection />;
+/** Legacy path — API & MCP now lives under Connections → Directory. */
+export default function AccountApiRedirectPage() {
+  redirect(LOOKUP_ACCOUNT_API_PATH);
 }

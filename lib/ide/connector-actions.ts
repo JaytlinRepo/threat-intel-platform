@@ -3,9 +3,9 @@
 import { requireIdeSession } from "@/lib/ide/require-session";
 import { connectMcpServer } from "@/lib/server/mcp/client";
 import {
-  RESEARCH_CONNECTORS,
   findResearchConnector,
   type ResearchConnectorView,
+  RESEARCH_CONNECTORS,
 } from "@/lib/agent/connectors/catalog";
 import {
   createMcpServer,
@@ -18,6 +18,7 @@ import {
   getFeedLibraryState,
   isFeedLibrarySentinelUrl,
 } from "@/lib/ide/feed-library-repository";
+import { isSkillsSentinelUrl } from "@/lib/ide/skill-repository";
 
 /** Catalog + which the current user has connected (matched by vetted URL / feed library). */
 export async function ideListResearchConnectorsAction(): Promise<ResearchConnectorView[]> {
@@ -27,7 +28,9 @@ export async function ideListResearchConnectorsAction(): Promise<ResearchConnect
     getFeedLibraryState(ctx.tenantId, session.userId),
   ]);
   const connectedUrls = new Set(
-    servers.filter((s) => !isFeedLibrarySentinelUrl(s.url)).map((s) => s.url)
+    servers
+      .filter((s) => !isFeedLibrarySentinelUrl(s.url) && !isSkillsSentinelUrl(s.url))
+      .map((s) => s.url)
   );
 
   return RESEARCH_CONNECTORS.map((c) => ({
@@ -37,7 +40,9 @@ export async function ideListResearchConnectorsAction(): Promise<ResearchConnect
     category: c.category,
     kind: c.kind,
     connected:
-      c.kind === "feed_library" ? feedLibrary.connected : Boolean(c.url && connectedUrls.has(c.url)),
+      c.kind === "feed_library"
+        ? feedLibrary.connected
+        : Boolean(c.url && connectedUrls.has(c.url)),
   }));
 }
 

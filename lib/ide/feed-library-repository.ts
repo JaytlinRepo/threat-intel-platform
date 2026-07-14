@@ -130,33 +130,50 @@ export async function disconnectFeedLibrary(tenantId: string, userId: string): P
   });
 }
 
+type FeedLibraryMutator = (
+  current: Pick<FeedLibraryState, "includedFeedIds" | "customFeeds">
+) => { includedFeedIds: string[]; customFeeds: ThreatIntelRssFeed[] };
+
+/**
+ * Atomic read-modify-write of the feed-library row, so concurrent edits from
+ * the same user can't lose updates (last-write-wins). Returns disconnected
+ * state when the row is absent; the mutator only runs when connected, and any
+ * error it throws (e.g. custom-feed cap) rolls the transaction back.
+ */
+async function mutateFeedLibrary(
+  tenantId: string,
+  userId: string,
+  mutate: FeedLibraryMutator
+): Promise<FeedLibraryState> {
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.lookupMcpServer.findFirst({
+      where: { tenantId, userId, url: FEED_LIBRARY_SENTINEL_URL },
+    });
+    if (!row) return { connected: false, includedFeedIds: [], customFeeds: [] };
+
+    const next = mutate(parseToolsJson(row.toolsJson));
+    const includedFeedIds = [
+      ...new Set(next.includedFeedIds.map((id) => id.trim()).filter(Boolean)),
+    ].slice(0, MAX_INCLUDED);
+    const customFeeds = parseCustomFeeds(next.customFeeds);
+
+    await tx.lookupMcpServer.update({
+      where: { id: row.id },
+      data: { toolsJson: serializeToolsJson(includedFeedIds, customFeeds) },
+    });
+    return { connected: true, includedFeedIds, customFeeds };
+  });
+}
+
 export async function setFeedLibraryState(
   tenantId: string,
   userId: string,
   input: { includedFeedIds: string[]; customFeeds: ThreatIntelRssFeed[] }
 ): Promise<FeedLibraryState> {
-  const uniqueIncluded = [
-    ...new Set(input.includedFeedIds.map((id) => id.trim()).filter(Boolean)),
-  ].slice(0, MAX_INCLUDED);
-  const customFeeds = parseCustomFeeds(input.customFeeds);
-
-  const row = await prisma.lookupMcpServer.findFirst({
-    where: { tenantId, userId, url: FEED_LIBRARY_SENTINEL_URL },
-  });
-  if (!row) {
-    return { connected: false, includedFeedIds: [], customFeeds: [] };
-  }
-
-  await prisma.lookupMcpServer.update({
-    where: { id: row.id },
-    data: { toolsJson: serializeToolsJson(uniqueIncluded, customFeeds) },
-  });
-
-  return {
-    connected: true,
-    includedFeedIds: uniqueIncluded,
-    customFeeds,
-  };
+  return mutateFeedLibrary(tenantId, userId, () => ({
+    includedFeedIds: input.includedFeedIds,
+    customFeeds: input.customFeeds,
+  }));
 }
 
 /** @deprecated Prefer setFeedLibraryState when custom feeds matter. */
@@ -165,12 +182,10 @@ export async function setFeedLibraryIncludedIds(
   userId: string,
   includedFeedIds: string[]
 ): Promise<FeedLibraryState> {
-  const state = await getFeedLibraryState(tenantId, userId);
-  if (!state.connected) return state;
-  return setFeedLibraryState(tenantId, userId, {
+  return mutateFeedLibrary(tenantId, userId, (current) => ({
     includedFeedIds,
-    customFeeds: state.customFeeds,
-  });
+    customFeeds: current.customFeeds,
+  }));
 }
 
 export async function toggleFeedLibraryInclusion(
@@ -179,17 +194,12 @@ export async function toggleFeedLibraryInclusion(
   feedId: string,
   include: boolean
 ): Promise<FeedLibraryState> {
-  const state = await getFeedLibraryState(tenantId, userId);
-  if (!state.connected) return state;
-
-  const next = include
-    ? [...new Set([...state.includedFeedIds, feedId])]
-    : state.includedFeedIds.filter((id) => id !== feedId);
-
-  return setFeedLibraryState(tenantId, userId, {
-    includedFeedIds: next,
-    customFeeds: state.customFeeds,
-  });
+  return mutateFeedLibrary(tenantId, userId, (current) => ({
+    includedFeedIds: include
+      ? [...new Set([...current.includedFeedIds, feedId])]
+      : current.includedFeedIds.filter((id) => id !== feedId),
+    customFeeds: current.customFeeds,
+  }));
 }
 
 export async function addCustomFeedToLibrary(
@@ -201,23 +211,24 @@ export async function addCustomFeedToLibrary(
   if (isUnsafeArticleUrl(feed.url)) {
     throw new Error("That URL is not allowed.");
   }
-  const state = await getFeedLibraryState(tenantId, userId);
-  if (!state.connected) return state;
-
-  const withoutDupes = state.customFeeds.filter(
-    (existing) => existing.id !== feed.id && existing.url !== feed.url
-  );
-  if (withoutDupes.length >= MAX_CUSTOM) {
-    throw new Error(`You can save up to ${MAX_CUSTOM} custom feeds.`);
-  }
-
-  const customFeeds = [...withoutDupes, { ...feed, tags: feed.tags?.length ? feed.tags : ["custom"] }];
   const include = options?.include !== false;
-  const includedFeedIds = include
-    ? [...new Set([...state.includedFeedIds, feed.id])]
-    : state.includedFeedIds;
-
-  return setFeedLibraryState(tenantId, userId, { includedFeedIds, customFeeds });
+  return mutateFeedLibrary(tenantId, userId, (current) => {
+    const withoutDupes = current.customFeeds.filter(
+      (existing) => existing.id !== feed.id && existing.url !== feed.url
+    );
+    if (withoutDupes.length >= MAX_CUSTOM) {
+      throw new Error(`You can save up to ${MAX_CUSTOM} custom feeds.`);
+    }
+    return {
+      includedFeedIds: include
+        ? [...new Set([...current.includedFeedIds, feed.id])]
+        : current.includedFeedIds,
+      customFeeds: [
+        ...withoutDupes,
+        { ...feed, tags: feed.tags?.length ? feed.tags : ["custom"] },
+      ],
+    };
+  });
 }
 
 export async function removeCustomFeedFromLibrary(
@@ -225,11 +236,8 @@ export async function removeCustomFeedFromLibrary(
   userId: string,
   feedId: string
 ): Promise<FeedLibraryState> {
-  const state = await getFeedLibraryState(tenantId, userId);
-  if (!state.connected) return state;
-
-  return setFeedLibraryState(tenantId, userId, {
-    includedFeedIds: state.includedFeedIds.filter((id) => id !== feedId),
-    customFeeds: state.customFeeds.filter((feed) => feed.id !== feedId),
-  });
+  return mutateFeedLibrary(tenantId, userId, (current) => ({
+    includedFeedIds: current.includedFeedIds.filter((id) => id !== feedId),
+    customFeeds: current.customFeeds.filter((feed) => feed.id !== feedId),
+  }));
 }

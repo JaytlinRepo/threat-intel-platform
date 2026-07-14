@@ -142,6 +142,39 @@ export function createEmptyTenantData(): TenantDataBundle {
   };
 }
 
+const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Shift every ISO instant in the demo bundle so the newest indicator is "now". */
+function rebaseDemoTimestampsToNow(bundle: TenantDataBundle): TenantDataBundle {
+  let newestCreatedAt = 0;
+  for (const indicator of bundle.indicators) {
+    const t = Date.parse(indicator.createdAt);
+    if (Number.isFinite(t) && t > newestCreatedAt) newestCreatedAt = t;
+  }
+  if (newestCreatedAt === 0) return bundle;
+
+  const deltaMs = Date.now() - newestCreatedAt;
+  if (Math.abs(deltaMs) < 60_000) return bundle;
+
+  const shift = (value: unknown): unknown => {
+    if (typeof value === "string" && ISO_INSTANT_RE.test(value)) {
+      const t = Date.parse(value);
+      return Number.isFinite(t) ? new Date(t + deltaMs).toISOString() : value;
+    }
+    if (Array.isArray(value)) return value.map(shift);
+    if (value && typeof value === "object") {
+      const next: Record<string, unknown> = {};
+      for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+        next[key] = shift(nested);
+      }
+      return next;
+    }
+    return value;
+  };
+
+  return shift(bundle) as TenantDataBundle;
+}
+
 /** Full demo dataset for sales / design-partner walkthroughs. */
 export function createDemoTenantData(): TenantDataBundle {
   const seedLinks = buildSeedIndicatorCveLinks();
@@ -151,7 +184,7 @@ export function createDemoTenantData(): TenantDataBundle {
     evidence: vulnEvidence,
   } = buildTenantCveStateFromLinks(seedIndicators, seedLinks, { trackedBy: "u_priya" });
 
-  return {
+  return rebaseDemoTimestampsToNow({
     users: seedUsers,
     indicators: seedIndicators,
     evidence: [...seedEvidence, ...vulnEvidence],
@@ -179,7 +212,7 @@ export function createDemoTenantData(): TenantDataBundle {
     workspaces: [],
     workspaceObservations: [],
     tenantAssets: seedTenantAssets,
-  };
+  });
 }
 
 export function shouldBootstrapDemoData(): boolean {

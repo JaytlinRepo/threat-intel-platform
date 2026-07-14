@@ -8,7 +8,7 @@ Remote **Model Context Protocol** endpoint for personal Lookup research.
 | Transport | Streamable HTTP JSON-RPC (`2025-06-18`) |
 | Auth | `Authorization: Bearer pk_live_…` (Lookup personal API token) |
 | Docs | `/docs#mcp` (Lookup guide subsection) |
-| Tokens UI | `/lookup/account/api` |
+| Tokens UI | `/lookup/account/connections?section=api` |
 
 ## Tools
 
@@ -23,7 +23,7 @@ Remote **Model Context Protocol** endpoint for personal Lookup research.
 MCP is not anonymous. A verified Lookup account holder must:
 
 1. Sign in (or create an account)
-2. Open Account → API & MCP
+2. Open Account → Connections → API & MCP
 3. Confirm authorization and create a personal API token
 4. Send `Authorization: Bearer pk_live_…` on every tools request
 
