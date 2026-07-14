@@ -8,8 +8,16 @@ import { isDemoSeedUserId } from "@/lib/auth/resolve-demo-user";
 
 const PROOF_TTL_MS = 60_000;
 
+function signingSecret(): string {
+  const secret = getAuthSecret();
+  if (!secret) {
+    throw new Error("AUTH_SECRET / NEXTAUTH_SECRET is required for demo switch proofs");
+  }
+  return secret;
+}
+
 function sign(payload: string): string {
-  return createHmac("sha256", getAuthSecret()).update(payload).digest("hex");
+  return createHmac("sha256", signingSecret()).update(payload).digest("hex");
 }
 
 export function mintDemoSwitchProof(input: {
