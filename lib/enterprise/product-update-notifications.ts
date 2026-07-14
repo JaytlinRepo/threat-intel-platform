@@ -28,8 +28,9 @@ import type {
   ProductUpdateRecipient,
   ProductUpdateSendResult,
 } from "@/lib/ide/lookup-product-update-notifications";
+import { ENTERPRISE_PRODUCT_UPDATE_CONFIRM_PHRASE } from "@/lib/ops/product-update-confirm";
 
-export const ENTERPRISE_PRODUCT_UPDATE_CONFIRM_PHRASE = "SEND ENTERPRISE UPDATE";
+export { ENTERPRISE_PRODUCT_UPDATE_CONFIRM_PHRASE } from "@/lib/ops/product-update-confirm";
 
 const MAX_SUBJECT_CHARS = 120;
 const MAX_HEADLINE_CHARS = 160;

@@ -9,8 +9,10 @@ import {
   opsSendProductUpdateAction,
   type ProductUpdateAudience,
 } from "@/lib/ops/product-update-actions";
-import { PRODUCT_UPDATE_CONFIRM_PHRASE } from "@/lib/ide/lookup-product-update-notifications";
-import { ENTERPRISE_PRODUCT_UPDATE_CONFIRM_PHRASE } from "@/lib/enterprise/product-update-notifications";
+import {
+  ENTERPRISE_PRODUCT_UPDATE_CONFIRM_PHRASE,
+  PRODUCT_UPDATE_CONFIRM_PHRASE,
+} from "@/lib/ops/product-update-confirm";
 import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
 import { BRAND_NAME } from "@/lib/brand-constants";
 import { cn } from "@/lib/utils";

@@ -18,6 +18,7 @@ import type { SendEmailResult } from "@/lib/email/types";
 import {
   LOOKUP_ACCOUNT_SETTINGS_PATH,
 } from "@/lib/lookup-product";
+import { PRODUCT_UPDATE_CONFIRM_PHRASE } from "@/lib/ops/product-update-confirm";
 import { DOCS_RELEASES_PATH } from "@/lib/docs/releases";
 import { isSafeRelativeCallbackPath } from "@/lib/auth/safe-callback-url";
 import {
@@ -26,7 +27,7 @@ import {
   lookupNotificationPrefsFromStored,
 } from "./lookup-notification-preferences";
 
-export const PRODUCT_UPDATE_CONFIRM_PHRASE = "SEND PRODUCT UPDATE";
+export { PRODUCT_UPDATE_CONFIRM_PHRASE } from "@/lib/ops/product-update-confirm";
 
 const MAX_SUBJECT_CHARS = 120;
 const MAX_HEADLINE_CHARS = 160;
