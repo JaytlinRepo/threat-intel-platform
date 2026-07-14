@@ -13,7 +13,7 @@ import {
   isLookupPublicPath,
   legacyIdeRedirectPath,
 } from "@/lib/lookup-product";
-import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
+import { enterpriseUiAllowedForUser } from "@/lib/enterprise-app-enabled";
 import { desktopDownloadsEnabled } from "@/lib/desktop/downloads-enabled";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
 import {
@@ -148,15 +148,6 @@ export async function middleware(request: NextRequest) {
     );
   }
 
-  // Production default: enterprise platform UI is closed. Anyone hitting
-  // /home, /workbench, … is sent to Lookup (no productKind required).
-  if (!enterpriseAppEnabled() && isEnterpriseUiPath(pathname)) {
-    return withSecurityHeaders(
-      request,
-      NextResponse.redirect(new URL(LOOKUP_HOME_PATH, request.url))
-    );
-  }
-
   if (requireSessionForSensitiveRoutes() && isSensitiveApiPath(pathname)) {
     const token = await getToken({ req: request, secret: getAuthSecret() });
     if (!token?.userId) {
@@ -174,6 +165,16 @@ export async function middleware(request: NextRequest) {
   const token = await getToken({ req: request, secret: getAuthSecret() });
   const productKind = token?.productKind as string | undefined;
   const emailVerified = token?.emailVerified as boolean | undefined;
+  const sessionUserId = typeof token?.userId === "string" ? token.userId : null;
+
+  // Production default: enterprise platform UI is closed. Demo seed personas
+  // (Priya/Kira) may still enter when a flagged Lookup user switches into them.
+  if (isEnterpriseUiPath(pathname) && !enterpriseUiAllowedForUser(sessionUserId)) {
+    return withSecurityHeaders(
+      request,
+      NextResponse.redirect(new URL(LOOKUP_HOME_PATH, request.url))
+    );
+  }
 
   // Lookup tenants never use enterprise UI, even when it is enabled.
   if (token?.userId && productKind === "analyst_ide" && isEnterpriseUiPath(pathname)) {

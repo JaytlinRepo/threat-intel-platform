@@ -74,6 +74,19 @@ describe("lookup-product paths", () => {
     }
   });
 
+  it("allows demo seed personas into enterprise UI when app flag is off", () => {
+    const previous = process.env.ENTERPRISE_APP_ENABLED;
+    delete process.env.ENTERPRISE_APP_ENABLED;
+    try {
+      expect(resolvePostLoginPath("/home", "enterprise", "u_priya")).toBe("/home");
+      expect(resolvePostLoginPath("/dashboards", "enterprise", "u_kira")).toBe("/dashboards");
+      expect(resolvePostLoginPath("/home", "enterprise", "u_random")).toBe("/lookup");
+    } finally {
+      if (previous === undefined) delete process.env.ENTERPRISE_APP_ENABLED;
+      else process.env.ENTERPRISE_APP_ENABLED = previous;
+    }
+  });
+
   it("maps legacy /ide URLs to lookup", () => {
     expect(legacyIdeRedirectPath("/ide")).toBe(LOOKUP_HOME_PATH);
     expect(legacyIdeRedirectPath("/ide/login")).toBe("/login?callbackUrl=%2Flookup");

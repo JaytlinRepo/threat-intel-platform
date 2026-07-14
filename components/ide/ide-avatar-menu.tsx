@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import { ChevronDown, Loader2, LogOut, UserCog } from "lucide-react";
 import { trackLookupSignOut } from "@/components/ide/lookup-analytics-provider";
 import {
@@ -25,6 +25,14 @@ import {
   LOOKUP_ACCOUNT_SETTINGS_PATH,
   buildLookupLoginUrl,
 } from "@/lib/lookup-product";
+import {
+  demoLoginProviderEnabled,
+  userMayUseDemoLogin,
+} from "@/lib/auth/demo-login-enabled";
+import {
+  DEFAULT_DEMO_ADMIN_ID,
+  DEFAULT_DEMO_USER_ID,
+} from "@/lib/demo-session";
 import { cn } from "@/lib/utils";
 
 type UsageState =
@@ -212,13 +220,43 @@ export function IdeAvatarMenu() {
           </Link>
         </DropdownMenuItem>
 
-        {session?.canAccessDemoLogin ? (
+        {session?.canAccessDemoLogin &&
+        userMayUseDemoLogin(session.canAccessDemoLogin) &&
+        demoLoginProviderEnabled() ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/login?demo=1" className="flex items-center gap-2 text-[15px]">
-                Open enterprise demo
-              </Link>
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+              Enterprise demo
+            </DropdownMenuLabel>
+            <DropdownMenuItem
+              className="flex items-center gap-2 text-[15px]"
+              onSelect={(event) => {
+                event.preventDefault();
+                void (async () => {
+                  const result = await signIn("demo", {
+                    userId: DEFAULT_DEMO_USER_ID,
+                    redirect: false,
+                  });
+                  if (result?.ok) window.location.assign("/home");
+                })();
+              }}
+            >
+              Open as Priya (Acme)
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="flex items-center gap-2 text-[15px]"
+              onSelect={(event) => {
+                event.preventDefault();
+                void (async () => {
+                  const result = await signIn("demo", {
+                    userId: DEFAULT_DEMO_ADMIN_ID,
+                    redirect: false,
+                  });
+                  if (result?.ok) window.location.assign("/home");
+                })();
+              }}
+            >
+              Open as Kira (Acme)
             </DropdownMenuItem>
           </>
         ) : null}

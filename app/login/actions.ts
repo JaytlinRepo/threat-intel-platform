@@ -33,7 +33,7 @@ export async function resolveAuthenticatedHomeAction(
     productKind = profile?.productKind;
   }
 
-  const dest = resolvePostLoginPath(callbackUrl, productKind);
+  const dest = resolvePostLoginPath(callbackUrl, productKind, session.userId);
   if (dest) return dest;
 
   // Unclassified — send back through login with an explicit Lookup callback so

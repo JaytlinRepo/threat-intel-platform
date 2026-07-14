@@ -5,7 +5,7 @@ import {
   isSafeRelativeCallbackPath,
   sanitizeAppCallbackUrl,
 } from "@/lib/auth/safe-callback-url";
-import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
+import { enterpriseAppEnabled, enterpriseUiAllowedForUser } from "@/lib/enterprise-app-enabled";
 
 export const LOOKUP_PRODUCT_NAME = "Lookup";
 
@@ -94,10 +94,12 @@ export type ProductKind = "analyst_ide" | "enterprise";
  */
 export function resolvePostLoginPath(
   callbackUrl: string | null | undefined,
-  productKind: string | null | undefined
+  productKind: string | null | undefined,
+  userId?: string | null
 ): string | null {
-  // Enterprise UI is closed unless ENTERPRISE_APP_ENABLED=1 — everyone lands on Lookup.
-  if (!enterpriseAppEnabled()) {
+  // Enterprise UI is closed unless ENTERPRISE_APP_ENABLED=1 — except demo
+  // seed personas switched in by a flagged Lookup tester.
+  if (!enterpriseAppEnabled() && !enterpriseUiAllowedForUser(userId)) {
     if (productKind === "analyst_ide" || productKind === "enterprise") {
       const callback = sanitizeAppCallbackUrl(callbackUrl, LOOKUP_HOME_PATH);
       return isLookupCallbackUrl(callback) ? callback : LOOKUP_HOME_PATH;

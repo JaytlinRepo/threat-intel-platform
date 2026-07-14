@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
 import { AgentProvider } from "@/components/agent/agent-provider";
 import { AgentRail } from "@/components/agent/agent-rail";
 import { TopNav } from "@/components/shell/top-nav";
@@ -16,11 +17,13 @@ import {
   enforceLegalAcceptance,
   isLegalAcceptanceBypassPath,
 } from "@/lib/legal/enforce-acceptance";
-import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
+import { authOptions } from "@/lib/auth/options";
+import { enterpriseUiAllowedForUser } from "@/lib/enterprise-app-enabled";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  if (!enterpriseAppEnabled()) {
+  const session = await getServerSession(authOptions);
+  if (!enterpriseUiAllowedForUser(session?.userId)) {
     redirect(LOOKUP_HOME_PATH);
   }
 

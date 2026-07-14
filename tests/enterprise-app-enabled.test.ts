@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
+import {
+  enterpriseAppEnabled,
+  enterpriseUiAllowedForUser,
+} from "@/lib/enterprise-app-enabled";
 
 describe("enterpriseAppEnabled", () => {
   const key = "ENTERPRISE_APP_ENABLED";
@@ -26,5 +29,14 @@ describe("enterpriseAppEnabled", () => {
     expect(enterpriseAppEnabled()).toBe(true);
     process.env[key] = "0";
     expect(enterpriseAppEnabled()).toBe(false);
+  });
+
+  it("allows demo seed users when enterprise app is off", () => {
+    snapshot();
+    delete process.env[key];
+    expect(enterpriseUiAllowedForUser(null)).toBe(false);
+    expect(enterpriseUiAllowedForUser("u_admin_intellescope_io_admin")).toBe(false);
+    expect(enterpriseUiAllowedForUser("u_priya")).toBe(true);
+    expect(enterpriseUiAllowedForUser("u_kira")).toBe(true);
   });
 });

@@ -265,11 +265,19 @@ export function AvatarMenu() {
         {showDemoEntryForLookup ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/login?demo=1" className="flex items-center gap-2 text-[15px]">
-                Open enterprise demo
-              </Link>
-            </DropdownMenuItem>
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+              Enterprise demo
+            </DropdownMenuLabel>
+            {DEMO_PERSONAS.map(({ id, label, name }) => (
+                <DropdownMenuItem
+                  key={id}
+                  onClick={() => void switchDemoPersona(id)}
+                  className="flex items-center justify-between gap-2 py-1.5 text-[14px]"
+                >
+                  <span className="truncate">{label}</span>
+                  <span className="text-[12px] text-[#D6D8D8]/55">{name}</span>
+                </DropdownMenuItem>
+              ))}
           </>
         ) : null}
 

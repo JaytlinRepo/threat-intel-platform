@@ -41,9 +41,7 @@ export default async function LoginPage({
   const session = await getServerSession(authOptions);
   const enterpriseOn = enterpriseAppEnabled();
   const flaggedDemoPicker =
-    params.demo === "1" &&
-    enterpriseOn &&
-    userMayUseDemoLogin(session?.canAccessDemoLogin);
+    params.demo === "1" && userMayUseDemoLogin(session?.canAccessDemoLogin);
 
   // Already authenticated → leave /login immediately. Never park on
   // "Signing you in…" / Continue. reauth=1 or ?demo=1 (flagged users) keep the form.
@@ -63,7 +61,7 @@ export default async function LoginPage({
   const entraEnabled = entraAuthConfigured();
   const entraReady = entraEnabled && isDatabaseConfigured();
   const showDemoAccess =
-    enterpriseOn && (demoLoginEnabled() || flaggedDemoPicker);
+    (enterpriseOn && demoLoginEnabled()) || flaggedDemoPicker;
 
   return (
     <Suspense fallback={null}>
