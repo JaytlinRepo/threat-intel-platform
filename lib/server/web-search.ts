@@ -368,7 +368,10 @@ export function isArticleWebSearchIntent(query: string): boolean {
 }
 
 export function isRssArticleWebSearchIntent(query: string): boolean {
-  return RSS_ARTICLE_INTENT_RE.test(query);
+  if (RSS_ARTICLE_INTENT_RE.test(query)) return true;
+  // "what does Recorded Future feed have on this" — Feed library / RSS browse
+  if (/\bfeeds?\b/i.test(query)) return true;
+  return false;
 }
 
 function mergeWebSearchHits(

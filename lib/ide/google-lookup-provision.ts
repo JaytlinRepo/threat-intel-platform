@@ -1,7 +1,7 @@
 /**
  * JIT-provision a Lookup (analyst_ide) tenant from Google OAuth signup.
- * Leaves emailVerifiedAt / phoneVerifiedAt null so middleware requires phone
- * unlock. Ops/welcome emails fire after phone verify — not here.
+ * Leaves emailVerifiedAt / phoneVerifiedAt null so middleware requires
+ * email or phone unlock. Ops/welcome emails fire after first verify — not here.
  * Never creates enterprise tenants.
  */
 

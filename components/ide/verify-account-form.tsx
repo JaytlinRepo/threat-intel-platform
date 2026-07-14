@@ -30,7 +30,6 @@ export function VerifyAccountForm() {
   const [phoneCode, setPhoneCode] = useState("");
   const [phoneDraft, setPhoneDraft] = useState("");
   const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
-  const [hasPassword, setHasPassword] = useState(true);
   const [hasPhone, setHasPhone] = useState(false);
   const [statusLoaded, setStatusLoaded] = useState(false);
 
@@ -39,7 +38,6 @@ export function VerifyAccountForm() {
     void ideVerificationStatusAction()
       .then((status) => {
         if (cancelled) return;
-        setHasPassword(status.hasPassword);
         setHasPhone(status.hasPhone);
         setMaskedPhone(status.maskedPhone);
         if (status.accountVerified) {
@@ -82,8 +80,13 @@ export function VerifyAccountForm() {
     setBusy(true);
     try {
       const result = await ideResendVerificationAction();
-      setMessage("Verification email sent.");
+      setMessage(result.message);
       if (result.devLink) setDevLink(result.devLink);
+      if (result.devCode) setDevPhoneCode(result.devCode);
+      if (result.maskedPhone) {
+        setMaskedPhone(result.maskedPhone);
+        setHasPhone(true);
+      }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     } finally {
@@ -95,8 +98,9 @@ export function VerifyAccountForm() {
     setBusy(true);
     try {
       const result = await ideResendPhoneVerificationAction();
-      setMessage("Verification code sent by text.");
+      setMessage(result.message);
       if (result.devCode) setDevPhoneCode(result.devCode);
+      if (result.devLink) setDevLink(result.devLink);
       if (result.maskedPhone) setMaskedPhone(result.maskedPhone);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
@@ -115,7 +119,8 @@ export function VerifyAccountForm() {
       setHasPhone(true);
       setMaskedPhone(result.maskedPhone);
       if (result.devCode) setDevPhoneCode(result.devCode);
-      setMessage("Verification code sent by text.");
+      if (result.devLink) setDevLink(result.devLink);
+      setMessage(result.message);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     } finally {
@@ -167,47 +172,41 @@ export function VerifyAccountForm() {
   }
 
   const email = session?.user?.email ?? "your inbox";
-  const oauthPhoneOnly = !hasPassword;
 
   return (
     <IdeShell>
       <div className="mx-auto max-w-md px-6 py-16">
         <h1 className="text-center text-[26px] font-medium">Verify your account</h1>
         <p className="mt-3 text-center text-[15px] text-[#D6D8D8]/70">
-          {oauthPhoneOnly
-            ? "Add and confirm your phone number to unlock Lookup. Google already verified your email."
-            : "Confirm your email or phone before your first lookup. Either method unlocks your account."}
+          Confirm your email or phone before your first lookup. Either method unlocks your
+          account. If one channel fails to deliver, we send the other.
         </p>
 
         {message && (
           <p className="mt-4 text-center text-[13px] text-[#D6D8D8]/80">{message}</p>
         )}
 
-        {!oauthPhoneOnly && (
-          <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Email</h2>
-            <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
-              We sent a link to <strong>{email}</strong>.
+        <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Email</h2>
+          <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
+            We can send a link to <strong>{email}</strong>.
+          </p>
+          {devLink && (
+            <p className="mt-3 break-all rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
+              {devLink}
             </p>
-            {devLink && (
-              <p className="mt-3 break-all rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
-                {devLink}
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void resendEmail()}
-              className="mt-4 rounded-md border border-white/15 px-4 py-2 text-[14px] disabled:opacity-60"
-            >
-              {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : "Resend email"}
-            </button>
-          </section>
-        )}
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void resendEmail()}
+            className="mt-4 rounded-md border border-white/15 px-4 py-2 text-[14px] disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : "Send email link"}
+          </button>
+        </section>
 
-        <section
-          className={`${oauthPhoneOnly ? "mt-8" : "mt-4"} rounded-xl border border-white/10 bg-white/[0.03] p-5`}
-        >
+        <section className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-5">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Phone</h2>
 
           {!hasPhone ? (

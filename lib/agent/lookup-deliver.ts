@@ -384,8 +384,14 @@ async function deliverLookupAgentReply(input: {
     const isSessionScoped = Boolean(
       session && isLookupSessionScopedQuestion(input.question, session)
     );
-    const opener =
-      isSessionScoped && !isStandalone
+    // Named feed / article asks ("what does Recorded Future feed have on this")
+    // must not be answered by dumping unrelated session vendor enrichment.
+    const prefersFeedOrArticleAnswer =
+      isLookupArticleResearchQuestion(input.question) ||
+      isLookupArticleFollowUpQuestion(input.question);
+    const opener = prefersFeedOrArticleAnswer
+      ? formatLookupStandaloneAnalystOpener(input.question, session, messages)
+      : isSessionScoped && !isStandalone
         ? joinAgentSections(
             `Here's what I can pull together on **${session!.normalizedValue}** from this lookup session.`,
             session!.vendorSourceCount === 0
@@ -439,7 +445,7 @@ async function deliverLookupAgentReply(input: {
       ];
     }
 
-    if (bundle.claims.length > 0) {
+    if (bundle.claims.length > 0 && !prefersFeedOrArticleAnswer) {
       if (input.synthesizeResearch) {
         const synthesized = await input.synthesizeResearch({
           question: synthesizeQuestion,
@@ -451,7 +457,10 @@ async function deliverLookupAgentReply(input: {
       }
     }
 
-    if (loopResult.webCitations.length > 0 && !hasPlatformResearchAnswer(input.question, bundle)) {
+    if (
+      loopResult.webCitations.length > 0 &&
+      (prefersFeedOrArticleAnswer || !hasPlatformResearchAnswer(input.question, bundle))
+    ) {
       const webBody = await buildWebArticleReplyBody({
         question: synthesizeQuestion,
         citations: loopResult.webCitations,
@@ -466,17 +475,23 @@ async function deliverLookupAgentReply(input: {
     let body = joinAgentSections(...sections);
 
     if (!body.trim()) {
-      if (session) {
+      if (prefersFeedOrArticleAnswer) {
+        const anchor = session?.normalizedValue;
+        body = anchor
+          ? `I checked curated feeds for **${anchor}** but didn’t find matching articles for that feed ask. Include the feed under **Feed library** if it isn’t already, or try naming the feed plus a topic (or ask for latest posts from that feed).`
+          : `I checked curated feeds for that ask but didn’t find matching articles. Include the feed under **Feed library** if it isn’t already, or try a broader news phrasing.`;
+      } else if (session) {
         // Planner found nothing new — keep the grounded session reply rather
         // than a generic standalone template, but surface what was attempted.
         return {
           content,
           toolSteps: loopResult.toolSteps.length ? loopResult.toolSteps : undefined,
         };
+      } else {
+        body = formatLookupStandaloneAnalystReply(input.question, session, messages)
+          .replace(opener, "")
+          .trim();
       }
-      body = formatLookupStandaloneAnalystReply(input.question, session, messages)
-        .replace(opener, "")
-        .trim();
     }
 
     const assembleContent = () =>

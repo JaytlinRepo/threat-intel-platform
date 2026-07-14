@@ -52,6 +52,7 @@ export function formatWebArticlesDeterministic(input: {
     : input.topicLabel
       ? ` **${input.topicLabel}**`
       : " this topic";
+  const feedFocused = /\bfeeds?\b/i.test(input.question);
   if (substantive.length === 0) {
     const definitionTerm = isLookupTermDefinitionQuestion(input.question)
       ? resolveLookupTermDefinitionLabel(input.question)
@@ -60,6 +61,12 @@ export function formatWebArticlesDeterministic(input: {
       return [
         `I couldn't find a clear sourced definition for **${definitionTerm}** in the current search results.`,
         "Want me to try a more targeted search for how security sources define it?",
+      ].join("\n\n");
+    }
+    if (feedFocused) {
+      return [
+        `I didn’t find feed articles that clearly mention${subjectPhrase}.`,
+        "Want me to check another included feed or broaden the article search?",
       ].join("\n\n");
     }
     return [

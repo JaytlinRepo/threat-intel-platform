@@ -242,25 +242,51 @@ export async function createPendingLookupSignup(
     },
   });
 
+  // Soft-fail each channel independently so SMS↔email can back each other up.
   const emailDelivery = await sendPendingSignupEmail({
     email,
     fullName,
     emailToken,
+  }).catch((error: unknown) => {
+    console.error("[Lookup] signup email verification failed:", error);
+    return {
+      delivered: false as const,
+      devLink: undefined as string | undefined,
+      error: error instanceof Error ? error.message : String(error),
+    };
   });
 
   const phoneDelivery = await sendVerificationSms({ phone, code: phoneCode }).catch(
     (error: unknown) => {
       console.error("[Lookup] signup phone verification SMS failed:", error);
-      return { delivered: false as const, devCode: undefined };
+      return {
+        delivered: false as const,
+        devCode: undefined as string | undefined,
+        error: error instanceof Error ? error.message : String(error),
+      };
     }
   );
+
+  if (!emailDelivery.delivered && !emailDelivery.devLink && !phoneDelivery.delivered && !phoneDelivery.devCode) {
+    const emailError = "error" in emailDelivery ? emailDelivery.error : undefined;
+    const phoneError = phoneDelivery.error;
+    throw new Error(
+      [
+        "Could not deliver verification by email or text.",
+        emailError,
+        phoneError,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    );
+  }
 
   return {
     publicToken: pending.publicToken,
     email,
     phone,
-    verificationSent: emailDelivery.delivered,
-    phoneVerificationSent: phoneDelivery.delivered,
+    verificationSent: Boolean(emailDelivery.delivered || emailDelivery.devLink),
+    phoneVerificationSent: Boolean(phoneDelivery.delivered || phoneDelivery.devCode),
     devVerificationLink: emailDelivery.devLink,
     devPhoneCode: phoneDelivery.devCode,
     selectedPlan: plan,
@@ -292,7 +318,15 @@ async function refreshPendingPhoneOtp(pendingId: string, phone: string) {
   return sendVerificationSms({ phone, code });
 }
 
-export async function resendPendingSignupEmail(publicToken: string): Promise<{ devLink?: string }> {
+export async function resendPendingSignupEmail(
+  publicToken: string
+): Promise<{
+  message: string;
+  emailDelivered: boolean;
+  smsBackupSent: boolean;
+  devLink?: string;
+  devCode?: string;
+}> {
   const pending = await getPendingSignupByPublicToken(publicToken);
   if (!pending) throw new Error("Signup request not found or expired");
 
@@ -308,22 +342,132 @@ export async function resendPendingSignupEmail(publicToken: string): Promise<{ d
     },
   });
 
-  const delivery = await sendPendingSignupEmail({
+  const emailDelivery = await sendPendingSignupEmail({
     email: pending.email,
     fullName: pending.fullName,
     emailToken,
+  }).catch((error: unknown) => {
+    console.error("[Lookup] signup email resend failed:", error);
+    return {
+      delivered: false as const,
+      devLink: undefined as string | undefined,
+      error: error instanceof Error ? error.message : String(error),
+    };
   });
-  return { devLink: delivery.devLink };
+
+  if (emailDelivery.delivered || emailDelivery.devLink) {
+    return {
+      message: "New verification email sent — your previous link no longer works.",
+      emailDelivered: true,
+      smsBackupSent: false,
+      devLink: emailDelivery.devLink,
+    };
+  }
+
+  const phoneDelivery = await refreshPendingPhoneOtp(pending.id, pending.phone).catch(
+    (error: unknown) => {
+      console.error("[Lookup] signup phone backup after email failure:", error);
+      return {
+        delivered: false as const,
+        devCode: undefined as string | undefined,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  );
+
+  if (phoneDelivery.delivered || phoneDelivery.devCode) {
+    return {
+      message: "Email delivery failed — we texted a verification code instead.",
+      emailDelivered: false,
+      smsBackupSent: true,
+      devCode: phoneDelivery.devCode,
+    };
+  }
+
+  throw new Error(
+    [
+      "Could not deliver verification by email or text.",
+      "error" in emailDelivery ? emailDelivery.error : undefined,
+      phoneDelivery.error,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
 }
 
 export async function resendPendingSignupPhone(
   publicToken: string
-): Promise<{ devCode?: string }> {
+): Promise<{
+  message: string;
+  smsDelivered: boolean;
+  emailBackupSent: boolean;
+  devCode?: string;
+  devLink?: string;
+}> {
   const pending = await getPendingSignupByPublicToken(publicToken);
   if (!pending) throw new Error("Signup request not found or expired");
 
-  const delivery = await refreshPendingPhoneOtp(pending.id, pending.phone);
-  return { devCode: delivery.devCode };
+  const phoneDelivery = await refreshPendingPhoneOtp(pending.id, pending.phone).catch(
+    (error: unknown) => {
+      console.error("[Lookup] signup phone resend failed:", error);
+      return {
+        delivered: false as const,
+        devCode: undefined as string | undefined,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  );
+
+  if (phoneDelivery.delivered || phoneDelivery.devCode) {
+    return {
+      message: "New verification code sent — your previous code no longer works.",
+      smsDelivered: true,
+      emailBackupSent: false,
+      devCode: phoneDelivery.devCode,
+    };
+  }
+
+  const emailToken = generateVerificationToken();
+  const linkExpiresAt = verificationLinkExpiresAt();
+  await prisma.pendingLookupSignup.update({
+    where: { id: pending.id },
+    data: {
+      emailTokenHash: hashVerificationToken(emailToken),
+      emailTokenExpiresAt: linkExpiresAt,
+    },
+  });
+
+  const emailDelivery = await sendPendingSignupEmail({
+    email: pending.email,
+    fullName: pending.fullName,
+    emailToken,
+  }).catch((error: unknown) => {
+    console.error("[Lookup] signup email backup after SMS failure:", error);
+    return {
+      delivered: false as const,
+      devLink: undefined as string | undefined,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  });
+
+  if (emailDelivery.delivered || emailDelivery.devLink) {
+    return {
+      message: "Text delivery failed — we emailed a verification link instead.",
+      smsDelivered: false,
+      emailBackupSent: true,
+      devLink: emailDelivery.devLink,
+    };
+  }
+
+  throw new Error(
+    [
+      "Could not deliver verification by text or email.",
+      phoneDelivery.error,
+      "error" in emailDelivery ? emailDelivery.error : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
 }
 
 async function recordSignupLegalAcceptances(tenantId: string, userId: string): Promise<void> {

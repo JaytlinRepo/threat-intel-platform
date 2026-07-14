@@ -4,8 +4,12 @@ import { getServerSession } from "next-auth";
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
 import { authOptions } from "@/lib/auth/options";
 import { verifyEmailToken } from "@/lib/auth/email-verification";
-import { verifyPhoneOtp, sendPhoneVerificationOtp } from "@/lib/auth/phone-verification";
+import { verifyPhoneOtp } from "@/lib/auth/phone-verification";
 import { maskPhoneNumber } from "@/lib/auth/phone";
+import {
+  sendEmailWithPhoneBackup,
+  sendPhoneOtpWithEmailBackup,
+} from "@/lib/auth/send-verification-with-backup";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
 import { isServerConfiguredForKind } from "@/lib/server/tenant-credentials";
 import { withTenantContext, withAuthLookupContext } from "@/lib/db/tenant-context";
@@ -152,12 +156,46 @@ export async function ideSignUpAction(input: IdeSignupInput) {
 export async function ideVerifyEmailAction(token: string) {
   const result = await verifyEmailToken(token);
   if (!result) throw new Error("Invalid or expired verification link");
+
+  // First unlock via email — fire ops + welcome. Skip when phone already unlocked.
+  const profile = await withAuthLookupContext(result.userId, async () => {
+    const { getDb } = await import("@/lib/db/transaction-context");
+    return getDb().user.findFirst({
+      where: { id: result.userId },
+      select: {
+        id: true,
+        tenantId: true,
+        email: true,
+        fullName: true,
+        passwordHash: true,
+        phoneVerifiedAt: true,
+        tenant: { select: { idePlan: true } },
+      },
+    });
+  });
+
+  if (profile && !profile.phoneVerifiedAt) {
+    const { fireLookupFirstUnlockNotifications } = await import(
+      "@/lib/ide/lookup-first-unlock"
+    );
+    await fireLookupFirstUnlockNotifications({
+      userId: profile.id,
+      tenantId: profile.tenantId,
+      email: profile.email,
+      fullName: profile.fullName,
+      idePlan: profile.tenant?.idePlan,
+      verifyChannel: "email",
+      isOauthAccount: !profile.passwordHash,
+    });
+  }
+
   return result;
 }
 
 export async function ideVerifyPhoneAction(code: string) {
   const { session, ctx } = await requireIdeSession();
   const wasAlreadyVerified = Boolean(ctx.phoneVerifiedAt);
+  const accountAlreadyUnlocked = Boolean(ctx.emailVerifiedAt || ctx.phoneVerifiedAt);
   const result = await verifyPhoneOtp(session.userId, code);
   if (!result) throw new Error("Invalid or expired verification code");
 
@@ -184,43 +222,19 @@ export async function ideVerifyPhoneAction(code: string) {
     return row;
   });
 
-  // First phone unlock for SSO Lookup accounts — ops + welcome only once they can access.
-  if (!wasAlreadyVerified && profile && !profile.passwordHash) {
-    const { normalizeIdePlan } = await import("@/lib/ide/plans");
-    const { notifyLookupSignupVerified } = await import("@/lib/ide/lookup-ops-alerts");
-    const { sendLookupWelcomeEmail } = await import("@/lib/ide/lookup-welcome");
-    const { peekLookupOauthCheckoutPath } = await import(
-      "@/lib/auth/lookup-oauth-signup-intent"
+  // First unlock via phone — ops + welcome once they can access.
+  if (!wasAlreadyVerified && !accountAlreadyUnlocked && profile) {
+    const { fireLookupFirstUnlockNotifications } = await import(
+      "@/lib/ide/lookup-first-unlock"
     );
-    const plan = normalizeIdePlan(profile.tenant?.idePlan);
-    const checkoutPath = await peekLookupOauthCheckoutPath();
-    const checkoutStarted = Boolean(checkoutPath);
-    const selectedFromCheckout = checkoutPath
-      ? normalizeIdePlan(new URL(checkoutPath, "https://intellescope.local").searchParams.get("plan"))
-      : plan;
-    const selectedPlan = checkoutStarted ? selectedFromCheckout : plan;
-
-    await notifyLookupSignupVerified({
+    await fireLookupFirstUnlockNotifications({
+      userId: session.userId,
+      tenantId: ctx.tenantId,
       email: profile.email,
       fullName: profile.fullName,
-      tenantId: ctx.tenantId,
-      userId: session.userId,
+      idePlan: profile.tenant?.idePlan,
       verifyChannel: "phone",
-      selectedPlan,
-      checkoutStarted,
-    }).catch((err) => {
-      console.error("[signup] google lookup ops alert failed", err);
-    });
-
-    await sendLookupWelcomeEmail({
-      email: profile.email,
-      fullName: profile.fullName,
-      plan: selectedPlan,
-      checkoutStarted,
-      userId: session.userId,
-      tenantId: ctx.tenantId,
-    }).catch((err) => {
-      console.error("[signup] google lookup welcome email failed", err);
+      isOauthAccount: !profile.passwordHash,
     });
   }
 
@@ -259,10 +273,14 @@ export async function ideVerificationStatusAction(): Promise<{
   };
 }
 
-/** OAuth Lookup signup: collect phone, then SMS OTP (required before unlock). */
+/** Collect phone, text OTP; on SMS failure email a verification link as backup. */
 export async function ideSetPhoneAndSendOtpAction(phoneRaw: string): Promise<{
   maskedPhone: string;
+  message: string;
+  smsDelivered: boolean;
+  emailBackupSent: boolean;
   devCode?: string;
+  devLink?: string;
 }> {
   const { session, ctx } = await requireIdeSession();
   if (ctx.phoneVerifiedAt) {
@@ -291,13 +309,18 @@ export async function ideSetPhoneAndSendOtpAction(phoneRaw: string): Promise<{
     });
   });
 
-  const delivery = await sendPhoneVerificationOtp({
+  const dual = await sendPhoneOtpWithEmailBackup({
     userId: session.userId,
     phone,
+    tenantId: ctx.tenantId,
   });
   return {
     maskedPhone: maskPhoneNumber(phone),
-    devCode: delivery.devCode,
+    message: dual.message,
+    smsDelivered: dual.smsDelivered,
+    emailBackupSent: dual.emailBackupSent,
+    devCode: dual.devCode,
+    devLink: dual.devLink,
   };
 }
 
@@ -309,37 +332,53 @@ export async function ideConsumeOauthCheckoutAction(): Promise<{ path: string | 
   return { path: await consumeLookupOauthCheckoutPath() };
 }
 
-export async function ideResendVerificationAction(): Promise<{ devLink?: string }> {
+export async function ideResendVerificationAction(): Promise<{
+  message: string;
+  emailDelivered: boolean;
+  smsBackupSent: boolean;
+  devLink?: string;
+  devCode?: string;
+  maskedPhone?: string;
+}> {
   const { session, ctx } = await requireIdeSession();
-  if (ctx.emailVerifiedAt) return {};
-  const { createEmailVerificationToken, sendVerificationEmail } = await import(
-    "@/lib/auth/email-verification"
-  );
-  const { getDb } = await import("@/lib/db/transaction-context");
-  const { withAuthLookupContext } = await import("@/lib/db/tenant-context");
-  const user = await withAuthLookupContext(session.userId, async () =>
-    getDb().user.findFirst({
-      where: { id: session.userId },
-      select: { email: true, fullName: true },
-    })
-  );
-  if (!user) throw new Error("Account not found");
-  const token = await createEmailVerificationToken(session.userId);
-  const delivery = await sendVerificationEmail({
-    email: user.email,
-    fullName: user.fullName,
-    token,
+  if (ctx.emailVerifiedAt) {
+    return {
+      message: "Email is already verified.",
+      emailDelivered: true,
+      smsBackupSent: false,
+    };
+  }
+  const dual = await sendEmailWithPhoneBackup({
     userId: session.userId,
     tenantId: ctx.tenantId,
   });
-  return { devLink: delivery.devLink };
+  return {
+    message: dual.message,
+    emailDelivered: dual.emailDelivered,
+    smsBackupSent: dual.smsBackupSent,
+    devLink: dual.devLink,
+    devCode: dual.devCode,
+    maskedPhone: dual.maskedPhone,
+  };
 }
 
-export async function ideResendPhoneVerificationAction(): Promise<{ devCode?: string; maskedPhone?: string }> {
+export async function ideResendPhoneVerificationAction(): Promise<{
+  message: string;
+  smsDelivered: boolean;
+  emailBackupSent: boolean;
+  devCode?: string;
+  devLink?: string;
+  maskedPhone?: string;
+}> {
   const { session, ctx } = await requireIdeSession();
-  if (ctx.phoneVerifiedAt) return {};
+  if (ctx.phoneVerifiedAt) {
+    return {
+      message: "Phone is already verified.",
+      smsDelivered: true,
+      emailBackupSent: false,
+    };
+  }
   const { getDb } = await import("@/lib/db/transaction-context");
-  const { withAuthLookupContext } = await import("@/lib/db/tenant-context");
   const user = await withAuthLookupContext(session.userId, async () =>
     getDb().user.findFirst({
       where: { id: session.userId },
@@ -347,12 +386,18 @@ export async function ideResendPhoneVerificationAction(): Promise<{ devCode?: st
     })
   );
   if (!user?.phone) throw new Error("No phone number on this account");
-  const delivery = await sendPhoneVerificationOtp({
+
+  const dual = await sendPhoneOtpWithEmailBackup({
     userId: session.userId,
     phone: user.phone,
+    tenantId: ctx.tenantId,
   });
   return {
-    devCode: delivery.devCode,
+    message: dual.message,
+    smsDelivered: dual.smsDelivered,
+    emailBackupSent: dual.emailBackupSent,
+    devCode: dual.devCode,
+    devLink: dual.devLink,
     maskedPhone: maskPhoneNumber(user.phone),
   };
 }

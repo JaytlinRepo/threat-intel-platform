@@ -576,16 +576,17 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **What would flip this:** An explicit product decision to promote research sessions into inventory via the full three-layer submit/validation path — never a silent auto-promote.
 
-## 20 · Lookup Google OAuth: plan picker first, phone unlock after
+## 20 · Lookup Google OAuth: plan picker first, either-channel unlock
 
-**Date:** 2026-07-12
+**Date:** 2026-07-12 · **Updated:** 2026-07-14
 
-**The call:** Lookup offers **Google and Microsoft** sign-in and sign-up (Apple deferred). Signup always shows the **plan picker** (and terms) before social OAuth. New social accounts are provisioned as `analyst_ide` only — never enterprise. Social signup leaves the account **unverified until phone OTP**; email alone does not unlock Lookup for OAuth-only users. Existing Lookup users can sign in by email match. Enterprise tenants linked to that email are refused (`GoogleEnterpriseDenied` / `MicrosoftEnterpriseDenied`) and stay on Entra/password. Lookup Microsoft uses a **separate** app registration (`MICROSOFT_*`, tenant `common`) from enterprise Entra (`ENTRA_*`). Social OAuth uses a **same-tab redirect**.
+**The call:** Lookup offers **Google and Microsoft** sign-in and sign-up (Apple deferred). Signup always shows the **plan picker** (and terms) before social OAuth. New social accounts are provisioned as `analyst_ide` only — never enterprise. Social signup leaves the account **unverified until email or phone verification** — either channel unlocks (`isLookupAccountVerified` is OR). Verify-account always offers both channels. When SMS delivery fails (including Twilio undelivered / A2P errors), we automatically email a verification link; when email delivery fails and a phone is on file, we text an OTP. Existing Lookup users can sign in by email match. Enterprise tenants linked to that email are refused (`GoogleEnterpriseDenied` / `MicrosoftEnterpriseDenied`) and stay on Entra/password. Lookup Microsoft uses a **separate** app registration (`MICROSOFT_*`, tenant `common`) from enterprise Entra (`ENTRA_*`). Social OAuth uses a **same-tab redirect**.
 
-**Why:** Freemium conversion needs social signup without bypassing plan selection or phone recovery. Keeping Entra exclusive for enterprise preserves SCIM/ops enrollment. Same-tab redirect is the reliable OAuth UX after popup shells repeatedly produced blank windows.
+**Why:** Freemium conversion needs social signup without bypassing plan selection. Phone remains valuable for recovery, but US A2P registration gaps (Twilio **30034**) left OAuth users stuck when SMS was the only unlock path. Channel backup keeps signup completing while ops finishes 10DLC brand/campaign registration. Keeping Entra exclusive for enterprise preserves SCIM/ops enrollment. Same-tab redirect is the reliable OAuth UX after popup shells repeatedly produced blank windows.
 
-**What would flip this:** Apple Sign In (same pattern), or allowing Google/Microsoft email verify alone to unlock without phone.
+**Ops note (Twilio 30034):** US traffic from an unregistered 10DLC `From` number is accepted then marked undelivered. Register Brand + Campaign (A2P 10DLC), attach the long code to an approved Messaging Service, and set `TWILIO_MESSAGING_SERVICE_SID` (preferred) or keep `TWILIO_PHONE_NUMBER` once the number is campaign-linked.
 
+**What would flip this:** Apple Sign In (same pattern), or requiring phone OTP specifically for social accounts again once A2P delivery is reliable.
 ---
 
 ## 20 · Audit destination is platform-owner only

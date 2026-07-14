@@ -17,6 +17,7 @@ describe("isFeedBrowseIntent — agent knows when to browse feeds", () => {
       "what's new in my feeds on Volt Typhoon",
       "any blog posts from Mandiant",
       "show me news on CVE-2024-3400",
+      "what does record future feed have on this",
     ]) {
       expect(isFeedBrowseIntent(q), q).toBe(true);
     }
@@ -52,6 +53,7 @@ describe("matchFeedsMentionedInQuery — agent picks the named feed", () => {
     { id: "mandiant", label: "Mandiant" },
     { id: "cisa_advisories", label: "CISA Advisories" },
     { id: "unit42", label: "Unit 42" },
+    { id: "recorded_future", label: "Recorded Future" },
   ];
 
   it("resolves a feed named in the query", () => {
@@ -60,6 +62,15 @@ describe("matchFeedsMentionedInQuery — agent picks the named feed", () => {
     ]);
     expect(matchFeedsMentionedInQuery("recent cisa advisories", feeds)).toEqual([
       "cisa_advisories",
+    ]);
+  });
+
+  it("resolves Recorded Future typos / shorthand", () => {
+    expect(matchFeedsMentionedInQuery("what does record future feed have on this", feeds)).toEqual([
+      "recorded_future",
+    ]);
+    expect(matchFeedsMentionedInQuery("anything from recorded future?", feeds)).toEqual([
+      "recorded_future",
     ]);
   });
 

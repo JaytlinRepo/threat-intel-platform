@@ -26,7 +26,7 @@ export function isLookupArticleResearchQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   if (isLookupPublicWebQuestion(question)) return false;
   return (
-    /\b(article|articles|document|documents|blog|blogs|news|write[- ]?up|coverage|publication|press)\b/.test(
+    /\b(article|articles|document|documents|blog|blogs|news|write[- ]?up|coverage|publication|press|feeds?)\b/.test(
       lower
     ) ||
     (/\b(apt\d+|fin\d+|lazarus|apt29|apt28|midnight blizzard|cozy bear|fancy bear|threat group|threat actor)\b/.test(

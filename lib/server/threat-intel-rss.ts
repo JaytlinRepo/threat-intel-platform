@@ -331,14 +331,27 @@ export function isFeedBrowseIntent(query: string): boolean {
 }
 
 /**
+ * Alternate phrasings / typos that should resolve to a catalog feed id.
+ * Checked as whole phrases inside the normalized query (spaces padded).
+ */
+const FEED_QUERY_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  recorded_future: ["recorded future", "record future", "recordedfuture"],
+  unit42: ["unit 42", "unit42", "palo alto unit 42"],
+  mandiant: ["google mandiant", "gtig"],
+  cisa_advisories: ["cisa advisory", "cisa advisories"],
+  krebs: ["krebs on security", "krebsonsecurity"],
+};
+
+/**
  * Feed ids whose label/id appear in the query (e.g. "mandiant feed" → mandiant).
  * Longer labels win first so "CISA Advisories" beats a bare "cisa" collision.
+ * Aliases cover common shortenings / typos ("record future" → recorded_future).
  */
 export function matchFeedsMentionedInQuery(
   query: string,
   feeds: ReadonlyArray<Pick<ThreatIntelRssFeed, "id" | "label">>
 ): string[] {
-  const normalized = ` ${query.toLowerCase()} `;
+  const normalized = ` ${query.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
   const ranked = [...feeds].sort((a, b) => b.label.length - a.label.length);
   const mentioned: string[] = [];
   const seen = new Set<string>();
@@ -347,8 +360,12 @@ export function matchFeedsMentionedInQuery(
     const label = feed.label.toLowerCase().trim();
     const idSlug = feed.id.toLowerCase().replace(/_/g, " ");
     const idRaw = feed.id.toLowerCase();
-    const needles = [label, idSlug, idRaw].filter((needle) => needle.length >= 3);
-    const hit = needles.some((needle) => normalized.includes(` ${needle} `));
+    const aliases = FEED_QUERY_ALIASES[feed.id] ?? [];
+    const needles = [label, idSlug, idRaw, ...aliases].filter((needle) => needle.length >= 3);
+    const hit = needles.some((needle) => {
+      const padded = ` ${needle.replace(/[^a-z0-9]+/g, " ").trim()} `;
+      return padded.length >= 5 && normalized.includes(padded);
+    });
     if (!hit || seen.has(feed.id)) continue;
     seen.add(feed.id);
     mentioned.push(feed.id);

@@ -89,10 +89,14 @@ export function SignupVerifyForm() {
     setBusy(true);
     try {
       const result = await signupResendEmailAction(pendingToken);
-      setMessage("New verification email sent — your previous link no longer works.");
+      setMessage(result.message);
       if (result.devLink) {
         setDevLink(result.devLink);
         sessionStorage.setItem("lookup_pending_dev_email", result.devLink);
+      }
+      if (result.devCode) {
+        setDevPhoneCode(result.devCode);
+        sessionStorage.setItem("lookup_pending_dev_phone", result.devCode);
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
@@ -106,10 +110,14 @@ export function SignupVerifyForm() {
     setBusy(true);
     try {
       const result = await signupResendPhoneAction(pendingToken);
-      setMessage("New verification code sent — your previous code no longer works.");
+      setMessage(result.message);
       if (result.devCode) {
         setDevPhoneCode(result.devCode);
         sessionStorage.setItem("lookup_pending_dev_phone", result.devCode);
+      }
+      if (result.devLink) {
+        setDevLink(result.devLink);
+        sessionStorage.setItem("lookup_pending_dev_email", result.devLink);
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
@@ -158,7 +166,8 @@ export function SignupVerifyForm() {
         <h1 className="text-center text-[26px] font-medium">Verify to activate</h1>
         <p className="mt-3 text-center text-[15px] text-[#D6D8D8]/70">
           We sent a verification email{emailHint ? ` to ${emailHint}` : ""} and a text code. Confirm
-          either one — your account is created only after verification.
+          either one — your account is created only after verification. If one channel fails, resend
+          tries the other automatically.
         </p>
 
         {message && (

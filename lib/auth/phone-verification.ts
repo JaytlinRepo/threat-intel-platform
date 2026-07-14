@@ -74,7 +74,12 @@ export async function verifyPhoneOtp(
 export async function sendPhoneVerificationOtp(input: {
   userId: string;
   phone: string;
-}): Promise<{ delivered: boolean; devCode?: string }> {
+}): Promise<{ delivered: boolean; devCode?: string; error?: string }> {
   const code = await createPhoneVerificationOtp(input.userId);
-  return sendVerificationSms({ phone: input.phone, code });
+  const delivery = await sendVerificationSms({ phone: input.phone, code });
+  return {
+    delivered: delivery.delivered,
+    devCode: delivery.devCode,
+    error: delivery.error,
+  };
 }
