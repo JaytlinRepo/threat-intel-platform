@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { UsageMeterCompact } from "@/components/ide/usage-meter";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { LOCALE_LABEL } from "@/lib/i18n/locales";
-import { ideUsageSummaryAction } from "@/lib/ide/actions";
+import { ideMintDemoSwitchProofAction, ideUsageSummaryAction } from "@/lib/ide/actions";
 import { IDE_PLAN_LABEL } from "@/lib/ide/plans";
 import type { UsageSummary } from "@/lib/ide/usage-math";
 import {
@@ -233,8 +233,10 @@ export function IdeAvatarMenu() {
               onSelect={(event) => {
                 event.preventDefault();
                 void (async () => {
+                  const { proof } = await ideMintDemoSwitchProofAction(DEFAULT_DEMO_USER_ID);
                   const result = await signIn("demo", {
                     userId: DEFAULT_DEMO_USER_ID,
+                    proof,
                     redirect: false,
                   });
                   if (result?.ok) window.location.assign("/home");
@@ -248,8 +250,10 @@ export function IdeAvatarMenu() {
               onSelect={(event) => {
                 event.preventDefault();
                 void (async () => {
+                  const { proof } = await ideMintDemoSwitchProofAction(DEFAULT_DEMO_ADMIN_ID);
                   const result = await signIn("demo", {
                     userId: DEFAULT_DEMO_ADMIN_ID,
+                    proof,
                     redirect: false,
                   });
                   if (result?.ok) window.location.assign("/home");

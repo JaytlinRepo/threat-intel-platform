@@ -110,7 +110,12 @@ export function AvatarMenu() {
   async function switchDemoPersona(userId: string) {
     setCurrentUser(userId);
     if (status === "authenticated" && demoLoginProviderEnabled()) {
-      const result = await signIn("demo", { userId, redirect: false });
+      let proof: string | undefined;
+      if (isLookupSession) {
+        const { ideMintDemoSwitchProofAction } = await import("@/lib/ide/actions");
+        proof = (await ideMintDemoSwitchProofAction(userId)).proof;
+      }
+      const result = await signIn("demo", { userId, proof, redirect: false });
       if (result?.ok) {
         window.location.assign("/home");
       }

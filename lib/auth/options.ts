@@ -214,10 +214,11 @@ export const authOptions: NextAuthOptions = {
             name: "Demo persona",
             credentials: {
               userId: { label: "User ID", type: "text" },
+              proof: { label: "Switch proof", type: "text" },
             },
             async authorize(credentials) {
               return authorizeDemoPersonaLogin(
-                credentials as Record<"userId", string> | undefined
+                credentials as Record<"userId" | "proof", string> | undefined
               );
             },
           }),

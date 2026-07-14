@@ -140,6 +140,26 @@ async function requireIdeSession() {
   };
 }
 
+/** Mint a short-lived proof so Lookup testers can NextAuth-switch into Acme demo personas. */
+export async function ideMintDemoSwitchProofAction(personaId: string): Promise<{ proof: string }> {
+  const { session } = await requireIdeSession();
+  const liveSession = await getServerSession(authOptions);
+  const flagged =
+    liveSession?.canAccessDemoLogin === true ||
+    (await withAuthLookupContext(session.userId, async () => {
+      const { getDb } = await import("@/lib/db/transaction-context");
+      const row = await getDb().user.findFirst({
+        where: { id: session.userId },
+        select: { canAccessDemoLogin: true },
+      });
+      return row?.canAccessDemoLogin === true;
+    }));
+  if (!flagged) throw new Error("Enterprise demo is not enabled for this account");
+
+  const { mintDemoSwitchProof } = await import("@/lib/auth/demo-switch-proof");
+  return { proof: mintDemoSwitchProof({ actorId: session.userId, personaId }) };
+}
+
 async function runEnrichment(
   tenantId: string,
   type: IndicatorType,

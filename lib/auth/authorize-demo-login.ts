@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getToken } from "next-auth/jwt";
 import type { User } from "@/lib/types";
 import { isDatabaseConfigured } from "@/lib/db/config";
@@ -15,6 +15,8 @@ import {
   demoLoginEnabled,
   demoLoginUserFlagsEnabled,
 } from "@/lib/auth/demo-login-enabled";
+import { secureSessionCookiesEnabled } from "@/lib/auth/session-policy";
+import { verifyDemoSwitchProof } from "@/lib/auth/demo-switch-proof";
 
 async function resolveUserById(userId: string): Promise<User | null> {
   return withAuthLookupContext(userId, async () => {
@@ -23,18 +25,16 @@ async function resolveUserById(userId: string): Promise<User | null> {
   });
 }
 
-async function sessionUserMayAccessDemo(): Promise<boolean> {
-  if (!demoLoginUserFlagsEnabled()) return false;
-  const cookieHeader = cookies()
+function requestCookieHeader(): string {
+  const fromHeaders = headers().get("cookie")?.trim();
+  if (fromHeaders) return fromHeaders;
+  return cookies()
     .getAll()
     .map((cookie) => `${cookie.name}=${cookie.value}`)
     .join("; ");
-  const token = await getToken({
-    req: { headers: { cookie: cookieHeader } } as never,
-    secret: getAuthSecret(),
-  });
-  const actorId = typeof token?.userId === "string" ? token.userId : null;
-  if (!actorId) return false;
+}
+
+async function actorMayAccessDemo(actorId: string): Promise<boolean> {
   return withAuthLookupContext(actorId, async () => {
     const row = await getDb().user.findFirst({
       where: { id: actorId },
@@ -44,9 +44,24 @@ async function sessionUserMayAccessDemo(): Promise<boolean> {
   });
 }
 
+async function sessionUserMayAccessDemo(): Promise<boolean> {
+  if (!demoLoginUserFlagsEnabled()) return false;
+
+  const token = await getToken({
+    req: { headers: { cookie: requestCookieHeader() } } as never,
+    secret: getAuthSecret(),
+    secureCookie: secureSessionCookiesEnabled(),
+  });
+  if (token?.canAccessDemoLogin === true) return true;
+
+  const actorId = typeof token?.userId === "string" ? token.userId : null;
+  if (!actorId) return false;
+  return actorMayAccessDemo(actorId);
+}
+
 /** Authorize NextAuth `demo` credentials — seed personas only, gated for prod flags. */
 export async function authorizeDemoPersonaLogin(
-  credentials: Record<"userId", string> | undefined
+  credentials: Record<"userId" | "proof", string> | undefined
 ): Promise<{
   id: string;
   email: string;
@@ -59,13 +74,27 @@ export async function authorizeDemoPersonaLogin(
   if (!userId || !isDemoSeedUserId(userId)) return null;
 
   if (!demoLoginEnabled()) {
-    const allowed = await withAuthDatabaseFallback(() => sessionUserMayAccessDemo(), false);
-    if (!allowed) return null;
+    const proof = credentials?.proof?.trim();
+    if (proof) {
+      const verified = verifyDemoSwitchProof({ proof, personaId: userId });
+      if (!verified) return null;
+      const allowed = await actorMayAccessDemo(verified.actorId).catch(() => false);
+      if (!allowed) return null;
+    } else {
+      const allowed = await withAuthDatabaseFallback(() => sessionUserMayAccessDemo(), false);
+      if (!allowed) return null;
+    }
   }
 
   let user: User | null = null;
   if (isDatabaseConfigured()) {
-    user = await withAuthDatabaseFallback(() => resolveUserById(userId), null);
+    try {
+      user = await resolveUserById(userId);
+    } catch (error) {
+      console.error("[auth] demo persona DB lookup failed", error);
+      if (strictDataSecurityEnabled()) throw error;
+      user = null;
+    }
   }
   if (!user && !strictDataSecurityEnabled()) {
     user = resolveDemoSeedUser(userId);
