@@ -6,6 +6,8 @@ import {
   applyStripeSubscriptionToTenant,
   clearStripeSubscriptionForTenant,
 } from "./sync-subscription";
+import { applyEnterpriseSubscriptionToTenant } from "./enterprise-subscription";
+import { prisma } from "@/lib/db/client";
 
 async function loadSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
   const stripe = getStripeClient();
@@ -20,6 +22,60 @@ function tenantIdFromMetadata(metadata: Stripe.Metadata | null | undefined): str
 function userIdFromMetadata(metadata: Stripe.Metadata | null | undefined): string | undefined {
   const userId = metadata?.userId?.trim();
   return userId || undefined;
+}
+
+function isEnterpriseSubscriptionMetadata(
+  metadata: Stripe.Metadata | null | undefined
+): boolean {
+  return (
+    metadata?.productKind === "enterprise" || metadata?.product === "enterprise"
+  );
+}
+
+async function applySubscriptionForTenant(input: {
+  tenantId: string;
+  userId?: string;
+  subscription: Stripe.Subscription;
+  customerId: string;
+  source: string;
+}): Promise<void> {
+  if (isEnterpriseSubscriptionMetadata(input.subscription.metadata)) {
+    await applyEnterpriseSubscriptionToTenant({
+      tenantId: input.tenantId,
+      subscription: input.subscription,
+      customerId: input.customerId,
+    });
+    return;
+  }
+
+  await applyStripeSubscriptionToTenant({
+    tenantId: input.tenantId,
+    userId: input.userId,
+    subscription: input.subscription,
+    customerId: input.customerId,
+    source: input.source,
+  });
+}
+
+async function clearSubscriptionForTenant(tenantId: string): Promise<void> {
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { productKind: true },
+  });
+  if (tenant?.productKind === "enterprise") {
+    await prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        billingStatus: "canceled",
+        billingPeriodEnd: null,
+        // Keep idePlan / seats — sales may re-attach billing without re-enroll.
+      },
+    });
+    return;
+  }
+  await clearStripeSubscriptionForTenant(tenantId);
 }
 
 export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<void> {
@@ -38,7 +94,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
       if (!tenantId || !subscriptionId || !customerId) return;
 
       const subscription = await loadSubscription(subscriptionId);
-      await applyStripeSubscriptionToTenant({
+      await applySubscriptionForTenant({
         tenantId,
         userId: userIdFromMetadata(session.metadata) ?? userIdFromMetadata(subscription.metadata),
         subscription,
@@ -57,7 +113,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
           : subscription.customer?.id;
       if (!tenantId || !customerId) return;
 
-      await applyStripeSubscriptionToTenant({
+      await applySubscriptionForTenant({
         tenantId,
         userId: userIdFromMetadata(subscription.metadata),
         subscription,
@@ -71,7 +127,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
       const subscription = event.data.object as Stripe.Subscription;
       const tenantId = tenantIdFromMetadata(subscription.metadata);
       if (!tenantId) return;
-      await clearStripeSubscriptionForTenant(tenantId);
+      await clearSubscriptionForTenant(tenantId);
       return;
     }
 
@@ -91,7 +147,7 @@ export async function handleStripeWebhookEvent(event: Stripe.Event): Promise<voi
           : subscription.customer?.id;
       if (!tenantId || !customerId) return;
 
-      await applyStripeSubscriptionToTenant({
+      await applySubscriptionForTenant({
         tenantId,
         userId: userIdFromMetadata(subscription.metadata),
         subscription,

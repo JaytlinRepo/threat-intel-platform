@@ -175,12 +175,10 @@ export function SignupForm({
 
       <fieldset className="space-y-2">
         <legend className="mb-2 text-[13px] text-[#D6D8D8]/65">Plan</legend>
-        {plan !== "free" && (
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[13px] text-[#D6D8D8]/55">Billing</span>
-            <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
-          </div>
-        )}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-[13px] text-[#D6D8D8]/55">Billing</span>
+          <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
+        </div>
         {PLAN_OPTIONS.map((optionId) => {
           const priceLabel =
             optionId !== "free" ? formatPlanPrice(optionId, billingInterval) : "Free";

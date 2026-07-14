@@ -22,7 +22,7 @@ model Tenant {
   /// free | pro | max — only for analyst_ide tenants.
   idePlan        String?
   usagePeriodStart DateTime?
-  /// Stripe Billing — Lookup paid tiers only (not enterprise).
+  /// Stripe Billing — Lookup freemium and/or Enterprise seat subscriptions.
   stripeCustomerId     String?  @unique
   stripeSubscriptionId String?  @unique
   stripePriceId        String?

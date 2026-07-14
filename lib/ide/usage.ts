@@ -2,6 +2,17 @@ import { createHash, randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
+import {
+  overageUnitsFromIncrement,
+  parseEnterpriseBillingFeatures,
+} from "@/lib/ops/enterprise-billing-features";
+import {
+  enterpriseIncludedUnits,
+  enterpriseUsageIsSoftCapped,
+  overageKindForUsage,
+  type EnterpriseTier,
+} from "@/lib/stripe/enterprise-pricing";
+import { reportEnterpriseOverageMeterEvent } from "@/lib/stripe/enterprise-meter";
 import type { IdePlan, UsageKind } from "./plans";
 import {
   buildUsageSummary,
@@ -10,6 +21,7 @@ import {
   monthlyQuotaExceeded,
   monthlyUsagePeriodStart,
   quotaExceeded,
+  sharedUsageUsed,
   usagePeriodStartForPlan,
   type UsageSummary,
 } from "./usage-math";
@@ -41,6 +53,9 @@ export async function getIdeTenantContext(userId: string): Promise<{
   phoneVerifiedAt: Date | null;
   accountVerified: boolean;
   usagePeriodStart: Date;
+  stripeCustomerId: string | null;
+  enterpriseTier: EnterpriseTier | null;
+  enterpriseSeats: number | null;
 } | null> {
   return withAuthLookupContext(userId, async () => {
     const user = await getDb().user.findFirst({
@@ -55,6 +70,8 @@ export async function getIdeTenantContext(userId: string): Promise<{
             productKind: true,
             idePlan: true,
             usagePeriodStart: true,
+            stripeCustomerId: true,
+            features: true,
           },
         },
       },
@@ -62,17 +79,40 @@ export async function getIdeTenantContext(userId: string): Promise<{
     if (!user?.tenant) return null;
     const periodStart =
       user.tenant.usagePeriodStart ?? currentUsagePeriodStart();
+    const billing = parseEnterpriseBillingFeatures(user.tenant.features);
+    const stripeFromFeatures = billing?.stripeCustomerId ?? null;
     return {
       tenantId: user.tenantId,
       userId: user.id,
-      plan: normalizeIdePlan(user.tenant.idePlan),
+      plan: normalizeIdePlan(user.tenant.idePlan ?? billing?.tier),
       productKind: user.tenant.productKind,
       emailVerifiedAt: user.emailVerifiedAt,
       phoneVerifiedAt: user.phoneVerifiedAt,
       accountVerified: isLookupAccountVerified(user),
       usagePeriodStart: periodStart,
+      stripeCustomerId: user.tenant.stripeCustomerId ?? stripeFromFeatures,
+      enterpriseTier: billing?.tier ?? null,
+      enterpriseSeats: billing?.seats ?? null,
     };
   });
+}
+
+function rowsToUsage(
+  rows: Array<{ kind: string; _sum: { quantity: number | null } }>
+): Record<UsageKind, number> {
+  const used: Record<string, number> = {};
+  for (const row of rows) {
+    used[row.kind] = row._sum.quantity ?? 0;
+  }
+  return {
+    lookup: used.lookup ?? 0,
+    brief: used.brief ?? 0,
+    report: used.report ?? 0,
+    agent_message: used.agent_message ?? 0,
+    bulk_row: used.bulk_row ?? 0,
+    manual_refresh: used.manual_refresh ?? 0,
+    plan_change: used.plan_change ?? 0,
+  };
 }
 
 export async function countUsageInPeriod(
@@ -90,19 +130,25 @@ export async function countUsageInPeriod(
       },
       _sum: { quantity: true },
     });
-    const used: Record<string, number> = {};
-    for (const row of rows) {
-      used[row.kind] = row._sum.quantity ?? 0;
-    }
-    return {
-      lookup: used.lookup ?? 0,
-      brief: used.brief ?? 0,
-      report: used.report ?? 0,
-      agent_message: used.agent_message ?? 0,
-      bulk_row: used.bulk_row ?? 0,
-      manual_refresh: used.manual_refresh ?? 0,
-      plan_change: used.plan_change ?? 0,
-    };
+    return rowsToUsage(rows);
+  });
+}
+
+/** Tenant-wide pool for Enterprise soft allotments (all seats / users). */
+export async function countTenantUsageInPeriod(
+  tenantId: string,
+  periodStart: Date
+): Promise<Record<UsageKind, number>> {
+  return withTenantContext(tenantId, async () => {
+    const rows = await getDb().usageEvent.groupBy({
+      by: ["kind"],
+      where: {
+        tenantId,
+        createdAt: { gte: periodStart },
+      },
+      _sum: { quantity: true },
+    });
+    return rowsToUsage(rows);
   });
 }
 
@@ -110,7 +156,10 @@ export async function getUsageSummaryForUser(userId: string): Promise<UsageSumma
   const ctx = await getIdeTenantContext(userId);
   if (!ctx) return null;
   const windowStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
-  const used = await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);
+  const used =
+    enterpriseUsageIsSoftCapped(ctx.productKind)
+      ? await countTenantUsageInPeriod(ctx.tenantId, windowStart)
+      : await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);
   return buildUsageSummary({
     plan: ctx.plan,
     periodStart: windowStart,
@@ -125,6 +174,13 @@ export async function assertUsageAllowed(
 ): Promise<{ tenantId: string; plan: IdePlan }> {
   const ctx = await getIdeTenantContext(userId);
   if (!ctx) throw new Error("Account not found");
+
+  if (enterpriseUsageIsSoftCapped(ctx.productKind)) {
+    // Soft-cap: never block — overage is billed after recordUsageEvent.
+    const tier = ctx.enterpriseTier ?? (ctx.plan === "max" ? "max" : "pro");
+    return { tenantId: ctx.tenantId, plan: tier };
+  }
+
   if (ctx.productKind !== "analyst_ide") {
     throw new Error("This action is only available on Lookup accounts");
   }
@@ -163,6 +219,53 @@ export async function assertUsageAllowed(
   return { tenantId: ctx.tenantId, plan: ctx.plan };
 }
 
+async function maybeReportEnterpriseOverage(input: {
+  tenantId: string;
+  userId: string;
+  kind: UsageKind;
+  quantity: number;
+  usageEventId: string;
+}): Promise<void> {
+  const ctx = await getIdeTenantContext(input.userId);
+  if (!ctx || !enterpriseUsageIsSoftCapped(ctx.productKind)) return;
+
+  const overageKind = overageKindForUsage(input.kind);
+  if (!overageKind) return;
+
+  const seats = ctx.enterpriseSeats ?? 1;
+  const tier = ctx.enterpriseTier ?? (ctx.plan === "max" ? "max" : "pro");
+  const stripeCustomerId = ctx.stripeCustomerId;
+  if (!stripeCustomerId) {
+    console.warn("[enterprise] overage skipped — no Stripe customer", {
+      tenantId: input.tenantId,
+      kind: input.kind,
+    });
+    return;
+  }
+
+  const dayStart = usagePeriodStartForPlan(tier, ctx.usagePeriodStart);
+  const dayUsed = await countTenantUsageInPeriod(input.tenantId, dayStart);
+  const usedAfter = isSharedUsageKind(input.kind)
+    ? sharedUsageUsed(dayUsed)
+    : dayUsed[input.kind] ?? 0;
+  const usedBefore = usedAfter - input.quantity;
+  const included = enterpriseIncludedUnits(
+    tier,
+    seats,
+    isSharedUsageKind(input.kind) ? "lookup" : input.kind
+  );
+  const overageQty = overageUnitsFromIncrement(included, usedBefore, input.quantity);
+  if (overageQty <= 0) return;
+
+  await reportEnterpriseOverageMeterEvent({
+    stripeCustomerId,
+    kind: overageKind,
+    quantity: overageQty,
+    tenantId: input.tenantId,
+    idempotencyKey: `ue_${input.usageEventId}_${overageKind}`,
+  });
+}
+
 export async function recordUsageEvent(input: {
   tenantId: string;
   userId: string;
@@ -176,8 +279,8 @@ export async function recordUsageEvent(input: {
   const quantity =
     input.kind === "agent_message" ? 1 : Math.max(0, Math.floor(input.quantity ?? 1));
 
-  await withTenantContext(input.tenantId, async () => {
-    await getDb().usageEvent.create({
+  const usageEventId = await withTenantContext(input.tenantId, async () => {
+    const row = await getDb().usageEvent.create({
       data: {
         tenantId: input.tenantId,
         userId: input.userId,
@@ -185,8 +288,22 @@ export async function recordUsageEvent(input: {
         quantity,
         metadata: input.metadata ? (input.metadata as Prisma.InputJsonValue) : undefined,
       },
+      select: { id: true },
     });
+    return row.id;
   });
+
+  try {
+    await maybeReportEnterpriseOverage({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      kind: input.kind,
+      quantity,
+      usageEventId,
+    });
+  } catch (err) {
+    console.error("[enterprise] overage report failed", err);
+  }
 
   // Best-effort usage warning emails (opt-in). Never block metering.
   try {

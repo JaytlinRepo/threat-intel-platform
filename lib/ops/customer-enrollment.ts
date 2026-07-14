@@ -19,6 +19,16 @@ import {
   tenantIdFromSlug,
 } from "./customer-slug";
 
+import {
+  mergeEnterpriseBillingFeatures,
+  type EnterpriseBillingFeatures,
+} from "./enterprise-billing-features";
+import {
+  normalizeEnterpriseTier,
+  type EnterpriseTier,
+} from "@/lib/stripe/enterprise-pricing";
+import { Prisma } from "@prisma/client";
+
 export interface EnrollCustomerInput {
   companyName: string;
   slug: string;
@@ -29,6 +39,18 @@ export interface EnrollCustomerInput {
   seedMode: "empty" | "demo";
   /** Initial password for the tenant admin. Omit to auto-generate a temporary one. */
   adminPassword?: string;
+  /** Enterprise Pro/Max seat catalog. Defaults to Pro × 1 when omitted. */
+  enterpriseTier?: EnterpriseTier;
+  enterpriseSeats?: number;
+  /** Existing Stripe customer for seat + overage billing. */
+  stripeCustomerId?: string;
+  /** Seat billing interval for the Enterprise subscription. */
+  billingInterval?: "monthly" | "annual";
+  /**
+   * When true (default if catalog configured), create/update Stripe subscription
+   * with licensed seats + metered overage items (send_invoice).
+   */
+  createStripeSubscription?: boolean;
 }
 
 export interface EnrolledCustomerResult {
@@ -40,6 +62,13 @@ export interface EnrolledCustomerResult {
   loginUrl: string;
   /** Present only when a password was auto-generated — show once, then discard. */
   temporaryPassword?: string;
+  enterpriseTier?: EnterpriseTier;
+  enterpriseSeats?: number;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+  stripeSubscriptionCreated?: boolean;
+  /** Present when enroll succeeded but Stripe subscription bootstrap failed. */
+  stripeBootstrapError?: string;
 }
 
 export interface CustomerSummary {
@@ -155,6 +184,84 @@ export async function enrollCustomer(
   await setUserPassword(tenantId, adminUser.id, initialPassword);
   await markTenantEnterpriseAccount(tenantId);
 
+  const tier = normalizeEnterpriseTier(input.enterpriseTier);
+  const seats = Math.max(1, Math.floor(input.enterpriseSeats ?? 1));
+  const billing: EnterpriseBillingFeatures = {
+    tier,
+    seats,
+    ...(input.stripeCustomerId?.trim()
+      ? { stripeCustomerId: input.stripeCustomerId.trim() }
+      : {}),
+  };
+
+  const existingFeatures = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { features: true },
+  });
+  const features = mergeEnterpriseBillingFeatures(existingFeatures?.features, billing);
+  await prisma.tenant.update({
+    where: { id: tenantId },
+    data: {
+      idePlan: tier,
+      features: features as unknown as Prisma.InputJsonValue,
+      ...(billing.stripeCustomerId
+        ? { stripeCustomerId: billing.stripeCustomerId }
+        : {}),
+    },
+  });
+
+  let stripeCustomerId = billing.stripeCustomerId;
+  let stripeSubscriptionId: string | undefined;
+  let stripeSubscriptionCreated: boolean | undefined;
+
+  const { isEnterpriseStripeCatalogConfigured } = await import(
+    "@/lib/stripe/enterprise-pricing"
+  );
+  const shouldCreateSubscription =
+    input.createStripeSubscription ?? isEnterpriseStripeCatalogConfigured();
+
+  if (shouldCreateSubscription) {
+    try {
+      const { ensureEnterpriseSubscription } = await import(
+        "@/lib/stripe/enterprise-subscription"
+      );
+      const subscription = await ensureEnterpriseSubscription({
+        tenantId,
+        companyName: meta.name,
+        adminEmail: email,
+        tier,
+        seats,
+        billingInterval: input.billingInterval ?? "annual",
+        stripeCustomerId,
+        collectionMethod: "send_invoice",
+      });
+      stripeCustomerId = subscription.stripeCustomerId;
+      stripeSubscriptionId = subscription.stripeSubscriptionId;
+      stripeSubscriptionCreated = subscription.created;
+    } catch (error) {
+      console.error("[ops] enterprise Stripe subscription bootstrap failed", error);
+      // Tenant is already enrolled — surface billing failure without rolling back.
+      return {
+        tenantId,
+        tenantName: meta.name,
+        adminUserId: adminUser.id,
+        adminEmail: email,
+        seedMode: input.seedMode,
+        loginUrl: `${(
+          process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+          process.env.NEXTAUTH_URL?.trim() ||
+          "http://localhost:3001"
+        ).replace(/\/$/, "")}/login`,
+        temporaryPassword,
+        enterpriseTier: tier,
+        enterpriseSeats: seats,
+        stripeCustomerId,
+        stripeBootstrapError:
+          error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     process.env.NEXTAUTH_URL?.trim() ||
@@ -168,5 +275,10 @@ export async function enrollCustomer(
     seedMode: input.seedMode,
     loginUrl: `${baseUrl.replace(/\/$/, "")}/login`,
     temporaryPassword,
+    enterpriseTier: tier,
+    enterpriseSeats: seats,
+    stripeCustomerId,
+    stripeSubscriptionId,
+    stripeSubscriptionCreated,
   };
 }

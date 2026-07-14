@@ -57,6 +57,15 @@ apply_stripe_env_defaults() {
   export STRIPE_PRICE_ID_PRO_ANNUAL="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_PRO_ANNUAL "$suffix")"
   export STRIPE_PRICE_ID_MAX_MONTHLY="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_MAX_MONTHLY "$suffix")"
   export STRIPE_PRICE_ID_MAX_ANNUAL="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_MAX_ANNUAL "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_PRO_SEAT_MONTHLY="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_PRO_SEAT_MONTHLY "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_PRO_SEAT_ANNUAL="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_PRO_SEAT_ANNUAL "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_MAX_SEAT_MONTHLY="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_MAX_SEAT_MONTHLY "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_MAX_SEAT_ANNUAL="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_MAX_SEAT_ANNUAL "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_SHARED="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_SHARED "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_BRIEF="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_BRIEF "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_REPORT="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_REPORT "$suffix")"
+  export STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_MANUAL_REFRESH="$(_stripe_pick_mode_or_unsuffixed STRIPE_PRICE_ID_ENTERPRISE_OVERAGE_MANUAL_REFRESH "$suffix")"
+  export STRIPE_PORTAL_CONFIGURATION_ID_ENTERPRISE="$(_stripe_pick_mode_or_unsuffixed STRIPE_PORTAL_CONFIGURATION_ID_ENTERPRISE "$suffix")"
 
   if [[ -n "${STRIPE_SECRET_KEY}" ]]; then
     local key_kind="unknown"

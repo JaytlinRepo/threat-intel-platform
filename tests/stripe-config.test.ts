@@ -12,6 +12,7 @@ import { stripeEnv } from "@/lib/stripe/env";
 import {
   billingIntervalForPriceId,
   formatPlanPrice,
+  formatPlanPriceOptions,
   normalizeBillingInterval,
 } from "@/lib/stripe/pricing";
 
@@ -52,15 +53,25 @@ describe("stripe config", () => {
     expect(requiresStripeCheckout("pro")).toBe(false);
   });
 
-  it("is enabled when key and monthly prices are set", () => {
+  it("is enabled when key and monthly + annual prices are set", () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_x";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
+    process.env.STRIPE_PRICE_ID_PRO_ANNUAL = "price_pro_yr";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
+    process.env.STRIPE_PRICE_ID_MAX_ANNUAL = "price_max_yr";
     expect(isStripeConfigured()).toBe(true);
     expect(requiresStripeCheckout("pro")).toBe(true);
     expect(requiresStripeCheckout("free")).toBe(false);
     expect(planForPriceId("price_pro_mo")).toBe("pro");
     expect(billingIntervalForPriceId("price_pro_mo")).toBe("monthly");
+    expect(billingIntervalForPriceId("price_pro_yr")).toBe("annual");
+  });
+
+  it("stays disabled when annual prices are missing", () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
+    process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
+    expect(isStripeConfigured()).toBe(false);
   });
 
   it("falls back to legacy monthly price env vars", () => {
@@ -99,7 +110,9 @@ describe("stripe config", () => {
     process.env.STRIPE_SECRET_KEY_TEST = "sk_test_mode";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_unsuffixed_pro";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY_TEST = "price_test_pro";
+    process.env.STRIPE_PRICE_ID_PRO_ANNUAL_TEST = "price_test_pro_yr";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY_TEST = "price_test_max";
+    process.env.STRIPE_PRICE_ID_MAX_ANNUAL_TEST = "price_test_max_yr";
     expect(stripeEnv("STRIPE_SECRET_KEY")).toBe("sk_test_mode");
     expect(priceIdForPlanInterval("pro", "monthly")).toBe("price_test_pro");
     expect(isStripeConfigured()).toBe(true);
@@ -112,7 +125,9 @@ describe("stripe config", () => {
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY_TEST = "price_test_pro";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY_TEST = "price_test_max";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY_LIVE = "price_live_pro";
+    process.env.STRIPE_PRICE_ID_PRO_ANNUAL_LIVE = "price_live_pro_yr";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY_LIVE = "price_live_max";
+    process.env.STRIPE_PRICE_ID_MAX_ANNUAL_LIVE = "price_live_max_yr";
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_LIVE = "pk_live_x";
     process.env.STRIPE_WEBHOOK_SECRET_LIVE = "whsec_live";
     expect(stripeEnv("STRIPE_SECRET_KEY")).toBe("sk_live_x");
@@ -126,7 +141,9 @@ describe("stripe config", () => {
     process.env.STRIPE_MODE = "live";
     process.env.STRIPE_SECRET_KEY = "sk_live_fallback";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
+    process.env.STRIPE_PRICE_ID_PRO_ANNUAL = "price_pro_yr";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
+    process.env.STRIPE_PRICE_ID_MAX_ANNUAL = "price_max_yr";
     expect(stripeEnv("STRIPE_SECRET_KEY")).toBe("sk_live_fallback");
     expect(isStripeConfigured()).toBe(true);
   });
@@ -138,6 +155,12 @@ describe("stripe pricing display", () => {
     expect(formatPlanPrice("pro", "annual")).toBe("$100/yr");
     expect(formatPlanPrice("max", "monthly")).toBe("$100/mo");
     expect(formatPlanPrice("max", "annual")).toBe("$1000/yr");
+  });
+
+  it("formats both interval options on one line", () => {
+    expect(formatPlanPriceOptions("pro")).toBe("$20/mo · $100/yr");
+    expect(formatPlanPriceOptions("max")).toBe("$100/mo · $1000/yr");
+    expect(formatPlanPriceOptions("free")).toBe("Free");
   });
 
   it("defaults invalid billing interval to monthly", () => {

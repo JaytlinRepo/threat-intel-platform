@@ -16,9 +16,20 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
       `Demo user ID (if using demo login): ${result.adminUserId}`,
       `Login: ${result.loginUrl}`,
       `Seed: ${result.seedMode}`,
+      result.enterpriseTier
+        ? `Catalog: Enterprise ${result.enterpriseTier.toUpperCase()} × ${result.enterpriseSeats ?? 1} seats`
+        : null,
+      result.stripeCustomerId ? `Stripe customer: ${result.stripeCustomerId}` : null,
+      result.stripeSubscriptionId
+        ? `Stripe subscription: ${result.stripeSubscriptionId}${
+            result.stripeSubscriptionCreated ? " (created)" : " (updated)"
+          }`
+        : null,
       "",
       "Entra: map this email to the tenant admin in your identity provider.",
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
     void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -30,6 +41,11 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
         <CheckCircle2 className="h-8 w-8 text-emerald-400" />
         <h2 className="mt-4 text-[20px] font-medium text-[#D6D8D8]">Customer enrolled</h2>
         <p className="mt-2 text-[15px] text-[#D6D8D8]/70">{result.tenantName} is ready on the platform.</p>
+        {result.stripeBootstrapError && (
+          <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-[13px] text-amber-200/90">
+            Stripe subscription was not created: {result.stripeBootstrapError}
+          </p>
+        )}
         <dl className="mt-6 space-y-3 text-[14px]">
           <div>
             <dt className="text-[#D6D8D8]/60">Tenant ID</dt>
@@ -51,6 +67,25 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
               </a>
             </dd>
           </div>
+          {result.enterpriseTier && (
+            <div>
+              <dt className="text-[#D6D8D8]/60">Seat catalog</dt>
+              <dd className="text-[#D6D8D8]">
+                Enterprise {result.enterpriseTier === "max" ? "Max" : "Pro"} ·{" "}
+                {result.enterpriseSeats ?? 1} seat
+                {(result.enterpriseSeats ?? 1) === 1 ? "" : "s"}
+              </dd>
+            </div>
+          )}
+          {result.stripeSubscriptionId && (
+            <div>
+              <dt className="text-[#D6D8D8]/60">Stripe subscription</dt>
+              <dd className="font-mono text-[13px] text-[#D6D8D8]">
+                {result.stripeSubscriptionId}
+                {result.stripeCustomerId ? ` · ${result.stripeCustomerId}` : ""}
+              </dd>
+            </div>
+          )}
         </dl>
         <div className="mt-6 flex flex-wrap gap-3">
           <button

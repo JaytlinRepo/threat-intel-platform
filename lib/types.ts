@@ -503,6 +503,12 @@ export interface TenantFeatures {
   /** Hub operator runs multiple isolated partner workspaces and sees
    *  cross-partner observation rollups in-platform. Off by default. */
   consortiumHub: boolean;
+  /** Sales-led seat catalog + soft overage billing (Postgres JSON). */
+  enterpriseBilling?: {
+    tier: "pro" | "max";
+    seats: number;
+    stripeCustomerId?: string;
+  };
 }
 
 /** Isolated partner environment — Splunk/SIEM connectors and observations

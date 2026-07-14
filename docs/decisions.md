@@ -682,3 +682,22 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** Opt-in product-update email needed a durable, linkable surface so recipients can reread what shipped without digging through ops history. Keeping notes in-repo next to the docs chrome matches Skills / MCP / API v1.
 
 **What would flip this:** A CMS or marketing site owning the changelog, or versioned GitHub Releases as the canonical source with docs only mirroring.
+
+---
+
+## 28 · Enterprise Stripe catalog is per-seat Pro/Max with soft overages
+
+**Date:** 2026-07-14
+
+**The call:** Enterprise billing stays **sales-led** (quotes / invoices / portal — no self-serve signup checkout). Catalog SKUs:
+
+- **Enterprise Pro** and **Enterprise Max** licensed **per seat**, at the same list rates as Lookup Pro/Max (`$20`/`$100` and `$100`/`$1000` monthly/annual).
+- Soft included usage = `seats ×` that tier’s Lookup daily quotas (**tenant-wide** pool). Enterprise does **not** hard-cap when usage exceeds the allotment; excess units bill on Stripe Billing Meters (`lib/stripe/enterprise-meter.ts`) after `recordUsageEvent`.
+- Overage list rates: shared usage `$0.20`, brief `$0.10`, report `$0.50`, manual refresh `$0.25` (per unit).
+- Ops enroll captures tier, seats, interval, and optional `cus_…`; stored on `Tenant.features.enterpriseBilling` (+ `idePlan` / `stripeCustomerId`).
+- On enroll (default when catalog configured), `ensureEnterpriseSubscription` creates/updates a Stripe subscription with **licensed seat quantity + four metered overage items** (`collection_method: send_invoice`). Webhooks with `metadata.productKind=enterprise` update billing without collapsing to freemium Lookup plans.
+- Separate Stripe products/prices from freemium Lookup. Enterprise portal config is separate (`STRIPE_PORTAL_CONFIGURATION_ID_ENTERPRISE`).
+
+**Why:** A single high per-seat ACV sticker mismatched how teams buy (seat count × familiar Pro/Max envelope). Soft caps keep platform work unblocked while still metering cost for burst usage.
+
+**What would flip this:** Self-serve enterprise checkout, hard caps for compliance tenants, or negotiated custom ACV that bypasses the seat catalog entirely (still fine via Stripe Quotes with overrides).

@@ -30,7 +30,11 @@ import {
   type LookupSessionWithVerdict,
 } from "@/lib/ide/lookup-repository";
 import { parseLookupInput, shouldRunLookupEnrichment } from "@/lib/ide/lookup-quota";
-import { getIdeTenantContext } from "@/lib/ide/usage";
+import {
+  assertUsageAllowed,
+  getIdeTenantContext,
+  recordUsageEvent,
+} from "@/lib/ide/usage";
 import type { IndicatorType } from "@/lib/types";
 import { assertEnterpriseProductKind } from "./auth";
 import { withEnterpriseLookupView } from "./session-view";
@@ -122,8 +126,12 @@ export async function enterpriseLookupAction(input: {
   }
 
   const isManualRefresh = Boolean(existing && input.refresh);
+  const isCredentialRecovery = Boolean(existing && needsRecovery && !input.refresh);
   if (isManualRefresh) {
     assertManualRefreshAllowed(existing!.lastManualEnrichmentAt);
+    await assertUsageAllowed(session.userId, "manual_refresh");
+  } else if (!isCredentialRecovery) {
+    await assertUsageAllowed(session.userId, "lookup");
   }
 
   const enrichment = await runEnrichment(tenantId, type, value, {
@@ -157,6 +165,22 @@ export async function enterpriseLookupAction(input: {
     });
   }
 
+  if (isManualRefresh) {
+    await recordUsageEvent({
+      tenantId,
+      userId: session.userId,
+      kind: "manual_refresh",
+      metadata: { sessionId: record.id, value, surface: "enterprise_research" },
+    });
+  } else if (!isCredentialRecovery) {
+    await recordUsageEvent({
+      tenantId,
+      userId: session.userId,
+      kind: "lookup",
+      metadata: { sessionId: record.id, value, surface: "enterprise_research" },
+    });
+  }
+
   return withEnterpriseLookupView(record);
 }
 
@@ -168,6 +192,7 @@ export async function enterpriseLookupRefreshAction(
   if (!existing) throw new Error("Lookup session not found");
 
   assertManualRefreshAllowed(existing.lastManualEnrichmentAt);
+  await assertUsageAllowed(session.userId, "manual_refresh");
 
   const enrichment = await runEnrichment(
     ctx.tenantId,
@@ -185,6 +210,12 @@ export async function enterpriseLookupRefreshAction(
     mitreTechniqueIds: techniqueIds,
     inferredActivityClass: activityClass,
     lastManualEnrichmentAt: new Date(),
+  });
+  await recordUsageEvent({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    kind: "manual_refresh",
+    metadata: { sessionId: record.id, surface: "enterprise_research" },
   });
   return withEnterpriseLookupView(record);
 }

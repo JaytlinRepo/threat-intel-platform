@@ -28,13 +28,21 @@ console.log(`
 Stripe integration checklist
 ============================
 
-Pricing (Lookup paid tiers):
+Pricing (Lookup freemium — per account):
   Pro  — $20/month  or $100/year
   Max  — $100/month or $1000/year
 
+Pricing (Enterprise — per seat, sales-led; soft overages):
+  Enterprise Pro  — $20/seat/mo  or $100/seat/yr  (+ metered overage)
+  Enterprise Max  — $100/seat/mo or $1000/seat/yr (+ metered overage)
+
 1. Create products and prices in Stripe:
-   node scripts/stripe-setup-products.mjs              # sandbox (test)
-   node scripts/stripe-setup-products.mjs --live       # live mode keys
+   node scripts/stripe-setup-products.mjs              # Lookup sandbox
+   node scripts/stripe-setup-products.mjs --live       # Lookup live
+   node scripts/stripe-setup-enterprise-products.mjs --test
+   CONFIRM_STRIPE_LIVE=I_UNDERSTAND node scripts/stripe-setup-enterprise-products.mjs --live
+   node scripts/stripe-configure-enterprise-portal.mjs --test
+   CONFIRM_STRIPE_LIVE=I_UNDERSTAND node scripts/stripe-configure-enterprise-portal.mjs --live
 
 2. Add both sets to ${envFile} (keep sandbox + live side-by-side):
    STRIPE_MODE=test

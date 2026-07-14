@@ -17,7 +17,11 @@ import {
   type IdePlan,
 } from "@/lib/ide/plans";
 import { lookupBillingPayPath } from "@/lib/lookup-product";
-import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
+import {
+  formatPlanPrice,
+  formatPlanPriceOptions,
+  type BillingInterval,
+} from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 
 const PLAN_DETAILS: IdePlan[] = ["free", "pro", "max"];
@@ -102,12 +106,13 @@ export function PlanUpgradePanel({
   }
 
   const billingNote = billing?.stripeEnabled
-    ? "Paid plans are billed through Stripe. Upgrades collect payment on this site; downgrades and cancellations use the billing portal."
+    ? "Paid plans are billed through Stripe (monthly or annual). Upgrades collect payment on this site; plan switches, interval changes, and cancellations use the billing portal."
     : "Change your tier anytime — new limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers.";
 
   const hasPaidUpgrade = PLAN_DETAILS.some(
     (planId) => isIdePlanUpgrade(currentPlan, planId) && planId !== "free"
   );
+  const showIntervalToggle = billing?.stripeEnabled && hasPaidUpgrade;
 
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -123,7 +128,7 @@ export function PlanUpgradePanel({
       )}
       <p className="mt-1 text-[13px] text-[#D6D8D8]/65">{billingNote}</p>
 
-      {billing?.stripeEnabled && hasPaidUpgrade && (
+      {showIntervalToggle && (
         <div className="mt-3">
           <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
         </div>
@@ -147,8 +152,12 @@ export function PlanUpgradePanel({
           const isDowngrade = isIdePlanDowngrade(currentPlan, planId);
           const priceLabel =
             planId !== "free" && billing?.stripeEnabled
-              ? formatPlanPrice(planId, billingInterval)
-              : null;
+              ? isUpgrade
+                ? formatPlanPrice(planId, billingInterval)
+                : formatPlanPriceOptions(planId)
+              : planId !== "free"
+                ? formatPlanPriceOptions(planId)
+                : null;
 
           return (
             <li

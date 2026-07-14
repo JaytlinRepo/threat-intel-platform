@@ -42,6 +42,13 @@ export default function EnrollCustomerPage() {
   const [adminFullName, setAdminFullName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
   const [seedMode, setSeedMode] = useState<"empty" | "demo">("empty");
+  const [enterpriseTier, setEnterpriseTier] = useState<"pro" | "max">("pro");
+  const [enterpriseSeats, setEnterpriseSeats] = useState("1");
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "annual">(
+    "annual"
+  );
+  const [stripeCustomerId, setStripeCustomerId] = useState("");
+  const [createStripeSubscription, setCreateStripeSubscription] = useState(true);
   const [preview, setPreview] = useState<{
     slug: string;
     tenantId: string;
@@ -101,6 +108,11 @@ export default function EnrollCustomerPage() {
         adminFullName,
         adminEmail,
         seedMode,
+        enterpriseTier,
+        enterpriseSeats: Math.max(1, Number.parseInt(enterpriseSeats, 10) || 1),
+        stripeCustomerId: stripeCustomerId.trim() || undefined,
+        billingInterval,
+        createStripeSubscription,
       });
       setResult(enrolled);
     } catch (err) {
@@ -227,6 +239,91 @@ export default function EnrollCustomerPage() {
             required
           />
         </OpsFormField>
+
+        <OpsFormField
+          label="Seat catalog"
+          hint="Per-seat Pro/Max list rates. Soft usage allotments; overages bill via Stripe meters."
+        >
+          <div className="flex flex-wrap items-center gap-4 text-[14px] text-[#D6D8D8]">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="enterpriseTier"
+                checked={enterpriseTier === "pro"}
+                onChange={() => setEnterpriseTier("pro")}
+              />
+              Enterprise Pro ($20/seat/mo)
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="enterpriseTier"
+                checked={enterpriseTier === "max"}
+                onChange={() => setEnterpriseTier("max")}
+              />
+              Enterprise Max ($100/seat/mo)
+            </label>
+          </div>
+        </OpsFormField>
+
+        <OpsFormField label="Seats" hint="Licensed seat count for included soft allotment">
+          <input
+            type="number"
+            min={1}
+            className={OPS_FORM_INPUT_CLASS}
+            value={enterpriseSeats}
+            onChange={(e) => setEnterpriseSeats(e.target.value)}
+            required
+          />
+        </OpsFormField>
+
+        <OpsFormField label="Billing interval" hint="Licensed seat price cadence">
+          <div className="flex gap-4 text-[14px] text-[#D6D8D8]">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="billingInterval"
+                checked={billingInterval === "monthly"}
+                onChange={() => setBillingInterval("monthly")}
+              />
+              Monthly
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="billingInterval"
+                checked={billingInterval === "annual"}
+                onChange={() => setBillingInterval("annual")}
+              />
+              Annual
+            </label>
+          </div>
+        </OpsFormField>
+
+        <OpsFormField
+          label="Stripe customer ID"
+          hint="Optional — leave blank to create a cus_… when bootstrapping the subscription"
+        >
+          <input
+            className={OPS_FORM_INPUT_CLASS}
+            value={stripeCustomerId}
+            onChange={(e) => setStripeCustomerId(e.target.value)}
+            placeholder="cus_…"
+          />
+        </OpsFormField>
+
+        <label className="flex items-start gap-3 text-[14px] text-[#D6D8D8]/80">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={createStripeSubscription}
+            onChange={(e) => setCreateStripeSubscription(e.target.checked)}
+          />
+          <span>
+            Create Stripe subscription now (licensed seats + metered overage items,
+            invoice collection). Uncheck to enroll without billing.
+          </span>
+        </label>
 
         <OpsFormField label="Initial data">
           <div className="flex gap-4 text-[14px] text-[#D6D8D8]">

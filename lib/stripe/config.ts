@@ -30,7 +30,9 @@ export function isStripeConfigured(): boolean {
   return Boolean(
     stripeEnv("STRIPE_SECRET_KEY") &&
       priceIdForPlanInterval("pro", "monthly") &&
-      priceIdForPlanInterval("max", "monthly")
+      priceIdForPlanInterval("pro", "annual") &&
+      priceIdForPlanInterval("max", "monthly") &&
+      priceIdForPlanInterval("max", "annual")
   );
 }
 
