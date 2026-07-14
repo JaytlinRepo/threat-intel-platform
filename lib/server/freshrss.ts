@@ -34,6 +34,18 @@ const MAX_RESULTS = 5;
 const AUTH_TTL_MS = 30 * 60_000;
 const ITEMS_CACHE_TTL_MS = 5 * 60_000;
 
+/**
+ * Encode a GReader stream id for the path WITHOUT turning `/` into `%2F`.
+ * Apache often 404s `%2F` unless `AllowEncodedSlashes On` — EasyRSS and other
+ * clients leave path separators literal and only encode per-segment chars.
+ */
+export function encodeGReaderStreamPath(stream: string): string {
+  return stream
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+}
+
 function readConfig(): FreshRssConfig | null {
   const baseUrl = process.env.FRESHRSS_BASE_URL?.trim();
   const user = process.env.FRESHRSS_USER?.trim();
@@ -145,7 +157,7 @@ async function fetchRecentItems(
 
   const url =
     `${cfg.baseUrl}/api/greader.php/reader/api/0/stream/contents/` +
-    `${encodeURIComponent(cfg.stream)}?output=json&n=${FETCH_COUNT}`;
+    `${encodeGReaderStreamPath(cfg.stream)}?output=json&n=${FETCH_COUNT}`;
   const res = await fetch(url, {
     headers: { Authorization: `GoogleLogin auth=${token}` },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

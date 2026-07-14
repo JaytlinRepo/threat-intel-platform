@@ -166,5 +166,6 @@ export function notificationEventIds(): NotificationEventId[] {
     "ir_match",
     "integration_health",
     "weekly_digest",
+    "product_updates",
   ];
 }

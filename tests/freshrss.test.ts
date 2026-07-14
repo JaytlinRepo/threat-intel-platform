@@ -4,6 +4,7 @@ import {
   isFreshRssConfigured,
   isFreshRssSharedWithLookup,
   clearFreshRssAuthCache,
+  encodeGReaderStreamPath,
 } from "@/lib/server/freshrss";
 
 const CLIENT_LOGIN_BODY = "SID=x\nLSID=y\nAuth=TOKEN123\n";
@@ -43,6 +44,17 @@ afterEach(() => {
 });
 
 describe("FreshRSS integration", () => {
+  it("encodes stream path segments without turning slashes into %2F", () => {
+    expect(encodeGReaderStreamPath("user/-/state/com.google/reading-list")).toBe(
+      "user/-/state/com.google/reading-list"
+    );
+    expect(encodeGReaderStreamPath("user/-/label/Threat Intel")).toBe(
+      "user/-/label/Threat%20Intel"
+    );
+    // Whole-string encodeURIComponent would be rejected by many Apache hosts.
+    expect(encodeGReaderStreamPath("user/-/label/Threat Intel")).not.toContain("%2F");
+  });
+
   it("is configured when FRESHRSS_* env is present", () => {
     expect(isFreshRssConfigured()).toBe(true);
     expect(isFreshRssSharedWithLookup()).toBe(true);
@@ -72,6 +84,10 @@ describe("FreshRSS integration", () => {
     expect(hits[0].snippet).not.toContain("<b>"); // HTML stripped
 
     const streamCall = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(String(streamCall[0])).toContain(
+      "/stream/contents/user/-/state/com.google/reading-list?"
+    );
+    expect(String(streamCall[0])).not.toContain("%2F");
     expect(String((streamCall[1].headers as Record<string, string>).Authorization)).toContain(
       "GoogleLogin auth=TOKEN123"
     );

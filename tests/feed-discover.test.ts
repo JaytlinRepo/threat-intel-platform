@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   customFeedIdForUrl,
   discoverFeedsByPhrase,
   parseFeedDiscoveryLinks,
+  parseFeedUrlsFromText,
+  probeFeedOrDiscover,
 } from "@/lib/server/feed-discover";
 import {
   resolveIncludedFeeds,
@@ -26,6 +28,18 @@ describe("feed discover", () => {
     expect(feeds[0]?.label).toBe("Blog RSS");
     expect(feeds[0]?.tags).toContain("custom");
     expect(feeds[1]?.url).toBe("https://example.com/atom.xml");
+  });
+
+  it("finds feedish URLs in extracted markdown/text", () => {
+    const text = `
+      Read more on the [blog RSS](https://vendor.example/blog/feed/) page.
+      Also https://other.example/atom.xml for updates.
+    `;
+    const feeds = parseFeedUrlsFromText(text, "https://vendor.example/");
+    expect(feeds.map((feed) => feed.url)).toEqual([
+      "https://vendor.example/blog/feed/",
+      "https://other.example/atom.xml",
+    ]);
   });
 
   it("builds stable custom feed ids from URL", () => {
@@ -65,6 +79,53 @@ describe("feed discover", () => {
       if (previous === undefined) delete process.env.TAVILY_API_KEY;
       else process.env.TAVILY_API_KEY = previous;
     }
+  });
+});
+
+describe("feed discover via Tavily (no direct user-URL fetch)", () => {
+  beforeEach(() => {
+    vi.stubEnv("TAVILY_API_KEY", "tvly-test");
+    vi.stubGlobal("fetch", vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("probes pages only through api.tavily.com extract", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              url: "https://news.example.com/",
+              raw_content:
+                'Subscribe via <link rel="alternate" type="application/rss+xml" title="News" href="/rss.xml" />',
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    const result = await probeFeedOrDiscover("https://news.example.com/");
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.mode !== "discovered") return;
+    expect(result.candidates.some((feed) => feed.url === "https://news.example.com/rss.xml")).toBe(
+      true
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const calledUrl = String(fetchMock.mock.calls[0]?.[0]);
+    expect(calledUrl).toBe("https://api.tavily.com/extract");
+  });
+
+  it("refuses direct network contact for SSRF-looking hosts", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const result = await probeFeedOrDiscover("http://127.0.0.1/feed.xml");
+    expect(result.ok).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

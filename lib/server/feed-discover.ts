@@ -1,6 +1,9 @@
 /**
  * Validate pasted RSS/Atom URLs and discover feeds from a site page.
  * Presentation/catalog only — citations stay analyst-verified.
+ *
+ * Network: never open user-supplied URLs from this process. Content is fetched
+ * via Tavily extract (same SSRF posture as article-extract).
  */
 
 import { createHash } from "node:crypto";
@@ -13,9 +16,11 @@ import {
   parseThreatIntelRssXml,
   type ThreatIntelRssFeed,
 } from "@/lib/server/threat-intel-rss";
+import { extractViaTavily } from "@/lib/server/tavily-extract";
 
 const FETCH_TIMEOUT_MS = 8_000;
-const MAX_BODY_BYTES = 1_500_000;
+/** Extract can return large feed/HTML proxies as markdown. */
+const MAX_EXTRACT_CHARS = 1_500_000;
 const MAX_DISCOVERED = 8;
 
 /** Directories / social pages that often look like feeds but aren't usable RSS. */
@@ -111,30 +116,52 @@ async function fetchUrlText(url: string): Promise<{
   contentType: string | null;
   body: string;
 }> {
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, */*",
-      "User-Agent": "IntellescopeFeedLibrary/1.0",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  const extracted = await extractViaTavily(url, {
+    timeoutMs: FETCH_TIMEOUT_MS,
+    maxChars: MAX_EXTRACT_CHARS,
+    includeImages: false,
+    // basic is enough to surface feed XML scrapes + page links for discovery.
+    extractDepth: "basic",
   });
-  if (!response.ok) {
-    throw new Error(`Fetch failed (${response.status})`);
+  if (!extracted.ok) {
+    throw new Error(extracted.error);
   }
-  if (isUnsafeArticleUrl(response.url)) {
+  if (isUnsafeArticleUrl(extracted.hit.url)) {
     throw new Error("That URL is not allowed.");
   }
-  const buffer = await response.arrayBuffer();
-  if (buffer.byteLength > MAX_BODY_BYTES) {
-    throw new Error("Response is too large to scan.");
-  }
-  const body = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
   return {
-    finalUrl: response.url,
-    contentType: response.headers.get("content-type"),
-    body,
+    finalUrl: extracted.hit.url,
+    // Tavily returns markdown/text — content-type is not authoritative here.
+    contentType: null,
+    body: extracted.hit.text,
   };
+}
+
+/** Markdown / prose often carries feed URLs when `<link rel=alternate>` is gone. */
+const FEEDISH_URL_RE =
+  /https?:\/\/[^\s"'<>)\]]+?(?:\/(?:feed|rss|atom)(?:\.xml)?(?:\/)?|\.(?:rss|atom|xml))(?:\?[^\s"'<>)\]]*)?/gi;
+
+export function parseFeedUrlsFromText(text: string, baseUrl: string): ThreatIntelRssFeed[] {
+  const out: ThreatIntelRssFeed[] = [];
+  const seen = new Set<string>();
+
+  for (const match of text.matchAll(FEEDISH_URL_RE)) {
+    const raw = (match[0] ?? "").replace(/[.,;:!?)]+$/, "");
+    let absolute: string;
+    try {
+      absolute = new URL(raw, baseUrl).toString();
+    } catch {
+      continue;
+    }
+    if (isUnsafeArticleUrl(absolute) || isBlockedDiscoveryHost(absolute)) continue;
+    const key = absolute.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(buildFeedEntry(absolute, labelFromHost(new URL(absolute).hostname)));
+    if (out.length >= MAX_DISCOVERED) break;
+  }
+
+  return out;
 }
 
 function buildFeedEntry(url: string, label: string): ThreatIntelRssFeed {
@@ -211,7 +238,17 @@ export async function probeFeedOrDiscover(rawInput: string): Promise<FeedProbeRe
     return { ok: true, mode: "feed", feed };
   }
 
-  const candidates = parseFeedDiscoveryLinks(fetched.body, fetched.finalUrl);
+  const fromHtml = parseFeedDiscoveryLinks(fetched.body, fetched.finalUrl);
+  const fromText = parseFeedUrlsFromText(fetched.body, fetched.finalUrl);
+  const seen = new Set(fromHtml.map((feed) => feed.url.toLowerCase()));
+  const candidates = [...fromHtml];
+  for (const feed of fromText) {
+    const key = feed.url.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push(feed);
+    if (candidates.length >= MAX_DISCOVERED) break;
+  }
   if (candidates.length === 0) {
     return {
       ok: false,

@@ -44,21 +44,48 @@ function looksLikeFeedInputUrl(value: string): boolean {
 
 /**
  * Sidebar header title + view switcher. Choosing a view replaces the left rail.
+ * Feed library only appears after the connector is connected under Account → Connections.
  */
 export function HistorySidebarHeader() {
   const { sidebarView, setSidebarView } = useIdePanelLayout();
+  const [feedLibraryConnected, setFeedLibraryConnected] = useState(false);
+
+  const refreshFeedLibraryConnected = useCallback(async () => {
+    try {
+      const state = await ideGetFeedLibraryAction();
+      setFeedLibraryConnected(state.connected);
+      if (!state.connected && sidebarView === "feed_library") {
+        setSidebarView("history");
+      }
+    } catch {
+      setFeedLibraryConnected(false);
+      if (sidebarView === "feed_library") setSidebarView("history");
+    }
+  }, [sidebarView, setSidebarView]);
+
+  useEffect(() => {
+    void refreshFeedLibraryConnected();
+  }, [refreshFeedLibraryConnected]);
+
+  const menuTitle = feedLibraryConnected
+    ? "History, Feed library, or Skills"
+    : "History or Skills";
 
   return (
     <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
       <div className="min-w-0 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
         {VIEW_LABEL[sidebarView]}
       </div>
-      <DropdownMenu>
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) void refreshFeedLibraryConnected();
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label="Switch sidebar view"
-            title="History, Feed library, or Skills"
+            title={menuTitle}
             className="inline-flex h-5 w-5 items-center justify-center rounded text-[#D6D8D8]/65 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]/80 data-[state=open]:bg-white/[0.06]"
           >
             <ChevronDown className="h-3.5 w-3.5" />
@@ -76,14 +103,16 @@ export function HistorySidebarHeader() {
             History
             {sidebarView === "history" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
-            onSelect={() => setSidebarView("feed_library")}
-          >
-            <Rss className="h-3.5 w-3.5 opacity-70" />
-            Feed library
-            {sidebarView === "feed_library" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
-          </DropdownMenuItem>
+          {feedLibraryConnected ? (
+            <DropdownMenuItem
+              className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
+              onSelect={() => setSidebarView("feed_library")}
+            >
+              <Rss className="h-3.5 w-3.5 opacity-70" />
+              Feed library
+              {sidebarView === "feed_library" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className="cursor-pointer gap-2 text-[12px] focus:bg-white/[0.06] focus:text-[#D6D8D8]"
             onSelect={() => setSidebarView("skills")}

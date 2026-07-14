@@ -22,6 +22,7 @@ describe("notification preferences", () => {
     const serialized = serializeNotificationPreferences(DEFAULT_NOTIFICATION_PREFERENCES);
     expect(serialized.case_assigned).toEqual({ email: true, inApp: true });
     expect(serialized.weekly_digest).toEqual({ email: true, inApp: false });
+    expect(serialized.product_updates).toEqual({ email: false, inApp: false });
   });
 
   it("checks email channel per event", () => {

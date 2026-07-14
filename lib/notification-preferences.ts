@@ -7,7 +7,8 @@ export type NotificationEventId =
   | "peer_review"
   | "ir_match"
   | "integration_health"
-  | "weekly_digest";
+  | "weekly_digest"
+  | "product_updates";
 
 export interface NotificationPreference {
   id: NotificationEventId;
@@ -56,6 +57,13 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreference[] = [
     label: "Weekly digest",
     description: "Summary of queue movement, new high-confidence indicators, and IR coverage.",
     email: true,
+    inApp: false,
+  },
+  {
+    id: "product_updates",
+    label: "Product updates",
+    description: "Occasional email about new platform features, connectors, and analyst workflows.",
+    email: false,
     inApp: false,
   },
 ];

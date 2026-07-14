@@ -10,6 +10,32 @@ function normalizeRecipients(to: string | string[]): string[] {
   return [...new Set(list.map((e) => e.trim()).filter(Boolean))];
 }
 
+/**
+ * Reject accidental JSON payloads used as the message body. Customer and ops
+ * mail must be HTML (or plain text), never a dumped object.
+ */
+export function assertHumanReadableEmailBodies(input: {
+  html: string;
+  text?: string;
+}): void {
+  const html = input.html.trim();
+  if (!html) {
+    throw new Error("Email html body is required.");
+  }
+  if (!html.includes("<") && (html.startsWith("{") || html.startsWith("["))) {
+    throw new Error("Email html body must be HTML, not JSON.");
+  }
+  const text = input.text?.trim();
+  if (!text) return;
+  if (!(text.startsWith("{") || text.startsWith("["))) return;
+  try {
+    JSON.parse(text);
+  } catch {
+    return;
+  }
+  throw new Error("Email text body must not be JSON.");
+}
+
 async function recordDelivery(input: SendEmailInput & SendEmailResult & { toAddress: string }) {
   if (!isDatabaseConfigured()) return;
   try {
@@ -46,7 +72,7 @@ async function sendViaResend(input: SendEmailInput, to: string): Promise<SendEma
       to: [to],
       subject: input.subject,
       html: input.html,
-      text: input.text,
+      ...(input.text?.trim() ? { text: input.text.trim() } : {}),
       reply_to: input.replyTo,
     }),
   });
@@ -69,6 +95,8 @@ async function sendViaResend(input: SendEmailInput, to: string): Promise<SendEma
  * Writes an EmailDelivery row when DATABASE_URL is set.
  */
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult[]> {
+  assertHumanReadableEmailBodies({ html: input.html, text: input.text });
+
   const recipients = normalizeRecipients(input.to);
   if (recipients.length === 0) {
     return [{ status: "skipped", error: "No recipients" }];

@@ -50,6 +50,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
     { href: "/ops/enrichment-health", label: "Enrichment health" } as const,
     { href: "/ops/platform-integrations", label: "Platform integrations" } as const,
     { href: "/ops/connector-health", label: "Connector health" } as const,
+    { href: "/ops/product-updates", label: "Product updates" } as const,
     { href: "/ops/audit-destination", label: "Audit destination" } as const,
     { href: "/ops/tenant-infrastructure", label: "Tenant infrastructure" } as const,
   ];

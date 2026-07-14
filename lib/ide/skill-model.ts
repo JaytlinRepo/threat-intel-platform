@@ -137,7 +137,9 @@ export function matchSkill(question: string, skills: Skill[]): Skill | null {
   if (enabled.length === 0) return null;
 
   const lower = question.toLowerCase();
-  const padded = ` ${lower.replace(/[^a-z0-9/]+/g, " ")} `;
+  // Keep hyphens — skill names are kebab-case, so "/phishing-triage" must stay
+  // intact for the explicit-name fast path to match.
+  const padded = ` ${lower.replace(/[^a-z0-9/-]+/g, " ")} `;
 
   for (const s of [...enabled].sort((a, b) => b.name.length - a.name.length)) {
     const slash = `/${s.name}`;

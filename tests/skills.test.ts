@@ -96,6 +96,18 @@ describe("matchSkill — description-first router", () => {
     ).toBe("newdom");
   });
 
+  it("matches an explicit /name with no description overlap (kebab-case name path)", () => {
+    const kev = skill({
+      id: "kev",
+      name: "kev-check",
+      description: "Verify a CVE against the exploited-vulnerabilities catalog.",
+      body: "# KEV\n1. Look it up.",
+    });
+    // Shares no tokens with the description → only the explicit-name path can hit.
+    expect(matchSkill("please /kev-check", [kev])?.id).toBe("kev");
+    expect(matchSkill("run kev-check now", [kev])?.id).toBe("kev");
+  });
+
   it("returns null for unrelated questions", () => {
     expect(matchSkill("what does the score mean", skills)).toBeNull();
   });
