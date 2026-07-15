@@ -206,8 +206,10 @@ export function isLookupTechniqueTopicQuestion(question: string): boolean {
 
 export function isLookupAdvisoryTopicQuestion(question: string): boolean {
   const lower = question.toLowerCase();
+  // Include common misspellings (advisaries / advisary) and CISA as an advisory issuer.
   return (
-    /\b(advisory|advisories|bulletin|patch tuesday|security alert|kev)\b/.test(lower) &&
+    (/\b(cisa|advis\w*|bulletin|patch tuesday|security alert|kev)\b/.test(lower) ||
+      /\bknown exploited\b/.test(lower)) &&
     !isLookupCveQuestionLocal(question)
   );
 }
@@ -296,6 +298,9 @@ export function buildLookupAnalystWebSearchQuery(
   }
 
   if (isLookupAdvisoryTopicQuestion(question)) {
+    if (/\bcisa\b/i.test(cleaned)) {
+      return "CISA cybersecurity advisories recent alerts KEV";
+    }
     return `${cleaned} security advisory threat intelligence`;
   }
 

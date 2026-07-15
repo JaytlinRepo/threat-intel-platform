@@ -2,8 +2,9 @@
  * Validate pasted RSS/Atom URLs and discover feeds from a site page.
  * Presentation/catalog only — citations stay analyst-verified.
  *
- * Network: never open user-supplied URLs from this process. Content is fetched
- * via Tavily extract (same SSRF posture as article-extract).
+ * Network: HTML page discovery uses Tavily extract. Direct feed-shaped URLs
+ * (/feed, /rss, .xml, …) use SSRF-safe GET so RSS/Atom XML survives — Tavily
+ * often returns markdown and loses the feed document.
  */
 
 import { createHash } from "node:crypto";
@@ -16,6 +17,7 @@ import {
   parseThreatIntelRssXml,
 } from "@/lib/server/threat-intel-rss";
 import type { ThreatIntelRssFeed } from "@/lib/feeds/threat-intel-rss-feeds";
+import { safePublicGet } from "@/lib/server/safe-public-fetch";
 import { extractViaTavily } from "@/lib/server/tavily-extract";
 
 const FETCH_TIMEOUT_MS = 8_000;
@@ -111,11 +113,45 @@ function looksLikeFeedXml(body: string, contentType: string | null): boolean {
   );
 }
 
+/** Paths that almost always are the feed document itself, not an HTML discovery page. */
+export function looksLikeDirectFeedUrl(url: string): boolean {
+  try {
+    const path = new URL(url).pathname.toLowerCase();
+    return (
+      /\/(?:feed|rss|atom)(?:\.xml)?\/?$/i.test(path) ||
+      /\.(?:rss|atom|xml)$/i.test(path) ||
+      /\/feeds?\//i.test(path)
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function fetchUrlText(url: string): Promise<{
   finalUrl: string;
   contentType: string | null;
   body: string;
 }> {
+  if (looksLikeDirectFeedUrl(url)) {
+    try {
+      const fetched = await safePublicGet({
+        url,
+        timeoutMs: FETCH_TIMEOUT_MS,
+        maxBytes: MAX_EXTRACT_CHARS,
+        headers: { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*" },
+      });
+      if (looksLikeFeedXml(fetched.body, fetched.contentType)) {
+        return {
+          finalUrl: fetched.finalUrl,
+          contentType: fetched.contentType,
+          body: fetched.body,
+        };
+      }
+    } catch {
+      // Fall through to Tavily for soft failures / non-XML surprise pages.
+    }
+  }
+
   const extracted = await extractViaTavily(url, {
     timeoutMs: FETCH_TIMEOUT_MS,
     maxChars: MAX_EXTRACT_CHARS,

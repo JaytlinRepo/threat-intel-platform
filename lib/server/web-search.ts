@@ -55,6 +55,14 @@ const RSS_ARTICLE_INTENT_RE =
   /\b(blog|forum|article|articles|document|documents|news|write[- ]?up|coverage|publication|press)\b/i;
 const CVE_INTENT_RE = /\b(cve|vulnerability|exploit|kev)\b/i;
 const INFRA_INTENT_RE = /\b(asn|whois|hosting|netblock|registrar)\b/i;
+/** Prefer CISA.gov pages over DuckDuckGo/Google hubs for issuer / advisory asks. */
+function isCisaAdvisoryWebSearchIntent(query: string): boolean {
+  if (/\bcisa\b/i.test(query)) return true;
+  // Don't steal CVE / actor research paths that merely mention "advisory".
+  if (CVE_RE.test(query) || /\b(cve|nvd|vulnerability|exploit)\b/i.test(query)) return false;
+  if (ACTOR_INTENT_RE.test(query) || /\bapt\d+\b/i.test(query)) return false;
+  return /\b(advis\w*|known exploited|cybersecurity advisories?)\b/i.test(query);
+}
 
 const MAX_MERGED_RESULTS = 5;
 const MAX_FEED_BROWSE_MERGED = 10;
@@ -302,6 +310,27 @@ function deterministicIocWebResults(query: string): WebSearchHit[] {
   return [];
 }
 
+function deterministicCisaAdvisoryResults(): WebSearchHit[] {
+  return [
+    {
+      title: "CISA · Cybersecurity Advisories",
+      url: "https://www.cisa.gov/news-events/cybersecurity-advisories",
+      snippet:
+        "Official CISA cybersecurity advisories (AA / alert series) — current and archived publications for defenders.",
+    },
+    {
+      title: "CISA · Alerts",
+      url: "https://www.cisa.gov/news-events/alerts",
+      snippet: "Time-sensitive CISA alerts and operational guidance.",
+    },
+    {
+      title: "CISA · Known Exploited Vulnerabilities (KEV)",
+      url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      snippet: "Catalog of vulnerabilities CISA reports as exploited in the wild — review before prioritizing patches.",
+    },
+  ];
+}
+
 function deterministicWebSearchResults(query: string): WebSearchHit[] {
   const cve = query.match(CVE_RE)?.[0]?.toUpperCase();
   if (cve) {
@@ -317,6 +346,11 @@ function deterministicWebSearchResults(query: string): WebSearchHit[] {
         snippet: "Check whether this CVE appears on the Known Exploited Vulnerabilities catalog.",
       },
     ];
+  }
+
+  // CISA / advisories before generic "report|news" article hubs (DuckDuckGo/Google).
+  if (isCisaAdvisoryWebSearchIntent(query)) {
+    return deterministicCisaAdvisoryResults();
   }
 
   // Article/document asks must not fall into related-IOC portals (VT/OTX) just because

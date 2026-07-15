@@ -173,7 +173,7 @@ headers = {
 
           <section id="endpoints" className="scroll-mt-28 space-y-4">
             <h3 className="text-[20px] font-medium text-foreground">Endpoint catalog</h3>
-            <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10 bg-black/20">
+            <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10 bg-foreground/[0.02]">
               {DEVELOPER_API_ENDPOINTS.map((endpoint) => {
                 const href = `#${exampleAnchor(endpoint.method, endpoint.path)}`;
                 return (

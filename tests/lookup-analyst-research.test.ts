@@ -4,6 +4,7 @@ import {
   extractThreatActorLabel,
   formatLookupStandaloneAnalystOpener,
   formatLookupStandaloneAnalystReply,
+  isLookupAdvisoryTopicQuestion,
   isLookupStandaloneAnalystTopic,
   isLookupThreatActorQuestion,
 } from "@/lib/agent/lookup-analyst-research";
@@ -319,6 +320,19 @@ describe("enrichLookupAgentDeliverReply standalone", () => {
     expect(result.content).not.toContain("publicly associated");
     expect(result.content).not.toContain("lookup history");
     expect(result.content.toLowerCase()).toContain("apt29");
+  });
+});
+
+describe("CISA / advisory topic detection", () => {
+  it("treats CISA asks and common advisories misspellings as advisory topics", () => {
+    expect(isLookupAdvisoryTopicQuestion("tell ne about some recent cisa advisaries")).toBe(true);
+    expect(isLookupStandaloneAnalystTopic("tell ne about some recent cisa advisaries")).toBe(true);
+    expect(buildLookupAnalystWebSearchQuery("tell ne about some recent cisa advisaries")).toContain(
+      "CISA"
+    );
+    expect(formatLookupStandaloneAnalystOpener("tell ne about some recent cisa advisaries")).toContain(
+      "advisories"
+    );
   });
 });
 

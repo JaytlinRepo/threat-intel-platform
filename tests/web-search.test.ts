@@ -22,6 +22,13 @@ describe("runWebSearch deterministic intent", () => {
     expect(response.results.some((hit) => hit.title.includes("AlienVault OTX"))).toBe(false);
   });
 
+  it("returns CISA.gov advisory pages for CISA / recent-advisories asks", async () => {
+    const response = await runWebSearch("CISA cybersecurity advisories recent alerts KEV");
+    expect(response.results.every((hit) => hit.url.includes("cisa.gov"))).toBe(true);
+    expect(response.results.some((hit) => hit.url.includes("cybersecurity-advisories"))).toBe(true);
+    expect(response.results.some((hit) => hit.url.includes("duckduckgo.com"))).toBe(false);
+  });
+
   it("returns CVE discovery links when vulnerability is asked without a CVE id", async () => {
     const response = await runWebSearch("61.62.156.169 CVE vulnerability exploit advisory");
     expect(response.results.some((hit) => hit.url.includes("nvd.nist.gov"))).toBe(true);

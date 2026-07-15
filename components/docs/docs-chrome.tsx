@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DocsSearchBar } from "@/components/docs/docs-search-bar";
 import { PageBrandHeader } from "@/components/shell/brand-mark";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { BRAND_NAME } from "@/lib/brand";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
@@ -108,13 +109,20 @@ export function DocsCodeBlock({
   children: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-foreground/10 bg-black/40">
+    <div className="overflow-hidden rounded-xl border border-foreground/10 bg-foreground/[0.03]">
       {label ? (
-        <div className="border-b border-foreground/10 px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-foreground/55">
-          {label}
+        <div className="flex items-center justify-between gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-4 py-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-foreground/60">
+            {label}
+          </span>
+          <CopyValueButton value={children} label="Copy" size="sm" variant="ghost" />
         </div>
-      ) : null}
-      <pre className="overflow-x-auto p-4 font-mono text-[12px] leading-relaxed text-foreground/85">
+      ) : (
+        <div className="flex justify-end border-b border-foreground/10 px-3 py-1.5">
+          <CopyValueButton value={children} label="Copy" size="sm" variant="ghost" />
+        </div>
+      )}
+      <pre className="overflow-x-auto px-4 py-4 font-mono text-[13px] leading-relaxed text-foreground/90">
         <code>{children}</code>
       </pre>
     </div>

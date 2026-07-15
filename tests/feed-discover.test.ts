@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   customFeedIdForUrl,
   discoverFeedsByPhrase,
+  looksLikeDirectFeedUrl,
   parseFeedDiscoveryLinks,
   parseFeedUrlsFromText,
   probeFeedOrDiscover,
@@ -49,6 +50,12 @@ describe("feed discover", () => {
     expect(a).toMatch(/^custom_[a-f0-9]{12}$/);
     expect(a).toBe(b);
     expect(a).not.toBe(c);
+  });
+
+  it("recognizes direct feed URL shapes", () => {
+    expect(looksLikeDirectFeedUrl("https://www.bleepingcomputer.com/feed/")).toBe(true);
+    expect(looksLikeDirectFeedUrl("https://example.com/rss.xml")).toBe(true);
+    expect(looksLikeDirectFeedUrl("https://news.example.com/about")).toBe(false);
   });
 
   it("discovers catalog feeds from a key phrase without live search", async () => {
@@ -126,6 +133,33 @@ describe("feed discover via Tavily (no direct user-URL fetch)", () => {
     const result = await probeFeedOrDiscover("http://127.0.0.1/feed.xml");
     expect(result.ok).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts direct feed URLs via SSRF-safe fetch (not Tavily markdown)", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const rss = `<?xml version="1.0"?>
+      <rss version="2.0"><channel>
+        <title>BleepingComputer</title>
+        <item><title>Story</title><link>https://www.bleepingcomputer.com/a</link>
+        <guid>https://www.bleepingcomputer.com/a</guid><description>x</description></item>
+      </channel></rss>`;
+    fetchMock.mockResolvedValueOnce(
+      new Response(rss, {
+        status: 200,
+        headers: { "content-type": "application/rss+xml; charset=utf-8" },
+      })
+    );
+
+    const result = await probeFeedOrDiscover("https://www.bleepingcomputer.com/feed/");
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.mode !== "feed") return;
+    expect(result.feed.label).toBe("BleepingComputer");
+    expect(result.feed.url).toContain("bleepingcomputer.com/feed");
+    expect(result.feed.tags).toContain("custom");
+
+    const calledUrl = String(fetchMock.mock.calls[0]?.[0]);
+    expect(calledUrl).toContain("bleepingcomputer.com/feed");
+    expect(calledUrl).not.toBe("https://api.tavily.com/extract");
   });
 });
 

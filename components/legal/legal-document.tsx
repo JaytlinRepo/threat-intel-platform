@@ -5,10 +5,13 @@ import { legalEntity } from "@/lib/legal/entity";
 
 export function LegalCounselNotice() {
   return (
-    <div className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-100/90">
+    <div className="rounded-lg border border-amber-700/25 bg-amber-500/15 px-4 py-3 text-[13px] leading-relaxed text-amber-950 dark:border-amber-500/25 dark:bg-amber-500/[0.06] dark:text-amber-100/90">
       Template legal documents for product implementation. Have counsel review and customize
       before customer contracts or regulatory filings. Contact{" "}
-      <a className="underline" href={`mailto:${legalEntity().legalEmail}`}>
+      <a
+        className="underline text-amber-950 dark:text-amber-100/90"
+        href={`mailto:${legalEntity().legalEmail}`}
+      >
         {legalEntity().legalEmail}
       </a>{" "}
       for executed agreements.
