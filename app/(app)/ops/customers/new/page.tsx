@@ -124,7 +124,7 @@ export default function EnrollCustomerPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-foreground/70">
         Loading…
       </div>
     );
@@ -138,7 +138,7 @@ export default function EnrollCustomerPage() {
     <div className="mx-auto max-w-xl space-y-6">
       <Link
         href="/ops/customers"
-        className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[15px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         All customers
@@ -156,7 +156,7 @@ export default function EnrollCustomerPage() {
         />
       )}
 
-      <form onSubmit={onSubmit} className="space-y-5 rounded-xl border border-white/10 bg-card p-6">
+      <form onSubmit={onSubmit} className="space-y-5 rounded-xl border border-foreground/10 bg-card p-6">
         <OpsFormField label="Company name" required>
           <input
             className={OPS_FORM_INPUT_CLASS}
@@ -179,7 +179,7 @@ export default function EnrollCustomerPage() {
             required
           />
           {preview && (
-            <p className="mt-1.5 font-mono text-[13px] text-[#D6D8D8]/70">
+            <p className="mt-1.5 font-mono text-[13px] text-foreground/70">
               {preview.tenantId}
               {preview.available ? (
                 <span className="ml-2 text-emerald-400">available</span>
@@ -213,7 +213,7 @@ export default function EnrollCustomerPage() {
           />
         </OpsFormField>
 
-        <hr className="border-white/10" />
+        <hr className="border-foreground/10" />
 
         <OpsFormField label="Tenant admin full name" required>
           <input
@@ -244,7 +244,7 @@ export default function EnrollCustomerPage() {
           label="Seat catalog"
           hint="Per-seat Pro/Max list rates. Soft usage allotments; overages bill via Stripe meters."
         >
-          <div className="flex flex-wrap items-center gap-4 text-[14px] text-[#D6D8D8]">
+          <div className="flex flex-wrap items-center gap-4 text-[14px] text-foreground">
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -278,7 +278,7 @@ export default function EnrollCustomerPage() {
         </OpsFormField>
 
         <OpsFormField label="Billing interval" hint="Licensed seat price cadence">
-          <div className="flex gap-4 text-[14px] text-[#D6D8D8]">
+          <div className="flex gap-4 text-[14px] text-foreground">
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -312,7 +312,7 @@ export default function EnrollCustomerPage() {
           />
         </OpsFormField>
 
-        <label className="flex items-start gap-3 text-[14px] text-[#D6D8D8]/80">
+        <label className="flex items-start gap-3 text-[14px] text-foreground/80">
           <input
             type="checkbox"
             className="mt-1"
@@ -326,7 +326,7 @@ export default function EnrollCustomerPage() {
         </label>
 
         <OpsFormField label="Initial data">
-          <div className="flex gap-4 text-[14px] text-[#D6D8D8]">
+          <div className="flex gap-4 text-[14px] text-foreground">
             <label className="flex items-center gap-2">
               <input
                 type="radio"

@@ -16,20 +16,20 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
   const { assessment, loading } = useCoachAssessment(draft, threatGroups);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-5">
+    <div className="rounded-xl border border-foreground/10 bg-card p-5">
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-1.5">
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300/70" />
             ) : (
-              <MessageCircle className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+              <MessageCircle className="h-3.5 w-3.5 text-foreground/70" />
             )}
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               Submission coach
             </span>
           </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/70">
+          <p className="mt-1 text-[13px] text-foreground/70">
             §6.7 — the coach evaluates; the analyst decides.
           </p>
         </div>
@@ -37,14 +37,14 @@ export function CoachPanel({ draft }: { draft: SubmissionDraft }) {
       </header>
 
       {assessment.insufficient ? (
-        <div className="mt-4 rounded-md border border-dashed border-white/10 p-3 text-[14px] text-[#D6D8D8]/70">
+        <div className="mt-4 rounded-md border border-dashed border-foreground/10 p-3 text-[14px] text-foreground/70">
           Add your context-of-observation narrative above. The coach will assess once there's
           enough to read.
         </div>
       ) : (
         <>
           {loading && (
-            <p className="mt-3 text-[13px] text-[#D6D8D8]/65">Reviewing your narrative…</p>
+            <p className="mt-3 text-[13px] text-foreground/65">Reviewing your narrative…</p>
           )}
           <CoverageList assessment={assessment} />
           <ObservationsList assessment={assessment} />
@@ -68,19 +68,19 @@ function ScoreDial({
 }) {
   if (insufficient) {
     return (
-      <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[12px] text-[#D6D8D8]/65">
+      <span className="rounded-full border border-foreground/10 px-2 py-0.5 font-mono text-[12px] text-foreground/65">
         —
       </span>
     );
   }
   const tone =
-    score >= 75 ? "text-emerald-300" : score >= 50 ? "text-[#D6D8D8]" : "text-amber-300";
+    score >= 75 ? "text-emerald-300" : score >= 50 ? "text-foreground" : "text-amber-300";
   return (
     <div className="text-right">
       <div className={"font-mono tabular-nums text-[20px] leading-none " + tone}>
         {loading ? "…" : score}
       </div>
-      <div className="mt-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
+      <div className="mt-0.5 text-[11px] uppercase tracking-widest text-foreground/70">
         narrative
       </div>
     </div>
@@ -90,7 +90,7 @@ function ScoreDial({
 function CoverageList({ assessment }: { assessment: CoachAssessment }) {
   return (
     <div className="mt-4">
-      <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Coverage</div>
+      <div className="text-[12px] uppercase tracking-widest text-foreground/70">Coverage</div>
       <ul className="mt-2 space-y-1.5">
         {assessment.coverage.map((c) => (
           <li
@@ -117,7 +117,7 @@ function CoverageList({ assessment }: { assessment: CoachAssessment }) {
                   {c.question}
                 </div>
                 {!c.addressed && c.suggestion && (
-                  <div className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{c.suggestion}</div>
+                  <div className="mt-0.5 text-[13px] text-foreground/70">{c.suggestion}</div>
                 )}
               </div>
             </div>
@@ -132,13 +132,13 @@ function ObservationsList({ assessment }: { assessment: CoachAssessment }) {
   if (assessment.observations.length === 0) return null;
   return (
     <div className="mt-4">
-      <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+      <div className="text-[12px] uppercase tracking-widest text-foreground/70">
         Observations
       </div>
       <ul className="mt-2 space-y-1.5">
         {assessment.observations.map((obs, idx) => (
-          <li key={idx} className="flex items-start gap-2 text-[13px] text-[#D6D8D8]/75">
-            <span className="text-[#D6D8D8]/40 shrink-0">·</span>
+          <li key={idx} className="flex items-start gap-2 text-[13px] text-foreground/75">
+            <span className="text-foreground/40 shrink-0">·</span>
             <span>{obs}</span>
           </li>
         ))}
@@ -153,21 +153,21 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
   if (!hasContent) return null;
   return (
     <div className="mt-4">
-      <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+      <div className="text-[12px] uppercase tracking-widest text-foreground/70">
         Reference resolution
       </div>
       <ul className="mt-2 space-y-1.5">
         {assessment.resolvedReferences.map((r, idx) => (
           <li
             key={`r-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.02] p-2 text-[13px]"
+            className="flex items-center justify-between gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] p-2 text-[13px]"
           >
-            <span className="text-[#D6D8D8]/80">
+            <span className="text-foreground/80">
               <span className="font-mono">"{r.mention}"</span> →{" "}
-              <span className="font-medium text-[#D6D8D8]">
+              <span className="font-medium text-foreground">
                 {r.resolvedTo.canonicalName}
               </span>{" "}
-              <span className="text-[#D6D8D8]/70">
+              <span className="text-foreground/70">
                 ({r.resolvedTo.kind.replace(/_/g, " ")})
               </span>
             </span>
@@ -181,9 +181,9 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
             key={`u-${idx}`}
             className="flex items-center justify-between gap-2 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-2 text-[13px]"
           >
-            <span className="text-[#D6D8D8]/80">
+            <span className="text-foreground/80">
               <span className="font-mono">"{u}"</span>{" "}
-              <span className="text-[#D6D8D8]/70">— couldn't resolve</span>
+              <span className="text-foreground/70">— couldn't resolve</span>
             </span>
             <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
               unbound
@@ -197,14 +197,14 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
 
 function CoachBoundaries() {
   return (
-    <div className="mt-5 rounded-md border border-white/5 bg-card/40 p-3">
+    <div className="mt-5 rounded-md border border-foreground/5 bg-card/40 p-3">
       <div className="flex items-center gap-1.5">
-        <Info className="h-3 w-3 text-[#D6D8D8]/70" />
-        <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+        <Info className="h-3 w-3 text-foreground/70" />
+        <span className="text-[12px] uppercase tracking-widest text-foreground/70">
           What the coach does / doesn't do
         </span>
       </div>
-      <ul className="mt-2 space-y-1 text-[12px] leading-snug text-[#D6D8D8]/70">
+      <ul className="mt-2 space-y-1 text-[12px] leading-snug text-foreground/70">
         <li>
           <span className="text-emerald-300">Does</span> — evaluate narrative structure, resolve
           known entities, phrase gap questions

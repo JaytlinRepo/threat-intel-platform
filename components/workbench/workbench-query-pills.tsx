@@ -39,10 +39,10 @@ export function WorkbenchQueryPills({
   const Pill = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
     <button
       onClick={onRemove}
-      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[12px] text-[#D6D8D8] hover:border-white/30"
+      className="inline-flex items-center gap-1 rounded-full border border-foreground/15 bg-foreground/[0.03] px-2 py-0.5 text-[12px] text-foreground hover:border-foreground/30"
     >
       {label}
-      <X className="h-2.5 w-2.5 text-[#D6D8D8]/70" />
+      <X className="h-2.5 w-2.5 text-foreground/70" />
     </button>
   );
 

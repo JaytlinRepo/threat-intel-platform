@@ -70,23 +70,23 @@ function tier(reliability: number, isInternal?: boolean): "internal" | "high" | 
 
 const TIER_BORDER: Record<ReturnType<typeof tier>, string> = {
   internal: "border-[hsl(var(--primary))]/40 bg-[hsl(var(--primary))]/5",
-  high: "border-white/15 bg-card",
-  mid: "border-white/10 bg-card",
-  low: "border-white/10 bg-white/[0.03]",
+  high: "border-foreground/15 bg-card",
+  mid: "border-foreground/10 bg-card",
+  low: "border-foreground/10 bg-foreground/[0.03]",
 };
 
 const TIER_TEXT: Record<ReturnType<typeof tier>, string> = {
   internal: "text-[hsl(var(--primary))]",
-  high: "text-[#D6D8D8]",
-  mid: "text-[#D6D8D8]/80",
-  low: "text-[#D6D8D8]/70",
+  high: "text-foreground",
+  mid: "text-foreground/80",
+  low: "text-foreground/70",
 };
 
 const TIER_ICON: Record<ReturnType<typeof tier>, string> = {
   internal: "text-[hsl(var(--primary))]",
-  high: "text-[#D6D8D8]/80",
-  mid: "text-[#D6D8D8]/70",
-  low: "text-[#D6D8D8]/65",
+  high: "text-foreground/80",
+  mid: "text-foreground/70",
+  low: "text-foreground/65",
 };
 
 export function SourcePill({
@@ -157,13 +157,13 @@ export function SourcePill({
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className={cn("truncate text-[15px] font-medium", TIER_TEXT[t])}>{name}</span>
-          <span className="font-mono tabular-nums text-[13px] text-[#D6D8D8]/70">{pct}%</span>
+          <span className="font-mono tabular-nums text-[13px] text-foreground/70">{pct}%</span>
         </div>
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             {CATEGORY_LABEL[category]}
           </span>
-          <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06]">
             <div
               className={cn("h-full rounded-full", reliabilityFill(t))}
               style={{ width: `${pct}%` }}
@@ -180,10 +180,10 @@ function reliabilityFill(t: ReturnType<typeof tier>): string {
     case "internal":
       return "bg-[hsl(var(--primary))]";
     case "high":
-      return "bg-[#D6D8D8]";
+      return "bg-primary";
     case "mid":
-      return "bg-[#D6D8D8]/55";
+      return "bg-primary/55";
     case "low":
-      return "bg-[#D6D8D8]/30";
+      return "bg-primary/30";
   }
 }

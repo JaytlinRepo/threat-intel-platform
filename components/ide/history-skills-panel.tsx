@@ -95,7 +95,7 @@ export function HistorySkillsPanel() {
 
   if (!ready || state === null) {
     return (
-      <div className="flex items-center gap-2 px-1 text-[12px] text-[#D6D8D8]/50">
+      <div className="flex items-center gap-2 px-1 text-[12px] text-foreground/50">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
       </div>
     );
@@ -104,9 +104,9 @@ export function HistorySkillsPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="relative shrink-0 px-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-3 w-3 -translate-y-1/2 text-[#D6D8D8]/40" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3 w-3 -translate-y-1/2 text-foreground/40" />
         <input
-          className="w-full rounded border border-white/10 bg-transparent py-1 pl-7 pr-2 text-[12px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/35 focus:outline-none"
+          className="w-full rounded border border-foreground/10 bg-transparent py-1 pl-7 pr-2 text-[12px] text-foreground placeholder:text-foreground/35 focus:outline-none"
           placeholder="Search skills…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -115,22 +115,22 @@ export function HistorySkillsPanel() {
 
       {(state.skills.length > 0) && (
         <div className="shrink-0 px-1">
-          <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-[#D6D8D8]/45">
+          <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-foreground/45">
             Installed
           </div>
           <ul className="space-y-1">
             {state.skills.map((skill) => (
               <li
                 key={skill.id}
-                className="group rounded-md border border-white/[0.06] bg-white/[0.02] px-2 py-1.5"
+                className="group rounded-md border border-white/[0.06] bg-foreground/[0.02] px-2 py-1.5"
               >
                 <div className="flex items-start gap-1">
-                  <BookMarked className="mt-0.5 h-3 w-3 shrink-0 text-[#D6D8D8]/45" />
+                  <BookMarked className="mt-0.5 h-3 w-3 shrink-0 text-foreground/45" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-mono text-[11px] font-medium text-[#D6D8D8]">
+                    <div className="truncate font-mono text-[11px] font-medium text-foreground">
                       {formatSkillSlashName(skill.name)}
                     </div>
-                    <div className="mt-0.5 line-clamp-2 text-[10px] text-[#D6D8D8]/45">
+                    <div className="mt-0.5 line-clamp-2 text-[10px] text-foreground/45">
                       {skill.description}
                     </div>
                   </div>
@@ -139,13 +139,13 @@ export function HistorySkillsPanel() {
                       type="checkbox"
                       checked={skill.enabled}
                       onChange={(e) => void toggle(skill, e.target.checked)}
-                      className="accent-[#D6D8D8]"
+                      className="accent-foreground"
                     />
                   </label>
                   <button
                     type="button"
                     onClick={() => void remove(skill)}
-                    className="shrink-0 text-[10px] text-[#D6D8D8]/40 opacity-0 hover:text-red-300 group-hover:opacity-100"
+                    className="shrink-0 text-[10px] text-foreground/40 opacity-0 hover:text-red-300 group-hover:opacity-100"
                   >
                     ✕
                   </button>
@@ -156,7 +156,7 @@ export function HistorySkillsPanel() {
         </div>
       )}
 
-      <div className="mb-0 shrink-0 px-1 text-[10px] uppercase tracking-[0.14em] text-[#D6D8D8]/45">
+      <div className="mb-0 shrink-0 px-1 text-[10px] uppercase tracking-[0.14em] text-foreground/45">
         Catalog
       </div>
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-1">
@@ -165,19 +165,19 @@ export function HistorySkillsPanel() {
           return (
             <li
               key={entry.id}
-              className="rounded-md border border-white/[0.06] bg-white/[0.02] px-2 py-1.5"
+              className="rounded-md border border-white/[0.06] bg-foreground/[0.02] px-2 py-1.5"
             >
               <div className="flex items-start gap-1">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-[11px] font-medium text-[#D6D8D8]">
+                  <div className="truncate font-mono text-[11px] font-medium text-foreground">
                     {formatSkillSlashName(entry.name)}
                   </div>
-                  <div className="mt-0.5 line-clamp-2 text-[10px] text-[#D6D8D8]/45">
+                  <div className="mt-0.5 line-clamp-2 text-[10px] text-foreground/45">
                     {entry.description}
                   </div>
                 </div>
                 {installed ? (
-                  <span className="shrink-0 text-[#D6D8D8]/45">
+                  <span className="shrink-0 text-foreground/45">
                     <Settings2 className="h-3 w-3" />
                   </span>
                 ) : (
@@ -186,7 +186,7 @@ export function HistorySkillsPanel() {
                     aria-label={`Install ${entry.name}`}
                     disabled={busyId === entry.id}
                     onClick={() => void install(entry)}
-                    className="shrink-0 rounded p-0.5 text-[#D6D8D8]/70 hover:bg-white/[0.06]"
+                    className="shrink-0 rounded p-0.5 text-foreground/70 hover:bg-foreground/[0.06]"
                   >
                     {busyId === entry.id ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -200,13 +200,13 @@ export function HistorySkillsPanel() {
           );
         })}
         {filteredCatalog.length === 0 ? (
-          <li className="py-1.5 text-[12px] text-[#D6D8D8]/45">No matches.</li>
+          <li className="py-1.5 text-[12px] text-foreground/45">No matches.</li>
         ) : null}
       </ul>
 
       <Link
         href="/lookup/account/connections?section=skills"
-        className="shrink-0 px-1 text-[11px] text-[#D6D8D8]/55 underline-offset-2 hover:text-[#D6D8D8]/80 hover:underline"
+        className="shrink-0 px-1 text-[11px] text-foreground/55 underline-offset-2 hover:text-foreground/80 hover:underline"
       >
         Full directory & custom skills
       </Link>

@@ -15,7 +15,7 @@ import Link from "next/link";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
 
 const inputClass =
-  "w-full rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/35 focus:outline-none focus:border-white/25";
+  "w-full rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-[13px] text-foreground placeholder:text-foreground/35 focus:outline-none focus:border-foreground/25";
 
 function mcpEndpointUrl(): string {
   if (typeof window === "undefined") return "/api/lookup/mcp";
@@ -88,28 +88,28 @@ export function AccountApiMcpSection() {
 
   if (status === "loading") {
     return (
-      <p className="text-[14px] text-[#D6D8D8]/65">Checking your Lookup account…</p>
+      <p className="text-[14px] text-foreground/65">Checking your Lookup account…</p>
     );
   }
 
   if (!signedIn) {
     return (
-      <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
-        <h2 className="text-[15px] font-medium text-[#D6D8D8]">Authorization required</h2>
-        <p className="text-[13px] leading-relaxed text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+        <h2 className="text-[15px] font-medium text-foreground">Authorization required</h2>
+        <p className="text-[13px] leading-relaxed text-foreground/70">
           Remote MCP only works after a Lookup account holder signs in and authorizes access.
           Sign in (or create an account), then return here to issue a token.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
             href={buildLookupLoginUrl("/lookup/account/connections?section=api")}
-            className="inline-flex items-center rounded-md border border-white/15 bg-white/[0.06] px-3 py-2 text-[13px] text-[#D6D8D8] hover:bg-white/[0.1]"
+            className="inline-flex items-center rounded-md border border-foreground/15 bg-foreground/[0.06] px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1]"
           >
             Sign in to authorize
           </Link>
           <Link
             href="/signup"
-            className="inline-flex items-center rounded-md px-3 py-2 text-[13px] text-[#D6D8D8]/75 underline hover:text-[#D6D8D8]"
+            className="inline-flex items-center rounded-md px-3 py-2 text-[13px] text-foreground/75 underline hover:text-foreground"
           >
             Create a Lookup account
           </Link>
@@ -120,43 +120,43 @@ export function AccountApiMcpSection() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
-        <h2 className="text-[15px] font-medium text-[#D6D8D8]">Lookup MCP server</h2>
-        <p className="text-[13px] leading-relaxed text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+        <h2 className="text-[15px] font-medium text-foreground">Lookup MCP server</h2>
+        <p className="text-[13px] leading-relaxed text-foreground/70">
           Connect any remote MCP client to research indicators with your Lookup account.
           Remote access is still plan-tiered: Free, Pro, and Max daily limits apply exactly as they
           do in the web app. Clients must present a token you authorize below — anonymous access is
           rejected.
         </p>
-        <div className="rounded-md border border-white/10 bg-black/30 px-3 py-2 font-mono text-[12px] text-[#D6D8D8]/85 break-all">
+        <div className="rounded-md border border-foreground/10 bg-black/30 px-3 py-2 font-mono text-[12px] text-foreground/85 break-all">
           {endpoint}
         </div>
-        <p className="text-[13px] text-[#D6D8D8]/65">
+        <p className="text-[13px] text-foreground/65">
           Full setup guide:{" "}
-          <Link href="/docs/mcp" className="underline hover:text-[#D6D8D8]">
+          <Link href="/docs/mcp" className="underline hover:text-foreground">
             Remote MCP docs
           </Link>
           .
         </p>
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
-        <h2 className="text-[15px] font-medium text-[#D6D8D8]">Authorize access</h2>
-        <p className="text-[13px] leading-relaxed text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-4">
+        <h2 className="text-[15px] font-medium text-foreground">Authorize access</h2>
+        <p className="text-[13px] leading-relaxed text-foreground/70">
           Creating a token is an authorization step: you allow remote MCP clients that present the
           secret to act as your Lookup account. Lookups, refreshes, and reports still consume your
           plan’s daily limits. Revoke a token at any time to withdraw access.
         </p>
 
         {!persistenceOn ? (
-          <p className="text-[13px] text-[#D6D8D8]/65">
+          <p className="text-[13px] text-foreground/65">
             API tokens require a configured database environment.
           </p>
         ) : (
           <>
             <form onSubmit={createKey} className="space-y-3">
               <div className="space-y-1.5">
-                <label className="text-[12px] text-[#D6D8D8]/60" htmlFor="lookup-api-key-name">
+                <label className="text-[12px] text-foreground/60" htmlFor="lookup-api-key-name">
                   Token name
                 </label>
                 <input
@@ -167,12 +167,12 @@ export function AccountApiMcpSection() {
                   className={inputClass}
                 />
               </div>
-              <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#D6D8D8]/75">
+              <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-foreground/75">
                 <input
                   type="checkbox"
                   checked={authorizeRemoteAccess}
                   onChange={(event) => setAuthorizeRemoteAccess(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-white/20 bg-transparent"
+                  className="mt-0.5 h-4 w-4 rounded border-foreground/20 bg-transparent"
                 />
                 <span>
                   I authorize remote MCP clients that use this token to access my Lookup account,
@@ -183,7 +183,7 @@ export function AccountApiMcpSection() {
               <button
                 type="submit"
                 disabled={busy || !name.trim() || !authorizeRemoteAccess}
-                className="inline-flex items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/[0.06] px-3 py-2 text-[13px] text-[#D6D8D8] hover:bg-white/[0.1] disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-md border border-foreground/15 bg-foreground/[0.06] px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1] disabled:opacity-50"
               >
                 {busy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -195,12 +195,12 @@ export function AccountApiMcpSection() {
             </form>
 
             {justCreated ? (
-              <div className="rounded-md border border-white/15 bg-black/40 p-3 space-y-2">
-                <p className="text-[13px] text-[#D6D8D8]/80">
+              <div className="rounded-md border border-foreground/15 bg-black/40 p-3 space-y-2">
+                <p className="text-[13px] text-foreground/80">
                   Copy this secret now — it won’t be shown again. Treat it like a password for your
                   Lookup account.
                 </p>
-                <code className="block break-all font-mono text-[12px] text-[#D6D8D8]">
+                <code className="block break-all font-mono text-[12px] text-foreground">
                   {justCreated}
                 </code>
               </div>
@@ -209,21 +209,21 @@ export function AccountApiMcpSection() {
             {error ? <p className="text-[13px] text-red-300/90">{error}</p> : null}
 
             {keys === null ? (
-              <p className="text-[13px] text-[#D6D8D8]/60">Loading tokens…</p>
+              <p className="text-[13px] text-foreground/60">Loading tokens…</p>
             ) : active.length === 0 ? (
-              <p className="text-[13px] text-[#D6D8D8]/60">
+              <p className="text-[13px] text-foreground/60">
                 No authorized tokens yet. Authorize access above to connect a remote MCP client.
               </p>
             ) : (
-              <ul className="divide-y divide-white/[0.06] rounded-lg border border-white/10">
+              <ul className="divide-y divide-foreground/[0.06] rounded-lg border border-foreground/10">
                 {active.map((key) => (
                   <li
                     key={key.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-[14px] text-[#D6D8D8]">{key.name}</div>
-                      <div className="mt-0.5 font-mono text-[12px] text-[#D6D8D8]/55">
+                      <div className="text-[14px] text-foreground">{key.name}</div>
+                      <div className="mt-0.5 font-mono text-[12px] text-foreground/55">
                         {key.prefix} · authorized {relativeTime(key.createdAt)}
                       </div>
                     </div>
@@ -231,7 +231,7 @@ export function AccountApiMcpSection() {
                       type="button"
                       onClick={() => void revokeKey(key.id)}
                       disabled={busy}
-                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
                     >
                       <ShieldOff className="h-3.5 w-3.5" />
                       Revoke

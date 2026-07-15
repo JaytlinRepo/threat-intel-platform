@@ -45,37 +45,37 @@ export function LookupMcpGuideSection() {
   return (
     <section id="mcp" className="scroll-mt-28 space-y-10">
       <div className="space-y-3">
-        <h2 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+        <h2 className="text-[22px] font-medium tracking-tight text-foreground">
           Connect via remote MCP
         </h2>
-        <p className="text-[15px] leading-relaxed text-[#D6D8D8]/80">
+        <p className="text-[15px] leading-relaxed text-foreground/80">
           Lookup exposes a Streamable HTTP MCP server so any remote MCP client can research
           indicators with your account. It uses the same enrichment and scoring path as the web
           app — structured vendor claims and a transparent score. Remote access does not bypass
           your plan tier or daily usage limits.
         </p>
-        <p className="text-[14px] text-[#D6D8D8]/70">
+        <p className="text-[14px] text-foreground/70">
           Endpoint:{" "}
-          <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[13px]">
+          <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[13px]">
             /api/lookup/mcp
           </code>
         </p>
       </div>
 
       <div id="mcp-auth" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Authorization</h3>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+        <h3 className="text-[17px] font-medium text-foreground">Authorization</h3>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
           MCP is not anonymous. A person with a Lookup account must sign in and explicitly authorize
           remote access before any client can call tools. Requests without a valid Bearer token are
           rejected with HTTP 401.
         </p>
-        <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-[#D6D8D8]/75">
+        <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-foreground/75">
           <li>
-            <Link href="/signup" className="underline hover:text-[#D6D8D8]">
+            <Link href="/signup" className="underline hover:text-foreground">
               Create a Lookup account
             </Link>{" "}
             or{" "}
-            <Link href="/login?callbackUrl=%2Flookup%2Faccount%2Fconnections%3Fsection%3Dapi" className="underline hover:text-[#D6D8D8]">
+            <Link href="/login?callbackUrl=%2Flookup%2Faccount%2Fconnections%3Fsection%3Dapi" className="underline hover:text-foreground">
               sign in
             </Link>
             .
@@ -83,22 +83,22 @@ export function LookupMcpGuideSection() {
           <li>Verify your email or phone if prompted.</li>
           <li>
             Open{" "}
-            <Link href="/lookup/account/connections?section=api" className="underline hover:text-[#D6D8D8]">
+            <Link href="/lookup/account/connections?section=api" className="underline hover:text-foreground">
               Account → Connections → API &amp; MCP
             </Link>
             , confirm authorization, and create a personal API token.
           </li>
           <li>
             Send{" "}
-            <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px]">
+            <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
               Authorization: Bearer pk_live_…
             </code>{" "}
             on every MCP request. Revoke the token to withdraw access.
           </li>
         </ol>
-        <p className="text-[14px] text-[#D6D8D8]/70">
+        <p className="text-[14px] text-foreground/70">
           Tokens must belong to a verified Lookup account. Enterprise inventory automation uses{" "}
-          <Link href="/docs/api" className="underline hover:text-[#D6D8D8]">
+          <Link href="/docs/api" className="underline hover:text-foreground">
             API v1
           </Link>
           , not this endpoint.
@@ -106,8 +106,8 @@ export function LookupMcpGuideSection() {
       </div>
 
       <div id="mcp-connect" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Client setup</h3>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+        <h3 className="text-[17px] font-medium text-foreground">Client setup</h3>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
           Register Lookup as a remote MCP server in any host that supports Streamable HTTP.
           Provide the URL and Bearer token — exact config shape varies by client:
         </p>
@@ -146,15 +146,15 @@ Example mcpServers entry (JSON):
       </div>
 
       <div id="mcp-tools" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Tools</h3>
-        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-black/20">
+        <h3 className="text-[17px] font-medium text-foreground">Tools</h3>
+        <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10 bg-black/20">
           {LOOKUP_MCP_TOOLS.map((tool) => (
             <li key={tool.name} className="space-y-2 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
                 <DocsMethodBadge method="TOOL" />
-                <code className="font-mono text-[13px] text-[#D6D8D8]">{tool.name}</code>
+                <code className="font-mono text-[13px] text-foreground">{tool.name}</code>
               </div>
-              <p className="text-[14px] text-[#D6D8D8]/75">{tool.description}</p>
+              <p className="text-[14px] text-foreground/75">{tool.description}</p>
               {tool.inputSchema ? (
                 <DocsCodeBlock label="inputSchema">
                   {JSON.stringify(tool.inputSchema, null, 2)}
@@ -166,7 +166,7 @@ Example mcpServers entry (JSON):
       </div>
 
       <div id="mcp-examples" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Mock calls</h3>
+        <h3 className="text-[17px] font-medium text-foreground">Mock calls</h3>
         <DocsCodeBlock label="tools/call · lookup_indicator">
           {`{
   "jsonrpc": "2.0",
@@ -195,14 +195,14 @@ Example mcpServers entry (JSON):
       </div>
 
       <div id="mcp-quotas" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-[#D6D8D8]">Plans &amp; limits</h3>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/75">
+        <h3 className="text-[17px] font-medium text-foreground">Plans &amp; limits</h3>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
           Remote MCP runs as your Lookup account. Free, Pro, and Max tiers and daily quotas still
           apply — the same meters you see under Account → Plan &amp; usage. Exceeding a limit returns
           an error from the tool; upgrading your plan raises the same ceilings for both the web app
           and MCP.
         </p>
-        <ul className="space-y-2 text-[14px] leading-relaxed text-[#D6D8D8]/75">
+        <ul className="space-y-2 text-[14px] leading-relaxed text-foreground/75">
           <li>
             <code className="font-mono text-[12px]">lookup_indicator</code> bills lookup usage (or
             manual refresh when <code className="font-mono text-[12px]">refresh</code> is true).

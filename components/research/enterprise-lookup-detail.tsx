@@ -24,7 +24,7 @@ export function EnterpriseLookupDetail({
 
   if (!session.enrichment) {
     return (
-      <p className="text-[14px] text-[#D6D8D8]/60">
+      <p className="text-[14px] text-foreground/60">
         This lookup has no enrichment data to display.
       </p>
     );
@@ -36,21 +36,21 @@ export function EnterpriseLookupDetail({
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/60">
+              <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                 {session.indicatorType}
               </span>
               {session.inferredActivityClass && (
-                <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                  <span className="mr-1.5 text-[#D6D8D8]/30">·</span>
+                <span className="text-[11px] uppercase tracking-widest text-foreground/55">
+                  <span className="mr-1.5 text-foreground/30">·</span>
                   {session.inferredActivityClass.replace(/_/g, " ")}
                 </span>
               )}
-              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/55">
+              <span className="rounded-full border border-foreground/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-foreground/55">
                 Personal research
               </span>
             </div>
             <div className="flex items-start gap-2">
-              <h2 className="min-w-0 break-all font-mono text-[20px] font-semibold leading-tight text-[#D6D8D8] md:text-[22px]">
+              <h2 className="min-w-0 break-all font-mono text-[20px] font-semibold leading-tight text-foreground md:text-[22px]">
                 {session.normalizedValue}
               </h2>
               <CopyValueButton
@@ -66,7 +66,7 @@ export function EnterpriseLookupDetail({
                 )}
                 {session.tags.length > 0 && (
                   <div>
-                    <div className="mb-1.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+                    <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/50">
                       Tags
                     </div>
                     <IndicatorTagsList tags={session.tags} />
@@ -103,7 +103,7 @@ export function EnterpriseLookupDetail({
       />
 
       <section className="space-y-3">
-        <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           Source resources
         </h3>
         <SourceResourcesView enrichment={session.enrichment} />

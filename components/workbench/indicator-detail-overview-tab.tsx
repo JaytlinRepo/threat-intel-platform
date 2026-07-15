@@ -32,7 +32,7 @@ export function IndicatorDetailOverviewTab({
   return (
     <div className="space-y-5 pt-1">
       <div>
-        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Description
         </div>
         <EditableIndicatorDescription
@@ -45,8 +45,8 @@ export function IndicatorDetailOverviewTab({
       </div>
 
       {sourceAgreement.total > 0 && (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
+          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             Source agreement
           </div>
           <SourceAgreementBar agreement={sourceAgreement} />
@@ -61,8 +61,8 @@ export function IndicatorDetailOverviewTab({
       />
 
       {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
+          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             ATT&CK techniques · {indicator.mitreTechniques.length}
           </div>
           <IndicatorMitreTechniques techniqueIds={indicator.mitreTechniques} embedded />

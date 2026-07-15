@@ -107,7 +107,7 @@ export function ForecastChart({
             prediction interval.
           </TooltipInfo>
           {projected.length > 0 ? (
-            <span className="text-[12px] text-[#D6D8D8]/72">+{projected.length}d projected</span>
+            <span className="text-[12px] text-foreground/72">+{projected.length}d projected</span>
           ) : null}
         </div>
       }
@@ -222,7 +222,7 @@ export function ForecastChart({
         <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hovered !== null}>
           {hovered && (
             <>
-              <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+              <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                 {hovered.projected ? "Projected" : "Observed"}
               </div>
               <ChartTooltipRow

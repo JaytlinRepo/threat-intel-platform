@@ -37,6 +37,8 @@ describe("prisma migrations", () => {
       "20260712000000_indicator_report_share_link",
       "20260713090000_site_counter",
       "20260713120000_lookup_analytics",
+      "20260713230000_user_can_access_demo_login",
+      "20260715120000_evidence_immutability_source_history",
     ]);
   });
 

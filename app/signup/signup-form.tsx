@@ -155,7 +155,7 @@ export function SignupForm({
       footerNote={
         <>
           Need {BRAND_NAME} for your security team — cases, integrations, and tenant isolation?{" "}
-          <a href={`mailto:${brandDemoEmail()}`} className="underline hover:text-[#D6D8D8]/70">
+          <a href={`mailto:${brandDemoEmail()}`} className="underline hover:text-foreground/70">
             Contact sales
           </a>
           .
@@ -174,9 +174,9 @@ export function SignupForm({
       {error && <AuthNote tone="error">{error}</AuthNote>}
 
       <fieldset className="space-y-2">
-        <legend className="mb-2 text-[13px] text-[#D6D8D8]/65">Plan</legend>
+        <legend className="mb-2 text-[13px] text-foreground/65">Plan</legend>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="text-[13px] text-[#D6D8D8]/55">Billing</span>
+          <span className="text-[13px] text-foreground/55">Billing</span>
           <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
         </div>
         {PLAN_OPTIONS.map((optionId) => {
@@ -189,7 +189,7 @@ export function SignupForm({
                 "flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors",
                 plan === optionId
                   ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/[0.06]"
-                  : "border-white/10 bg-white/[0.02] hover:border-white/20"
+                  : "border-foreground/10 bg-foreground/[0.02] hover:border-foreground/20"
               )}
             >
               <input
@@ -202,14 +202,14 @@ export function SignupForm({
               />
               <span className="flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-[15px] font-medium text-[#D6D8D8]">
+                  <span className="text-[15px] font-medium text-foreground">
                     {IDE_PLAN_LABEL[optionId]}
                   </span>
                   {priceLabel && (
-                    <span className="text-[13px] text-[#D6D8D8]/60">{priceLabel}</span>
+                    <span className="text-[13px] text-foreground/60">{priceLabel}</span>
                   )}
                 </span>
-                <span className="mt-0.5 block text-[13px] text-[#D6D8D8]/60">
+                <span className="mt-0.5 block text-[13px] text-foreground/60">
                   {optionId === "free" ? "Base usage" : IDE_PLAN_SUMMARY[optionId]}
                 </span>
               </span>
@@ -225,7 +225,7 @@ export function SignupForm({
         </AuthNote>
       )}
 
-      <label className="flex items-start gap-3 text-[13px] leading-relaxed text-[#D6D8D8]/70">
+      <label className="flex items-start gap-3 text-[13px] leading-relaxed text-foreground/70">
         <input
           type="checkbox"
           className="mt-0.5"
@@ -235,11 +235,11 @@ export function SignupForm({
         />
         <span>
           I agree to the{" "}
-          <Link href="/legal/terms" target="_blank" className="underline hover:text-[#D6D8D8]">
+          <Link href="/legal/terms" target="_blank" className="underline hover:text-foreground">
             Terms of Service
           </Link>
           ,{" "}
-          <Link href="/legal/privacy" target="_blank" className="underline hover:text-[#D6D8D8]">
+          <Link href="/legal/privacy" target="_blank" className="underline hover:text-foreground">
             Privacy Policy
           </Link>
           , and processing of personal data for account verification and billing.
@@ -353,7 +353,7 @@ export function SignupForm({
         action={
           <Link
             href={buildLookupLoginUrl()}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/14 bg-transparent px-5 text-[15px] font-medium text-[#D6D8D8] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-foreground/14 bg-transparent px-5 text-[15px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-foreground/[0.04]"
           >
             Sign In
           </Link>

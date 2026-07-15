@@ -24,7 +24,7 @@ export function TooltipInfo({
         <button
           type="button"
           aria-label="More info"
-          className="inline-flex items-center justify-center rounded-full p-0.5 text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+          className="inline-flex items-center justify-center rounded-full p-0.5 text-foreground/55 hover:text-foreground"
         >
           <Info className="h-3.5 w-3.5" />
         </button>

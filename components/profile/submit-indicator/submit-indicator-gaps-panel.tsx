@@ -20,13 +20,13 @@ export function SubmitIndicatorGapsPanel({
   const openCount = gaps.filter((g) => !g.markedUnknown && !(g.answer ?? "").trim()).length;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+    <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
             Completeness gaps
           </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
+          <p className="mt-1 text-[14px] text-foreground/65">
             {gaps.length === 0
               ? "Vendor enrichment covered expected evidence — no follow-ups needed."
               : openCount === 0
@@ -35,7 +35,7 @@ export function SubmitIndicatorGapsPanel({
           </p>
         </div>
         {gaps.length > 0 && (
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[12px] tabular-nums text-[#D6D8D8]/70">
+          <span className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-2.5 py-0.5 font-mono text-[12px] tabular-nums text-foreground/70">
             {gaps.length - openCount}/{gaps.length}
           </span>
         )}
@@ -49,11 +49,11 @@ export function SubmitIndicatorGapsPanel({
               className={cn(
                 "rounded-md border p-4 transition-colors",
                 g.markedUnknown || (g.answer ?? "").trim()
-                  ? "border-white/10 bg-white/[0.02]"
+                  ? "border-foreground/10 bg-foreground/[0.02]"
                   : "border-amber-400/20 bg-amber-400/[0.04]"
               )}
             >
-              <div className="text-[14px] font-medium text-[#D6D8D8]">{g.question}</div>
+              <div className="text-[14px] font-medium text-foreground">{g.question}</div>
               {g.options ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {g.options.map((opt) => (
@@ -70,8 +70,8 @@ export function SubmitIndicatorGapsPanel({
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-[12.5px] transition-colors",
                         g.answer === opt
-                          ? "border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018]"
-                          : "border-white/10 bg-card text-[#D6D8D8]/80 hover:border-white/15"
+                          ? "border-foreground bg-primary text-primary-foreground"
+                          : "border-foreground/10 bg-card text-foreground/80 hover:border-foreground/15"
                       )}
                     >
                       {opt}
@@ -97,7 +97,7 @@ export function SubmitIndicatorGapsPanel({
                 type="button"
                 className={cn(
                   "mt-3 text-[13px] underline-offset-2 hover:underline",
-                  g.markedUnknown ? "font-medium text-amber-300" : "text-[#D6D8D8]/70"
+                  g.markedUnknown ? "font-medium text-amber-300" : "text-foreground/70"
                 )}
                 onClick={() =>
                   onGapsChange(
@@ -120,18 +120,18 @@ export function SubmitIndicatorGapsPanel({
         </ul>
       )}
 
-      <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
+      <div className="mt-6 flex items-center justify-between border-t border-foreground/10 pt-5">
         <button
           type="button"
           onClick={onBack}
-          className="text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="text-[14px] text-foreground/70 hover:text-foreground"
         >
           ← Back to compose
         </button>
         <Button
           onClick={onSubmit}
           disabled={openCount > 0}
-          className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-white disabled:opacity-50"
         >
           Submit as provisional <ArrowRight className="h-3.5 w-3.5" />
         </Button>

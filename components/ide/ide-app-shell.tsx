@@ -24,7 +24,7 @@ function IdeAppShellHeader() {
   const { t } = useLocale();
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 md:px-6">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-foreground/10 px-4 md:px-6">
       <BrandMarkButton
         onClick={() => {
           if (lookup) {
@@ -65,7 +65,7 @@ export function IdeAppShell({ children }: { children: React.ReactNode }) {
         <AgentProvider>
           <IdePanelLayoutProvider>
             <LegalGate />
-            <div className="flex h-screen flex-col overflow-hidden bg-transparent text-[#D6D8D8]">
+            <div className="flex h-screen flex-col overflow-hidden bg-transparent text-foreground">
               <IdeAppShellHeader />
               <div className="flex min-h-0 min-w-0 flex-1">
                 <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>

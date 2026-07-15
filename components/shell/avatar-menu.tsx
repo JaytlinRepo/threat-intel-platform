@@ -31,6 +31,7 @@ import {
   demoLoginProviderEnabled,
   userMayUseDemoLogin,
 } from "@/lib/auth/demo-login-enabled";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { buildLookupLoginUrl, LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 import { canAccessDeveloperConsole } from "@/lib/rbac";
 import type { Role, User } from "@/lib/types";
@@ -138,7 +139,7 @@ export function AvatarMenu() {
         <button
           type="button"
           onClick={() => void handleSignOut()}
-          className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/75 hover:bg-white/[0.06]"
+          className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-[14px] text-foreground/75 hover:bg-foreground/[0.06]"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign out
@@ -147,7 +148,7 @@ export function AvatarMenu() {
     }
     return (
       <span
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8]/20 text-[12px] font-semibold text-[#D6D8D8]/50"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-[12px] font-semibold text-foreground/50"
         aria-hidden
       />
     );
@@ -158,13 +159,13 @@ export function AvatarMenu() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-white/[0.06] transition-colors"
+          className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-foreground/[0.06] transition-colors"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0B1018]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[12px] font-semibold text-primary-foreground">
             {initials(user.fullName)}
           </span>
-          <span className="hidden md:inline text-[15px] text-[#D6D8D8]">{user.fullName}</span>
-          <ChevronDown className="h-3 w-3 text-[#D6D8D8]/65" />
+          <span className="hidden md:inline text-[15px] text-foreground">{user.fullName}</span>
+          <ChevronDown className="h-3 w-3 text-foreground/65" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -172,9 +173,9 @@ export function AvatarMenu() {
         className="w-64 max-h-[min(85vh,28rem)] overflow-y-auto"
       >
         <DropdownMenuLabel className="px-3 py-2.5">
-          <div className="text-[15px] font-semibold text-[#D6D8D8]">{user.fullName}</div>
+          <div className="text-[15px] font-semibold text-foreground">{user.fullName}</div>
           {user.positionTitle && (
-            <div className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{user.positionTitle}</div>
+            <div className="mt-0.5 text-[13px] text-foreground/70">{user.positionTitle}</div>
           )}
           <div className="mt-1.5 flex items-center gap-2">
             <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
@@ -185,12 +186,21 @@ export function AvatarMenu() {
 
         <DropdownMenuSeparator />
 
+        <div className="px-3 py-2">
+          <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/50">
+            Appearance
+          </div>
+          <ThemeToggle className="w-full justify-stretch [&>button]:flex-1" />
+        </div>
+
+        <DropdownMenuSeparator />
+
         <DropdownMenuItem
           onSelect={(e) => {
             e.preventDefault();
             void handleSignOut();
           }}
-          className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"
+          className="flex items-center gap-2 text-[15px] text-foreground"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign out
@@ -206,7 +216,7 @@ export function AvatarMenu() {
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/lookup/account" className="flex items-center gap-2 text-[15px]">
-                <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                <UserCog className="h-3.5 w-3.5 text-foreground/70" />
                 My account
               </Link>
             </DropdownMenuItem>
@@ -216,26 +226,26 @@ export function AvatarMenu() {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/profile/account" className="flex items-center gap-2 text-[15px]">
-                <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                <UserCog className="h-3.5 w-3.5 text-foreground/70" />
                 My account
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/profile/activity" className="flex items-center gap-2 text-[15px]">
-                <Activity className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                <Activity className="h-3.5 w-3.5 text-foreground/70" />
                 Activity
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/profile/support" className="flex items-center gap-2 text-[15px]">
-                <LifeBuoy className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                <LifeBuoy className="h-3.5 w-3.5 text-foreground/70" />
                 Support
               </Link>
             </DropdownMenuItem>
             {canAccessDeveloperConsole(user) && (
               <DropdownMenuItem asChild>
                 <Link href="/profile/developers" className="flex items-center gap-2 text-[15px]">
-                  <Code2 className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                  <Code2 className="h-3.5 w-3.5 text-foreground/70" />
                   Developers
                 </Link>
               </DropdownMenuItem>
@@ -247,7 +257,7 @@ export function AvatarMenu() {
                   href="/profile/submit-indicator"
                   className="flex items-center gap-2 text-[15px]"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                  <Plus className="h-3.5 w-3.5 text-foreground/70" />
                   Submit indicator
                 </Link>
               </DropdownMenuItem>
@@ -259,7 +269,7 @@ export function AvatarMenu() {
                   href="/profile/team/quality"
                   className="flex items-center gap-2 text-[15px]"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-foreground/70" />
                   Manage team
                 </Link>
               </DropdownMenuItem>
@@ -270,7 +280,7 @@ export function AvatarMenu() {
         {showDemoEntryForLookup ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/50">
               Enterprise demo
             </DropdownMenuLabel>
             {DEMO_PERSONAS.map(({ id, label, name }) => (
@@ -280,7 +290,7 @@ export function AvatarMenu() {
                   className="flex items-center justify-between gap-2 py-1.5 text-[14px]"
                 >
                   <span className="truncate">{label}</span>
-                  <span className="text-[12px] text-[#D6D8D8]/55">{name}</span>
+                  <span className="text-[12px] text-foreground/55">{name}</span>
                 </DropdownMenuItem>
               ))}
           </>
@@ -290,7 +300,7 @@ export function AvatarMenu() {
           <>
             <DropdownMenuSeparator />
 
-            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/50">
               Demo persona
             </DropdownMenuLabel>
 
@@ -308,12 +318,12 @@ export function AvatarMenu() {
                     <span
                       className={
                         "h-1.5 w-1.5 shrink-0 rounded-full " +
-                        (active ? "bg-[#D6D8D8]" : "bg-[#D6D8D8]/25")
+                        (active ? "bg-primary" : "bg-primary/25")
                       }
                     />
                     <span className="truncate">{label}</span>
                   </span>
-                  <span className="text-[12px] text-[#D6D8D8]/55">
+                  <span className="text-[12px] text-foreground/55">
                     {persona?.fullName ?? name}
                   </span>
                 </DropdownMenuItem>

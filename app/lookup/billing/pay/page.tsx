@@ -7,7 +7,7 @@ export default function BillingPayPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-[13px] text-[#D6D8D8]/70">
+        <div className="flex min-h-screen items-center justify-center text-[13px] text-foreground/70">
           Loading payment…
         </div>
       }

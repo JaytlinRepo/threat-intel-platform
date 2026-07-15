@@ -28,7 +28,7 @@ import {
 import type { McpServerRecord } from "@/lib/ide/mcp-server-repository";
 
 const inputClass =
-  "w-full rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/35 focus:outline-none focus:border-white/25";
+  "w-full rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-[13px] text-foreground placeholder:text-foreground/35 focus:outline-none focus:border-foreground/25";
 
 export function AccountConnectorsGallery() {
   const [connectors, setConnectors] = useState<ResearchConnectorView[] | null>(null);
@@ -135,14 +135,14 @@ export function AccountConnectorsGallery() {
   const hasServers = (servers?.length ?? 0) > 0;
 
   return (
-    <div id="mcp-connections" className="rounded-xl border border-white/10 bg-white/[0.03] p-4 scroll-mt-6">
+    <div id="mcp-connections" className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 scroll-mt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Puzzle className="h-4 w-4 text-[#D6D8D8]/70" />
-            <h2 className="text-[15px] font-medium text-[#D6D8D8]">Connectors</h2>
+            <Puzzle className="h-4 w-4 text-foreground/70" />
+            <h2 className="text-[15px] font-medium text-foreground">Connectors</h2>
           </div>
-          <p className="mt-2 text-[13px] text-[#D6D8D8]/65">
+          <p className="mt-2 text-[13px] text-foreground/65">
             Connect a tool and your agent can use it while researching — no setup, no keys. Vendor
             enrichment (VirusTotal, GreyNoise, and more) is always on and managed for you. Add a
             custom MCP server when you need something beyond the catalog.
@@ -152,7 +152,7 @@ export function AccountConnectorsGallery() {
           <button
             type="button"
             onClick={closeForm}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/12 px-3 py-1.5 text-[12px] text-[#D6D8D8]/85 transition-colors hover:bg-white/[0.06]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-foreground/12 px-3 py-1.5 text-[12px] text-foreground/85 transition-colors hover:bg-foreground/[0.06]"
           >
             <X className="h-3.5 w-3.5" />
             Cancel
@@ -161,7 +161,7 @@ export function AccountConnectorsGallery() {
           <button
             type="button"
             onClick={() => setFormOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/12 px-3 py-1.5 text-[12px] text-[#D6D8D8]/85 transition-colors hover:bg-white/[0.06]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-foreground/12 px-3 py-1.5 text-[12px] text-foreground/85 transition-colors hover:bg-foreground/[0.06]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add MCP
@@ -170,22 +170,22 @@ export function AccountConnectorsGallery() {
       </div>
 
       {connectors === null ? (
-        <div className="mt-4 flex items-center gap-2 text-[13px] text-[#D6D8D8]/50">
+        <div className="mt-4 flex items-center gap-2 text-[13px] text-foreground/50">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
         </div>
       ) : connectors.length === 0 ? (
-        <p className="mt-4 text-[13px] text-[#D6D8D8]/50">No connectors available yet.</p>
+        <p className="mt-4 text-[13px] text-foreground/50">No connectors available yet.</p>
       ) : (
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {connectors.map((connector) => (
             <li
               key={connector.id}
-              className="flex flex-col rounded-lg border border-white/[0.08] bg-white/[0.02] p-3"
+              className="flex flex-col rounded-lg border border-white/[0.08] bg-foreground/[0.02] p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-[#D6D8D8]">{connector.name}</div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#D6D8D8]/40">
+                  <div className="text-[13px] font-medium text-foreground">{connector.name}</div>
+                  <div className="text-[10px] uppercase tracking-wide text-foreground/40">
                     {connector.category}
                     {connector.kind === "feed_library" ? " · RSS" : ""}
                   </div>
@@ -197,7 +197,7 @@ export function AccountConnectorsGallery() {
                   className={
                     connector.connected
                       ? "inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-400/[0.08] px-2.5 py-1 text-[11px] text-emerald-200/90 transition-colors hover:border-red-400/25 hover:bg-red-400/[0.08] hover:text-red-200/90 disabled:opacity-50"
-                      : "inline-flex shrink-0 items-center gap-1 rounded-md bg-[#D6D8D8] px-2.5 py-1 text-[11px] font-medium text-[#0B1018] transition-opacity hover:opacity-90 disabled:opacity-50"
+                      : "inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
                   }
                 >
                   {busyId === connector.id ? (
@@ -210,7 +210,7 @@ export function AccountConnectorsGallery() {
                   {connector.connected ? "Connected" : "Connect"}
                 </button>
               </div>
-              <p className="mt-2 text-[12px] leading-snug text-[#D6D8D8]/60">
+              <p className="mt-2 text-[12px] leading-snug text-foreground/60">
                 {connector.description}
               </p>
             </li>
@@ -224,23 +224,23 @@ export function AccountConnectorsGallery() {
           {servers.map((s) => (
             <li
               key={s.id}
-              className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2"
+              className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-foreground/[0.02] px-3 py-2"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-[13px] font-medium text-[#D6D8D8]">{s.name}</span>
-                  <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-[#D6D8D8]/60">
+                  <span className="truncate text-[13px] font-medium text-foreground">{s.name}</span>
+                  <span className="shrink-0 rounded bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] text-foreground/60">
                     MCP · {s.tools.length} tool{s.tools.length === 1 ? "" : "s"}
                   </span>
                 </div>
-                <div className="truncate text-[11px] text-[#D6D8D8]/45">{s.url}</div>
+                <div className="truncate text-[11px] text-foreground/45">{s.url}</div>
               </div>
-              <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-[#D6D8D8]/60">
+              <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-foreground/60">
                 <input
                   type="checkbox"
                   checked={s.enabled}
                   onChange={(e) => void toggleServer(s.id, e.target.checked)}
-                  className="accent-[#D6D8D8]"
+                  className="accent-foreground"
                 />
                 {s.enabled ? "On" : "Off"}
               </label>
@@ -248,7 +248,7 @@ export function AccountConnectorsGallery() {
                 type="button"
                 onClick={() => void remove(s.id)}
                 aria-label={`Remove ${s.name}`}
-                className="shrink-0 rounded p-1 text-[#D6D8D8]/45 transition-colors hover:text-red-300"
+                className="shrink-0 rounded p-1 text-foreground/45 transition-colors hover:text-red-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -259,7 +259,7 @@ export function AccountConnectorsGallery() {
 
       {formOpen ? (
         <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-4">
-          <p className="text-[11px] uppercase tracking-wide text-[#D6D8D8]/45">Add MCP server</p>
+          <p className="text-[11px] uppercase tracking-wide text-foreground/45">Add MCP server</p>
           <input
             className={inputClass}
             placeholder="Name (e.g. Shodan)"
@@ -321,7 +321,7 @@ export function AccountConnectorsGallery() {
               type="button"
               onClick={() => void runTest()}
               disabled={!url.trim() || busy !== null}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/12 px-3 py-1.5 text-[12px] text-[#D6D8D8]/85 transition-colors hover:bg-white/[0.06] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-foreground/12 px-3 py-1.5 text-[12px] text-foreground/85 transition-colors hover:bg-foreground/[0.06] disabled:opacity-40"
             >
               {busy === "test" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Test connection
@@ -330,7 +330,7 @@ export function AccountConnectorsGallery() {
               type="button"
               onClick={() => void addMcp()}
               disabled={!name.trim() || !url.trim() || busy !== null}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[12px] font-medium text-[#0B1018] transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {busy === "add" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Add server

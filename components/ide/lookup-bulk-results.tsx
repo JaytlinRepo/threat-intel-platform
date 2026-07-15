@@ -166,11 +166,11 @@ export function LookupBulkResults({
                 maxLength={80}
                 placeholder={defaultTitle}
                 aria-label="Collection name"
-                className="w-full max-w-md rounded-md border border-white/20 bg-white/[0.04] px-2 py-1 text-[18px] font-medium text-[#D6D8D8] outline-none focus:border-white/30"
+                className="w-full max-w-md rounded-md border border-foreground/20 bg-foreground/[0.04] px-2 py-1 text-[18px] font-medium text-foreground outline-none focus:border-foreground/30"
               />
             ) : (
               <div className="flex min-w-0 items-center gap-2">
-                <h2 className="truncate text-[18px] font-medium text-[#D6D8D8]">{title}</h2>
+                <h2 className="truncate text-[18px] font-medium text-foreground">{title}</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -178,13 +178,13 @@ export function LookupBulkResults({
                     setIsEditingTitle(true);
                   }}
                   aria-label="Rename collection"
-                  className="shrink-0 rounded p-1 text-[#D6D8D8]/45 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]/80"
+                  className="shrink-0 rounded p-1 text-foreground/45 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/80"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
-            <p className="text-[14px] text-[#D6D8D8]/70">
+            <p className="text-[14px] text-foreground/70">
               {filterActive
                 ? `${filteredRows.length} of ${results.length} indicators`
                 : `${results.length} indicators`}
@@ -197,7 +197,7 @@ export function LookupBulkResults({
             type="button"
             onClick={() => exportBulkLookupCsv(results)}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
@@ -224,12 +224,12 @@ export function LookupBulkResults({
         {addError && <p className="text-[12px] text-red-200/85">{addError}</p>}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <label className="flex items-center gap-2 text-[12px] text-[#D6D8D8]/60">
+          <label className="flex items-center gap-2 text-[12px] text-foreground/60">
             Sort
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as IdeBulkLookupSort)}
-              className="rounded-md border border-white/15 bg-white/[0.03] px-2 py-1 text-[12px] text-[#D6D8D8]/85 outline-none focus:border-white/25"
+              className="rounded-md border border-foreground/15 bg-foreground/[0.03] px-2 py-1 text-[12px] text-foreground/85 outline-none focus:border-foreground/25"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -250,21 +250,21 @@ export function LookupBulkResults({
         >
           <div className="shrink-0 border-b border-white/[0.06] px-3 py-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/45" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/45" />
               <input
                 type="search"
                 value={listFilter}
                 onChange={(event) => setListFilter(event.target.value)}
                 placeholder="Filter this batch…"
                 aria-label="Filter indicators in this batch"
-                className="w-full rounded-md border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-7 text-[13px] text-[#D6D8D8] outline-none transition-[border-color,background-color] duration-150 placeholder:text-[#D6D8D8]/45 focus:border-white/25 focus:bg-white/[0.05]"
+                className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] py-1.5 pl-8 pr-7 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05]"
               />
               {listFilter && (
                 <button
                   type="button"
                   onClick={() => setListFilter("")}
                   aria-label="Clear filter"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#D6D8D8]/55 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -272,11 +272,11 @@ export function LookupBulkResults({
             </div>
           </div>
           {visibleRows.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[13px] text-[#D6D8D8]/55">
+            <p className="px-4 py-8 text-center text-[13px] text-foreground/55">
               {filterActive ? "No indicators match this filter." : "No indicators in this batch."}
             </p>
           ) : (
-            <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto">
+            <ul className="min-h-0 flex-1 divide-y divide-foreground/[0.06] overflow-y-auto">
               {visibleRows.map((row) => (
                 <BulkResultListItem
                   key={`${row.line}-${row.value}`}
@@ -300,7 +300,7 @@ export function LookupBulkResults({
               <button
                 type="button"
                 onClick={() => setMobileShowsDetail(false)}
-                className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/70 transition-colors hover:text-[#D6D8D8] md:hidden"
+                className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-foreground/70 transition-colors hover:text-foreground md:hidden"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to list
@@ -309,14 +309,14 @@ export function LookupBulkResults({
             </div>
           ) : selectedRow?.pending ? (
             <div className="flex h-full items-center justify-center p-6">
-              <div className="flex items-center gap-2 text-[14px] text-[#D6D8D8]/65">
+              <div className="flex items-center gap-2 text-[14px] text-foreground/65">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Fetching {selectedRow.normalizedValue ?? selectedRow.value}…
               </div>
             </div>
           ) : (
             <div className="flex h-full items-center justify-center p-6 text-center">
-              <p className="max-w-sm text-[14px] text-[#D6D8D8]/60">
+              <p className="max-w-sm text-[14px] text-foreground/60">
                 {!hasEnrichedRow
                   ? "No indicators looked up successfully in this batch."
                   : "Select an indicator from the list to review vendor findings here."}
@@ -351,18 +351,18 @@ function BulkResultListItem({
         disabled={failed}
         className={cn(
           "grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-3 text-left transition-colors duration-150",
-          selected ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
+          selected ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]",
           failed && "cursor-default opacity-80",
           pending && "cursor-default"
         )}
       >
-        <span className="pt-0.5 font-mono text-[11px] tabular-nums text-[#D6D8D8]/45">
+        <span className="pt-0.5 font-mono text-[11px] tabular-nums text-foreground/45">
           {row.line}
         </span>
 
         <div className="min-w-0 space-y-1">
           {row.indicatorType && (
-            <span className="block text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+            <span className="block text-[10px] uppercase tracking-widest text-foreground/50">
               {row.indicatorType.replace(/_/g, " ")}
             </span>
           )}
@@ -374,7 +374,7 @@ function BulkResultListItem({
           >
             <span
               className={cn(
-                "block font-mono text-[12px] leading-snug text-[#D6D8D8]/90",
+                "block font-mono text-[12px] leading-snug text-foreground/90",
                 scrollValue ? "w-max max-w-none whitespace-nowrap pr-1" : "truncate"
               )}
             >
@@ -386,13 +386,13 @@ function BulkResultListItem({
               {row.error ?? "Lookup failed"}
             </p>
           ) : pending ? (
-            <p className="flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/55">
+            <p className="flex items-center gap-1.5 text-[12px] text-foreground/55">
               <Loader2 className="h-3 w-3 animate-spin" />
               Fetching…
             </p>
           ) : (
             row.headline && (
-              <p className="line-clamp-2 text-[12px] leading-relaxed text-[#D6D8D8]/65">
+              <p className="line-clamp-2 text-[12px] leading-relaxed text-foreground/65">
                 {row.headline}
               </p>
             )
@@ -410,7 +410,7 @@ function BulkResultListItem({
               variant="compact"
             />
           )}
-          {!failed && !pending && <ChevronRight className="h-3.5 w-3.5 text-[#D6D8D8]/35" />}
+          {!failed && !pending && <ChevronRight className="h-3.5 w-3.5 text-foreground/35" />}
         </div>
       </button>
     </li>

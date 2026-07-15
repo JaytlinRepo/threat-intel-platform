@@ -154,10 +154,46 @@ export interface ApplyWorkspaceObservationScoringInput {
 
 export interface ApplyWorkspaceObservationScoringResult {
   evidenceToCreate: Evidence[];
-  evidenceToUpdate: Evidence[];
   indicatorsToUpdate: Indicator[];
   telemetryEvidenceCreated: number;
+  /** Superseding revisions appended for an existing telemetry lineage. */
   telemetryEvidenceUpdated: number;
+}
+
+/** Follow supersedes edges from a stable root id to the current tip. */
+export function findEvidenceSupersessionTip(
+  evidence: readonly Evidence[],
+  rootId: string
+): Evidence | undefined {
+  const byId = new Map(evidence.map((row) => [row.id, row] as const));
+  if (!byId.has(rootId)) return undefined;
+
+  const childByParent = new Map<string, Evidence>();
+  for (const row of evidence) {
+    if (!row.supersedes) continue;
+    const prev = childByParent.get(row.supersedes);
+    if (
+      !prev ||
+      new Date(row.assertedAt).getTime() > new Date(prev.assertedAt).getTime()
+    ) {
+      childByParent.set(row.supersedes, row);
+    }
+  }
+
+  let tip = byId.get(rootId)!;
+  const seen = new Set<string>([tip.id]);
+  while (childByParent.has(tip.id)) {
+    const next = childByParent.get(tip.id)!;
+    if (seen.has(next.id)) break;
+    seen.add(next.id);
+    tip = next;
+  }
+  return tip;
+}
+
+function telemetryEvidenceRevisionId(rootId: string, assertedAt: string, seq: number): string {
+  const stamp = assertedAt.replace(/[^0-9]/g, "");
+  return `${rootId}_rev_${stamp}_${seq}`;
 }
 
 export function applyWorkspaceObservationScoring(
@@ -169,10 +205,9 @@ export function applyWorkspaceObservationScoring(
   const indByKey = new Map(
     input.indicators.map((i) => [indicatorLookupKey(i.type, i.value), i] as const)
   );
-  const evidenceById = new Map(input.evidence.map((e) => [e.id, e]));
+  let workingEvidence = [...input.evidence];
 
   const evidenceToCreate: Evidence[] = [];
-  const evidenceToUpdate: Evidence[] = [];
   const indicatorsToUpdate: Indicator[] = [];
   const touchedIndicatorIds = new Set<string>();
   const maxEncountersByIndicator = new Map<string, number>();
@@ -180,6 +215,7 @@ export function applyWorkspaceObservationScoring(
 
   let telemetryEvidenceCreated = 0;
   let telemetryEvidenceUpdated = 0;
+  let revisionSeq = 0;
 
   for (const obs of input.observations) {
     if (!workspaceObservationQualifiesForScoring(obs)) continue;
@@ -203,31 +239,37 @@ export function applyWorkspaceObservationScoring(
       indicatorType: obs.indicatorType,
       indicatorValue: obsValue,
     });
-    const evId = externalEvidenceId(externalId);
+    const rootId = externalEvidenceId(externalId);
     const observedAt = obs.lastObservedAt ?? now;
     const claimValue = buildTelemetryClaimSummary(obs, integrationLabel);
     const sourceConfidence = sourceConfidenceFromObservation(obs);
 
-    const existing = evidenceById.get(evId);
-    if (existing) {
-      const updated: Evidence = {
-        ...existing,
+    const tip = findEvidenceSupersessionTip(workingEvidence, rootId);
+    if (tip) {
+      const created: Evidence = {
+        id: telemetryEvidenceRevisionId(rootId, now, revisionSeq++),
+        subjectId: indicator.id,
+        subjectKind: "indicator",
+        claimType: "network_telemetry",
         claimValue,
+        sourceId,
         sourceConfidence,
         observedAt,
         assertedAt: now,
-        signal: "supporting",
+        supersedes: tip.id,
+        isTransitive: false,
         chainOfCustody: [
-          ...existing.chainOfCustody,
+          ...tip.chainOfCustody,
           { at: now, by: input.actorId, action: "ingested" },
         ],
+        signal: "supporting",
       };
-      evidenceToUpdate.push(updated);
-      evidenceById.set(evId, updated);
+      evidenceToCreate.push(created);
+      workingEvidence = [...workingEvidence, created];
       telemetryEvidenceUpdated += 1;
     } else {
       const created: Evidence = {
-        id: evId,
+        id: rootId,
         subjectId: indicator.id,
         subjectKind: "indicator",
         claimType: "network_telemetry",
@@ -241,7 +283,7 @@ export function applyWorkspaceObservationScoring(
         signal: "supporting",
       };
       evidenceToCreate.push(created);
-      evidenceById.set(evId, created);
+      workingEvidence = [...workingEvidence, created];
       telemetryEvidenceCreated += 1;
     }
 
@@ -253,16 +295,10 @@ export function applyWorkspaceObservationScoring(
     if (obs.dispositionOutcome === "bypassed") bypassedIndicatorIds.add(indicator.id);
   }
 
-  const mergedEvidence = [
-    ...input.evidence.filter((e) => !evidenceToUpdate.some((u) => u.id === e.id)),
-    ...evidenceToUpdate,
-    ...evidenceToCreate,
-  ];
-
   for (const indId of touchedIndicatorIds) {
     const indicator = input.indicators.find((i) => i.id === indId);
     if (!indicator) continue;
-    const reconciled = reconcileIndicatorTenantSignals(indicator, mergedEvidence);
+    const reconciled = reconcileIndicatorTenantSignals(indicator, workingEvidence);
     const encounterTotal = maxEncountersByIndicator.get(indId) ?? 0;
     indicatorsToUpdate.push({
       ...reconciled,
@@ -277,7 +313,6 @@ export function applyWorkspaceObservationScoring(
 
   return {
     evidenceToCreate,
-    evidenceToUpdate,
     indicatorsToUpdate,
     telemetryEvidenceCreated,
     telemetryEvidenceUpdated,

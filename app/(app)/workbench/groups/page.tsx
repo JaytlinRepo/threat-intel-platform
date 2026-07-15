@@ -86,7 +86,7 @@ export default function WorkbenchGroupsPage() {
         />
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+          <div className="rounded-xl border border-foreground/10 bg-card p-6 text-center text-[14px] text-foreground/70">
             {listQuery
               ? `No groups match "${listQuery}". Try the search bar above.`
               : indicators.length < 2
@@ -117,7 +117,7 @@ export default function WorkbenchGroupsPage() {
       </div>
 
       {selected && (
-        <aside className="min-w-0 xl:sticky xl:top-4 xl:self-start max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl border border-white/10 bg-card p-4 md:p-5">
+        <aside className="min-w-0 xl:sticky xl:top-4 xl:self-start max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl border border-foreground/10 bg-card p-4 md:p-5">
           <ClusterDetailPanel id={selected.id} />
         </aside>
       )}

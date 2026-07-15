@@ -94,16 +94,16 @@ export function BulkSubmitPanel({ user }: { user: User }) {
       <div className="mx-auto max-w-3xl">
         <div className="rounded-xl border border-emerald-400/20 bg-card p-10 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-300" />
-          <div className="mt-4 text-[18px] font-medium text-[#D6D8D8]">
+          <div className="mt-4 text-[18px] font-medium text-foreground">
             {submittedCount} indicator{submittedCount === 1 ? "" : "s"} submitted
           </div>
-          <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-[#D6D8D8]/70">
+          <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-foreground/70">
             All rows are provisional and appear in the inventory. Vendor enrichment runs when you
             open each indicator (same as single submit after import).
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
-              className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
+              className="bg-primary text-primary-foreground hover:bg-white"
               onClick={() => router.push("/workbench/indicators")}
             >
               View inventory
@@ -126,16 +126,16 @@ export function BulkSubmitPanel({ user }: { user: User }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+      <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8">
         <div>
-          <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
             Shared context
           </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
+          <p className="mt-1 text-[14px] text-foreground/65">
             Applied to every row — no bare indicators. Incomplete required fields show a red{" "}
             <span className="text-red-400">*</span> and outline.
           </p>
-          <p className="mt-3 rounded-md border border-dashed border-white/15 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#D6D8D8]/60">
+          <p className="mt-3 rounded-md border border-dashed border-foreground/15 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/60">
             Vendor enrichment is not run during bulk import. Rows land with your shared context
             only — opening each indicator in the inventory triggers automatic enrichment.
           </p>
@@ -189,7 +189,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
                   {TLP_OPTIONS.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       <span className="font-mono">{opt.label}</span>
-                      <span className="ml-2 text-[#D6D8D8]/55">— {opt.hint}</span>
+                      <span className="ml-2 text-foreground/55">— {opt.hint}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -220,9 +220,9 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           </div>
 
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8]/80">
+            <Label className="flex items-center gap-1.5 text-[14px] font-medium text-foreground/80">
               Corroborating evidence
-              <span className="text-[13px] font-normal text-[#D6D8D8]/55">(optional)</span>
+              <span className="text-[13px] font-normal text-foreground/55">(optional)</span>
             </Label>
             <Textarea
               rows={3}
@@ -235,18 +235,18 @@ export function BulkSubmitPanel({ user }: { user: User }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8 space-y-4">
+      <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               Indicators
             </div>
-            <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
+            <p className="mt-1 text-[14px] text-foreground/65">
               One per line. Optional CSV: <span className="font-mono">type,value</span> or{" "}
               <span className="font-mono">value,type</span>. Types auto-detect when omitted.
             </p>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/30">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/30">
             <Upload className="h-3.5 w-3.5" />
             Import CSV
             <input
@@ -274,9 +274,9 @@ export function BulkSubmitPanel({ user }: { user: User }) {
         />
 
         {validated.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-white/10">
+          <div className="overflow-x-auto rounded-lg border border-foreground/10">
             <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-white/10 text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
+              <thead className="border-b border-foreground/10 text-[11px] uppercase tracking-widest text-foreground/65">
                 <tr>
                   <th className="px-3 py-2">Line</th>
                   <th className="px-3 py-2">Type</th>
@@ -286,10 +286,10 @@ export function BulkSubmitPanel({ user }: { user: User }) {
               </thead>
               <tbody>
                 {validated.map((row) => (
-                  <tr key={row.lineNumber} className="border-b border-white/5 last:border-0">
-                    <td className="px-3 py-2 tabular-nums text-[#D6D8D8]/70">{row.lineNumber}</td>
-                    <td className="px-3 py-2 uppercase text-[#D6D8D8]/80">{row.indicatorType}</td>
-                    <td className="px-3 py-2 font-mono text-[#D6D8D8]">{row.value}</td>
+                  <tr key={row.lineNumber} className="border-b border-foreground/5 last:border-0">
+                    <td className="px-3 py-2 tabular-nums text-foreground/70">{row.lineNumber}</td>
+                    <td className="px-3 py-2 uppercase text-foreground/80">{row.indicatorType}</td>
+                    <td className="px-3 py-2 font-mono text-foreground">{row.value}</td>
                     <td className="px-3 py-2">
                       {row.canSubmit ? (
                         <span className="inline-flex items-center gap-1 text-emerald-300">
@@ -312,8 +312,8 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           </div>
         )}
 
-        <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] text-[#D6D8D8]/60">
+        <div className="flex flex-col gap-3 border-t border-foreground/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[13px] text-foreground/60">
             {validated.length === 0
               ? "Paste indicators to preview validation"
               : !canSubmit && sharedBlockers.length > 0
@@ -321,7 +321,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
                 : `${readyCount} ready · ${blockedCount} blocked`}
           </p>
           <Button
-            className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
+            className="bg-primary text-primary-foreground hover:bg-white"
             disabled={!canSubmit}
             onClick={onSubmit}
           >

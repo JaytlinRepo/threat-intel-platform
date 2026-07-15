@@ -30,7 +30,7 @@ export function reportTlpBadgeClassDark(tlp: Sensitivity): string {
     case "TLP:GREEN":
       return "border-emerald-400/50 bg-emerald-500/15 text-emerald-200";
     case "TLP:CLEAR":
-      return "border-white/20 bg-white/[0.06] text-[#D6D8D8]/85";
+      return "border-foreground/20 bg-foreground/[0.06] text-foreground/85";
     default:
       return "border-amber-400/50 bg-amber-500/15 text-amber-200";
   }

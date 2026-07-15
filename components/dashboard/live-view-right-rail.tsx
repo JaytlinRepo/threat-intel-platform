@@ -33,10 +33,10 @@ export function LiveViewRightRail({
   return (
     <aside className="space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
       <div className={dashboardCardClass("lg")}>
-        <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
+        <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/78">
           Intelligence requirements
         </div>
-        <h3 className="mt-1 text-[16px] font-medium tracking-tight text-[#D6D8D8]">
+        <h3 className="mt-1 text-[16px] font-medium tracking-tight text-foreground">
           What you&apos;re tracking
         </h3>
         <div className="mt-4 space-y-2">

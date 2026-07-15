@@ -36,7 +36,7 @@ export function IndicatorVendorIntelligence({
 
   if (loading && panels.length === 0) {
     return (
-      <div className="flex items-center gap-2 text-[13px] text-[#D6D8D8]/70">
+      <div className="flex items-center gap-2 text-[13px] text-foreground/70">
         <Loader2 className="h-4 w-4 animate-spin" />
         Querying configured sources…
       </div>
@@ -54,7 +54,7 @@ export function IndicatorVendorIntelligence({
           <VendorPanel key={panelKey(panel)} panel={panel} />
         ))}
       </ul>
-      {footer && <p className="text-[11px] text-[#D6D8D8]/45">{footer}</p>}
+      {footer && <p className="text-[11px] text-foreground/45">{footer}</p>}
     </div>
   );
 }
@@ -70,7 +70,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
 
   if (panel.type === "virustotal") {
     return (
-      <li className="rounded-md border border-white/[0.08] bg-white/[0.02]">
+      <li className="rounded-md border border-white/[0.08] bg-foreground/[0.02]">
         <VendorPanelHeader
           displayName="VirusTotal"
           vendor="Google"
@@ -88,7 +88,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
 
   if (panel.type === "abuseipdb") {
     return (
-      <li className="rounded-md border border-white/[0.08] bg-white/[0.02]">
+      <li className="rounded-md border border-white/[0.08] bg-foreground/[0.02]">
         <VendorPanelHeader
           displayName="AbuseIPDB"
           vendor="AbuseIPDB"
@@ -106,7 +106,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
 
   const { source } = panel;
   return (
-    <li className="rounded-md border border-white/[0.08] bg-white/[0.02]">
+    <li className="rounded-md border border-white/[0.08] bg-foreground/[0.02]">
       <VendorPanelHeader
         displayName={source.displayName}
         vendor={source.vendor}
@@ -125,10 +125,10 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
             return (
               <div
                 key={claim.externalId}
-                className="rounded border border-white/[0.06] bg-black/20 px-2.5 py-2 text-[13px] text-[#D6D8D8]/85"
+                className="rounded border border-white/[0.06] bg-black/20 px-2.5 py-2 text-[13px] text-foreground/85"
               >
                 {row.summary}
-                <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-[#D6D8D8]/50">
+                <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/50">
                   <span className="uppercase tracking-widest">{row.claimTypeLabel}</span>
                   <span>· signal: {row.signal}</span>
                   <span>· {row.confidencePct}%</span>
@@ -163,17 +163,17 @@ function VendorPanelHeader({
     >
       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400/90" />
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-medium text-[#D6D8D8]">{displayName}</div>
-        <div className="text-[11px] text-[#D6D8D8]/50">{vendor}</div>
+        <div className="text-[14px] font-medium text-foreground">{displayName}</div>
+        <div className="text-[11px] text-foreground/50">{vendor}</div>
       </div>
       {claimCount != null && claimCount > 0 && (
-        <span className="text-[11px] text-[#D6D8D8]/45">
+        <span className="text-[11px] text-foreground/45">
           {claimCount} claim{claimCount === 1 ? "" : "s"}
         </span>
       )}
       <ChevronDown
         className={cn(
-          "h-4 w-4 shrink-0 text-[#D6D8D8]/45 transition-transform",
+          "h-4 w-4 shrink-0 text-foreground/45 transition-transform",
           open && "rotate-180"
         )}
       />

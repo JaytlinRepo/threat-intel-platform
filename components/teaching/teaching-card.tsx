@@ -29,16 +29,16 @@ export function TeachingCard({ teachingKey, title, children, className }: Teachi
         type="button"
         onClick={dismiss}
         aria-label="Dismiss guide"
-        className="absolute right-3 top-3 rounded-md p-1 text-[#D6D8D8]/55 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+        className="absolute right-3 top-3 rounded-md p-1 text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground"
       >
         <X className="h-3.5 w-3.5" />
       </button>
       <div className="pr-8">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Tool Tips
         </div>
-        <h3 className="mt-1 text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
-        <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-[#D6D8D8]/80">
+        <h3 className="mt-1 text-[15px] font-medium text-foreground">{title}</h3>
+        <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-foreground/80">
           {children}
         </div>
       </div>
@@ -55,7 +55,7 @@ export function TeachingStep({
 }) {
   return (
     <div className="flex gap-2.5">
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] font-mono text-[11px] text-[#D6D8D8]/80">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/[0.04] font-mono text-[11px] text-foreground/80">
         {n}
       </span>
       <div className="min-w-0 pt-px">{children}</div>
@@ -73,7 +73,7 @@ export function TeachingLink({
   return (
     <Link
       href={href}
-      className="font-medium text-[#D6D8D8] underline underline-offset-2 hover:text-white"
+      className="font-medium text-foreground underline underline-offset-2 hover:text-white"
     >
       {children}
     </Link>

@@ -62,7 +62,7 @@ export function RankedBarChart({
   return (
     <ChartCard label={title} insight={insight}>
       {rows.length === 0 ? (
-        <p className="text-[14px] text-[#D6D8D8]/78">{emptyMessage}</p>
+        <p className="text-[14px] text-foreground/78">{emptyMessage}</p>
       ) : (
         <div className="relative">
           <svg
@@ -131,7 +131,7 @@ export function RankedBarChart({
           <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
             {hoverIndex !== null && rows[hoverIndex] && (
               <>
-                <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+                <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                   {rows[hoverIndex].label}
                 </div>
                 <ChartTooltipRow label="Count" value={rows[hoverIndex].count} />

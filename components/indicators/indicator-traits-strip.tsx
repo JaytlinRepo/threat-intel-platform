@@ -21,10 +21,10 @@ export function IndicatorTraitsStrip({
     >
       {traits.map((trait) => (
         <div key={trait.id} className="min-w-0">
-          <div className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+          <div className="text-[10px] uppercase tracking-widest text-foreground/50">
             {trait.label}
           </div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/90">
+          <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/90">
             {trait.countryCode && (
               <span className="text-base leading-none" aria-hidden>
                 {countryFlagEmoji(trait.countryCode)}

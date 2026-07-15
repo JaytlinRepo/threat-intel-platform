@@ -15,7 +15,7 @@ export function BillingIntervalToggle({
   return (
     <div
       className={cn(
-        "inline-flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5",
+        "inline-flex rounded-lg border border-foreground/10 bg-foreground/[0.03] p-0.5",
         className
       )}
       role="group"
@@ -29,8 +29,8 @@ export function BillingIntervalToggle({
           className={cn(
             "rounded-md px-3 py-1.5 text-[13px] transition-colors",
             value === interval
-              ? "bg-[#D6D8D8] text-[#0B1018] font-medium"
-              : "text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              ? "bg-primary text-primary-foreground font-medium"
+              : "text-foreground/70 hover:text-foreground"
           )}
         >
           {BILLING_INTERVAL_LABEL[interval]}

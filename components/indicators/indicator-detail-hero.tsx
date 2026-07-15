@@ -50,11 +50,11 @@ export function IndicatorDetailHero({
   const showTags =
     indicator.tags.length > 0 || (!tagsReadOnly && onTagsSave != null);
   return (
-    <header className="rounded-xl border border-white/10 bg-white/[0.02] p-4 md:p-5">
+    <header className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-4 md:p-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/60">
+            <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">
               {indicator.type}
             </span>
             <Badge
@@ -67,7 +67,7 @@ export function IndicatorDetailHero({
             {indicator.internalObservation && (
               <Badge
                 variant="outline"
-                className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018] text-[11px] uppercase tracking-widest"
+                className="border-foreground bg-primary text-primary-foreground text-[11px] uppercase tracking-widest"
               >
                 Internal
                 {internalObsTotal > 0 && (
@@ -78,7 +78,7 @@ export function IndicatorDetailHero({
           </div>
 
           <div className="flex items-start gap-2">
-            <h2 className="min-w-0 break-all font-mono text-[18px] font-semibold leading-tight text-[#D6D8D8] md:text-[20px]">
+            <h2 className="min-w-0 break-all font-mono text-[18px] font-semibold leading-tight text-foreground md:text-[20px]">
               {indicator.value}
             </h2>
             <CopyValueButton value={indicator.value} label="Copy indicator" className="mt-0.5" />
@@ -89,7 +89,7 @@ export function IndicatorDetailHero({
               {hasTraits && <IndicatorTraitsStrip traits={traits!} bare />}
               {showTags && (
                 <div>
-                  <div className="mb-1.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+                  <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/50">
                     Tags
                   </div>
                   {onTagsSave ? (
@@ -107,7 +107,7 @@ export function IndicatorDetailHero({
             </div>
           )}
 
-          <p className="text-[13px] text-[#D6D8D8]/60">
+          <p className="text-[13px] text-foreground/60">
             {relativeTime(indicator.createdAt)}
             <span className="mx-1.5">·</span>
             <span className="capitalize">{indicator.activityClass.replace(/_/g, " ")}</span>
@@ -135,7 +135,7 @@ export function IndicatorDetailHero({
         {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"
-            className="bg-[#D6D8D8] hover:bg-white text-[#0B1018]"
+            className="bg-primary hover:bg-white text-primary-foreground"
             onClick={onPromote}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -151,7 +151,7 @@ export function IndicatorDetailHero({
         {!isOverlay && (
           <Link
             href={`/workbench/indicators/${indicator.id}`}
-            className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+            className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-foreground/70 hover:text-foreground hover:underline underline-offset-2"
           >
             Full view <ArrowUpRight className="h-3 w-3" />
           </Link>

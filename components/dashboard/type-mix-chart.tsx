@@ -71,7 +71,7 @@ export function TypeMixChart({
   return (
     <ChartCard label={title} insight={insight}>
       {total === 0 ? (
-        <p className="text-[14px] text-[#D6D8D8]/78">No arrivals in this window.</p>
+        <p className="text-[14px] text-foreground/78">No arrivals in this window.</p>
       ) : (
         <>
           <div className="relative">
@@ -110,7 +110,7 @@ export function TypeMixChart({
             <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
               {hoverIndex !== null && segments[hoverIndex] && (
                 <>
-                  <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+                  <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                     {TYPE_LABELS[segments[hoverIndex].type]}
                   </div>
                   <ChartTooltipRow label="Count" value={segments[hoverIndex].count} />
@@ -126,14 +126,14 @@ export function TypeMixChart({
             {segments.map((seg) => (
               <li
                 key={seg.type}
-                className="inline-flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/75"
+                className="inline-flex items-center gap-1.5 text-[12px] text-foreground/75"
               >
                 <span
                   className="inline-block h-2 w-2 rounded-[2px]"
                   style={{ backgroundColor: chartHoverSegmentStops(seg.index).from }}
                 />
                 <span>{TYPE_LABELS[seg.type]}</span>
-                <span className="font-mono tabular-nums text-[#D6D8D8]/72">
+                <span className="font-mono tabular-nums text-foreground/72">
                   {seg.count} · {Math.round((seg.count / total) * 100)}%
                 </span>
               </li>

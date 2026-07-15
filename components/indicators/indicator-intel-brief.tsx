@@ -32,22 +32,22 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
   const entityKind = linkEntityKind(link.kind);
   const body = (
     <div className="min-w-0">
-      <div className="text-[13px] text-[#D6D8D8]">{link.label}</div>
+      <div className="text-[13px] text-foreground">{link.label}</div>
       {link.detail && (
-        <div className="mt-0.5 text-[12px] text-[#D6D8D8]/60 line-clamp-1">{link.detail}</div>
+        <div className="mt-0.5 text-[12px] text-foreground/60 line-clamp-1">{link.detail}</div>
       )}
     </div>
   );
 
   const rowClass =
-    "flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]";
+    "flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]";
 
   if (link.kind === "case") {
     return (
       <li>
         <Link href={`/workbench/cases?selected=${encodeURIComponent(link.id)}`} className={rowClass}>
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
         </Link>
       </li>
     );
@@ -57,7 +57,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link href={`/intelligence/requirements/${encodeURIComponent(link.id)}`} className={rowClass}>
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
         </Link>
       </li>
     );
@@ -70,7 +70,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
           className={rowClass}
         >
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
         </Link>
       </li>
     );
@@ -80,13 +80,13 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
       <li>
         <EntityLink kind={entityKind} id={link.id} className={rowClass}>
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
         </EntityLink>
       </li>
     );
   }
   return (
-    <li className="rounded-md border border-white/10 bg-white/[0.02] px-3 py-2">{body}</li>
+    <li className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2">{body}</li>
   );
 }
 
@@ -111,10 +111,10 @@ export function IndicatorIntelBrief({
   const Wrapper = embedded ? "div" : "section";
 
   return (
-    <Wrapper className={embedded ? undefined : "rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden"}>
+    <Wrapper className={embedded ? undefined : "rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden"}>
       {!embedded && (
         <div className="border-b border-white/[0.08] px-4 py-3 md:px-5">
-          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Assessment
           </span>
         </div>
@@ -123,21 +123,21 @@ export function IndicatorIntelBrief({
       <div className="space-y-4 p-4 md:p-5">
         <div className="space-y-2">
           {!embedded && (
-            <h3 className="text-[17px] font-medium text-[#D6D8D8]">{brief.headline}</h3>
+            <h3 className="text-[17px] font-medium text-foreground">{brief.headline}</h3>
           )}
-          <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85">{brief.summary}</p>
+          <p className="text-[14px] leading-relaxed text-foreground/85">{brief.summary}</p>
         </div>
 
         {(bullets.length > 0 || profile.external.loading) && (
-          <ul className="space-y-1.5 text-[14px] leading-relaxed text-[#D6D8D8]/85">
+          <ul className="space-y-1.5 text-[14px] leading-relaxed text-foreground/85">
             {bullets.map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="text-[#D6D8D8]/40 shrink-0">·</span>
+                <span className="text-foreground/40 shrink-0">·</span>
                 <span>{line}</span>
               </li>
             ))}
             {profile.external.loading && externalBullets.length === 0 && (
-              <li className="flex items-center gap-2 text-[#D6D8D8]/55">
+              <li className="flex items-center gap-2 text-foreground/55">
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                 <span>Loading vendor findings…</span>
               </li>
@@ -146,7 +146,7 @@ export function IndicatorIntelBrief({
         )}
 
         {externalLinks.length > 0 && (
-          <p className="text-[12px] text-[#D6D8D8]/45">
+          <p className="text-[12px] text-foreground/45">
             {externalLinks.map((link, i) => (
               <span key={link.href}>
                 {i > 0 && " · "}
@@ -154,7 +154,7 @@ export function IndicatorIntelBrief({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 text-[#D6D8D8]/55 hover:text-[#D6D8D8]/75 hover:underline underline-offset-2"
+                  className="inline-flex items-center gap-0.5 text-foreground/55 hover:text-foreground/75 hover:underline underline-offset-2"
                 >
                   {link.name}
                   <ExternalLink className="h-3 w-3" />
@@ -166,7 +166,7 @@ export function IndicatorIntelBrief({
 
         {platformLinks.length > 0 && (
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+            <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/55">
               <Building2 className="h-3.5 w-3.5" />
               In your platform
             </div>

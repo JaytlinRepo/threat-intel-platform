@@ -33,7 +33,7 @@ export function PartnerObservationBadge({
             "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-widest",
             isMultiPartnerSignal(rollup)
               ? "border-[hsl(var(--brand-cyan))]/35 bg-[hsl(var(--brand-cyan))]/10 text-[hsl(var(--brand-cyan))]"
-              : "border-white/15 bg-white/[0.03] text-[#D6D8D8]/75"
+              : "border-foreground/15 bg-foreground/[0.03] text-foreground/75"
           )}
         >
           <Building2 className="h-3 w-3" />
@@ -42,9 +42,9 @@ export function PartnerObservationBadge({
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-[280px]">
         <div className="space-y-1.5 text-[12px]">
-          <div className="font-medium text-[#D6D8D8]">Partner observations</div>
+          <div className="font-medium text-foreground">Partner observations</div>
           {rollup.breakdown.map((row) => (
-            <div key={row.workspaceId} className="flex justify-between gap-4 text-[#D6D8D8]/80">
+            <div key={row.workspaceId} className="flex justify-between gap-4 text-foreground/80">
               <span>{row.workspaceName}</span>
               <span className="font-mono tabular-nums">
                 {row.observed ? `${row.encounterCount} encounters` : "not seen"}

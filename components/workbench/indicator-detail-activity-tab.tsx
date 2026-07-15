@@ -87,27 +87,27 @@ export function IndicatorDetailActivityTab({
           <div className="space-y-4">
             {environmentSeen.inEnvironment && (
               <div
-                className="space-y-1 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#D6D8D8]/85"
+                className="space-y-1 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/85"
                 title={ENVIRONMENT_SEEN_TOOLTIP}
               >
-                <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+                <div className="text-[11px] uppercase tracking-widest text-foreground/50">
                   Your network · {environmentSeenScopeLabel(environmentScopeHubView)}
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
                 {environmentSeen.firstSeenAt && (
                   <div>
-                    <span className="text-[#D6D8D8]/55">First seen </span>
-                    <span className="text-[#D6D8D8]">{relativeTime(environmentSeen.firstSeenAt)}</span>
+                    <span className="text-foreground/55">First seen </span>
+                    <span className="text-foreground">{relativeTime(environmentSeen.firstSeenAt)}</span>
                   </div>
                 )}
                 {environmentSeen.lastSeenAt && (
                   <div>
-                    <span className="text-[#D6D8D8]/55">Last seen </span>
-                    <span className="text-[#D6D8D8]">{relativeTime(environmentSeen.lastSeenAt)}</span>
+                    <span className="text-foreground/55">Last seen </span>
+                    <span className="text-foreground">{relativeTime(environmentSeen.lastSeenAt)}</span>
                   </div>
                 )}
                 {!environmentSeen.firstSeenAt && !environmentSeen.lastSeenAt && (
-                  <span className="text-[#D6D8D8]/75">Observed in your network</span>
+                  <span className="text-foreground/75">Observed in your network</span>
                 )}
                 </div>
               </div>
@@ -125,7 +125,7 @@ export function IndicatorDetailActivityTab({
             )}
             {sourceObservationRollup.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                <div className="text-[11px] uppercase tracking-widest text-foreground/55">
                   By source
                 </div>
                 <SourceObservationBreakdown rows={sourceObservationRollup} />
@@ -146,63 +146,63 @@ export function IndicatorDetailActivityTab({
           defaultOpen
         >
           {hubView && hubRollup ? (
-            <ul className="divide-y divide-white/[0.06] rounded-md border border-white/10">
+            <ul className="divide-y divide-foreground/[0.06] rounded-md border border-foreground/10">
               {hubRollup.breakdown.map((row) => (
                 <li
                   key={row.workspaceId}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px]"
                 >
                   <div className="flex items-center gap-2">
-                    <Building2 className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
-                    <span className="font-medium text-[#D6D8D8]">{row.workspaceName}</span>
+                    <Building2 className="h-3.5 w-3.5 text-foreground/55" />
+                    <span className="font-medium text-foreground">{row.workspaceName}</span>
                   </div>
-                  <div className="text-right text-[13px] text-[#D6D8D8]/75">
+                  <div className="text-right text-[13px] text-foreground/75">
                     {row.observed ? (
                       <>
-                        <span className="font-mono tabular-nums text-[#D6D8D8]">
+                        <span className="font-mono tabular-nums text-foreground">
                           {row.encounterCount}
                         </span>{" "}
                         encounters
                         {row.firstObservedAt && (
-                          <span className="ml-2 text-[#D6D8D8]/55">
+                          <span className="ml-2 text-foreground/55">
                             · first {relativeTime(row.firstObservedAt)}
                           </span>
                         )}
                         {row.lastObservedAt && (
-                          <span className="ml-2 text-[#D6D8D8]/55">
+                          <span className="ml-2 text-foreground/55">
                             · last {relativeTime(row.lastObservedAt)}
                           </span>
                         )}
                       </>
                     ) : (
-                      <span className="text-[#D6D8D8]/55">Not observed</span>
+                      <span className="text-foreground/55">Not observed</span>
                     )}
                   </div>
                 </li>
               ))}
             </ul>
           ) : localObs ? (
-            <div className="rounded-md border border-white/10 bg-white/[0.03] px-4 py-3 text-[14px]">
+            <div className="rounded-md border border-foreground/10 bg-foreground/[0.03] px-4 py-3 text-[14px]">
               {localObs.observed ? (
-                <p className="text-[#D6D8D8]">
+                <p className="text-foreground">
                   Observed in your network —{" "}
                   <span className="font-mono tabular-nums">{localObs.encounterCount}</span>{" "}
                   encounters
                   {localObs.firstObservedAt && (
-                    <span className="text-[#D6D8D8]/70">
+                    <span className="text-foreground/70">
                       {" "}
                       · first {relativeTime(localObs.firstObservedAt)}
                     </span>
                   )}
                   {localObs.lastObservedAt && (
-                    <span className="text-[#D6D8D8]/70">
+                    <span className="text-foreground/70">
                       {" "}
                       · last {relativeTime(localObs.lastObservedAt)}
                     </span>
                   )}
                 </p>
               ) : (
-                <p className="text-[#D6D8D8]/70">Not observed in your network.</p>
+                <p className="text-foreground/70">Not observed in your network.</p>
               )}
             </div>
           ) : null}
@@ -218,7 +218,7 @@ export function IndicatorDetailActivityTab({
         >
           <ul className="space-y-2">
             {dispositions.map((d) => (
-              <li key={d.id} className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+              <li key={d.id} className="rounded-md border border-foreground/10 bg-foreground/[0.03] p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                     {d.controlKind}
@@ -243,12 +243,12 @@ export function IndicatorDetailActivityTab({
                       {d.bypassCause.replace(/_/g, " ")}
                     </Badge>
                   )}
-                  <span className="ml-auto font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+                  <span className="ml-auto font-mono tabular-nums text-[12px] text-foreground/70">
                     {d.encounterCount} enc · {d.blockCount} blk
                   </span>
                 </div>
                 {d.notes && (
-                  <p className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{d.notes}</p>
+                  <p className="mt-1.5 text-[13px] text-foreground/70">{d.notes}</p>
                 )}
               </li>
             ))}
@@ -263,7 +263,7 @@ export function IndicatorDetailActivityTab({
           action={
             <Link
               href={`/profile/activity?scope=indicator&id=${indicatorId}`}
-              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              className="text-[12px] text-foreground/70 hover:text-foreground"
               onClick={(e) => e.stopPropagation()}
             >
               See all →

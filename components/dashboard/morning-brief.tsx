@@ -50,25 +50,25 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <div className="text-[12px] font-medium uppercase tracking-[0.14em] text-[#D6D8D8]/75">
+          <div className="text-[12px] font-medium uppercase tracking-[0.14em] text-foreground/75">
             Priority {priority.rank}
           </div>
-          <h3 className="text-[15px] font-medium leading-snug text-[#D6D8D8]">
+          <h3 className="text-[15px] font-medium leading-snug text-foreground">
             {priority.headline}
           </h3>
           <EntityLink
             kind="indicator"
             id={priority.indicator.id}
-            className="block truncate font-mono text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+            className="block truncate font-mono text-[13px] text-foreground/70 hover:text-foreground hover:underline underline-offset-2"
           >
             {priority.indicator.value}
           </EntityLink>
         </div>
         <div className="shrink-0 text-right">
-          <div className="font-mono text-[22px] tabular-nums leading-none text-[#D6D8D8]">
+          <div className="font-mono text-[22px] tabular-nums leading-none text-foreground">
             {priority.recommendation.confidencePct}%
           </div>
-          <div className="mt-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+          <div className="mt-1 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
             confidence
           </div>
         </div>
@@ -88,13 +88,13 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
       )}
 
       {priority.orgContext.matchedAssets.length > 0 && (
-        <p className="mt-2 text-[13px] text-[#D6D8D8]/78">
+        <p className="mt-2 text-[13px] text-foreground/78">
           {priority.orgContext.exposureSummary}
         </p>
       )}
 
       {priority.irMatches.length > 0 && (
-        <p className="mt-2 text-[13px] text-[#D6D8D8]/78">
+        <p className="mt-2 text-[13px] text-foreground/78">
           Matches {priority.irMatches.length} intelligence requirement
           {priority.irMatches.length === 1 ? "" : "s"} — {priority.irMatches[0]?.pir}
         </p>
@@ -104,9 +104,9 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
         {reasons.map((reason) => (
           <li
             key={reason.id}
-            className="flex items-start gap-2 text-[13px] leading-relaxed text-[#D6D8D8]/75"
+            className="flex items-start gap-2 text-[13px] leading-relaxed text-foreground/75"
           >
-            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/60" />
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/60" />
             <span>{reason.text}</span>
           </li>
         ))}
@@ -115,7 +115,7 @@ function PriorityCard({ priority }: { priority: MorningBriefPriority }) {
       <EntityLink
         kind="indicator"
         id={priority.indicator.id}
-        className="mt-4 inline-flex text-[13px] font-medium text-[#D6D8D8]/80 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+        className="mt-4 inline-flex text-[13px] font-medium text-foreground/80 hover:text-foreground hover:underline underline-offset-2"
       >
         Open evidence trail →
       </EntityLink>
@@ -134,11 +134,11 @@ export function MorningBrief({
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             Morning brief
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <h2 className="text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+            <h2 className="text-[22px] font-medium tracking-tight text-foreground">
               What to focus on now
             </h2>
             <TooltipInfo>
@@ -148,17 +148,17 @@ export function MorningBrief({
           </div>
         </div>
         {newSinceLastLook != null && newSinceLastLook > 0 && (
-          <div className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80">
-            <span className="font-mono tabular-nums text-[#D6D8D8]">{newSinceLastLook}</span> new
+          <div className="rounded-md border border-foreground/10 bg-foreground/[0.03] px-2.5 py-1.5 text-[13px] text-foreground/80">
+            <span className="font-mono tabular-nums text-foreground">{newSinceLastLook}</span> new
             since your last visit
           </div>
         )}
       </div>
 
       {priorities.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/15 px-6 py-10 text-center">
-          <p className="text-[15px] font-medium text-[#D6D8D8]">Queue is clear above the relevance floor</p>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-dashed border-foreground/15 px-6 py-10 text-center">
+          <p className="text-[15px] font-medium text-foreground">Queue is clear above the relevance floor</p>
+          <p className="mt-1 text-[14px] text-foreground/70">
             No indicators currently warrant immediate action. Expand suppressed items if you need the
             long tail.
           </p>

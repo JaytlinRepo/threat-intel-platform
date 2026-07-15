@@ -15,7 +15,7 @@ export function SubmitIndicatorPhaseStrip({ phase }: { phase: SubmitIndicatorPha
   const activeIdx = steps.findIndex((s) => s.key === (phase === "enriching" ? "gaps" : phase));
 
   return (
-    <div className="grid grid-cols-3 gap-0 border-b border-white/10">
+    <div className="grid grid-cols-3 gap-0 border-b border-foreground/10">
       {steps.map((s, idx) => {
         const isActive = idx === activeIdx;
         const isDone = idx < activeIdx;
@@ -24,16 +24,16 @@ export function SubmitIndicatorPhaseStrip({ phase }: { phase: SubmitIndicatorPha
             <div
               className={cn(
                 "text-[20px] md:text-[22px] font-medium tracking-tight",
-                isActive ? "text-[#D6D8D8]" : isDone ? "text-[#D6D8D8]/80" : "text-[#D6D8D8]/65"
+                isActive ? "text-foreground" : isDone ? "text-foreground/80" : "text-foreground/65"
               )}
             >
               {idx + 1}. {s.label}
             </div>
-            <div className="mt-1 text-[14px] text-[#D6D8D8]/70">{s.sublabel}</div>
+            <div className="mt-1 text-[14px] text-foreground/70">{s.sublabel}</div>
             <span
               className={cn(
                 "absolute -bottom-px left-0 right-0 transition-all",
-                isActive ? "h-[2px] bg-[#D6D8D8]" : "h-px bg-transparent"
+                isActive ? "h-[2px] bg-primary" : "h-px bg-transparent"
               )}
             />
           </div>

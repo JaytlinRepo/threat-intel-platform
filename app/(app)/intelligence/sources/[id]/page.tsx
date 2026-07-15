@@ -60,11 +60,11 @@ export default function SourceRecord() {
       <div className="space-y-4">
         <Link
           href="/intelligence/sources"
-          className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to sources
         </Link>
-        <p className="text-[14px] text-[#D6D8D8]/70">
+        <p className="text-[14px] text-foreground/70">
           {source
             ? "Vendor enrichment APIs are shown per indicator under Source resources, not as tenant sources."
             : "Source not found."}
@@ -77,13 +77,13 @@ export default function SourceRecord() {
     <div className="space-y-8">
       <Link
         href="/intelligence/sources"
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to sources
       </Link>
 
       <header className="space-y-3">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Source</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Source</div>
         <SourcePill
           name={source.name}
           category={source.category}
@@ -91,7 +91,7 @@ export default function SourceRecord() {
           isInternal={source.category === "internal"}
           variant="expanded"
         />
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85 max-w-2xl">
+        <p className="text-[14px] leading-relaxed text-foreground/85 max-w-2xl">
           {source.description}
         </p>
       </header>
@@ -105,23 +105,23 @@ export default function SourceRecord() {
 
       <section>
         <div className="mb-3">
-          <h3 className="text-[16px] font-medium text-[#D6D8D8]">
+          <h3 className="text-[16px] font-medium text-foreground">
             Contributing to · {contributed.length} indicator{contributed.length === 1 ? "" : "s"}
           </h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+          <p className="mt-0.5 text-[13px] text-foreground/70">
             Indicators where {source.name} has provided at least one contributed evidence claim
             (submissions, feeds, or internal telemetry — not on-demand enrichment).
           </p>
         </div>
 
         {contributed.length === 0 ? (
-          <div className="rounded-xl border border-white/10 bg-card p-6 text-[14px] text-[#D6D8D8]/70">
+          <div className="rounded-xl border border-foreground/10 bg-card p-6 text-[14px] text-foreground/70">
             No indicators yet — this source has been configured but has not yet contributed
             evidence.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-            <ul className="divide-y divide-white/[0.06]">
+          <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+            <ul className="divide-y divide-foreground/[0.06]">
               {contributed.slice(0, 30).map((i) => {
                 const ev = evidence.filter(
                   (e) =>
@@ -135,24 +135,24 @@ export default function SourceRecord() {
                     <EntityLink
                       kind="indicator"
                       id={i.id}
-                      className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3 hover:bg-white/[0.03]"
+                      className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3 hover:bg-foreground/[0.03]"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[14px] text-[#D6D8D8] truncate">
+                          <span className="font-mono text-[14px] text-foreground truncate">
                             {i.value}
                           </span>
                           <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
                             {i.type}
                           </Badge>
                         </div>
-                        <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65 capitalize">
+                        <div className="mt-0.5 text-[12px] text-foreground/65 capitalize">
                           {i.activityClass.replace(/_/g, " ")} · {relativeTime(i.createdAt)}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
-                        <ArrowUpRight className="h-3 w-3 text-[#D6D8D8]/55" />
+                        <ArrowUpRight className="h-3 w-3 text-foreground/55" />
                       </div>
                     </EntityLink>
                   </li>
@@ -160,7 +160,7 @@ export default function SourceRecord() {
               })}
             </ul>
             {contributed.length > 30 && (
-              <div className="border-t border-white/10 px-5 py-2.5 text-[12px] text-[#D6D8D8]/65">
+              <div className="border-t border-foreground/10 px-5 py-2.5 text-[12px] text-foreground/65">
                 Showing 30 of {contributed.length} — open Workbench to filter the full set.
               </div>
             )}
@@ -180,10 +180,10 @@ function StatCard({
   value: string;
   tone?: "emerald" | "amber";
 }) {
-  const cls = tone === "emerald" ? "text-emerald-300" : tone === "amber" ? "text-amber-300" : "text-[#D6D8D8]";
+  const cls = tone === "emerald" ? "text-emerald-300" : tone === "amber" ? "text-amber-300" : "text-foreground";
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+    <div className="rounded-xl border border-foreground/10 bg-card p-4">
+      <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</div>
       <div className={`mt-2 font-mono text-[22px] font-semibold tabular-nums ${cls}`}>{value}</div>
     </div>
   );

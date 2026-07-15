@@ -11,7 +11,7 @@ export function LookupIdleView() {
         aria-hidden
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        <span className="select-none text-[clamp(1.75rem,5vw,3.5rem)] font-medium uppercase tracking-[0.2em] text-[#D6D8D8]/35">
+        <span className="select-none text-[clamp(1.75rem,5vw,3.5rem)] font-medium uppercase tracking-[0.2em] text-foreground/35">
           {LOOKUP_WORDMARK}
         </span>
       </div>

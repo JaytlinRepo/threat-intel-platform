@@ -26,7 +26,7 @@ export function AgentRail() {
     <aside
       aria-label="Agent"
       style={{ width: panelWidth }}
-      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-white/10 bg-background/95 backdrop-blur`}
+      className={`relative ${AGENT_RAIL_Z_CLASS} flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-foreground/10 bg-background/95 backdrop-blur`}
     >
       <AgentRailResizeHandle onResize={setPanelWidth} onResizeEnd={commitPanelWidth} />
 
@@ -37,7 +37,7 @@ export function AgentRail() {
             type="button"
             onClick={() => setExpanded(!expanded)}
             aria-label={expanded ? "Collapse panel" : "Expand panel"}
-            className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="rounded-md p-1.5 text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground"
           >
             {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
@@ -45,7 +45,7 @@ export function AgentRail() {
             type="button"
             onClick={clearThread}
             aria-label="Clear conversation"
-            className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="rounded-md p-1.5 text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -53,7 +53,7 @@ export function AgentRail() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close agent"
-            className="rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="rounded-md p-1.5 text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
           </button>

@@ -23,9 +23,9 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
   const entityKind = linkEntityKind(link.kind);
   const body = (
     <div className="min-w-0">
-      <div className="text-[14px] text-[#D6D8D8]">{link.label}</div>
+      <div className="text-[14px] text-foreground">{link.label}</div>
       {link.detail && (
-        <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65 line-clamp-2">{link.detail}</div>
+        <div className="mt-0.5 text-[12px] text-foreground/65 line-clamp-2">{link.detail}</div>
       )}
     </div>
   );
@@ -35,10 +35,10 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link
           href={`/workbench/cases?selected=${encodeURIComponent(link.id)}`}
-          className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
         </Link>
       </li>
     );
@@ -49,10 +49,10 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link
           href={`/intelligence/requirements/${encodeURIComponent(link.id)}`}
-          className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
         </Link>
       </li>
     );
@@ -63,10 +63,10 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link
           href={`/workbench/campaigns?q=${encodeURIComponent(link.label)}`}
-          className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
         </Link>
       </li>
     );
@@ -78,17 +78,17 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
         <EntityLink
           kind={entityKind}
           id={link.id}
-          className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 hover:bg-white/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
         </EntityLink>
       </li>
     );
   }
 
   return (
-    <li className="rounded-md border border-white/10 bg-white/[0.02] px-3 py-2">
+    <li className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2">
       {body}
     </li>
   );
@@ -101,20 +101,20 @@ export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenCo
         <div className="text-[12px] uppercase tracking-[0.18em] text-sky-200/80">
           Open context
         </div>
-        <h3 className="text-[17px] font-medium text-[#D6D8D8]">{context.headline}</h3>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85">{context.summary}</p>
-        <p className="font-mono text-[13px] text-[#D6D8D8]/75">{context.verdictLine}</p>
+        <h3 className="text-[17px] font-medium text-foreground">{context.headline}</h3>
+        <p className="text-[14px] leading-relaxed text-foreground/85">{context.summary}</p>
+        <p className="font-mono text-[13px] text-foreground/75">{context.verdictLine}</p>
       </div>
 
       {context.reasoning.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55 mb-2">
+          <div className="text-[11px] uppercase tracking-widest text-foreground/55 mb-2">
             Why this score
           </div>
-          <ul className="space-y-1.5 text-[13px] leading-relaxed text-[#D6D8D8]/80">
+          <ul className="space-y-1.5 text-[13px] leading-relaxed text-foreground/80">
             {context.reasoning.map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="text-[#D6D8D8]/45">·</span>
+                <span className="text-foreground/45">·</span>
                 <span>{line}</span>
               </li>
             ))}
@@ -124,13 +124,13 @@ export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenCo
 
       {context.enrichmentLines.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55 mb-2">
+          <div className="text-[11px] uppercase tracking-widest text-foreground/55 mb-2">
             Vendor context on file
           </div>
-          <ul className="space-y-1 text-[13px] text-[#D6D8D8]/80">
+          <ul className="space-y-1 text-[13px] text-foreground/80">
             {context.enrichmentLines.map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="text-[#D6D8D8]/45">·</span>
+                <span className="text-foreground/45">·</span>
                 <span>{line}</span>
               </li>
             ))}
@@ -140,7 +140,7 @@ export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenCo
 
       {context.links.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55 mb-2">
+          <div className="text-[11px] uppercase tracking-widest text-foreground/55 mb-2">
             In your platform
           </div>
           <ul className="space-y-1.5">
@@ -153,14 +153,14 @@ export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenCo
 
       {context.suggestedActions.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55 mb-2">
+          <div className="text-[11px] uppercase tracking-widest text-foreground/55 mb-2">
             Suggested next steps
           </div>
           <ul className="flex flex-wrap gap-2">
             {context.suggestedActions.map((action) => (
               <li
                 key={action}
-                className="rounded-full border border-white/15 bg-white/[0.03] px-3 py-1 text-[12px] text-[#D6D8D8]/80"
+                className="rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1 text-[12px] text-foreground/80"
               >
                 {action}
               </li>

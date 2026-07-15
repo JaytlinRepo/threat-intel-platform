@@ -53,7 +53,7 @@ export function RecordDispositionForm({
 
   return (
     <form
-      className="space-y-3 rounded-md border border-white/10 bg-white/[0.02] p-4"
+      className="space-y-3 rounded-md border border-foreground/10 bg-foreground/[0.02] p-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({
@@ -65,18 +65,18 @@ export function RecordDispositionForm({
         setNotes("");
       }}
     >
-      <div className="text-[13px] font-medium text-[#D6D8D8]">Record disposition</div>
-      <p className="text-[12px] text-[#D6D8D8]/65">
+      <div className="text-[13px] font-medium text-foreground">Record disposition</div>
+      <p className="text-[12px] text-foreground/65">
         Log what your detection stack did with this indicator — blocked, bypassed, or marked false positive.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1.5 text-[12px] text-[#D6D8D8]/70">
+        <label className="space-y-1.5 text-[12px] text-foreground/70">
           Control
           <select
             value={controlKind}
             onChange={(e) => setControlKind(e.target.value as ControlKind)}
-            className="w-full rounded-md border border-white/10 bg-black/20 px-2.5 py-2 text-[13px] text-[#D6D8D8]"
+            className="w-full rounded-md border border-foreground/10 bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
           >
             {CONTROL_KINDS.map((kind) => (
               <option key={kind} value={kind}>
@@ -86,12 +86,12 @@ export function RecordDispositionForm({
           </select>
         </label>
 
-        <label className="space-y-1.5 text-[12px] text-[#D6D8D8]/70">
+        <label className="space-y-1.5 text-[12px] text-foreground/70">
           Outcome
           <select
             value={outcome}
             onChange={(e) => setOutcome(e.target.value as DispositionOutcome)}
-            className="w-full rounded-md border border-white/10 bg-black/20 px-2.5 py-2 text-[13px] text-[#D6D8D8]"
+            className="w-full rounded-md border border-foreground/10 bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
           >
             {OUTCOMES.map((value) => (
               <option key={value} value={value}>
@@ -103,12 +103,12 @@ export function RecordDispositionForm({
       </div>
 
       {outcome === "bypassed" && (
-        <label className="block space-y-1.5 text-[12px] text-[#D6D8D8]/70">
+        <label className="block space-y-1.5 text-[12px] text-foreground/70">
           Bypass cause
           <select
             value={bypassCause}
             onChange={(e) => setBypassCause(e.target.value as BypassCause)}
-            className="w-full rounded-md border border-white/10 bg-black/20 px-2.5 py-2 text-[13px] text-[#D6D8D8]"
+            className="w-full rounded-md border border-foreground/10 bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
           >
             {BYPASS_CAUSES.map((value) => (
               <option key={value} value={value}>
@@ -119,7 +119,7 @@ export function RecordDispositionForm({
         </label>
       )}
 
-      <label className="block space-y-1.5 text-[12px] text-[#D6D8D8]/70">
+      <label className="block space-y-1.5 text-[12px] text-foreground/70">
         Notes (optional)
         <Textarea
           rows={2}
@@ -130,7 +130,7 @@ export function RecordDispositionForm({
         />
       </label>
 
-      <Button type="submit" size="sm" className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white">
+      <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-white">
         Save disposition
       </Button>
     </form>

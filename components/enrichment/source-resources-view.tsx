@@ -26,7 +26,7 @@ export function SourceResourcesView({
 }) {
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-[13px] text-[#D6D8D8]/70">
+      <div className="flex items-center gap-2 text-[13px] text-foreground/70">
         <Loader2 className="h-4 w-4 animate-spin" />
         Querying configured sources…
         <TooltipInfo>
@@ -42,12 +42,12 @@ export function SourceResourcesView({
       return (
         <div className="rounded-md border border-dashed border-amber-400/25 bg-amber-500/[0.04] px-3 py-3 text-[13px] text-amber-100/85">
           Couldn&apos;t load vendor context automatically — {friendlyError}. Try{" "}
-          <span className="text-[#D6D8D8]/90">Refresh from sources</span>.
+          <span className="text-foreground/90">Refresh from sources</span>.
         </div>
       );
     }
     return (
-      <div className="rounded-md border border-dashed border-white/15 px-3 py-3 text-[13px] text-[#D6D8D8]/55">
+      <div className="rounded-md border border-dashed border-foreground/15 px-3 py-3 text-[13px] text-foreground/55">
         Vendor context hasn&apos;t loaded yet. It appears here when enrichment completes, or use
         Refresh from sources.
       </div>
@@ -60,9 +60,9 @@ export function SourceResourcesView({
 
   if (visibleSources.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-white/15 px-3 py-3 text-[13px] text-[#D6D8D8]/55">
+      <div className="rounded-md border border-dashed border-foreground/15 px-3 py-3 text-[13px] text-foreground/55">
         No configured sources returned data for{" "}
-        <span className="font-mono text-[#D6D8D8]/80">{enrichment.indicatorValue}</span>.
+        <span className="font-mono text-foreground/80">{enrichment.indicatorValue}</span>.
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function SourceResourcesView({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <span className="text-[13px] font-medium text-[#D6D8D8]">Vendor claims</span>
+        <span className="text-[13px] font-medium text-foreground">Vendor claims</span>
         <TooltipInfo>
           What external sources reported for{" "}
           <span className="font-mono">{enrichment.indicatorValue}</span>. We pull what each vendor
@@ -82,18 +82,18 @@ export function SourceResourcesView({
         {visibleSources.map((source) => (
           <li
             key={source.kind}
-            className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2.5"
+            className="rounded-md border border-white/[0.08] bg-foreground/[0.02] px-3 py-2.5"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <StatusIcon status={source.status} />
                 <div>
-                  <div className="text-[14px] font-medium text-[#D6D8D8]">{source.displayName}</div>
-                  <div className="text-[11px] text-[#D6D8D8]/50">{source.vendor}</div>
+                  <div className="text-[14px] font-medium text-foreground">{source.displayName}</div>
+                  <div className="text-[11px] text-foreground/50">{source.vendor}</div>
                 </div>
               </div>
               {source.quotaUsedPct != null && (
-                <span className="text-[11px] font-mono text-[#D6D8D8]/45">
+                <span className="text-[11px] font-mono text-foreground/45">
                   quota {Math.round(source.quotaUsedPct * 100)}%
                 </span>
               )}
@@ -109,10 +109,10 @@ export function SourceResourcesView({
                 return (
                   <div
                     key={claim.externalId}
-                    className="mt-2 rounded border border-white/[0.06] bg-black/20 px-2.5 py-2 text-[13px] text-[#D6D8D8]/85"
+                    className="mt-2 rounded border border-white/[0.06] bg-black/20 px-2.5 py-2 text-[13px] text-foreground/85"
                   >
                     {row.summary}
-                    <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-[#D6D8D8]/50">
+                    <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/50">
                       <span className="uppercase tracking-widest">{row.claimTypeLabel}</span>
                       <span>·</span>
                       <span>signal: {row.signal}</span>
@@ -141,7 +141,7 @@ export function SourceResourcesView({
                 className={`mt-2 text-[12px] leading-relaxed ${
                   source.status === "skipped"
                     ? "text-amber-200/80"
-                    : "text-[#D6D8D8]/55"
+                    : "text-foreground/55"
                 }`}
               >
                 {source.message}
@@ -152,14 +152,14 @@ export function SourceResourcesView({
       </ul>
 
       {unfilledClaims && unfilledClaims.length > 0 && (
-        <div className="rounded-md border border-dashed border-white/15 px-3 py-2 text-[12px] text-[#D6D8D8]/55">
-          <span className="text-[#D6D8D8]/70">Not returned by configured sources: </span>
+        <div className="rounded-md border border-dashed border-foreground/15 px-3 py-2 text-[12px] text-foreground/55">
+          <span className="text-foreground/70">Not returned by configured sources: </span>
           {unfilledClaims.map((c) => c.replace(/_/g, " ")).join(", ")}
         </div>
       )}
 
       {footer && (
-        <p className="text-[11px] text-[#D6D8D8]/45">{footer}</p>
+        <p className="text-[11px] text-foreground/45">{footer}</p>
       )}
     </div>
   );
@@ -174,8 +174,8 @@ function StatusIcon({ status }: { status: EnrichmentResult["sources"][0]["status
     case "skipped":
       return <MinusCircle className="h-4 w-4 shrink-0 text-amber-300/80" />;
     case "empty":
-      return <Info className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />;
+      return <Info className="h-4 w-4 shrink-0 text-foreground/45" />;
     default:
-      return <Info className="h-4 w-4 shrink-0 text-[#D6D8D8]/45" />;
+      return <Info className="h-4 w-4 shrink-0 text-foreground/45" />;
   }
 }

@@ -27,7 +27,7 @@ export function IndicatorTagsList({
   emptyLabel?: string;
 }) {
   if (tags.length === 0) {
-    return <span className="text-[13px] text-[#D6D8D8]/50">{emptyLabel}</span>;
+    return <span className="text-[13px] text-foreground/50">{emptyLabel}</span>;
   }
 
   return (
@@ -69,7 +69,7 @@ export function EditableIndicatorDescription({
 
   if (readOnly) {
     return (
-      <p className="text-[15px] leading-relaxed text-[#D6D8D8]/85 whitespace-pre-wrap">
+      <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-wrap">
         {value || placeholder || "No description yet."}
       </p>
     );
@@ -88,7 +88,7 @@ export function EditableIndicatorDescription({
         }}
         placeholder={placeholder ?? "Describe what this indicator is and why it matters…"}
         rows={4}
-        className="min-h-[100px] resize-y border-white/10 bg-black/20 text-[15px] leading-relaxed text-[#D6D8D8] placeholder:text-[#D6D8D8]/40"
+        className="min-h-[100px] resize-y border-foreground/10 bg-black/20 text-[15px] leading-relaxed text-foreground placeholder:text-foreground/40"
       />
       {dirty && (
         <div className="flex justify-end">
@@ -115,7 +115,7 @@ function TagSuggestionList({
   return (
     <ul
       role="listbox"
-      className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-md border border-white/10 bg-[#0B1018] py-1 shadow-lg"
+      className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-md border border-foreground/10 bg-background py-1 shadow-lg"
     >
       {suggestions.map((entry, idx) => (
         <li key={entry.tag} role="option" aria-selected={idx === highlightIndex}>
@@ -124,8 +124,8 @@ function TagSuggestionList({
             className={cn(
               "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] transition-colors",
               idx === highlightIndex
-                ? "bg-white/10 text-[#D6D8D8]"
-                : "text-[#D6D8D8]/85 hover:bg-white/[0.06]"
+                ? "bg-foreground/10 text-foreground"
+                : "text-foreground/85 hover:bg-foreground/[0.06]"
             )}
             onMouseDown={(e) => {
               e.preventDefault();
@@ -135,7 +135,7 @@ function TagSuggestionList({
             <span className="font-mono uppercase tracking-wide">
               {entry.label ?? entry.tag}
             </span>
-            <span className="shrink-0 text-[11px] text-[#D6D8D8]/50">
+            <span className="shrink-0 text-[11px] text-foreground/50">
               {originLabel(entry.origin)}
             </span>
           </button>
@@ -236,7 +236,7 @@ export function EditableIndicatorTags({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
         {localTags.length === 0 && readOnly ? (
-          <span className="text-[13px] text-[#D6D8D8]/50">No tags yet.</span>
+          <span className="text-[13px] text-foreground/50">No tags yet.</span>
         ) : (
           localTags.map((tag) => (
             <IndicatorTagChip
@@ -252,7 +252,7 @@ export function EditableIndicatorTags({
             size="sm"
             variant="ghost"
             onClick={openInput}
-            className="h-7 px-2 text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            className="h-7 px-2 text-[12px] text-foreground/70 hover:text-foreground"
           >
             <Plus className="h-3.5 w-3.5" />
             Add
@@ -302,7 +302,7 @@ export function EditableIndicatorTags({
                 }
               }}
               placeholder="Add tags — type to see suggestions"
-              className="h-9 border-white/10 bg-black/20 text-[14px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40"
+              className="h-9 border-foreground/10 bg-black/20 text-[14px] text-foreground placeholder:text-foreground/40"
               role="combobox"
               aria-expanded={showSuggestions}
               aria-autocomplete="list"

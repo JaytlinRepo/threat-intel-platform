@@ -132,7 +132,7 @@ export default function SubmitPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-foreground/70">
         Loading account…
       </div>
     );

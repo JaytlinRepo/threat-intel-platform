@@ -103,13 +103,13 @@ export function ResetPasswordForm() {
         <div className="flex flex-col gap-3">
           <Link
             href="/login/forgot-password"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#D6D8D8] px-5 text-[15px] font-medium text-[#0B1018] hover:bg-white"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground hover:opacity-90"
           >
             Forgot password
           </Link>
           <Link
             href="/login"
-            className="inline-flex items-center justify-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            className="inline-flex items-center justify-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to sign in
@@ -123,7 +123,7 @@ export function ResetPasswordForm() {
     <AuthPageShell wordmark={BRAND_WORDMARK}>
       <Link
         href={isPhoneFlow ? "/login/forgot-password" : "/login"}
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {isPhoneFlow ? "Back to forgot password" : "Back to sign in"}
@@ -195,7 +195,7 @@ export function ResetPasswordForm() {
             type="button"
             disabled={busy}
             onClick={() => void resendPhone()}
-            className="text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+            className="text-[13px] text-foreground/70 underline hover:text-foreground"
           >
             Resend text code
           </button>
@@ -203,9 +203,9 @@ export function ResetPasswordForm() {
       )}
 
       {!isPhoneFlow && (
-        <p className="text-[13px] text-[#D6D8D8]/55">
+        <p className="text-[13px] text-foreground/55">
           Link expired?{" "}
-          <Link href="/login/forgot-password" className="underline hover:text-[#D6D8D8]/80">
+          <Link href="/login/forgot-password" className="underline hover:text-foreground/80">
             Request a new one
           </Link>
         </p>
@@ -217,7 +217,7 @@ export function ResetPasswordForm() {
         action={
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/14 bg-transparent px-5 text-[15px] font-medium text-[#D6D8D8] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-foreground/14 bg-transparent px-5 text-[15px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-foreground/[0.04]"
           >
             Sign In
           </Link>

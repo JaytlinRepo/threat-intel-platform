@@ -99,7 +99,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
 
   if (!user) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-foreground/70">
         Loading account…
       </div>
     );
@@ -109,7 +109,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
     <div className="w-full min-w-0">
       <Link
         href="/home"
-        className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[15px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to platform
@@ -134,7 +134,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             if (items.length === 0) return null;
             return (
               <div key={g} className="space-y-0.5">
-                <div className="px-3 pb-1 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+                <div className="px-3 pb-1 text-[12px] uppercase tracking-[0.18em] text-foreground/65">
                   {GROUP_LABEL[g]}
                 </div>
                 {items.map((s) => {
@@ -146,8 +146,8 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                       className={cn(
                         "block rounded-md px-3 py-1.5 text-[15px] transition-colors",
                         active
-                          ? "bg-white/[0.06] text-[#D6D8D8] font-medium"
-                          : "text-[#D6D8D8]/70 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                          ? "bg-foreground/[0.06] text-foreground font-medium"
+                          : "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground"
                       )}
                     >
                       {s.label}
@@ -161,7 +161,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             <div className="border-t border-white/[0.06] pt-4">
               <Link
                 href="/ops/enrichment-health"
-                className="block rounded-md px-3 py-1.5 text-[14px] text-[#D6D8D8]/60 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                className="block rounded-md px-3 py-1.5 text-[14px] text-foreground/60 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {THREATGRID_PLATFORM_ADMIN_TITLE}
               </Link>

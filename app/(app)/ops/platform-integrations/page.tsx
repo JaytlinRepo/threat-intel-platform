@@ -27,7 +27,7 @@ export default function PlatformIntegrationsPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-foreground/70">
         Loading…
       </div>
     );
@@ -47,7 +47,7 @@ export default function PlatformIntegrationsPage() {
 
       {vendors && (
         <>
-          <p className="text-[14px] text-[#D6D8D8]/75">
+          <p className="text-[14px] text-foreground/75">
             {configured} of {total} vendors configured on this deployment.
           </p>
           <div className="space-y-4">

@@ -55,21 +55,21 @@ export function RequirementForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-white/10 bg-card p-5">
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-foreground/10 bg-card p-5">
       <div className="space-y-1.5">
-        <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+        <label className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
           Requirement title
         </label>
         <Input
           value={values.pir}
           onChange={(e) => setValues((v) => ({ ...v, pir: e.target.value }))}
           placeholder="PIR-5: Credential market monitoring"
-          className="border-white/15 bg-white/[0.03]"
+          className="border-foreground/15 bg-foreground/[0.03]"
         />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+        <label className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
           Description
         </label>
         <textarea
@@ -77,13 +77,13 @@ export function RequirementForm({
           onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
           rows={3}
           placeholder="What question is this requirement trying to answer?"
-          className="w-full rounded-md border border-white/15 bg-white/[0.03] px-3 py-2 text-[14px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none focus:ring-1 focus:ring-white/20"
+          className="w-full rounded-md border border-foreground/15 bg-foreground/[0.03] px-3 py-2 text-[14px] text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-foreground/20"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+          <label className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Priority
           </label>
           <Select
@@ -95,7 +95,7 @@ export function RequirementForm({
               }))
             }
           >
-            <SelectTrigger className="border-white/15 bg-white/[0.03]">
+            <SelectTrigger className="border-foreground/15 bg-foreground/[0.03]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -107,14 +107,14 @@ export function RequirementForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+          <label className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Owner
           </label>
           <Select
             value={values.owner}
             onValueChange={(owner) => setValues((v) => ({ ...v, owner }))}
           >
-            <SelectTrigger className="border-white/15 bg-white/[0.03]">
+            <SelectTrigger className="border-foreground/15 bg-foreground/[0.03]">
               <SelectValue placeholder="Select owner…" />
             </SelectTrigger>
             <SelectContent>
@@ -128,12 +128,12 @@ export function RequirementForm({
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-[14px] text-[#D6D8D8]/85">
+      <label className="flex items-center gap-2 text-[14px] text-foreground/85">
         <input
           type="checkbox"
           checked={values.active}
           onChange={(e) => setValues((v) => ({ ...v, active: e.target.checked }))}
-          className="rounded border-white/20"
+          className="rounded border-foreground/20"
         />
         Active — included in relevance ranking and coverage
       </label>
@@ -141,7 +141,7 @@ export function RequirementForm({
       {error && <p className="text-[13px] text-red-300/90">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button type="submit" size="sm" className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white">
+        <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-white">
           {submitLabel}
         </Button>
         {onCancel && (

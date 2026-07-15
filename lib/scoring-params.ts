@@ -49,3 +49,33 @@ export function setScoringParams(overrides: Partial<ScoringParams>): void {
 export function resetScoringParams(): void {
   activeParams = { ...DEFAULT_SCORING_PARAMS };
 }
+
+/** Immutable copy of the params in effect right now — pin this into a Verdict so
+ *  the score can be re-derived byte-identically later (reproducible verdict). */
+export function snapshotScoringParams(): ScoringParams {
+  return { ...activeParams };
+}
+
+/**
+ * Run `fn` with `overrides` layered onto the active params, then restore the
+ * previous params. Save/restore (not reset-to-default) so nested calls compose.
+ *
+ * SAFETY: `fn` MUST be synchronous. Node runs a synchronous callback to
+ * completion without yielding the event loop, so no other scoring call can
+ * observe the temporarily-swapped globals — this is what makes per-call param
+ * overrides concurrency-safe without threading params through every helper.
+ * Do not `await` inside `fn`; an await would leak the override across turns.
+ */
+export function withScoringParams<T>(
+  overrides: Partial<ScoringParams> | undefined,
+  fn: () => T
+): T {
+  if (!overrides) return fn();
+  const saved = activeParams;
+  activeParams = { ...activeParams, ...overrides };
+  try {
+    return fn();
+  } finally {
+    activeParams = saved;
+  }
+}

@@ -77,8 +77,8 @@ export function MitreTechniqueExplain({
             </span>
           ) : (
             <>
-              <span className="font-mono text-[#D6D8D8]/65">{techniqueId}</span>
-              <span className="max-w-[14rem] truncate text-[#D6D8D8]/90">{displayName}</span>
+              <span className="font-mono text-foreground/65">{techniqueId}</span>
+              <span className="max-w-[14rem] truncate text-foreground/90">{displayName}</span>
             </>
           )}
         </button>
@@ -86,15 +86,15 @@ export function MitreTechniqueExplain({
       <PopoverContent side="bottom" className="w-80">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[15px] font-medium text-[#D6D8D8]">{title}</p>
+            <p className="text-[15px] font-medium text-foreground">{title}</p>
             <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
               {originLabel(hasOfficial ? "mitre" : entry?.origin ?? "mitre")}
             </Badge>
-            <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+            <span className="text-[11px] uppercase tracking-widest text-foreground/50">
               {(entry?.category ?? "technique").replace(/-/g, " ")}
             </span>
           </div>
-          <p className="text-[13px] leading-relaxed text-[#D6D8D8]/75">{description}</p>
+          <p className="text-[13px] leading-relaxed text-foreground/75">{description}</p>
           <a
             href={referenceUrl}
             target="_blank"
@@ -113,10 +113,10 @@ export function MitreTechniqueExplain({
 function triggerClass(variant: MitreTechniqueExplainVariant): string {
   switch (variant) {
     case "chip":
-      return "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-card px-2 py-1 text-left text-[12px] text-[#D6D8D8]/90 transition-colors hover:border-white/25 hover:text-[#D6D8D8]";
+      return "inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-card px-2 py-1 text-left text-[12px] text-foreground/90 transition-colors hover:border-foreground/25 hover:text-foreground";
     case "compact":
-      return "inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-left text-[11px] text-[#D6D8D8]/85 transition-colors hover:border-white/25 hover:bg-white/[0.06]";
+      return "inline-flex items-center gap-1 rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-left text-[11px] text-foreground/85 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.06]";
     default:
-      return "group inline text-left text-[13px] text-[#D6D8D8]/85 hover:text-[#D6D8D8]";
+      return "group inline text-left text-[13px] text-foreground/85 hover:text-foreground";
   }
 }

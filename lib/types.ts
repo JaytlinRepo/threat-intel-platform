@@ -1,6 +1,8 @@
 // Core type system — mirrors §3 (Data Model) of the design doc.
 // Evidence is immutable, append-only, sourced, timestamped, with chain of custody.
 
+import type { ScoringParams } from "./scoring-params";
+
 export type IndicatorType =
   | "ip"
   | "domain"
@@ -74,6 +76,8 @@ export interface Indicator {
    *  Optional — production wires this from tagging on ingest; the prototype
    *  seeds a representative subset. */
   mitreTechniques?: string[];
+  /** Soft-delete timestamp — evidence is retained (FK Restrict). */
+  deletedAt?: string;
 }
 
 /** Tenant vulnerability — materialized from platform corpora when linked to an indicator. */
@@ -151,6 +155,9 @@ export interface Evidence {
   rawArtifactRef?: string;
   chainOfCustody: ChainOfCustodyEntry[];
   signal: "supporting" | "contradicting" | "neutral"; // direction of contribution
+  /** Withdrawal — stamped once; claim body is not rewritten. */
+  retractedAt?: string;
+  retractedBy?: string;
 }
 
 export interface ChainOfCustodyEntry {
@@ -185,6 +192,10 @@ export interface Verdict {
   computedAt: string;
   modelVersion: string;
   flaggedLowConfidence: boolean;
+  /** The tunable scoring params in effect when this verdict was computed. Pin
+   *  point — together with modelVersion and the evidence, re-derives the exact
+   *  score later (reproducible verdict / audit replay). */
+  scoringParams?: ScoringParams;
 }
 
 export interface AggregationBreakdown {

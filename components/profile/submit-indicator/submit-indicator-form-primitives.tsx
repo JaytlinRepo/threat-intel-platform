@@ -25,7 +25,7 @@ export function FieldLabel({
     <Label
       className={cn(
         "text-[14px] font-medium",
-        invalid ? "text-red-300/90" : "text-[#D6D8D8]/80",
+        invalid ? "text-red-300/90" : "text-foreground/80",
         className
       )}
     >

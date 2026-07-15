@@ -35,7 +35,7 @@ export function IndicatorReportButton({
         onValueChange={(value) => setSensitivity(value as Sensitivity)}
       >
         <SelectTrigger
-          className="h-8 w-[10.5rem] border-white/15 bg-white/[0.03] text-[12px] font-mono"
+          className="h-8 w-[10.5rem] border-foreground/15 bg-foreground/[0.03] text-[12px] font-mono"
           aria-label="Report TLP marking"
         >
           <SelectValue />

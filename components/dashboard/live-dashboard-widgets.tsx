@@ -16,8 +16,8 @@ import type { computeIndicatorActivity } from "@/lib/indicator-activity";
 export function LiveDashboardDeltaBadge({ value, suffix }: { value: number; suffix: string }) {
   if (value === 0) {
     return (
-      <span className="text-[#D6D8D8]/70">
-        unchanged <span className="text-[#D6D8D8]/78">{suffix}</span>
+      <span className="text-foreground/70">
+        unchanged <span className="text-foreground/78">{suffix}</span>
       </span>
     );
   }
@@ -28,7 +28,7 @@ export function LiveDashboardDeltaBadge({ value, suffix }: { value: number; suff
     <span className={cn("inline-flex items-center gap-1", color)}>
       <Icon className="h-3 w-3" />
       <span className="font-mono tabular-nums">{Math.abs(value)}</span>
-      <span className="text-[#D6D8D8]/70"> {suffix}</span>
+      <span className="text-foreground/70"> {suffix}</span>
     </span>
   );
 }
@@ -36,10 +36,10 @@ export function LiveDashboardDeltaBadge({ value, suffix }: { value: number; suff
 export function LiveDashboardPriorityChip({ priority }: { priority: "p0" | "p1" | "p2" }) {
   const cls =
     priority === "p0"
-      ? "bg-[#D6D8D8] text-[#0B1018] border-transparent"
+      ? "bg-primary text-primary-foreground border-transparent"
       : priority === "p1"
-        ? "border-white/25 text-[#D6D8D8] bg-transparent"
-        : "border-white/15 text-[#D6D8D8]/70 bg-transparent";
+        ? "border-foreground/25 text-foreground bg-transparent"
+        : "border-foreground/15 text-foreground/70 bg-transparent";
   return (
     <span
       className={cn(
@@ -63,10 +63,10 @@ export function LiveDashboardIRCoverageLine({ coverage }: { coverage?: { matches
     );
   }
   return (
-    <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[#D6D8D8]/70">
+    <div className="mt-2 flex items-center gap-1.5 text-[12px] text-foreground/70">
       <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
       <span>
-        <span className="font-mono tabular-nums text-[#D6D8D8]/80">{matches}</span> match
+        <span className="font-mono tabular-nums text-foreground/80">{matches}</span> match
         {matches === 1 ? "" : "es"} this week
       </span>
     </div>
@@ -80,20 +80,20 @@ export function LiveDashboardCalibrationCard({ calibration }: { calibration: Mod
   return (
     <div className={dashboardCardClass("lg")}>
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
+        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-foreground/78">
           Calibration · 30d
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 type="button"
                 aria-label="What does calibration mean?"
-                className="inline-flex h-3 w-3 items-center justify-center text-[#D6D8D8]/72 hover:text-[#D6D8D8]/85 transition-colors"
+                className="inline-flex h-3 w-3 items-center justify-center text-foreground/72 hover:text-foreground/85 transition-colors"
               >
                 <Gauge className="h-3 w-3" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="left" className="max-w-[280px]">
-              <div className="text-[13px] leading-relaxed text-[#D6D8D8]/85">
+              <div className="text-[13px] leading-relaxed text-foreground/85">
                 Verdicts of {calibration.bucket} should correspond to a real attack ~{targetPct}% of
                 the time. Computed from closed-loop disposition over the last 30 days. n=
                 {calibration.sampleSize}.
@@ -103,25 +103,25 @@ export function LiveDashboardCalibrationCard({ calibration }: { calibration: Mod
         </div>
       </div>
       <div className="mt-3 flex items-baseline gap-2">
-        <span className="font-mono text-[22px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
+        <span className="font-mono text-[22px] leading-none font-semibold tabular-nums text-foreground">
           {pct}%
         </span>
-        <span className="text-[13px] text-[#D6D8D8]/70">verdicts of {calibration.bucket} blocked</span>
+        <span className="text-[13px] text-foreground/70">verdicts of {calibration.bucket} blocked</span>
       </div>
-      <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.06]">
         <div
           className={cn("absolute h-full", hitting ? "bg-emerald-400" : "bg-amber-400")}
           style={{ width: `${pct}%` }}
         />
         <div
-          className="absolute top-0 h-full w-px bg-[#D6D8D8]/60"
+          className="absolute top-0 h-full w-px bg-primary/60"
           style={{ left: `${targetPct}%` }}
           aria-label={`target ${targetPct}%`}
         />
       </div>
-      <div className="mt-1.5 text-[12px] text-[#D6D8D8]/70">
-        target <span className="font-mono tabular-nums text-[#D6D8D8]/80">{targetPct}%</span> ·{" "}
-        <span className="font-mono tabular-nums text-[#D6D8D8]/70">n={calibration.sampleSize}</span>
+      <div className="mt-1.5 text-[12px] text-foreground/70">
+        target <span className="font-mono tabular-nums text-foreground/80">{targetPct}%</span> ·{" "}
+        <span className="font-mono tabular-nums text-foreground/70">n={calibration.sampleSize}</span>
       </div>
     </div>
   );
@@ -145,7 +145,7 @@ export function LiveDashboardDisagreementCard({
   return (
     <div className={dashboardCardClass("lg")}>
       <div className="flex items-center gap-2">
-        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">
+        <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-foreground/78">
           <MessageSquareWarning className="h-3.5 w-3.5 text-amber-300" />
           Score vs disposition · 30d
         </div>
@@ -162,15 +162,15 @@ export function LiveDashboardDisagreementCard({
               onClick={() => onOpenIndicator(row.indicatorId)}
               className="w-full rounded-md border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2.5 text-left transition-colors hover:border-amber-400/35 hover:bg-amber-400/[0.07]"
             >
-              <div className="font-mono text-[13px] text-[#D6D8D8]">{row.indicatorLabel}</div>
+              <div className="font-mono text-[13px] text-foreground">{row.indicatorLabel}</div>
               <div className="mt-0.5 text-[12px] text-amber-200/85">{row.summary}</div>
-              <div className="mt-1 text-[11px] text-[#D6D8D8]/55">{relativeTime(row.recordedAt)}</div>
+              <div className="mt-1 text-[11px] text-foreground/55">{relativeTime(row.recordedAt)}</div>
             </button>
           </li>
         ))}
       </ul>
       {disagreements.length > preview.length && (
-        <p className="mt-2 text-[12px] text-[#D6D8D8]/60">
+        <p className="mt-2 text-[12px] text-foreground/60">
           +{disagreements.length - preview.length} more in activity log
         </p>
       )}
@@ -209,28 +209,28 @@ function ActivityListCard({
   const overflow = rows.length - defaultVisible;
   return (
     <div className={dashboardCardClass("md")}>
-      <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">{label}</div>
+      <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/78">{label}</div>
       <div className="mt-2 flex items-baseline gap-3">
-        <span className="font-mono text-[28px] font-semibold tabular-nums text-[#D6D8D8]">{count}</span>
-        <span className="text-[13px] text-[#D6D8D8]/78">
+        <span className="font-mono text-[28px] font-semibold tabular-nums text-foreground">{count}</span>
+        <span className="text-[13px] text-foreground/78">
           {count === 0 ? emptyMessage : subline}
         </span>
       </div>
       {rows.length > 0 && (
-        <ul className="mt-3 space-y-1 border-t border-white/10 pt-3">
+        <ul className="mt-3 space-y-1 border-t border-foreground/10 pt-3">
           {visible.map((row) => (
             <li key={row.id}>
               <button
                 type="button"
                 onClick={() => onSelect(row.id)}
-                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/85 hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 <span className="font-mono truncate">{row.primary}</span>
                 {row.secondary && (
                   <span
                     className={cn(
                       "shrink-0 text-[12px]",
-                      row.tone === "amber" ? "text-amber-300/85" : "text-[#D6D8D8]/72"
+                      row.tone === "amber" ? "text-amber-300/85" : "text-foreground/72"
                     )}
                   >
                     {row.secondary}
@@ -244,7 +244,7 @@ function ActivityListCard({
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
-                className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/78 hover:text-[#D6D8D8]"
+                className="mt-1 inline-flex items-center gap-1 text-[12px] text-foreground/78 hover:text-foreground"
               >
                 {expanded ? (
                   <>
@@ -305,7 +305,7 @@ export function LiveDashboardActivitySection({
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="mt-1 inline-flex text-[#D6D8D8]/78 hover:text-[#D6D8D8]"
+          className="mt-1 inline-flex text-foreground/78 hover:text-foreground"
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand activity" : "Collapse activity"}
         >
@@ -322,12 +322,12 @@ export function LiveDashboardActivitySection({
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
-              className="text-left text-[20px] font-medium tracking-tight text-[#D6D8D8] hover:text-white"
+              className="text-left text-[20px] font-medium tracking-tight text-foreground hover:text-white"
               aria-expanded={!collapsed}
             >
               What&apos;s showing up right now
               {collapsed && totalSurfaced > 0 && (
-                <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-[#D6D8D8]/78">
+                <span className="ml-2 font-mono text-[14px] font-normal tabular-nums text-foreground/78">
                   · {totalSurfaced} surfaced
                 </span>
               )}

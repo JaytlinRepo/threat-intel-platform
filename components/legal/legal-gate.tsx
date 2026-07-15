@@ -104,7 +104,7 @@ export function LegalGate() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-[#0B1018]"
+      className="fixed inset-0 z-[100] bg-background"
       aria-busy="true"
       aria-label="Checking legal agreements"
     />

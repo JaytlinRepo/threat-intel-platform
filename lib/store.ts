@@ -809,15 +809,9 @@ export const useStore = create<StoreState>((set, get) => ({
 
         if (
           scoring.evidenceToCreate.length > 0 ||
-          scoring.evidenceToUpdate.length > 0 ||
           scoring.indicatorsToUpdate.length > 0
         ) {
-          const updateIds = new Set(scoring.evidenceToUpdate.map((e) => e.id));
-          nextEvidence = [
-            ...s.evidence.filter((e) => !updateIds.has(e.id)),
-            ...scoring.evidenceToUpdate,
-            ...scoring.evidenceToCreate,
-          ];
+          nextEvidence = [...s.evidence, ...scoring.evidenceToCreate];
           const indicatorPatch = new Map(
             scoring.indicatorsToUpdate.map((i) => [i.id, i] as const)
           );

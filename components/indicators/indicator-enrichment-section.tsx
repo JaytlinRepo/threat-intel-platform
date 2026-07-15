@@ -20,14 +20,14 @@ export function IndicatorEnrichmentSection({
 
   if (kinds.length === 0) {
     return (
-      <p className="text-[13px] text-[#D6D8D8]/55">
+      <p className="text-[13px] text-foreground/55">
         No configured enrichment sources support {indicator.type} indicators yet.
       </p>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
+    <div className="space-y-3 rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
       <div className="flex flex-wrap items-center justify-end gap-3">
         <Button
           type="button"
@@ -47,7 +47,7 @@ export function IndicatorEnrichmentSection({
       </div>
 
       {!canRefresh && nextRefreshAt && (
-        <p className="text-[12px] text-[#D6D8D8]/50">
+        <p className="text-[12px] text-foreground/50">
           Manual refresh available again {nextRefreshAt.toLocaleString()}.
         </p>
       )}
@@ -61,7 +61,7 @@ export function IndicatorEnrichmentSection({
       {refreshError && <p className="text-[12px] text-amber-200/80">{refreshError}</p>}
 
       {loading && (
-        <p className="text-[13px] text-[#D6D8D8]/60">Querying configured sources…</p>
+        <p className="text-[13px] text-foreground/60">Querying configured sources…</p>
       )}
     </div>
   );

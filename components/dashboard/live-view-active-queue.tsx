@@ -74,18 +74,18 @@ export function LiveViewActiveQueue({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {lastLook && (
-        <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[14px]">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/[0.03] px-2.5 py-1.5 text-[14px]">
           <Clock className="h-3 w-3 text-[hsl(var(--brand-cyan))]" />
           {newSinceLastLook && newSinceLastLook > 0 ? (
-            <span className="text-[#D6D8D8]/85">
-              <span className="font-mono tabular-nums text-[#D6D8D8]">{newSinceLastLook}</span> new
+            <span className="text-foreground/85">
+              <span className="font-mono tabular-nums text-foreground">{newSinceLastLook}</span> new
               since you last looked at{" "}
               <span className="font-mono tabular-nums">{formatLiveDashboardClock(lastLook)}</span>
             </span>
           ) : (
-            <span className="text-[#D6D8D8]/70">
+            <span className="text-foreground/70">
               No new indicators since{" "}
-              <span className="font-mono tabular-nums text-[#D6D8D8]/85">
+              <span className="font-mono tabular-nums text-foreground/85">
                 {formatLiveDashboardClock(lastLook)}
               </span>
             </span>
@@ -100,14 +100,14 @@ export function LiveViewActiveQueue({
               <div className="text-[12px] uppercase tracking-[0.14em] text-amber-200/80">
                 Watchlist matches
               </div>
-              <p className="mt-1 text-[14px] text-[#D6D8D8]/80">
+              <p className="mt-1 text-[14px] text-foreground/80">
                 {watchlistHits.length} new indicator{watchlistHits.length === 1 ? "" : "s"} from
                 saved-search watchlists
               </p>
             </div>
             <Link
               href="/workbench/watchlists"
-              className="text-[13px] text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline"
+              className="text-[13px] text-foreground/75 hover:text-foreground hover:underline"
             >
               Manage watchlists
             </Link>
@@ -116,22 +116,22 @@ export function LiveViewActiveQueue({
             {watchlistHits.slice(0, 5).map((hit) => (
               <li
                 key={`${hit.watchlistId}:${hit.indicator.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-black/20 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-foreground/10 bg-black/20 px-3 py-2"
               >
                 <div className="min-w-0">
                   <button
                     type="button"
                     onClick={() => onOpenIndicator(hit.indicator.id)}
-                    className="font-mono text-[14px] text-[#D6D8D8] hover:underline"
+                    className="font-mono text-[14px] text-foreground hover:underline"
                   >
                     {hit.indicator.value}
                   </button>
-                  <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">{hit.watchlistName}</div>
+                  <div className="mt-0.5 text-[12px] text-foreground/65">{hit.watchlistName}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onAcknowledgeWatchlist(hit.watchlistId)}
-                  className="rounded-full border border-white/15 px-2.5 py-0.5 text-[12px] text-[#D6D8D8]/75 hover:border-white/30"
+                  className="rounded-full border border-foreground/15 px-2.5 py-0.5 text-[12px] text-foreground/75 hover:border-foreground/30"
                 >
                   Acknowledge
                 </button>
@@ -143,24 +143,24 @@ export function LiveViewActiveQueue({
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/78">Active queue</div>
-          <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+          <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/78">Active queue</div>
+          <h2 className="mt-1 text-[20px] font-medium tracking-tight text-foreground">
             {aboveFloor.length} {aboveFloor.length === 1 ? "indicator" : "indicators"} above your
             relevance floor
           </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#D6D8D8]/70">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-foreground/70">
             <LiveDashboardDeltaBadge value={queueDelta} suffix="from yesterday" />
-            <span className="text-[#D6D8D8]/72">·</span>
+            <span className="text-foreground/72">·</span>
             <span>
               avg dwell{" "}
-              <span className="font-mono tabular-nums text-[#D6D8D8]">
+              <span className="font-mono tabular-nums text-foreground">
                 {formatLiveDashboardHours(queueStats.avgDwellH)}
               </span>
             </span>
-            <span className="text-[#D6D8D8]/72">·</span>
+            <span className="text-foreground/72">·</span>
             <span>
               oldest{" "}
-              <span className="font-mono tabular-nums text-[#D6D8D8]">
+              <span className="font-mono tabular-nums text-foreground">
                 {formatLiveDashboardHours(queueStats.oldestH)}
               </span>
             </span>
@@ -168,7 +168,7 @@ export function LiveViewActiveQueue({
         </div>
         <Link
           href="/workbench"
-          className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-transparent px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
+          className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-transparent px-4 py-1.5 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/60"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
           Open Workbench
@@ -177,18 +177,18 @@ export function LiveViewActiveQueue({
 
       {activeGroups.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
-          <span className="uppercase tracking-[0.18em] text-[#D6D8D8]/70">Active in queue</span>
+          <span className="uppercase tracking-[0.18em] text-foreground/70">Active in queue</span>
           {activeGroups.map((g, idx) => (
             <span key={g.id} className="inline-flex items-center gap-2">
-              {idx > 0 && <span className="text-[#D6D8D8]/72">·</span>}
+              {idx > 0 && <span className="text-foreground/72">·</span>}
               <EntityLink
                 kind="threat_group"
                 id={g.id}
-                className="text-[#D6D8D8] hover:underline underline-offset-2"
+                className="text-foreground hover:underline underline-offset-2"
               >
                 {g.name}
               </EntityLink>
-              <span className="font-mono tabular-nums text-[#D6D8D8]/70">({g.count})</span>
+              <span className="font-mono tabular-nums text-foreground/70">({g.count})</span>
             </span>
           ))}
         </div>
@@ -203,7 +203,7 @@ export function LiveViewActiveQueue({
               "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
               multiPartnerOnly
                 ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-[hsl(var(--brand-cyan))]"
-                : "border-white/15 text-[#D6D8D8]/75 hover:border-white/25 hover:text-[#D6D8D8]"
+                : "border-foreground/15 text-foreground/75 hover:border-foreground/25 hover:text-foreground"
             )}
           >
             <Building2 className="h-3.5 w-3.5" />
@@ -211,7 +211,7 @@ export function LiveViewActiveQueue({
               ? `Showing ≥${multiPartnerMin} of ${participantWorkspaceCount} partners`
               : `Filter: ≥${multiPartnerMin} of ${participantWorkspaceCount} partners`}
           </button>
-          <span className="text-[12px] text-[#D6D8D8]/72">
+          <span className="text-[12px] text-foreground/72">
             {participantWorkspaceCount} active environment
             {participantWorkspaceCount === 1 ? "" : "s"}
           </span>
@@ -227,7 +227,7 @@ export function LiveViewActiveQueue({
               "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
               kevLinkedOnly
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-100"
-                : "border-white/15 text-[#D6D8D8]/75 hover:border-white/25 hover:text-[#D6D8D8]"
+                : "border-foreground/15 text-foreground/75 hover:border-foreground/25 hover:text-foreground"
             )}
           >
             <ShieldAlert className="h-3.5 w-3.5" />
@@ -251,9 +251,9 @@ export function LiveViewActiveQueue({
           />
         </div>
       ) : queue.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center">
-          <div className="text-[15px] font-medium text-[#D6D8D8]">Nothing in queue</div>
-          <p className="mx-auto mt-2 max-w-md text-[15px] text-[#D6D8D8]/70">
+        <div className="mt-6 rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.03] p-10 text-center">
+          <div className="text-[15px] font-medium text-foreground">Nothing in queue</div>
+          <p className="mx-auto mt-2 max-w-md text-[15px] text-foreground/70">
             No indicators match the current filters. Clear partner or KEV filters, or open Workbench
             for the full inventory.
           </p>

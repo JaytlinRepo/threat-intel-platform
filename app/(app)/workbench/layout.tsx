@@ -66,7 +66,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
         <h1 className={APP_PAGE_TITLE}>Search and investigate</h1>
       </header>
 
-      <div className="rounded-2xl border border-white/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
+      <div className="rounded-2xl border border-foreground/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -90,14 +90,14 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
             <div className="flex shrink-0 items-center gap-1.5 pr-1">
               <button
                 onClick={clearDraft}
-                className="rounded-full p-1 text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+                className="rounded-full p-1 text-foreground/65 hover:text-foreground"
                 aria-label="Clear query"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={submit}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+                className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] px-3 py-1 text-[13px] text-foreground hover:border-foreground/60"
               >
                 Search
                 <CornerDownLeft className="h-3 w-3" />
@@ -120,8 +120,8 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               className={cn(
                 APP_SUBNAV_TAB,
                 active
-                  ? "border-[#D6D8D8] text-[#D6D8D8] font-medium"
-                  : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                  ? "border-foreground text-foreground font-medium"
+                  : "border-transparent text-foreground/70 hover:text-foreground"
               )}
             >
               {t.label}

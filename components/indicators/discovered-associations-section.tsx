@@ -26,7 +26,7 @@ export function DiscoveredAssociationsSection({
           <div className="text-[12px] uppercase tracking-[0.18em] text-violet-200/80">
             Discovered associations · {discoveries.length}
           </div>
-          <p className="text-[13px] text-[#D6D8D8]/65">
+          <p className="text-[13px] text-foreground/65">
             Links surfaced from mock vendor evidence — graph paths and weak-signal fusion you would
             not see in a flat IOC list.
           </p>
@@ -44,12 +44,12 @@ export function DiscoveredAssociationsSection({
                 <EntityLink
                   kind="cluster"
                   id={disc.id}
-                  className="text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
+                  className="text-[14px] font-medium text-foreground hover:underline underline-offset-2"
                 >
                   {disc.label}
                 </EntityLink>
               </div>
-              <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{disc.bridge}</p>
+              <p className="mt-1 text-[12px] text-foreground/65">{disc.bridge}</p>
               {peers.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {peers.map((p) => (
@@ -57,7 +57,7 @@ export function DiscoveredAssociationsSection({
                       key={p.id}
                       kind="indicator"
                       id={p.id}
-                      className="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-[#D6D8D8]/80 hover:bg-white/[0.08]"
+                      className="rounded bg-foreground/[0.05] px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
                     >
                       {p.value}
                     </EntityLink>

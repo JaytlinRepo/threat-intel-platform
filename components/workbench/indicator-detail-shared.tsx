@@ -14,7 +14,7 @@ export function ScrollRegion({
       className={cn(
         maxHeight,
         "overflow-y-auto overscroll-contain",
-        "[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/20",
+        "[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/20",
         className
       )}
     >
@@ -25,7 +25,7 @@ export function ScrollRegion({
 
 export function EmptyTab({ message }: { message: string }) {
   return (
-    <p className="rounded-lg border border-dashed border-white/10 px-4 py-8 text-center text-[14px] text-[#D6D8D8]/60">
+    <p className="rounded-lg border border-dashed border-foreground/10 px-4 py-8 text-center text-[14px] text-foreground/60">
       {message}
     </p>
   );

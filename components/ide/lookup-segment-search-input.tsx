@@ -185,7 +185,7 @@ export function LookupSegmentSearchInput({
   return (
     <form onSubmit={handleFormSubmit} className="space-y-1.5">
       <div ref={rootRef} className="relative">
-        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#D6D8D8]/45">
+        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/45">
           {icon}
         </span>
         <input
@@ -233,22 +233,22 @@ export function LookupSegmentSearchInput({
             highlightIndex >= 0 ? `bulk-add-suggest-${highlightIndex}` : undefined
           }
           className={cn(
-            "w-full rounded-md border border-white/10 bg-white/[0.04] py-2 pl-8 pr-9 text-[13px] text-[#D6D8D8] outline-none transition-[border-color,background-color] duration-150 placeholder:text-[#D6D8D8]/45 focus:border-white/25 focus:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full rounded-md border border-foreground/10 bg-foreground/[0.04] py-2 pl-8 pr-9 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50",
             inputClassName
           )}
         />
         {showSpinner && (
           <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D6D8D8]/50" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground/50" />
           </div>
         )}
         {showSuggestions && (
           <ul
             role="listbox"
-            className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-auto rounded-lg border border-white/10 bg-[#0B1018] py-1 shadow-xl"
+            className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-auto rounded-lg border border-foreground/10 bg-background py-1 shadow-xl"
           >
             {suggestLoading && suggestions.length === 0 && (
-              <li className="px-3 py-2 text-[13px] text-[#D6D8D8]/65">Loading matches…</li>
+              <li className="px-3 py-2 text-[13px] text-foreground/65">Loading matches…</li>
             )}
             {suggestions.map((suggestion, index) => (
               <li
@@ -262,8 +262,8 @@ export function LookupSegmentSearchInput({
                   className={cn(
                     "flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors",
                     index === highlightIndex
-                      ? "bg-white/10 text-[#D6D8D8]"
-                      : "text-[#D6D8D8]/85 hover:bg-white/[0.06]"
+                      ? "bg-foreground/10 text-foreground"
+                      : "text-foreground/85 hover:bg-foreground/[0.06]"
                   )}
                   onMouseEnter={() => movePreview(index)}
                   onMouseDown={(event) => {
@@ -272,7 +272,7 @@ export function LookupSegmentSearchInput({
                   }}
                 >
                   <span className="min-w-0 truncate font-mono text-[13px]">{suggestion.value}</span>
-                  <span className="shrink-0 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+                  <span className="shrink-0 text-[11px] uppercase tracking-widest text-foreground/50">
                     {suggestion.indicatorType.replace(/_/g, " ")}
                   </span>
                 </button>

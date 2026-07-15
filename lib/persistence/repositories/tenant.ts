@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { TenantDataBundle } from "@/lib/tenant-bootstrap";
 import { defaultTenantMeta } from "../config";
@@ -89,6 +90,9 @@ export async function seedTenantUsers(tenantId: string, users: TenantDataBundle[
 /** Replace persisted core entities from a tenant bundle (seed / reset). */
 export async function replaceTenantCore(tenantId: string, bundle: TenantDataBundle) {
   await runInTransaction(async (db) => {
+    // Evidence DELETE is blocked unless the purge session flag is set.
+    await db.$executeRaw`SELECT set_config('app.allow_evidence_purge', 'on', true)`;
+    await db.sourceHistory.deleteMany({ where: { tenantId } });
     await db.evidence.deleteMany({ where: { tenantId } });
     await db.indicator.deleteMany({ where: { tenantId } });
     await db.case.deleteMany({ where: { tenantId } });
@@ -186,6 +190,18 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
   if (bundle.sources.length > 0) {
     await getDb().source.createMany({
       data: bundle.sources.map((s) => sourceCreateData(tenantId, s)),
+    });
+    const seededAt = new Date();
+    await getDb().sourceHistory.createMany({
+      data: bundle.sources.map((source) => ({
+        id: `sh_seed_${tenantId}_${source.id}`,
+        tenantId,
+        sourceId: source.id,
+        payload: JSON.parse(JSON.stringify(source)) as Prisma.InputJsonValue,
+        effectiveFrom: seededAt,
+        reason: "seed",
+      })),
+      skipDuplicates: true,
     });
   }
   if (bundle.intelligenceRequirements.length > 0) {

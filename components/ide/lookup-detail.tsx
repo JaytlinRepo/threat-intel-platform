@@ -122,7 +122,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
   if (!openContext) {
     return (
-      <p className="text-[14px] text-[#D6D8D8]/60">
+      <p className="text-[14px] text-foreground/60">
         This lookup has no enrichment data to display.
       </p>
     );
@@ -134,18 +134,18 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/60">
+              <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                 {session.indicatorType}
               </span>
               {session.inferredActivityClass && (
-                <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
-                  <span className="mr-1.5 text-[#D6D8D8]/30">·</span>
+                <span className="text-[11px] uppercase tracking-widest text-foreground/55">
+                  <span className="mr-1.5 text-foreground/30">·</span>
                   {session.inferredActivityClass.replace(/_/g, " ")}
                 </span>
               )}
             </div>
             <div className="flex items-start gap-2">
-              <h2 className="min-w-0 break-all font-mono text-[20px] font-semibold leading-tight text-[#D6D8D8] md:text-[22px]">
+              <h2 className="min-w-0 break-all font-mono text-[20px] font-semibold leading-tight text-foreground md:text-[22px]">
                 {session.normalizedValue}
               </h2>
               <CopyValueButton
@@ -161,7 +161,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 )}
                 {session.tags.length > 0 && (
                   <div>
-                    <div className="mb-1.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+                    <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/50">
                       Tags
                     </div>
                     <IndicatorTagsList tags={session.tags} />
@@ -199,8 +199,8 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors duration-150",
               activeTab === tab.id
-                ? "bg-white/[0.06] text-[#D6D8D8]"
-                : "text-[#D6D8D8]/60 hover:text-[#D6D8D8]"
+                ? "bg-foreground/[0.06] text-foreground"
+                : "text-foreground/60 hover:text-foreground"
             )}
           >
             {tab.label}
@@ -227,17 +227,17 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               </div>
             ) : (
               <section>
-                <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                   Summary
                 </h3>
                 <p className="mt-2 text-[15px] font-medium">{openContext.headline}</p>
-                <p className="mt-2 text-[14px] text-[#D6D8D8]/75">{openContext.summary}</p>
-                <p className="mt-2 text-[13px] text-[#D6D8D8]/60">{openContext.verdictLine}</p>
+                <p className="mt-2 text-[14px] text-foreground/75">{openContext.summary}</p>
+                <p className="mt-2 text-[13px] text-foreground/60">{openContext.verdictLine}</p>
               </section>
             )}
             {sourceAgreement && sourceAgreement.total > 0 && (
               <section>
-                <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                   Source agreement
                 </h3>
                 <SourceAgreementBar agreement={sourceAgreement} />
@@ -245,7 +245,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             )}
             <LookupCommunityRemarks session={session} />
             <section>
-              <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+              <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 Your notes
               </h3>
               <textarea
@@ -256,11 +256,11 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 }}
                 onBlur={() => void saveNotes()}
                 rows={4}
-                className="w-full rounded-lg bg-white/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-[#D6D8D8]/40 focus:bg-white/[0.05]"
+                className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05]"
                 placeholder="Analyst notes for this lookup — saved to your account."
               />
               {notesStatus === "saved" && (
-                <p className="mt-1.5 text-[12px] text-[#D6D8D8]/55">Saved.</p>
+                <p className="mt-1.5 text-[12px] text-foreground/55">Saved.</p>
               )}
               {notesStatus === "error" && (
                 <p className="mt-1.5 text-[12px] text-red-200/80">
@@ -275,7 +275,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
           <section className="space-y-5">
             {sourceAgreement && sourceAgreement.total > 0 && (
               <div>
-                <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+                <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                   Source agreement
                 </h3>
                 <div className="mt-3">
@@ -287,7 +287,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               <LookupRelatedIndicators enrichment={session.enrichment} />
             )}
             <div>
-              <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+              <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 Source resources
               </h3>
               <div className="mt-3 space-y-4">
@@ -303,7 +303,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
         {activeTab === "attack" && (
           <section>
-            <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+            <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
               MITRE ATT&CK
             </h3>
             <MitrePanel
@@ -316,8 +316,8 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
         {activeTab === "reports" && (
           <section>
-            <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Reports</h3>
-            <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+            <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Reports</h3>
+            <p className="mt-2 text-[14px] text-foreground/70">
               Generate a shareable report from this lookup&apos;s vendor findings.
             </p>
             <div className="mt-4">
@@ -327,7 +327,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 onGenerate={(sensitivity) => void runReport(sensitivity)}
               />
               {reportBusy && (
-                <p className="mt-2 text-[13px] text-[#D6D8D8]/55">Generating…</p>
+                <p className="mt-2 text-[13px] text-foreground/55">Generating…</p>
               )}
             </div>
             {reportError && (
@@ -339,14 +339,14 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
       {reportOpen && displayReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#1a1c1e] shadow-2xl">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[#1a1c1e] shadow-2xl">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-foreground/10 px-4 py-3">
               <Select
                 value={reportSensitivity}
                 onValueChange={(value) => setReportSensitivity(value as Sensitivity)}
               >
                 <SelectTrigger
-                  className="h-8 w-[10.5rem] border-white/15 bg-white/[0.03] text-[12px] font-mono"
+                  className="h-8 w-[10.5rem] border-foreground/15 bg-foreground/[0.03] text-[12px] font-mono"
                   aria-label="Report TLP marking"
                 >
                   <SelectValue />
@@ -363,7 +363,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <button
                   type="button"
                   onClick={() => downloadIndicatorReportPdf(displayReport)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
                 >
                   <FileDown className="h-3.5 w-3.5" />
                   PDF
@@ -377,7 +377,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                       "application/msword"
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
                 >
                   <FileDown className="h-3.5 w-3.5" />
                   Word (.doc)
@@ -392,7 +392,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                     )
                   }
                   title="Download a STIX 2.1 bundle (machine-readable IOCs)"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
                 >
                   <FileJson className="h-3.5 w-3.5" />
                   STIX
@@ -408,7 +408,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                       )
                     }
                     title="Download a MITRE ATT&CK Navigator layer"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
                   >
                     <FileJson className="h-3.5 w-3.5" />
                     ATT&amp;CK
@@ -418,7 +418,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <button
                   type="button"
                   onClick={() => setReportOpen(false)}
-                  className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                  className="text-[13px] text-foreground/70 hover:text-foreground"
                 >
                   Close
                 </button>

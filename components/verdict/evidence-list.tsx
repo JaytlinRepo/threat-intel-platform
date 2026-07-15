@@ -34,7 +34,7 @@ export function EvidenceList({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] text-[#D6D8D8]/85">{claimTypeLabel(e.claimType)}</span>
+                  <span className="text-[13px] text-foreground/85">{claimTypeLabel(e.claimType)}</span>
                   {src ? (
                     <SourcePill
                       name={src.name}
@@ -50,8 +50,8 @@ export function EvidenceList({
                       transitive via {e.bridgingEntityId}
                     </Badge>
                   )}
-                  <span className="text-[13px] text-[#D6D8D8]/70">{relativeTime(e.observedAt)}</span>
-                  <span className="ml-auto font-mono tabular-nums text-[13px] text-[#D6D8D8]/70">
+                  <span className="text-[13px] text-foreground/70">{relativeTime(e.observedAt)}</span>
+                  <span className="ml-auto font-mono tabular-nums text-[13px] text-foreground/70">
                     src conf {(e.sourceConfidence * 100).toFixed(0)}%
                   </span>
                 </div>

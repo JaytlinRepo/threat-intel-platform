@@ -85,12 +85,12 @@ export function WorkbenchIndicatorFacets({
   return (
     <aside className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-6rem)]">
       <div className="flex shrink-0 items-center justify-between gap-2 pb-3">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Facets</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Facets</div>
         <div className="flex items-center gap-2">
           {searchMode && (
             <button
               onClick={handlers.clearAll}
-              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              className="text-[12px] text-foreground/70 hover:text-foreground"
             >
               Clear all
             </button>
@@ -98,7 +98,7 @@ export function WorkbenchIndicatorFacets({
           <button
             type="button"
             onClick={onCollapse}
-            className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="rounded-md p-1 text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
             aria-label="Collapse filters"
           >
             <PanelLeftClose className="h-4 w-4" />
@@ -149,7 +149,7 @@ export function WorkbenchIndicatorFacets({
             onChange={() => onFocusOnThreatsChange(!focusOnThreats)}
           />
           {suppressedNoiseCount > 0 && focusOnThreats && (
-            <p className="mt-1 text-[12px] text-[#D6D8D8]/60">
+            <p className="mt-1 text-[12px] text-foreground/60">
               {suppressedNoiseCount} mass scanners / benign noise hidden
             </p>
           )}
@@ -181,8 +181,8 @@ export function WorkbenchIndicatorFacets({
                 className={
                   "rounded-full border px-2 py-0.5 text-[12px] " +
                   (query.scoreMin === v
-                    ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
-                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+                    ? "border-foreground/60 bg-foreground/[0.06] text-foreground"
+                    : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >
                 {l}
@@ -205,8 +205,8 @@ export function WorkbenchIndicatorFacets({
                 className={
                   "rounded-full border px-2 py-0.5 text-[12px] " +
                   (query.observedWithinDays === v
-                    ? "border-[#D6D8D8]/60 bg-white/[0.06] text-[#D6D8D8]"
-                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+                    ? "border-foreground/60 bg-foreground/[0.06] text-foreground"
+                    : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >
                 {l}
@@ -229,15 +229,15 @@ export function WorkbenchIndicatorFacets({
 function Facet({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   return (
-    <div className="rounded-md border border-white/10 bg-card">
+    <div className="rounded-md border border-foreground/10 bg-card">
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
-        <span className="text-[13px] font-medium text-[#D6D8D8]/80">{label}</span>
+        <span className="text-[13px] font-medium text-foreground/80">{label}</span>
         <ChevronDown
           className={
-            "h-3 w-3 text-[#D6D8D8]/70 transition-transform " + (open ? "rotate-180" : "")
+            "h-3 w-3 text-foreground/70 transition-transform " + (open ? "rotate-180" : "")
           }
         />
       </button>
@@ -258,18 +258,18 @@ function FacetCheckbox({
   onChange: () => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-[14px] text-[#D6D8D8]/75 cursor-pointer hover:text-[#D6D8D8]">
+    <label className="flex items-center justify-between gap-2 text-[14px] text-foreground/75 cursor-pointer hover:text-foreground">
       <span className="inline-flex items-center gap-2 capitalize">
         <input
           type="checkbox"
           checked={checked}
           onChange={onChange}
-          className="rounded border-white/15 bg-transparent"
+          className="rounded border-foreground/15 bg-transparent"
         />
         {label}
       </span>
       {count !== undefined && (
-        <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/65">{count}</span>
+        <span className="font-mono tabular-nums text-[12px] text-foreground/65">{count}</span>
       )}
     </label>
   );

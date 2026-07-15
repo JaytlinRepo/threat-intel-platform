@@ -124,8 +124,8 @@ export function TriageRow({
         "group relative border transition-colors",
         dashboardCardClass("none"),
         expanded
-          ? "border-white/15"
-          : "border-white/10 hover:border-white/15 hover:bg-white/[0.02]"
+          ? "border-foreground/15"
+          : "border-foreground/10 hover:border-foreground/15 hover:bg-foreground/[0.02]"
       )}
     >
       <Link href={`/indicators/${indicator.id}`} className="block px-5 py-4 pr-12">
@@ -134,8 +134,8 @@ export function TriageRow({
              The accompanying progress bar was visually redundant with the
              number — same data, more pixels. Removed per calm-density rule. */}
           <div className="flex w-16 shrink-0 flex-col items-center">
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Rel</div>
-            <div className="mt-1 font-mono text-[26px] leading-none font-semibold tabular-nums text-[#D6D8D8]">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Rel</div>
+            <div className="mt-1 font-mono text-[26px] leading-none font-semibold tabular-nums text-foreground">
               {(relevance.total * 100).toFixed(0)}
             </div>
           </div>
@@ -143,7 +143,7 @@ export function TriageRow({
           {/* Main column — value, one-line context, only the critical chips */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="ind-value font-semibold text-[#D6D8D8]">{indicator.value}</span>
+              <span className="ind-value font-semibold text-foreground">{indicator.value}</span>
               {indicator.state !== "published" && (
                 <Badge variant="secondary" className="text-[12px] uppercase tracking-widest">
                   {indicator.state}
@@ -154,29 +154,29 @@ export function TriageRow({
               {hubRollup && <PartnerObservationBadge rollup={hubRollup} />}
               {cveSignal && <IndicatorCveDecisionChip signal={cveSignal} />}
               {localObs?.observed && user.workspaceId && (
-                <span className="inline-flex items-center rounded border border-white/15 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/75">
+                <span className="inline-flex items-center rounded border border-foreground/15 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-foreground/75">
                   Your network · {localObs.encounterCount}
                 </span>
               )}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#D6D8D8]/70">
-              <span className="capitalize text-[#D6D8D8]/80">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-foreground/70">
+              <span className="capitalize text-foreground/80">
                 {indicator.activityClass.replace(/_/g, " ")}
               </span>
-              <span className="text-[#D6D8D8]/55">·</span>
+              <span className="text-foreground/55">·</span>
               <span>{relativeTime(indicator.createdAt)}</span>
               {irMatches.length > 0 && (
                 <>
-                  <span className="text-[#D6D8D8]/55">·</span>
-                  <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-[#D6D8D8]">
+                  <span className="text-foreground/55">·</span>
+                  <span className="inline-flex items-center gap-1 rounded border border-foreground/15 bg-foreground/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-foreground">
                     IR · {irMatches.length}
                   </span>
                 </>
               )}
               {featured && (
                 <>
-                  <span className="text-[#D6D8D8]/55">·</span>
-                  <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/45">
+                  <span className="text-foreground/55">·</span>
+                  <span className="text-[12px] uppercase tracking-widest text-foreground/45">
                     Flagged above
                   </span>
                 </>
@@ -202,7 +202,7 @@ export function TriageRow({
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-label={expanded ? "Hide details" : "Show details"}
-        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-transparent text-[#D6D8D8]/70 transition-colors hover:border-white/15 hover:text-[#D6D8D8]"
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-transparent text-foreground/70 transition-colors hover:border-foreground/15 hover:text-foreground"
       >
         <ChevronDown
           className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -211,41 +211,41 @@ export function TriageRow({
 
       {/* Expanded detail — everything that used to live on the primary row */}
       {expanded && (
-        <div className="border-t border-white/10 px-5 py-4">
+        <div className="border-t border-foreground/10 px-5 py-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-[14px]">
             {/* Identity */}
             <div>
-              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Identity</div>
+              <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Identity</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                   {indicator.type}
                 </Badge>
               </div>
               {indicator.threatGroupIds.length > 0 && (
-                <div className="mt-2 text-[#D6D8D8]/80">
+                <div className="mt-2 text-foreground/80">
                   {indicator.threatGroupIds.map((g) => groups.find((x) => x.id === g)?.canonicalName).join(", ")}
                 </div>
               )}
               {indicator.tags.length > 0 && (
-                <div className="mt-1 text-[#D6D8D8]/70">{indicator.tags.join(" · ")}</div>
+                <div className="mt-1 text-foreground/70">{indicator.tags.join(" · ")}</div>
               )}
             </div>
 
             {/* Evidence shape */}
             <div>
-              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                 Evidence shape
               </div>
-              <dl className="mt-1.5 space-y-1 text-[#D6D8D8]/70">
+              <dl className="mt-1.5 space-y-1 text-foreground/70">
                 <div className="flex items-center gap-1.5">
                   <FlaskConical className="h-3 w-3" />
-                  <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Records</dt>
-                  <dd className="font-mono tabular-nums text-[#D6D8D8]">{evidence.length}</dd>
+                  <dt className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Records</dt>
+                  <dd className="font-mono tabular-nums text-foreground">{evidence.length}</dd>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <TerminalSquare className="h-3 w-3" />
-                  <dt className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Sources</dt>
-                  <dd className="font-mono tabular-nums text-[#D6D8D8]">
+                  <dt className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Sources</dt>
+                  <dd className="font-mono tabular-nums text-foreground">
                     {new Set(evidence.map((e) => e.sourceId)).size}
                   </dd>
                 </div>
@@ -254,19 +254,19 @@ export function TriageRow({
 
             {/* Relevance breakdown */}
             <div>
-              <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+              <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                 Why ranked here
               </div>
-              <ul className="mt-1.5 space-y-1 font-mono text-[13px] tabular-nums text-[#D6D8D8]/70">
-                <li>internal_observation <span className="text-[#D6D8D8]">{(relevance.internalObservation * 100).toFixed(0)}</span></li>
-                <li>ir_alignment <span className="text-[#D6D8D8]">{(relevance.irAlignment * 100).toFixed(0)}</span></li>
-                <li>activity_character <span className="text-[#D6D8D8]">{(relevance.activityCharacter * 100).toFixed(0)}</span></li>
-                <li>recency <span className="text-[#D6D8D8]">{(relevance.recency * 100).toFixed(0)}</span></li>
-                <li>source_agreement <span className="text-[#D6D8D8]">{(relevance.sourceAgreement * 100).toFixed(0)}</span></li>
-                <li>cve_urgency <span className="text-[#D6D8D8]">{(relevance.cveUrgency * 100).toFixed(0)}</span></li>
+              <ul className="mt-1.5 space-y-1 font-mono text-[13px] tabular-nums text-foreground/70">
+                <li>internal_observation <span className="text-foreground">{(relevance.internalObservation * 100).toFixed(0)}</span></li>
+                <li>ir_alignment <span className="text-foreground">{(relevance.irAlignment * 100).toFixed(0)}</span></li>
+                <li>activity_character <span className="text-foreground">{(relevance.activityCharacter * 100).toFixed(0)}</span></li>
+                <li>recency <span className="text-foreground">{(relevance.recency * 100).toFixed(0)}</span></li>
+                <li>source_agreement <span className="text-foreground">{(relevance.sourceAgreement * 100).toFixed(0)}</span></li>
+                <li>cve_urgency <span className="text-foreground">{(relevance.cveUrgency * 100).toFixed(0)}</span></li>
               </ul>
               {cveSignal && (
-                <p className="mt-3 text-[13px] leading-relaxed text-[#D6D8D8]/75">
+                <p className="mt-3 text-[13px] leading-relaxed text-foreground/75">
                   {cveSignal.decisionRationale}
                 </p>
               )}

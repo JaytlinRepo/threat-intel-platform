@@ -3,21 +3,18 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    /* Auth-page palette pushed site-wide.
-       Canvas #0B1018, raised cards a hair lighter, text warm off-white,
-       borders are the text color at low alpha (no separate border hue). */
-
+  :root,
+  html.dark {
+    /* Dark (default product) — canvas #0B1018, text #D6D8D8 */
     --background: 217 37% 7%;          /* #0B1018 */
     --foreground: 180 2% 84%;          /* #D6D8D8 */
 
-    --card: 217 32% 10%;               /* ~#121820 — raised */
+    --card: 217 32% 10%;
     --card-foreground: 180 2% 84%;
 
     --popover: 217 32% 10%;
     --popover-foreground: 180 2% 84%;
 
-    /* Primary = the warm off-white. Used for solid CTA buttons + primary nav active. */
     --primary: 180 2% 84%;             /* #D6D8D8 */
     --primary-foreground: 217 37% 7%;  /* #0B1018 */
 
@@ -33,16 +30,12 @@
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Hairline borders — text color at low alpha, expressed as a flat HSL the
-       same way Tailwind expects. Components that want lower opacity use
-       `border-white/10` etc. */
     --border: 217 18% 18%;
     --input: 217 18% 18%;
     --ring: 180 2% 84%;
 
     --radius: 0.625rem;
 
-    /* Severity tokens — green → yellow → orange → red on the 0..1000 scale. */
     --sev-critical: 0 84% 60%;
     --sev-high: 28 95% 55%;
     --sev-medium: 45 95% 55%;
@@ -50,12 +43,61 @@
     --sev-benign: 142 55% 50%;
     --sev-unknown: 180 4% 60%;
 
-    /* Brand accents — cyan + magenta. Used for focus rings, globe, CTA dots. */
-    --brand-cyan: 188 60% 68%;         /* #7DD3E0 */
-    --brand-magenta: 290 58% 66%;      /* #C66EE0 */
+    --brand-cyan: 188 60% 68%;
+    --brand-magenta: 290 58% 66%;
 
     --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
     --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+    --atmosphere-cyan: 125, 211, 224;
+    --atmosphere-wash: 214, 216, 216;
+    --atmosphere-cyan-alpha: 0.14;
+    --atmosphere-wash-alpha: 0.07;
+    --atmosphere-grain: 0.055;
+  }
+
+  html.light {
+    /* Light canvas #FBFBF9, ink ~#1A1D24 */
+    --background: 60 20% 98%;          /* #FBFBF9 */
+    --foreground: 220 16% 12%;         /* #1A1D24 */
+
+    --card: 60 16% 100%;
+    --card-foreground: 220 16% 12%;
+
+    --popover: 60 16% 100%;
+    --popover-foreground: 220 16% 12%;
+
+    --primary: 220 16% 12%;            /* dark CTA */
+    --primary-foreground: 60 20% 98%;  /* #FBFBF9 */
+
+    --secondary: 60 10% 94%;
+    --secondary-foreground: 220 16% 12%;
+
+    --muted: 60 10% 94%;
+    --muted-foreground: 220 10% 40%;
+
+    --accent: 60 12% 92%;
+    --accent-foreground: 220 16% 12%;
+
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 12% 84%;
+    --input: 220 12% 84%;
+    --ring: 220 16% 28%;
+
+    --sev-critical: 0 72% 48%;
+    --sev-high: 28 90% 42%;
+    --sev-medium: 42 90% 38%;
+    --sev-low: 142 50% 36%;
+    --sev-benign: 142 50% 36%;
+    --sev-unknown: 220 8% 46%;
+
+    --atmosphere-cyan: 14, 116, 144;
+    --atmosphere-wash: 26, 29, 36;
+    --atmosphere-cyan-alpha: 0.08;
+    --atmosphere-wash-alpha: 0.04;
+    --atmosphere-grain: 0.03;
   }
 }
 
@@ -68,13 +110,24 @@
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+  }
+  html.dark,
+  html.dark body {
     color-scheme: dark;
   }
-  /* Form fields inherit the dark surface */
-  input,
-  textarea,
-  select {
+  html.light,
+  html.light body {
+    color-scheme: light;
+  }
+  html.dark input,
+  html.dark textarea,
+  html.dark select {
     color-scheme: dark;
+  }
+  html.light input,
+  html.light textarea,
+  html.light select {
+    color-scheme: light;
   }
 }
 
@@ -92,23 +145,25 @@
     @apply rounded-xl border bg-card;
   }
   .row-hover {
-    @apply hover:bg-white/[0.03] transition-colors;
+    @apply transition-colors hover:bg-foreground/[0.03];
+  }
+  .surface-inset {
+    @apply bg-foreground/[0.04];
   }
   .ind-value {
     @apply font-mono text-sm break-all;
   }
-  /* TLP sensitivity badges — dark-mode tints */
   .tlp-clear {
-    @apply bg-white/[0.06] text-white/70 border-white/15;
+    @apply border-foreground/15 bg-foreground/[0.06] text-foreground/70;
   }
   .tlp-green {
-    @apply bg-emerald-500/10 text-emerald-300 border-emerald-500/25;
+    @apply border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300;
   }
   .tlp-amber {
-    @apply bg-amber-500/10 text-amber-300 border-amber-500/25;
+    @apply border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300;
   }
   .tlp-red {
-    @apply bg-red-500/10 text-red-300 border-red-500/25;
+    @apply border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300;
   }
 }
 

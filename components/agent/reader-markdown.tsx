@@ -32,7 +32,7 @@ function renderInline(text: string, keyBase: string): ReactNode[] {
             src={src}
             alt={m[1] || ""}
             loading="lazy"
-            className="my-3 max-w-full rounded-lg border border-white/10"
+            className="my-3 max-w-full rounded-lg border border-foreground/10"
           />
         );
       } else if (m) {
@@ -58,7 +58,7 @@ function renderInline(text: string, keyBase: string): ReactNode[] {
       }
     } else if (match[3]) {
       nodes.push(
-        <code key={key} className="rounded bg-white/[0.07] px-1 py-0.5 font-mono text-[13px]">
+        <code key={key} className="rounded bg-foreground/[0.07] px-1 py-0.5 font-mono text-[13px]">
           {tok.slice(1, -1)}
         </code>
       );
@@ -75,9 +75,9 @@ function renderInline(text: string, keyBase: string): ReactNode[] {
 
 const LIST_RE = /^\s*([-*+]|\d+\.)\s+(.*)$/;
 const HEADING_CLASS: Record<number, string> = {
-  2: "mt-5 mb-2 text-[20px] font-semibold text-[#D6D8D8]",
-  3: "mt-4 mb-1.5 text-[17px] font-semibold text-[#D6D8D8]",
-  4: "mt-3 mb-1 text-[15px] font-semibold text-[#D6D8D8]/90",
+  2: "mt-5 mb-2 text-[20px] font-semibold text-foreground",
+  3: "mt-4 mb-1.5 text-[17px] font-semibold text-foreground",
+  4: "mt-3 mb-1 text-[15px] font-semibold text-foreground/90",
 };
 
 export function ReaderMarkdown({ markdown }: { markdown: string }) {
@@ -104,7 +104,7 @@ export function ReaderMarkdown({ markdown }: { markdown: string }) {
       blocks.push(
         <pre
           key={key++}
-          className="my-3 overflow-auto rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[13px] text-[#D6D8D8]/85"
+          className="my-3 overflow-auto rounded-lg border border-foreground/10 bg-black/30 p-3 font-mono text-[13px] text-foreground/85"
         >
           <code>{buf.join("\n")}</code>
         </pre>
@@ -114,7 +114,7 @@ export function ReaderMarkdown({ markdown }: { markdown: string }) {
 
     // Horizontal rule
     if (/^([-*_])\1{2,}$/.test(trimmed)) {
-      blocks.push(<hr key={key++} className="my-5 border-white/10" />);
+      blocks.push(<hr key={key++} className="my-5 border-foreground/10" />);
       i++;
       continue;
     }
@@ -143,7 +143,7 @@ export function ReaderMarkdown({ markdown }: { markdown: string }) {
       blocks.push(
         <blockquote
           key={key++}
-          className="my-3 border-l-2 border-sky-400/30 pl-3 text-[#D6D8D8]/75"
+          className="my-3 border-l-2 border-sky-400/30 pl-3 text-foreground/75"
         >
           {renderInline(buf.join(" "), `q${key}`)}
         </blockquote>
@@ -163,7 +163,7 @@ export function ReaderMarkdown({ markdown }: { markdown: string }) {
       blocks.push(
         <ListTag
           key={key++}
-          className={`my-2 space-y-1 pl-5 text-[#D6D8D8]/85 ${ordered ? "list-decimal" : "list-disc"}`}
+          className={`my-2 space-y-1 pl-5 text-foreground/85 ${ordered ? "list-decimal" : "list-disc"}`}
         >
           {items.map((it, idx) => (
             <li key={idx}>{renderInline(it, `li${key}-${idx}`)}</li>
@@ -188,7 +188,7 @@ export function ReaderMarkdown({ markdown }: { markdown: string }) {
       i++;
     }
     blocks.push(
-      <p key={key++} className="my-2 text-[15px] leading-relaxed text-[#D6D8D8]/85">
+      <p key={key++} className="my-2 text-[15px] leading-relaxed text-foreground/85">
         {renderInline(para.join(" "), `p${key}`)}
       </p>
     );

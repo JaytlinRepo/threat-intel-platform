@@ -22,13 +22,13 @@ export default function DocsSkillsPage() {
     <DocsChrome activePath="/docs/skills">
       <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <p className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+          <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Lookup
           </p>
-          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-foreground">
             Skills
           </h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/65">
+          <p className="mt-2 text-[13px] leading-relaxed text-foreground/65">
             Playbooks the Investigation assistant can load when your question matches.
           </p>
           <nav className="mt-6 space-y-1" aria-label="On this page">
@@ -36,20 +36,20 @@ export default function DocsSkillsPage() {
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                className="block rounded-md px-2 py-1.5 text-[14px] text-foreground/70 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {item.label}
               </a>
             ))}
           </nav>
-          <p className="mt-8 space-y-1 text-[13px] text-[#D6D8D8]/60">
+          <p className="mt-8 space-y-1 text-[13px] text-foreground/60">
             <span className="block">
-              <Link href="/docs" className="underline hover:text-[#D6D8D8]">
+              <Link href="/docs" className="underline hover:text-foreground">
                 Lookup guide
               </Link>
             </span>
             <span className="block">
-              <Link href="/docs/mcp" className="underline hover:text-[#D6D8D8]">
+              <Link href="/docs/mcp" className="underline hover:text-foreground">
                 Remote MCP
               </Link>
             </span>

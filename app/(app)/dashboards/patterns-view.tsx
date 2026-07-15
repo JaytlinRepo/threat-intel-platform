@@ -139,12 +139,12 @@ export function PatternsView() {
               "flex max-h-[min(28rem,calc(100vh-18rem))] flex-col"
             )}
           >
-            <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto">
+            <ul className="min-h-0 flex-1 divide-y divide-foreground/[0.06] overflow-y-auto">
               {irCoverage.map(({ ir, matches }) => (
                 <li key={ir.id} className="flex items-center justify-between px-5 py-3">
                   <div className="min-w-0">
-                    <div className="text-[14px] text-[#D6D8D8]">{ir.pir}</div>
-                    <div className="text-[13px] text-[#D6D8D8]/78 capitalize">
+                    <div className="text-[14px] text-foreground">{ir.pir}</div>
+                    <div className="text-[13px] text-foreground/78 capitalize">
                       {ir.priority} · owner {ir.owner}
                     </div>
                   </div>
@@ -152,7 +152,7 @@ export function PatternsView() {
                     <div
                       className={cn(
                         "font-mono text-[18px] tabular-nums",
-                        matches === 0 ? "text-amber-300" : "text-[#D6D8D8]"
+                        matches === 0 ? "text-amber-300" : "text-foreground"
                       )}
                     >
                       {matches}

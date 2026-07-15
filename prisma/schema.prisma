@@ -50,6 +50,7 @@ model Tenant {
   watchlists Watchlist[]
   threatGroups ThreatGroup[]
   sources Source[]
+  sourceHistories SourceHistory[]
   intelligenceRequirements IntelligenceRequirement[]
   dispositions Disposition[]
   tenantAssets TenantAsset[]
@@ -277,6 +278,8 @@ model Indicator {
   submittedBy               String
   expiresAt                 DateTime?
   lastManualEnrichmentAt    DateTime?
+  /// Soft-delete — evidence FK is Restrict so history survives.
+  deletedAt                 DateTime?
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
 
@@ -285,6 +288,7 @@ model Indicator {
 
   @@unique([tenantId, type, value])
   @@index([tenantId, state])
+  @@index([tenantId, deletedAt])
 }
 
 model IndicatorBriefCache {
@@ -300,7 +304,7 @@ model IndicatorBriefCache {
 }
 
 model Evidence {
-  id               String   @id
+  id               String    @id
   tenantId         String
   subjectId        String
   subjectKind      String
@@ -312,17 +316,22 @@ model Evidence {
   assertedAt       DateTime
   validUntil       DateTime?
   supersedes       String?
-  isTransitive     Boolean  @default(false)
+  isTransitive     Boolean   @default(false)
   bridgingEntityId String?
   rawArtifactRef   String?
-  chainOfCustody   Json     @default("[]")
+  chainOfCustody   Json      @default("[]")
   signal           String
-  createdAt        DateTime @default(now())
+  /// Withdrawal timestamp — set once; claim body stays immutable.
+  retractedAt      DateTime?
+  retractedBy      String?
+  createdAt        DateTime  @default(now())
 
   tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  indicator Indicator @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  /// Restrict: deleting an indicator must not erase its evidence trail.
+  indicator Indicator @relation(fields: [subjectId], references: [id], onDelete: Restrict)
 
   @@index([tenantId, subjectId])
+  @@index([tenantId, subjectId, assertedAt])
 }
 
 model Case {
@@ -700,6 +709,23 @@ model Source {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+}
+
+/// Append-only snapshots of the Source catalog for point-in-time replay.
+model SourceHistory {
+  id            String   @id @default(cuid())
+  tenantId      String
+  /// Logical source id (e.g. "src_vt"), not a Prisma FK — Source.id is the PK.
+  sourceId      String
+  payload       Json
+  effectiveFrom DateTime
+  reason        String?
+  changedBy     String?
+  createdAt     DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, sourceId, effectiveFrom])
 }
 
 /// Priority intelligence requirements with match rules.

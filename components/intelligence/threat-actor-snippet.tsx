@@ -23,12 +23,12 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
     <EntityLink
       kind="threat_group"
       id={group.id}
-      className="block rounded-md border border-white/10 bg-white/[0.03] p-3 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
+      className="block rounded-md border border-foreground/10 bg-foreground/[0.03] p-3 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px] font-medium text-[#D6D8D8]">{group.canonicalName}</span>
+            <span className="text-[14px] font-medium text-foreground">{group.canonicalName}</span>
             <Badge
               variant={group.active ? "default" : "outline"}
               className="text-[10px] uppercase tracking-widest"
@@ -37,19 +37,19 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
             </Badge>
           </div>
           {group.aliases.length > 0 && (
-            <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65">
+            <div className="mt-0.5 text-[12px] text-foreground/65">
               aka {group.aliases.slice(0, 3).join(", ")}
               {group.aliases.length > 3 && ` +${group.aliases.length - 3}`}
             </div>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#D6D8D8]/70">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-foreground/70">
             <span className="capitalize">{group.motivation}</span>
-            <span className="text-[#D6D8D8]/45">·</span>
+            <span className="text-foreground/45">·</span>
             <span>{group.origin}</span>
           </div>
           {(group.attackTechniques?.length ?? 0) > 0 && (
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+              <span className="text-[11px] uppercase tracking-widest text-foreground/55">
                 Known for
               </span>
               {group.attackTechniques!.slice(0, INLINE_TECHNIQUE_LIMIT).map((id) => {
@@ -57,22 +57,22 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
                 return (
                   <span
                     key={id}
-                    className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[11px] text-[#D6D8D8]/85"
+                    className="inline-flex items-center gap-1 rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[11px] text-foreground/85"
                   >
-                    <span className="font-mono text-[#D6D8D8]/55">{t.id}</span>
+                    <span className="font-mono text-foreground/55">{t.id}</span>
                     <span>{t.name}</span>
                   </span>
                 );
               })}
               {(group.attackTechniques!.length ?? 0) > INLINE_TECHNIQUE_LIMIT && (
-                <span className="text-[11px] text-[#D6D8D8]/55">
+                <span className="text-[11px] text-foreground/55">
                   +{group.attackTechniques!.length - INLINE_TECHNIQUE_LIMIT} more
                 </span>
               )}
             </div>
           )}
         </div>
-        <ArrowUpRight className="h-3 w-3 shrink-0 text-[#D6D8D8]/55" />
+        <ArrowUpRight className="h-3 w-3 shrink-0 text-foreground/55" />
       </div>
     </EntityLink>
   );

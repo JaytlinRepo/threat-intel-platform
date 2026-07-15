@@ -33,7 +33,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
 
   if (!user || loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-foreground/70">
         Loading platform console…
       </div>
     );
@@ -59,17 +59,17 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
     <div className="mx-auto max-w-6xl">
       <Link
         href="/home"
-        className="inline-flex items-center gap-1.5 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[15px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to workbench
       </Link>
       <header className="mt-4">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {THREATGRID_PLATFORM_ADMIN_TITLE}
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.02em] text-foreground">
             Platform owner console
           </h1>
           <TooltipInfo>{THREATGRID_PLATFORM_ADMIN_SUBTITLE}</TooltipInfo>
@@ -87,8 +87,8 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "block rounded-md px-3 py-1.5 text-[15px] transition-colors",
                   active
-                    ? "bg-white/[0.06] font-medium text-[#D6D8D8]"
-                    : "text-[#D6D8D8]/70 hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                    ? "bg-foreground/[0.06] font-medium text-foreground"
+                    : "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground"
                 )}
               >
                 {s.label}

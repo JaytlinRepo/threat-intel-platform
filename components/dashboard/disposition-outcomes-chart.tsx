@@ -99,10 +99,10 @@ export function DispositionOutcomesChart({
     <DashboardCard padding="lg">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             Disposition outcomes · {windowDays} days
           </div>
-          <h2 className="mt-1.5 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+          <h2 className="mt-1.5 text-[22px] font-medium tracking-tight text-foreground">
             Closed the loop on{" "}
             <span className="font-mono tabular-nums">{total}</span> indicators
           </h2>
@@ -222,7 +222,7 @@ export function DispositionOutcomesChart({
         <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
           {hoverIndex !== null && series[hoverIndex] && (
             <>
-              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                 Day {hoverIndex + 1}
               </div>
               <ChartTooltipRow label="Blocked" value={series[hoverIndex].blocked} color={CHART_DISPOSITION.blocked} />
@@ -232,7 +232,7 @@ export function DispositionOutcomesChart({
             </>
           )}
         </ChartTooltip>
-        <div className="mt-2 flex justify-between font-mono text-[11px] uppercase tracking-widest tabular-nums text-[#D6D8D8]/68">
+        <div className="mt-2 flex justify-between font-mono text-[11px] uppercase tracking-widest tabular-nums text-foreground/68">
           {axisLabels.map((label, i) => (
             <span
               key={label}
@@ -249,7 +249,7 @@ export function DispositionOutcomesChart({
       </div>
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t border-white/[0.06] pt-4">
-        <div className="flex flex-wrap items-center gap-4 text-[13px] text-[#D6D8D8]/70">
+        <div className="flex flex-wrap items-center gap-4 text-[13px] text-foreground/70">
           <LegendSwatch color={CHART_DISPOSITION.blocked} label="Blocked" />
           <LegendSwatch color={CHART_DISPOSITION.bypassed} label="Bypassed" />
           <LegendSwatch color={CHART_DISPOSITION.falsePositive} label="False positive" />
@@ -265,10 +265,10 @@ export function DispositionOutcomesChart({
                 key={c.cause}
                 className="inline-flex items-center gap-1.5 rounded border border-amber-400/20 bg-amber-400/[0.04] px-1.5 py-0.5"
               >
-                <span className="capitalize text-[#D6D8D8]/85">
+                <span className="capitalize text-foreground/85">
                   {c.cause.replace(/_/g, " ")}
                 </span>
-                <span className="font-mono tabular-nums text-[#D6D8D8]/70">×{c.count}</span>
+                <span className="font-mono tabular-nums text-foreground/70">×{c.count}</span>
               </span>
             ))}
           </div>
@@ -294,10 +294,10 @@ function SummaryMetric({
       ? "text-emerald-300"
       : tone === "amber"
       ? "text-amber-300"
-      : "text-[#D6D8D8]/70";
+      : "text-foreground/70";
   return (
     <div className="text-right">
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+      <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</div>
       <div
         className={cn(
           "mt-1 font-mono text-[22px] leading-none font-semibold tabular-nums",

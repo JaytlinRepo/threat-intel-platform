@@ -59,11 +59,11 @@ export default function RequirementRecord() {
       <div className="space-y-4">
         <Link
           href="/intelligence/requirements"
-          className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to requirements
         </Link>
-        <p className="text-[14px] text-[#D6D8D8]/70">Requirement not found.</p>
+        <p className="text-[14px] text-foreground/70">Requirement not found.</p>
       </div>
     );
   }
@@ -74,7 +74,7 @@ export default function RequirementRecord() {
     <div className="space-y-8">
       <Link
         href="/intelligence/requirements"
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to requirements
       </Link>
@@ -82,14 +82,14 @@ export default function RequirementRecord() {
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-3 min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               <Target className="h-3 w-3" />
               Intelligence requirement
             </div>
             {!isEditingDetails && (
               <>
-                <h2 className="text-[24px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h2>
-                <p className="text-[14px] leading-relaxed text-[#D6D8D8]/85 max-w-2xl">
+                <h2 className="text-[24px] font-medium tracking-tight text-foreground">{ir.pir}</h2>
+                <p className="text-[14px] leading-relaxed text-foreground/85 max-w-2xl">
                   {ir.description}
                 </p>
               </>
@@ -99,7 +99,7 @@ export default function RequirementRecord() {
             <button
               type="button"
               onClick={() => setIsEditingDetails(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
             >
               <Pencil className="h-3 w-3" />
               Edit details
@@ -135,8 +135,8 @@ export default function RequirementRecord() {
               ir.priority === "p0"
                 ? "text-red-300"
                 : ir.priority === "p1"
-                  ? "text-[#D6D8D8]"
-                  : "text-[#D6D8D8]/65"
+                  ? "text-foreground"
+                  : "text-foreground/65"
             )}
           >
             {ir.priority}
@@ -144,12 +144,12 @@ export default function RequirementRecord() {
           <span
             className={cn(
               "text-[12px] font-medium uppercase tracking-widest",
-              ir.active ? "text-emerald-300/90" : "text-[#D6D8D8]/55"
+              ir.active ? "text-emerald-300/90" : "text-foreground/55"
             )}
           >
             {ir.active ? "Active" : "Inactive"}
           </span>
-          <span className="text-[13px] text-[#D6D8D8]/70">
+          <span className="text-[13px] text-foreground/70">
             Owner · {owner?.fullName ?? ir.owner}
           </span>
         </div>
@@ -157,7 +157,7 @@ export default function RequirementRecord() {
       </header>
 
       {coverage && (
-        <section className="rounded-xl border border-white/10 bg-card p-4">
+        <section className="rounded-xl border border-foreground/10 bg-card p-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <SummaryCell
               label="Total matching"
@@ -186,10 +186,10 @@ export default function RequirementRecord() {
             />
           </div>
           {coverage.totalMatches > 0 && (
-            <div className="mt-4 border-t border-white/10 pt-3">
-              <div className="mb-1.5 flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="mt-4 border-t border-foreground/10 pt-3">
+              <div className="mb-1.5 flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                 <span>Matches per day · 30 days</span>
-                <span className="font-mono text-[#D6D8D8]/55">
+                <span className="font-mono text-foreground/55">
                   {coverage.dailySeries.reduce((a, b) => a + b, 0)} total
                 </span>
               </div>
@@ -208,7 +208,7 @@ export default function RequirementRecord() {
       <section>
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-[16px] font-medium text-[#D6D8D8]">Match rule</h3>
+            <h3 className="text-[16px] font-medium text-foreground">Match rule</h3>
             <TooltipInfo>
               The declarative rule that decides which indicators answer this requirement. Displayed
               here so the analyst sees exactly what counts as a match
@@ -219,7 +219,7 @@ export default function RequirementRecord() {
             <button
               type="button"
               onClick={() => setIsEditingRule(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
             >
               <Pencil className="h-3 w-3" />
               {ir.matchRule ? "Edit rule" : "Author rule"}
@@ -248,7 +248,7 @@ export default function RequirementRecord() {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <h3 className="text-[16px] font-medium text-[#D6D8D8]">
+          <h3 className="text-[16px] font-medium text-foreground">
             Matching indicators · {matchingIndicators.length}
           </h3>
           <TooltipInfo>
@@ -257,13 +257,13 @@ export default function RequirementRecord() {
         </div>
 
         {matchingIndicators.length === 0 ? (
-          <div className="rounded-xl border border-white/10 bg-card p-6 text-[14px] text-[#D6D8D8]/70">
+          <div className="rounded-xl border border-foreground/10 bg-card p-6 text-[14px] text-foreground/70">
             No indicators matching this requirement yet. Coverage gap — analysts may need to seed
             collection.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-            <ul className="divide-y divide-white/[0.06]">
+          <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+            <ul className="divide-y divide-foreground/[0.06]">
               {matchingIndicators.map((i) => {
                 const ev = evidence.filter((e) => e.subjectId === i.id);
                 const verdict = computeVerdict(i, ev, sources);
@@ -272,11 +272,11 @@ export default function RequirementRecord() {
                     <EntityLink
                       kind="indicator"
                       id={i.id}
-                      className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3 hover:bg-white/[0.03]"
+                      className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3 hover:bg-foreground/[0.03]"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[14px] text-[#D6D8D8] truncate">
+                          <span className="font-mono text-[14px] text-foreground truncate">
                             {i.value}
                           </span>
                           <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
@@ -285,19 +285,19 @@ export default function RequirementRecord() {
                           {i.internalObservation && (
                             <Badge
                               variant="outline"
-                              className="border-[#D6D8D8] bg-[#D6D8D8] text-[#0B1018] text-[11px] uppercase tracking-widest"
+                              className="border-foreground bg-primary text-primary-foreground text-[11px] uppercase tracking-widest"
                             >
                               Internal
                             </Badge>
                           )}
                         </div>
-                        <div className="mt-0.5 text-[12px] text-[#D6D8D8]/65 capitalize">
+                        <div className="mt-0.5 text-[12px] text-foreground/65 capitalize">
                           {i.activityClass.replace(/_/g, " ")} · {relativeTime(i.createdAt)}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <ScoreChip {...verdictChipProps(verdict)} variant="compact" />
-                        <ArrowUpRight className="h-3 w-3 text-[#D6D8D8]/55" />
+                        <ArrowUpRight className="h-3 w-3 text-foreground/55" />
                       </div>
                     </EntityLink>
                   </li>
@@ -324,11 +324,11 @@ function SummaryCell({
     tone === "emerald"
       ? "text-emerald-300"
       : tone === "muted"
-      ? "text-[#D6D8D8]/55"
-      : "text-[#D6D8D8]";
+      ? "text-foreground/55"
+      : "text-foreground";
   return (
     <div>
-      <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+      <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</div>
       <div className={`mt-1 font-mono text-[18px] font-semibold tabular-nums ${cls}`}>
         {value}
       </div>

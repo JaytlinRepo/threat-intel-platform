@@ -66,7 +66,7 @@ export default function WorkbenchCampaignsPage() {
       />
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-foreground/10 bg-card p-6 text-center text-[14px] text-foreground/70">
           {listQuery
             ? `No campaigns match "${listQuery}". Try the search bar above.`
             : "No campaigns in your tenant yet."}

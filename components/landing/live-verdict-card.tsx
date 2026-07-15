@@ -18,11 +18,11 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[15px] text-[#D6D8D8]">{verdict.indicatorValue}</span>
-        <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <span className="font-mono text-[15px] text-foreground">{verdict.indicatorValue}</span>
+        <span className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {verdict.indicatorType}
         </span>
-        <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <span className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {verdict.sensitivity}
         </span>
         {verdict.internalObservationCount > 0 && (
@@ -30,7 +30,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
             Internal · {verdict.internalObservationCount}
           </span>
         )}
-        <span className="ml-auto font-mono text-[12px] text-[#D6D8D8]/65">
+        <span className="ml-auto font-mono text-[12px] text-foreground/65">
           model {verdict.modelVersion}
         </span>
       </div>
@@ -47,7 +47,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
       <SourceAgreementBar agreement={verdict.agreement} />
 
       <div className="space-y-2.5">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Decomposition
         </div>
         {verdict.decomposition.map((row, index) => {
@@ -58,7 +58,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/70"
+                    className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-foreground/70"
                     title={claimTypeLabel(row.claimType)}
                   >
                     {row.claimType}
@@ -87,7 +87,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
                   {Math.abs(row.contribution).toFixed(1)}
                 </span>
               </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-foreground/[0.06]">
                 <div
                   className={positive ? "h-full bg-emerald-400" : "h-full bg-red-400"}
                   style={{ width: `${widthPct}%` }}
@@ -98,7 +98,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
         })}
       </div>
 
-      <div className="flex items-center justify-between border-t border-white/10 pt-3 text-[12px] text-[#D6D8D8]/70">
+      <div className="flex items-center justify-between border-t border-foreground/10 pt-3 text-[12px] text-foreground/70">
         <span className="inline-flex items-center gap-1.5">
           <Database className="h-3 w-3" /> {verdict.sourceCount} sources
         </span>

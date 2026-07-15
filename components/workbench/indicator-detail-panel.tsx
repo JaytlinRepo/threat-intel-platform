@@ -131,7 +131,7 @@ export function IndicatorDetailPanel({
   }, [ctx]);
 
   if (!ctx.ready) {
-    return <div className="p-6 text-[15px] text-[#D6D8D8]/70">Indicator not found.</div>;
+    return <div className="p-6 text-[15px] text-foreground/70">Indicator not found.</div>;
   }
 
   const {
@@ -293,7 +293,7 @@ export function IndicatorDetailPanel({
     <nav
       id="indicator-detail-tabs"
       role="tablist"
-      className="flex scroll-mt-3 items-center gap-1 overflow-x-auto border-b border-white/10"
+      className="flex scroll-mt-3 items-center gap-1 overflow-x-auto border-b border-foreground/10"
     >
       {visibleTabs.map((tab) => (
         <button
@@ -305,8 +305,8 @@ export function IndicatorDetailPanel({
           className={cn(
             "inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
             activeTab === tab.id
-              ? "border-[#D6D8D8] text-[#D6D8D8]"
-              : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              ? "border-foreground text-foreground"
+              : "border-transparent text-foreground/70 hover:text-foreground"
           )}
         >
           {tab.label}

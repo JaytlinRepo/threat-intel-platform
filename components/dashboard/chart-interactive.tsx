@@ -329,7 +329,7 @@ export function ChartTooltip({
     <div
       className={cn(
         "pointer-events-none absolute z-20 min-w-[7rem] -translate-x-1/2 -translate-y-full",
-        "rounded-lg border border-white/12 bg-[#0a0c0c]/97 px-3 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-md"
+        "rounded-lg border border-foreground/12 bg-[#0a0c0c]/97 px-3 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-md"
       )}
       style={{ left: x, top: y - 12 }}
     >
@@ -349,7 +349,7 @@ export function ChartTooltipRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-4 text-[12px]">
-      <span className="inline-flex items-center gap-1.5 text-[#D6D8D8]/78">
+      <span className="inline-flex items-center gap-1.5 text-foreground/78">
         {color && (
           <span
             className="inline-block h-1.5 w-1.5 rounded-full"
@@ -358,7 +358,7 @@ export function ChartTooltipRow({
         )}
         {label}
       </span>
-      <span className="font-mono tabular-nums text-[#D6D8D8]">{value}</span>
+      <span className="font-mono tabular-nums text-foreground">{value}</span>
     </div>
   );
 }

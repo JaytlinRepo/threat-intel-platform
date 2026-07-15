@@ -129,7 +129,7 @@ export function DailyVolumeChart({
         <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
           {hoverIndex !== null && (
             <>
-              <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+              <div className="mb-1 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                 {dayLabel(hoverIndex, series.length)}
               </div>
               <ChartTooltipRow label="Count" value={series[hoverIndex] ?? 0} />

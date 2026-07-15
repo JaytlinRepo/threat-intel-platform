@@ -63,7 +63,7 @@ export function AccountNotificationsSection() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-[14px] text-[#D6D8D8]/65">
+      <div className="flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5 text-[14px] text-foreground/65">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t("account.notifications.loading")}
       </div>
@@ -71,18 +71,18 @@ export function AccountNotificationsSection() {
   }
 
   return (
-    <section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-      <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+    <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+      <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
         {t("account.notifications.title")}
       </h2>
-      <p className="mt-2 text-[14px] text-[#D6D8D8]/70">{t("account.notifications.description")}</p>
+      <p className="mt-2 text-[14px] text-foreground/70">{t("account.notifications.description")}</p>
 
-      <ul className="mt-5 divide-y divide-white/[0.06] rounded-lg border border-white/10">
+      <ul className="mt-5 divide-y divide-foreground/[0.06] rounded-lg border border-foreground/10">
         {prefs.map((pref) => (
           <li key={pref.id} className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
-              <div className="text-[14px] font-medium text-[#D6D8D8]">{pref.label}</div>
-              <p className="mt-0.5 text-[13px] text-[#D6D8D8]/65">{pref.description}</p>
+              <div className="text-[14px] font-medium text-foreground">{pref.label}</div>
+              <p className="mt-0.5 text-[13px] text-foreground/65">{pref.description}</p>
             </div>
             <EmailToggle
               checked={pref.email}
@@ -100,7 +100,7 @@ export function AccountNotificationsSection() {
           type="button"
           disabled={busy}
           onClick={() => void save()}
-          className="rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] disabled:opacity-50"
+          className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("account.notifications.save")}
         </button>
@@ -133,12 +133,12 @@ function EmailToggle({
       onClick={onChange}
       className={cn(
         "relative h-6 w-11 shrink-0 rounded-full border transition-colors",
-        checked ? "border-[#D6D8D8]/40 bg-[#D6D8D8]" : "border-white/15 bg-white/[0.04]"
+        checked ? "border-foreground/40 bg-primary" : "border-foreground/15 bg-foreground/[0.04]"
       )}
     >
       <span
         className={cn(
-          "absolute top-0.5 h-5 w-5 rounded-full bg-[#0B1018] transition-transform",
+          "absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform",
           checked ? "left-[22px]" : "left-0.5"
         )}
       />

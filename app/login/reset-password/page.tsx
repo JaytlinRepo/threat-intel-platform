@@ -17,7 +17,7 @@ export default async function ResetPasswordPage() {
 
   if (!passwordLoginEnabled()) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6 text-center text-[15px] text-[#D6D8D8]/70">
+      <div className="flex min-h-screen items-center justify-center px-6 text-center text-[15px] text-foreground/70">
         <p>
           Password reset is not available on this deployment.{" "}
           <Link href="/login" className="underline">

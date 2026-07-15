@@ -39,9 +39,9 @@ export function CopyValueButton({
       className={cn(
         "inline-flex shrink-0 items-center justify-center transition-colors",
         variant === "default" &&
-          "rounded-md border border-white/15 p-1.5 text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]",
+          "rounded-md border border-foreground/15 p-1.5 text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground",
         variant === "ghost" &&
-          "rounded p-1 text-[#D6D8D8]/50 hover:bg-white/[0.08] hover:text-[#D6D8D8]/80",
+          "rounded p-1 text-foreground/50 hover:bg-foreground/[0.08] hover:text-foreground/80",
         className
       )}
     >

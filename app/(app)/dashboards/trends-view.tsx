@@ -132,8 +132,8 @@ export function TrendsView() {
                 className={cn(
                   "px-3 py-1.5 text-[13px] transition-colors first:rounded-l-full last:rounded-r-full",
                   active
-                    ? "bg-[hsl(var(--brand-cyan))]/15 text-[#D6D8D8] font-medium"
-                    : "text-[#D6D8D8]/80 hover:text-[#D6D8D8]"
+                    ? "bg-[hsl(var(--brand-cyan))]/15 text-foreground font-medium"
+                    : "text-foreground/80 hover:text-foreground"
                 )}
               >
                 {value}d

@@ -83,10 +83,10 @@ export function WorkbenchSearchUnderstanding({ active = true }: { active?: boole
           )}
           <div className="min-w-0 space-y-2">
             {entityUnderstanding.loading && entityUnderstanding.chips.length === 0 && (
-              <p className="text-[13px] text-[#D6D8D8]/65">Understanding your question…</p>
+              <p className="text-[13px] text-foreground/65">Understanding your question…</p>
             )}
             {entityUnderstanding.chips.length > 0 && entityUnderstanding.tab && (
-              <p className="text-[12px] text-[#D6D8D8]/60">
+              <p className="text-[12px] text-foreground/60">
                 {entityMatchCountLine(
                   entityUnderstanding.tab,
                   entityUnderstanding.matchCount,
@@ -120,15 +120,15 @@ export function WorkbenchSearchUnderstanding({ active = true }: { active?: boole
         )}
         <div className="min-w-0 space-y-2">
           {understanding.loading && understanding.chips.length === 0 && (
-            <p className="text-[13px] text-[#D6D8D8]/65">Understanding your question…</p>
+            <p className="text-[13px] text-foreground/65">Understanding your question…</p>
           )}
           {understanding.headline && (
-            <p className="text-[13px] leading-relaxed text-[#D6D8D8]/85">
+            <p className="text-[13px] leading-relaxed text-foreground/85">
               {understanding.headline}
             </p>
           )}
           {understanding.chips.length > 0 && (
-            <p className="text-[12px] text-[#D6D8D8]/60">
+            <p className="text-[12px] text-foreground/60">
               {searchMatchCountLine(understanding.matchCount, understanding.loading)}
             </p>
           )}

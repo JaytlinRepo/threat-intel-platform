@@ -56,12 +56,12 @@ export function PeriodDeltaChart({
       label={title}
       insight={insight}
       aside={
-        <span className="text-[12px] text-[#D6D8D8]/72">
+        <span className="text-[12px] text-foreground/72">
           Last {windowDays}d vs prior {windowDays}d
         </span>
       }
       footer={
-        <div className="mt-2 flex gap-4 text-[13px] text-[#D6D8D8]/78">
+        <div className="mt-2 flex gap-4 text-[13px] text-foreground/78">
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-2 w-3 rounded-sm"
@@ -156,7 +156,7 @@ export function PeriodDeltaChart({
         <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
           {hoverIndex !== null && snapshots[hoverIndex] && (
             <>
-              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                 {snapshots[hoverIndex].label}
               </div>
               <ChartTooltipRow label="Prior" value={snapshots[hoverIndex].prior} />

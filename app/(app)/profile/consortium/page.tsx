@@ -35,7 +35,7 @@ export default function ConsortiumHubSettings() {
     <div className="space-y-6">
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          <h2 className="text-[18px] font-medium tracking-tight text-foreground">
             Consortium hub
           </h2>
           <TooltipInfo>
@@ -46,13 +46,13 @@ export default function ConsortiumHubSettings() {
         </div>
       </header>
 
-      <div className="rounded-xl border border-white/10 bg-card p-6">
+      <div className="rounded-xl border border-foreground/10 bg-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <Network className="mt-0.5 h-4 w-4 text-[hsl(var(--brand-cyan))]" />
             <div>
               <div className="flex items-center gap-2">
-                <div className="text-[15px] font-semibold text-[#D6D8D8]">
+                <div className="text-[15px] font-semibold text-foreground">
                   Enable consortium hub
                 </div>
                 <TooltipInfo>
@@ -71,12 +71,12 @@ export default function ConsortiumHubSettings() {
               "relative h-7 w-12 shrink-0 rounded-full border transition-colors",
               enabled
                 ? "border-[hsl(var(--brand-cyan))]/50 bg-[hsl(var(--brand-cyan))]/20"
-                : "border-white/20 bg-white/[0.04]"
+                : "border-foreground/20 bg-foreground/[0.04]"
             )}
           >
             <span
               className={cn(
-                "absolute top-0.5 h-5 w-5 rounded-full bg-[#D6D8D8] transition-transform",
+                "absolute top-0.5 h-5 w-5 rounded-full bg-primary transition-transform",
                 enabled ? "left-[22px]" : "left-0.5"
               )}
             />
@@ -84,7 +84,7 @@ export default function ConsortiumHubSettings() {
         </div>
 
         {!enabled && (
-          <p className="mt-5 border-t border-white/[0.06] pt-4 text-[13px] text-[#D6D8D8]/65">
+          <p className="mt-5 border-t border-white/[0.06] pt-4 text-[13px] text-foreground/65">
             Partner observation badges, multi-partner queue filters, and hub-operator
             rollups are hidden until this feature is enabled.
           </p>
@@ -93,26 +93,26 @@ export default function ConsortiumHubSettings() {
 
       {enabled && (
         <>
-          <div className="rounded-xl border border-white/10 bg-card p-6">
-            <div className="flex items-center gap-2 text-[15px] font-semibold text-[#D6D8D8]">
-              <Building2 className="h-4 w-4 text-[#D6D8D8]/70" />
+          <div className="rounded-xl border border-foreground/10 bg-card p-6">
+            <div className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+              <Building2 className="h-4 w-4 text-foreground/70" />
               Partner workspaces
             </div>
             {participants.length === 0 ? (
-              <p className="mt-4 text-[14px] text-[#D6D8D8]/70">
+              <p className="mt-4 text-[14px] text-foreground/70">
                 No workspaces configured yet. Load the demo partner matrix to walk through
                 hub-operator rollups.
               </p>
             ) : (
-              <ul className="mt-4 divide-y divide-white/[0.06]">
+              <ul className="mt-4 divide-y divide-foreground/[0.06]">
                 {participants.map((ws) => (
                   <li
                     key={ws.id}
                     className="flex items-center justify-between gap-4 py-3 text-[14px]"
                   >
                     <div>
-                      <div className="font-medium text-[#D6D8D8]">{ws.name}</div>
-                      <div className="font-mono text-[12px] text-[#D6D8D8]/55">{ws.slug}</div>
+                      <div className="font-medium text-foreground">{ws.name}</div>
+                      <div className="font-mono text-[12px] text-foreground/55">{ws.slug}</div>
                     </div>
                     <span className="text-[12px] uppercase tracking-widest text-emerald-400/90">
                       Active
@@ -121,16 +121,16 @@ export default function ConsortiumHubSettings() {
                 ))}
               </ul>
             )}
-            <p className="mt-4 border-t border-white/[0.06] pt-4 text-[13px] text-[#D6D8D8]/65">
+            <p className="mt-4 border-t border-white/[0.06] pt-4 text-[13px] text-foreground/65">
               {obsCount > 0
                 ? `${obsCount} workspace observation rows loaded.`
                 : "Observations are ingested per partner SIEM — use the demo seed below for a walkthrough."}
             </p>
           </div>
 
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-6">
+          <div className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.02] p-6">
             <div className="flex items-center gap-2">
-              <div className="text-[15px] font-medium text-[#D6D8D8]">Live partner data</div>
+              <div className="text-[15px] font-medium text-foreground">Live partner data</div>
               <TooltipInfo>
                 Add one Splunk ES connector per partner workspace under Profile → Connectors,
                 assign the workspace, and run sync. Splunk search columns (indicator, count, _time,
@@ -139,9 +139,9 @@ export default function ConsortiumHubSettings() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-6">
+          <div className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.02] p-6">
             <div className="flex items-center gap-2">
-              <div className="text-[15px] font-medium text-[#D6D8D8]">Demo walkthrough</div>
+              <div className="text-[15px] font-medium text-foreground">Demo walkthrough</div>
               <TooltipInfo>
                 Seeds three partner workspaces and observation rows for indicators already in your
                 inventory. Switch to Analyst or Admin in the avatar menu for hub-operator views.
@@ -152,7 +152,7 @@ export default function ConsortiumHubSettings() {
                 <button
                   type="button"
                   onClick={() => loadDemoDataset()}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:bg-white/[0.06]"
+                  className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
                 >
                   Load sample dataset
                 </button>
@@ -164,7 +164,7 @@ export default function ConsortiumHubSettings() {
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-medium transition-colors",
                   indicators.length === 0
-                    ? "cursor-not-allowed border-white/10 text-[#D6D8D8]/40"
+                    ? "cursor-not-allowed border-foreground/10 text-foreground/40"
                     : "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-[hsl(var(--brand-cyan))] hover:bg-[hsl(var(--brand-cyan))]/15"
                 )}
               >
@@ -172,7 +172,7 @@ export default function ConsortiumHubSettings() {
               </button>
             </div>
             {indicators.length > 0 && obsCount > 0 && (
-              <p className="mt-3 text-[13px] text-[#D6D8D8]/55">
+              <p className="mt-3 text-[13px] text-foreground/55">
                 Re-run seed after syncing new indicators to refresh partner observation rows.
               </p>
             )}

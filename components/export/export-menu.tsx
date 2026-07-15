@@ -116,8 +116,8 @@ export function ExportMenu<Row>({
         className={
           "inline-flex items-center gap-1.5 rounded-md border bg-transparent px-3 py-1.5 text-[13px] transition-colors " +
           (disabled
-            ? "border-white/5 text-[#D6D8D8]/55 cursor-not-allowed"
-            : "border-white/10 text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]")
+            ? "border-foreground/5 text-foreground/55 cursor-not-allowed"
+            : "border-foreground/10 text-foreground/85 hover:border-foreground/25 hover:text-foreground")
         }
         aria-haspopup="menu"
         aria-expanded={open}
@@ -126,7 +126,7 @@ export function ExportMenu<Row>({
         <Download className="h-3 w-3" />
         {label}
         {!disabled && (
-          <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/60">
+          <span className="font-mono tabular-nums text-[12px] text-foreground/60">
             {rows.length}
           </span>
         )}
@@ -136,13 +136,13 @@ export function ExportMenu<Row>({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-1.5 w-64 overflow-hidden rounded-xl border border-white/15 bg-[#0c0e12] shadow-xl"
+          className="absolute right-0 z-20 mt-1.5 w-64 overflow-hidden rounded-xl border border-foreground/15 bg-[#0c0e12] shadow-xl"
         >
-          <div className="border-b border-white/10 px-3 py-2">
-            <div className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+          <div className="border-b border-foreground/10 px-3 py-2">
+            <div className="text-[12px] uppercase tracking-widest text-foreground/70">
               Export {rows.length} row{rows.length === 1 ? "" : "s"}
             </div>
-            <p className="mt-0.5 text-[12px] leading-snug text-[#D6D8D8]/70">
+            <p className="mt-0.5 text-[12px] leading-snug text-foreground/70">
               Audit-logged. Customer-owned data leaves the tenant.
             </p>
           </div>
@@ -150,12 +150,12 @@ export function ExportMenu<Row>({
             <li>
               <button
                 onClick={handleCSV}
-                className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04]"
+                className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-foreground/[0.04]"
               >
-                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
                 <div>
-                  <div className="text-[14px] font-medium text-[#D6D8D8]">CSV</div>
-                  <div className="text-[12px] text-[#D6D8D8]/70">
+                  <div className="text-[14px] font-medium text-foreground">CSV</div>
+                  <div className="text-[12px] text-foreground/70">
                     UTF-8 with BOM · opens cleanly in Excel / Numbers / Sheets
                   </div>
                 </div>
@@ -164,12 +164,12 @@ export function ExportMenu<Row>({
             <li>
               <button
                 onClick={handleExcel}
-                className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04]"
+                className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-foreground/[0.04]"
               >
-                <FileSpreadsheet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+                <FileSpreadsheet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
                 <div>
-                  <div className="text-[14px] font-medium text-[#D6D8D8]">Excel (.xls)</div>
-                  <div className="text-[12px] text-[#D6D8D8]/70">
+                  <div className="text-[14px] font-medium text-foreground">Excel (.xls)</div>
+                  <div className="text-[12px] text-foreground/70">
                     Pre-formatted columns with the headers as a sheet
                   </div>
                 </div>
@@ -179,12 +179,12 @@ export function ExportMenu<Row>({
               <li>
                 <button
                   onClick={handleStix}
-                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04]"
+                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-foreground/[0.04]"
                 >
-                  <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+                  <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
                   <div>
-                    <div className="text-[14px] font-medium text-[#D6D8D8]">STIX 2.1 bundle</div>
-                    <div className="text-[12px] text-[#D6D8D8]/70">
+                    <div className="text-[14px] font-medium text-foreground">STIX 2.1 bundle</div>
+                    <div className="text-[12px] text-foreground/70">
                       Interoperable JSON for TAXII clients and peer TIPs
                     </div>
                   </div>

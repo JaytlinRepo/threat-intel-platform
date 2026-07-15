@@ -27,7 +27,7 @@ export function SecretCredentialField({
 
   return (
     <div className="space-y-1">
-      <label className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
+      <label className="text-[11px] uppercase tracking-widest text-foreground/65">
         {label}
       </label>
       <div className="relative flex items-center">
@@ -39,7 +39,7 @@ export function SecretCredentialField({
           autoComplete="off"
           readOnly={readOnly}
           className={cn(
-            "h-9 w-full rounded-md border border-white/10 bg-white/[0.02] px-2.5 text-[13px] text-[#D6D8D8] focus:border-white/30 focus:outline-none",
+            "h-9 w-full rounded-md border border-foreground/10 bg-foreground/[0.02] px-2.5 text-[13px] text-foreground focus:border-foreground/30 focus:outline-none",
             isSecret && "pr-10 font-mono"
           )}
         />
@@ -47,14 +47,14 @@ export function SecretCredentialField({
           <button
             type="button"
             onClick={() => setRevealed((v) => !v)}
-            className="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded text-[#D6D8D8]/55 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground"
             aria-label={revealed ? "Hide value" : "Show value"}
           >
             {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
         )}
       </div>
-      {helper && <p className="text-[12px] text-[#D6D8D8]/55">{helper}</p>}
+      {helper && <p className="text-[12px] text-foreground/55">{helper}</p>}
     </div>
   );
 }

@@ -233,11 +233,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#D6D8D8]/30 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-primary/30 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="mt-24 w-full max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        className="mt-24 w-full max-w-3xl overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
@@ -253,7 +253,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           }
         }}
       >
-        <div className="border-b border-white/10">
+        <div className="border-b border-foreground/10">
           <div className="flex items-center gap-3 px-5 py-3">
             <input
               ref={inputRef}
@@ -263,12 +263,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 setHighlight(0);
               }}
               placeholder="C2 we saw in our network last week…"
-              className="flex-1 bg-transparent text-[15px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/65 focus:outline-none"
+              className="flex-1 bg-transparent text-[15px] text-foreground placeholder:text-foreground/65 focus:outline-none"
             />
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+              className="rounded-md p-1 text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -277,10 +277,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           {(understandingChips.length > 0 || interpretLoading) && (
             <div className="border-t border-white/[0.06] px-5 py-2.5">
               {interpretLoading && understandingChips.length === 0 && (
-                <p className="text-[13px] text-[#D6D8D8]/65">Understanding your question…</p>
+                <p className="text-[13px] text-foreground/65">Understanding your question…</p>
               )}
               {understandingHeadline && (
-                <p className="text-[13px] leading-relaxed text-[#D6D8D8]/85">
+                <p className="text-[13px] leading-relaxed text-foreground/85">
                   {understandingHeadline}
                 </p>
               )}
@@ -303,7 +303,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             <div className="p-5">
               {recents.length > 0 ? (
                 <>
-                  <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                  <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                     Recent searches
                   </div>
                   <div className="mt-2 space-y-0.5">
@@ -312,7 +312,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         key={r}
                         type="button"
                         onClick={() => setQ(r)}
-                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[15px] text-[#D6D8D8]/80 hover:bg-white/[0.06]"
+                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[15px] text-foreground/80 hover:bg-foreground/[0.06]"
                       >
                         <span>{r}</span>
                       </button>
@@ -320,10 +320,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   </div>
                 </>
               ) : (
-                <div className="text-[15px] text-[#D6D8D8]/70">
+                <div className="text-[15px] text-foreground/70">
                   Describe what you want in plain language — the workbench figures out the filters.
                   Press{" "}
-                  <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px]">
+                  <kbd className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-[12px]">
                     ↵
                   </kbd>{" "}
                   to search the workbench or open a highlighted result.
@@ -331,7 +331,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               )}
               {WORKBENCH_EXAMPLES.length > 0 && (
                 <div className="mt-5 border-t border-white/[0.06] pt-3">
-                  <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                  <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                     Try
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -340,7 +340,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         key={example}
                         type="button"
                         onClick={() => setQ(example)}
-                        className="rounded-full border border-white/10 px-2.5 py-0.5 text-[12px] text-[#D6D8D8]/75 hover:border-white/20 hover:text-[#D6D8D8]"
+                        className="rounded-full border border-foreground/10 px-2.5 py-0.5 text-[12px] text-foreground/75 hover:border-foreground/20 hover:text-foreground"
                       >
                         {example}
                       </button>
@@ -351,7 +351,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </div>
           ) : results.length === 0 ? (
             <div className="space-y-3 p-5 text-center">
-              <p className="text-[15px] text-[#D6D8D8]/70">
+              <p className="text-[15px] text-foreground/70">
                 No quick matches. Rephrase or open the workbench to search indicators with facets.
               </p>
               <button
@@ -367,22 +367,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.03] px-5 py-2.5 text-[13px] text-[#D6D8D8]/70">
+        <div className="flex items-center justify-between border-t border-foreground/10 bg-foreground/[0.03] px-5 py-2.5 text-[13px] text-foreground/70">
           <div className="flex items-center gap-3">
             <span>
-              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
+              <kbd className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
                 ↑↓
               </kbd>{" "}
               navigate
             </span>
             <span>
-              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
+              <kbd className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
                 ↵
               </kbd>{" "}
               open
             </span>
             <span>
-              <kbd className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
+              <kbd className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">
                 esc
               </kbd>{" "}
               close
@@ -415,7 +415,7 @@ function ResultsList({
   results.forEach((r, idx) => groups[r.kind].push({ idx, r }));
 
   return (
-    <div className="divide-y divide-white/[0.06]">
+    <div className="divide-y divide-foreground/[0.06]">
       {(
         ["workbench_search", "indicator", "case", "threat_group", "source", "ir"] as ResultKind[]
       ).map((kind) => {
@@ -423,7 +423,7 @@ function ResultsList({
         if (list.length === 0) return null;
         return (
           <div key={kind} className="px-3 py-2">
-            <div className="px-2 pb-1.5 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="px-2 pb-1.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               {KIND_LABEL[kind]}
             </div>
             <div className="space-y-0.5">
@@ -434,17 +434,17 @@ function ResultsList({
                   onClick={() => onCommit(r)}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left",
-                    idx === highlight ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"
+                    idx === highlight ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.04]"
                   )}
                 >
                   <KindIcon kind={r.kind} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] text-[#D6D8D8]">{r.label}</div>
+                    <div className="truncate text-[15px] text-foreground">{r.label}</div>
                     {r.sublabel && (
-                      <div className="truncate text-[13px] text-[#D6D8D8]/70">{r.sublabel}</div>
+                      <div className="truncate text-[13px] text-foreground/70">{r.sublabel}</div>
                     )}
                   </div>
-                  <ArrowRight className="h-3 w-3 text-[#D6D8D8]/55" />
+                  <ArrowRight className="h-3 w-3 text-foreground/55" />
                 </button>
               ))}
             </div>
@@ -477,5 +477,5 @@ function KindIcon({ kind }: { kind: ResultKind }) {
       : kind === "source"
       ? FileSearch
       : Target;
-  return <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/70 shrink-0" aria-hidden />;
+  return <Icon className="h-3.5 w-3.5 text-foreground/70 shrink-0" aria-hidden />;
 }

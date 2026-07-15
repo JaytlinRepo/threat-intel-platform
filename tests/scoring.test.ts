@@ -87,6 +87,31 @@ describe("selectScoringEvidence", () => {
     const selected = selectScoringEvidence("ind_test", evidence, NOW);
     expect(selected.map((e) => e.id).sort()).toEqual(["e_current"]);
   });
+
+  it("as-of selection ignores later assertions, supersessions, and retractions claims", () => {
+    const asOf = new Date("2026-05-01T12:00:00.000Z");
+    const evidence = [
+      makeEvidence({
+        id: "e_then",
+        assertedAt: "2026-05-01T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e_later_rev",
+        supersedes: "e_then",
+        assertedAt: "2026-05-03T00:00:00.000Z",
+        signal: "contradicting",
+      }),
+      makeEvidence({
+        id: "e_retracted",
+        sourceId: "src_b",
+        assertedAt: "2026-04-01T00:00:00.000Z",
+        retractedAt: "2026-05-01T06:00:00.000Z",
+        retractedBy: "u_analyst",
+      }),
+    ];
+    const selected = selectScoringEvidence("ind_test", evidence, asOf);
+    expect(selected.map((e) => e.id)).toEqual(["e_then"]);
+  });
 });
 
 describe("Completeness uncertainty", () => {

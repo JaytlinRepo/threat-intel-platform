@@ -4,7 +4,9 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { SiteAtmosphere } from "@/components/shell/site-atmosphere";
+import { ThemeProvider } from "@/components/shell/theme-provider";
 import { BRAND_NAME } from "@/lib/brand";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -28,13 +30,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="relative min-h-screen bg-background antialiased">
         <SiteAtmosphere />
         <div className="relative z-10">
-          <TooltipProvider delayDuration={150}>
-            <AuthProvider>{children}</AuthProvider>
-          </TooltipProvider>
+          <ThemeProvider>
+            <TooltipProvider delayDuration={150}>
+              <AuthProvider>{children}</AuthProvider>
+            </TooltipProvider>
+          </ThemeProvider>
         </div>
       </body>
     </html>

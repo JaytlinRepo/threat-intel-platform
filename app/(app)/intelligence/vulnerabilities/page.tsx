@@ -71,7 +71,7 @@ export default function VulnerabilitiesPage() {
     <div className="space-y-5">
       <header className="max-w-2xl">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          <h2 className="text-[20px] font-medium text-foreground">
             Indicator-linked vulnerabilities
           </h2>
           <TooltipInfo>
@@ -84,7 +84,7 @@ export default function VulnerabilitiesPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative max-w-md flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D6D8D8]/50" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/50" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -104,9 +104,9 @@ export default function VulnerabilitiesPage() {
         )}
       </div>
 
-      <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-card">
+      <div className="divide-y divide-foreground/10 rounded-xl border border-foreground/10 bg-card">
         {filtered.length === 0 ? (
-          <p className="px-5 py-8 text-[15px] leading-relaxed text-[#D6D8D8]/65">
+          <p className="px-5 py-8 text-[15px] leading-relaxed text-foreground/65">
             No indicator-linked CVEs yet. When an investigation or connector ties a vulnerability to
             an IOC in your environment, it will show here with platform reference evidence (NVD,
             KEV, EPSS).
@@ -121,11 +121,11 @@ export default function VulnerabilitiesPage() {
               <Link
                 key={v.id}
                 href={`/intelligence/vulnerabilities/${v.id}`}
-                className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-white/[0.02]"
+                className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-foreground/[0.02]"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[16px] font-semibold text-[#D6D8D8]">
+                    <span className="font-mono text-[16px] font-semibold text-foreground">
                       {normalizeCveId(v.cveId)}
                     </span>
                     {primaryLink && (
@@ -133,15 +133,15 @@ export default function VulnerabilitiesPage() {
                     )}
                     {onKev && <KevBadge />}
                   </div>
-                  <p className="mt-1 text-[14px] text-[#D6D8D8]/75">
+                  <p className="mt-1 text-[14px] text-foreground/75">
                     {primaryIndicatorSummary(v)}
                   </p>
                   {v.description && (
-                    <p className="mt-1 line-clamp-2 text-[14px] text-[#D6D8D8]/60">
+                    <p className="mt-1 line-clamp-2 text-[14px] text-foreground/60">
                       {v.description}
                     </p>
                   )}
-                  <p className="mt-2 text-[13px] text-[#D6D8D8]/55">
+                  <p className="mt-2 text-[13px] text-foreground/55">
                     {primaryLink
                       ? `Linked ${relativeTime(primaryLink.linkedAt)} · ${Math.round(primaryLink.confidence * 100)}% confidence`
                       : relativeTime(v.trackedAt)}
@@ -150,7 +150,7 @@ export default function VulnerabilitiesPage() {
                       : ""}
                   </p>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#D6D8D8]/40 group-hover:text-[#D6D8D8]/70" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-foreground/40 group-hover:text-foreground/70" />
               </Link>
             );
           })

@@ -13,7 +13,7 @@ export function OpsPageHeader({
   return (
     <header className={children ? "flex flex-wrap items-start justify-between gap-4" : undefined}>
       <div className="flex items-center gap-2">
-        <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">{title}</h2>
+        <h2 className="text-[18px] font-medium tracking-tight text-foreground">{title}</h2>
         {description ? <TooltipInfo>{description}</TooltipInfo> : null}
       </div>
       {children}
@@ -39,7 +39,7 @@ export function OpsInfoBanner({
   const cls =
     tone === "amber"
       ? "border-amber-300/30 bg-amber-300/5 text-amber-100"
-      : "border-white/10 bg-white/[0.03] text-[#D6D8D8]/75";
+      : "border-foreground/10 bg-foreground/[0.03] text-foreground/75";
   return <p className={cn("rounded-md border px-4 py-3 text-[14px]", cls)}>{message}</p>;
 }
 
@@ -63,10 +63,10 @@ export function OpsStatCard({
         ? "text-amber-300"
         : tone === "red"
           ? "text-red-300"
-          : "text-[#D6D8D8]";
+          : "text-foreground";
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
-      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-[#D6D8D8]/65">
+    <div className="rounded-xl border border-foreground/10 bg-card p-4">
+      <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-foreground/65">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </div>
@@ -79,7 +79,7 @@ export function OpsStatCard({
       >
         {value}
       </div>
-      {detail && <p className="mt-1 text-[13px] text-[#D6D8D8]/65">{detail}</p>}
+      {detail && <p className="mt-1 text-[13px] text-foreground/65">{detail}</p>}
     </div>
   );
 }
@@ -113,8 +113,8 @@ export function OpsFilterChip({
       className={cn(
         "rounded-full border px-3 py-1 text-[13px] transition-colors",
         active
-          ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-[#D6D8D8]"
-          : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20"
+          ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-foreground"
+          : "border-foreground/10 text-foreground/70 hover:border-foreground/20"
       )}
     >
       {children}
@@ -123,7 +123,7 @@ export function OpsFilterChip({
 }
 
 export const OPS_FORM_INPUT_CLASS =
-  "mt-1 w-full rounded-lg border border-white/10 bg-[#0B0F10] px-3 py-2 text-[15px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:border-[hsl(var(--brand-cyan))]/50 focus:outline-none";
+  "mt-1 w-full rounded-lg border border-foreground/10 bg-[#0B0F10] px-3 py-2 text-[15px] text-foreground placeholder:text-foreground/40 focus:border-[hsl(var(--brand-cyan))]/50 focus:outline-none";
 
 export function OpsFormField({
   label,
@@ -138,11 +138,11 @@ export function OpsFormField({
 }) {
   return (
     <div>
-      <label className="text-[13px] font-medium text-[#D6D8D8]">
+      <label className="text-[13px] font-medium text-foreground">
         {label}
         {required && <span className="text-red-300"> *</span>}
       </label>
-      {hint && <p className="text-[12px] text-[#D6D8D8]/55">{hint}</p>}
+      {hint && <p className="text-[12px] text-foreground/55">{hint}</p>}
       {children}
     </div>
   );

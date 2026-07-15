@@ -11,16 +11,16 @@ export function ProfileAdminDenied({
   message?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-8">
+    <div className="rounded-xl border border-foreground/10 bg-card p-8">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/[0.06]">
-          <Lock className="h-4 w-4 text-[#D6D8D8]/80" />
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06]">
+          <Lock className="h-4 w-4 text-foreground/80" />
         </span>
         <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             Tenant admin only
           </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/85">{message}</p>
+          <p className="mt-1 text-[14px] text-foreground/85">{message}</p>
         </div>
       </div>
     </div>
@@ -41,16 +41,16 @@ export function ProfileAdminGate({
 
 export function ProfilePermissionDenied({ message }: { message: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-10">
+    <div className="rounded-xl border border-foreground/10 bg-card p-10">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/[0.06]">
-          <Lock className="h-4 w-4 text-[#D6D8D8]/80" />
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06]">
+          <Lock className="h-4 w-4 text-foreground/80" />
         </span>
         <div>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             Permission denied
           </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/85">{message}</p>
+          <p className="mt-1 text-[14px] text-foreground/85">{message}</p>
         </div>
       </div>
     </div>
@@ -59,9 +59,9 @@ export function ProfilePermissionDenied({ message }: { message: string }) {
 
 export function ProfileField({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-white/5 pb-2">
-      <dt className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</dt>
-      <dd className="text-[14px] text-[#D6D8D8]">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3 border-b border-foreground/5 pb-2">
+      <dt className="text-[13px] uppercase tracking-[0.14em] text-foreground/65">{label}</dt>
+      <dd className="text-[14px] text-foreground">{value}</dd>
     </div>
   );
 }
@@ -74,9 +74,9 @@ export function ProfileMetricTile({
   value: string | number;
 }) {
   return (
-    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-      <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">{label}</div>
-      <div className="mt-1 font-mono text-[18px] tabular-nums text-[#D6D8D8]">{value}</div>
+    <div className="rounded-lg border border-white/[0.06] bg-foreground/[0.02] px-4 py-3">
+      <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">{label}</div>
+      <div className="mt-1 font-mono text-[18px] tabular-nums text-foreground">{value}</div>
     </div>
   );
 }
@@ -104,12 +104,12 @@ export function ProfilePermissionToggle({
         "relative mx-auto block h-6 w-10 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40",
         checked
           ? "border-emerald-400/40 bg-emerald-400/15"
-          : "border-white/20 bg-white/[0.04]"
+          : "border-foreground/20 bg-foreground/[0.04]"
       )}
     >
       <span
         className={cn(
-          "absolute top-0.5 h-4 w-4 rounded-full bg-[#D6D8D8] transition-transform",
+          "absolute top-0.5 h-4 w-4 rounded-full bg-primary transition-transform",
           checked ? "left-[18px]" : "left-0.5"
         )}
       />

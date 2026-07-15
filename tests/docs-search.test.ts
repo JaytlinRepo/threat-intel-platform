@@ -49,4 +49,10 @@ describe("docs search index", () => {
     const results = searchDocs(INDEX, "changelog");
     expect(results.some((r) => r.href.startsWith("/docs/releases"))).toBe(true);
   });
+
+  it("indexes the News hub", () => {
+    expect(INDEX.some((e) => e.id === "news-index")).toBe(true);
+    const results = searchDocs(INDEX, "product news");
+    expect(results.some((r) => r.href === "/news")).toBe(true);
+  });
 });

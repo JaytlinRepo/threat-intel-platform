@@ -59,9 +59,9 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <StatCard label="Critical" value={critical} icon={AlertTriangle} accent="text-red-600" />
           <StatCard label="High" value={high} icon={Activity} accent="text-orange-600" />
-          <StatCard label="Internally observed" value={internal} icon={Target} accent="text-[#D6D8D8]" emphasized />
+          <StatCard label="Internally observed" value={internal} icon={Target} accent="text-foreground" emphasized />
           <StatCard label="Mass scanners" value={massScanners} icon={EyeOff} accent="text-amber-700" />
-          <StatCard label="Low-confidence" value={lowConfidence} icon={ShieldCheck} accent="text-[#D6D8D8]/70" />
+          <StatCard label="Low-confidence" value={lowConfidence} icon={ShieldCheck} accent="text-foreground/70" />
         </div>
       </section>
 
@@ -69,12 +69,12 @@ export default function DashboardPage() {
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-10">
         <div>
           <div className="flex items-center justify-between">
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               Queue · {aboveFloor.length}
             </div>
             <Link
               href="/indicators"
-              className="text-[15px] font-medium text-[#D6D8D8] hover:underline"
+              className="text-[15px] font-medium text-foreground hover:underline"
             >
               Full inventory →
             </Link>
@@ -85,7 +85,7 @@ export default function DashboardPage() {
               <TriageRow key={i.id} indicator={i} />
             ))}
             {aboveFloor.length === 0 && !showSuppressed && (
-              <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-8 text-center text-[14px] text-[#D6D8D8]/70">
+              <div className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.03] px-6 py-8 text-center text-[14px] text-foreground/70">
                 Queue · 0
               </div>
             )}
@@ -96,17 +96,17 @@ export default function DashboardPage() {
           {belowFloor.length > 0 && (
             <button
               onClick={() => setShowSuppressed((v) => !v)}
-              className="mt-4 flex w-full items-center justify-between rounded-md border border-dashed border-white/15 bg-white/[0.02] px-4 py-3 text-[14px] text-[#D6D8D8]/70 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+              className="mt-4 flex w-full items-center justify-between rounded-md border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-3 text-[14px] text-foreground/70 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.04]"
               aria-expanded={showSuppressed}
             >
               <span className="inline-flex items-center gap-2">
-                <EyeIcon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-                <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+                <EyeIcon className="h-3.5 w-3.5 text-foreground/70" />
+                <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                   Below floor (≤ {(RELEVANCE_FLOOR * 100).toFixed(0)}) ·{" "}
-                  <span className="font-mono tabular-nums text-[#D6D8D8]">{belowFloor.length}</span>
+                  <span className="font-mono tabular-nums text-foreground">{belowFloor.length}</span>
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#D6D8D8]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 {showSuppressed ? "Hide" : "Show"}
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${showSuppressed ? "rotate-180" : ""}`}
@@ -117,18 +117,18 @@ export default function DashboardPage() {
         </div>
 
         <aside className="space-y-6">
-          <div className="rounded-xl border border-white/10 bg-card p-6">
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="rounded-xl border border-foreground/10 bg-card p-6">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               Active intelligence requirements · {irs.filter((i) => i.active).length}
             </div>
             <div className="mt-4 space-y-2.5">
               {irs.filter((i) => i.active).map((ir) => (
                 <div
                   key={ir.id}
-                  className="rounded-md border border-white/10 bg-white/[0.03] p-3"
+                  className="rounded-md border border-foreground/10 bg-foreground/[0.03] p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[15px] font-semibold text-[#D6D8D8]">{ir.pir}</span>
+                    <span className="text-[15px] font-semibold text-foreground">{ir.pir}</span>
                     <Badge
                       variant={ir.priority === "p0" ? "destructive" : "outline"}
                       className="text-[12px] uppercase tracking-widest"
@@ -136,7 +136,7 @@ export default function DashboardPage() {
                       {ir.priority}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-[14px] leading-relaxed text-[#D6D8D8]/70 line-clamp-2">
+                  <p className="mt-1 text-[14px] leading-relaxed text-foreground/70 line-clamp-2">
                     {ir.description}
                   </p>
                 </div>
@@ -166,15 +166,15 @@ function StatCard({
     <div
       className={
         emphasized
-          ? "rounded-xl border border-white/15 bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-          : "rounded-xl border border-white/10 bg-card p-5"
+          ? "rounded-xl border border-foreground/15 bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+          : "rounded-xl border border-foreground/10 bg-card p-5"
       }
     >
       <div className="flex items-start justify-between">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</div>
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</div>
         <Icon className={`h-4 w-4 ${accent}`} />
       </div>
-      <div className="mt-4 font-mono text-[32px] leading-none font-semibold tabular-nums tracking-tight text-[#D6D8D8]">
+      <div className="mt-4 font-mono text-[32px] leading-none font-semibold tabular-nums tracking-tight text-foreground">
         {value}
       </div>
     </div>

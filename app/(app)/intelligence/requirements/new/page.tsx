@@ -18,12 +18,12 @@ export default function NewRequirementPage() {
       <div className="space-y-4">
         <Link
           href="/intelligence/requirements"
-          className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to requirements
         </Link>
-        <p className="text-[14px] text-[#D6D8D8]/70">
+        <p className="text-[14px] text-foreground/70">
           Only admins can author intelligence requirements.
         </p>
       </div>
@@ -34,7 +34,7 @@ export default function NewRequirementPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <Link
         href="/intelligence/requirements"
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Intelligence requirements
@@ -42,7 +42,7 @@ export default function NewRequirementPage() {
 
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Add requirement</h2>
+          <h2 className="text-[20px] font-medium text-foreground">Add requirement</h2>
           <TooltipInfo>
             Define what your CTI team is tasked to track. After saving, author a match rule so
             indicators can be scored against it.

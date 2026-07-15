@@ -50,7 +50,7 @@ export function ThinkingNarration({
       <div className="flex min-w-0 max-w-full items-start gap-2">
         <span
           className={cn(
-            "mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6D8D8]/35",
+            "mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-primary/35",
             active && "animate-pulse"
           )}
           aria-hidden
@@ -58,7 +58,7 @@ export function ThinkingNarration({
         <div
           ref={scrollRef}
           className={cn(
-            "max-h-[7.25rem] min-w-0 overflow-hidden text-[12px] italic leading-relaxed text-[#D6D8D8]/45",
+            "max-h-[7.25rem] min-w-0 overflow-hidden text-[12px] italic leading-relaxed text-foreground/45",
             lines.length > 4 && "[mask-image:linear-gradient(to_bottom,transparent,#000_20px)]"
           )}
         >
@@ -70,12 +70,12 @@ export function ThinkingNarration({
                 key={`${index}-${line.slice(0, 12)}`}
                 className={cn(
                   "break-words [overflow-wrap:anywhere]",
-                  isLast ? "text-[#D6D8D8]/55" : "text-[#D6D8D8]/35"
+                  isLast ? "text-foreground/55" : "text-foreground/35"
                 )}
               >
                 {showTyping ? typed : line}
                 {showTyping && !done && (
-                  <span className="ml-0.5 inline-block h-[0.85em] w-[2px] translate-y-[1px] animate-pulse bg-[#D6D8D8]/40 align-baseline" />
+                  <span className="ml-0.5 inline-block h-[0.85em] w-[2px] translate-y-[1px] animate-pulse bg-primary/40 align-baseline" />
                 )}
               </p>
             );

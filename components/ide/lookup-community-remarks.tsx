@@ -18,9 +18,9 @@ import { cn, relativeTime } from "@/lib/utils";
 const REMARK_KIND_STYLES: Record<LookupRemarkKind, string> = {
   malicious_activity: "border-red-400/30 bg-red-500/10 text-red-200/90",
   benign: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200/90",
-  context: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/75",
+  context: "border-foreground/15 bg-foreground/[0.04] text-foreground/75",
   false_positive: "border-amber-400/30 bg-amber-500/10 text-amber-200/90",
-  other: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/75",
+  other: "border-foreground/15 bg-foreground/[0.04] text-foreground/75",
 };
 
 function RemarkKindPill({ kind }: { kind: LookupRemarkKind }) {
@@ -102,14 +102,14 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Community</h3>
-        <p className="mt-1 text-[13px] text-[#D6D8D8]/60">
+        <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Community</h3>
+        <p className="mt-1 text-[13px] text-foreground/60">
           Shared remarks from other Lookup users on this indicator. Do not include personal data,
           credentials, or internal hostnames.
         </p>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+      <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-4 space-y-3">
         <div className="flex flex-wrap gap-2">
           {LOOKUP_REMARK_KINDS.map((kind) => (
             <button
@@ -120,7 +120,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
                 "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
                 remarkKind === kind
                   ? REMARK_KIND_STYLES[kind]
-                  : "border-white/10 text-[#D6D8D8]/55 hover:border-white/20 hover:text-[#D6D8D8]/80"
+                  : "border-foreground/10 text-foreground/55 hover:border-foreground/20 hover:text-foreground/80"
               )}
             >
               {LOOKUP_REMARK_KIND_LABEL[kind]}
@@ -132,27 +132,27 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
           onChange={(e) => setBody(e.target.value)}
           rows={4}
           placeholder="What did you observe? Include activity type, ports, campaign context, or why you believe it is benign — at least 40 characters."
-          className="w-full rounded-lg bg-white/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-[#D6D8D8]/40 focus:bg-white/[0.05]"
+          className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05]"
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <label className="block text-[12px] text-[#D6D8D8]/55">
+          <label className="block text-[12px] text-foreground/55">
             Observed (optional)
             <input
               type="date"
               value={observedAt}
               onChange={(e) => setObservedAt(e.target.value)}
-              className="mt-1 block rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-[13px] text-[#D6D8D8]"
+              className="mt-1 block rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-1.5 text-[13px] text-foreground"
             />
           </label>
           <div className="flex items-center gap-3">
-            <span className="text-[12px] text-[#D6D8D8]/45">
+            <span className="text-[12px] text-foreground/45">
               {bodyLength}/{LOOKUP_REMARK_BODY_MIN_LENGTH} min
             </span>
             <button
               type="button"
               disabled={!canSubmit}
               onClick={() => void submitRemark()}
-              className="rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#1a1c1e] disabled:opacity-40"
+              className="rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-[#1a1c1e] disabled:opacity-40"
             >
               {posting ? "Submitting…" : "Submit"}
             </button>
@@ -167,27 +167,27 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
       )}
 
       {loading ? (
-        <div className="space-y-2 rounded-xl border border-white/10 p-4" aria-hidden>
-          <div className="h-3 w-40 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-4 w-full animate-pulse rounded bg-white/[0.05]" />
-          <div className="h-4 w-11/12 animate-pulse rounded bg-white/[0.05]" />
+        <div className="space-y-2 rounded-xl border border-foreground/10 p-4" aria-hidden>
+          <div className="h-3 w-40 animate-pulse rounded bg-foreground/[0.06]" />
+          <div className="h-4 w-full animate-pulse rounded bg-foreground/[0.05]" />
+          <div className="h-4 w-11/12 animate-pulse rounded bg-foreground/[0.05]" />
         </div>
       ) : unavailable ? (
-        <p className="text-[13px] text-[#D6D8D8]/55">
+        <p className="text-[13px] text-foreground/55">
           Community remarks are temporarily unavailable. Your submission will still be saved.
         </p>
       ) : remarks.length === 0 ? (
-        <p className="text-[13px] text-[#D6D8D8]/55">
+        <p className="text-[13px] text-foreground/55">
           No community remarks yet. Be the first to share what you know about this indicator.
         </p>
       ) : (
-        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10">
+        <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10">
           {remarks.map((remark) => (
             <li key={remark.id} className="space-y-2 px-4 py-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-medium text-[#D6D8D8]/90">{remark.authorName}</span>
+                <span className="text-[13px] font-medium text-foreground/90">{remark.authorName}</span>
                 <RemarkKindPill kind={remark.remarkKind} />
-                <span className="text-[12px] text-[#D6D8D8]/45">
+                <span className="text-[12px] text-foreground/45">
                   {relativeTime(remark.createdAt)}
                   {remark.observedAt && (
                     <>
@@ -197,7 +197,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
                   )}
                 </span>
               </div>
-              <p className="text-[14px] leading-relaxed text-[#D6D8D8]/80">{remark.body}</p>
+              <p className="text-[14px] leading-relaxed text-foreground/80">{remark.body}</p>
             </li>
           ))}
         </ul>

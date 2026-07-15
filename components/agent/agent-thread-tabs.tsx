@@ -20,8 +20,8 @@ export function AgentThreadTabs({ className }: { className?: string }) {
               className={cn(
                 "group flex max-w-[9rem] shrink-0 items-center rounded-md border text-[11px]",
                 active
-                  ? "border-white/15 bg-white/[0.06] text-[#D6D8D8]"
-                  : "border-transparent text-[#D6D8D8]/60 hover:bg-white/[0.04] hover:text-[#D6D8D8]/85"
+                  ? "border-foreground/15 bg-foreground/[0.06] text-foreground"
+                  : "border-transparent text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground/85"
               )}
             >
               <button
@@ -39,7 +39,7 @@ export function AgentThreadTabs({ className }: { className?: string }) {
                   onClick={() => closeThread(thread.id)}
                   aria-label={`Close ${thread.title}`}
                   className={cn(
-                    "rounded-r-md p-1 text-[#D6D8D8]/45 hover:bg-white/[0.08] hover:text-[#D6D8D8]",
+                    "rounded-r-md p-1 text-foreground/45 hover:bg-foreground/[0.08] hover:text-foreground",
                     active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                   )}
                 >
@@ -54,7 +54,7 @@ export function AgentThreadTabs({ className }: { className?: string }) {
         type="button"
         onClick={createThread}
         aria-label="New chat tab"
-        className="shrink-0 rounded-md p-1.5 text-[#D6D8D8]/60 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+        className="shrink-0 rounded-md p-1.5 text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground"
       >
         <Plus className="h-3.5 w-3.5" />
       </button>

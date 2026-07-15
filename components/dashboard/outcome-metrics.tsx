@@ -42,19 +42,19 @@ function MetricCard({
               "absolute inset-y-0 left-0 w-1",
               tone === "high" && "bg-[hsl(var(--sev-high))]",
               tone === "internal" && "bg-[hsl(var(--brand-cyan))]",
-              tone === "muted" && "bg-white/15"
+              tone === "muted" && "bg-foreground/15"
             )}
           />
           <div className="flex items-start justify-between gap-3 pl-2">
             <div className="min-w-0">
-              <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/75">
+              <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/75">
                 {label}
               </div>
-              <div className="mt-1 font-mono text-[28px] tabular-nums leading-none text-[#D6D8D8]">
+              <div className="mt-1 font-mono text-[28px] tabular-nums leading-none text-foreground">
                 {value}
               </div>
               {sublabel && (
-                <p className="mt-1 text-[13px] text-[#D6D8D8]/78">{sublabel}</p>
+                <p className="mt-1 text-[13px] text-foreground/78">{sublabel}</p>
               )}
               {deltaLabel && (
                 <p
@@ -67,7 +67,7 @@ function MetricCard({
                 </p>
               )}
             </div>
-            <Icon className="h-4 w-4 shrink-0 text-[#D6D8D8]/65" />
+            <Icon className="h-4 w-4 shrink-0 text-foreground/65" />
           </div>
         </article>
       </TooltipTrigger>
@@ -94,7 +94,7 @@ export function OutcomeMetricsPanel({
     <section className={showHeader ? "space-y-4" : undefined}>
       {showHeader && (
         <div className="flex items-center gap-2">
-          <h2 className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <h2 className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             Decision outcomes · last {metrics.windowDays} days
           </h2>
           <TooltipInfo>

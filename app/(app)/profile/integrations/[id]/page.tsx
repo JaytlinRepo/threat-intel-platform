@@ -42,7 +42,7 @@ export default function ConnectorDetailPage() {
     return (
       <div className="space-y-4">
         <IntegrationsBackLink label="Back to connectors" />
-        <p className="text-[15px] text-[#D6D8D8]/70">Connector not found.</p>
+        <p className="text-[15px] text-foreground/70">Connector not found.</p>
       </div>
     );
   }
@@ -62,12 +62,12 @@ export default function ConnectorDetailPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{i.displayName}</h2>
+            <h2 className="text-[20px] font-medium tracking-tight text-foreground">{i.displayName}</h2>
             <ConnectionBadge integration={i} />
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#D6D8D8]/70">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-foreground/70">
             <span>{i.vendor}</span>
-            <span className="text-[#D6D8D8]/55">·</span>
+            <span className="text-foreground/55">·</span>
             <span>
               {i.category === "detection_response"
                 ? "Detection & response"
@@ -76,7 +76,7 @@ export default function ConnectorDetailPage() {
                   : "Threat intel feed"}
             </span>
           </div>
-          {outcomeLine && <p className="mt-2 text-[14px] text-[#D6D8D8]/75">{outcomeLine}</p>}
+          {outcomeLine && <p className="mt-2 text-[14px] text-foreground/75">{outcomeLine}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isPaused ? (
@@ -90,7 +90,7 @@ export default function ConnectorDetailPage() {
           ) : (
             <button
               onClick={() => pause(i.id)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:bg-white/[0.06]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 text-[14px] text-foreground hover:bg-foreground/[0.06]"
             >
               <Pause className="h-3 w-3" />
               Pause
@@ -99,7 +99,7 @@ export default function ConnectorDetailPage() {
           <button
             disabled
             title="Available in production — credential vault required."
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-[14px] text-[#D6D8D8]/65"
+            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 px-3 py-1.5 text-[14px] text-foreground/65"
           >
             <KeyRound className="h-3 w-3" />
             Rotate credentials
@@ -115,9 +115,9 @@ export default function ConnectorDetailPage() {
       />
 
       {connectionState !== "setup_needed" && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
-          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Activity</h3>
-          <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+        <section className="rounded-xl border border-foreground/10 bg-card p-5">
+          <h3 className="text-[15px] font-medium text-foreground">Activity</h3>
+          <p className="mt-0.5 text-[13px] text-foreground/70">
             {BRAND_NAME} monitors connection health — you&apos;ll hear from us if anything needs
             attention.
           </p>
@@ -139,9 +139,9 @@ export default function ConnectorDetailPage() {
         </section>
       )}
 
-      <section className="rounded-xl border border-white/10 bg-card p-5">
-        <h3 className="text-[15px] font-medium text-[#D6D8D8]">Configuration</h3>
-        <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <h3 className="text-[15px] font-medium text-foreground">Configuration</h3>
+        <p className="mt-0.5 text-[13px] text-foreground/70">
           Credentials live in the tenant&apos;s secret store; the platform reads them per call.
         </p>
         <dl className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-[14px]">
@@ -177,7 +177,7 @@ export default function ConnectorDetailPage() {
             <IntegrationDetailField
               label="Push severity threshold"
               value={
-                <span className="font-mono uppercase tracking-widest text-[12px] text-[#D6D8D8]">
+                <span className="font-mono uppercase tracking-widest text-[12px] text-foreground">
                   {i.pushSeverityThreshold}+
                 </span>
               }
@@ -186,14 +186,14 @@ export default function ConnectorDetailPage() {
           {i.pushTlpCeiling && (
             <IntegrationDetailField
               label="TLP ceiling"
-              value={<span className="font-mono text-[13px] text-[#D6D8D8]">{i.pushTlpCeiling}</span>}
+              value={<span className="font-mono text-[13px] text-foreground">{i.pushTlpCeiling}</span>}
             />
           )}
           {i.pushAction && (
             <IntegrationDetailField
               label="Default push action"
               value={
-                <span className="font-mono uppercase tracking-widest text-[12px] text-[#D6D8D8]">
+                <span className="font-mono uppercase tracking-widest text-[12px] text-foreground">
                   {i.pushAction}
                 </span>
               }

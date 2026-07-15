@@ -21,7 +21,7 @@ export function IndicatorDetailReportsTab({
   if (reports.length === 0) {
     return (
       <div className="space-y-4 py-2">
-        <p className="text-[15px] text-[#D6D8D8]/70">
+        <p className="text-[15px] text-foreground/70">
           No reports generated for this indicator yet. Use{" "}
           <button
             type="button"
@@ -38,10 +38,10 @@ export function IndicatorDetailReportsTab({
 
   return (
     <div className="space-y-3 py-1">
-      <p className="text-[13px] text-[#D6D8D8]/60">
+      <p className="text-[13px] text-foreground/60">
         {reports.length} report{reports.length === 1 ? "" : "s"} generated this session.
       </p>
-      <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-md border border-white/10">
+      <ul className="divide-y divide-foreground/[0.06] overflow-hidden rounded-md border border-foreground/10">
         {reports.map((record) => {
           const author = userById.get(record.generatedBy);
           const authorLabel = record.generatedByName ?? author?.fullName ?? record.generatedBy;
@@ -56,19 +56,19 @@ export function IndicatorDetailReportsTab({
               <button
                 type="button"
                 onClick={() => onOpenReport(record)}
-                className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+                className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03]"
               >
                 <FileText className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/80" />
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="text-[14px] font-medium text-[#D6D8D8]">
+                  <div className="text-[14px] font-medium text-foreground">
                     {generatedLabel}
                   </div>
-                  <div className="text-[13px] text-[#D6D8D8]/60">
+                  <div className="text-[13px] text-foreground/60">
                     {authorLabel}
                     <span className="mx-1.5">·</span>
                     {relativeTime(record.generatedAt)}
                   </div>
-                  <p className="line-clamp-2 text-[13px] leading-snug text-[#D6D8D8]/75">
+                  <p className="line-clamp-2 text-[13px] leading-snug text-foreground/75">
                     {record.payload.headline}
                   </p>
                   {record.payload.reportSensitivity && (

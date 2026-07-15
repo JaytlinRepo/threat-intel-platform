@@ -29,7 +29,7 @@ function AccountConnectionsDirectory() {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <aside className="w-full shrink-0 sm:w-40">
-        <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+        <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
           Directory
         </div>
         <nav aria-label="Directory" className="flex gap-1 sm:flex-col">
@@ -39,8 +39,8 @@ function AccountConnectionsDirectory() {
             className={cn(
               "flex flex-1 items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors sm:flex-none",
               section === "skills"
-                ? "bg-white/[0.08] text-[#D6D8D8]"
-                : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                ? "bg-foreground/[0.08] text-foreground"
+                : "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground"
             )}
           >
             <BookMarked className="h-3.5 w-3.5 opacity-70" />
@@ -52,8 +52,8 @@ function AccountConnectionsDirectory() {
             className={cn(
               "flex flex-1 items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors sm:flex-none",
               section === "connectors"
-                ? "bg-white/[0.08] text-[#D6D8D8]"
-                : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                ? "bg-foreground/[0.08] text-foreground"
+                : "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground"
             )}
           >
             <Puzzle className="h-3.5 w-3.5 opacity-70" />
@@ -65,8 +65,8 @@ function AccountConnectionsDirectory() {
             className={cn(
               "flex flex-1 items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors sm:flex-none",
               section === "api"
-                ? "bg-white/[0.08] text-[#D6D8D8]"
-                : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                ? "bg-foreground/[0.08] text-foreground"
+                : "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground"
             )}
           >
             <KeyRound className="h-3.5 w-3.5 opacity-70" />
@@ -92,7 +92,7 @@ export default function AccountConnectionsPage() {
   return (
     <Suspense
       fallback={
-        <div className="text-[13px] text-[#D6D8D8]/50">Loading directory…</div>
+        <div className="text-[13px] text-foreground/50">Loading directory…</div>
       }
     >
       <AccountConnectionsDirectory />

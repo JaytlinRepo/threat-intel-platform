@@ -4,8 +4,9 @@
  */
 
 import { listDocsReleases } from "@/lib/docs/releases";
+import { listNewsPosts } from "@/lib/news/posts";
 
-export type DocsGuide = "lookup" | "releases" | "skills" | "mcp" | "api";
+export type DocsGuide = "lookup" | "releases" | "news" | "skills" | "mcp" | "api";
 
 export interface DocsSearchEntry {
   id: string;
@@ -92,6 +93,25 @@ const RELEASES_ENTRIES: DocsSearchEntry[] = [
     href: `/docs/releases#${release.id}`,
     keywords: [release.date, ...release.highlights.slice(0, 3)],
     blurb: release.summary,
+  })),
+];
+
+const NEWS_ENTRIES: DocsSearchEntry[] = [
+  {
+    id: "news-index",
+    guide: "news",
+    title: "News",
+    href: "/news",
+    keywords: ["product news", "learn", "features", "capabilities", "walkthrough", "direction"],
+    blurb: "Features, capabilities, walkthroughs, and product direction.",
+  },
+  ...listNewsPosts().map((post) => ({
+    id: `news-${post.slug}`,
+    guide: "news" as const,
+    title: post.title,
+    href: `/news/${post.slug}`,
+    keywords: [post.date, post.category, post.dek, ...(post.highlights ?? []).slice(0, 3)],
+    blurb: post.dek,
   })),
 ];
 
@@ -276,6 +296,7 @@ export function buildDocsSearchIndex(input: {
   return [
     ...LOOKUP_ENTRIES,
     ...RELEASES_ENTRIES,
+    ...NEWS_ENTRIES,
     ...SKILLS_ENTRIES,
     ...MCP_ENTRIES,
     ...API_SECTION_ENTRIES,
@@ -331,6 +352,8 @@ export function guideLabel(guide: DocsGuide): string {
       return "Lookup";
     case "releases":
       return "Releases";
+    case "news":
+      return "News";
     case "skills":
       return "Skills";
     case "mcp":

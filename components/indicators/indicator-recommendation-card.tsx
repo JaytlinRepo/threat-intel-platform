@@ -199,31 +199,31 @@ export function IndicatorRecommendationCard({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/[0.03]"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-foreground/[0.03]"
         aria-expanded={expanded}
       >
         <Icon className={cn("h-4 w-4 shrink-0", style.tone)} />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-[#D6D8D8]/55">
+          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/55">
             Recommended action
           </div>
           <div className={cn("text-[15px] font-medium", style.tone)}>
             {recommendation.actionLabel}
           </div>
           {!expanded && (headline || topReason) && (
-            <p className="mt-0.5 line-clamp-1 text-[13px] text-[#D6D8D8]/65">
+            <p className="mt-0.5 line-clamp-1 text-[13px] text-foreground/65">
               {headline ?? topReason}
             </p>
           )}
         </div>
         <div className="shrink-0 text-right">
-          <div className="font-mono text-[20px] tabular-nums leading-none text-[#D6D8D8]">
+          <div className="font-mono text-[20px] tabular-nums leading-none text-foreground">
             {recommendation.confidencePct}%
           </div>
         </div>
         <ChevronDown
           className={cn(
-            "h-4 w-4 shrink-0 text-[#D6D8D8]/55 transition-transform",
+            "h-4 w-4 shrink-0 text-foreground/55 transition-transform",
             expanded && "rotate-180"
           )}
         />
@@ -250,7 +250,7 @@ export function IndicatorRecommendationCard({
                 </span>
               )}
               {hubSignals.isMassScanner && (
-                <span className="rounded-full border border-white/15 px-2 py-0.5 text-[#D6D8D8]/75">
+                <span className="rounded-full border border-foreground/15 px-2 py-0.5 text-foreground/75">
                   Mass scanner context
                 </span>
               )}
@@ -263,15 +263,15 @@ export function IndicatorRecommendationCard({
 
           {irMatches.length > 0 && (
             <div className="space-y-1">
-              <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">
+              <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">
                 Intelligence requirements
               </div>
               <ul className="space-y-1">
                 {irMatches.slice(0, 3).map((ir) => (
-                  <li key={ir.id} className="text-[13px] text-[#D6D8D8]/80">
+                  <li key={ir.id} className="text-[13px] text-foreground/80">
                     <Link
                       href={`/intelligence/requirements/${ir.id}`}
-                      className="hover:text-[#D6D8D8] hover:underline underline-offset-2"
+                      className="hover:text-foreground hover:underline underline-offset-2"
                     >
                       {ir.pir}
                     </Link>
@@ -283,23 +283,23 @@ export function IndicatorRecommendationCard({
 
           {topFactors.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/65">
+              <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">
                 What drove the score
               </div>
               <ul className="space-y-2">
                 {topFactors.map((factor) => (
-                  <li key={factor.evidenceId} className="text-[13px] text-[#D6D8D8]/78">
+                  <li key={factor.evidenceId} className="text-[13px] text-foreground/78">
                     <p>{factor.explanation}</p>
-                    <p className="mt-0.5 text-[12px] text-[#D6D8D8]/55">
+                    <p className="mt-0.5 text-[12px] text-foreground/55">
                       {contributionImpactLabel(factor.contribution)}
                     </p>
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#D6D8D8]/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-foreground/70">
                 <span>
                   Threat score{" "}
-                  <span className="font-mono tabular-nums text-[#D6D8D8]">
+                  <span className="font-mono tabular-nums text-foreground">
                     {formatVerdictScore(verdict.score)}
                   </span>
                   {" · "}
@@ -309,7 +309,7 @@ export function IndicatorRecommendationCard({
                   <button
                     type="button"
                     onClick={onNavigateEvidence}
-                    className="inline-flex items-center gap-1 font-medium text-[#D6D8D8]/85 hover:text-[#D6D8D8]"
+                    className="inline-flex items-center gap-1 font-medium text-foreground/85 hover:text-foreground"
                   >
                     Full decomposition
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -323,16 +323,16 @@ export function IndicatorRecommendationCard({
             {recommendation.reasons.map((reason) => (
               <li
                 key={reason.id}
-                className="flex items-start gap-2 text-[14px] leading-relaxed text-[#D6D8D8]/85"
+                className="flex items-start gap-2 text-[14px] leading-relaxed text-foreground/85"
               >
-                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/50" />
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary/50" />
                 <span>
                   {reason.text}
                   {reason.evidenceId && onNavigateEvidence && (
                     <button
                       type="button"
                       onClick={onNavigateEvidence}
-                      className="ml-1.5 text-[12px] text-[#D6D8D8]/60 underline-offset-2 hover:text-[#D6D8D8] hover:underline"
+                      className="ml-1.5 text-[12px] text-foreground/60 underline-offset-2 hover:text-foreground hover:underline"
                     >
                       View evidence
                     </button>
@@ -348,7 +348,7 @@ export function IndicatorRecommendationCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="border-white/15 bg-white/[0.03] text-[#D6D8D8] hover:bg-white/[0.06]"
+                className="border-foreground/15 bg-foreground/[0.03] text-foreground hover:bg-foreground/[0.06]"
                 onClick={() => setChallenging(true)}
               >
                 <MessageSquareWarning className="h-3.5 w-3.5" />
@@ -358,7 +358,7 @@ export function IndicatorRecommendationCard({
             {submittedCaseId && (
               <Link
                 href={`/workbench/cases?selected=${submittedCaseId}`}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+                className="inline-flex items-center gap-1.5 rounded-md border border-foreground/30 bg-foreground/[0.04] px-3 py-1.5 text-[13px] text-foreground hover:border-foreground/60"
               >
                 View challenge in case →
               </Link>
@@ -366,8 +366,8 @@ export function IndicatorRecommendationCard({
           </div>
 
           {challenging && (
-            <div className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-3">
-              <p className="text-[13px] text-[#D6D8D8]/75">
+            <div className="space-y-3 rounded-lg border border-foreground/10 bg-black/20 p-3">
+              <p className="text-[13px] text-foreground/75">
                 Explain why you disagree. Your rationale and evidence trail attach to the case
                 note.
               </p>
@@ -376,14 +376,14 @@ export function IndicatorRecommendationCard({
                 onChange={(e) => setRationale(e.target.value)}
                 placeholder="e.g. Known partner infrastructure — false positive from shared CDN egress"
                 rows={3}
-                className="border-white/10 bg-black/30 text-[14px] text-[#D6D8D8]"
+                className="border-foreground/10 bg-black/30 text-[14px] text-foreground"
               />
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="sm"
                   disabled={!rationale.trim()}
-                  className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
+                  className="bg-primary text-primary-foreground hover:bg-white"
                   onClick={submitChallenge}
                 >
                   Post challenge to case
@@ -392,7 +392,7 @@ export function IndicatorRecommendationCard({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="border-white/15 text-[#D6D8D8]"
+                  className="border-foreground/15 text-foreground"
                   onClick={() => {
                     setChallenging(false);
                     setRationale("");

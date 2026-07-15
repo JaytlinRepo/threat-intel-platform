@@ -83,7 +83,7 @@ export function LookupWorkspace() {
         <LookupWelcomePanel />
       </Suspense>
       {historyOpen ? (
-          <aside className="flex h-full min-h-0 w-56 shrink-0 flex-col overflow-hidden border-r border-white/10 p-3">
+          <aside className="flex h-full min-h-0 w-56 shrink-0 flex-col overflow-hidden border-r border-foreground/10 p-3">
             <HistorySidebarHeader />
             {showFeedLibrary ? (
               <HistoryFeedLibraryPanel />
@@ -101,8 +101,8 @@ export function LookupWorkspace() {
                       type="button"
                       onClick={() => void openSession(row.id)}
                       className={cn(
-                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
-                        isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
+                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-foreground/[0.06]",
+                        isOpen ? "text-foreground" : "text-foreground/75"
                       )}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
@@ -110,7 +110,7 @@ export function LookupWorkspace() {
                         <span className="min-w-0 truncate font-mono">{row.label}</span>
                       </span>
                       {row.verdictChip && (
-                        <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-[#D6D8D8]/50">
+                        <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-foreground/50">
                           {Math.round(row.verdictChip.score)}
                           <span className="ml-1.5 uppercase tracking-wider">
                             {row.verdictChip.severity === "benign"
@@ -127,7 +127,7 @@ export function LookupWorkspace() {
                       onClick={() => void removeFromHistory(row.id)}
                       aria-label={`Remove ${row.label} from history`}
                       title="Remove from history"
-                      className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-300/80 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -135,7 +135,7 @@ export function LookupWorkspace() {
                 );
               })}
               {historyLines.length === 0 && (
-                <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/45">
+                <li className="px-2 py-1.5 text-[12px] text-foreground/45">
                   {ctx.historyError ? (
                     <span className="text-red-300/80">Couldn't load history.</span>
                   ) : (
@@ -147,7 +147,7 @@ export function LookupWorkspace() {
 
             <div className="my-3 shrink-0 border-t border-white/[0.06]" />
 
-            <div className="mb-2 shrink-0 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+            <div className="mb-2 shrink-0 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
               Collections
             </div>
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
@@ -160,15 +160,15 @@ export function LookupWorkspace() {
                       type="button"
                       onClick={() => openBulkHistory(row.id)}
                       className={cn(
-                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/[0.06]",
-                        isOpen ? "text-[#D6D8D8]" : "text-[#D6D8D8]/75"
+                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-foreground/[0.06]",
+                        isOpen ? "text-foreground" : "text-foreground/75"
                       )}
                     >
                       <span className="flex items-center gap-1.5 truncate">
                         <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
                         <span className="truncate">{row.title}</span>
                       </span>
-                      <span className="mt-0.5 block text-[10px] text-[#D6D8D8]/50">
+                      <span className="mt-0.5 block text-[10px] text-foreground/50">
                         {row.results.length} indicators
                         {row.failed > 0 ? ` · ${row.failed} failed` : ""}
                       </span>
@@ -178,7 +178,7 @@ export function LookupWorkspace() {
                       onClick={() => removeCollection(row.id)}
                       aria-label={`Remove ${row.title} from collections`}
                       title="Remove from collections"
-                      className="shrink-0 rounded-md p-1 text-[#D6D8D8]/45 opacity-0 hover:bg-white/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-300/80 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -186,7 +186,7 @@ export function LookupWorkspace() {
                 );
               })}
               {collectionLines.length === 0 && (
-                <li className="px-2 py-1.5 text-[12px] text-[#D6D8D8]/55">
+                <li className="px-2 py-1.5 text-[12px] text-foreground/55">
                   Bulk lookups you run are saved here.
                 </li>
               )}
@@ -216,8 +216,8 @@ export function LookupWorkspace() {
                     className={cn(
                       "group flex shrink-0 items-center gap-1.5 border-b-2 py-2 pl-2 pr-1 text-[13px] transition-colors",
                       active
-                        ? "border-[#D6D8D8] text-[#D6D8D8]"
-                        : "border-transparent text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                        ? "border-foreground text-foreground"
+                        : "border-transparent text-foreground/55 hover:text-foreground"
                     )}
                   >
                     <button
@@ -232,7 +232,7 @@ export function LookupWorkspace() {
                       type="button"
                       onClick={() => closeTab(tab.id)}
                       aria-label={`Close ${tab.title}`}
-                      className="shrink-0 rounded p-0.5 text-[#D6D8D8]/40 opacity-0 hover:bg-white/[0.08] hover:text-[#D6D8D8] group-hover:opacity-100"
+                      className="shrink-0 rounded p-0.5 text-foreground/40 opacity-0 hover:bg-foreground/[0.08] hover:text-foreground group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -248,7 +248,7 @@ export function LookupWorkspace() {
                 className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px overflow-hidden"
                 aria-hidden
               >
-                <div className="h-full w-1/3 animate-[lookup-progress_1.1s_ease-in-out_infinite] bg-[#D6D8D8]/50" />
+                <div className="h-full w-1/3 animate-[lookup-progress_1.1s_ease-in-out_infinite] bg-primary/50" />
               </div>
             )}
             {!activeId && hydrating && (

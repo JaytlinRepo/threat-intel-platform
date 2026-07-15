@@ -21,7 +21,7 @@ export default function SourcesTab() {
     <div className="space-y-5">
       <header className="max-w-2xl">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          <h2 className="text-[20px] font-medium text-foreground">
             Sources your team has contributed through
           </h2>
           <TooltipInfo>
@@ -35,24 +35,24 @@ export default function SourcesTab() {
       </header>
 
       {sorted.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-card p-6 text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-foreground/10 bg-card p-6 text-[14px] text-foreground/70">
           No contributing sources yet. Submit an indicator or run an integration sync — vendor
           enrichment on submit/detail does not create a source row here.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-          <div className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+          <div className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             <div>Source</div>
             <div>Reliability</div>
             <div>Independence dimension</div>
             <div />
           </div>
-          <ul className="divide-y divide-white/[0.06]">
+          <ul className="divide-y divide-foreground/[0.06]">
             {sorted.map((s) => (
               <li key={s.id}>
                 <Link
                   href={`/intelligence/sources/${s.id}`}
-                  className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 items-center px-5 py-4 hover:bg-white/[0.03] transition-colors"
+                  className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 items-center px-5 py-4 hover:bg-foreground/[0.03] transition-colors"
                 >
                   <div>
                     <SourcePill
@@ -62,31 +62,31 @@ export default function SourcesTab() {
                       isInternal={s.category === "internal"}
                       variant="expanded"
                     />
-                    <div className="mt-1.5 text-[13px] text-[#D6D8D8]/70">{s.description}</div>
+                    <div className="mt-1.5 text-[13px] text-foreground/70">{s.description}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-white/[0.06]">
+                    <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-foreground/[0.06]">
                       <div
                         className={`h-full rounded-full ${
                           s.category === "internal"
                             ? "bg-[hsl(var(--primary))]"
                             : s.reliability >= 0.8
-                            ? "bg-[#D6D8D8]"
+                            ? "bg-primary"
                             : s.reliability >= 0.5
-                            ? "bg-[#D6D8D8]/55"
-                            : "bg-[#D6D8D8]/30"
+                            ? "bg-primary/55"
+                            : "bg-primary/30"
                         }`}
                         style={{ width: `${s.reliability * 100}%` }}
                       />
                     </div>
-                    <span className="font-mono tabular-nums text-[14px] text-[#D6D8D8]">
+                    <span className="font-mono tabular-nums text-[14px] text-foreground">
                       {Math.round(s.reliability * 100)}%
                     </span>
                   </div>
-                  <span className="font-mono text-[13px] text-[#D6D8D8]/70">
+                  <span className="font-mono text-[13px] text-foreground/70">
                     {s.independentDimension}
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+                  <ChevronRight className="h-3.5 w-3.5 text-foreground/55" />
                 </Link>
               </li>
             ))}

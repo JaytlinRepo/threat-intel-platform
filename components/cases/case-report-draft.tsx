@@ -46,16 +46,16 @@ export function CaseReportDraft({
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-4">
+    <div className="rounded-xl border border-foreground/10 bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-1.5">
-            <FileText className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <FileText className="h-3.5 w-3.5 text-foreground/70" />
+            <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               Report draft
             </span>
           </div>
-          <p className="mt-1 text-[13px] text-[#D6D8D8]/65">
+          <p className="mt-1 text-[13px] text-foreground/65">
             AI-assisted case summary for review — not for external distribution without edit.
           </p>
         </div>
@@ -77,7 +77,7 @@ export function CaseReportDraft({
       {error && <p className="mt-3 text-[13px] text-amber-200/85">{error}</p>}
 
       {draft && (
-        <pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-white/[0.03] p-3 font-sans text-[13px] leading-relaxed text-[#D6D8D8]/90">
+        <pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-foreground/[0.03] p-3 font-sans text-[13px] leading-relaxed text-foreground/90">
           {draft}
         </pre>
       )}

@@ -70,7 +70,7 @@ export function ActivityTagInput({
       <Label
         className={cn(
           "min-h-10 text-[14px] font-medium leading-snug",
-          invalid ? "text-red-300/90" : "text-[#D6D8D8]/80"
+          invalid ? "text-red-300/90" : "text-foreground/80"
         )}
       >
         {label}
@@ -90,13 +90,13 @@ export function ActivityTagInput({
           {tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[12.5px] text-[#D6D8D8]"
+              className="inline-flex max-w-full items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.06] px-2.5 py-0.5 text-[12.5px] text-foreground"
             >
               <span className="truncate">{tag}</span>
               <button
                 type="button"
                 onClick={() => removeTag(tag)}
-                className="shrink-0 text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+                className="shrink-0 text-foreground/55 hover:text-foreground"
                 aria-label={`Remove ${tag}`}
               >
                 <X className="h-3 w-3" />
@@ -147,7 +147,7 @@ export function ActivityTagInput({
       </div>
 
       {open && suggestions.length > 0 && (
-        <ul className="overflow-hidden rounded-md border border-white/10 bg-card shadow-md">
+        <ul className="overflow-hidden rounded-md border border-foreground/10 bg-card shadow-md">
           {suggestions.map((suggestion, idx) => (
             <li key={suggestion.id}>
               <button
@@ -157,12 +157,12 @@ export function ActivityTagInput({
                 className={cn(
                   "flex w-full items-center justify-between px-3 py-2 text-left text-[13px] transition-colors",
                   idx === highlight
-                    ? "bg-white/[0.08] text-[#D6D8D8]"
-                    : "text-[#D6D8D8]/85 hover:bg-white/[0.05]"
+                    ? "bg-foreground/[0.08] text-foreground"
+                    : "text-foreground/85 hover:bg-foreground/[0.05]"
                 )}
               >
                 <span>{suggestion.label}</span>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[#D6D8D8]/45">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-foreground/45">
                   {suggestion.id.replace(/_/g, " ")}
                 </span>
               </button>
@@ -171,7 +171,7 @@ export function ActivityTagInput({
         </ul>
       )}
 
-      <p className="text-[12px] text-[#D6D8D8]/55">
+      <p className="text-[12px] text-foreground/55">
         Press Enter or comma to add. Suggestions match canonical activity classes.
       </p>
     </div>

@@ -28,7 +28,7 @@ export default function EnrichmentHealthPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-foreground/70">
         Loading…
       </div>
     );
@@ -74,30 +74,30 @@ export default function EnrichmentHealthPage() {
             />
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-            <div className="grid grid-cols-[1.2fr_0.6fr_0.8fr_0.8fr_0.8fr] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+            <div className="grid grid-cols-[1.2fr_0.6fr_0.8fr_0.8fr_0.8fr] gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               <div>Vendor</div>
               <div>Key</div>
               <div>Cache</div>
               <div>Expiring 24h</div>
               <div>Last quota</div>
             </div>
-            <ul className="divide-y divide-white/[0.06]">
+            <ul className="divide-y divide-foreground/[0.06]">
               {snapshot.kinds.map((row) => (
                 <li
                   key={row.kind}
                   className="grid grid-cols-[1.2fr_0.6fr_0.8fr_0.8fr_0.8fr] gap-3 items-center px-5 py-3 text-[14px]"
                 >
-                  <span className="font-medium text-[#D6D8D8]">{row.displayName}</span>
+                  <span className="font-medium text-foreground">{row.displayName}</span>
                   <OpsBoolStatusPill ok={row.configured} label={row.configured ? "Set" : "Missing"} />
-                  <span className="tabular-nums text-[#D6D8D8]/80">{row.cacheEntries}</span>
-                  <span className="tabular-nums text-[#D6D8D8]/80">{row.expiringWithin24h}</span>
-                  <span className="text-[13px] text-[#D6D8D8]/70">
+                  <span className="tabular-nums text-foreground/80">{row.cacheEntries}</span>
+                  <span className="tabular-nums text-foreground/80">{row.expiringWithin24h}</span>
+                  <span className="text-[13px] text-foreground/70">
                     {row.latestQuotaUsedPct != null
                       ? `${Math.round(row.latestQuotaUsedPct * 100)}%`
                       : "—"}
                     {row.lastFetchedAt && (
-                      <span className="block text-[12px] text-[#D6D8D8]/55">
+                      <span className="block text-[12px] text-foreground/55">
                         {relativeTime(row.lastFetchedAt)}
                       </span>
                     )}

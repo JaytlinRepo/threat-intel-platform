@@ -39,7 +39,7 @@ export function LookupEnrichmentRefresh({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-[#D6D8D8]/70">
+        <p className="text-[13px] text-foreground/70">
           Pull live vendor data for this lookup. Uses a separate daily refresh
           allowance (not your lookup quota). Free plans cannot refresh; Pro and
           Max include a daily refresh budget.
@@ -66,7 +66,7 @@ export function LookupEnrichmentRefresh({
       </div>
 
       {!canRefresh && nextRefreshAt && (
-        <p className="text-[12px] text-[#D6D8D8]/50">
+        <p className="text-[12px] text-foreground/50">
           Manual refresh available again {nextRefreshAt.toLocaleString()}.
         </p>
       )}

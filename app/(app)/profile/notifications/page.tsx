@@ -83,7 +83,7 @@ export default function NotificationsPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-foreground/70">
         Loading account…
       </div>
     );
@@ -93,7 +93,7 @@ export default function NotificationsPage() {
     <div className="space-y-6">
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          <h2 className="text-[18px] font-medium tracking-tight text-foreground">
             Notifications
           </h2>
           <TooltipInfo>
@@ -104,21 +104,21 @@ export default function NotificationsPage() {
         </div>
       </header>
 
-      <section className="overflow-hidden rounded-xl border border-white/10 bg-card">
-        <div className="grid grid-cols-[1fr_88px_88px] gap-3 border-b border-white/10 bg-white/[0.02] px-5 py-3 text-[11px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+      <section className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+        <div className="grid grid-cols-[1fr_88px_88px] gap-3 border-b border-foreground/10 bg-foreground/[0.02] px-5 py-3 text-[11px] uppercase tracking-[0.18em] text-foreground/55">
           <div>Event</div>
           <div className="text-center">Email</div>
           <div className="text-center">In-app</div>
         </div>
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="divide-y divide-foreground/[0.06]">
           {prefs.map((pref) => (
             <li
               key={pref.id}
               className="grid grid-cols-[1fr_88px_88px] items-center gap-3 px-5 py-4"
             >
               <div className="min-w-0">
-                <div className="text-[15px] font-medium text-[#D6D8D8]">{pref.label}</div>
-                <p className="mt-0.5 text-[13px] text-[#D6D8D8]/65">{pref.description}</p>
+                <div className="text-[15px] font-medium text-foreground">{pref.label}</div>
+                <p className="mt-0.5 text-[13px] text-foreground/65">{pref.description}</p>
               </div>
               <ChannelToggle
                 checked={pref.email}
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
         <Button
           type="button"
           onClick={() => void save()}
-          className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
+          className="bg-primary text-primary-foreground hover:bg-white"
         >
           Save preferences
         </Button>
@@ -151,7 +151,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      <p className="text-[13px] text-[#D6D8D8]/55">
+      <p className="text-[13px] text-foreground/55">
         {syncedToServer
           ? "Preferences are saved to your account and respected when the platform sends email notifications."
           : "Prototype — preferences are stored in this browser only until database persistence is enabled."}
@@ -180,13 +180,13 @@ function ChannelToggle({
         className={cn(
           "relative h-6 w-11 rounded-full border transition-colors",
           checked
-            ? "border-[#D6D8D8]/40 bg-[#D6D8D8]"
-            : "border-white/15 bg-white/[0.04]"
+            ? "border-foreground/40 bg-primary"
+            : "border-foreground/15 bg-foreground/[0.04]"
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-[#0B1018] transition-transform",
+            "absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform",
             checked ? "left-[22px]" : "left-0.5"
           )}
         />

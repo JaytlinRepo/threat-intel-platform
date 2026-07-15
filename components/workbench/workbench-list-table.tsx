@@ -25,31 +25,31 @@ export function WorkbenchListPagination({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
-      <p className="text-[13px] text-[#D6D8D8]/65">
+      <p className="text-[13px] text-foreground/65">
         Showing{" "}
-        <span className="font-mono tabular-nums text-[#D6D8D8]">
+        <span className="font-mono tabular-nums text-foreground">
           {pageStart + 1}–{pageEnd}
         </span>{" "}
-        of <span className="font-mono tabular-nums text-[#D6D8D8]">{total}</span>
+        of <span className="font-mono tabular-nums text-foreground">{total}</span>
       </p>
       <div className="flex items-center gap-2">
         <button
           type="button"
           disabled={safePage <= 1}
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
-          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/20 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-foreground/10 px-2.5 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/20 disabled:opacity-40"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           Prev
         </button>
-        <span className="font-mono text-[13px] tabular-nums text-[#D6D8D8]/70">
+        <span className="font-mono text-[13px] tabular-nums text-foreground/70">
           {safePage} / {totalPages}
         </span>
         <button
           type="button"
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
-          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/20 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-foreground/10 px-2.5 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/20 disabled:opacity-40"
         >
           Next
           <ChevronRight className="h-3.5 w-3.5" />
@@ -76,7 +76,7 @@ export function WorkbenchScrollTable({
   return (
     <div
       className={cn(
-        "flex min-w-0 w-full flex-col rounded-xl border border-white/10 bg-card",
+        "flex min-w-0 w-full flex-col rounded-xl border border-foreground/10 bg-card",
         !paged && "max-h-[calc(100vh-14rem)] overflow-hidden",
         className
       )}
@@ -111,7 +111,7 @@ export function WorkbenchTableHeader({
 }) {
   return (
     <th
-      className={`bg-card px-4 py-2.5 text-[11px] font-medium uppercase tracking-widest text-[#D6D8D8]/55 ${
+      className={`bg-card px-4 py-2.5 text-[11px] font-medium uppercase tracking-widest text-foreground/55 ${
         alignRight ? "px-5 text-right" : ""
       }`}
     >

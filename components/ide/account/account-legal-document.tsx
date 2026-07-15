@@ -18,10 +18,10 @@ export function AccountLegalDocument({ documentId }: { documentId: LegalDocument
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <h2 className="text-[18px] font-medium text-[#D6D8D8]">{meta.title}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#D6D8D8]/70">{meta.summary}</p>
-        <p className="mt-2 font-mono text-[11px] text-[#D6D8D8]/50">
+      <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+        <h2 className="text-[18px] font-medium text-foreground">{meta.title}</h2>
+        <p className="mt-2 text-[14px] leading-relaxed text-foreground/70">{meta.summary}</p>
+        <p className="mt-2 font-mono text-[11px] text-foreground/50">
           {t("account.legal.versionLine", { version: meta.version, entity: entity.name })}
         </p>
       </div>
@@ -31,8 +31,8 @@ export function AccountLegalDocument({ documentId }: { documentId: LegalDocument
       <div className="space-y-6">
         {sections.map((section) => (
           <section key={section.id} id={section.id} className="scroll-mt-24 space-y-2">
-            <h3 className="text-[15px] font-medium text-[#D6D8D8]">{section.title}</h3>
-            <div className="space-y-2 text-[13px] leading-relaxed text-[#D6D8D8]/75">
+            <h3 className="text-[15px] font-medium text-foreground">{section.title}</h3>
+            <div className="space-y-2 text-[13px] leading-relaxed text-foreground/75">
               {section.paragraphs.map((paragraph) => (
                 <p key={paragraph.slice(0, 48)}>{paragraph}</p>
               ))}
@@ -59,24 +59,24 @@ export function AccountLegalRelatedLinks({
   if (docs.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-      <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">{title}</h3>
+    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+      <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">{title}</h3>
       <ul className="mt-3 space-y-2">
         {docs.map((doc) => (
           <li key={doc.id}>
             <Link
               href={doc.href}
-              className="text-[13px] text-[#D6D8D8]/75 underline-offset-2 hover:text-[#D6D8D8] hover:underline"
+              className="text-[13px] text-foreground/75 underline-offset-2 hover:text-foreground hover:underline"
             >
               {doc.title}
             </Link>
-            <p className="mt-0.5 text-[12px] text-[#D6D8D8]/55">{doc.summary}</p>
+            <p className="mt-0.5 text-[12px] text-foreground/55">{doc.summary}</p>
           </li>
         ))}
       </ul>
       <Link
         href="/legal"
-        className="mt-4 inline-flex text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+        className="mt-4 inline-flex text-[13px] text-foreground/70 underline hover:text-foreground"
       >
         {t("account.legal.allDocuments")}
       </Link>

@@ -50,8 +50,8 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   return (
     <LookupAnalyticsProvider>
       <LegalGate />
-      <div className="flex h-screen flex-col overflow-hidden bg-transparent text-[#D6D8D8]">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 md:px-6">
+      <div className="flex h-screen flex-col overflow-hidden bg-transparent text-foreground">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-foreground/10 px-4 md:px-6">
           <BrandMarkButton onClick={() => router.push(LOOKUP_HOME_PATH)} />
           <IdeAvatarMenu />
         </header>
@@ -59,13 +59,13 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           <div className="mx-auto max-w-4xl">
             <Link
               href={LOOKUP_HOME_PATH}
-              className="mb-4 inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-[13px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+              className="mb-4 inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-[13px] text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t("account.backToLookup")}
             </Link>
             <h1 className="text-[22px] font-medium">{t("account.title")}</h1>
-            <p className="mt-1 max-w-2xl text-[14px] text-[#D6D8D8]/65">
+            <p className="mt-1 max-w-2xl text-[14px] text-foreground/65">
               {accountPageDescription(pathname, t)}
             </p>
 

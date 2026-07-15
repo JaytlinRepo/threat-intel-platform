@@ -258,6 +258,15 @@ async function pullIndicatorGeneral(
   const reputation = body.reputation ?? 0;
   const now = new Date().toISOString();
 
+  // Strong malicious attestation: multiple independent community pulses, a named
+  // malware family, or a named adversary. When present, a handful of community
+  // false-positive flags are noise to note (kept in the summary), not grounds to
+  // flip the whole claim to "argues against malicious". Without it, WannaCry
+  // (50 pulses + Lazarus Group) was scored as exculpatory because a few FP flags
+  // existed — halving its verdict via source-consensus dampening.
+  const hasStrongMaliciousPulses =
+    pulseCount >= 3 || malwareFamilies.length > 0 || adversaries.length > 0;
+
   const geoParts = [body.country_name, body.city, body.asn].filter(Boolean);
   const summaryParts = [
     `${pulseCount} community pulse${pulseCount === 1 ? "" : "s"}`,
@@ -279,11 +288,13 @@ async function pullIndicatorGeneral(
     sourceConfidence: Math.min(0.9, 0.5 + pulseCount * 0.05),
     observedAt: now,
     assertedAt: now,
-    signal: falsePositive
-      ? "contradicting"
-      : pulseCount > 0 || reputation > 0
-        ? "supporting"
-        : "neutral",
+    signal: hasStrongMaliciousPulses
+      ? "supporting"
+      : falsePositive
+        ? "contradicting"
+        : pulseCount > 0 || reputation > 0
+          ? "supporting"
+          : "neutral",
     hints: {
       tags: [...new Set([...tags, ...malwareFamilies.map((name) => name.toLowerCase())])],
       mitreTechniques,

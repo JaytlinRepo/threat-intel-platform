@@ -29,17 +29,17 @@ const STAT_TONE: Record<
   },
   internal: {
     stripe: "bg-[hsl(var(--brand-cyan))]",
-    numeral: "text-[#D6D8D8]",
+    numeral: "text-foreground",
     spark: "hsl(var(--brand-cyan))",
   },
   scanner: {
     stripe: "bg-amber-400",
-    numeral: "text-[#D6D8D8]",
+    numeral: "text-foreground",
     spark: "rgb(252 211 77)",
   },
   muted: {
-    stripe: "bg-white/10",
-    numeral: "text-[#D6D8D8]/82",
+    stripe: "bg-foreground/10",
+    numeral: "text-foreground/82",
     spark: "rgba(214, 216, 216, 0.4)",
   },
 };
@@ -84,7 +84,7 @@ function TrendMicroline({
         {grew ? "+" : ""}
         {framing.delta}
       </span>
-      <span className="text-[#D6D8D8]/70">
+      <span className="text-foreground/70">
         {framing.kind === "vs-yesterday" ? "vs yesterday" : "over 7 days"}
       </span>
     </span>
@@ -117,7 +117,7 @@ export function StatTile({ label, value, tone, series, growthIsGood }: StatTileP
         <div
           className={cn(
             "font-mono text-[24px] leading-none font-semibold tabular-nums tracking-tight",
-            heavy ? t.numeral : "text-[#D6D8D8]"
+            heavy ? t.numeral : "text-foreground"
           )}
         >
           {value}
@@ -125,7 +125,7 @@ export function StatTile({ label, value, tone, series, growthIsGood }: StatTileP
         <Sparkline values={series} width={64} height={20} color={t.spark} fill={heavy} />
       </div>
       {trend.kind !== "flat" && (
-        <div className="mt-2 text-[12px] text-[#D6D8D8]/70">
+        <div className="mt-2 text-[12px] text-foreground/70">
           <TrendMicroline framing={trend} growthIsGood={effectiveGrowthIsGood} />
         </div>
       )}

@@ -45,10 +45,10 @@ export function LookupRelatedIndicators({
   if (related.length === 0) {
     return (
       <div>
-        <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           Related indicators
         </h3>
-        <p className="text-[13px] text-[#D6D8D8]/55">
+        <p className="text-[13px] text-foreground/55">
           No passive-DNS or co-occurrence peers in the current vendor data.
           {vtUrl ? " Check the full relationship graph on VirusTotal." : ""}
         </p>
@@ -57,7 +57,7 @@ export function LookupRelatedIndicators({
             href={vtUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+            className="mt-2 inline-flex items-center gap-1 text-[12px] text-foreground/70 underline hover:text-foreground"
           >
             VirusTotal relations
             <ExternalLink className="h-3 w-3" aria-hidden />
@@ -76,7 +76,7 @@ export function LookupRelatedIndicators({
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           Related indicators · {related.length}
         </h3>
         {vtUrl && (
@@ -84,14 +84,14 @@ export function LookupRelatedIndicators({
             href={vtUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] text-[#D6D8D8]/55 hover:text-[#D6D8D8]/85"
+            className="inline-flex items-center gap-1 text-[11px] text-foreground/55 hover:text-foreground/85"
           >
             VirusTotal graph
             <ExternalLink className="h-3 w-3" aria-hidden />
           </a>
         )}
       </div>
-      <p className="mb-2.5 text-[12px] text-[#D6D8D8]/50">
+      <p className="mb-2.5 text-[12px] text-foreground/50">
         Passive-DNS and co-occurrence peers from vendor data — click to look one up.
       </p>
       <ul className="space-y-1.5">
@@ -101,20 +101,20 @@ export function LookupRelatedIndicators({
               type="button"
               onClick={() => pivot(peer.value)}
               disabled={!ctx || pivoting !== null}
-              className="group flex w-full min-w-0 items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-left transition-colors hover:border-sky-400/25 hover:bg-sky-500/[0.08] disabled:opacity-60"
+              className="group flex w-full min-w-0 items-center gap-2 rounded-md border border-white/[0.08] bg-foreground/[0.02] px-2.5 py-1.5 text-left transition-colors hover:border-sky-400/25 hover:bg-sky-500/[0.08] disabled:opacity-60"
               title={`Look up ${peer.value}`}
             >
-              <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[#D6D8D8]/65">
+              <span className="shrink-0 rounded bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground/65">
                 {TYPE_LABEL[peer.type] ?? peer.type}
               </span>
-              <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#D6D8D8]/90">
+              <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground/90">
                 {peer.value}
               </span>
               {peer.relation && (
-                <span className="shrink-0 text-[10px] text-[#D6D8D8]/45">{peer.relation}</span>
+                <span className="shrink-0 text-[10px] text-foreground/45">{peer.relation}</span>
               )}
               <ArrowUpRight
-                className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/35 transition-colors group-hover:text-sky-300/80"
+                className="h-3.5 w-3.5 shrink-0 text-foreground/35 transition-colors group-hover:text-sky-300/80"
                 aria-hidden
               />
             </button>
@@ -122,12 +122,12 @@ export function LookupRelatedIndicators({
         ))}
       </ul>
       {overflow > 0 && (
-        <p className="mt-2 text-[12px] text-[#D6D8D8]/45">
+        <p className="mt-2 text-[12px] text-foreground/45">
           …and {overflow} more{vtUrl ? " — open the VirusTotal graph for the full set." : "."}
         </p>
       )}
       {!ctx && (
-        <p className="mt-2 text-[11px] text-[#D6D8D8]/40">
+        <p className="mt-2 text-[11px] text-foreground/40">
           Open this from the Lookup workspace to pivot on a peer.
         </p>
       )}

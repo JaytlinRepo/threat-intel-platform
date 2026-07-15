@@ -111,19 +111,19 @@ export function WorkbenchIndicatorResultsPanel({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[15px] text-[#D6D8D8]/70">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{rows.length}</span>
+        <div className="text-[15px] text-foreground/70">
+          <span className="font-mono tabular-nums text-foreground">{rows.length}</span>
           {searchMode ? (
             <> result{rows.length === 1 ? "" : "s"}</>
           ) : (
             <>
               {" "}
-              of <span className="font-mono tabular-nums text-[#D6D8D8]">{totalCount}</span>{" "}
+              of <span className="font-mono tabular-nums text-foreground">{totalCount}</span>{" "}
               indicators
             </>
           )}
           {searchMode && urlQ && !structured && (
-            <span className="ml-2 text-[13px] text-[#D6D8D8]/65">
+            <span className="ml-2 text-[13px] text-foreground/65">
               from &ldquo;{urlQ}&rdquo;
             </span>
           )}
@@ -150,7 +150,7 @@ export function WorkbenchIndicatorResultsPanel({
           {submitAllowed && (
             <Link
               href="/profile/submit-indicator"
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
             >
               <Plus className="h-3 w-3" />
               Submit indicator
@@ -160,16 +160,16 @@ export function WorkbenchIndicatorResultsPanel({
       </div>
 
       {suppressedNoiseCount > 0 && focusOnThreats && !searchMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#D6D8D8]/75">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/75">
           <span>
-            <span className="font-mono tabular-nums text-[#D6D8D8]">{suppressedNoiseCount}</span>{" "}
+            <span className="font-mono tabular-nums text-foreground">{suppressedNoiseCount}</span>{" "}
             internet-noise indicators hidden (mass scanners, vendor-benign noise without tenant
             sightings).
           </span>
           <button
             type="button"
             onClick={() => onFocusOnThreatsChange(false)}
-            className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
+            className="text-foreground underline underline-offset-2 hover:text-white"
           >
             Show all
           </button>
@@ -202,8 +202,8 @@ export function WorkbenchIndicatorResultsPanel({
       )}
 
       {queryFailed ? (
-        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-          <p className="text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
+          <p className="text-[14px] text-foreground/70">
             Couldn&apos;t build a query from that input. Try different phrasing in the search bar
             above, or use facets on the left.
           </p>

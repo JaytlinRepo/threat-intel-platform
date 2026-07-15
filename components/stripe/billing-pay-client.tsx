@@ -71,12 +71,12 @@ export function BillingPayClient() {
   }, [plan, interval]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-transparent text-[#D6D8D8]">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 md:px-6">
+    <div className="flex min-h-screen flex-col bg-transparent text-foreground">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-foreground/10 px-4 md:px-6">
         <BrandMarkButton onClick={() => router.push(LOOKUP_HOME_PATH)} />
         <Link
           href={LOOKUP_ACCOUNT_USAGE_PATH}
-          className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="text-[13px] text-foreground/70 hover:text-foreground"
         >
           Cancel
         </Link>
@@ -85,7 +85,7 @@ export function BillingPayClient() {
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 md:px-6">
         <h1 className="text-[22px] font-medium">Complete your subscription</h1>
         {plan ? (
-          <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+          <p className="mt-2 text-[14px] text-foreground/70">
             {IDE_PLAN_LABEL[plan]}
             {formatPlanPrice(plan, interval)
               ? ` · ${formatPlanPrice(plan, interval)}`
@@ -93,14 +93,14 @@ export function BillingPayClient() {
             . Payment stays on this site — card details are handled by Stripe.
           </p>
         ) : (
-          <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+          <p className="mt-2 text-[14px] text-foreground/70">
             Select a plan from account usage, then return here to pay.
           </p>
         )}
 
-        <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-5">
+        <div className="mt-8 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
           {loading && (
-            <div className="flex items-center gap-2 text-[13px] text-[#D6D8D8]/70">
+            <div className="flex items-center gap-2 text-[13px] text-foreground/70">
               <Loader2 className="h-4 w-4 animate-spin" />
               Preparing secure payment…
             </div>

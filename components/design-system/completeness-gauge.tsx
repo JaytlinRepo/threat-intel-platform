@@ -98,7 +98,7 @@ export function CompletenessGauge({
           strokeDashoffset={dashOffset}
           className={cn(
             "transition-[stroke-dashoffset] duration-200 ease-out",
-            isLow ? "stroke-amber-400" : "stroke-[#D6D8D8]"
+            isLow ? "stroke-amber-400" : "stroke-foreground"
           )}
         />
       </svg>
@@ -107,7 +107,7 @@ export function CompletenessGauge({
           className={cn(
             "absolute inset-0 flex items-center justify-center font-mono tabular-nums",
             size === "md" ? "text-[12px]" : "text-[14px]",
-            isLow ? "text-amber-300" : "text-[#D6D8D8]"
+            isLow ? "text-amber-300" : "text-foreground"
           )}
         >
           {pct}

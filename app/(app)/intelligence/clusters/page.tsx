@@ -84,7 +84,7 @@ export default function ClustersIndex() {
     <div className="space-y-6">
       <header className="max-w-2xl">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+          <h2 className="text-[20px] font-medium tracking-tight text-foreground">
             Indicators that move together
           </h2>
           <TooltipInfo>
@@ -102,7 +102,7 @@ export default function ClustersIndex() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[260px] flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/65" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/65" />
           <Input
             placeholder="Filter by label or linking attribute…"
             className="h-10 pl-9 text-[14px]"
@@ -132,7 +132,7 @@ export default function ClustersIndex() {
 
       <ul className="space-y-2">
         {filtered.length === 0 && (
-          <li className="rounded-xl border border-dashed border-white/15 p-8 text-center text-[14px] text-[#D6D8D8]/70">
+          <li className="rounded-xl border border-dashed border-foreground/15 p-8 text-center text-[14px] text-foreground/70">
             No clusters found for this filter.
           </li>
         )}
@@ -160,8 +160,8 @@ function KindChip({
       className={
         "inline-flex items-center rounded-full border px-3 py-1 text-[13px] " +
         (active
-          ? "border-[#D6D8D8]/40 bg-white/[0.05] text-[#D6D8D8]"
-          : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+          ? "border-foreground/40 bg-foreground/[0.05] text-foreground"
+          : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
       }
     >
       {label}
@@ -177,32 +177,32 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
       <EntityLink
         kind="cluster"
         id={cluster.id}
-        className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
+        className="block rounded-xl border border-foreground/10 bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.03]"
       >
         <div className="flex flex-wrap items-start gap-3">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[12px] text-[#D6D8D8]/65">
+              <span className="font-mono text-[12px] text-foreground/65">
                 #{formatClusterGroupId(cluster.groupId)}
               </span>
-              <span className="text-[15px] font-medium text-[#D6D8D8]">{cluster.label}</span>
-              <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
+              <span className="text-[15px] font-medium text-foreground">{cluster.label}</span>
+              <span className="rounded-full border border-foreground/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-foreground/70">
                 {meta.label}
               </span>
             </div>
-            <div className="mt-1 text-[13px] text-[#D6D8D8]/70">
-              <span className="text-[#D6D8D8]/55">Linked by · </span>
+            <div className="mt-1 text-[13px] text-foreground/70">
+              <span className="text-foreground/55">Linked by · </span>
               {cluster.bridge}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#D6D8D8]/70">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-foreground/70">
               <span>
-                <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                <span className="font-mono tabular-nums text-foreground/80">
                   {cluster.indicatorIds.length}
                 </span>{" "}
                 indicator{cluster.indicatorIds.length === 1 ? "" : "s"}
               </span>
-              <span className="text-[#D6D8D8]/55">·</span>
+              <span className="text-foreground/55">·</span>
               <span>active {relativeTime(cluster.firstSeen)} → {relativeTime(cluster.lastSeen)}</span>
             </div>
           </div>

@@ -59,20 +59,20 @@ export function ArticleReaderModal({
       aria-modal="true"
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B1018] shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-foreground/10 bg-background shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start gap-3 border-b border-white/10 px-5 py-3">
+        <header className="flex items-start gap-3 border-b border-foreground/10 px-5 py-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] uppercase tracking-wide text-[#D6D8D8]/40">{host}</div>
-            <h2 className="mt-0.5 line-clamp-2 text-[15px] font-medium text-[#D6D8D8]">{heading}</h2>
+            <div className="text-[11px] uppercase tracking-wide text-foreground/40">{host}</div>
+            <h2 className="mt-0.5 line-clamp-2 text-[15px] font-medium text-foreground">{heading}</h2>
           </div>
           <a
             href={url}
             target="_blank"
             rel="noopener noreferrer"
             title="Open original"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-[#D6D8D8]/70 transition-colors hover:border-white/20 hover:text-[#D6D8D8]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-foreground/10 px-2 py-1 text-[11px] text-foreground/70 transition-colors hover:border-foreground/20 hover:text-foreground"
           >
             <ExternalLink className="h-3 w-3" />
             Original
@@ -81,7 +81,7 @@ export function ArticleReaderModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#D6D8D8]/60 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground/60 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -89,20 +89,20 @@ export function ArticleReaderModal({
 
         <div className="min-h-0 flex-1 overflow-auto px-6 py-5">
           {!result ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-[#D6D8D8]/50">
+            <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-foreground/50">
               <Loader2 className="h-4 w-4 animate-spin" /> Reading the article…
             </div>
           ) : !result.ok ? (
             <div className="flex flex-col items-center gap-3 py-14 text-center">
               <AlertCircle className="h-5 w-5 text-amber-300/70" />
-              <p className="max-w-sm text-[13px] text-[#D6D8D8]/70">
+              <p className="max-w-sm text-[13px] text-foreground/70">
                 {result.error || "Couldn't read this one in-app."}
               </p>
               <a
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/30"
+                className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/30"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Open the original
               </a>
@@ -114,19 +114,19 @@ export function ArticleReaderModal({
                   src={leadImage}
                   alt=""
                   loading="lazy"
-                  className="mb-4 max-h-72 w-full rounded-lg border border-white/10 object-cover"
+                  className="mb-4 max-h-72 w-full rounded-lg border border-foreground/10 object-cover"
                 />
               ) : null}
               {result.text ? (
                 <ReaderMarkdown markdown={result.text} />
               ) : (
-                <p className="text-[13px] text-[#D6D8D8]/55">No readable text was extracted.</p>
+                <p className="text-[13px] text-foreground/55">No readable text was extracted.</p>
               )}
             </article>
           )}
         </div>
 
-        <footer className="border-t border-white/10 px-5 py-2 text-[11px] text-[#D6D8D8]/40">
+        <footer className="border-t border-foreground/10 px-5 py-2 text-[11px] text-foreground/40">
           Reader view — external content extracted for convenience. Verify against your evidence
           before acting.
         </footer>

@@ -21,13 +21,13 @@ export default function DocsReleasesPage() {
     <DocsChrome activePath={DOCS_RELEASES_PATH}>
       <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <p className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+          <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Product
           </p>
-          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-[#D6D8D8]">
+          <h1 className="mt-2 text-[22px] font-medium tracking-tight text-foreground">
             Releases
           </h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/65">
+          <p className="mt-2 text-[13px] leading-relaxed text-foreground/65">
             Shipped changes for {LOOKUP_PRODUCT_NAME}. Newest first.
           </p>
           <nav className="mt-6 space-y-1" aria-label="On this page">
@@ -35,29 +35,29 @@ export default function DocsReleasesPage() {
               <a
                 key={release.id}
                 href={`#${release.id}`}
-                className="block rounded-md px-2 py-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.04] hover:text-[#D6D8D8]"
+                className="block rounded-md px-2 py-1.5 text-[14px] text-foreground/70 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 <span className="block truncate">{release.title}</span>
-                <span className="mt-0.5 block text-[11px] text-[#D6D8D8]/50">
+                <span className="mt-0.5 block text-[11px] text-foreground/50">
                   {formatReleaseDate(release.date)}
                 </span>
               </a>
             ))}
           </nav>
-          <p className="mt-8 text-[13px] text-[#D6D8D8]/60">
+          <p className="mt-8 text-[13px] text-foreground/60">
             Opt in to email under Account → Settings → Notifications → Product updates.
           </p>
         </aside>
 
         <article className="min-w-0 space-y-12">
-          <header className="space-y-3 border-b border-white/10 pb-8">
-            <p className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <header className="space-y-3 border-b border-foreground/10 pb-8">
+            <p className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               Changelog
             </p>
-            <h2 className="text-3xl font-medium tracking-[-0.02em] text-[#D6D8D8] md:text-4xl">
+            <h2 className="text-3xl font-medium tracking-[-0.02em] text-foreground md:text-4xl">
               What&apos;s new
             </h2>
-            <p className="max-w-2xl text-[15px] leading-relaxed text-[#D6D8D8]/75">
+            <p className="max-w-2xl text-[15px] leading-relaxed text-foreground/75">
               User-facing changes to {LOOKUP_PRODUCT_NAME}. Product-update emails point here when
               you opt in.
             </p>
@@ -72,22 +72,22 @@ export default function DocsReleasesPage() {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <time
                   dateTime={release.date}
-                  className="font-mono text-[12px] tabular-nums text-[#D6D8D8]/55"
+                  className="font-mono text-[12px] tabular-nums text-foreground/55"
                 >
                   {formatReleaseDate(release.date)}
                 </time>
-                <h3 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+                <h3 className="text-[20px] font-medium tracking-tight text-foreground">
                   {release.title}
                 </h3>
               </div>
-              <p className="text-[15px] leading-relaxed text-[#D6D8D8]/75">{release.summary}</p>
+              <p className="text-[15px] leading-relaxed text-foreground/75">{release.summary}</p>
               <ul className="space-y-2">
                 {release.highlights.map((highlight) => (
                   <li
                     key={highlight}
-                    className="flex gap-2 text-[14px] leading-relaxed text-[#D6D8D8]/75"
+                    className="flex gap-2 text-[14px] leading-relaxed text-foreground/75"
                   >
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#D6D8D8]/45" />
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary/45" />
                     <span>{highlight}</span>
                   </li>
                 ))}
@@ -98,7 +98,7 @@ export default function DocsReleasesPage() {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]"
+                      className="text-foreground/80 underline hover:text-foreground"
                     >
                       {link.label}
                     </Link>

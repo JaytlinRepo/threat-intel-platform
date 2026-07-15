@@ -39,7 +39,7 @@ export function EnterpriseLookupRefresh({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-[#D6D8D8]/70">
+        <p className="text-[13px] text-foreground/70">
           Pull live vendor data for this personal research lookup. Does not add the
           indicator to tenant inventory.
         </p>
@@ -61,7 +61,7 @@ export function EnterpriseLookupRefresh({
       </div>
 
       {!canRefresh && nextRefreshAt && (
-        <p className="text-[12px] text-[#D6D8D8]/50">
+        <p className="text-[12px] text-foreground/50">
           Manual refresh available again {nextRefreshAt.toLocaleString()}.
         </p>
       )}

@@ -685,7 +685,47 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 ---
 
-## 28 · Enterprise Stripe catalog is per-seat Pro/Max with soft overages
+## 28 · Product News hub vs Docs Releases changelog
+
+**Date:** 2026-07-14
+
+**The call:** Ship a public **News** hub at `/news` (list + `/news/[slug]`) for longer-form features, capabilities, walkthroughs, and direction — code-authored in `lib/news/posts.ts`, same catalog pattern as Releases. **Releases** at `/docs/releases` remains the shipped-change log that product-update emails CTA to. News is not a substitute changelog and does not merge with Releases.
+
+**Why:** Operators need a learnable “what can the product do / how do I use it” surface without diluting the opt-in email changelog. Keeping both code-authored avoids a CMS in this pass and stays inside Intellescope chrome (not a third-party newsroom clone).
+
+**What would flip this:** A marketing CMS owning both surfaces, or evidence that email recipients prefer story hubs over a dated changelog (then revisit email CTA defaults — not collapse the two UIs by default).
+
+---
+
+## 29 · Whole-app Light / Dark theme (light canvas `#FBFBF9`)
+
+**Date:** 2026-07-15
+
+**The call:** Ship a **whole-product** Light | Dark appearance toggle (marketing, docs, auth, Lookup, enterprise). Default remains **dark**. Light canvas is `#FBFBF9` with near-black ink (`~#1A1D24`). Preference is client-persisted (`localStorage` + cookie) with a FOUC boot script on `<html>`. No OS “system” option in v1. Hard-coded `#D6D8D8` / `white/` washes migrate to semantic `foreground` / `border` tokens so the flip is real, not just shell chrome.
+
+**Why:** Buyer/readability preference for a light operational surface without abandoning the existing dark product default. Tokens + a mechanical palette migrate beat a per-page restyle.
+
+**What would flip this:** Tenant white-label brand kits, or evidence that Light should be the default for new accounts.
+
+---
+
+## 30 · Evidence is append-only; indicators soft-delete; SourceHistory for as-of
+
+**Date:** 2026-07-15
+
+**The call:**
+
+- **Evidence** stays append-only: ingest supersedes via new rows (`supersedes`), never in-place UPDATE of claim body. Withdrawal stamps `retractedAt`/`retractedBy` once. Postgres triggers block UPDATE/DELETE except (1) retraction-field UPDATE and (2) DELETE when `app.allow_evidence_purge=on` (tenant replace/offboard — the only sanctioned wipe).
+- **Indicator → Evidence** FK is `onDelete: Restrict`. Indicators gain `deletedAt` soft-delete so inventory can hide without erasing the evidence trail needed to replay verdicts.
+- **SourceHistory** snapshots full Source payload on seed and on every subsequent payload write; `sourcesAsOf(T)` + `selectScoringEvidence(..., asOf)` + `computeVerdictAsOf` enable point-in-time replay (params already pin on `Verdict.scoringParams`).
+
+**Why:** Cascade-deleting evidence with an indicator defeats “replay any past verdict.” Mutating reliability inside `Source.payload` without history would make replays lie about what reliability was then.
+
+**What would flip this:** A compliance requirement to hard-purge individual indicators *and* their evidence (legal hold / erasure) — then a documented purge path with explicit justification, not Cascade-by-default.
+
+---
+
+## 31 · Enterprise Stripe catalog is per-seat Pro/Max with soft overages
 
 **Date:** 2026-07-14
 

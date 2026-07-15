@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const chipClassName =
-  "inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-transparent px-2 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/85";
+  "inline-flex max-w-full items-center gap-1 rounded-full border border-foreground/15 bg-transparent px-2 py-0.5 text-[11px] uppercase tracking-widest text-foreground/85";
 
 /** Tag chip — clickable glossary popover when an explanation exists; otherwise static. */
 export function IndicatorTagChip({
@@ -55,7 +55,7 @@ export function IndicatorTagChip({
       role="button"
       tabIndex={0}
       aria-label={`Remove tag ${tag}`}
-      className="rounded-sm p-0.5 text-[#D6D8D8]/55 hover:bg-white/10 hover:text-[#D6D8D8]"
+      className="rounded-sm p-0.5 text-foreground/55 hover:bg-foreground/10 hover:text-foreground"
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -76,7 +76,7 @@ export function IndicatorTagChip({
   if (!canExplain) {
     return (
       <span
-        className={cn(chipClassName, "cursor-default text-[#D6D8D8]/70", className)}
+        className={cn(chipClassName, "cursor-default text-foreground/70", className)}
         title="No glossary definition for this tag"
       >
         <span className="truncate">{tag}</span>
@@ -92,7 +92,7 @@ export function IndicatorTagChip({
           type="button"
           className={cn(
             chipClassName,
-            "transition-colors hover:border-white/30 hover:bg-white/[0.06] hover:text-[#D6D8D8]",
+            "transition-colors hover:border-foreground/30 hover:bg-foreground/[0.06] hover:text-foreground",
             className
           )}
           aria-label={`Explain tag ${title}`}
@@ -104,17 +104,17 @@ export function IndicatorTagChip({
       <PopoverContent side="bottom">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[15px] font-medium text-[#D6D8D8]">{title}</p>
+            <p className="text-[15px] font-medium text-foreground">{title}</p>
             <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
               {originLabel(entry.origin)}
             </Badge>
             {entry.category ? (
-              <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+              <span className="text-[11px] uppercase tracking-widest text-foreground/50">
                 {entry.category.replace(/-/g, " ")}
               </span>
             ) : null}
           </div>
-          <p className="text-[13px] leading-relaxed text-[#D6D8D8]/75">{entry.description}</p>
+          <p className="text-[13px] leading-relaxed text-foreground/75">{entry.description}</p>
           {entry.origin === "mitre" && entry.referenceUrl ? (
             <a
               href={entry.referenceUrl}

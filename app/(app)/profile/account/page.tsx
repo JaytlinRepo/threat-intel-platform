@@ -65,7 +65,7 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[40vh] items-center justify-center text-[14px] text-foreground/70">
         Loading account…
       </div>
     );
@@ -74,29 +74,29 @@ export default function AccountPage() {
   return (
     <div className="space-y-6">
       {/* Identity card — read-only summary at the top */}
-      <section className="rounded-xl border border-white/10 bg-card p-5">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5">
         <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#D6D8D8] text-[16px] font-semibold text-[#0B1018]">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-[16px] font-semibold text-primary-foreground">
             {initials(user.fullName)}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[16px] font-medium text-[#D6D8D8]">{user.fullName}</div>
+            <div className="text-[16px] font-medium text-foreground">{user.fullName}</div>
             {user.positionTitle && (
-              <div className="mt-0.5 text-[14px] text-[#D6D8D8]/70">{user.positionTitle}</div>
+              <div className="mt-0.5 text-[14px] text-foreground/70">{user.positionTitle}</div>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                 {ROLE_LABEL[user.role]}
               </Badge>
-              <span className="text-[13px] text-[#D6D8D8]/70">{user.team}</span>
+              <span className="text-[13px] text-foreground/70">{user.team}</span>
             </div>
           </div>
         </div>
       </section>
 
       {/* Editable section */}
-      <section className="rounded-xl border border-white/10 bg-card p-5 space-y-5">
-        <h2 className="text-[15px] font-medium text-[#D6D8D8]">Name & title</h2>
+      <section className="rounded-xl border border-foreground/10 bg-card p-5 space-y-5">
+        <h2 className="text-[15px] font-medium text-foreground">Name & title</h2>
 
         <Field
           icon={UserIcon}
@@ -125,8 +125,8 @@ export default function AccountPage() {
           />
         </Field>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <div className="text-[13px] text-[#D6D8D8]/70">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
+          <div className="text-[13px] text-foreground/70">
             {savedAt && !dirty && (
               <span className="inline-flex items-center gap-1 text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" />
@@ -137,7 +137,7 @@ export default function AccountPage() {
           <Button
             onClick={save}
             disabled={!dirty || !fullName.trim()}
-            className="bg-[#D6D8D8] hover:bg-white text-[#0B1018] disabled:opacity-40"
+            className="bg-primary hover:bg-white text-primary-foreground disabled:opacity-40"
           >
             Save changes
           </Button>
@@ -145,12 +145,12 @@ export default function AccountPage() {
       </section>
 
       {/* Read-only · IdP-managed */}
-      <section className="rounded-xl border border-white/10 bg-card p-5 space-y-5">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5 space-y-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Identity provider</h3>
+          <h3 className="text-[15px] font-medium text-foreground">Identity provider</h3>
           <Link
             href="/profile/identity"
-            className="text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            className="text-[13px] text-foreground/70 hover:text-foreground"
           >
             Manage →
           </Link>
@@ -167,29 +167,29 @@ export default function AccountPage() {
         <ReadOnlyField icon={Briefcase} label="Team" value={user.team} subtle="From IdP group membership." />
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-card p-5 space-y-3">
-        <h3 className="text-[15px] font-medium text-[#D6D8D8]">Privacy & agreements</h3>
-        <p className="text-[14px] text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5 space-y-3">
+        <h3 className="text-[15px] font-medium text-foreground">Privacy & agreements</h3>
+        <p className="text-[14px] text-foreground/70">
           Review platform legal documents or export your personal data (GDPR Art. 15).
         </p>
         <div className="flex flex-wrap gap-3 text-[14px]">
-          <Link href="/legal" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+          <Link href="/legal" className="text-foreground/80 underline hover:text-foreground">
             Legal center
           </Link>
-          <Link href="/legal/privacy" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+          <Link href="/legal/privacy" className="text-foreground/80 underline hover:text-foreground">
             Privacy Policy
           </Link>
-          <Link href="/legal/terms" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+          <Link href="/legal/terms" className="text-foreground/80 underline hover:text-foreground">
             Terms
           </Link>
           {user.role === "admin" && (
-            <Link href="/legal/dpa" className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]">
+            <Link href="/legal/dpa" className="text-foreground/80 underline hover:text-foreground">
               DPA
             </Link>
           )}
           <a
             href="/api/v1/users/me"
-            className="text-[#D6D8D8]/80 underline hover:text-[#D6D8D8]"
+            className="text-foreground/80 underline hover:text-foreground"
           >
             Export my data (JSON)
           </a>
@@ -198,9 +198,9 @@ export default function AccountPage() {
 
       {/* Submission quality — only when present */}
       {user.qualityScore !== undefined && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/10 bg-card p-5">
           <div className="flex items-center gap-2">
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               Submission quality (§6.6)
             </div>
             <TooltipInfo>
@@ -209,14 +209,14 @@ export default function AccountPage() {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-6">
             <div>
-              <div className="text-[13px] text-[#D6D8D8]/70">Quality score</div>
-              <div className="mt-1 font-mono text-[24px] tabular-nums text-[#D6D8D8]">
+              <div className="text-[13px] text-foreground/70">Quality score</div>
+              <div className="mt-1 font-mono text-[24px] tabular-nums text-foreground">
                 {Math.round(user.qualityScore * 100)}%
               </div>
             </div>
             <div>
-              <div className="text-[13px] text-[#D6D8D8]/70">Override rate</div>
-              <div className="mt-1 font-mono text-[24px] tabular-nums text-[#D6D8D8]">
+              <div className="text-[13px] text-foreground/70">Override rate</div>
+              <div className="mt-1 font-mono text-[24px] tabular-nums text-foreground">
                 {Math.round((user.overrideRate ?? 0) * 100)}%
               </div>
             </div>
@@ -243,12 +243,12 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8]/80">
-        <Icon className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+      <Label className="inline-flex items-center gap-1.5 text-[14px] font-medium text-foreground/80">
+        <Icon className="h-3.5 w-3.5 text-foreground/70" />
         {label}
       </Label>
       {children}
-      <p className="text-[13px] text-[#D6D8D8]/70">{hint}</p>
+      <p className="text-[13px] text-foreground/70">{hint}</p>
     </div>
   );
 }
@@ -268,20 +268,20 @@ function ReadOnlyField({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-[14px] font-medium text-[#D6D8D8]/80">{label}</span>
-          <Lock className="h-2.5 w-2.5 text-[#D6D8D8]/65" />
+          <span className="text-[14px] font-medium text-foreground/80">{label}</span>
+          <Lock className="h-2.5 w-2.5 text-foreground/65" />
         </div>
         {chip ? (
           <Badge variant="outline" className="mt-1 text-[12px] uppercase tracking-widest">
             {value}
           </Badge>
         ) : (
-          <div className="mt-0.5 font-mono text-[14px] text-[#D6D8D8]">{value}</div>
+          <div className="mt-0.5 font-mono text-[14px] text-foreground">{value}</div>
         )}
-        {subtle && <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{subtle}</p>}
+        {subtle && <p className="mt-1 text-[13px] text-foreground/70">{subtle}</p>}
       </div>
     </div>
   );

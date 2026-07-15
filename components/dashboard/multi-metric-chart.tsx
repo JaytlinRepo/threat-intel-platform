@@ -95,7 +95,7 @@ export function MultiMetricChart({
       label={label}
       insight={insight}
       footer={
-        <div className="mt-3 flex flex-wrap gap-4 border-t border-white/[0.05] pt-3 text-[13px] text-[#D6D8D8]/82">
+        <div className="mt-3 flex flex-wrap gap-4 border-t border-white/[0.05] pt-3 text-[13px] text-foreground/82">
           {series.map((s, i) => (
             <span key={s.id} className="inline-flex items-center gap-1.5">
               <span
@@ -183,7 +183,7 @@ export function MultiMetricChart({
         <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
           {hoverIndex !== null && (
             <>
-              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+              <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                 {dayLabel(hoverIndex, pointCount)}
               </div>
               <div className="space-y-1">

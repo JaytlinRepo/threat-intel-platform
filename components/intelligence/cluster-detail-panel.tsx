@@ -47,7 +47,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
   const cluster = clusters.find((c) => c.id === id);
 
   if (!cluster) {
-    return <p className="text-[15px] text-[#D6D8D8]/70">Cluster not found or no longer computed.</p>;
+    return <p className="text-[15px] text-foreground/70">Cluster not found or no longer computed.</p>;
   }
 
   const Icon = ICON_BY_KIND[cluster.kind];
@@ -63,20 +63,20 @@ export function ClusterDetailPanel({ id }: { id: string }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 min-w-0">
           <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4 text-[#D6D8D8]/70" />
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <Icon className="h-4 w-4 text-foreground/70" />
+            <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               Group #{formatClusterGroupId(cluster.groupId)}
             </span>
-            <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/55">
               · {cluster.kind}
             </span>
           </div>
-          <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">{cluster.label}</h2>
-          <p className="text-[14px] text-[#D6D8D8]/70">
-            <span className="text-[#D6D8D8]/55">Linked by · </span>
+          <h2 className="text-[20px] font-medium tracking-tight text-foreground">{cluster.label}</h2>
+          <p className="text-[14px] text-foreground/70">
+            <span className="text-foreground/55">Linked by · </span>
             {cluster.bridge}
           </p>
-          <p className="text-[12px] uppercase tracking-[0.16em] text-[#D6D8D8]/55">
+          <p className="text-[12px] uppercase tracking-[0.16em] text-foreground/55">
             {CLUSTER_BRIDGE_TYPE_LABEL[cluster.bridgeType]}
             {cluster.discoveryScore != null && (
               <span className="ml-2 font-mono text-violet-200/90">
@@ -98,7 +98,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
         {tg && (
           <Link
             href={`/intelligence/graph?focal=${tg.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.03] px-3 py-1.5 text-[14px] text-foreground hover:border-foreground/60"
             title="See this cluster's relationships in the graph view"
           >
             <Network className="h-3.5 w-3.5" />
@@ -118,8 +118,8 @@ export function ClusterDetailPanel({ id }: { id: string }) {
         <IntelligenceDetailStat label="Last seen" value={relativeTime(cluster.lastSeen)} />
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-card p-5">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Indicators · {members.length}
         </div>
         <ul className="mt-3 space-y-2">
@@ -146,7 +146,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             {cluster.customDimensions.map((d) => (
               <li
                 key={d}
-                className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[12px] text-[#D6D8D8]/85"
+                className="rounded-full border border-foreground/10 bg-black/20 px-2.5 py-1 text-[12px] text-foreground/85"
               >
                 {dimensionLabel(d)}
               </li>
@@ -170,7 +170,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
                 key={sig.kind + sig.label}
                 className="flex items-start justify-between gap-3 rounded-md border border-white/[0.06] bg-black/20 px-3 py-2"
               >
-                <span className="text-[13px] text-[#D6D8D8]/85">{sig.label}</span>
+                <span className="text-[13px] text-foreground/85">{sig.label}</span>
                 <span className="shrink-0 font-mono text-[12px] text-violet-200/80">
                   {Math.round(sig.weight * 100)}%
                 </span>
@@ -178,7 +178,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             ))}
           </ul>
           {cluster.discoveryPath && cluster.discoveryPath.length > 2 && (
-            <p className="mt-3 text-[12px] font-mono text-[#D6D8D8]/55">
+            <p className="mt-3 text-[12px] font-mono text-foreground/55">
               Path: {cluster.discoveryPath.join(" → ")}
             </p>
           )}
@@ -200,12 +200,12 @@ export function ClusterDetailPanel({ id }: { id: string }) {
               return (
                 <li
                   key={eid}
-                  className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 text-[13px]"
+                  className="rounded-md border border-white/[0.08] bg-foreground/[0.02] px-3 py-2.5 text-[13px]"
                 >
-                  <div className="font-mono text-[12px] text-[#D6D8D8]/55">{eid}</div>
-                  <div className="mt-1 text-[#D6D8D8]/85">{row.claimValue}</div>
+                  <div className="font-mono text-[12px] text-foreground/55">{eid}</div>
+                  <div className="mt-1 text-foreground/85">{row.claimValue}</div>
                   {subject && (
-                    <div className="mt-1 text-[12px] text-[#D6D8D8]/55">
+                    <div className="mt-1 text-[12px] text-foreground/55">
                       on {subject.type} · {subject.value}
                     </div>
                   )}
@@ -216,29 +216,29 @@ export function ClusterDetailPanel({ id }: { id: string }) {
         </CollapsibleSection>
       )}
 
-      <section className="rounded-xl border border-white/5 bg-card/40 p-5">
-        <h3 className="text-[15px] font-medium text-[#D6D8D8]">What this cluster is</h3>
-        <ul className="mt-3 space-y-1.5 text-[14px] text-[#D6D8D8]/75">
+      <section className="rounded-xl border border-foreground/5 bg-card/40 p-5">
+        <h3 className="text-[15px] font-medium text-foreground">What this cluster is</h3>
+        <ul className="mt-3 space-y-1.5 text-[14px] text-foreground/75">
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
+            <span className="mt-0.5 text-foreground/65">·</span>
             <span>
               A computed grouping that updates as evidence accumulates. New members join
               automatically when a matching fingerprint or artifact bridge appears.
             </span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
+            <span className="mt-0.5 text-foreground/65">·</span>
             <span>
-              <span className="font-medium text-[#D6D8D8]">Inspectable association.</span>{" "}
+              <span className="font-medium text-foreground">Inspectable association.</span>{" "}
               Infrastructure and artifact clusters cite the evidence rows that linked members.
               Competitors often collapse this into opaque &ldquo;related IOC&rdquo; scores — here
               you can audit the bridge.
             </span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#D6D8D8]/65">·</span>
+            <span className="mt-0.5 text-foreground/65">·</span>
             <span>
-              <span className="font-medium text-[#D6D8D8]">Not attribution by default.</span>{" "}
+              <span className="font-medium text-foreground">Not attribution by default.</span>{" "}
               Shared threat-actor tags are surfaced separately and labeled weaker than TLS or
               artifact fingerprints.
             </span>
@@ -270,19 +270,19 @@ function CollapsibleSection({
   return (
     <section
       className={cn(
-        "rounded-xl border border-white/10 bg-card overflow-hidden",
+        "rounded-xl border border-foreground/10 bg-card overflow-hidden",
         className
       )}
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-white/[0.02]"
+        className="flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-foreground/[0.02]"
         aria-expanded={open}
       >
         <ChevronDown
           className={cn(
-            "mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/65 transition-transform",
+            "mt-0.5 h-4 w-4 shrink-0 text-foreground/65 transition-transform",
             !open && "-rotate-90"
           )}
         />
@@ -291,7 +291,7 @@ function CollapsibleSection({
             <div className="flex items-center gap-2">
               <span
                 className={cn(
-                  "text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70",
+                  "text-[12px] uppercase tracking-[0.18em] text-foreground/70",
                   labelClassName
                 )}
               >
@@ -300,7 +300,7 @@ function CollapsibleSection({
               {helper && <TooltipInfo>{helper}</TooltipInfo>}
             </div>
             {countSummary && (
-              <span className="font-mono text-[11px] tabular-nums text-[#D6D8D8]/55">
+              <span className="font-mono text-[11px] tabular-nums text-foreground/55">
                 {countSummary}
               </span>
             )}

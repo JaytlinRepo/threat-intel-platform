@@ -81,7 +81,7 @@ export function IntegrationRunSyncCard({
         <div className="text-[12px] uppercase tracking-[0.18em] text-amber-300/85">
           Adapter not yet wired
         </div>
-        <p className="mt-1 text-[13px] text-[#D6D8D8]/85">
+        <p className="mt-1 text-[13px] text-foreground/85">
           The framework recognises this kind ({kind}) but no concrete adapter has been built yet.
           Defender / CrowdStrike / GreyNoise / Mandiant / OTX / MISP / VirusTotal / Recorded Future /
           Abuse.ch are live; others land on the connector roadmap.
@@ -92,7 +92,7 @@ export function IntegrationRunSyncCard({
 
   if (!user) {
     return (
-      <section className="rounded-xl border border-white/10 bg-card p-4 text-[14px] text-[#D6D8D8]/70">
+      <section className="rounded-xl border border-foreground/10 bg-card p-4 text-[14px] text-foreground/70">
         Loading analyst context…
       </section>
     );
@@ -100,9 +100,9 @@ export function IntegrationRunSyncCard({
 
   if (isDr && !pullsObservations) {
     return (
-      <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Outbound (push)</div>
-        <p className="text-[13px] text-[#D6D8D8]/85">
+      <section className="rounded-xl border border-foreground/10 bg-card p-4 space-y-3">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Outbound (push)</div>
+        <p className="text-[13px] text-foreground/85">
           {entry.displayName} accepts indicator-block commands the platform sends when a verdict
           crosses your configured threshold. The push flow runs automatically — no manual sync button.
           Configure credentials below.
@@ -148,22 +148,22 @@ export function IntegrationRunSyncCard({
   }
 
   return (
-    <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
+    <section className="rounded-xl border border-foreground/10 bg-card p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {pullsObservations ? "Inbound (partner observations)" : "Run sync"}
         </div>
         <button
           type="button"
           onClick={runSync}
           disabled={busy || (pullsObservations && tenantFeatures.consortiumHub && !workspaceId)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0B1018] hover:bg-white disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-white disabled:opacity-50"
         >
           <RefreshCw className={"h-3 w-3 " + (busy ? "animate-spin" : "")} />
           {busy ? "Running…" : "Run sync now"}
         </button>
       </div>
-      <p className="text-[12px] text-[#D6D8D8]/65">
+      <p className="text-[12px] text-foreground/65">
         {pullsObservations ? (
           <>
             Pulls encounter rows from this partner&apos;s Splunk and normalizes them into workspace
@@ -179,20 +179,20 @@ export function IntegrationRunSyncCard({
         )}
       </p>
       {scheduledSync && serverConfigured && (
-        <p className="text-[12px] text-[#D6D8D8]/55">
+        <p className="text-[12px] text-foreground/55">
           Scheduled sync runs hourly when this connector is active and credentials are saved. Manual
           runs are still available anytime.
         </p>
       )}
       {pullsObservations && tenantFeatures.consortiumHub && participantList.length > 0 && (
         <div className="space-y-1">
-          <label className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/65">
+          <label className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Partner workspace
           </label>
           <select
             value={workspaceId ?? ""}
             onChange={(e) => assignIntegrationWorkspace(integrationId, e.target.value || undefined)}
-            className="w-full max-w-md rounded-md border border-white/15 bg-white/[0.03] px-3 py-2 text-[14px] text-[#D6D8D8]"
+            className="w-full max-w-md rounded-md border border-foreground/15 bg-foreground/[0.03] px-3 py-2 text-[14px] text-foreground"
           >
             <option value="">Select workspace…</option>
             {participantList.map((w) => (
@@ -231,9 +231,9 @@ function IntegrationWatchlistSyncNote({
   const summary = watchlistSyncSummary(kind, watchlists);
   if (!summary || summary.watchlistCount === 0) {
     return (
-      <div className="rounded-md border border-dashed border-white/15 bg-white/[0.02] px-3 py-2.5 text-[12px] text-[#D6D8D8]/70">
+      <div className="rounded-md border border-dashed border-foreground/15 bg-foreground/[0.02] px-3 py-2.5 text-[12px] text-foreground/70">
         No workbench watchlists yet —{" "}
-        <Link href="/workbench/watchlists" className="underline underline-offset-2 text-[#D6D8D8]">
+        <Link href="/workbench/watchlists" className="underline underline-offset-2 text-foreground">
           create one
         </Link>{" "}
         to drive {kind === "greynoise" ? "IP enrichment" : "entity lookups"} on sync.
@@ -247,9 +247,9 @@ function IntegrationWatchlistSyncNote({
       : `${summary.valueCount} value${summary.valueCount === 1 ? "" : "s"} from ${summary.watchlistCount} watchlist${summary.watchlistCount === 1 ? "" : "s"}`;
 
   return (
-    <div className="rounded-md border border-[hsl(var(--brand-cyan)/0.25)] bg-[hsl(var(--brand-cyan)/0.05)] px-3 py-2.5 text-[12px] text-[#D6D8D8]/80">
+    <div className="rounded-md border border-[hsl(var(--brand-cyan)/0.25)] bg-[hsl(var(--brand-cyan)/0.05)] px-3 py-2.5 text-[12px] text-foreground/80">
       Sync will query your{" "}
-      <Link href="/workbench/watchlists" className="underline underline-offset-2 text-[#D6D8D8]">
+      <Link href="/workbench/watchlists" className="underline underline-offset-2 text-foreground">
         workbench watchlists
       </Link>
       : {detail}.
@@ -274,7 +274,7 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
         <span className="ml-auto font-mono text-[12px] opacity-70">{summary.durationMs} ms</span>
       </div>
       {ok ? (
-        <p className="mt-1 text-[#D6D8D8]/85">
+        <p className="mt-1 text-foreground/85">
           {(summary.tenantAssetsReceived ?? 0) > 0 ? (
             <>
               <span className="font-mono">{summary.tenantAssetsReceived}</span> assets synced ·{" "}
@@ -297,7 +297,7 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
           )}
         </p>
       ) : (
-        <p className="mt-1 text-[#D6D8D8]/85">
+        <p className="mt-1 text-foreground/85">
           Credentials saved. {BRAND_NAME} will verify the connection and start syncing — contact support
           if indicators aren&apos;t flowing within a day.
         </p>

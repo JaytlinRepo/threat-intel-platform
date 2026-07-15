@@ -83,12 +83,12 @@ export function MatchRuleEditor({
   }
 
   return (
-    <div className="rounded-md border border-white/10 bg-white/[0.02] p-4 space-y-4">
+    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-4 space-y-4">
       <div className="flex items-center gap-2">
-        <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+        <span className="text-[11px] uppercase tracking-widest text-foreground/55">
           Combinator
         </span>
-        <div className="inline-flex rounded-full border border-white/10">
+        <div className="inline-flex rounded-full border border-foreground/10">
           {(["AND", "OR"] as const).map((c) => (
             <button
               key={c}
@@ -97,21 +97,21 @@ export function MatchRuleEditor({
               className={
                 "px-3 py-1 text-[12px] font-mono first:rounded-l-full last:rounded-r-full " +
                 (combinator === c
-                  ? "bg-[#D6D8D8]/15 text-[#D6D8D8]"
-                  : "text-[#D6D8D8]/65 hover:text-[#D6D8D8]")
+                  ? "bg-primary/15 text-foreground"
+                  : "text-foreground/65 hover:text-foreground")
               }
             >
               {c}
             </button>
           ))}
         </div>
-        <span className="text-[12px] text-[#D6D8D8]/55">
+        <span className="text-[12px] text-foreground/55">
           {combinator === "AND" ? "all conditions must match" : "any condition matches"}
         </span>
       </div>
 
       {conditions.length === 0 ? (
-        <div className="rounded-md border border-dashed border-white/10 p-3 text-[13px] text-[#D6D8D8]/65">
+        <div className="rounded-md border border-dashed border-foreground/10 p-3 text-[13px] text-foreground/65">
           No conditions yet. Add at least one to make this requirement match indicators.
         </div>
       ) : (
@@ -119,7 +119,7 @@ export function MatchRuleEditor({
           {conditions.map((c, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2 rounded-md border border-white/10 bg-card p-2"
+              className="flex items-start gap-2 rounded-md border border-foreground/10 bg-card p-2"
             >
               <ConditionEditor
                 condition={c}
@@ -130,7 +130,7 @@ export function MatchRuleEditor({
                 type="button"
                 onClick={() => removeCondition(idx)}
                 aria-label="Remove condition"
-                className="rounded-md p-1.5 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                className="rounded-md p-1.5 text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -142,13 +142,13 @@ export function MatchRuleEditor({
       <button
         type="button"
         onClick={addCondition}
-        className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
       >
         <Plus className="h-3 w-3" />
         Add condition
       </button>
 
-      <div className="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+      <div className="flex items-center justify-end gap-2 border-t border-foreground/10 pt-3">
         <Button variant="outline" size="sm" onClick={onCancel}>
           Cancel
         </Button>
@@ -156,7 +156,7 @@ export function MatchRuleEditor({
           size="sm"
           disabled={!canSave}
           onClick={() => onSave({ combinator, conditions })}
-          className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white"
+          className="bg-primary text-primary-foreground hover:bg-white"
         >
           Save rule
         </Button>
@@ -280,13 +280,13 @@ function ValuesEditor({
       );
     case "cve_linked":
       return (
-        <p className="text-[13px] text-[#D6D8D8]/65">
+        <p className="text-[13px] text-foreground/65">
           Matches indicators with any explicit CVE link in your tenant.
         </p>
       );
     case "kev_linked":
       return (
-        <p className="text-[13px] text-[#D6D8D8]/65">
+        <p className="text-[13px] text-foreground/65">
           Matches indicators linked to a CVE on the CISA KEV catalog.
         </p>
       );
@@ -322,10 +322,10 @@ function MultiSelect({
                 key={v}
                 type="button"
                 onClick={() => onChange(values.filter((x) => x !== v))}
-                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[12px] text-[#D6D8D8]/85 hover:border-white/25"
+                className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 text-[12px] text-foreground/85 hover:border-foreground/25"
               >
                 {label}
-                <span className="text-[#D6D8D8]/55">×</span>
+                <span className="text-foreground/55">×</span>
               </button>
             );
           })}
@@ -383,10 +383,10 @@ function TextValues({
               key={v}
               type="button"
               onClick={() => onChange(values.filter((x) => x !== v))}
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[12px] text-[#D6D8D8]/85 hover:border-white/25"
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 text-[12px] text-foreground/85 hover:border-foreground/25"
             >
               {renderLabel ? renderLabel(v) : v}
-              <span className="text-[#D6D8D8]/55">×</span>
+              <span className="text-foreground/55">×</span>
             </button>
           ))}
         </div>
@@ -408,7 +408,7 @@ function TextValues({
           type="button"
           onClick={add}
           disabled={!draft.trim()}
-          className="rounded-md border border-white/10 px-2 text-[12px] text-[#D6D8D8]/85 hover:border-white/25 disabled:opacity-50"
+          className="rounded-md border border-foreground/10 px-2 text-[12px] text-foreground/85 hover:border-foreground/25 disabled:opacity-50"
         >
           Add
         </button>

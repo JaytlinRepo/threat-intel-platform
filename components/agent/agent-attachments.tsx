@@ -108,15 +108,15 @@ function AttachmentChip({
 }) {
   const Icon = attachment.kind === "image" ? ImageIcon : FileText;
   return (
-    <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-[#D6D8D8]/85">
-      <Icon className="h-3 w-3 shrink-0 text-[#D6D8D8]/55" />
+    <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-md border border-foreground/10 bg-foreground/[0.04] px-2 py-1 text-[11px] text-foreground/85">
+      <Icon className="h-3 w-3 shrink-0 text-foreground/55" />
       <span className="truncate">{attachment.name}</span>
       {onRemove && (
         <button
           type="button"
           onClick={() => onRemove(attachment.id)}
           aria-label={`Remove ${attachment.name}`}
-          className="shrink-0 rounded text-[#D6D8D8]/50 transition-colors hover:text-[#D6D8D8]"
+          className="shrink-0 rounded text-foreground/50 transition-colors hover:text-foreground"
         >
           <X className="h-3 w-3" />
         </button>

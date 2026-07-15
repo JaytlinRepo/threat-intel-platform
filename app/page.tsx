@@ -20,8 +20,7 @@ import { WalkthroughVideoCard } from "@/components/landing/walkthrough-video-car
 import { ParticleGlobe } from "@/components/design-system";
 import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
 import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
-import { BrandMarkLink } from "@/components/shell/brand-mark";
-import { buildLookupLoginUrl } from "@/lib/lookup-product";
+import { LandingNav } from "@/components/landing/landing-nav";
 import {
   desktopDownloadHref,
   desktopDownloadsEnabled,
@@ -43,8 +42,8 @@ export default async function LandingPage() {
   const showDesktopDownloads = desktopDownloadsEnabled();
   const viewCount = await recordAndGetLandingPageViews();
   return (
-    <div className="min-h-screen bg-transparent text-[#D6D8D8]">
-      <Nav showDesktopDownloads={showDesktopDownloads} />
+    <div className="min-h-screen bg-transparent text-foreground">
+      <LandingNav />
       <main>
         <Hero />
         <WalkthroughSection />
@@ -63,67 +62,13 @@ export default async function LandingPage() {
   );
 }
 
-function Nav({ showDesktopDownloads }: { showDesktopDownloads: boolean }) {
-  return (
-    <header className="sticky top-0 z-40 border-b border-white/10">
-      <div className="flex h-[72px] w-full items-center gap-6 px-6 md:px-10">
-        <BrandMarkLink href="/" />
-        <nav className="ml-auto hidden md:flex items-center gap-9 text-[15px] text-[#D6D8D8]/75">
-          <NavItem label="Threat Intel" href="#threat-intel" />
-          <NavItem label="AI Integrations" href="#ai-integrations" />
-          <NavItem label="Developers" href="#developers" />
-          {showDesktopDownloads ? (
-            <NavItem label="Desktop" href="#download" />
-          ) : null}
-          <Link
-            href="/docs"
-            className="inline-flex items-center text-[#D6D8D8]/75 transition-colors hover:text-[#D6D8D8]"
-          >
-            Documentation
-          </Link>
-        </nav>
-        <Link
-          href="/contact"
-          className="hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
-        >
-          Contact
-        </Link>
-        <Link
-          href={buildLookupLoginUrl()}
-          className="hidden md:inline-flex items-center text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8]"
-        >
-          Sign In
-        </Link>
-        <a
-          href="#demo"
-          className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
-        >
-          <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
-          Get Demo
-        </a>
-      </div>
-    </header>
-  );
-}
-
-function NavItem({ label, href }: { label: string; href: string }) {
-  return (
-    <a
-      href={href}
-      className="inline-flex items-center text-[#D6D8D8]/75 hover:text-[#D6D8D8] transition-colors"
-    >
-      {label}
-    </a>
-  );
-}
-
 function Hero() {
   // Surface base: #0B1018 (matches docs/maze-design-analysis.md §1). No gradients
   // on chrome. The visual identity is the ParticleGlobe — one continuous slow
   // animation, everything else still.
   return (
     <section className="px-4 pt-4 pb-4">
-      <div className="relative isolate overflow-hidden rounded-[24px] border border-white/10 bg-background text-[#D6D8D8]">
+      <div className="relative isolate overflow-hidden rounded-[24px] border border-foreground/10 bg-background text-foreground">
         {/* Centerpiece — spinning particle sphere as the entire visual identity */}
         <div className="absolute inset-0 z-0">
           <ParticleGlobe count={2600} speed={0.0022} radiusFraction={0.42} />
@@ -141,7 +86,7 @@ function Hero() {
 
         <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center text-center px-8 py-20 md:py-32 min-h-[720px]">
           {/* Announcement chip — hairline pill, sits above the headline */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.02] px-3 py-1 text-[14px] text-[#D6D8D8]/85 backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/[0.02] px-3 py-1 text-[14px] text-foreground/85 backdrop-blur-sm">
             <span className="relative inline-flex h-2 w-2">
               <span className="absolute inset-0 rounded-full bg-amber-500/80" />
               <span className="absolute inset-0 rounded-full bg-amber-500 animate-ping opacity-60" />
@@ -149,13 +94,13 @@ function Hero() {
             Integrations · Threat Intel · AI-assisted workflows
           </div>
 
-          <h1 className="mt-12 max-w-4xl text-[48px] leading-[0.98] md:text-[88px] md:leading-[0.95] font-medium tracking-[-0.025em] text-[#D6D8D8]">
+          <h1 className="mt-12 max-w-4xl text-[48px] leading-[0.98] md:text-[88px] md:leading-[0.95] font-medium tracking-[-0.025em] text-foreground">
             Threat intelligence
             <br />
             that plugs in.
           </h1>
 
-          <p className="mt-8 max-w-xl text-[15px] leading-relaxed text-[#D6D8D8]/75">
+          <p className="mt-8 max-w-xl text-[15px] leading-relaxed text-foreground/75">
             Connect your SIEM, EDR, and feeds once — enrichment and closed-loop disposition
             follow. Every indicator carries evidence you can inspect; AI assists submission and
             investigation without replacing analyst judgment.
@@ -164,21 +109,21 @@ function Hero() {
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/home"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-6 py-2.5 text-[15px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/35 bg-transparent px-6 py-2.5 text-[15px] font-medium text-foreground hover:border-foreground/70 transition-colors"
             >
               <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
               Open the platform
             </Link>
             <a
               href="#demo"
-              className="inline-flex items-center rounded-full bg-[#D6D8D8] px-6 py-2.5 text-[15px] font-medium text-[#0B1018] hover:bg-white"
+              className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-[15px] font-medium text-primary-foreground hover:bg-white"
             >
               Get demo
             </a>
           </div>
 
           {/* Compliance row — bottom-anchored */}
-          <div className="mt-auto pt-24 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-[#D6D8D8]/60">
+          <div className="mt-auto pt-24 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-foreground/60">
             <ComplianceBadge label="SOC 2" sub="TYPE II" />
             <ComplianceBadge label="ISO" sub="27001" />
             <ComplianceBadge label="GDPR" />
@@ -192,10 +137,10 @@ function Hero() {
 function ComplianceBadge({ label, sub }: { label: string; sub?: string }) {
   return (
     <div className="inline-flex items-center gap-2">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D6D8D8]/35 text-[#D6D8D8]">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/35 text-foreground">
         <ShieldCheck className="h-4 w-4" />
       </div>
-      <div className="text-[12px] leading-tight uppercase tracking-[0.18em] text-[#D6D8D8]/75">
+      <div className="text-[12px] leading-tight uppercase tracking-[0.18em] text-foreground/75">
         <div className="font-semibold">{label}</div>
         {sub && <div className="opacity-80">{sub}</div>}
       </div>
@@ -205,7 +150,7 @@ function ComplianceBadge({ label, sub }: { label: string; sub?: string }) {
 
 function WalkthroughSection() {
   return (
-    <section id="walkthrough" className="border-b border-white/10">
+    <section id="walkthrough" className="border-b border-foreground/10">
       <div className="mx-auto max-w-[1680px] px-6 py-10 md:py-12">
         <WalkthroughVideoCard />
       </div>
@@ -260,22 +205,22 @@ function CoreServices() {
   ] as const;
 
   return (
-    <section id="services" className="border-b border-white/10">
+    <section id="services" className="scroll-mt-24 border-b border-foreground/10">
       <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
         <div className="max-w-2xl">
-          <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
             Core product
           </div>
-          <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
             Three services. One operational layer.
           </h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-[#D6D8D8]/70">
+          <p className="mt-4 text-[15px] leading-relaxed text-foreground/70">
             Integration, intelligence, and AI are not add-ons — they are how indicators enter,
             get scored, and get worked. Each pillar is tenant-scoped and audit-logged.
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div id="services-pillars" className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {pillars.map((pillar) => (
             <ServicePillarCard key={pillar.id} pillar={pillar} />
           ))}
@@ -302,24 +247,24 @@ function ServicePillarCard({
   return (
     <article
       id={pillar.id}
-      className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6"
+      className="flex scroll-mt-24 flex-col rounded-xl border border-foreground/10 bg-foreground/[0.02] p-6"
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-        <Icon className="h-5 w-5 text-[#D6D8D8]" />
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-foreground/10 bg-foreground/[0.04]">
+        <Icon className="h-5 w-5 text-foreground" />
       </div>
-      <h3 className="mt-5 text-xl font-medium tracking-tight text-[#D6D8D8]">{pillar.title}</h3>
-      <p className="mt-3 flex-1 text-[14px] leading-relaxed text-[#D6D8D8]/70">{pillar.body}</p>
-      <ul className="mt-5 space-y-2 text-[13px] text-[#D6D8D8]/80">
+      <h3 className="mt-5 text-xl font-medium tracking-tight text-foreground">{pillar.title}</h3>
+      <p className="mt-3 flex-1 text-[14px] leading-relaxed text-foreground/70">{pillar.body}</p>
+      <ul className="mt-5 space-y-2 text-[13px] text-foreground/80">
         {pillar.bullets.map((bullet) => (
           <li key={bullet} className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
             <span>{bullet}</span>
           </li>
         ))}
       </ul>
       <Link
         href={pillar.href}
-        className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8] hover:underline"
+        className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-foreground hover:underline"
       >
         {pillar.cta} <ArrowRight className="h-3.5 w-3.5" />
       </Link>
@@ -329,46 +274,46 @@ function ServicePillarCard({
 
 function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
-    <section id="threat-intel" className="scroll-mt-24 border-b border-white/10">
+    <section id="threat-intel" className="scroll-mt-24 border-b border-foreground/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               Threat intelligence · Verdict transparency
             </div>
-            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
+            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
               Every score is a paragraph you can read.
             </h2>
-            <p className="text-[#D6D8D8]/70 leading-relaxed">
+            <p className="text-foreground/70 leading-relaxed">
               Open any indicator and see exactly which evidence drove the verdict, weighted by
               source confidence and recency. Transitive claims are bridged at a reduced weight to
               prevent false-attribution propagation. Low completeness is labeled, not buried.
             </p>
-            <ul className="space-y-2.5 text-sm text-[#D6D8D8]/80">
+            <ul className="space-y-2.5 text-sm text-foreground/80">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#D6D8D8] shrink-0" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-foreground shrink-0" />
                 <span>Internal observation is the strongest single relevance signal — volume is shown but never weighted.</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#D6D8D8] shrink-0" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-foreground shrink-0" />
                 <span>Mass scanners are explicitly identified and suppressed unless seen on your network.</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#D6D8D8] shrink-0" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-foreground shrink-0" />
                 <span>Ranking is per-analyst, tuned by active intelligence requirements.</span>
               </li>
             </ul>
             <div>
               <Link
                 href="/dashboards?view=live"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D6D8D8] hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:underline"
               >
                 See the live dashboard <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 backdrop-blur-sm">
+          <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-5 backdrop-blur-sm">
             <LiveVerdictCard verdict={verdict} />
           </div>
         </div>
@@ -379,45 +324,45 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
 
 function DeveloperAPI() {
   return (
-    <section id="developers" className="scroll-mt-24 border-b border-white/10">
+    <section id="developers" className="scroll-mt-24 border-b border-foreground/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="rounded-xl border border-white/10 bg-black/40 p-5 font-mono text-xs leading-relaxed overflow-x-auto text-[#D6D8D8]/80">
-            <div className="text-[#D6D8D8]/65">{`// Subscribe to typed events. No polling.`}</div>
+          <div className="rounded-xl border border-foreground/10 bg-black/40 p-5 font-mono text-xs leading-relaxed overflow-x-auto text-foreground/80">
+            <div className="text-foreground/65">{`// Subscribe to typed events. No polling.`}</div>
             <div className="mt-2">
               <span className="text-sky-300">await</span> {BRAND_API_NAMESPACE}
-              <span className="text-[#D6D8D8]/65">.</span>events
-              <span className="text-[#D6D8D8]/65">.</span>on
-              <span className="text-[#D6D8D8]/65">(</span>
+              <span className="text-foreground/65">.</span>events
+              <span className="text-foreground/65">.</span>on
+              <span className="text-foreground/65">(</span>
               <span className="text-emerald-300">{`"verdict.computed"`}</span>
-              <span className="text-[#D6D8D8]/65">,</span>{" "}
+              <span className="text-foreground/65">,</span>{" "}
               <span className="text-sky-300">async</span>{" "}
-              <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">) =&gt; {`{`}</span>
+              <span className="text-foreground/65">(</span>e<span className="text-foreground/65">) =&gt; {`{`}</span>
             </div>
             <div className="pl-4">
               <span className="text-sky-300">if</span>{" "}
-              <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">.</span>verdict
-              <span className="text-[#D6D8D8]/65">.</span>score{" "}
-              <span className="text-[#D6D8D8]/65">&gt;=</span> 800
-              <span className="text-[#D6D8D8]/65">) {`{`}</span>
+              <span className="text-foreground/65">(</span>e<span className="text-foreground/65">.</span>verdict
+              <span className="text-foreground/65">.</span>score{" "}
+              <span className="text-foreground/65">&gt;=</span> 800
+              <span className="text-foreground/65">) {`{`}</span>
             </div>
             <div className="pl-8">
               <span className="text-sky-300">await</span> ngfw
-              <span className="text-[#D6D8D8]/65">.</span>block
-              <span className="text-[#D6D8D8]/65">(</span>e<span className="text-[#D6D8D8]/65">.</span>indicator
-              <span className="text-[#D6D8D8]/65">.</span>value<span className="text-[#D6D8D8]/65">)</span>
+              <span className="text-foreground/65">.</span>block
+              <span className="text-foreground/65">(</span>e<span className="text-foreground/65">.</span>indicator
+              <span className="text-foreground/65">.</span>value<span className="text-foreground/65">)</span>
             </div>
-            <div className="pl-4 text-[#D6D8D8]/65">{`}`}</div>
-            <div className="text-[#D6D8D8]/65">{`})`}</div>
-            <div className="mt-4 text-[#D6D8D8]/65">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
+            <div className="pl-4 text-foreground/65">{`}`}</div>
+            <div className="text-foreground/65">{`})`}</div>
+            <div className="mt-4 text-foreground/65">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
           </div>
 
           <div className="space-y-5">
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Developer platform</div>
-            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">Developer platform</div>
+            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
               Compose your own surfaces on the same primitives.
             </h2>
-            <p className="text-[#D6D8D8]/70 leading-relaxed">
+            <p className="text-foreground/70 leading-relaxed">
               The same typed event stream the platform uses internally is published to you. Wire
               your SOAR, your EDR, your ticketing — or build new analyst tools in days, not quarters.
               Every action is tenant-scoped, justification-tagged, and audit-logged.
@@ -431,7 +376,7 @@ function DeveloperAPI() {
             <div>
               <Link
                 href="/docs/mcp"
-                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8] hover:underline"
+                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-foreground hover:underline"
               >
                 Remote MCP in the guide <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -439,7 +384,7 @@ function DeveloperAPI() {
             <div>
               <Link
                 href="/docs/api"
-                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#D6D8D8]/75 hover:text-[#D6D8D8] hover:underline"
+                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-foreground/75 hover:text-foreground hover:underline"
               >
                 Open API v1 docs <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -459,8 +404,8 @@ function Capability({
   label: string;
 }) {
   return (
-    <li className="flex items-center gap-2.5 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 text-[#D6D8D8]/80">
-      <Icon className="h-3.5 w-3.5 text-[#D6D8D8]" />
+    <li className="flex items-center gap-2.5 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-foreground/80">
+      <Icon className="h-3.5 w-3.5 text-foreground" />
       <span>{label}</span>
     </li>
   );
@@ -471,32 +416,32 @@ function DesktopDownload() {
   const windowsHref = desktopDownloadHref("windows");
 
   return (
-    <section id="download" className="scroll-mt-24 border-b border-white/10">
+    <section id="download" className="scroll-mt-24 border-b border-foreground/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2">
           <div className="space-y-5">
-            <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               Enterprise desktop
             </div>
-            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[#D6D8D8]">
+            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
               Research browser the agent can read — on your machine.
             </h2>
-            <p className="text-[#D6D8D8]/70 leading-relaxed">
+            <p className="text-foreground/70 leading-relaxed">
               Intellescope Desktop embeds the enterprise platform beside an in-app research
               browser. The investigation agent sees the shared tab and can propose navigations;
               you approve before anything moves. Same evidence-first commitments as the web app.
             </p>
-            <ul className="space-y-2 text-[15px] text-[#D6D8D8]/80">
+            <ul className="space-y-2 text-[15px] text-foreground/80">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
                 Split view: platform + research tab
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
                 Pause agent share anytime
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
                 Confirm before research navigation
               </li>
             </ul>
@@ -506,35 +451,35 @@ function DesktopDownload() {
             <a
               href={macHref}
               download
-              className="flex items-center gap-4 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
+              className="flex items-center gap-4 rounded-xl border border-foreground/12 bg-foreground/[0.03] px-5 py-4 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-black/30">
-                <Monitor className="h-5 w-5 text-[#D6D8D8]" />
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-foreground/10 bg-black/30">
+                <Monitor className="h-5 w-5 text-foreground" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-[#D6D8D8]">Download for Mac</span>
-                <span className="block text-[13px] text-[#D6D8D8]/65">macOS · Apple silicon &amp; Intel · .dmg</span>
+                <span className="block text-[15px] font-medium text-foreground">Download for Mac</span>
+                <span className="block text-[13px] text-foreground/65">macOS · Apple silicon &amp; Intel · .dmg</span>
               </span>
-              <Download className="h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+              <Download className="h-4 w-4 shrink-0 text-foreground/70" />
             </a>
             <a
               href={windowsHref}
               download
-              className="flex items-center gap-4 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]"
+              className="flex items-center gap-4 rounded-xl border border-foreground/12 bg-foreground/[0.03] px-5 py-4 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-black/30">
-                <Monitor className="h-5 w-5 text-[#D6D8D8]" />
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-foreground/10 bg-black/30">
+                <Monitor className="h-5 w-5 text-foreground" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-[#D6D8D8]">Download for Windows</span>
-                <span className="block text-[13px] text-[#D6D8D8]/65">Windows 10/11 · x64 · setup .exe</span>
+                <span className="block text-[15px] font-medium text-foreground">Download for Windows</span>
+                <span className="block text-[13px] text-foreground/65">Windows 10/11 · x64 · setup .exe</span>
               </span>
-              <Download className="h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+              <Download className="h-4 w-4 shrink-0 text-foreground/70" />
             </a>
-            <p className="text-[13px] text-[#D6D8D8]/65">
+            <p className="text-[13px] text-foreground/65">
               No account required to download. Sign in from the desktop app after install (enterprise
               seat). For local builds, run{" "}
-              <code className="font-mono text-[12px] text-[#D6D8D8]/80">npm run desktop:dev</code>.
+              <code className="font-mono text-[12px] text-foreground/80">npm run desktop:dev</code>.
             </p>
           </div>
         </div>
@@ -545,27 +490,27 @@ function DesktopDownload() {
 
 function ClosingCTA() {
   return (
-    <section id="demo" className="border-b border-white/10">
+    <section id="demo" className="border-b border-foreground/10">
       <div className="mx-auto max-w-4xl px-6 py-24 text-center">
         {/* Severity-amber accent rule */}
         <div className="mx-auto h-px w-24 bg-amber-500/80" />
-        <h2 className="mt-8 text-3xl md:text-5xl font-medium tracking-[-0.025em] leading-[1.05] text-[#D6D8D8]">
+        <h2 className="mt-8 text-3xl md:text-5xl font-medium tracking-[-0.025em] leading-[1.05] text-foreground">
           Stop shipping verdicts no one can defend.
         </h2>
-        <p className="mt-5 text-[#D6D8D8]/70 text-base md:text-lg max-w-2xl mx-auto">
+        <p className="mt-5 text-foreground/70 text-base md:text-lg max-w-2xl mx-auto">
           See how an evidence-first model changes what your team does on a Monday morning. A
           30-minute walkthrough on your data, your requirements, your controls.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
             href={`mailto:${brandDemoEmail()}?subject=Platform%20demo`}
-            className="inline-flex items-center gap-2 rounded-full bg-[#D6D8D8] px-6 py-3 text-sm font-medium text-[#0B1018] hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-white"
           >
             Get a demo <ArrowRight className="h-4 w-4" />
           </a>
           <Link
             href="/home"
-            className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/35 bg-transparent px-6 py-3 text-sm font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/70 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/35 bg-transparent px-6 py-3 text-sm font-medium text-foreground hover:border-foreground/70 transition-colors"
           >
             <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />
             Open the live preview
@@ -585,16 +530,16 @@ function Footer({
 }) {
   return (
     <footer>
-      <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#D6D8D8]/70">
+      <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-foreground/70">
         <div className="flex flex-wrap items-center gap-2">
-          <Shield className="h-3.5 w-3.5 text-[#D6D8D8]" />
-          <span className="font-semibold text-[#D6D8D8]">{BRAND_NAME}</span>
+          <Shield className="h-3.5 w-3.5 text-foreground" />
+          <span className="font-semibold text-foreground">{BRAND_NAME}</span>
           <span>· evidence-first</span>
           {viewCount != null ? (
             <>
-              <span className="text-[#D6D8D8]/55">·</span>
+              <span className="text-foreground/55">·</span>
               <span>
-                <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                <span className="font-mono tabular-nums text-foreground/80">
                   {formatSiteViewCount(viewCount)}
                 </span>{" "}
                 views
@@ -603,16 +548,17 @@ function Footer({
           ) : null}
         </div>
         <div className="flex items-center gap-5">
-          <a href="#services" className="hover:text-[#D6D8D8]">Product</a>
-          <a href="#developers" className="hover:text-[#D6D8D8]">Developers</a>
+          <a href="#services" className="hover:text-foreground">Product</a>
+          <a href="#developers" className="hover:text-foreground">Developers</a>
           {showDesktopDownloads ? (
-            <a href="#download" className="hover:text-[#D6D8D8]">Desktop</a>
+            <a href="#download" className="hover:text-foreground">Desktop</a>
           ) : null}
-          <Link href="/docs" className="hover:text-[#D6D8D8]">Documentation</Link>
-          <Link href="/docs/api" className="hover:text-[#D6D8D8]">API v1</Link>
-          <Link href="/contact" className="hover:text-[#D6D8D8]">Contact</Link>
-          <Link href="/legal" className="hover:text-[#D6D8D8]">Legal</Link>
-          <Link href="/home" className="hover:text-[#D6D8D8]">Platform</Link>
+          <Link href="/docs" className="hover:text-foreground">Documentation</Link>
+          <Link href="/news" className="hover:text-foreground">News</Link>
+          <Link href="/docs/api" className="hover:text-foreground">API v1</Link>
+          <Link href="/contact" className="hover:text-foreground">Contact</Link>
+          <Link href="/legal" className="hover:text-foreground">Legal</Link>
+          <Link href="/home" className="hover:text-foreground">Platform</Link>
         </div>
       </div>
     </footer>

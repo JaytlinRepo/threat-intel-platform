@@ -62,7 +62,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string) {
   return parts.map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={`${keyPrefix}-b-${index}`} className="font-medium text-[#D6D8D8]">
+        <strong key={`${keyPrefix}-b-${index}`} className="font-medium text-foreground">
           {part.slice(2, -2)}
         </strong>
       );
@@ -75,7 +75,7 @@ function SimpleMarkdown({ text }: { text: string }) {
   const blocks = text.split(/\n\n+/);
 
   return (
-    <div className="min-w-0 space-y-2.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-[#D6D8D8]/88">
+    <div className="min-w-0 space-y-2.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-foreground/88">
       {blocks.map((block, blockIndex) => {
         const lines = block.split("\n");
         const isBulletList = lines.every(
@@ -89,7 +89,7 @@ function SimpleMarkdown({ text }: { text: string }) {
                 .filter((line) => /^[•\-]\s/.test(line.trim()))
                 .map((line, lineIndex) => (
                   <li key={`line-${blockIndex}-${lineIndex}`} className="flex gap-2">
-                    <span className="shrink-0 text-[#D6D8D8]/40">·</span>
+                    <span className="shrink-0 text-foreground/40">·</span>
                     <span>{renderInlineMarkdown(line.replace(/^[•\-]\s*/, ""), `li-${blockIndex}-${lineIndex}`)}</span>
                   </li>
                 ))}
@@ -167,25 +167,25 @@ function ProposedActions({
       {pending.map((action) => (
         <div
           key={action.id}
-          className="min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-white/10 bg-white/[0.02] px-2.5 py-2"
+          className="min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-foreground/10 bg-foreground/[0.02] px-2.5 py-2"
         >
-          <div className="text-[12px] font-medium text-[#D6D8D8]/90">{action.label}</div>
+          <div className="text-[12px] font-medium text-foreground/90">{action.label}</div>
           {action.detail && (
-            <p className="mt-0.5 text-[11px] text-[#D6D8D8]/55">{action.detail}</p>
+            <p className="mt-0.5 text-[11px] text-foreground/55">{action.detail}</p>
           )}
           {permission === "confirm" && (
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={() => approveAction(message.id, action.id)}
-                className="rounded-md bg-[#D6D8D8] px-2 py-1 text-[11px] font-medium text-[#0B1018]"
+                className="rounded-md bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground"
               >
                 Approve
               </button>
               <button
                 type="button"
                 onClick={() => rejectAction(message.id, action.id)}
-                className="rounded-md border border-white/15 px-2 py-1 text-[11px] text-[#D6D8D8]/75"
+                className="rounded-md border border-foreground/15 px-2 py-1 text-[11px] text-foreground/75"
               >
                 Dismiss
               </button>
@@ -224,8 +224,8 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
           canCopy && "pr-7",
           !isUser && !isSystem && "animate-in fade-in-0 slide-in-from-bottom-1 duration-300",
           isUser && "bg-violet-500/15 border border-violet-400/20",
-          message.role === "assistant" && "bg-white/[0.03] border border-white/[0.06]",
-          isSystem && "bg-white/[0.02] border border-dashed border-white/10"
+          message.role === "assistant" && "bg-foreground/[0.03] border border-white/[0.06]",
+          isSystem && "bg-foreground/[0.02] border border-dashed border-foreground/10"
         )}
       >
         {canCopy ? (
@@ -241,14 +241,14 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
           <AgentMessageAttachments attachments={message.attachments} />
         )}
         {isSystem ? (
-          <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[12px] text-[#D6D8D8]/65">
+          <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[12px] text-foreground/65">
             {message.content}
           </p>
         ) : isWriting ? (
           <div className="min-w-0">
             <SimpleMarkdown text={sanitizePartialMarkdown(shown)} />
             <span
-              className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-[#D6D8D8]/70 align-baseline"
+              className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-primary/70 align-baseline"
               aria-hidden
             />
           </div>
@@ -292,12 +292,12 @@ export function AgentMessageList() {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4 px-4 py-8">
         <div className="text-center">
-          <p className="text-[13px] text-[#D6D8D8]/70">
+          <p className="text-[13px] text-foreground/70">
             {isLookup
               ? translatedLookupSuggestionHeadline(t, context, lookupResearch)
               : t("agent.empty.assistant")}
           </p>
-          <p className="mt-1 text-[12px] text-[#D6D8D8]/55">
+          <p className="mt-1 text-[12px] text-foreground/55">
             {isLookup ? t("agent.empty.subtitleLookup") : t("agent.empty.subtitleDefault")}
           </p>
         </div>

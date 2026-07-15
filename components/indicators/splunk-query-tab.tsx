@@ -127,7 +127,7 @@ export function IndicatorSplunkQueryTab({
   return (
     <div className="space-y-4 pt-1">
       {(!splunkIntegrated || liveConfigured === false) && (
-        <div className="rounded-lg border border-amber-200/25 bg-amber-200/5 px-3 py-2.5 text-[13px] text-[#D6D8D8]/85">
+        <div className="rounded-lg border border-amber-200/25 bg-amber-200/5 px-3 py-2.5 text-[13px] text-foreground/85">
           <span className="font-medium text-amber-200/90">Demo mode.</span>{" "}
           {splunkIntegrated
             ? "Search API credentials are not saved on the server yet — runs return sample rows."
@@ -139,7 +139,7 @@ export function IndicatorSplunkQueryTab({
                   ? `/profile/integrations/${primaryIntegration.id}`
                   : "/profile/integrations"
               }
-              className="text-[#D6D8D8] underline underline-offset-2 hover:text-white"
+              className="text-foreground underline underline-offset-2 hover:text-white"
             >
               {splunkIntegrated ? "Configure Splunk ES" : "Connect Splunk ES"}
             </Link>
@@ -150,7 +150,7 @@ export function IndicatorSplunkQueryTab({
         </div>
       )}
       {liveConfigured === true && (
-        <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2.5 text-[13px] text-[#D6D8D8]/85">
+        <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2.5 text-[13px] text-foreground/85">
           <span className="font-medium text-emerald-300/90">Live search.</span> Queries run
           against{" "}
           {splunkIntegrations.length === 1
@@ -164,7 +164,7 @@ export function IndicatorSplunkQueryTab({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor={`splunk-spl-${indicator.id}`}
-            className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/55"
+            className="text-[11px] uppercase tracking-widest text-foreground/55"
           >
             SPL search
           </label>
@@ -190,10 +190,10 @@ export function IndicatorSplunkQueryTab({
           onChange={(e) => setSpl(e.target.value)}
           rows={5}
           spellCheck={false}
-          className="font-mono text-[12px] leading-relaxed resize-y min-h-[6rem] bg-black/30 border-white/10"
+          className="font-mono text-[12px] leading-relaxed resize-y min-h-[6rem] bg-black/30 border-foreground/10"
           placeholder="search index=notable ..."
         />
-        <p className="text-[11px] text-[#D6D8D8]/50">
+        <p className="text-[11px] text-foreground/50">
           Pre-filled for this IOC. Edit the SPL, then run — results appear below.
         </p>
       </div>
@@ -205,7 +205,7 @@ export function IndicatorSplunkQueryTab({
       ))}
 
       {!results && !loading && !error && (
-        <p className="text-[12px] text-[#D6D8D8]/50">
+        <p className="text-[12px] text-foreground/50">
           Run search to load Splunk results for <span className="font-mono">{indicator.value}</span>.
         </p>
       )}

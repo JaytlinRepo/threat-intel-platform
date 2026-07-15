@@ -91,13 +91,13 @@ export function IntegrationCredentialForm({
   }
 
   if (loading) {
-    return <p className="text-[13px] text-[#D6D8D8]/65">Loading credential fields…</p>;
+    return <p className="text-[13px] text-foreground/65">Loading credential fields…</p>;
   }
 
   return (
     <div className="space-y-3">
       {serverConfigured && (
-        <p className="text-[12px] text-[#D6D8D8]/55">
+        <p className="text-[12px] text-foreground/55">
           Credentials configured on server. Enter new values only to rotate.
         </p>
       )}
@@ -126,7 +126,7 @@ export function IntegrationCredentialForm({
           {testing ? "Testing…" : "Test connection"}
         </button>
         {requireTestBeforeSubmit && !testResult?.ok && (
-          <span className="text-[12px] text-[#D6D8D8]/55">Test before connecting</span>
+          <span className="text-[12px] text-foreground/55">Test before connecting</span>
         )}
       </div>
 

@@ -36,8 +36,8 @@ export function VerdictDecomposition({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-semibold text-[#D6D8D8]">Decomposition</h3>
-        <span className="font-mono text-[12px] text-[#D6D8D8]/70">model {verdict.modelVersion}</span>
+        <h3 className="text-[15px] font-semibold text-foreground">Decomposition</h3>
+        <span className="font-mono text-[12px] text-foreground/70">model {verdict.modelVersion}</span>
       </div>
       <Layer1PerEvidence verdict={verdict} sources={sources} evidence={evidence} />
       <Layer2Aggregation verdict={verdict} />
@@ -83,7 +83,7 @@ function Layer1PerEvidence({
             <li key={f.evidenceId} className="text-[14px]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/70">
+                  <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-foreground/70">
                     {f.claimType}
                   </span>
                   {src && (
@@ -121,7 +121,7 @@ function Layer1PerEvidence({
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-2">
-                <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06]">
                   <div
                     className={
                       f.contribution >= 0
@@ -131,16 +131,16 @@ function Layer1PerEvidence({
                     style={{ width: `${widthPct}%`, right: f.contribution >= 0 ? "auto" : 0 }}
                   />
                 </div>
-                <span className="font-mono tabular-nums text-[12px] text-[#D6D8D8]/70">
+                <span className="font-mono tabular-nums text-[12px] text-foreground/70">
                   w {f.weight} · r {f.recencyMultiplier.toFixed(2)}
                 </span>
               </div>
-              <div className="mt-1 line-clamp-1 text-[13px] text-[#D6D8D8]/70">{f.explanation}</div>
+              <div className="mt-1 line-clamp-1 text-[13px] text-foreground/70">{f.explanation}</div>
             </li>
           );
         })}
         {factors.length === 0 && (
-          <li className="rounded-md border border-dashed border-white/10 p-3 text-center text-[13px] text-[#D6D8D8]/70">
+          <li className="rounded-md border border-dashed border-foreground/10 p-3 text-center text-[13px] text-foreground/70">
             No evidence records yet — verdict starts from base.
           </li>
         )}
@@ -192,10 +192,10 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
           return (
             <li
               key={d.dimension}
-              className="rounded-md border border-white/10 bg-white/[0.02] p-2.5"
+              className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[13px] text-[#D6D8D8]">{d.dimension}</span>
+                <span className="font-mono text-[13px] text-foreground">{d.dimension}</span>
                 <span
                   className={
                     d.discountedTotal >= 0
@@ -206,21 +206,21 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
                   {fmtSigned(d.discountedTotal)}
                 </span>
               </div>
-              <div className="mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap text-[12px] text-[#D6D8D8]/70">
+              <div className="mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap text-[12px] text-foreground/70">
                 <span>
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/80">{d.factors}</span>{" "}
+                  <span className="font-mono tabular-nums text-foreground/80">{d.factors}</span>{" "}
                   factor{d.factors === 1 ? "" : "s"}
                 </span>
-                <span className="text-[#D6D8D8]/55">·</span>
+                <span className="text-foreground/55">·</span>
                 <span>
                   effective N{" "}
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                  <span className="font-mono tabular-nums text-foreground/80">
                     {d.effectiveN.toFixed(2)}
                   </span>
                 </span>
                 {echoCount > 0 && (
                   <>
-                    <span className="text-[#D6D8D8]/55">·</span>
+                    <span className="text-foreground/55">·</span>
                     <span className="text-amber-300/80">
                       {echoCount} echo source{echoCount === 1 ? "" : "s"} discounted
                     </span>
@@ -231,17 +231,17 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
           );
         })}
         {a.dimensions.length === 0 && (
-          <li className="rounded-md border border-dashed border-white/10 p-3 text-center text-[13px] text-[#D6D8D8]/70">
+          <li className="rounded-md border border-dashed border-foreground/10 p-3 text-center text-[13px] text-foreground/70">
             Nothing to aggregate — no evidence yet.
           </li>
         )}
       </ul>
 
       {collapsed > 0 && (
-        <p className="mt-3 rounded-md border border-white/5 bg-white/[0.02] p-2.5 text-[12px] leading-relaxed text-[#D6D8D8]/70">
+        <p className="mt-3 rounded-md border border-foreground/5 bg-foreground/[0.02] p-2.5 text-[12px] leading-relaxed text-foreground/70">
           {a.rawN} raw factors collapsed to {a.effectiveN.toFixed(2)} effective observations. The
           aggregator detects correlated sources by{" "}
-          <code className="font-mono text-[12px] text-[#D6D8D8]/80">independentDimension</code> and
+          <code className="font-mono text-[12px] text-foreground/80">independentDimension</code> and
           discounts redundant contributions at 1.0×, 0.5×, 0.25×, ... so feeds that echo each other
           don't get counted as independent signal.
         </p>
@@ -325,7 +325,7 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
         />
       </div>
 
-      <p className="mt-3 rounded-md border border-white/5 bg-white/[0.02] p-2.5 text-[12px] leading-relaxed text-[#D6D8D8]/70">
+      <p className="mt-3 rounded-md border border-foreground/5 bg-foreground/[0.02] p-2.5 text-[12px] leading-relaxed text-foreground/70">
         Every number above is recomputable. Add or supersede evidence and the verdict recomputes
         with full audit trail (§3.2).
       </p>
@@ -349,18 +349,18 @@ function Section({
 }) {
   const [open, setOpen] = useState(!!defaultOpen);
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02]">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left hover:bg-white/[0.02]"
+        className="flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left hover:bg-foreground/[0.02]"
       >
         <div>
-          <div className="text-[14px] font-medium text-[#D6D8D8]">{title}</div>
-          <div className="mt-0.5 text-[12px] text-[#D6D8D8]/70">{subtitle}</div>
+          <div className="text-[14px] font-medium text-foreground">{title}</div>
+          <div className="mt-0.5 text-[12px] text-foreground/70">{subtitle}</div>
         </div>
         <ChevronDown
           className={
-            "mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70 transition-transform " +
+            "mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70 transition-transform " +
             (open ? "rotate-180" : "")
           }
         />
@@ -382,17 +382,17 @@ function Stat({
   accent?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-white/10 bg-white/[0.02] p-2.5">
-      <div className="text-[11px] uppercase tracking-[0.16em] text-[#D6D8D8]/70">{label}</div>
+    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-2.5">
+      <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/70">{label}</div>
       <div
         className={
           "mt-1 font-mono tabular-nums text-[16px] leading-none " +
-          (accent ? "text-amber-300" : "text-[#D6D8D8]")
+          (accent ? "text-amber-300" : "text-foreground")
         }
       >
         {value}
       </div>
-      {subtle && <div className="mt-1 text-[12px] text-[#D6D8D8]/70">{subtle}</div>}
+      {subtle && <div className="mt-1 text-[12px] text-foreground/70">{subtle}</div>}
     </div>
   );
 }
@@ -418,34 +418,34 @@ function AssemblyRow({
 }) {
   const display = signed ? fmtSigned(value) : value.toFixed(1);
   const valueCls = final
-    ? "text-[14px] font-semibold text-[#D6D8D8]"
+    ? "text-[14px] font-semibold text-foreground"
     : subtotal
-    ? "text-[14px] text-[#D6D8D8]"
+    ? "text-[14px] text-foreground"
     : accent === "emerald"
     ? "text-[14px] text-emerald-300"
     : accent === "amber"
     ? "text-[14px] text-amber-300"
-    : "text-[14px] text-[#D6D8D8]/80";
+    : "text-[14px] text-foreground/80";
   return (
     <li
       className={
         "flex items-baseline justify-between gap-3 " +
-        (subtotal || final ? "border-t border-white/10 pt-1.5 mt-1.5" : "")
+        (subtotal || final ? "border-t border-foreground/10 pt-1.5 mt-1.5" : "")
       }
     >
       <div className="min-w-0">
         <span
           className={
             final
-              ? "text-[14px] font-medium text-[#D6D8D8]"
+              ? "text-[14px] font-medium text-foreground"
               : subtotal
-              ? "text-[13px] uppercase tracking-widest text-[#D6D8D8]/70"
-              : "text-[13px] text-[#D6D8D8]/80"
+              ? "text-[13px] uppercase tracking-widest text-foreground/70"
+              : "text-[13px] text-foreground/80"
           }
         >
           {label}
         </span>
-        {note && <div className="text-[12px] text-[#D6D8D8]/70">{note}</div>}
+        {note && <div className="text-[12px] text-foreground/70">{note}</div>}
       </div>
       <span className={"font-mono tabular-nums " + valueCls}>
         {clamp ? `≤ ${value.toFixed(1)}` : display}

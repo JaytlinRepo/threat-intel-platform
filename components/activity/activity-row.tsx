@@ -37,26 +37,26 @@ export function ActivityRow({ event, users, hideActor }: ActivityRowProps) {
   const href = pageHrefFor(event);
 
   const body = (
-    <div className="flex items-start gap-3 rounded-md border border-white/10 bg-card/50 p-3 hover:bg-white/[0.03]">
-      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/70" />
+    <div className="flex items-start gap-3 rounded-md border border-foreground/10 bg-card/50 p-3 hover:bg-foreground/[0.03]">
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] text-[#D6D8D8]">{formatEventSummary(event)}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-[#D6D8D8]/70">
+        <div className="text-[14px] text-foreground">{formatEventSummary(event)}</div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-foreground/70">
           {!hideActor && actor && (
             <>
               <span>{actor.fullName}</span>
-              <span className="text-[#D6D8D8]/55">·</span>
+              <span className="text-foreground/55">·</span>
             </>
           )}
           {!hideActor && !actor && event.actorId === undefined && (
             <>
-              <span className="text-[#D6D8D8]/70">System</span>
-              <span className="text-[#D6D8D8]/55">·</span>
+              <span className="text-foreground/70">System</span>
+              <span className="text-foreground/55">·</span>
             </>
           )}
           <span>{relativeTime(event.at)}</span>
-          <span className="text-[#D6D8D8]/55">·</span>
-          <span className="font-mono text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+          <span className="text-foreground/55">·</span>
+          <span className="font-mono text-[12px] uppercase tracking-widest text-foreground/70">
             {event.kind}
           </span>
         </div>

@@ -42,8 +42,8 @@ export function AccountNav() {
             className={cn(
               "shrink-0 rounded-md px-3 py-1.5 text-[13px] transition-colors",
               isActive
-                ? "bg-white/[0.08] text-[#D6D8D8]"
-                : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                ? "bg-foreground/[0.08] text-foreground"
+                : "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground"
             )}
           >
             {t(tab.labelKey)}

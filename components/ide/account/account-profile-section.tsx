@@ -121,7 +121,7 @@ export function AccountProfileSection() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-[14px] text-[#D6D8D8]/65">
+      <div className="flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5 text-[14px] text-foreground/65">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t("account.profile.loading")}
       </div>
@@ -138,15 +138,15 @@ export function AccountProfileSection() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+        <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           {t("account.profile.title")}
         </h2>
-        <p className="mt-2 text-[14px] text-[#D6D8D8]/70">{t("account.profile.description")}</p>
+        <p className="mt-2 text-[14px] text-foreground/70">{t("account.profile.description")}</p>
 
         <div className="mt-5 space-y-4">
           <label className="block">
-            <span className="mb-1 flex items-center gap-1.5 text-[13px] text-[#D6D8D8]/70">
+            <span className="mb-1 flex items-center gap-1.5 text-[13px] text-foreground/70">
               <UserIcon className="h-3.5 w-3.5" />
               {t("account.profile.fullName")}
             </span>
@@ -157,7 +157,7 @@ export function AccountProfileSection() {
                 setFullName(e.target.value);
                 setNameSaved(false);
               }}
-              className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+              className="w-full rounded-md border border-foreground/10 bg-card px-3 py-2.5 text-[15px] text-foreground outline-none focus:border-foreground/30"
               autoComplete="name"
             />
           </label>
@@ -183,7 +183,7 @@ export function AccountProfileSection() {
 
           {nameError && <p className="text-[13px] text-red-100/90">{nameError}</p>}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
             <div className="text-[13px] text-emerald-300">
               {nameSaved && !nameDirty ? (
                 <span className="inline-flex items-center gap-1">
@@ -196,7 +196,7 @@ export function AccountProfileSection() {
               type="button"
               disabled={nameBusy || !nameDirty || !fullName.trim()}
               onClick={() => void saveName()}
-              className="rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] disabled:opacity-50"
+              className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground disabled:opacity-50"
             >
               {nameBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("account.profile.saveName")}
             </button>
@@ -205,15 +205,15 @@ export function AccountProfileSection() {
       </section>
 
       {showPasswordForm ? (
-        <section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("account.profile.passwordTitle")}
           </h2>
-          <p className="mt-2 text-[14px] text-[#D6D8D8]/70">{t("account.profile.passwordDescription")}</p>
+          <p className="mt-2 text-[14px] text-foreground/70">{t("account.profile.passwordDescription")}</p>
 
           <form className="mt-5 space-y-3" onSubmit={savePassword}>
             <label className="block">
-              <span className="mb-1 block text-[13px] text-[#D6D8D8]/70">
+              <span className="mb-1 block text-[13px] text-foreground/70">
                 {t("account.profile.currentPassword")}
               </span>
               <PasswordInput
@@ -224,7 +224,7 @@ export function AccountProfileSection() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[13px] text-[#D6D8D8]/70">
+              <span className="mb-1 block text-[13px] text-foreground/70">
                 {t("account.profile.newPassword")}
               </span>
               <PasswordInput
@@ -235,7 +235,7 @@ export function AccountProfileSection() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[13px] text-[#D6D8D8]/70">
+              <span className="mb-1 block text-[13px] text-foreground/70">
                 {t("account.profile.confirmPassword")}
               </span>
               <PasswordInput
@@ -257,7 +257,7 @@ export function AccountProfileSection() {
             <button
               type="submit"
               disabled={passwordBusy}
-              className="inline-flex items-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2 text-[14px] font-medium text-[#0B1018] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground disabled:opacity-50"
             >
               {passwordBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {t("account.profile.updatePassword")}
@@ -265,8 +265,8 @@ export function AccountProfileSection() {
           </form>
         </section>
       ) : session?.user?.email ? (
-        <section className="rounded-xl border border-white/10 bg-white/[0.03] p-5 text-[14px] text-[#D6D8D8]/70">
-          <Lock className="mb-2 h-4 w-4 text-[#D6D8D8]/55" />
+        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5 text-[14px] text-foreground/70">
+          <Lock className="mb-2 h-4 w-4 text-foreground/55" />
           {t("account.profile.passwordUnavailable")}
         </section>
       ) : null}
@@ -288,13 +288,13 @@ function ReadOnlyContact({
   verifiedLabel: string;
 }) {
   return (
-    <div className="rounded-md border border-white/10 bg-card/40 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/55">
+    <div className="rounded-md border border-foreground/10 bg-card/40 px-3 py-2.5">
+      <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-[0.12em] text-foreground/55">
         <Icon className="h-3 w-3" />
         {label}
         <Lock className="h-2.5 w-2.5" />
       </div>
-      <div className="mt-1 text-[14px] text-[#D6D8D8]">{value}</div>
+      <div className="mt-1 text-[14px] text-foreground">{value}</div>
       {verified ? (
         <div className="mt-1 text-[12px] text-emerald-300/90">{verifiedLabel}</div>
       ) : null}

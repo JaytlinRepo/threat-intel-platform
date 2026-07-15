@@ -41,10 +41,10 @@ export function EnterpriseLookupRelatedIndicators({
   if (related.length === 0) {
     return (
       <div>
-        <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           Related indicators
         </h3>
-        <p className="text-[13px] text-[#D6D8D8]/55">
+        <p className="text-[13px] text-foreground/55">
           No passive-DNS or co-occurrence peers in the current vendor data.
           {vtUrl ? " Check the full relationship graph on VirusTotal." : ""}
         </p>
@@ -53,7 +53,7 @@ export function EnterpriseLookupRelatedIndicators({
             href={vtUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+            className="mt-2 inline-flex items-center gap-1 text-[12px] text-foreground/70 underline hover:text-foreground"
           >
             VirusTotal relations
             <ExternalLink className="h-3 w-3" aria-hidden />
@@ -71,10 +71,10 @@ export function EnterpriseLookupRelatedIndicators({
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           Related indicators · {related.length}
         </h3>
-        <p className="text-[11px] text-[#D6D8D8]/50">Research pivot — not inventory</p>
+        <p className="text-[11px] text-foreground/50">Research pivot — not inventory</p>
       </div>
       <ul className="space-y-1.5">
         {shown.map((peer) => {
@@ -86,25 +86,25 @@ export function EnterpriseLookupRelatedIndicators({
                 type="button"
                 disabled={lookup.busy || busy}
                 onClick={() => pivot(peer.value)}
-                className="flex w-full items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 text-left hover:bg-white/[0.04] disabled:opacity-60"
+                className="flex w-full items-center justify-between gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-left hover:bg-foreground/[0.04] disabled:opacity-60"
               >
                 <div className="min-w-0">
-                  <div className="font-mono text-[13px] text-[#D6D8D8] truncate">
+                  <div className="font-mono text-[13px] text-foreground truncate">
                     {peer.value}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[#D6D8D8]/55">
+                  <div className="mt-0.5 text-[11px] text-foreground/55">
                     {TYPE_LABEL[peer.type] ?? peer.type}
                     {peer.relation ? ` · ${peer.relation}` : ""}
                   </div>
                 </div>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/55" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
               </button>
             </li>
           );
         })}
       </ul>
       {overflow > 0 && (
-        <p className="mt-2 text-[12px] text-[#D6D8D8]/55">
+        <p className="mt-2 text-[12px] text-foreground/55">
           +{overflow} more peer{overflow === 1 ? "" : "s"} not shown
         </p>
       )}

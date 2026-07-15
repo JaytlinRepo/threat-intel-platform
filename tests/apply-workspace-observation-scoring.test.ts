@@ -153,6 +153,57 @@ describe("applyWorkspaceObservationScoring", () => {
     expect(verdict.assembly.massScannerCeiling).toBeNull();
   });
 
+  it("appends a superseding revision instead of mutating prior telemetry evidence", () => {
+    const indicator = makeIndicator({
+      id: "ind_splunk_hit",
+      type: "ip",
+      value: REF.apt29C2,
+    });
+    const observation = {
+      externalId: `splunk:${TENANT_WORKSPACE}:ip:${REF.apt29C2}:2026-06-16`,
+      workspaceId: TENANT_WORKSPACE,
+      indicatorType: "ip" as const,
+      indicatorValue: REF.apt29C2,
+      observed: true,
+      encounterCount: 3,
+      lastObservedAt: NOW.toISOString(),
+      dispositionOutcome: "blocked" as const,
+    };
+
+    const first = applyWorkspaceObservationScoring({
+      integration: splunkIntegration,
+      actorId: "u_analyst",
+      observations: [observation],
+      indicators: [indicator],
+      evidence: [],
+      tenantWorkspaceIds: [TENANT_WORKSPACE],
+      consortiumHubEnabled: true,
+      now: NOW.toISOString(),
+    });
+    expect(first.telemetryEvidenceCreated).toBe(1);
+    expect(first.telemetryEvidenceUpdated).toBe(0);
+    const root = first.evidenceToCreate[0]!;
+
+    const later = new Date(NOW.getTime() + 60_000).toISOString();
+    const second = applyWorkspaceObservationScoring({
+      integration: splunkIntegration,
+      actorId: "u_analyst",
+      observations: [{ ...observation, encounterCount: 9 }],
+      indicators: [indicator],
+      evidence: [root],
+      tenantWorkspaceIds: [TENANT_WORKSPACE],
+      consortiumHubEnabled: true,
+      now: later,
+    });
+
+    expect(second.telemetryEvidenceCreated).toBe(0);
+    expect(second.telemetryEvidenceUpdated).toBe(1);
+    expect(second.evidenceToCreate).toHaveLength(1);
+    expect(second.evidenceToCreate[0]?.supersedes).toBe(root.id);
+    expect(second.evidenceToCreate[0]?.id).not.toBe(root.id);
+    expect(root.claimValue).toContain("3 encounters");
+  });
+
   it("skips consortium partner workspace observations for scoring", () => {
     const indicator = makeIndicator({
       type: "ip",

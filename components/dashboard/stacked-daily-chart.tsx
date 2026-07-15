@@ -79,14 +79,14 @@ export function StackedDailyChart({
       insight={insight}
       footer={
         segments.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-3 border-t border-white/[0.05] pt-3 text-[13px] text-[#D6D8D8]/78">
-            <span className="text-[#D6D8D8]/75">Hover a day to see class breakdown</span>
+          <div className="mt-3 flex flex-wrap gap-3 border-t border-white/[0.05] pt-3 text-[13px] text-foreground/78">
+            <span className="text-foreground/75">Hover a day to see class breakdown</span>
           </div>
         ) : undefined
       }
     >
       {segments.length === 0 ? (
-        <p className="text-[14px] text-[#D6D8D8]/78">No activity breakdown in this window.</p>
+        <p className="text-[14px] text-foreground/78">No activity breakdown in this window.</p>
       ) : (
         <div className="relative">
           <svg
@@ -172,7 +172,7 @@ export function StackedDailyChart({
           <ChartTooltip x={tooltipPos.x} y={tooltipPos.y} visible={hoverIndex !== null}>
             {hoverIndex !== null && (
               <>
-                <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-[#D6D8D8]/72">
+                <div className="mb-1.5 text-[12px] uppercase tracking-[0.12em] text-foreground/72">
                   {dayLabel(hoverIndex, windowDays)}
                 </div>
                 <div className="space-y-1">

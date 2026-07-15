@@ -62,7 +62,7 @@ export default function ConnectorsHub() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          <h2 className="text-[18px] font-medium tracking-tight text-foreground">
             Environment connectors
           </h2>
           <TooltipInfo>
@@ -81,7 +81,7 @@ export default function ConnectorsHub() {
           )}
           <Link
             href="/profile/integrations/new"
-            className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/30 px-4 py-1.5 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/60"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             Add connector
@@ -90,9 +90,9 @@ export default function ConnectorsHub() {
       </header>
 
       {visibleIntegrations.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center">
-          <p className="text-[15px] font-medium text-[#D6D8D8]">No environment connectors yet</p>
-          <p className="mx-auto mt-2 max-w-lg text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-6 py-10 text-center">
+          <p className="text-[15px] font-medium text-foreground">No environment connectors yet</p>
+          <p className="mx-auto mt-2 max-w-lg text-[14px] text-foreground/70">
             Optional: connect Splunk ES, Microsoft Defender, or CrowdStrike to index detections
             and block telemetry from your environment. Indicators still enrich automatically without
             connectors.
@@ -100,13 +100,13 @@ export default function ConnectorsHub() {
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/profile/integrations/setup"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:bg-white/[0.06]"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
             >
               Guided setup
             </Link>
             <Link
               href="/profile/integrations/new"
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-[14px] text-[#D6D8D8]/80 hover:border-white/20"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/10 px-4 py-2 text-[14px] text-foreground/80 hover:border-foreground/20"
             >
               Browse catalog
             </Link>
@@ -115,7 +115,7 @@ export default function ConnectorsHub() {
             <button
               type="button"
               onClick={() => loadDemoDataset()}
-              className="mt-6 text-[13px] text-[#D6D8D8]/55 underline underline-offset-2 hover:text-[#D6D8D8]/80"
+              className="mt-6 text-[13px] text-foreground/55 underline underline-offset-2 hover:text-foreground/80"
             >
               Load sample dataset (demo / evaluation only)
             </button>
@@ -123,9 +123,9 @@ export default function ConnectorsHub() {
         </div>
       ) : (
         <>
-          <p className="text-[14px] text-[#D6D8D8]/80">
-            <span className="font-mono tabular-nums text-[#D6D8D8]">{connectedCount}</span> of{" "}
-            <span className="font-mono tabular-nums text-[#D6D8D8]">{visibleIntegrations.length}</span>{" "}
+          <p className="text-[14px] text-foreground/80">
+            <span className="font-mono tabular-nums text-foreground">{connectedCount}</span> of{" "}
+            <span className="font-mono tabular-nums text-foreground">{visibleIntegrations.length}</span>{" "}
             connectors connected. {BRAND_NAME} monitors health and will reach out if anything needs
             attention.
           </p>
@@ -161,11 +161,11 @@ function CategorySection({
     <section>
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-[14px] font-medium text-[#D6D8D8]">{title}</h3>
+          <h3 className="text-[14px] font-medium text-foreground">{title}</h3>
           <TooltipInfo>{subtitle}</TooltipInfo>
         </div>
-        <span className="text-[13px] text-[#D6D8D8]/70">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{integrations.length}</span>{" "}
+        <span className="text-[13px] text-foreground/70">
+          <span className="font-mono tabular-nums text-foreground">{integrations.length}</span>{" "}
           connected
         </span>
       </div>
@@ -188,9 +188,9 @@ function AvailableCatalogSection({ entries }: { entries: CatalogEntry[] }) {
   const businessContext = entries.filter((e) => !connectorLightsUpAlerting(e.kind));
 
   return (
-    <section className="space-y-6 border-t border-white/10 pt-8">
+    <section className="space-y-6 border-t border-foreground/10 pt-8">
       <div className="flex items-center gap-2">
-        <h3 className="text-[14px] font-medium text-[#D6D8D8]">Available connectors</h3>
+        <h3 className="text-[14px] font-medium text-foreground">Available connectors</h3>
         <TooltipInfo>
           Grouped by what they turn on. Bring whichever SIEM or EDR you already run — any one is
           enough to activate alerting.
@@ -223,7 +223,7 @@ function CatalogGrid({
   return (
     <div>
       <div className="flex items-center gap-2">
-        <h4 className="text-[13px] uppercase tracking-widest text-[#D6D8D8]/65">{title}</h4>
+        <h4 className="text-[13px] uppercase tracking-widest text-foreground/65">{title}</h4>
         <TooltipInfo>{note}</TooltipInfo>
       </div>
       <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -231,17 +231,17 @@ function CatalogGrid({
           <li key={e.kind}>
             <Link
               href={`/profile/integrations/new?kind=${e.kind}`}
-              className="block rounded-lg border border-white/10 bg-card p-3 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
+              className="block rounded-lg border border-foreground/10 bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.03]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-medium text-[#D6D8D8]">{e.displayName}</span>
+                <span className="text-[14px] font-medium text-foreground">{e.displayName}</span>
                 {e.recommendedFirst && (
                   <span className="rounded-full border border-[hsl(var(--brand-cyan))]/30 bg-[hsl(var(--brand-cyan))]/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[hsl(var(--brand-cyan))]">
                     Recommended
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-[12px] text-[#D6D8D8]/65">{e.vendor}</p>
+              <p className="mt-0.5 text-[12px] text-foreground/65">{e.vendor}</p>
             </Link>
           </li>
         ))}
@@ -261,23 +261,23 @@ function ConnectorRow({ integration }: { integration: Integration }) {
   return (
     <Link
       href={`/profile/integrations/${i.id}`}
-      className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/15 hover:bg-white/[0.03]"
+      className="block rounded-xl border border-foreground/10 bg-card p-4 transition-colors hover:border-foreground/15 hover:bg-foreground/[0.03]"
     >
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px] font-medium text-[#D6D8D8]">{i.displayName}</span>
-            <span className="text-[13px] text-[#D6D8D8]/65">{i.vendor}</span>
+            <span className="text-[14px] font-medium text-foreground">{i.displayName}</span>
+            <span className="text-[13px] text-foreground/65">{i.vendor}</span>
           </div>
           {outcome && (
-            <p className="mt-1 text-[13px] text-[#D6D8D8]/70">{outcome}</p>
+            <p className="mt-1 text-[13px] text-foreground/70">{outcome}</p>
           )}
           {lastSync && (
-            <p className="mt-0.5 text-[12px] text-[#D6D8D8]/60">{lastSync}</p>
+            <p className="mt-0.5 text-[12px] text-foreground/60">{lastSync}</p>
           )}
         </div>
         {showCounters && (
-          <div className="flex items-center gap-5 text-[13px] text-[#D6D8D8]/70">
+          <div className="flex items-center gap-5 text-[13px] text-foreground/70">
             {i.pushCount24h > 0 && (
               <Counter icon={ArrowUp} label="pushed" value={i.pushCount24h} />
             )}
@@ -302,11 +302,11 @@ function Counter({
 }) {
   return (
     <span className="inline-flex flex-col items-end gap-0.5">
-      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[#D6D8D8]">
-        <Icon className="h-3 w-3 text-[#D6D8D8]/70" />
+      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-foreground">
+        <Icon className="h-3 w-3 text-foreground/70" />
         {value.toLocaleString()}
       </span>
-      <span className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">{label} · 7d</span>
+      <span className="text-[11px] uppercase tracking-widest text-foreground/65">{label} · 7d</span>
     </span>
   );
 }

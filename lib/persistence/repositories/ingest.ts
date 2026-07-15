@@ -166,12 +166,6 @@ export async function ingestWorkspaceObservationScoring(
         skipDuplicates: true,
       });
     }
-    for (const evidence of scoring.evidenceToUpdate) {
-      await tx.evidence.update({
-        where: { id: evidence.id },
-        data: evidenceCreateData(ctx.tenantId, evidence),
-      });
-    }
 
     const integration = toIntegration(integrationRow);
     const sourceId = sourceIdForKind(integration.kind);

@@ -12,10 +12,14 @@ function BrandMarkGlyph({ className }: { className?: string }) {
         alt=""
         width={48}
         height={48}
-        className={cn("h-12 w-12 shrink-0", className)}
+        className={cn(
+          // Asset is drawn pale for dark chrome; invert to ink on light canvas.
+          "h-12 w-12 shrink-0 brightness-0 dark:brightness-100",
+          className
+        )}
         priority
       />
-      <span className="text-[15px] font-semibold tracking-[0.04em] text-[#D6D8D8]">
+      <span className="text-[15px] font-semibold tracking-[0.04em] text-foreground">
         {BRAND_WORDMARK}
       </span>
     </>
@@ -84,7 +88,7 @@ export function PageBrandHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b border-white/10 bg-background/85 backdrop-blur",
+        "sticky top-0 z-40 border-b border-foreground/10 bg-background",
         className
       )}
     >

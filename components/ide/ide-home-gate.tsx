@@ -68,7 +68,7 @@ export function IdeHomeGate({
 
   if (status === "loading" || status === "unauthenticated" || !session?.userId) {
     return (
-      <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+      <div className="flex h-screen items-center justify-center text-[14px] text-foreground/65">
         {status === "loading" ? "Loading…" : "Redirecting to sign in…"}
       </div>
     );
@@ -76,7 +76,7 @@ export function IdeHomeGate({
 
   if (!jwtKind && !classifyDone) {
     return (
-      <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+      <div className="flex h-screen items-center justify-center text-[14px] text-foreground/65">
         Loading…
       </div>
     );
@@ -87,7 +87,7 @@ export function IdeHomeGate({
     if (productKind === "enterprise" && typeof window !== "undefined") {
       window.location.replace("/home");
       return (
-        <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+        <div className="flex h-screen items-center justify-center text-[14px] text-foreground/65">
           Opening the platform…
         </div>
       );
@@ -96,7 +96,7 @@ export function IdeHomeGate({
       window.location.replace(buildLookupLoginUrl());
     }
     return (
-      <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+      <div className="flex h-screen items-center justify-center text-[14px] text-foreground/65">
         Redirecting to sign in…
       </div>
     );
@@ -107,7 +107,7 @@ export function IdeHomeGate({
       window.location.href = LOOKUP_VERIFY_ACCOUNT_PATH;
     }
     return (
-      <div className="flex h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+      <div className="flex h-screen items-center justify-center text-[14px] text-foreground/65">
         Redirecting to verification…
       </div>
     );

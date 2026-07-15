@@ -36,7 +36,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
   } = useThreatGroupDetailContext(id);
 
   if (!ready || !group) {
-    return <p className="text-[15px] text-[#D6D8D8]/70">Threat actor not found.</p>;
+    return <p className="text-[15px] text-foreground/70">Threat actor not found.</p>;
   }
 
   return (
@@ -46,7 +46,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
           <IntelligenceSectionLabel>Threat actor</IntelligenceSectionLabel>
           {!isEditing && (
             <>
-              <h2 className="mt-1 text-[24px] font-medium tracking-tight text-[#D6D8D8]">
+              <h2 className="mt-1 text-[24px] font-medium tracking-tight text-foreground">
                 {group.canonicalName}
               </h2>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -56,7 +56,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
                 >
                   {group.active ? "Active" : "Dormant"}
                 </Badge>
-                <span className="text-[14px] text-[#D6D8D8]/70">
+                <span className="text-[14px] text-foreground/70">
                   <span className="capitalize">{group.motivation}</span> · {group.origin}
                 </span>
               </div>
@@ -68,7 +68,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-transparent px-3 py-1.5 text-[13px] text-[#D6D8D8]/85 hover:border-white/25 hover:text-[#D6D8D8]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
             >
               <Pencil className="h-3 w-3" />
               Edit record
@@ -76,7 +76,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
           )}
           <button
             onClick={() => router.push(`/intelligence/graph?focal=${group.id}`)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-1.5 text-[14px] text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.03] px-3 py-1.5 text-[14px] text-foreground hover:border-foreground/60"
             title="Switch to graph view of this group's connections"
           >
             <Network className="h-3.5 w-3.5" />
@@ -106,7 +106,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       {!isEditing && (
         <>
       {group.aliases.length > 0 && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/10 bg-card p-5">
           <IntelligenceSectionLabel>Also known as</IntelligenceSectionLabel>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {group.aliases.map((a) => (
@@ -115,7 +115,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
               </Badge>
             ))}
           </div>
-          <p className="mt-3 text-[13px] text-[#D6D8D8]/70">
+          <p className="mt-3 text-[13px] text-foreground/70">
             All aliases resolve to this canonical record. Submissions, evidence, and indicators
             using any alias are unified here.
           </p>
@@ -123,14 +123,14 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       )}
 
       {(group.attackTechniques?.length ?? 0) > 0 && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/10 bg-card p-5">
           <IntelligenceSectionLabel>
             Known ATT&amp;CK techniques · {group.attackTechniques!.length}
           </IntelligenceSectionLabel>
           <div className="mt-3">
             <IndicatorMitreTechniques techniqueIds={group.attackTechniques!} embedded />
           </div>
-          <p className="mt-3 text-[12px] leading-relaxed text-[#D6D8D8]/55">
+          <p className="mt-3 text-[12px] leading-relaxed text-foreground/55">
             From the MITRE ATT&amp;CK Groups catalogue. These are techniques the actor is publicly
             known to use — not all of them appear on every indicator attributed to them.
           </p>
@@ -161,39 +161,39 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         />
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-card p-5">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5">
         <IntelligenceSectionLabel>Campaigns · {groupCampaigns.length}</IntelligenceSectionLabel>
         {groupCampaigns.length === 0 ? (
-          <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+          <p className="mt-3 text-[14px] text-foreground/70">
             No campaigns attributed to this group yet.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
             {groupCampaigns.map((c) => (
-              <li key={c.id} className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+              <li key={c.id} className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <div className="text-[15px] font-medium text-[#D6D8D8]">{c.name}</div>
-                  <span className="text-[12px] text-[#D6D8D8]/70">
+                  <div className="text-[15px] font-medium text-foreground">{c.name}</div>
+                  <span className="text-[12px] text-foreground/70">
                     started {relativeTime(c.startedAt)}
                     {c.endedAt ? ` · ended ${relativeTime(c.endedAt)}` : ""}
                   </span>
                 </div>
-                <p className="mt-1 text-[14px] text-[#D6D8D8]/70">{c.summary}</p>
+                <p className="mt-1 text-[14px] text-foreground/70">{c.summary}</p>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-card p-5">
+      <section className="rounded-xl border border-foreground/10 bg-card p-5">
         <div className="flex items-baseline justify-between">
           <IntelligenceSectionLabel>Indicators · {rankedIndicators.length}</IntelligenceSectionLabel>
           {rankedIndicators.length > 0 && (
-            <span className="text-[12px] text-[#D6D8D8]/70">sorted by score · ranked</span>
+            <span className="text-[12px] text-foreground/70">sorted by score · ranked</span>
           )}
         </div>
         {rankedIndicators.length === 0 ? (
-          <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+          <p className="mt-3 text-[14px] text-foreground/70">
             No indicators attributed to this group.
           </p>
         ) : (
@@ -212,7 +212,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       </section>
 
       {contributingSources.length > 0 && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/10 bg-card p-5">
           <IntelligenceSectionLabel>
             Who&apos;s reporting on this · {contributingSources.length}
           </IntelligenceSectionLabel>
@@ -220,19 +220,19 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
             {contributingSources.map(({ source, count }) => (
               <li
                 key={source.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-[14px] text-[#D6D8D8]">{source.name}</div>
-                  <div className="text-[12px] text-[#D6D8D8]/70 capitalize">
+                  <div className="text-[14px] text-foreground">{source.name}</div>
+                  <div className="text-[12px] text-foreground/70 capitalize">
                     {source.category.replace(/_/g, " ")}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-mono text-[13px] tabular-nums text-[#D6D8D8]">
+                  <div className="font-mono text-[13px] tabular-nums text-foreground">
                     {count} evidence
                   </div>
-                  <div className="text-[12px] text-[#D6D8D8]/70">
+                  <div className="text-[12px] text-foreground/70">
                     reliability {Math.round(source.reliability * 100)}%
                   </div>
                 </div>
@@ -243,7 +243,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       )}
 
       {relatedCases.length > 0 && (
-        <section className="rounded-xl border border-white/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/10 bg-card p-5">
           <IntelligenceSectionLabel>
             Cases that touch this group · {relatedCases.length}
           </IntelligenceSectionLabel>
@@ -252,15 +252,15 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
               <li key={c.id}>
                 <Link
                   href={`/workbench/cases?selected=${c.id}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-card px-3 py-2 hover:bg-white/[0.04]"
+                  className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-card px-3 py-2 hover:bg-foreground/[0.04]"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[14px] text-[#D6D8D8]">{c.title}</div>
-                    <div className="mt-0.5 text-[12px] text-[#D6D8D8]/70">
+                    <div className="text-[14px] text-foreground">{c.title}</div>
+                    <div className="mt-0.5 text-[12px] text-foreground/70">
                       {c.status.replace(/_/g, " ")} · {relativeTime(c.createdAt)}
                     </div>
                   </div>
-                  <ExternalLink className="h-3 w-3 text-[#D6D8D8]/65" />
+                  <ExternalLink className="h-3 w-3 text-foreground/65" />
                 </Link>
               </li>
             ))}
@@ -268,18 +268,18 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         </section>
       )}
 
-      <section className="rounded-xl border border-white/5 bg-card/40 p-5">
+      <section className="rounded-xl border border-foreground/5 bg-card/40 p-5">
         <div className="flex items-start gap-3">
-          <Network className="mt-0.5 h-4 w-4 shrink-0 text-[#D6D8D8]/70" />
+          <Network className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
           <div>
-            <h3 className="text-[14px] font-medium text-[#D6D8D8]">Want the spatial view?</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-[#D6D8D8]/70">
+            <h3 className="text-[14px] font-medium text-foreground">Want the spatial view?</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-foreground/70">
               The structured profile above answers most analytical questions. When you need to see
               how these indicators, campaigns, and cases connect to each other, open the graph view.
             </p>
             <button
               onClick={() => router.push(`/intelligence/graph?focal=${group.id}`)}
-              className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-[#D6D8D8] hover:underline underline-offset-2"
+              className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-foreground hover:underline underline-offset-2"
             >
               <Network className="h-3 w-3" />
               See {group.canonicalName} in graph view →

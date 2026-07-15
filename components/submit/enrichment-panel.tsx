@@ -19,9 +19,9 @@ export function EnrichmentPanel({
   if (!loading && !enrichment) return null;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-5 space-y-4">
+    <div className="rounded-xl border border-foreground/10 bg-card p-5 space-y-4">
       <div>
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Source resources
         </div>
       </div>

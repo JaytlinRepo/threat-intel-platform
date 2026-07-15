@@ -53,21 +53,21 @@ export function LookupDetailSkeleton({
       <div className="space-y-3">
         {pendingValue ? (
           <>
-            <div className="text-[12px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+            <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/55">
               Looking up
             </div>
-            <div className="font-mono text-[22px] text-[#D6D8D8]">{pendingValue}</div>
+            <div className="font-mono text-[22px] text-foreground">{pendingValue}</div>
           </>
         ) : (
           <div className="animate-pulse space-y-3" aria-hidden>
-            <div className="h-3 w-16 rounded bg-white/[0.08]" />
-            <div className="h-7 w-4/5 max-w-xl rounded bg-white/[0.1]" />
+            <div className="h-3 w-16 rounded bg-foreground/[0.08]" />
+            <div className="h-7 w-4/5 max-w-xl rounded bg-foreground/[0.1]" />
           </div>
         )}
-        <div className="flex items-center gap-2 text-[14px] text-[#D6D8D8]/70">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D6D8D8]/55" />
+        <div className="flex items-center gap-2 text-[14px] text-foreground/70">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground/55" />
           <span aria-live="polite">{stageCopy(elapsed)}</span>
-          {elapsed >= 3 && <span className="text-[#D6D8D8]/45">{elapsed}s</span>}
+          {elapsed >= 3 && <span className="text-foreground/45">{elapsed}s</span>}
         </div>
       </div>
 
@@ -76,7 +76,7 @@ export function LookupDetailSkeleton({
           {vendors.map((name) => (
             <span
               key={name}
-              className="inline-flex animate-pulse items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[12px] text-[#D6D8D8]/75"
+              className="inline-flex animate-pulse items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2.5 py-1 text-[12px] text-foreground/75"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-sky-400/70" />
               {name}
@@ -88,18 +88,18 @@ export function LookupDetailSkeleton({
       <div className="animate-pulse space-y-6" aria-hidden>
         <div className="flex gap-2">
           {["Overview", "Intelligence", "ATT&CK", "Reports"].map((label) => (
-            <div key={label} className="h-8 w-24 rounded-md bg-white/[0.05]" />
+            <div key={label} className="h-8 w-24 rounded-md bg-foreground/[0.05]" />
           ))}
         </div>
-        <div className="space-y-3 rounded-lg border border-white/[0.06] bg-white/[0.02] p-4">
-          <div className="h-3 w-28 rounded bg-white/[0.08]" />
-          <div className="h-4 w-full rounded bg-white/[0.06]" />
-          <div className="h-4 w-11/12 rounded bg-white/[0.06]" />
-          <div className="h-4 w-4/5 rounded bg-white/[0.05]" />
+        <div className="space-y-3 rounded-lg border border-white/[0.06] bg-foreground/[0.02] p-4">
+          <div className="h-3 w-28 rounded bg-foreground/[0.08]" />
+          <div className="h-4 w-full rounded bg-foreground/[0.06]" />
+          <div className="h-4 w-11/12 rounded bg-foreground/[0.06]" />
+          <div className="h-4 w-4/5 rounded bg-foreground/[0.05]" />
         </div>
         <div className="space-y-2">
-          <div className="h-3 w-32 rounded bg-white/[0.08]" />
-          <div className="h-20 w-full rounded-lg bg-white/[0.04]" />
+          <div className="h-3 w-32 rounded bg-foreground/[0.08]" />
+          <div className="h-20 w-full rounded-lg bg-foreground/[0.04]" />
         </div>
       </div>
     </div>

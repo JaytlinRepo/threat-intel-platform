@@ -60,16 +60,16 @@ export function SavedSearchesPanel({
   }
 
   return (
-    <div className="rounded-md border border-white/10 bg-card">
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
-        <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#D6D8D8]/80">
+    <div className="rounded-md border border-foreground/10 bg-card">
+      <div className="flex items-center justify-between border-b border-foreground/10 px-3 py-2">
+        <div className="flex items-center gap-1.5 text-[13px] font-medium text-foreground/80">
           <Bookmark className="h-3.5 w-3.5" />
           Saved searches
         </div>
         {canSave && !saving && (
           <button
             onClick={() => setSaving(true)}
-            className="inline-flex items-center gap-1 text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            className="inline-flex items-center gap-1 text-[12px] text-foreground/70 hover:text-foreground"
           >
             <Plus className="h-3 w-3" />
             Save
@@ -78,7 +78,7 @@ export function SavedSearchesPanel({
       </div>
 
       {saving && (
-        <div className="space-y-2 border-b border-white/10 px-3 py-2.5">
+        <div className="space-y-2 border-b border-foreground/10 px-3 py-2.5">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -88,14 +88,14 @@ export function SavedSearchesPanel({
             }}
             placeholder="Name this search…"
             autoFocus
-            className="w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[13px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
+            className="w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[13px] text-foreground focus:border-foreground/30 focus:outline-none"
           />
-          <div className="flex items-center gap-2 text-[12px] text-[#D6D8D8]/70">
+          <div className="flex items-center gap-2 text-[12px] text-foreground/70">
             <span>Scope</span>
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as SearchScope)}
-              className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[12px] text-[#D6D8D8]"
+              className="rounded-md border border-foreground/10 bg-black/30 px-2 py-1 text-[12px] text-foreground"
             >
               <option value="personal">Personal</option>
               <option value="team">Team</option>
@@ -104,14 +104,14 @@ export function SavedSearchesPanel({
           <div className="flex justify-end gap-2">
             <button
               onClick={() => setSaving(false)}
-              className="text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              className="text-[12px] text-foreground/70 hover:text-foreground"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={!name.trim()}
-              className="rounded-full border border-[#D6D8D8]/30 px-2.5 py-0.5 text-[12px] text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-40"
+              className="rounded-full border border-foreground/30 px-2.5 py-0.5 text-[12px] text-foreground hover:border-foreground/60 disabled:opacity-40"
             >
               Save
             </button>
@@ -119,9 +119,9 @@ export function SavedSearchesPanel({
         </div>
       )}
 
-      <ul className="divide-y divide-white/[0.06]">
+      <ul className="divide-y divide-foreground/[0.06]">
         {visibleSearches.length === 0 ? (
-          <li className="px-3 py-3 text-[12px] text-[#D6D8D8]/65">
+          <li className="px-3 py-3 text-[12px] text-foreground/65">
             Pin a query from the facets or search bar.
           </li>
         ) : (
@@ -132,15 +132,15 @@ export function SavedSearchesPanel({
                 className="min-w-0 flex-1 text-left"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-[#D6D8D8] group-hover:underline">{saved.name}</span>
+                  <span className="text-[13px] text-foreground group-hover:underline">{saved.name}</span>
                   {(saved.scope ?? "personal") === "team" && (
-                    <span className="rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[#D6D8D8]/60">
+                    <span className="rounded-full border border-foreground/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-foreground/60">
                       Team
                     </span>
                   )}
                 </div>
                 {saved.naturalLanguage && (
-                  <div className="mt-0.5 truncate font-mono text-[11px] text-[#D6D8D8]/55">
+                  <div className="mt-0.5 truncate font-mono text-[11px] text-foreground/55">
                     {saved.naturalLanguage}
                   </div>
                 )}
@@ -148,7 +148,7 @@ export function SavedSearchesPanel({
               {onCreateWatchlist && (
                 <button
                   onClick={() => onCreateWatchlist(saved, 500)}
-                  className="shrink-0 text-[#D6D8D8]/45 hover:text-[#D6D8D8]/80"
+                  className="shrink-0 text-foreground/45 hover:text-foreground/80"
                   title="Create watchlist alert"
                 >
                   <Bell className="h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ export function SavedSearchesPanel({
               )}
               <Link
                 href={savedSearchHref(saved)}
-                className="shrink-0 text-[#D6D8D8]/45 hover:text-[#D6D8D8]/80"
+                className="shrink-0 text-foreground/45 hover:text-foreground/80"
                 title="Open in new tab"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -166,7 +166,7 @@ export function SavedSearchesPanel({
               {saved.createdBy === currentUserId && (
                 <button
                   onClick={() => removeSavedSearch(saved.id)}
-                  className="shrink-0 text-[#D6D8D8]/45 opacity-0 hover:text-red-300/80 group-hover:opacity-100"
+                  className="shrink-0 text-foreground/45 opacity-0 hover:text-red-300/80 group-hover:opacity-100"
                   title="Remove"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

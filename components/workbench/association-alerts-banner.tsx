@@ -93,7 +93,7 @@ export function AssociationAlertsBanner() {
               type="button"
               onClick={() => dismiss(alert.id)}
               aria-label="Dismiss alert"
-              className="shrink-0 rounded-md p-1 text-violet-200/50 hover:bg-white/[0.06] hover:text-violet-100"
+              className="shrink-0 rounded-md p-1 text-violet-200/50 hover:bg-foreground/[0.06] hover:text-violet-100"
             >
               <X className="h-3.5 w-3.5" />
             </button>

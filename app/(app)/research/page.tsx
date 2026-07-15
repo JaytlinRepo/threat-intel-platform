@@ -29,11 +29,11 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 md:px-6">
       <header className="space-y-1.5">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/55">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/55">
           Lookup
         </div>
         <div className="flex items-center gap-2">
-          <h1 className="text-[24px] font-medium tracking-tight text-[#D6D8D8] md:text-[28px]">
+          <h1 className="text-[24px] font-medium tracking-tight text-foreground md:text-[28px]">
             Personal research
           </h1>
           <TooltipInfo>
@@ -43,7 +43,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="rounded-xl border border-white/12 bg-card p-2.5 shadow-sm ring-1 ring-white/[0.03]">
+      <div className="rounded-xl border border-foreground/12 bg-card p-2.5 shadow-sm ring-1 ring-white/[0.03]">
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -68,7 +68,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setDraft("")}
-                className="rounded-full p-1 text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+                className="rounded-full p-1 text-foreground/65 hover:text-foreground"
                 aria-label="Clear"
               >
                 <X className="h-3.5 w-3.5" />
@@ -78,8 +78,8 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
                 onClick={submit}
                 disabled={lookup.busy}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-3 py-1 text-[13px] text-[#D6D8D8]",
-                  "hover:border-[#D6D8D8]/60 disabled:opacity-60"
+                  "inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] px-3 py-1 text-[13px] text-foreground",
+                  "hover:border-foreground/60 disabled:opacity-60"
                 )}
               >
                 Look up
@@ -97,7 +97,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
 
 function LookupFallback() {
   return (
-    <p className="rounded-lg border border-white/10 bg-white/[0.02] px-4 py-8 text-center text-[14px] text-[#D6D8D8]/60">
+    <p className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-8 text-center text-[14px] text-foreground/60">
       Loading lookup…
     </p>
   );

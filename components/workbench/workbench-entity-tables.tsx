@@ -67,48 +67,48 @@ export function GroupsListTable({
           {visibleColumns.map((id) => headerFor(GROUP_LIST_COLUMNS, id))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-white/[0.06]">
+      <tbody className="divide-y divide-foreground/[0.06]">
         {rows.map((cluster) => (
           <tr
             key={cluster.id}
             className={cn(
-              "cursor-pointer transition-colors hover:bg-white/[0.03]",
-              selectedId === cluster.id && "bg-white/[0.04]"
+              "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
+              selectedId === cluster.id && "bg-foreground/[0.04]"
             )}
             onClick={() => onSelect(cluster.id)}
           >
             {visibleColumns.map((id) => (
               <WorkbenchTableCell key={id}>
                 {id === "name" && (
-                  <span className="font-medium text-[#D6D8D8]">{cluster.label}</span>
+                  <span className="font-medium text-foreground">{cluster.label}</span>
                 )}
                 {id === "group_id" && (
-                  <span className="font-mono text-[#D6D8D8]/70">
+                  <span className="font-mono text-foreground/70">
                     #{formatClusterGroupId(cluster.groupId)}
                   </span>
                 )}
                 {id === "kind" && (
-                  <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+                  <span className="text-[12px] uppercase tracking-widest text-foreground/70">
                     {CLUSTER_KIND_LABEL[cluster.kind]}
                   </span>
                 )}
                 {id === "bridge" && (
-                  <span className="block max-w-[16rem] truncate text-[#D6D8D8]/75" title={cluster.bridge}>
+                  <span className="block max-w-[16rem] truncate text-foreground/75" title={cluster.bridge}>
                     {cluster.bridge}
                   </span>
                 )}
                 {id === "indicators" && (
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
+                  <span className="font-mono tabular-nums text-foreground/75">
                     {cluster.indicatorIds.length}
                   </span>
                 )}
                 {id === "active_range" && (
-                  <span className="whitespace-nowrap text-[#D6D8D8]/70">
+                  <span className="whitespace-nowrap text-foreground/70">
                     {relativeTime(cluster.firstSeen)} → {relativeTime(cluster.lastSeen)}
                   </span>
                 )}
                 {id === "internal" && (
-                  <span className="text-[#D6D8D8]/75">{cluster.hasInternal ? "Yes" : "No"}</span>
+                  <span className="text-foreground/75">{cluster.hasInternal ? "Yes" : "No"}</span>
                 )}
               </WorkbenchTableCell>
             ))}
@@ -140,51 +140,51 @@ export function CampaignsListTable({
           {visibleColumns.map((id) => headerFor(CAMPAIGN_LIST_COLUMNS, id))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-white/[0.06]">
+      <tbody className="divide-y divide-foreground/[0.06]">
         {rows.map((campaign) => {
           const group = campaign.threatGroupId
             ? threatGroupsById.get(campaign.threatGroupId)
             : undefined;
           const linked = indicatorCountByCampaign.get(campaign.id) ?? 0;
           return (
-            <tr key={campaign.id} className="transition-colors hover:bg-white/[0.03]">
+            <tr key={campaign.id} className="transition-colors hover:bg-foreground/[0.03]">
               {visibleColumns.map((id) => (
                 <WorkbenchTableCell key={id}>
                   {id === "name" && (
-                    <span className="font-medium text-[#D6D8D8]">{campaign.name}</span>
+                    <span className="font-medium text-foreground">{campaign.name}</span>
                   )}
                   {id === "threat_group" &&
                     (group ? (
                       <EntityLink
                         kind="threat_group"
                         id={group.id}
-                        className="text-[#D6D8D8]/85 hover:underline"
+                        className="text-foreground/85 hover:underline"
                       >
                         {group.canonicalName}
                       </EntityLink>
                     ) : (
-                      <span className="text-[#D6D8D8]/55">—</span>
+                      <span className="text-foreground/55">—</span>
                     ))}
                   {id === "summary" && (
                     <span
-                      className="block max-w-[20rem] truncate text-[#D6D8D8]/75"
+                      className="block max-w-[20rem] truncate text-foreground/75"
                       title={campaign.summary}
                     >
                       {campaign.summary}
                     </span>
                   )}
                   {id === "started" && (
-                    <span className="whitespace-nowrap text-[#D6D8D8]/70">
+                    <span className="whitespace-nowrap text-foreground/70">
                       {relativeTime(campaign.startedAt)}
                     </span>
                   )}
                   {id === "ended" && (
-                    <span className="whitespace-nowrap text-[#D6D8D8]/70">
+                    <span className="whitespace-nowrap text-foreground/70">
                       {campaign.endedAt ? relativeTime(campaign.endedAt) : "Active"}
                     </span>
                   )}
                   {id === "indicators" && (
-                    <span className="font-mono tabular-nums text-[#D6D8D8]/75">{linked}</span>
+                    <span className="font-mono tabular-nums text-foreground/75">{linked}</span>
                   )}
                 </WorkbenchTableCell>
               ))}
@@ -233,41 +233,41 @@ export function CasesListTable({
           {visibleColumns.map((id) => headerFor(CASE_LIST_COLUMNS, id))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-white/[0.06]">
+      <tbody className="divide-y divide-foreground/[0.06]">
         {rows.map((c) => (
           <tr
             key={c.id}
             className={cn(
-              "cursor-pointer transition-colors hover:bg-white/[0.03]",
-              selectedId === c.id && "bg-white/[0.04]"
+              "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
+              selectedId === c.id && "bg-foreground/[0.04]"
             )}
             onClick={() => onSelect(c.id)}
           >
             {visibleColumns.map((id) => (
               <WorkbenchTableCell key={id}>
                 {id === "title" && (
-                  <span className="block max-w-[18rem] truncate font-medium text-[#D6D8D8]">
+                  <span className="block max-w-[18rem] truncate font-medium text-foreground">
                     {c.title}
                   </span>
                 )}
                 {id === "status" && (
-                  <span className="text-[#D6D8D8]/75">{CASE_STATUS_LABEL[c.status]}</span>
+                  <span className="text-foreground/75">{CASE_STATUS_LABEL[c.status]}</span>
                 )}
                 {id === "severity" && (
-                  <span className="capitalize text-[#D6D8D8]/75">{c.severity}</span>
+                  <span className="capitalize text-foreground/75">{c.severity}</span>
                 )}
                 {id === "assignee" && (
-                  <span className="text-[#D6D8D8]/75">
+                  <span className="text-foreground/75">
                     {usersById.get(c.assignedTo)?.fullName ?? c.assignedTo}
                   </span>
                 )}
                 {id === "indicators" && (
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
+                  <span className="font-mono tabular-nums text-foreground/75">
                     {c.indicatorIds.length}
                   </span>
                 )}
                 {id === "created" && (
-                  <span className="whitespace-nowrap text-[#D6D8D8]/70">
+                  <span className="whitespace-nowrap text-foreground/70">
                     {relativeTime(c.createdAt)}
                   </span>
                 )}
@@ -305,35 +305,35 @@ export function EventsListTable({
           {visibleColumns.map((id) => headerFor(EVENT_LIST_COLUMNS, id))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-white/[0.06]">
+      <tbody className="divide-y divide-foreground/[0.06]">
         {rows.map((event) => {
           const actor = event.actorId ? usersById.get(event.actorId) : undefined;
           return (
-            <tr key={event.id} className="transition-colors hover:bg-white/[0.03]">
+            <tr key={event.id} className="transition-colors hover:bg-foreground/[0.03]">
               {visibleColumns.map((id) => (
                 <WorkbenchTableCell key={id}>
                   {id === "summary" && (
-                    <span className="block max-w-[24rem] truncate text-[#D6D8D8]">
+                    <span className="block max-w-[24rem] truncate text-foreground">
                       {formatEventSummary(event)}
                     </span>
                   )}
                   {id === "actor" && (
-                    <span className="text-[#D6D8D8]/75">
+                    <span className="text-foreground/75">
                       {actor?.fullName ?? (event.actorId ? event.actorId : "System")}
                     </span>
                   )}
                   {id === "kind" && (
-                    <span className="font-mono text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+                    <span className="font-mono text-[12px] uppercase tracking-widest text-foreground/70">
                       {event.kind}
                     </span>
                   )}
                   {id === "time" && (
-                    <span className="whitespace-nowrap text-[#D6D8D8]/70">
+                    <span className="whitespace-nowrap text-foreground/70">
                       {relativeTime(event.at)}
                     </span>
                   )}
                   {id === "scope" && (
-                    <span className="font-mono text-[12px] text-[#D6D8D8]/65">
+                    <span className="font-mono text-[12px] text-foreground/65">
                       {eventScopeLabel(event)}
                     </span>
                   )}
@@ -376,17 +376,17 @@ export function WatchlistsListTable({
           {visibleColumns.map((id) => headerFor(WATCHLIST_LIST_COLUMNS, id))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-white/[0.06]">
+      <tbody className="divide-y divide-foreground/[0.06]">
         {rows.map((wl) => (
-          <tr key={wl.id} className="transition-colors hover:bg-white/[0.03]">
+          <tr key={wl.id} className="transition-colors hover:bg-foreground/[0.03]">
             {visibleColumns.map((id) => (
               <WorkbenchTableCell key={id}>
                 {id === "name" && (
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-medium text-[#D6D8D8]">{wl.name}</div>
+                      <div className="font-medium text-foreground">{wl.name}</div>
                       {(wl.scope ?? "personal") === "team" && (
-                        <div className="mt-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+                        <div className="mt-0.5 text-[11px] uppercase tracking-widest text-foreground/55">
                           Team
                         </div>
                       )}
@@ -395,7 +395,7 @@ export function WatchlistsListTable({
                       <button
                         type="button"
                         onClick={() => onRemove(wl.id)}
-                        className="shrink-0 text-[#D6D8D8]/45 hover:text-red-300/80"
+                        className="shrink-0 text-foreground/45 hover:text-red-300/80"
                         aria-label={`Remove ${wl.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -405,7 +405,7 @@ export function WatchlistsListTable({
                 )}
                 {id === "description" && (
                   <span
-                    className="block max-w-[16rem] truncate text-[#D6D8D8]/75"
+                    className="block max-w-[16rem] truncate text-foreground/75"
                     title={wl.description}
                   >
                     {wl.description || "—"}
@@ -413,24 +413,24 @@ export function WatchlistsListTable({
                 )}
                 {id === "source" && (
                   <span
-                    className="block max-w-[18rem] truncate text-[#D6D8D8]/75"
+                    className="block max-w-[18rem] truncate text-foreground/75"
                     title={watchlistSummary(wl, savedSearches)}
                   >
                     {watchlistSummary(wl, savedSearches)}
                     {isQueryWatchlist(wl) && wl.matchThresholdScore !== undefined && (
-                      <span className="ml-1 font-mono text-[#D6D8D8]/55">
+                      <span className="ml-1 font-mono text-foreground/55">
                         ≥{wl.matchThresholdScore}
                       </span>
                     )}
                   </span>
                 )}
                 {id === "matches" && (
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
+                  <span className="font-mono tabular-nums text-foreground/75">
                     {matchCountByWatchlist.get(wl.id) ?? 0}
                   </span>
                 )}
                 {id === "newMatches" && (
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
+                  <span className="font-mono tabular-nums text-foreground/75">
                     {(newMatchCountByWatchlist.get(wl.id) ?? 0) > 0 ? (
                       <button
                         type="button"
@@ -446,12 +446,12 @@ export function WatchlistsListTable({
                   </span>
                 )}
                 {id === "unmatched" && (
-                  <span className="font-mono tabular-nums text-[#D6D8D8]/75">
+                  <span className="font-mono tabular-nums text-foreground/75">
                     {unmatchedCountByWatchlist.get(wl.id) ?? 0}
                   </span>
                 )}
                 {id === "created" && (
-                  <span className="whitespace-nowrap text-[#D6D8D8]/70">
+                  <span className="whitespace-nowrap text-foreground/70">
                     {relativeTime(wl.createdAt)}
                   </span>
                 )}

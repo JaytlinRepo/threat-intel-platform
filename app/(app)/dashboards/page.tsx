@@ -90,18 +90,18 @@ function DashboardsBody() {
                 className={cn(
                   "relative -mb-px flex min-h-[2.75rem] items-baseline gap-2.5 border-b-2 px-4 py-3 transition-colors",
                   active
-                    ? "border-[hsl(var(--brand-cyan))] text-[#D6D8D8]"
-                    : "border-transparent text-[#D6D8D8]/82 hover:border-white/25 hover:text-[#D6D8D8]"
+                    ? "border-[hsl(var(--brand-cyan))] text-foreground"
+                    : "border-transparent text-foreground/82 hover:border-foreground/25 hover:text-foreground"
                 )}
                 aria-current={active ? "page" : undefined}
               >
-                <span className={cn(DASHBOARD_TAB_LABEL, active && "text-[#D6D8D8]")}>
+                <span className={cn(DASHBOARD_TAB_LABEL, active && "text-foreground")}>
                   {tab.label}
                 </span>
                 <span
                   className={cn(
                     DASHBOARD_TAB_SUB,
-                    active ? "text-[hsl(var(--brand-cyan))]" : "text-[#D6D8D8]/72"
+                    active ? "text-[hsl(var(--brand-cyan))]" : "text-foreground/72"
                   )}
                 >
                   {tab.sublabel}

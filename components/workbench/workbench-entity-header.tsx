@@ -25,14 +25,14 @@ export function WorkbenchEntityHeader({
     <>
       <header className="space-y-1.5 max-w-2xl">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">{title}</h2>
+          <h2 className="text-[20px] font-medium text-foreground">{title}</h2>
           <TooltipInfo>{tooltip}</TooltipInfo>
         </div>
-        <p className="text-[13px] text-[#D6D8D8]/70">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{filteredCount}</span> of{" "}
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{totalCount}</span> {noun}
+        <p className="text-[13px] text-foreground/70">
+          <span className="font-mono tabular-nums text-foreground">{filteredCount}</span> of{" "}
+          <span className="font-mono tabular-nums text-foreground">{totalCount}</span> {noun}
           {listQuery && (
-            <span className="text-[#D6D8D8]/65"> matching &ldquo;{listQuery}&rdquo;</span>
+            <span className="text-foreground/65"> matching &ldquo;{listQuery}&rdquo;</span>
           )}
         </p>
       </header>

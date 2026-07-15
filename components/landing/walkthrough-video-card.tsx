@@ -43,7 +43,7 @@ export function WalkthroughVideoCard() {
       id="threat-intel-walkthrough"
       className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
     >
-      <article className="overflow-hidden rounded-xl border border-white/10 bg-black">
+      <article className="overflow-hidden rounded-xl border border-foreground/10 bg-black">
         <div className="relative aspect-[4/3] w-full bg-black sm:aspect-[3/2] md:min-h-[520px]">
           <video
             ref={videoRef}
@@ -60,7 +60,7 @@ export function WalkthroughVideoCard() {
           <button
             type="button"
             onClick={toggleSound}
-            className="absolute bottom-4 right-4 z-10 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/55 px-3 py-1.5 text-[13px] font-medium text-[#D6D8D8] backdrop-blur-sm transition-colors hover:border-white/40 hover:bg-black/70"
+            className="absolute bottom-4 right-4 z-10 inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-black/55 px-3 py-1.5 text-[13px] font-medium text-foreground backdrop-blur-sm transition-colors hover:border-foreground/40 hover:bg-black/70"
             aria-pressed={soundOn}
             aria-label={soundOn ? "Mute walkthrough video" : "Unmute walkthrough video"}
           >
@@ -70,14 +70,14 @@ export function WalkthroughVideoCard() {
         </div>
       </article>
 
-      <aside className="flex flex-col justify-center gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-6 md:p-8">
-        <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+      <aside className="flex flex-col justify-center gap-4 rounded-xl border border-foreground/10 bg-foreground/[0.02] p-6 md:p-8">
+        <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
           Product walkthrough
         </div>
-        <h2 className="text-2xl font-medium tracking-tight text-[#D6D8D8] md:text-3xl">
+        <h2 className="text-2xl font-medium tracking-tight text-foreground md:text-3xl">
           Threat intelligence, for everyone.
         </h2>
-        <p className="text-[14px] leading-relaxed text-[#D6D8D8]/70 md:text-[15px]">
+        <p className="text-[14px] leading-relaxed text-foreground/70 md:text-[15px]">
           Paste any IP, domain, URL, or hash — get a clear verdict in seconds, with confidence,
           uncertainty, and source agreement. Your AI analyst researches actors and CVEs, uses
           connectors instantly, and exports a shareable report.

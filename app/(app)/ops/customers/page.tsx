@@ -50,7 +50,7 @@ export default function CustomersPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-foreground/70">
         Loading…
       </div>
     );
@@ -64,7 +64,7 @@ export default function CustomersPage() {
       >
         <Link
           href="/ops/customers/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--brand-cyan))] px-4 py-2 text-[14px] font-medium text-[#0B1018] hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--brand-cyan))] px-4 py-2 text-[14px] font-medium text-primary-foreground hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
           Enroll enterprise customer
@@ -80,8 +80,8 @@ export default function CustomersPage() {
             className={cn(
               "rounded-md border px-3 py-1.5 text-[13px] transition-colors",
               filter === item.id
-                ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-[#D6D8D8]"
-                : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20"
+                ? "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-foreground"
+                : "border-foreground/10 text-foreground/70 hover:border-foreground/20"
             )}
           >
             {item.label}
@@ -116,9 +116,9 @@ export default function CustomersPage() {
       {error && <OpsErrorBanner message={error} />}
 
       {customers && customers.length === 0 && (
-        <div className="rounded-xl border border-dashed border-white/15 bg-card px-8 py-12 text-center">
-          <Building2 className="mx-auto h-8 w-8 text-[#D6D8D8]/40" />
-          <p className="mt-3 text-[15px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-dashed border-foreground/15 bg-card px-8 py-12 text-center">
+          <Building2 className="mx-auto h-8 w-8 text-foreground/40" />
+          <p className="mt-3 text-[15px] text-foreground/70">
             No {filter === "all" ? "tenants" : FILTERS.find((f) => f.id === filter)?.label.toLowerCase()}{" "}
             enrolled yet.
           </p>
@@ -134,8 +134,8 @@ export default function CustomersPage() {
       )}
 
       {customers && customers.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-          <div className="grid grid-cols-[1.2fr_0.8fr_1fr_0.5fr_0.5fr_0.5fr_0.8fr] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+          <div className="grid grid-cols-[1.2fr_0.8fr_1fr_0.5fr_0.5fr_0.5fr_0.8fr] gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             <div>Customer</div>
             <div>Product</div>
             <div>Tenant id</div>
@@ -144,22 +144,22 @@ export default function CustomersPage() {
             <div>Indicators</div>
             <div>Created</div>
           </div>
-          <ul className="divide-y divide-white/[0.06]">
+          <ul className="divide-y divide-foreground/[0.06]">
             {customers.map((row) => (
               <li
                 key={row.id}
-                className="grid grid-cols-[1.2fr_0.8fr_1fr_0.5fr_0.5fr_0.5fr_0.8fr] gap-3 px-5 py-4 text-[14px] text-[#D6D8D8]"
+                className="grid grid-cols-[1.2fr_0.8fr_1fr_0.5fr_0.5fr_0.5fr_0.8fr] gap-3 px-5 py-4 text-[14px] text-foreground"
               >
                 <div>
                   <div className="font-medium">{row.name}</div>
-                  <div className="text-[13px] text-[#D6D8D8]/60">{row.region ?? "—"}</div>
+                  <div className="text-[13px] text-foreground/60">{row.region ?? "—"}</div>
                 </div>
-                <div className="text-[13px] text-[#D6D8D8]/80">{productLabel(row)}</div>
-                <div className="font-mono text-[13px] text-[#D6D8D8]/80">{row.id}</div>
+                <div className="text-[13px] text-foreground/80">{productLabel(row)}</div>
+                <div className="font-mono text-[13px] text-foreground/80">{row.id}</div>
                 <div>{row.userCount}</div>
                 <div>{row.lookupSessionCount}</div>
                 <div>{row.indicatorCount}</div>
-                <div className="text-[#D6D8D8]/70">{relativeTime(row.createdAt)}</div>
+                <div className="text-foreground/70">{relativeTime(row.createdAt)}</div>
               </li>
             ))}
           </ul>

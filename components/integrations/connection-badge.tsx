@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const STYLES: Record<CustomerConnectionState, string> = {
   setup_needed: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  paused: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70",
+  paused: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
   connected: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
   sharing: "border-[hsl(var(--brand-cyan))]/30 bg-[hsl(var(--brand-cyan))]/10 text-[hsl(var(--brand-cyan))]",
 };

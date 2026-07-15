@@ -86,7 +86,7 @@ export function IndicatorReportShareButton({
           type="button"
           onClick={() => void createLink()}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1.5 text-[12px] text-[#D6D8D8]/85 hover:border-white/30 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-2.5 py-1.5 text-[12px] text-foreground/85 hover:border-foreground/30 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
           Create shareable link
@@ -102,7 +102,7 @@ export function IndicatorReportShareButton({
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1.5 text-[12px] text-[#D6D8D8]/85 hover:border-white/30"
+          className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-2.5 py-1.5 text-[12px] text-foreground/85 hover:border-foreground/30"
         >
           {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy link"}
@@ -111,13 +111,13 @@ export function IndicatorReportShareButton({
           type="button"
           onClick={() => void revoke()}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1.5 text-[12px] text-[#D6D8D8]/70 hover:border-white/30 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-2.5 py-1.5 text-[12px] text-foreground/70 hover:border-foreground/30 disabled:opacity-60"
         >
           Revoke
         </button>
       </div>
       {url && (
-        <p className="max-w-xs truncate font-mono text-[11px] text-[#D6D8D8]/55" title={url}>
+        <p className="max-w-xs truncate font-mono text-[11px] text-foreground/55" title={url}>
           {url}
         </p>
       )}

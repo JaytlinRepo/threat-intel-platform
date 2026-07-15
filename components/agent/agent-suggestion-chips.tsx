@@ -25,7 +25,7 @@ export function AgentSuggestionChips({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {!isEmpty && (
-        <p className="text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">{sectionLabel}</p>
+        <p className="text-[10px] uppercase tracking-wide text-foreground/55">{sectionLabel}</p>
       )}
       <div
         className={cn(
@@ -40,7 +40,7 @@ export function AgentSuggestionChips({
             disabled={busy}
             onClick={() => sendMessage(suggestion.prompt)}
             className={cn(
-              "rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-left text-[11px] text-[#D6D8D8]/75 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-40",
+              "rounded-full border border-foreground/10 bg-foreground/[0.03] px-2.5 py-1 text-left text-[11px] text-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40",
               isEmpty ? "max-w-full" : "max-w-[11rem] shrink-0 truncate"
             )}
           >

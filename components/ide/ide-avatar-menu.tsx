@@ -34,6 +34,7 @@ import {
   DEFAULT_DEMO_ADMIN_ID,
   DEFAULT_DEMO_USER_ID,
 } from "@/lib/demo-session";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { cn } from "@/lib/utils";
 
 type UsageState =
@@ -147,16 +148,16 @@ export function IdeAvatarMenu() {
           onPointerDown={onTriggerPointerDown}
           className={cn(
             "inline-flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors",
-            "hover:bg-white/[0.08] hover:text-[#D6D8D8]",
-            open && "bg-white/[0.08] text-[#D6D8D8]"
+            "hover:bg-foreground/[0.08] hover:text-foreground",
+            open && "bg-foreground/[0.08] text-foreground"
           )}
           aria-label={t("avatar.menuLabel")}
           aria-expanded={open}
         >
           <span
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-full bg-[#D6D8D8] text-[12px] font-semibold text-[#0B1018] transition-transform",
-              open && "ring-2 ring-white/20"
+              "flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[12px] font-semibold text-primary-foreground transition-transform",
+              open && "ring-2 ring-foreground/20"
             )}
           >
             {initials(displayName)}
@@ -164,21 +165,21 @@ export function IdeAvatarMenu() {
           <span className="hidden text-[14px] md:inline">{displayName}</span>
           <ChevronDown
             className={cn(
-              "h-3 w-3 text-[#D6D8D8]/65 transition-transform duration-200",
-              open && "rotate-180 text-[#D6D8D8]/85"
+              "h-3 w-3 text-foreground/65 transition-transform duration-200",
+              open && "rotate-180 text-foreground/85"
             )}
           />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-64 border-white/10 bg-[#151d2e]"
+        className="w-64 border-foreground/10 bg-popover"
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
       >
         <DropdownMenuLabel className="px-3 py-2.5">
-          <div className="text-[15px] font-semibold text-[#D6D8D8]">{displayName}</div>
-          {email && <div className="mt-0.5 truncate text-[13px] text-[#D6D8D8]/70">{email}</div>}
+          <div className="text-[15px] font-semibold text-foreground">{displayName}</div>
+          {email && <div className="mt-0.5 truncate text-[13px] text-foreground/70">{email}</div>}
           {planLabel && (
             <div className="mt-1.5">
               <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
@@ -189,7 +190,7 @@ export function IdeAvatarMenu() {
         </DropdownMenuLabel>
 
         {usage.kind === "loading" && (
-          <div className="flex items-center gap-2 px-3 pb-2.5 text-[11px] text-[#D6D8D8]/55">
+          <div className="flex items-center gap-2 px-3 pb-2.5 text-[11px] text-foreground/55">
             <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
             {t("avatar.loadingUsage")}
           </div>
@@ -202,13 +203,22 @@ export function IdeAvatarMenu() {
 
         <DropdownMenuSeparator />
 
+        <div className="px-3 py-2">
+          <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/50">
+            Appearance
+          </div>
+          <ThemeToggle className="w-full justify-stretch [&>button]:flex-1" />
+        </div>
+
+        <DropdownMenuSeparator />
+
         <DropdownMenuItem asChild>
           <Link
             href={LOOKUP_ACCOUNT_SETTINGS_PATH}
-            className="flex items-center justify-between gap-2 text-[13px] text-[#D6D8D8]/70"
+            className="flex items-center justify-between gap-2 text-[13px] text-foreground/70"
           >
             <span>{t("avatar.language")}</span>
-            <span className="text-[#D6D8D8]/55">{LOCALE_LABEL[locale]}</span>
+            <span className="text-foreground/55">{LOCALE_LABEL[locale]}</span>
           </Link>
         </DropdownMenuItem>
 
@@ -216,7 +226,7 @@ export function IdeAvatarMenu() {
 
         <DropdownMenuItem asChild>
           <Link href={LOOKUP_ACCOUNT_PATH} className="flex items-center gap-2 text-[15px]">
-            <UserCog className="h-3.5 w-3.5 text-[#D6D8D8]/70" />
+            <UserCog className="h-3.5 w-3.5 text-foreground/70" />
             {t("avatar.account")}
           </Link>
         </DropdownMenuItem>
@@ -227,7 +237,7 @@ export function IdeAvatarMenu() {
         enterpriseAppEnabled() ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-[#D6D8D8]/50">
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/50">
               Enterprise demo
             </DropdownMenuLabel>
             <DropdownMenuItem
@@ -275,7 +285,7 @@ export function IdeAvatarMenu() {
             trackLookupSignOut();
             void signOut({ callbackUrl: buildLookupLoginUrl(undefined, { signedOut: true }) });
           }}
-          className="flex items-center gap-2 text-[15px] text-[#D6D8D8]"
+          className="flex items-center gap-2 text-[15px] text-foreground"
         >
           <LogOut className="h-3.5 w-3.5" />
           {t("avatar.signOut")}

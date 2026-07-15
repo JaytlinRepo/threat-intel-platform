@@ -107,20 +107,20 @@ function ClusterCard({
     .slice(0, CLUSTER_PEER_LIMIT);
 
   return (
-    <li className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+    <li className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <EntityLink
           kind="cluster"
           id={cluster.id}
-          className="text-[14px] font-medium text-[#D6D8D8] hover:underline underline-offset-2"
+          className="text-[14px] font-medium text-foreground hover:underline underline-offset-2"
         >
           Group #{formatClusterGroupId(cluster.groupId)} · {cluster.label}
         </EntityLink>
-        <span className="text-[10px] uppercase tracking-widest text-[#D6D8D8]/50">
+        <span className="text-[10px] uppercase tracking-widest text-foreground/50">
           {cluster.kind.replace(/_/g, " ")}
         </span>
       </div>
-      <p className="mt-1 text-[12px] text-[#D6D8D8]/65">{cluster.bridge}</p>
+      <p className="mt-1 text-[12px] text-foreground/65">{cluster.bridge}</p>
       {peers.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {peers.map((peer) => (
@@ -128,7 +128,7 @@ function ClusterCard({
               key={peer.id}
               kind="indicator"
               id={peer.id}
-              className="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-[#D6D8D8]/80 hover:bg-white/[0.08]"
+              className="rounded bg-foreground/[0.05] px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
             >
               {peer.value}
             </EntityLink>
@@ -187,9 +187,9 @@ export function IndicatorAssociationsTab({
 
   if (!hasDirectLinks && !hasPeers && !hasClusters) {
     return (
-      <p className="rounded-lg border border-dashed border-white/10 px-4 py-8 text-center text-[14px] text-[#D6D8D8]/60">
+      <p className="rounded-lg border border-dashed border-foreground/10 px-4 py-8 text-center text-[14px] text-foreground/60">
         No campaigns, groups, or related indicators linked to{" "}
-        <span className="font-mono text-[#D6D8D8]/80">{indicator.value}</span> yet.
+        <span className="font-mono text-foreground/80">{indicator.value}</span> yet.
       </p>
     );
   }
@@ -201,11 +201,11 @@ export function IndicatorAssociationsTab({
 
   return (
     <div className="space-y-3 pt-1">
-      <p className="text-[13px] leading-relaxed text-[#D6D8D8]/65">
+      <p className="text-[13px] leading-relaxed text-foreground/65">
         How{" "}
-        <span className="font-mono text-[#D6D8D8]/85">{indicator.value}</span> connects to
+        <span className="font-mono text-foreground/85">{indicator.value}</span> connects to
         campaigns, actors, groups, and other indicators in your tenant. Threat actor analysis
-        lives on the <span className="text-[#D6D8D8]/80">Intel</span> tab.
+        lives on the <span className="text-foreground/80">Intel</span> tab.
       </p>
 
       {hasDirectLinks && (
@@ -220,11 +220,11 @@ export function IndicatorAssociationsTab({
                 <EntityLink
                   kind="threat_group"
                   id={group.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04]"
+                  className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 hover:bg-foreground/[0.04]"
                 >
                   <div className="min-w-0">
-                    <div className="text-[14px] text-[#D6D8D8]">{group.canonicalName}</div>
-                    <div className="mt-0.5 text-[12px] text-[#D6D8D8]/55 capitalize">
+                    <div className="text-[14px] text-foreground">{group.canonicalName}</div>
+                    <div className="mt-0.5 text-[12px] text-foreground/55 capitalize">
                       {group.motivation} · {group.origin}
                     </div>
                   </div>
@@ -235,10 +235,10 @@ export function IndicatorAssociationsTab({
               <li key={campaign.id}>
                 <Link
                   href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
-                  className="block rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04]"
+                  className="block rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 hover:bg-foreground/[0.04]"
                 >
-                  <div className="text-[14px] text-[#D6D8D8]">{campaign.name}</div>
-                  <div className="mt-0.5 line-clamp-2 text-[12px] text-[#D6D8D8]/55">
+                  <div className="text-[14px] text-foreground">{campaign.name}</div>
+                  <div className="mt-0.5 line-clamp-2 text-[12px] text-foreground/55">
                     {campaign.summary}
                   </div>
                 </Link>
@@ -264,18 +264,18 @@ export function IndicatorAssociationsTab({
                   <EntityLink
                     kind="indicator"
                     id={peer.id}
-                    className="block rounded-md border border-white/10 bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04]"
+                    className="block rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 hover:bg-foreground/[0.04]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="font-mono text-[13px] text-[#D6D8D8] truncate">
+                        <div className="font-mono text-[13px] text-foreground truncate">
                           {peer.value}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {reasons.map((reason) => (
                             <span
                               key={reason}
-                              className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#D6D8D8]/70"
+                              className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 text-[11px] text-foreground/70"
                             >
                               {reason}
                             </span>
@@ -290,7 +290,7 @@ export function IndicatorAssociationsTab({
             })}
           </ul>
           {peerOverflow > 0 && (
-            <p className="mt-2 text-[12px] text-[#D6D8D8]/55">
+            <p className="mt-2 text-[12px] text-foreground/55">
               +{peerOverflow} more related indicator{peerOverflow === 1 ? "" : "s"} not shown
             </p>
           )}

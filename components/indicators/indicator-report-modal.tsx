@@ -103,12 +103,12 @@ export function IndicatorReportModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[min(96vh,1100px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        className="flex max-h-[min(96vh,1100px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-foreground/10 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               <FileText className="h-3.5 w-3.5 text-violet-300/80" />
               Indicator report
             </div>
@@ -117,7 +117,7 @@ export function IndicatorReportModal({
               onValueChange={(value) => setSensitivity(value as Sensitivity)}
             >
               <SelectTrigger
-                className="h-8 w-[10.5rem] border-white/15 bg-white/[0.03] text-[12px] font-mono"
+                className="h-8 w-[10.5rem] border-foreground/15 bg-foreground/[0.03] text-[12px] font-mono"
                 aria-label="Report TLP marking"
               >
                 <SelectValue />
@@ -178,7 +178,7 @@ export function IndicatorReportModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+              className="rounded-md p-1 text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>

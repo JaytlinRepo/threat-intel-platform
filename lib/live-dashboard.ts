@@ -74,21 +74,21 @@ export function priorityTier(p: "p0" | "p1" | "p2") {
   switch (p) {
     case "p0":
       return {
-        cardClass: "border-white/30 bg-white/[0.05] hover:bg-white/[0.08]",
-        titleClass: "font-semibold text-[#D6D8D8]",
-        bodyClass: "text-[#D6D8D8]/75",
+        cardClass: "border-foreground/30 bg-foreground/[0.05] hover:bg-foreground/[0.08]",
+        titleClass: "font-semibold text-foreground",
+        bodyClass: "text-foreground/75",
       };
     case "p1":
       return {
-        cardClass: "border-white/15 bg-white/[0.03] hover:bg-white/[0.04]",
-        titleClass: "font-medium text-[#D6D8D8]",
-        bodyClass: "text-[#D6D8D8]/70",
+        cardClass: "border-foreground/15 bg-foreground/[0.03] hover:bg-foreground/[0.04]",
+        titleClass: "font-medium text-foreground",
+        bodyClass: "text-foreground/70",
       };
     case "p2":
       return {
-        cardClass: "border-white/10 bg-transparent hover:bg-white/[0.02]",
-        titleClass: "font-medium text-[#D6D8D8]/80",
-        bodyClass: "text-[#D6D8D8]/70",
+        cardClass: "border-foreground/10 bg-transparent hover:bg-foreground/[0.02]",
+        titleClass: "font-medium text-foreground/80",
+        bodyClass: "text-foreground/70",
       };
   }
 }

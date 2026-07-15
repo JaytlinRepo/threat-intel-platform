@@ -54,8 +54,8 @@ export default function IntelligenceLayout({ children }: { children: React.React
               className={cn(
                 APP_SUBNAV_TAB,
                 active
-                  ? "border-[#D6D8D8] text-[#D6D8D8] font-medium"
-                  : "border-transparent text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                  ? "border-foreground text-foreground font-medium"
+                  : "border-transparent text-foreground/70 hover:text-foreground"
               )}
             >
               {t.label}

@@ -23,7 +23,7 @@ export default function AuditDestinationRedirect() {
   }, [access, loading, router, user]);
 
   return (
-    <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+    <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-foreground/70">
       Redirecting…
     </div>
   );

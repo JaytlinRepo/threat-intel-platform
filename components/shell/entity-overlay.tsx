@@ -315,19 +315,19 @@ function EntityQuickLook({
     >
       <div
         className={cn(
-          "flex w-full flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl",
+          "flex w-full flex-col overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl",
           OVERLAY_WIDTH[target.kind],
           OVERLAY_HEIGHT[target.kind]
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 px-4 py-2.5">
           <div className="min-w-0">
-            <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               {ENTITY_OVERLAY_LABEL[target.kind]}
             </div>
             {parent && (
-              <div className="mt-0.5 truncate text-[11px] text-[#D6D8D8]/50">
+              <div className="mt-0.5 truncate text-[11px] text-foreground/50">
                 Back to {ENTITY_OVERLAY_LABEL[parent.kind].toLowerCase()} on close
               </div>
             )}
@@ -337,7 +337,7 @@ function EntityQuickLook({
               <Link
                 href={fullHref}
                 onClick={openFullView}
-                className="inline-flex items-center gap-1 text-[13px] text-[#D6D8D8]/85 hover:text-[#D6D8D8] hover:underline underline-offset-2"
+                className="inline-flex items-center gap-1 text-[13px] text-foreground/85 hover:text-foreground hover:underline underline-offset-2"
               >
                 Open full view
                 <ArrowUpRight className="h-3 w-3" />
@@ -347,7 +347,7 @@ function EntityQuickLook({
               type="button"
               onClick={onClose}
               aria-label={parent ? "Back" : "Close"}
-              className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+              className="rounded-md p-1 text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>

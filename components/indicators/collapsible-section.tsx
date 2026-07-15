@@ -37,7 +37,7 @@ export function CollapsibleSection({
   return (
     <section
       className={cn(
-        "rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden",
+        "rounded-lg border border-foreground/10 bg-foreground/[0.02] overflow-hidden",
         className
       )}
     >
@@ -47,13 +47,13 @@ export function CollapsibleSection({
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              className="text-left text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              className="text-left text-[12px] uppercase tracking-[0.18em] text-foreground/70 hover:text-foreground"
               aria-expanded={open}
             >
               {title}
             </button>
             {badge != null && badge !== "" && (
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#D6D8D8]/75">
+              <span className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 font-mono text-[11px] tabular-nums text-foreground/75">
                 {badge}
               </span>
             )}
@@ -65,7 +65,7 @@ export function CollapsibleSection({
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="rounded p-0.5 text-[#D6D8D8]/55 hover:text-[#D6D8D8]"
+            className="rounded p-0.5 text-foreground/55 hover:text-foreground"
             aria-expanded={open}
             aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
           >

@@ -29,13 +29,13 @@ export function AbuseIPDBIndicatorContextSection({
               ? "border-rose-400/30 bg-rose-500/10 text-rose-200"
               : context.abuseConfidenceScore >= 25
                 ? "border-amber-400/30 bg-amber-500/10 text-amber-200"
-                : "border-white/10 bg-white/[0.03] text-[#D6D8D8]/80"
+                : "border-foreground/10 bg-foreground/[0.03] text-foreground/80"
           }`}
         >
           {context.abuseConfidenceScore}% abuse confidence
         </span>
         {context.totalReports > 0 && (
-          <span className="text-[12px] text-[#D6D8D8]/60">
+          <span className="text-[12px] text-foreground/60">
             {context.totalReports} report{context.totalReports === 1 ? "" : "s"}
             {context.lastReportedAt ? ` · last ${relativeTime(context.lastReportedAt)}` : ""}
           </span>
@@ -54,17 +54,17 @@ export function AbuseIPDBIndicatorContextSection({
 
       {metadataSummary && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/55">
             <Globe2 className="h-3.5 w-3.5" />
             Network & registration
           </div>
-          <p className="text-[13px] leading-relaxed text-[#D6D8D8]/85">{metadataSummary}</p>
+          <p className="text-[13px] leading-relaxed text-foreground/85">{metadataSummary}</p>
         </div>
       )}
 
       {hasCategories && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/55">
             <ShieldAlert className="h-3.5 w-3.5" />
             Report categories · {context.categorySummary.length}
           </div>
@@ -72,10 +72,10 @@ export function AbuseIPDBIndicatorContextSection({
             {context.categorySummary.map((row) => (
               <li
                 key={row.id}
-                className="rounded-md border border-white/10 bg-white/[0.02] px-2 py-1 text-[12px] text-[#D6D8D8]/80"
+                className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-2 py-1 text-[12px] text-foreground/80"
               >
                 {row.name}
-                <span className="ml-1 text-[#D6D8D8]/45">({row.count})</span>
+                <span className="ml-1 text-foreground/45">({row.count})</span>
               </li>
             ))}
           </ul>
@@ -84,7 +84,7 @@ export function AbuseIPDBIndicatorContextSection({
 
       {hasReports && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/55">
             <MessageSquareQuote className="h-3.5 w-3.5" />
             Recent reports · {context.reports.length}
             {context.totalReports > context.reports.length
@@ -92,7 +92,7 @@ export function AbuseIPDBIndicatorContextSection({
               : ""}
           </div>
           {variant !== "compact" && (
-            <p className="text-[12px] text-[#D6D8D8]/60">
+            <p className="text-[12px] text-foreground/60">
               Verbose check data from AbuseIPDB — categories and reporter comments.
             </p>
           )}
@@ -100,7 +100,7 @@ export function AbuseIPDBIndicatorContextSection({
             {context.reports.map((report, index) => (
               <li
                 key={`${report.reportedAt}:${index}`}
-                className="rounded-md border border-white/10 bg-white/[0.02] px-3 py-2"
+                className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -114,13 +114,13 @@ export function AbuseIPDBIndicatorContextSection({
                       </span>
                     ))}
                   </div>
-                  <span className="shrink-0 text-[11px] text-[#D6D8D8]/50">
+                  <span className="shrink-0 text-[11px] text-foreground/50">
                     {relativeTime(report.reportedAt)}
                     {report.reporterCountryCode ? ` · ${report.reporterCountryCode}` : ""}
                   </span>
                 </div>
                 {report.comment && (
-                  <p className="mt-2 text-[13px] leading-relaxed text-[#D6D8D8]/80">
+                  <p className="mt-2 text-[13px] leading-relaxed text-foreground/80">
                     {report.comment}
                   </p>
                 )}

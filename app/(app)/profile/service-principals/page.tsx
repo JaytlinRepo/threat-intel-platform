@@ -78,7 +78,7 @@ export default function ServicePrincipalsPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">
+          <h2 className="text-[18px] font-medium tracking-tight text-foreground">
             Service principals
           </h2>
           <TooltipInfo>
@@ -90,7 +90,7 @@ export default function ServicePrincipalsPage() {
         {!showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] transition-colors hover:border-[#D6D8D8]/60"
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/30 px-4 py-1.5 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/60"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             New principal
@@ -100,29 +100,29 @@ export default function ServicePrincipalsPage() {
 
       {/* Inline create form */}
       {showForm && (
-        <form onSubmit={handleCreate} className="rounded-xl border border-white/10 bg-card p-5 space-y-4">
-          <h3 className="text-[15px] font-medium text-[#D6D8D8]">Create service principal</h3>
+        <form onSubmit={handleCreate} className="rounded-xl border border-foreground/10 bg-card p-5 space-y-4">
+          <h3 className="text-[15px] font-medium text-foreground">Create service principal</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+              <label className="text-[12px] uppercase tracking-widest text-foreground/70">
                 Name
               </label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., siem-correlator-prod"
-                className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-[#D6D8D8] placeholder:text-[#D6D8D8]/55 focus:border-white/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
                 required
               />
             </div>
             <div>
-              <label className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+              <label className="text-[12px] uppercase tracking-widest text-foreground/70">
                 Role
               </label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as Role)}
-                className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-[#D6D8D8] focus:border-white/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
@@ -132,14 +132,14 @@ export default function ServicePrincipalsPage() {
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+              <label className="text-[12px] uppercase tracking-widest text-foreground/70">
                 Purpose
               </label>
               <input
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
                 placeholder="What calls this — surfaces in audit attribution."
-                className="mt-1 block w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/55 focus:border-white/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
                 required
               />
             </div>
@@ -148,13 +148,13 @@ export default function ServicePrincipalsPage() {
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-[14px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+              className="text-[14px] text-foreground/70 hover:text-foreground"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.03] px-4 py-1.5 text-[14px] font-medium text-foreground hover:border-foreground/60"
             >
               <KeyRound className="h-3 w-3" />
               Create + issue secret
@@ -176,14 +176,14 @@ export default function ServicePrincipalsPage() {
       {/* Active principals */}
       <section>
         <div className="flex items-baseline justify-between">
-          <h3 className="text-[14px] font-medium text-[#D6D8D8]">Active</h3>
-          <span className="text-[13px] text-[#D6D8D8]/70">
-            <span className="font-mono tabular-nums text-[#D6D8D8]">{grouped.active.length}</span> active
+          <h3 className="text-[14px] font-medium text-foreground">Active</h3>
+          <span className="text-[13px] text-foreground/70">
+            <span className="font-mono tabular-nums text-foreground">{grouped.active.length}</span> active
           </span>
         </div>
         <ul className="mt-3 space-y-2">
           {grouped.active.length === 0 && (
-            <li className="rounded-lg border border-dashed border-white/10 p-5 text-center text-[14px] text-[#D6D8D8]/70">
+            <li className="rounded-lg border border-dashed border-foreground/10 p-5 text-center text-[14px] text-foreground/70">
               No active principals yet.
             </li>
           )}
@@ -196,7 +196,7 @@ export default function ServicePrincipalsPage() {
       {/* Revoked / expired */}
       {grouped.revoked.length > 0 && (
         <section>
-          <h3 className="text-[14px] font-medium text-[#D6D8D8]">Revoked / expired</h3>
+          <h3 className="text-[14px] font-medium text-foreground">Revoked / expired</h3>
           <ul className="mt-3 space-y-2">
             {grouped.revoked.map((p) => (
               <PrincipalRow key={p.id} sp={p} muted />
@@ -227,14 +227,14 @@ function PrincipalRow({
     <li
       className={
         "rounded-xl border bg-card p-4 " +
-        (muted ? "border-white/5 opacity-60" : "border-white/10")
+        (muted ? "border-foreground/5 opacity-60" : "border-foreground/10")
       }
     >
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[15px] text-[#D6D8D8]">{sp.name}</span>
-            <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-[#D6D8D8]/70">
+            <span className="font-mono text-[15px] text-foreground">{sp.name}</span>
+            <span className="rounded-full border border-foreground/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-foreground/70">
               {sp.role}
             </span>
             {sp.status === "revoked" && (
@@ -248,26 +248,26 @@ function PrincipalRow({
               </span>
             )}
           </div>
-          <p className="mt-1 text-[14px] text-[#D6D8D8]/70">{sp.purpose}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
+          <p className="mt-1 text-[14px] text-foreground/70">{sp.purpose}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/70">
             <span>
               Created {relativeTime(sp.createdAt)}
             </span>
             {sp.lastUsedAt && (
               <>
-                <span className="text-[#D6D8D8]/55">·</span>
+                <span className="text-foreground/55">·</span>
                 <span>Last used {relativeTime(sp.lastUsedAt)}</span>
               </>
             )}
             {sp.lastUsedIp && (
               <>
-                <span className="text-[#D6D8D8]/55">·</span>
+                <span className="text-foreground/55">·</span>
                 <span className="font-mono">{sp.lastUsedIp}</span>
               </>
             )}
             {sp.secretRotatedAt && (
               <>
-                <span className="text-[#D6D8D8]/55">·</span>
+                <span className="text-foreground/55">·</span>
                 <span>Rotated {relativeTime(sp.secretRotatedAt)}</span>
               </>
             )}
@@ -275,17 +275,17 @@ function PrincipalRow({
         </div>
         <div className="flex items-end gap-4">
           <div className="text-right">
-            <div className="font-mono text-[14px] tabular-nums text-[#D6D8D8]">
+            <div className="font-mono text-[14px] tabular-nums text-foreground">
               {sp.callsLast7d.toLocaleString()}
             </div>
-            <div className="text-[11px] uppercase tracking-widest text-[#D6D8D8]/65">
+            <div className="text-[11px] uppercase tracking-widest text-foreground/65">
               calls · 7d
             </div>
           </div>
           {sp.status === "active" && onRevoke && (
             <button
               onClick={onRevoke}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:border-red-400/30 hover:text-red-300"
+              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 text-[13px] text-foreground hover:border-red-400/30 hover:text-red-300"
             >
               <ShieldOff className="h-3 w-3" />
               Revoke

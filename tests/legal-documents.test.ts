@@ -77,6 +77,8 @@ describe("isLegalAcceptanceBypassPath", () => {
     expect(isLegalAcceptanceBypassPath("/lookup/shared/abc")).toBe(true);
     expect(isLegalAcceptanceBypassPath("/docs")).toBe(true);
     expect(isLegalAcceptanceBypassPath("/contact")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/news")).toBe(true);
+    expect(isLegalAcceptanceBypassPath("/news/any-slug")).toBe(true);
   });
 
   it("does not bypass Lookup or enterprise app routes", () => {

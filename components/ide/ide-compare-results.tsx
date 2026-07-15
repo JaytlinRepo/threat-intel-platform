@@ -14,16 +14,16 @@ export function IdeCompareResults({ result }: { result: CompareResult }) {
         return (
           <section key={side} className="space-y-4">
             <div>
-              <span className="text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+              <span className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                 {side === "left" ? "First" : "Second"}
               </span>
-              <h2 className="mt-1 break-all font-mono text-[18px] font-semibold text-[#D6D8D8]">
+              <h2 className="mt-1 break-all font-mono text-[18px] font-semibold text-foreground">
                 {pane.value}
               </h2>
-              <p className="mt-2 text-[14px] text-[#D6D8D8]/75">{pane.openContext.summary}</p>
+              <p className="mt-2 text-[14px] text-foreground/75">{pane.openContext.summary}</p>
             </div>
             <div>
-              <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+              <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 Source resources
               </h3>
               <div className="mt-3">
@@ -31,7 +31,7 @@ export function IdeCompareResults({ result }: { result: CompareResult }) {
               </div>
             </div>
             <div>
-              <h3 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+              <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 MITRE ATT&CK
               </h3>
               <div className="mt-3">

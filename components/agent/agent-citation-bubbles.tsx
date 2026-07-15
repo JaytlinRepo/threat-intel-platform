@@ -49,15 +49,15 @@ function CitationChip({
         className={cn(
           "inline-flex max-w-[11rem] items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] transition-colors",
           isFeedLibrary
-            ? "border-sky-400/25 bg-sky-500/[0.08] text-[#D6D8D8]/85 hover:border-sky-400/40 hover:bg-sky-500/[0.12]"
-            : "border-white/[0.08] bg-white/[0.03] text-[#D6D8D8]/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-[#D6D8D8]/90"
+            ? "border-sky-400/25 bg-sky-500/[0.08] text-foreground/85 hover:border-sky-400/40 hover:bg-sky-500/[0.12]"
+            : "border-white/[0.08] bg-foreground/[0.03] text-foreground/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-foreground/90"
         )}
       >
         {isFeedLibrary ? (
           <span className="shrink-0 text-sky-300/80">{feedLabel}</span>
         ) : null}
         <span className="min-w-0 truncate">{citationBubbleLabel(citation.title, LABEL_MAX)}</span>
-        <BookOpen className="h-2.5 w-2.5 shrink-0 text-[#D6D8D8]/40" aria-hidden />
+        <BookOpen className="h-2.5 w-2.5 shrink-0 text-foreground/40" aria-hidden />
       </button>
       {reader && (
         <ArticleReaderModal
@@ -100,9 +100,9 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="max-w-full text-left text-[10px] leading-snug text-[#D6D8D8]/42 hover:text-[#D6D8D8]/58"
+          className="max-w-full text-left text-[10px] leading-snug text-foreground/42 hover:text-foreground/58"
         >
-          <span className="text-[#D6D8D8]/35">▸ </span>
+          <span className="text-foreground/35">▸ </span>
           {sourcesLabel}
           {feedLibraryLabel ? (
             <>
@@ -129,9 +129,9 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="mb-1 text-[10px] text-[#D6D8D8]/42 hover:text-[#D6D8D8]/58"
+          className="mb-1 text-[10px] text-foreground/42 hover:text-foreground/58"
         >
-          <span className="text-[#D6D8D8]/35">▾ </span>
+          <span className="text-foreground/35">▾ </span>
           {sourcesLabel}
           {feedLibraryLabel ? (
             <>

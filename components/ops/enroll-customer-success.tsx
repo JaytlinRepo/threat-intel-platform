@@ -39,8 +39,8 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
     <div className="mx-auto max-w-xl space-y-6">
       <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/5 p-8">
         <CheckCircle2 className="h-8 w-8 text-emerald-400" />
-        <h2 className="mt-4 text-[20px] font-medium text-[#D6D8D8]">Customer enrolled</h2>
-        <p className="mt-2 text-[15px] text-[#D6D8D8]/70">{result.tenantName} is ready on the platform.</p>
+        <h2 className="mt-4 text-[20px] font-medium text-foreground">Customer enrolled</h2>
+        <p className="mt-2 text-[15px] text-foreground/70">{result.tenantName} is ready on the platform.</p>
         {result.stripeBootstrapError && (
           <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-[13px] text-amber-200/90">
             Stripe subscription was not created: {result.stripeBootstrapError}
@@ -48,19 +48,19 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
         )}
         <dl className="mt-6 space-y-3 text-[14px]">
           <div>
-            <dt className="text-[#D6D8D8]/60">Tenant ID</dt>
-            <dd className="font-mono text-[#D6D8D8]">{result.tenantId}</dd>
+            <dt className="text-foreground/60">Tenant ID</dt>
+            <dd className="font-mono text-foreground">{result.tenantId}</dd>
           </div>
           <div>
-            <dt className="text-[#D6D8D8]/60">Tenant admin email</dt>
-            <dd className="text-[#D6D8D8]">{result.adminEmail}</dd>
+            <dt className="text-foreground/60">Tenant admin email</dt>
+            <dd className="text-foreground">{result.adminEmail}</dd>
           </div>
           <div>
-            <dt className="text-[#D6D8D8]/60">Demo login user ID</dt>
-            <dd className="font-mono text-[#D6D8D8]">{result.adminUserId}</dd>
+            <dt className="text-foreground/60">Demo login user ID</dt>
+            <dd className="font-mono text-foreground">{result.adminUserId}</dd>
           </div>
           <div>
-            <dt className="text-[#D6D8D8]/60">Login URL</dt>
+            <dt className="text-foreground/60">Login URL</dt>
             <dd>
               <a href={result.loginUrl} className="text-[hsl(var(--brand-cyan))] hover:underline">
                 {result.loginUrl}
@@ -69,8 +69,8 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
           </div>
           {result.enterpriseTier && (
             <div>
-              <dt className="text-[#D6D8D8]/60">Seat catalog</dt>
-              <dd className="text-[#D6D8D8]">
+              <dt className="text-foreground/60">Seat catalog</dt>
+              <dd className="text-foreground">
                 Enterprise {result.enterpriseTier === "max" ? "Max" : "Pro"} ·{" "}
                 {result.enterpriseSeats ?? 1} seat
                 {(result.enterpriseSeats ?? 1) === 1 ? "" : "s"}
@@ -79,8 +79,8 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
           )}
           {result.stripeSubscriptionId && (
             <div>
-              <dt className="text-[#D6D8D8]/60">Stripe subscription</dt>
-              <dd className="font-mono text-[13px] text-[#D6D8D8]">
+              <dt className="text-foreground/60">Stripe subscription</dt>
+              <dd className="font-mono text-[13px] text-foreground">
                 {result.stripeSubscriptionId}
                 {result.stripeCustomerId ? ` · ${result.stripeCustomerId}` : ""}
               </dd>
@@ -91,7 +91,7 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
           <button
             type="button"
             onClick={copySummary}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-[14px] text-[#D6D8D8] hover:bg-white/[0.04]"
+            className="inline-flex items-center gap-2 rounded-lg border border-foreground/15 px-4 py-2 text-[14px] text-foreground hover:bg-foreground/[0.04]"
           >
             <Copy className="h-4 w-4" />
             {copied ? "Copied" : "Copy handoff notes"}

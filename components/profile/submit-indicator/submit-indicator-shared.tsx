@@ -50,11 +50,11 @@ export function SubmitIndicatorPageHeader({
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Intelligence submission
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <h2 className="text-[24px] font-medium tracking-[-0.02em] text-[#D6D8D8]">
+          <h2 className="text-[24px] font-medium tracking-[-0.02em] text-foreground">
             Submit indicator
           </h2>
           <TooltipInfo>
@@ -95,8 +95,8 @@ export function SubmitModeTabs({
           className={cn(
             "rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors",
             mode === m
-              ? "border-[#D6D8D8]/40 bg-white/[0.06] text-[#D6D8D8]"
-              : "border-white/10 text-[#D6D8D8]/65 hover:border-white/25 hover:text-[#D6D8D8]"
+              ? "border-foreground/40 bg-foreground/[0.06] text-foreground"
+              : "border-foreground/10 text-foreground/65 hover:border-foreground/25 hover:text-foreground"
           )}
         >
           {m === "single" ? "Single indicator" : "Bulk submit"}

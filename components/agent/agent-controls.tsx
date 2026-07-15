@@ -39,7 +39,7 @@ function ComposerDropdown<T extends string>({
         <button
           type="button"
           aria-label={ariaLabel}
-          className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] text-[#D6D8D8]/80 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+          className="inline-flex items-center gap-1 rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-1 text-[11px] text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground"
         >
           <span>{selected?.label ?? value}</span>
           <ChevronDown className="h-3 w-3 opacity-60" />
@@ -48,15 +48,15 @@ function ComposerDropdown<T extends string>({
       <DropdownMenuContent
         align="start"
         side="top"
-        className="z-[90] min-w-[11rem] border-white/10 bg-[#151d2e]"
+        className="z-[90] min-w-[11rem] border-foreground/10 bg-popover"
       >
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value}
             onSelect={() => onChange(option.value)}
             className={cn(
-              "flex cursor-pointer items-start gap-2 text-[12px] text-[#D6D8D8] focus:bg-white/[0.06] focus:text-[#D6D8D8]",
-              value === option.value && "bg-white/[0.04]"
+              "flex cursor-pointer items-start gap-2 text-[12px] text-foreground focus:bg-foreground/[0.06] focus:text-foreground",
+              value === option.value && "bg-foreground/[0.04]"
             )}
           >
             <Check
@@ -67,7 +67,7 @@ function ComposerDropdown<T extends string>({
             />
             <span>
               <span className="block font-medium">{option.label}</span>
-              <span className="block text-[11px] text-[#D6D8D8]/55">{option.hint}</span>
+              <span className="block text-[11px] text-foreground/55">{option.hint}</span>
             </span>
           </DropdownMenuItem>
         ))}

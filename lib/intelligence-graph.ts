@@ -229,22 +229,28 @@ function hashNum(s: string): number {
   return Math.abs(h);
 }
 
-export function intelligenceGraphNodeFill(n: IntelligenceGraphNode): string {
+export function intelligenceGraphNodeFill(
+  n: IntelligenceGraphNode,
+  theme: "light" | "dark" = "dark"
+): string {
   if (n.kind === "threat_group") return "#FCD34D";
   if (n.kind === "campaign") return n.meta === "case" ? "#7DD3FC" : "#C4B5FD";
-  return "#D6D8D8";
+  return theme === "light" ? "#1A1D24" : "#D6D8D8";
 }
 
 export function intelligenceGraphEdgeColor(
   kind: IntelligenceGraphEdge["kind"],
-  confidence: number
+  confidence: number,
+  theme: "light" | "dark" = "dark"
 ): string {
   const baseAlpha = 0.4 + confidence * 0.5;
+  const grey =
+    theme === "light" ? `26, 29, 36` : `214, 216, 216`;
   switch (kind) {
     case "direct":
-      return `rgba(214, 216, 216, ${baseAlpha})`;
+      return `rgba(${grey}, ${baseAlpha})`;
     case "inferred":
-      return `rgba(214, 216, 216, ${baseAlpha * 0.55})`;
+      return `rgba(${grey}, ${baseAlpha * 0.55})`;
     case "attribution":
       return `rgba(196, 181, 253, ${baseAlpha})`;
     case "case":

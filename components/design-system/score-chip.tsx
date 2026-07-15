@@ -137,7 +137,7 @@ export function ScoreChip({
           className
         )}
       >
-        <span className="font-mono tabular-nums text-[15px] font-semibold text-[#D6D8D8]">
+        <span className="font-mono tabular-nums text-[15px] font-semibold text-foreground">
           {Math.round(score)}
         </span>
         <span className={cn("text-[12px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
@@ -153,15 +153,15 @@ export function ScoreChip({
       <Root
         {...rootProps}
         className={cn(
-          "inline-flex items-center gap-3 rounded-md border border-white/10 bg-card px-2.5 py-1.5",
-          href && "transition-colors hover:border-white/15",
+          "inline-flex items-center gap-3 rounded-md border border-foreground/10 bg-card px-2.5 py-1.5",
+          href && "transition-colors hover:border-foreground/15",
           className
         )}
       >
         <div className="flex flex-col items-start">
           {/* Smaller + medium weight so the row's REL number wins the eye
              (the page is ranked by relevance; the verdict is secondary). */}
-          <span className="font-mono tabular-nums text-[14px] leading-none font-medium text-[#D6D8D8]/85">
+          <span className="font-mono tabular-nums text-[14px] leading-none font-medium text-foreground/85">
             {Math.round(score)}
           </span>
           <span className={cn("mt-0.5 text-[11px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
@@ -191,19 +191,19 @@ export function ScoreChip({
     <Root
       {...rootProps}
       className={cn(
-        "flex w-full items-stretch justify-between gap-8 rounded-xl border border-white/10 bg-card px-6 py-5",
-        href && "transition-colors hover:border-white/15",
+        "flex w-full items-stretch justify-between gap-8 rounded-xl border border-foreground/10 bg-card px-6 py-5",
+        href && "transition-colors hover:border-foreground/15",
         className
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">{label}</span>
+        <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</span>
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-mono tabular-nums text-[44px] leading-none font-semibold text-[#D6D8D8]">
+          <span className="font-mono tabular-nums text-[44px] leading-none font-semibold text-foreground">
             {Math.round(score)}
           </span>
           {intervalText && (
-            <span className="font-mono tabular-nums text-[16px] text-[#D6D8D8]/70">
+            <span className="font-mono tabular-nums text-[16px] text-foreground/70">
               ({intervalText})
             </span>
           )}
@@ -221,7 +221,7 @@ export function ScoreChip({
             showTicks
             fullWidth
           />
-          <div className="mt-1.5 flex justify-between font-mono text-[12px] tabular-nums text-[#D6D8D8]/65">
+          <div className="mt-1.5 flex justify-between font-mono text-[12px] tabular-nums text-foreground/65">
             <span>0</span>
             <span>200</span>
             <span>500</span>
@@ -232,8 +232,8 @@ export function ScoreChip({
       </div>
 
       {confidence != null && (
-        <div className="flex shrink-0 flex-col items-center justify-center border-l border-white/10 pl-8">
-          <span className="text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Confidence</span>
+        <div className="flex shrink-0 flex-col items-center justify-center border-l border-foreground/10 pl-8">
+          <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Confidence</span>
           <div className="mt-3">
             <CompletenessGauge
               value={confidence}
@@ -275,14 +275,14 @@ function UncertaintyBand({
     const hi = high !== undefined ? scorePct(high) : sc;
     return (
       <div className="relative w-full overflow-hidden rounded-full" style={{ height }}>
-        <div className="absolute inset-0 bg-white/[0.06]" />
+        <div className="absolute inset-0 bg-foreground/[0.06]" />
         <div
           className={cn("absolute top-0 left-0 h-full opacity-90", SEV_BAND_BG[bucket])}
           style={{ width: `${sc}%` }}
         />
         {low !== undefined && high !== undefined && (
           <div
-            className="absolute top-0 h-full border-x border-[#D6D8D8]/35 bg-[#D6D8D8]/[0.06]"
+            className="absolute top-0 h-full border-x border-foreground/35 bg-primary/[0.06]"
             style={{ left: `${lo}%`, width: `${Math.max(0.5, hi - lo)}%` }}
             aria-hidden
           />
@@ -291,12 +291,12 @@ function UncertaintyBand({
           BUCKET_DIVIDER_PCTS.map((t) => (
             <div
               key={t}
-              className="absolute top-0 h-full w-px bg-[#0B1018]/40"
+              className="absolute top-0 h-full w-px bg-background/40"
               style={{ left: `${t}%` }}
             />
           ))}
         <div
-          className="absolute top-[-3px] z-10 h-[calc(100%+6px)] w-[3px] rounded-full bg-[#D6D8D8] shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+          className="absolute top-[-3px] z-10 h-[calc(100%+6px)] w-[3px] rounded-full bg-primary shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
           style={{ left: `calc(${sc}% - 1.5px)` }}
         />
       </div>
@@ -308,13 +308,13 @@ function UncertaintyBand({
       className="relative"
       style={{ width, height }}
     >
-      <div className="absolute inset-0 rounded-full bg-white/[0.06]" />
+      <div className="absolute inset-0 rounded-full bg-foreground/[0.06]" />
       <div
         className={cn("absolute top-0 h-full rounded-full opacity-90", SEV_BAND_BG[bucket])}
         style={{ left: "0%", width: `${Math.max(2, sc)}%` }}
       />
       <div
-        className="absolute top-0 h-full w-[2px] bg-[#D6D8D8]"
+        className="absolute top-0 h-full w-[2px] bg-primary"
         style={{ left: `calc(${sc}% - 1px)` }}
       />
     </div>

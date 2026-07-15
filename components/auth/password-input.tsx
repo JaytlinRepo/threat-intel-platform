@@ -37,14 +37,14 @@ export function PasswordInput({
         placeholder={placeholder}
         aria-label={ariaLabel}
         className={cn(
-          "w-full rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 pr-10 text-[15px] text-[#D6D8D8] outline-none transition-colors placeholder:text-[#D6D8D8]/35 focus:border-[hsl(var(--brand-cyan))]/45 focus:bg-white/[0.05]",
+          "w-full rounded-xl border border-foreground/12 bg-foreground/[0.03] px-3.5 py-3 pr-10 text-[15px] text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-[hsl(var(--brand-cyan))]/45 focus:bg-foreground/[0.05]",
           className
         )}
       />
       <button
         type="button"
         onClick={() => setIsRevealed((revealed) => !revealed)}
-        className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#D6D8D8]/55 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+        className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground"
         aria-label={isRevealed ? "Hide password" : "Show password"}
         aria-pressed={isRevealed}
       >

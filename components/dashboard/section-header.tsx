@@ -13,7 +13,7 @@ export function DashboardSectionHeader({
   return (
     <div className="mb-3">
       <div className="flex items-center gap-2">
-        <h2 className="text-[17px] font-medium tracking-tight text-[#D6D8D8]">{title}</h2>
+        <h2 className="text-[17px] font-medium tracking-tight text-foreground">{title}</h2>
         {subtitle && <TooltipInfo>{subtitle}</TooltipInfo>}
       </div>
     </div>

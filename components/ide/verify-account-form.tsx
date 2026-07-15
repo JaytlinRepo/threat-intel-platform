@@ -152,7 +152,7 @@ export function VerifyAccountForm() {
   if (session?.emailVerified) {
     return (
       <IdeShell>
-        <div className="flex items-center justify-center gap-2 px-6 py-24 text-[15px] text-[#D6D8D8]/70">
+        <div className="flex items-center justify-center gap-2 px-6 py-24 text-[15px] text-foreground/70">
           <Loader2 className="h-4 w-4 animate-spin" />
           Taking you to Lookup…
         </div>
@@ -163,7 +163,7 @@ export function VerifyAccountForm() {
   if (!statusLoaded) {
     return (
       <IdeShell>
-        <div className="flex items-center justify-center gap-2 px-6 py-24 text-[15px] text-[#D6D8D8]/70">
+        <div className="flex items-center justify-center gap-2 px-6 py-24 text-[15px] text-foreground/70">
           <Loader2 className="h-4 w-4 animate-spin" />
           Loading…
         </div>
@@ -177,18 +177,18 @@ export function VerifyAccountForm() {
     <IdeShell>
       <div className="mx-auto max-w-md px-6 py-16">
         <h1 className="text-center text-[26px] font-medium">Verify your account</h1>
-        <p className="mt-3 text-center text-[15px] text-[#D6D8D8]/70">
+        <p className="mt-3 text-center text-[15px] text-foreground/70">
           Confirm your email or phone before your first lookup. Either method unlocks your
           account. If one channel fails to deliver, we send the other.
         </p>
 
         {message && (
-          <p className="mt-4 text-center text-[13px] text-[#D6D8D8]/80">{message}</p>
+          <p className="mt-4 text-center text-[13px] text-foreground/80">{message}</p>
         )}
 
-        <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-5">
-          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Email</h2>
-          <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
+        <section className="mt-8 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Email</h2>
+          <p className="mt-2 text-[14px] text-foreground/75">
             We can send a link to <strong>{email}</strong>.
           </p>
           {devLink && (
@@ -200,18 +200,18 @@ export function VerifyAccountForm() {
             type="button"
             disabled={busy}
             onClick={() => void resendEmail()}
-            className="mt-4 rounded-md border border-white/15 px-4 py-2 text-[14px] disabled:opacity-60"
+            className="mt-4 rounded-md border border-foreground/15 px-4 py-2 text-[14px] disabled:opacity-60"
           >
             {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : "Send email link"}
           </button>
         </section>
 
-        <section className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-5">
-          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Phone</h2>
+        <section className="mt-4 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Phone</h2>
 
           {!hasPhone ? (
             <>
-              <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
+              <p className="mt-2 text-[14px] text-foreground/75">
                 Include country code, e.g. +1 555 123 4567.
               </p>
               <form className="mt-4 space-y-3" onSubmit={submitPhoneNumber}>
@@ -222,12 +222,12 @@ export function VerifyAccountForm() {
                   placeholder="+1 555 123 4567"
                   value={phoneDraft}
                   onChange={(e) => setPhoneDraft(e.target.value)}
-                  className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-[15px] text-[#D6D8D8] outline-none focus:border-white/30"
+                  className="w-full rounded-md border border-foreground/10 bg-card px-3 py-2.5 text-[15px] text-foreground outline-none focus:border-foreground/30"
                 />
                 <button
                   type="submit"
                   disabled={busy || !phoneDraft.trim()}
-                  className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2.5 text-[15px] font-medium text-primary-foreground disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send verification code"}
                 </button>
@@ -235,7 +235,7 @@ export function VerifyAccountForm() {
             </>
           ) : (
             <>
-              <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
+              <p className="mt-2 text-[14px] text-foreground/75">
                 Enter the 6-digit code we texted
                 {maskedPhone ? ` to ${maskedPhone}` : " to your phone"}.
               </p>
@@ -249,12 +249,12 @@ export function VerifyAccountForm() {
                   placeholder="123456"
                   value={phoneCode}
                   onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-center text-[18px] tracking-[0.3em] text-[#D6D8D8] outline-none focus:border-white/30"
+                  className="w-full rounded-md border border-foreground/10 bg-card px-3 py-2.5 text-center text-[18px] tracking-[0.3em] text-foreground outline-none focus:border-foreground/30"
                 />
                 <button
                   type="submit"
                   disabled={busy || phoneCode.length !== 6}
-                  className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2.5 text-[15px] font-medium text-primary-foreground disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify phone"}
                 </button>
@@ -268,7 +268,7 @@ export function VerifyAccountForm() {
                 type="button"
                 disabled={busy}
                 onClick={() => void resendPhone()}
-                className="mt-3 text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+                className="mt-3 text-[13px] text-foreground/70 underline hover:text-foreground"
               >
                 Resend text code
               </button>
@@ -276,14 +276,14 @@ export function VerifyAccountForm() {
           )}
         </section>
 
-        <p className="mt-8 text-center text-[13px] text-[#D6D8D8]/55">
+        <p className="mt-8 text-center text-[13px] text-foreground/55">
           Wrong account?{" "}
           <button
             type="button"
             onClick={() =>
               void signOut({ callbackUrl: buildLookupLoginUrl(undefined, { signedOut: true }) })
             }
-            className="underline hover:text-[#D6D8D8]/80"
+            className="underline hover:text-foreground/80"
           >
             Sign out
           </button>

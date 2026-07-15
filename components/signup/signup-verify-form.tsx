@@ -136,7 +136,7 @@ export function SignupVerifyForm() {
 
   if (emailToken && busy && !message) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-[14px] text-[#D6D8D8]/65">
+      <div className="flex min-h-screen items-center justify-center text-[14px] text-foreground/65">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         Verifying your email…
       </div>
@@ -147,7 +147,7 @@ export function SignupVerifyForm() {
     return (
       <div className="mx-auto max-w-md px-6 py-16 text-center">
         <h1 className="text-[22px] font-medium">Verification link required</h1>
-        <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+        <p className="mt-3 text-[14px] text-foreground/70">
           Start at{" "}
           <Link href="/signup" className="underline">
             signup
@@ -159,26 +159,26 @@ export function SignupVerifyForm() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent text-[#D6D8D8] flex flex-col">
+    <div className="min-h-screen bg-transparent text-foreground flex flex-col">
       <PageBrandHeader href="/" />
 
       <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
         <h1 className="text-center text-[26px] font-medium">Verify to activate</h1>
-        <p className="mt-3 text-center text-[15px] text-[#D6D8D8]/70">
+        <p className="mt-3 text-center text-[15px] text-foreground/70">
           We sent a verification email{emailHint ? ` to ${emailHint}` : ""} and a text code. Confirm
           either one — your account is created only after verification. If one channel fails, resend
           tries the other automatically.
         </p>
 
         {message && (
-          <p className="mt-4 text-center text-[13px] text-[#D6D8D8]/80">{message}</p>
+          <p className="mt-4 text-center text-[13px] text-foreground/80">{message}</p>
         )}
 
         {pendingToken && (
           <>
-            <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Email</h2>
-              <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
+            <section className="mt-8 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+              <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Email</h2>
+              <p className="mt-2 text-[14px] text-foreground/75">
                 Open the link in your inbox. It expires in 10 minutes — use resend if it expired.
               </p>
               {devLink && (
@@ -190,15 +190,15 @@ export function SignupVerifyForm() {
                 type="button"
                 disabled={busy}
                 onClick={() => void resendEmail()}
-                className="mt-4 rounded-md border border-white/15 px-4 py-2 text-[14px] disabled:opacity-60"
+                className="mt-4 rounded-md border border-foreground/15 px-4 py-2 text-[14px] disabled:opacity-60"
               >
                 Resend email
               </button>
             </section>
 
-            <section className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Phone</h2>
-              <p className="mt-2 text-[14px] text-[#D6D8D8]/75">
+            <section className="mt-4 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+              <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Phone</h2>
+              <p className="mt-2 text-[14px] text-foreground/75">
                 Enter the 6-digit code from your text message. Codes expire in 10 minutes.
               </p>
               <form className="mt-4 space-y-3" onSubmit={submitPhoneCode}>
@@ -211,12 +211,12 @@ export function SignupVerifyForm() {
                   placeholder="123456"
                   value={phoneCode}
                   onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className="w-full rounded-md border border-white/10 bg-card px-3 py-2.5 text-center text-[18px] tracking-[0.3em] outline-none focus:border-white/30"
+                  className="w-full rounded-md border border-foreground/10 bg-card px-3 py-2.5 text-center text-[18px] tracking-[0.3em] outline-none focus:border-foreground/30"
                 />
                 <button
                   type="submit"
                   disabled={busy || phoneCode.length !== 6}
-                  className="inline-flex w-full items-center justify-center rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2.5 text-[15px] font-medium text-primary-foreground disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & create account"}
                 </button>
@@ -230,7 +230,7 @@ export function SignupVerifyForm() {
                 type="button"
                 disabled={busy}
                 onClick={() => void resendPhone()}
-                className="mt-3 text-[13px] text-[#D6D8D8]/70 underline hover:text-[#D6D8D8]"
+                className="mt-3 text-[13px] text-foreground/70 underline hover:text-foreground"
               >
                 Resend text code
               </button>
@@ -238,9 +238,9 @@ export function SignupVerifyForm() {
           </>
         )}
 
-        <p className="mt-8 text-center text-[13px] text-[#D6D8D8]/55">
+        <p className="mt-8 text-center text-[13px] text-foreground/55">
           Wrong details?{" "}
-          <Link href="/signup" className="underline hover:text-[#D6D8D8]/80">
+          <Link href="/signup" className="underline hover:text-foreground/80">
             Start over
           </Link>
         </p>

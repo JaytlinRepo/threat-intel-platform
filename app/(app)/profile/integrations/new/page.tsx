@@ -50,7 +50,7 @@ export default function AddConnectorPage() {
 
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[18px] font-medium tracking-tight text-[#D6D8D8]">Add connector</h2>
+          <h2 className="text-[18px] font-medium tracking-tight text-foreground">Add connector</h2>
           <TooltipInfo>
             Connect an environment data source from your SIEM or EDR stack. Vendor enrichment
             (VirusTotal, GreyNoise, AbuseIPDB) is included with the platform — not configured here.
@@ -69,24 +69,24 @@ export default function AddConnectorPage() {
           />
         </div>
 
-        <aside className="lg:sticky lg:top-6 self-start rounded-xl border border-white/10 bg-card p-5">
+        <aside className="lg:sticky lg:top-6 self-start rounded-xl border border-foreground/10 bg-card p-5">
           {!selected ? (
             <div className="flex h-64 flex-col items-center justify-center text-center">
-              <Plug className="h-5 w-5 text-[#D6D8D8]/65" />
-              <p className="mt-3 text-[14px] text-[#D6D8D8]/70">
+              <Plug className="h-5 w-5 text-foreground/65" />
+              <p className="mt-3 text-[14px] text-foreground/70">
                 Pick a connector to configure credentials for your environment.
               </p>
             </div>
           ) : !isKindAdapterWired(selected.kind) ? (
             <div className="space-y-3">
-              <h3 className="text-[14px] font-medium text-[#D6D8D8]">{selected.displayName}</h3>
-              <p className="text-[13px] text-[#D6D8D8]/70">
+              <h3 className="text-[14px] font-medium text-foreground">{selected.displayName}</h3>
+              <p className="text-[13px] text-foreground/70">
                 This connector is not available yet. Choose Splunk ES, Microsoft Defender, or
                 CrowdStrike Falcon.
               </p>
             </div>
           ) : !currentUser ? (
-            <div className="flex h-64 flex-col items-center justify-center text-center text-[14px] text-[#D6D8D8]/70">
+            <div className="flex h-64 flex-col items-center justify-center text-center text-[14px] text-foreground/70">
               Loading analyst context…
             </div>
           ) : (
@@ -146,7 +146,7 @@ function CatalogSection({
   if (entries.length === 0) return null;
   return (
     <section>
-      <h3 className="text-[15px] font-medium text-[#D6D8D8]">{title}</h3>
+      <h3 className="text-[15px] font-medium text-foreground">{title}</h3>
       <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
         {entries.map((e) => {
           const isExisting = existingKinds.has(e.kind);
@@ -159,14 +159,14 @@ function CatalogSection({
                 className={
                   "w-full text-left rounded-lg border p-3 transition-colors " +
                   (isSelected
-                    ? "border-[#D6D8D8]/40 bg-white/[0.04]"
+                    ? "border-foreground/40 bg-foreground/[0.04]"
                     : isExisting
-                      ? "border-white/5 bg-card/40 text-[#D6D8D8]/70 hover:border-white/15"
-                      : "border-white/10 bg-card hover:border-white/20 hover:bg-white/[0.03]")
+                      ? "border-foreground/5 bg-card/40 text-foreground/70 hover:border-foreground/15"
+                      : "border-foreground/10 bg-card hover:border-foreground/20 hover:bg-foreground/[0.03]")
                 }
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[15px] font-medium text-[#D6D8D8]">{e.displayName}</span>
+                  <span className="text-[15px] font-medium text-foreground">{e.displayName}</span>
                   {isExisting ? (
                     <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-emerald-300/80">
                       Connected
@@ -177,8 +177,8 @@ function CatalogSection({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{e.vendor}</p>
-                <p className="mt-1.5 text-[13px] leading-snug text-[#D6D8D8]/70">{e.blurb}</p>
+                <p className="mt-0.5 text-[13px] text-foreground/70">{e.vendor}</p>
+                <p className="mt-1.5 text-[13px] leading-snug text-foreground/70">{e.blurb}</p>
               </button>
             </li>
           );
@@ -211,7 +211,7 @@ function ConfigDrawer({
     return (
       <div className="flex flex-col items-start gap-3">
         <CheckCircle2 className="h-5 w-5 text-emerald-300" />
-        <p className="text-[15px] font-medium text-[#D6D8D8]">Connecting…</p>
+        <p className="text-[15px] font-medium text-foreground">Connecting…</p>
       </div>
     );
   }
@@ -236,8 +236,8 @@ function ConfigDrawer({
       className="space-y-4"
     >
       <div>
-        <h3 className="text-[14px] font-medium text-[#D6D8D8]">{entry.displayName}</h3>
-        <p className="mt-0.5 text-[13px] text-[#D6D8D8]/70">{entry.vendor}</p>
+        <h3 className="text-[14px] font-medium text-foreground">{entry.displayName}</h3>
+        <p className="mt-0.5 text-[13px] text-foreground/70">{entry.vendor}</p>
         {alreadyConfigured && (
           <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 px-2 py-1.5 text-[13px] text-amber-300">
             You already have a {entry.displayName} connector. This adds a second instance.
@@ -255,7 +255,7 @@ function ConfigDrawer({
         onTestResult={setTestResult}
       />
 
-      <div className="rounded-md border border-white/5 bg-black/20 p-3 text-[13px] text-[#D6D8D8]/70">
+      <div className="rounded-md border border-foreground/5 bg-black/20 p-3 text-[13px] text-foreground/70">
         Credentials are encrypted per tenant on the server and used only to reach your environment.
       </div>
 
@@ -266,7 +266,7 @@ function ConfigDrawer({
       <button
         type="submit"
         disabled={busy || !testResult?.ok}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#D6D8D8]/30 bg-white/[0.03] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60 disabled:opacity-70"
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.03] px-4 py-2 text-[14px] font-medium text-foreground hover:border-foreground/60 disabled:opacity-70"
       >
         <Plug className="h-3 w-3" />
         {busy ? "Saving…" : testResult?.ok ? "Connect" : "Test connection to continue"}

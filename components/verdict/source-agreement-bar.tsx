@@ -22,9 +22,9 @@ export function SourceAgreementBar({ agreement }: SourceAgreementBarProps) {
   const contradiction = sourceAgreementHasContradiction(agreement);
 
   return (
-    <div className="rounded-md border border-white/10 bg-white/[0.02] p-3">
+    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-[13px] text-[#D6D8D8]/85">
+        <div className="text-[13px] text-foreground/85">
           {formatSourceAgreementHeadline(agreement)}
         </div>
         {contradiction && (
@@ -33,15 +33,15 @@ export function SourceAgreementBar({ agreement }: SourceAgreementBarProps) {
           </span>
         )}
       </div>
-      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
         <div className="h-full bg-rose-400/70" style={{ width: `${supportPct}%` }} />
         <div className="h-full bg-emerald-400/70" style={{ width: `${contraPct}%` }} />
-        <div className="h-full bg-[#D6D8D8]/25" style={{ width: `${neutralPct}%` }} />
+        <div className="h-full bg-primary/25" style={{ width: `${neutralPct}%` }} />
       </div>
       {(agreement.supportingNames.length > 0 ||
         agreement.contradictingNames.length > 0 ||
         agreement.neutralNames.length > 0) && (
-        <div className="mt-2 space-y-1 text-[12px] text-[#D6D8D8]/70">
+        <div className="mt-2 space-y-1 text-[12px] text-foreground/70">
           {agreement.supportingNames.length > 0 && (
             <NameRow label="Malicious" names={agreement.supportingNames} tone="malicious" />
           )}
@@ -75,13 +75,13 @@ function NameRow({
       ? "text-rose-300/85"
       : tone === "clean"
         ? "text-emerald-300/85"
-        : "text-[#D6D8D8]/65";
+        : "text-foreground/65";
   return (
     <div className="flex flex-wrap items-baseline gap-x-2">
       <span className={cn("text-[11px] uppercase tracking-widest", labelColour)}>{label}</span>
-      <span className="text-[#D6D8D8]/75">{names.slice(0, 3).join(", ")}</span>
+      <span className="text-foreground/75">{names.slice(0, 3).join(", ")}</span>
       {names.length > 3 && (
-        <span className="text-[#D6D8D8]/55">+{names.length - 3} more</span>
+        <span className="text-foreground/55">+{names.length - 3} more</span>
       )}
     </div>
   );

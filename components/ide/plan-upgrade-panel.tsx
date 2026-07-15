@@ -115,18 +115,18 @@ export function PlanUpgradePanel({
   const showIntervalToggle = billing?.stripeEnabled && hasPaidUpgrade;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-      <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">Your plan</h2>
+    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+      <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Your plan</h2>
       <p className="mt-2 text-[20px] font-medium">{IDE_PLAN_LABEL[currentPlan]}</p>
       {billing?.billingStatus && billing.stripeSubscriptionId && (
-        <p className="mt-1 text-[12px] text-[#D6D8D8]/60">
+        <p className="mt-1 text-[12px] text-foreground/60">
           Billing status: {billing.billingStatus.replace("_", " ")}
           {billing.billingPeriodEnd
             ? ` · renews ${new Date(billing.billingPeriodEnd).toLocaleDateString()}`
             : null}
         </p>
       )}
-      <p className="mt-1 text-[13px] text-[#D6D8D8]/65">{billingNote}</p>
+      <p className="mt-1 text-[13px] text-foreground/65">{billingNote}</p>
 
       {showIntervalToggle && (
         <div className="mt-3">
@@ -166,26 +166,26 @@ export function PlanUpgradePanel({
                 "rounded-lg border px-3 py-3",
                 isCurrent
                   ? "border-[hsl(var(--brand-cyan))]/35 bg-[hsl(var(--brand-cyan))]/[0.06]"
-                  : "border-white/10 bg-card/40"
+                  : "border-foreground/10 bg-card/40"
               )}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[15px] font-medium text-[#D6D8D8]">
+                  <div className="text-[15px] font-medium text-foreground">
                     {IDE_PLAN_LABEL[planId]}
                     {priceLabel && (
-                      <span className="ml-2 text-[13px] font-normal text-[#D6D8D8]/65">
+                      <span className="ml-2 text-[13px] font-normal text-foreground/65">
                         {priceLabel}
                       </span>
                     )}
                     {isCurrent && (
-                      <span className="ml-2 text-[12px] font-normal text-[#D6D8D8]/60">
+                      <span className="ml-2 text-[12px] font-normal text-foreground/60">
                         Current
                       </span>
                     )}
                   </div>
                   {planId !== "free" && (
-                    <p className="mt-1 text-[13px] text-[#D6D8D8]/70">
+                    <p className="mt-1 text-[13px] text-foreground/70">
                       {IDE_PLAN_SUMMARY[planId]}
                     </p>
                   )}
@@ -195,7 +195,7 @@ export function PlanUpgradePanel({
                     type="button"
                     disabled={Boolean(busyPlan)}
                     onClick={() => void changePlan(planId)}
-                    className="shrink-0 rounded-md bg-[#D6D8D8] px-3 py-1.5 text-[13px] font-medium text-[#0B1018] hover:bg-white disabled:opacity-60"
+                    className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-white disabled:opacity-60"
                   >
                     {busyPlan === planId ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -211,7 +211,7 @@ export function PlanUpgradePanel({
                     type="button"
                     disabled={Boolean(busyPlan)}
                     onClick={() => void changePlan(planId)}
-                    className="shrink-0 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8]/80 hover:border-white/30 hover:text-[#D6D8D8] disabled:opacity-60"
+                    className="shrink-0 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/30 hover:text-foreground disabled:opacity-60"
                   >
                     {busyPlan === planId ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

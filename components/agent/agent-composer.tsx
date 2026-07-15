@@ -90,7 +90,7 @@ export function AgentComposer() {
       )}
       {!composerDisabled && draftCompletions.length > 0 && (
         <div className="border-t border-white/[0.04] px-3 py-2">
-          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-[#D6D8D8]/55">
+          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-foreground/55">
             {t("agent.composer.completeQuestion")}
           </p>
           <div className="flex flex-col gap-1">
@@ -102,7 +102,7 @@ export function AgentComposer() {
                   sendMessage(suggestion.prompt);
                   setDraft("");
                 }}
-                className="rounded-md border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-left text-[11px] text-[#D6D8D8]/75 transition-colors hover:bg-white/[0.05] hover:text-[#D6D8D8]"
+                className="rounded-md border border-white/[0.06] bg-foreground/[0.02] px-2.5 py-1.5 text-left text-[11px] text-foreground/75 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
               >
                 {suggestion.prompt}
               </button>
@@ -111,7 +111,7 @@ export function AgentComposer() {
         </div>
       )}
       <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">
-      <div className="relative rounded-lg border border-white/10 bg-white/[0.02]">
+      <div className="relative rounded-lg border border-foreground/10 bg-foreground/[0.02]">
         {(attachments.length > 0 || attachError) && (
           <div className="space-y-1 px-2 pt-2">
             <AgentAttachmentChips attachments={attachments} onRemove={remove} />
@@ -127,7 +127,7 @@ export function AgentComposer() {
           rows={3}
           placeholder={placeholder}
           disabled={composerDisabled}
-          className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-20 text-[13px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40 focus:outline-none"
+          className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-20 text-[13px] text-foreground placeholder:text-foreground/40 focus:outline-none"
         />
         <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col items-start gap-1.5">
           <AgentContextReference />
@@ -150,7 +150,7 @@ export function AgentComposer() {
           disabled={composerDisabled}
           aria-label={t("agent.composer.attach")}
           title={t("agent.composer.attach")}
-          className="absolute bottom-2 right-11 inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/10 text-[#D6D8D8]/70 transition-colors hover:bg-white/[0.06] hover:text-[#D6D8D8] disabled:opacity-40"
+          className="absolute bottom-2 right-11 inline-flex h-8 w-8 items-center justify-center rounded-md border border-foreground/10 text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
         >
           <Paperclip className="h-4 w-4" />
         </button>
@@ -158,12 +158,12 @@ export function AgentComposer() {
           type="submit"
           disabled={(!draft.trim() && attachments.length === 0) || composerDisabled}
           aria-label={t("agent.composer.send")}
-          className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D6D8D8] text-[#0B1018] disabled:opacity-40"
+          className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-40"
         >
           <ArrowUp className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1.5 text-[10px] text-[#D6D8D8]/45">{t("agent.composer.hint")}</p>
+      <p className="mt-1.5 text-[10px] text-foreground/45">{t("agent.composer.hint")}</p>
     </form>
     </>
   );

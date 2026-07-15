@@ -17,7 +17,7 @@ export default function TeamMembersPage() {
     <div className="space-y-6">
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Team members</h2>
+          <h2 className="text-[20px] font-medium text-foreground">Team members</h2>
           <TooltipInfo>
             Tenant role (User, Developer, or Tenant admin) is assigned by your identity provider at
             sign-in. Grant read, edit, and submit permissions per analyst below.
@@ -25,9 +25,9 @@ export default function TeamMembersPage() {
         </div>
       </header>
 
-      <div className="overflow-x-auto rounded-xl border border-white/10 bg-card">
+      <div className="overflow-x-auto rounded-xl border border-foreground/10 bg-card">
         <table className="w-full min-w-[640px] text-[14px]">
-          <thead className="bg-white/[0.02] text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+          <thead className="bg-foreground/[0.02] text-[12px] uppercase tracking-widest text-foreground/70">
             <tr>
               <th className="px-4 py-2 text-left font-medium">Member</th>
               <th className="px-4 py-2 text-left font-medium">Role</th>
@@ -36,7 +36,7 @@ export default function TeamMembersPage() {
               <th className="px-4 py-2 text-center font-medium">Submit</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06]">
+          <tbody className="divide-y divide-foreground/[0.06]">
             {users.map((u) => {
               const readAllowed = canRead(u);
               const editAllowed = canEdit(u);
@@ -45,16 +45,16 @@ export default function TeamMembersPage() {
 
               return (
                 <tr key={u.id}>
-                  <td className="px-4 py-2.5 text-[#D6D8D8]">
+                  <td className="px-4 py-2.5 text-foreground">
                     <div>{u.fullName}</div>
-                    <div className="text-[12px] text-[#D6D8D8]/65">{u.email}</div>
+                    <div className="text-[12px] text-foreground/65">{u.email}</div>
                     {u.positionTitle && (
-                      <div className="text-[12px] text-[#D6D8D8]/55">{u.positionTitle}</div>
+                      <div className="text-[12px] text-foreground/55">{u.positionTitle}</div>
                     )}
                   </td>
                   <td className="px-4 py-2.5">
                     <span
-                      className="rounded-full border border-white/15 bg-white/[0.03] px-2 py-0.5 text-[12px] uppercase tracking-widest text-[#D6D8D8]"
+                      className="rounded-full border border-foreground/15 bg-foreground/[0.03] px-2 py-0.5 text-[12px] uppercase tracking-widest text-foreground"
                       title={ROLE_SUMMARY[u.role]}
                     >
                       {ROLE_LABEL[u.role]}
@@ -62,7 +62,7 @@ export default function TeamMembersPage() {
                   </td>
                   <td className="px-4 py-2.5 text-center">
                     {isTargetAdmin ? (
-                      <span className="text-[13px] text-[#D6D8D8]/65">Always</span>
+                      <span className="text-[13px] text-foreground/65">Always</span>
                     ) : (
                       <ProfilePermissionToggle
                         label={`Read for ${u.fullName}`}
@@ -73,7 +73,7 @@ export default function TeamMembersPage() {
                   </td>
                   <td className="px-4 py-2.5 text-center">
                     {isTargetAdmin ? (
-                      <span className="text-[13px] text-[#D6D8D8]/65">Always</span>
+                      <span className="text-[13px] text-foreground/65">Always</span>
                     ) : (
                       <ProfilePermissionToggle
                         label={`Edit for ${u.fullName}`}
@@ -85,7 +85,7 @@ export default function TeamMembersPage() {
                   </td>
                   <td className="px-4 py-2.5 text-center">
                     {isTargetAdmin ? (
-                      <span className="text-[13px] text-[#D6D8D8]/65">Always</span>
+                      <span className="text-[13px] text-foreground/65">Always</span>
                     ) : (
                       <ProfilePermissionToggle
                         label={`Submit for ${u.fullName}`}
@@ -104,7 +104,7 @@ export default function TeamMembersPage() {
         </table>
       </div>
 
-      <p className="text-[13px] text-[#D6D8D8]/60">
+      <p className="text-[13px] text-foreground/60">
         Read — view indicators, cases, and intelligence. Edit — promote, curate, refresh
         enrichment, and update cases. Submit — create new indicators. Disabling read also
         revokes edit and submit.

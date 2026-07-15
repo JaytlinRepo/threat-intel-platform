@@ -302,15 +302,15 @@ export function LoginForm({
       footerNote={
         <>
           By signing in you agree to our{" "}
-          <Link href="/legal/terms" className="underline hover:text-[#D6D8D8]/80">
+          <Link href="/legal/terms" className="underline hover:text-foreground/80">
             Terms of Service
           </Link>{" "}
           and{" "}
-          <Link href="/legal/privacy" className="underline hover:text-[#D6D8D8]/80">
+          <Link href="/legal/privacy" className="underline hover:text-foreground/80">
             Privacy Policy
           </Link>
           . Tenant administrators also accept the{" "}
-          <Link href="/legal/dpa" className="underline hover:text-[#D6D8D8]/80">
+          <Link href="/legal/dpa" className="underline hover:text-foreground/80">
             DPA
           </Link>{" "}
           on first use.
@@ -420,7 +420,7 @@ export function LoginForm({
                   <div className="flex justify-end">
                     <Link
                       href="/login/forgot-password"
-                      className="text-[13px] text-[#D6D8D8]/60 underline hover:text-[#D6D8D8]"
+                      className="text-[13px] text-foreground/65 underline decoration-foreground/30 underline-offset-2 hover:text-foreground visited:text-foreground/65"
                     >
                       Forgot password?
                     </Link>
@@ -445,7 +445,7 @@ export function LoginForm({
             <Shield className="h-3 w-3" />
             {THREATGRID_PLATFORM_ADMIN_TITLE}
           </div>
-          <p className="text-[14px] text-[#D6D8D8]/70">
+          <p className="text-[14px] text-foreground/70">
             Application owner console — customer enrollment and enrichment health.
           </p>
           <button
@@ -459,24 +459,24 @@ export function LoginForm({
             </span>
             <div className="min-w-0 flex-1">
               <div className="text-[15px] font-medium">{platformAdminLogin.fullName}</div>
-              <div className="text-[13px] text-[#D6D8D8]/65">{platformAdminLogin.email}</div>
+              <div className="text-[13px] text-foreground/65">{platformAdminLogin.email}</div>
             </div>
             {busyMethod === "demo" ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
+              <Loader2 className="h-4 w-4 animate-spin text-foreground/55" />
             ) : (
-              <ArrowRight className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+              <ArrowRight className="h-3.5 w-3.5 text-foreground/55" />
             )}
           </button>
         </div>
       )}
 
       {showDemo && (
-        <div className="space-y-4 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-5">
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-[#D6D8D8]/55">
+        <div className="space-y-4 rounded-2xl border border-dashed border-foreground/15 bg-foreground/[0.02] p-5">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-foreground/55">
             <KeyRound className="h-3 w-3" />
             Demo access
           </div>
-          <p className="text-[14px] text-[#D6D8D8]/65">
+          <p className="text-[14px] text-foreground/65">
             {showEntra
               ? "Local preview without Entra — seeded users only."
               : "Skip auth and explore the platform as a seeded user."}
@@ -488,21 +488,21 @@ export function LoginForm({
                 type="button"
                 disabled={busy}
                 onClick={() => signInAs(u.id)}
-                className="group flex w-full items-center gap-3 rounded-xl border border-transparent bg-white/[0.03] px-3 py-3 text-left hover:border-white/12 disabled:opacity-70"
+                className="group flex w-full items-center gap-3 rounded-xl border border-transparent bg-foreground/[0.03] px-3 py-3 text-left hover:border-foreground/12 disabled:opacity-70"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-[13px] font-semibold text-[#D6D8D8]/80">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground/[0.06] text-[13px] font-semibold text-foreground/80">
                   {initials(u.fullName)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-medium">{u.fullName}</div>
-                  <div className="text-[13px] text-[#D6D8D8]/60">
+                  <div className="text-[13px] text-foreground/60">
                     {u.team} · {ROLE_LABEL[u.role]} · Acme
                   </div>
                 </div>
                 {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
+                  <Loader2 className="h-4 w-4 animate-spin text-foreground/55" />
                 ) : (
-                  <ArrowRight className="h-3.5 w-3.5 text-[#D6D8D8]/55" />
+                  <ArrowRight className="h-3.5 w-3.5 text-foreground/55" />
                 )}
               </button>
             ))}
@@ -525,7 +525,7 @@ export function LoginForm({
           action={
             <Link
               href="/signup"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/14 bg-transparent px-5 text-[15px] font-medium text-[#D6D8D8] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-foreground/14 bg-transparent px-5 text-[15px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-foreground/[0.04]"
             >
               {lookupSignIn ? "Create a Lookup account" : "Sign Up"}
             </Link>

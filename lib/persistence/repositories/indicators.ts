@@ -52,7 +52,7 @@ export async function promoteIndicator(
 ): Promise<Indicator | null> {
   return runInTransaction(async (tx) => {
     const existing = await tx.indicator.findFirst({
-      where: { id: input.indicatorId, tenantId: ctx.tenantId },
+      where: { id: input.indicatorId, tenantId: ctx.tenantId, deletedAt: null },
     });
     if (!existing) return null;
 
@@ -78,7 +78,7 @@ export async function deprecateIndicator(
 ): Promise<Indicator | null> {
   return runInTransaction(async (tx) => {
     const existing = await tx.indicator.findFirst({
-      where: { id: input.indicatorId, tenantId: ctx.tenantId },
+      where: { id: input.indicatorId, tenantId: ctx.tenantId, deletedAt: null },
     });
     if (!existing) return null;
 
@@ -92,6 +92,22 @@ export async function deprecateIndicator(
     });
     return toIndicator(updated);
   });
+}
+
+/** Soft-delete — keeps evidence history (FK is Restrict). */
+export async function softDeleteIndicator(
+  ctx: TenantContext,
+  input: { indicatorId: string; deletedAt?: Date }
+): Promise<Indicator | null> {
+  const existing = await getDb().indicator.findFirst({
+    where: { id: input.indicatorId, tenantId: ctx.tenantId, deletedAt: null },
+  });
+  if (!existing) return null;
+  const updated = await getDb().indicator.update({
+    where: { id: input.indicatorId },
+    data: { deletedAt: input.deletedAt ?? new Date() },
+  });
+  return toIndicator(updated);
 }
 
 export async function updateIndicatorCuration(
@@ -229,6 +245,7 @@ export async function listIndicatorsForApi(
   const rows = await getDb().indicator.findMany({
     where: {
       tenantId,
+      deletedAt: null,
       ...(opts.cursor ? { id: { lt: opts.cursor } } : {}),
     },
     orderBy: { id: "desc" },

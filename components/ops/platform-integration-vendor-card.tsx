@@ -76,11 +76,11 @@ export function PlatformIntegrationVendorCard({
   const hasDraft = Object.values(config).some((v) => v.trim().length > 0);
 
   return (
-    <article className="rounded-xl border border-white/10 bg-card p-5">
+    <article className="rounded-xl border border-foreground/10 bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-[16px] font-medium text-[#D6D8D8]">{vendor.displayName}</h3>
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#D6D8D8]/70">
+          <h3 className="text-[16px] font-medium text-foreground">{vendor.displayName}</h3>
+          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-foreground/70">
             {vendor.blurb}
           </p>
         </div>
@@ -90,12 +90,12 @@ export function PlatformIntegrationVendorCard({
             label={vendor.configured ? "Active" : "Not configured"}
           />
           {vendor.configuredViaEnv && (
-            <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-[#D6D8D8]/65">
+            <span className="rounded-full border border-foreground/10 px-2 py-0.5 text-[11px] text-foreground/65">
               deployment env
             </span>
           )}
           {vendor.configuredViaVault && (
-            <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-[#D6D8D8]/65">
+            <span className="rounded-full border border-foreground/10 px-2 py-0.5 text-[11px] text-foreground/65">
               saved in vault
             </span>
           )}
@@ -116,7 +116,7 @@ export function PlatformIntegrationVendorCard({
 
       <div className="mt-4 space-y-3">
         {vendor.configured && !hasDraft && (
-          <p className="text-[12px] text-[#D6D8D8]/55">
+          <p className="text-[12px] text-foreground/55">
             Credentials are configured. Enter new values only to rotate.
           </p>
         )}
@@ -141,8 +141,8 @@ export function PlatformIntegrationVendorCard({
           onClick={() => void runTest()}
           disabled={testing || (!hasDraft && !vendor.configured)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px]",
-            "text-[#D6D8D8] hover:bg-white/[0.04] disabled:opacity-50"
+            "inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px]",
+            "text-foreground hover:bg-foreground/[0.04] disabled:opacity-50"
           )}
         >
           <PlugZap className="h-3.5 w-3.5" />
@@ -153,8 +153,8 @@ export function PlatformIntegrationVendorCard({
           onClick={() => void runSave()}
           disabled={saving || !hasDraft}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-md bg-white/[0.08] px-3 py-1.5 text-[13px]",
-            "text-[#D6D8D8] hover:bg-white/[0.12] disabled:opacity-50"
+            "inline-flex items-center gap-1.5 rounded-md bg-foreground/[0.08] px-3 py-1.5 text-[13px]",
+            "text-foreground hover:bg-foreground/[0.12] disabled:opacity-50"
           )}
         >
           <Save className="h-3.5 w-3.5" />

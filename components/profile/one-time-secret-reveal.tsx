@@ -35,7 +35,7 @@ export function ProfileOneTimeSecretReveal({
         <CheckCircle2 className="h-4 w-4" />
         {title}
       </div>
-      <p className="mt-2 text-[13px] text-[#D6D8D8]/80">{description}</p>
+      <p className="mt-2 text-[13px] text-foreground/80">{description}</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <div className="min-w-[min(100%,20rem)] flex-1">
           <SecretCredentialField
@@ -49,7 +49,7 @@ export function ProfileOneTimeSecretReveal({
         <button
           type="button"
           onClick={() => void copySecret()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[13px] text-[#D6D8D8] hover:bg-white/[0.04]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground hover:bg-foreground/[0.04]"
         >
           <Copy className="h-3.5 w-3.5" />
           {copied ? "Copied" : "Copy"}
@@ -57,7 +57,7 @@ export function ProfileOneTimeSecretReveal({
         <button
           type="button"
           onClick={onDismiss}
-          className="text-[13px] text-[#D6D8D8]/60 hover:text-[#D6D8D8]"
+          className="text-[13px] text-foreground/60 hover:text-foreground"
         >
           Dismiss
         </button>

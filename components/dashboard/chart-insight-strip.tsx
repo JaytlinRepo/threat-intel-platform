@@ -78,13 +78,13 @@ export function ChartInsightStrip({
       )}
     >
       <div className="min-w-0">
-        <div className="text-[11px] uppercase tracking-[0.12em] text-[#D6D8D8]/65">
+        <div className="text-[11px] uppercase tracking-[0.12em] text-foreground/65">
           {loading ? "Analyzing chart…" : source === "azure" ? "AI insight" : "Insight"}
         </div>
         <p
           className={cn(
-            "mt-1 text-[13px] leading-relaxed text-[#D6D8D8]/85",
-            loading && "text-[#D6D8D8]/55"
+            "mt-1 text-[13px] leading-relaxed text-foreground/85",
+            loading && "text-foreground/55"
           )}
         >
           {loading ? "Reading the pattern in this window…" : insight}

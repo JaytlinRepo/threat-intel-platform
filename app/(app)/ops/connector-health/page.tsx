@@ -37,7 +37,7 @@ export default function ConnectorHealthPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-[#D6D8D8]/70">
+      <div className="flex min-h-[30vh] items-center justify-center text-[14px] text-foreground/70">
         Loading…
       </div>
     );
@@ -96,8 +96,8 @@ export default function ConnectorHealthPage() {
             </OpsFilterChip>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
-            <div className="grid grid-cols-[1fr_1fr_0.7fr_0.6fr_0.6fr_0.8fr] gap-3 border-b border-white/10 bg-white/[0.03] px-5 py-3 text-[11px] uppercase tracking-[0.16em] text-[#D6D8D8]/70">
+          <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+            <div className="grid grid-cols-[1fr_1fr_0.7fr_0.6fr_0.6fr_0.8fr] gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-5 py-3 text-[11px] uppercase tracking-[0.16em] text-foreground/70">
               <div>Tenant / connector</div>
               <div>Status</div>
               <div>Last sync</div>
@@ -105,9 +105,9 @@ export default function ConnectorHealthPage() {
               <div>Errors 24h</div>
               <div>Last error</div>
             </div>
-            <ul className="divide-y divide-white/[0.06]">
+            <ul className="divide-y divide-foreground/[0.06]">
               {rows.length === 0 && (
-                <li className="px-5 py-8 text-[14px] text-[#D6D8D8]/70">
+                <li className="px-5 py-8 text-[14px] text-foreground/70">
                   {filter === "attention"
                     ? "No connectors need attention right now."
                     : "No customer environment connectors configured."}

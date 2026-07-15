@@ -11,5 +11,6 @@ export function isLegalAcceptanceBypassPath(pathname: string): boolean {
   if (pathname.startsWith(LOOKUP_SHARED_PATH)) return true;
   if (pathname.startsWith("/contact")) return true;
   if (pathname.startsWith("/docs")) return true;
+  if (pathname.startsWith("/news")) return true;
   return false;
 }

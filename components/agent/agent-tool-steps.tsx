@@ -42,20 +42,20 @@ export function AgentToolSteps({ steps }: { steps: AgentToolStep[] }) {
         onClick={() => hasDetails && setOpen((value) => !value)}
         disabled={!hasDetails}
         className={cn(
-          "max-w-full text-left text-[10px] leading-snug text-[#D6D8D8]/42",
-          hasDetails && "cursor-pointer hover:text-[#D6D8D8]/58"
+          "max-w-full text-left text-[10px] leading-snug text-foreground/42",
+          hasDetails && "cursor-pointer hover:text-foreground/58"
         )}
       >
-        <span className="text-[#D6D8D8]/35">{hasDetails ? (open ? "▾ " : "▸ ") : null}</span>
+        <span className="text-foreground/35">{hasDetails ? (open ? "▾ " : "▸ ") : null}</span>
         {summary}
       </button>
       {open && hasDetails ? (
-        <ul className="mt-1 space-y-0.5 pl-2.5 text-[10px] leading-snug text-[#D6D8D8]/38">
+        <ul className="mt-1 space-y-0.5 pl-2.5 text-[10px] leading-snug text-foreground/38">
           {steps.map((step) => (
             <li key={step.id} className="min-w-0 break-words [overflow-wrap:anywhere]">
               {shortLabel(step.label)}
               {step.external ? (
-                <span className="ml-1 rounded bg-white/[0.06] px-1 text-[9px] uppercase tracking-wide text-[#D6D8D8]/45">
+                <span className="ml-1 rounded bg-foreground/[0.06] px-1 text-[9px] uppercase tracking-wide text-foreground/45">
                   external
                 </span>
               ) : null}

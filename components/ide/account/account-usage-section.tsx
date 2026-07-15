@@ -24,8 +24,8 @@ export function AccountUsageSection({
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {usage.kind === "loading" && (
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-[14px] text-[#D6D8D8]/70 lg:col-span-2">
-          <Loader2 className="h-4 w-4 animate-spin text-[#D6D8D8]/55" />
+        <div className="flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 text-[14px] text-foreground/70 lg:col-span-2">
+          <Loader2 className="h-4 w-4 animate-spin text-foreground/55" />
           {t("account.loadingUsage")}
         </div>
       )}
@@ -34,24 +34,24 @@ export function AccountUsageSection({
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-red-100/80">
             {t("account.usageUnavailableTitle")}
           </h2>
-          <p className="mt-2 text-[14px] text-[#D6D8D8]/70">
+          <p className="mt-2 text-[14px] text-foreground/70">
             {t("account.usageError", { message: usage.message })}
           </p>
           <button
             type="button"
             onClick={onRefresh}
-            className="mt-4 inline-flex rounded-md border border-white/15 px-3 py-1.5 text-[13px] hover:border-white/30"
+            className="mt-4 inline-flex rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] hover:border-foreground/30"
           >
             {t("account.retry")}
           </button>
         </div>
       )}
       {usage.kind === "unavailable" && (
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-2">
-          <h2 className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+        <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 lg:col-span-2">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("account.planUsageTitle")}
           </h2>
-          <p className="mt-2 text-[14px] text-[#D6D8D8]/70">{t("account.planUsageUnavailable")}</p>
+          <p className="mt-2 text-[14px] text-foreground/70">{t("account.planUsageUnavailable")}</p>
         </div>
       )}
       {usage.kind === "loaded" && (

@@ -62,7 +62,7 @@ export function ForgotPasswordForm() {
     <AuthPageShell wordmark={BRAND_WORDMARK}>
       <Link
         href="/login"
-        className="inline-flex items-center gap-1.5 text-[14px] text-[#D6D8D8]/70 transition-colors hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1.5 text-[14px] text-foreground/70 transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to sign in
@@ -109,7 +109,7 @@ export function ForgotPasswordForm() {
         action={
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/14 bg-transparent px-5 text-[15px] font-medium text-[#D6D8D8] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-foreground/14 bg-transparent px-5 text-[15px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-foreground/[0.04]"
           >
             Sign In
           </Link>

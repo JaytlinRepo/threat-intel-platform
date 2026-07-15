@@ -39,10 +39,10 @@ export function SubmitIndicatorComposeForm({
   findings: ValidationFinding[];
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-card p-6 md:p-8">
+    <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8">
       <div>
-        <div className="text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">Compose</div>
-        <p className="mt-1 text-[14px] text-[#D6D8D8]/65">
+        <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">Compose</div>
+        <p className="mt-1 text-[14px] text-foreground/65">
           Incomplete required fields show a red <span className="text-red-400">*</span> and outline.
         </p>
       </div>
@@ -56,7 +56,7 @@ export function SubmitIndicatorComposeForm({
       <div className="mt-5 space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,200px)_1fr]">
           <div className="space-y-1.5">
-            <Label className="text-[14px] font-medium text-[#D6D8D8]/80">Indicator type</Label>
+            <Label className="text-[14px] font-medium text-foreground/80">Indicator type</Label>
             <Select
               value={draft.indicatorType}
               onValueChange={(v) => onDraftChange({ ...draft, indicatorType: v as IndicatorType })}
@@ -93,7 +93,7 @@ export function SubmitIndicatorComposeForm({
           </div>
         </div>
 
-        <div className="h-px bg-white/10" />
+        <div className="h-px bg-foreground/10" />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ComposeSelectField
@@ -142,7 +142,7 @@ export function SubmitIndicatorComposeForm({
                 {TLP_OPTIONS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     <span className="font-mono">{opt.label}</span>
-                    <span className="ml-2 text-[#D6D8D8]/55">— {opt.hint}</span>
+                    <span className="ml-2 text-foreground/55">— {opt.hint}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -170,15 +170,15 @@ export function SubmitIndicatorComposeForm({
               fieldHasBlocker(findings, "contextOfObservation") && invalidControlClass
             )}
           />
-          <p className="text-[13px] text-[#D6D8D8]/65">
+          <p className="text-[13px] text-foreground/65">
             Analytical reasoning lives here. Auto-enrichment fills technical context separately.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5 text-[14px] font-medium text-[#D6D8D8]/80">
+          <Label className="flex items-center gap-1.5 text-[14px] font-medium text-foreground/80">
             Corroborating evidence
-            <span className="text-[13px] font-normal text-[#D6D8D8]/55">(optional)</span>
+            <span className="text-[13px] font-normal text-foreground/55">(optional)</span>
           </Label>
           <Textarea
             rows={3}
@@ -189,8 +189,8 @@ export function SubmitIndicatorComposeForm({
           />
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] text-[#D6D8D8]/60">
+        <div className="flex flex-col gap-3 border-t border-foreground/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[13px] text-foreground/60">
             {blockerCount > 0
               ? "Complete required fields before enrichment"
               : "Ready for enrichment"}
@@ -199,7 +199,7 @@ export function SubmitIndicatorComposeForm({
             onClick={onValidate}
             disabled={!canValidate || validating}
             className={cn(
-              "bg-[#D6D8D8] text-[#0B1018] hover:bg-white",
+              "bg-primary text-primary-foreground hover:bg-white",
               (!canValidate || validating) && "opacity-60"
             )}
           >

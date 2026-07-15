@@ -37,7 +37,7 @@ export default function TeamQualityPage() {
     <div className="space-y-6">
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Analyst quality</h2>
+          <h2 className="text-[20px] font-medium text-foreground">Analyst quality</h2>
           <TooltipInfo>
             Promotion accuracy and override rate per analyst. Defensive metrics for calibration —
             not a leaderboard.
@@ -45,9 +45,9 @@ export default function TeamQualityPage() {
         </div>
       </header>
 
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
+      <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
         <table className="w-full text-[14px]">
-          <thead className="bg-white/[0.02] text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+          <thead className="bg-foreground/[0.02] text-[12px] uppercase tracking-widest text-foreground/70">
             <tr>
               <th className="px-4 py-2 text-left font-medium">Analyst</th>
               <th className="px-4 py-2 text-left font-medium">Team</th>
@@ -55,25 +55,25 @@ export default function TeamQualityPage() {
               <th className="px-4 py-2 text-right font-medium">Override rate</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06]">
+          <tbody className="divide-y divide-foreground/[0.06]">
             {rows.map((row) => (
               <tr key={row.id}>
-                <td className="px-4 py-2.5 text-[#D6D8D8]">
+                <td className="px-4 py-2.5 text-foreground">
                   <div>{row.fullName}</div>
-                  <div className="text-[12px] text-[#D6D8D8]/65">{row.positionTitle}</div>
+                  <div className="text-[12px] text-foreground/65">{row.positionTitle}</div>
                 </td>
-                <td className="px-4 py-2.5 text-[13px] capitalize text-[#D6D8D8]/70">
+                <td className="px-4 py-2.5 text-[13px] capitalize text-foreground/70">
                   {row.team.replace(/_/g, " ")}
                 </td>
                 <td
                   className={cn(
                     "px-4 py-2.5 text-right font-mono tabular-nums",
                     row.qualityScore === null
-                      ? "text-[#D6D8D8]/55"
+                      ? "text-foreground/55"
                       : row.qualityScore >= 0.8
                       ? "text-emerald-300"
                       : row.qualityScore >= 0.65
-                      ? "text-[#D6D8D8]"
+                      ? "text-foreground"
                       : "text-amber-300"
                   )}
                 >
@@ -83,11 +83,11 @@ export default function TeamQualityPage() {
                   className={cn(
                     "px-4 py-2.5 text-right font-mono tabular-nums",
                     row.overrideRate === null
-                      ? "text-[#D6D8D8]/55"
+                      ? "text-foreground/55"
                       : row.overrideRate <= 0.1
                       ? "text-emerald-300"
                       : row.overrideRate <= 0.2
-                      ? "text-[#D6D8D8]"
+                      ? "text-foreground"
                       : "text-amber-300"
                   )}
                 >

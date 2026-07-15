@@ -70,7 +70,7 @@ export function LookupShareButton({
           type="button"
           onClick={() => void createLink()}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1.5 text-[12px] text-[#D6D8D8]/85 hover:border-white/30 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-2.5 py-1.5 text-[12px] text-foreground/85 hover:border-foreground/30 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
           Create shareable link
@@ -87,24 +87,24 @@ export function LookupShareButton({
           readOnly
           value={url ?? ""}
           onFocus={(e) => e.currentTarget.select()}
-          className="min-w-0 flex-1 truncate rounded-md border border-white/15 bg-white/[0.03] px-2 py-1.5 font-mono text-[11px] text-[#D6D8D8]/85"
+          className="min-w-0 flex-1 truncate rounded-md border border-foreground/15 bg-foreground/[0.03] px-2 py-1.5 font-mono text-[11px] text-foreground/85"
         />
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/15 px-2 py-1.5 text-[11px] hover:border-white/30"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-foreground/15 px-2 py-1.5 text-[11px] hover:border-foreground/30"
         >
           {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <div className="flex items-center gap-2 text-[11px] text-[#D6D8D8]/50">
+      <div className="flex items-center gap-2 text-[11px] text-foreground/50">
         <span>Public, read-only · expires in 90 days.</span>
         <button
           type="button"
           onClick={() => void revoke()}
           disabled={busy}
-          className="underline hover:text-[#D6D8D8]/80 disabled:opacity-60"
+          className="underline hover:text-foreground/80 disabled:opacity-60"
         >
           Revoke
         </button>

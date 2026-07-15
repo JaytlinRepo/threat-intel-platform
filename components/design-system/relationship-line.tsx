@@ -108,7 +108,7 @@ export function RelationshipLine({
           strokeWidth={stroke}
           opacity={opacity}
         />
-        <text x="50%" y="-4" textAnchor="middle" fontSize="10" className="fill-[#D6D8D8]/55">
+        <text x="50%" y="-4" textAnchor="middle" fontSize="10" className="fill-foreground/55">
           {KIND_LABEL[kind]}
         </text>
       </g>
@@ -119,7 +119,7 @@ export function RelationshipLine({
     return (
       <div
         className={cn(
-          "space-y-2 rounded-md border border-white/10 bg-card px-3 py-2.5",
+          "space-y-2 rounded-md border border-foreground/10 bg-card px-3 py-2.5",
           className
         )}
       >
@@ -134,7 +134,7 @@ export function RelationshipLine({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 align-middle text-[14px] text-[#D6D8D8]/80",
+        "inline-flex items-center gap-2 align-middle text-[14px] text-foreground/80",
         className
       )}
     >
@@ -169,16 +169,16 @@ function EntityCell({
         inline ? "text-[14px]" : "text-[15px]"
       )}
     >
-      {showLeftIcon && <Icon className="mt-0.5 h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
+      {showLeftIcon && <Icon className="mt-0.5 h-3 w-3 text-foreground/70 shrink-0" aria-hidden />}
       <span
         className={cn(
-          "font-medium text-[#D6D8D8]",
+          "font-medium text-foreground",
           wrap ? "break-words leading-snug" : "truncate"
         )}
       >
         {entity.label}
       </span>
-      {showRightIcon && <Icon className="mt-0.5 h-3 w-3 text-[#D6D8D8]/70 shrink-0" aria-hidden />}
+      {showRightIcon && <Icon className="mt-0.5 h-3 w-3 text-foreground/70 shrink-0" aria-hidden />}
     </span>
   );
   if (entity.href) {
@@ -221,7 +221,7 @@ function Connector({
         stroke="currentColor"
         strokeWidth={stroke}
         opacity={opacity}
-        className="text-[#D6D8D8]/70"
+        className="text-foreground/70"
       />
       {/* Arrowhead */}
       <polygon
@@ -232,14 +232,14 @@ function Connector({
         }
         fill="currentColor"
         opacity={opacity}
-        className="text-[#D6D8D8]/70"
+        className="text-foreground/70"
       />
       <text
         x={layout === "inline" ? numericWidth / 2 : 60}
         y="8"
         textAnchor="middle"
         fontSize="9"
-        className="fill-[#D6D8D8]/55"
+        className="fill-foreground/55"
         style={{ textTransform: "lowercase" }}
       >
         {KIND_LABEL[kind]}

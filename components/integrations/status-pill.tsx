@@ -3,12 +3,21 @@ import { cn } from "@/lib/utils";
 
 export function StatusPill({ status }: { status: IntegrationStatus }) {
   const map: Record<IntegrationStatus, { cls: string; label: string }> = {
-    healthy: { cls: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300", label: "Healthy" },
-    degraded: { cls: "border-amber-400/30 bg-amber-400/10 text-amber-300", label: "Degraded" },
-    disconnected: { cls: "border-red-400/30 bg-red-400/10 text-red-300", label: "Disconnected" },
-    paused: { cls: "border-white/15 bg-white/[0.04] text-[#D6D8D8]/70", label: "Paused" },
+    healthy: {
+      cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+      label: "Healthy",
+    },
+    degraded: {
+      cls: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+      label: "Degraded",
+    },
+    disconnected: {
+      cls: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
+      label: "Disconnected",
+    },
+    paused: { cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70", label: "Paused" },
     never_configured: {
-      cls: "border-white/10 bg-transparent text-[#D6D8D8]/65",
+      cls: "border-foreground/10 bg-transparent text-foreground/65",
       label: "Not configured",
     },
   };

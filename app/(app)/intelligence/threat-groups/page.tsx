@@ -37,7 +37,7 @@ export default function ThreatGroupsTab() {
     <div className="space-y-5">
       <header className="max-w-2xl">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          <h2 className="text-[20px] font-medium text-foreground">
             The actors behind the activity
           </h2>
           <TooltipInfo>
@@ -51,7 +51,7 @@ export default function ThreatGroupsTab() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative min-w-[280px] flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D6D8D8]/65" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/65" />
           <Input
             placeholder="Filter by name, alias, motivation, origin…"
             className="h-10 pl-9 text-[14px]"
@@ -59,9 +59,9 @@ export default function ThreatGroupsTab() {
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <div className="text-[13px] text-[#D6D8D8]/65">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> of{" "}
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{groups.length}</span> actors
+        <div className="text-[13px] text-foreground/65">
+          <span className="font-mono tabular-nums text-foreground">{filtered.length}</span> of{" "}
+          <span className="font-mono tabular-nums text-foreground">{groups.length}</span> actors
         </div>
       </div>
 
@@ -74,12 +74,12 @@ export default function ThreatGroupsTab() {
               <EntityLink
                 kind="threat_group"
                 id={g.id}
-                className="block rounded-xl border border-white/10 bg-card p-4 transition-colors hover:border-white/20 hover:bg-white/[0.03]"
+                className="block rounded-xl border border-foreground/10 bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.03]"
               >
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-medium text-[#D6D8D8]">
+                      <span className="text-[15px] font-medium text-foreground">
                         {g.canonicalName}
                       </span>
                       <Badge
@@ -90,38 +90,38 @@ export default function ThreatGroupsTab() {
                       </Badge>
                     </div>
                     {g.aliases.length > 0 && (
-                      <div className="mt-0.5 text-[13px] text-[#D6D8D8]/70">
+                      <div className="mt-0.5 text-[13px] text-foreground/70">
                         also known as {g.aliases.join(", ")}
                       </div>
                     )}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#D6D8D8]/70">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/70">
                       <span className="capitalize">{g.motivation}</span>
-                      <span className="text-[#D6D8D8]/55">·</span>
+                      <span className="text-foreground/55">·</span>
                       <span>{g.origin}</span>
-                      <span className="text-[#D6D8D8]/55">·</span>
+                      <span className="text-foreground/55">·</span>
                       <span>
-                        <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                        <span className="font-mono tabular-nums text-foreground/80">
                           {groupCampaigns.length}
                         </span>{" "}
                         campaign{groupCampaigns.length === 1 ? "" : "s"}
                       </span>
-                      <span className="text-[#D6D8D8]/55">·</span>
+                      <span className="text-foreground/55">·</span>
                       <span>
-                        <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                        <span className="font-mono tabular-nums text-foreground/80">
                           {groupIndicators.length}
                         </span>{" "}
                         indicator{groupIndicators.length === 1 ? "" : "s"}
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[#D6D8D8]/65" />
+                  <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-foreground/65" />
                 </div>
               </EntityLink>
             </li>
           );
         })}
         {filtered.length === 0 && (
-          <li className="rounded-xl border border-white/10 bg-card p-6 text-center text-[14px] text-[#D6D8D8]/70">
+          <li className="rounded-xl border border-foreground/10 bg-card p-6 text-center text-[14px] text-foreground/70">
             No actors match &quot;{q}&quot;. Try a canonical name, alias, motivation, or origin.
           </li>
         )}

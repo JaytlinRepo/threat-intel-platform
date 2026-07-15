@@ -76,7 +76,7 @@ export default function RequirementsTab() {
     <div className="space-y-5">
       <header className="max-w-2xl">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">
+          <h2 className="text-[20px] font-medium text-foreground">
             What your team is tasked to track
           </h2>
           <TooltipInfo>
@@ -91,18 +91,18 @@ export default function RequirementsTab() {
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[13px] text-[#D6D8D8]/70">
+        <div className="text-[13px] text-foreground/70">
           {ranked.length === 0 ? (
             <span>No requirements yet — add your team&apos;s standing priorities.</span>
           ) : darkCount > 0 ? (
             <span>
               <span className="font-mono tabular-nums text-red-300">{darkCount}</span> of{" "}
-              <span className="font-mono tabular-nums text-[#D6D8D8]">{ranked.length}</span>{" "}
+              <span className="font-mono tabular-nums text-foreground">{ranked.length}</span>{" "}
               requirements have no recent coverage.
             </span>
           ) : (
             <span>
-              All <span className="font-mono tabular-nums text-[#D6D8D8]">{ranked.length}</span>{" "}
+              All <span className="font-mono tabular-nums text-foreground">{ranked.length}</span>{" "}
               requirements have matched indicators in the last 30 days.
             </span>
           )}
@@ -111,7 +111,7 @@ export default function RequirementsTab() {
           {isAdmin && (
             <Link
               href="/intelligence/requirements/new"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 px-4 py-1.5 text-[14px] font-medium text-[#D6D8D8] hover:border-[#D6D8D8]/60"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/30 px-4 py-1.5 text-[14px] font-medium text-foreground hover:border-foreground/60"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               Add requirement
@@ -131,16 +131,16 @@ export default function RequirementsTab() {
       </div>
 
       {ranked.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-12 text-center">
-          <p className="text-[15px] font-medium text-[#D6D8D8]">No intelligence requirements yet</p>
-          <p className="mx-auto mt-2 max-w-md text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-6 py-12 text-center">
+          <p className="text-[15px] font-medium text-foreground">No intelligence requirements yet</p>
+          <p className="mx-auto mt-2 max-w-md text-[14px] text-foreground/70">
             Requirements encode what your CTI team is asked to find — APT targeting, ransomware
             brokers, supply chain risk, and so on. Add your own standing priorities here.
           </p>
           {isAdmin && (
             <Link
               href="/intelligence/requirements/new"
-              className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#D6D8D8]/30 bg-white/[0.04] px-4 py-2 text-[14px] font-medium text-[#D6D8D8] hover:bg-white/[0.06]"
+              className="mt-6 inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
             >
               <PlusCircle className="h-4 w-4" />
               Add your first requirement
@@ -153,10 +153,10 @@ export default function RequirementsTab() {
           <Link
             key={ir.id}
             href={`/intelligence/requirements/${ir.id}`}
-            className="rounded-xl border border-white/10 bg-card p-5 transition-colors hover:border-white/25 hover:bg-white/[0.03]"
+            className="rounded-xl border border-foreground/10 bg-card p-5 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.03]"
           >
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-[15px] font-medium tracking-tight text-[#D6D8D8]">{ir.pir}</h3>
+              <h3 className="text-[15px] font-medium tracking-tight text-foreground">{ir.pir}</h3>
               <div className="flex items-center gap-2.5 shrink-0">
                 <CoverageBadge status={coverage.status} variant="full" />
                 <span
@@ -165,20 +165,20 @@ export default function RequirementsTab() {
                     ir.priority === "p0"
                       ? "text-red-300"
                       : ir.priority === "p1"
-                        ? "text-[#D6D8D8]"
-                        : "text-[#D6D8D8]/65"
+                        ? "text-foreground"
+                        : "text-foreground/65"
                   )}
                 >
                   {ir.priority}
                 </span>
               </div>
             </div>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#D6D8D8]/80">{ir.description}</p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#D6D8D8]/70">
+            <p className="mt-2 text-[14px] leading-relaxed text-foreground/80">{ir.description}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-foreground/70">
               <span className="truncate">Owner · {owner?.fullName ?? "—"}</span>
               <span className="inline-flex items-center gap-1.5 shrink-0">
                 <span>
-                  <span className="font-mono tabular-nums text-[#D6D8D8]">
+                  <span className="font-mono tabular-nums text-foreground">
                     {coverage.totalMatches}
                   </span>{" "}
                   matching
@@ -189,7 +189,7 @@ export default function RequirementsTab() {
                   </span>
                 )}
                 {coverage.mostRecent && (
-                  <span className="text-[#D6D8D8]/55">
+                  <span className="text-foreground/55">
                     · last {relativeTime(coverage.mostRecent)}
                   </span>
                 )}

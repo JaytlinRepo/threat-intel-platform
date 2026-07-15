@@ -16,18 +16,18 @@ export function MitrePanel({
   if (techniqueIds.length === 0) {
     if (!hasEnrichment) {
       return (
-        <p className="text-[13px] text-[#D6D8D8]/55">
+        <p className="text-[13px] text-foreground/55">
           No vendor enrichment yet. Run the lookup again to map ATT&CK techniques.
         </p>
       );
     }
     return (
       <div className="space-y-2">
-        <p className="text-[13px] text-[#D6D8D8]/70">
+        <p className="text-[13px] text-foreground/70">
           No adversary techniques to map — vendor sources report no malicious
           activity for this indicator.
         </p>
-        <p className="text-[12px] text-[#D6D8D8]/55">
+        <p className="text-[12px] text-foreground/55">
           ATT&CK techniques are only shown when enrichment surfaces malicious
           behavior. A clean result here is expected for benign infrastructure.
         </p>
@@ -40,18 +40,18 @@ export function MitrePanel({
 
   return (
     <div className="space-y-3">
-      <p className="text-[13px] text-[#D6D8D8]/65">
+      <p className="text-[13px] text-foreground/65">
         Suggested ATT&CK techniques from enrichment context — reference mapping, not attribution.
       </p>
       {activityLabel && activityClass !== "unknown" && (
-        <p className="text-[13px] text-[#D6D8D8]/70">
+        <p className="text-[13px] text-foreground/70">
           Inferred activity:{" "}
-          <span className="font-medium text-[#D6D8D8]/85">{activityLabel}</span>
+          <span className="font-medium text-foreground/85">{activityLabel}</span>
         </p>
       )}
       {grouped.map(({ tactic, techniques }) => (
         <div key={tactic}>
-          <div className="mb-1.5 text-[11px] uppercase tracking-[0.14em] text-[#D6D8D8]/50">
+          <div className="mb-1.5 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
             {tactic.replace(/-/g, " ")}
           </div>
           <ul className="space-y-1">
@@ -62,7 +62,7 @@ export function MitrePanel({
                   name={lookupTechnique(technique.id).name}
                   variant="link"
                 />{" "}
-                <span className="text-[#D6D8D8]/70">
+                <span className="text-foreground/70">
                   {lookupTechnique(technique.id).name}
                 </span>
               </li>

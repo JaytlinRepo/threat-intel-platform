@@ -28,9 +28,9 @@ export function IdePanelToggleButton({
       className={cn(
         "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition-colors",
         panelOpen
-          ? "border-white/10 bg-transparent text-[#D6D8D8]/70 hover:border-white/15 hover:text-[#D6D8D8]"
+          ? "border-foreground/10 bg-transparent text-foreground/70 hover:border-foreground/15 hover:text-foreground"
           : cn(
-              "border-white/15 bg-white/[0.05] text-[#D6D8D8]/85",
+              "border-foreground/15 bg-foreground/[0.05] text-foreground/85",
               edge === "left" && "shadow-[inset_2px_0_0_0_rgba(167,139,250,0.5)]",
               edge === "right" && "shadow-[inset_-2px_0_0_0_rgba(167,139,250,0.5)]"
             ),

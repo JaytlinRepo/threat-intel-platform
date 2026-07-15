@@ -57,15 +57,15 @@ function ActivityFallback() {
   return (
     <div className="space-y-6">
       <header>
-        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           <Activity className="h-3.5 w-3.5" />
           Activity
         </div>
-        <h2 className="mt-1 text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+        <h2 className="mt-1 text-[20px] font-medium tracking-tight text-foreground">
           What&apos;s been happening
         </h2>
       </header>
-      <div className="rounded-xl border border-white/10 bg-card p-8 text-center text-[14px] text-[#D6D8D8]/70">
+      <div className="rounded-xl border border-foreground/10 bg-card p-8 text-center text-[14px] text-foreground/70">
         Loading activity…
       </div>
     </div>
@@ -138,12 +138,12 @@ function ActivityBody() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             <Activity className="h-3.5 w-3.5" />
             Activity
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <h2 className="text-[20px] font-medium tracking-tight text-[#D6D8D8]">
+            <h2 className="text-[20px] font-medium tracking-tight text-foreground">
               What&apos;s been happening
             </h2>
             <TooltipInfo>
@@ -152,14 +152,14 @@ function ActivityBody() {
             </TooltipInfo>
           </div>
         </div>
-        <div className="text-[12px] text-[#D6D8D8]/70">
-          <span className="font-mono tabular-nums text-[#D6D8D8]">{filtered.length}</span> event
+        <div className="text-[12px] text-foreground/70">
+          <span className="font-mono tabular-nums text-foreground">{filtered.length}</span> event
           {filtered.length === 1 ? "" : "s"}
         </div>
       </header>
 
       {scopeKind && scopeId && (
-        <div className="flex items-center gap-2 rounded-md border border-[#D6D8D8]/30 bg-white/[0.03] px-3 py-2 text-[13px] text-[#D6D8D8]">
+        <div className="flex items-center gap-2 rounded-md border border-foreground/30 bg-foreground/[0.03] px-3 py-2 text-[13px] text-foreground">
           <span>
             Scoped to {scopeKind} <span className="font-mono">{scopeId}</span>
           </span>
@@ -170,16 +170,16 @@ function ActivityBody() {
               next.delete("id");
               router.replace(`/profile/activity?${next.toString()}`, { scroll: false });
             }}
-            className="ml-auto text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+            className="ml-auto text-[12px] text-foreground/70 hover:text-foreground"
           >
             Clear scope
           </button>
         </div>
       )}
 
-      <section className="rounded-xl border border-white/10 bg-card p-4 space-y-3">
+      <section className="rounded-xl border border-foreground/10 bg-card p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Window</span>
+          <span className="text-[12px] uppercase tracking-widest text-foreground/70">Window</span>
           <div className="flex flex-wrap gap-1">
             {WINDOW_OPTIONS.map((w) => (
               <button
@@ -188,8 +188,8 @@ function ActivityBody() {
                 className={
                   "rounded-full border px-2.5 py-1 text-[13px] " +
                   (windowKey === w.value
-                    ? "border-[#D6D8D8]/40 bg-white/[0.05] text-[#D6D8D8]"
-                    : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+                    ? "border-foreground/40 bg-foreground/[0.05] text-foreground"
+                    : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >
                 {w.label}
@@ -197,12 +197,12 @@ function ActivityBody() {
             ))}
           </div>
           {isAdmin && (
-            <label className="ml-auto inline-flex items-center gap-2 text-[13px] text-[#D6D8D8]/70 cursor-pointer">
+            <label className="ml-auto inline-flex items-center gap-2 text-[13px] text-foreground/70 cursor-pointer">
               <input
                 type="checkbox"
                 checked={showAll}
                 onChange={(e) => updateParam("all", e.target.checked ? "1" : undefined)}
-                className="accent-[#D6D8D8]"
+                className="accent-foreground"
               />
               Show every event (admin)
             </label>
@@ -210,7 +210,7 @@ function ActivityBody() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">Kind</span>
+          <span className="text-[12px] uppercase tracking-widest text-foreground/70">Kind</span>
           <div className="flex flex-wrap gap-1">
             {KIND_LABELS.map((k) => {
               const active = selectedKinds.includes(k.value);
@@ -221,8 +221,8 @@ function ActivityBody() {
                   className={
                     "rounded-full border px-2.5 py-1 text-[12px] " +
                     (active
-                      ? "border-[#D6D8D8]/40 bg-white/[0.05] text-[#D6D8D8]"
-                      : "border-white/10 text-[#D6D8D8]/70 hover:border-white/20")
+                      ? "border-foreground/40 bg-foreground/[0.05] text-foreground"
+                      : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                   }
                 >
                   {k.label}
@@ -232,7 +232,7 @@ function ActivityBody() {
             {selectedKinds.length > 0 && (
               <button
                 onClick={() => updateParam("kind", undefined)}
-                className="rounded-full border border-white/10 px-2.5 py-1 text-[12px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+                className="rounded-full border border-foreground/10 px-2.5 py-1 text-[12px] text-foreground/70 hover:text-foreground"
               >
                 Clear
               </button>
@@ -242,8 +242,8 @@ function ActivityBody() {
       </section>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-          <p className="text-[14px] text-[#D6D8D8]/70">
+        <div className="rounded-xl border border-dashed border-foreground/15 p-8 text-center">
+          <p className="text-[14px] text-foreground/70">
             No events match these filters.{" "}
             {windowKey !== "all" && "Try widening the time window or clearing the kind filter."}
           </p>

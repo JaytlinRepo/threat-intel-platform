@@ -34,7 +34,7 @@ function MeterBar({
     <div title={countHint}>
       <div
         className={cn(
-          "mb-1 flex justify-between text-[#D6D8D8]/70",
+          "mb-1 flex justify-between text-foreground/70",
           compact ? "text-[10px]" : "text-[12px]"
         )}
       >
@@ -44,12 +44,12 @@ function MeterBar({
       {!unlimited && (
         <div
           className={cn(
-            "overflow-hidden rounded-full bg-white/10",
+            "overflow-hidden rounded-full bg-foreground/10",
             compact ? "h-1" : "h-1.5"
           )}
         >
           <div
-            className="h-full rounded-full bg-[#D6D8D8]/80 transition-all"
+            className="h-full rounded-full bg-primary/80 transition-all"
             style={{ width: pct(barRatio) }}
           />
         </div>
@@ -64,7 +64,7 @@ function UsageMeterBars({ summary, compact }: { summary: UsageSummary; compact?:
     <div className={compact ? "space-y-2" : "space-y-3"}>
       {!compact ? (
         <div className="flex items-center justify-between">
-          <span className="text-[13px] uppercase tracking-[0.14em] text-[#D6D8D8]/55">
+          <span className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("usage.title")}
           </span>
           <span className="text-[13px] font-medium">
@@ -100,7 +100,7 @@ export function UsageMeterCompact({ summary }: { summary: UsageSummary }) {
 
 export function UsageMeter({ summary }: { summary: UsageSummary }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
       <UsageMeterBars summary={summary} />
     </div>
   );

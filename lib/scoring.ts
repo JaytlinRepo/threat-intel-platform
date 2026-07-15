@@ -1,4 +1,10 @@
-import { DEFAULT_SCORING_PARAMS, getScoringParams } from "./scoring-params";
+import {
+  DEFAULT_SCORING_PARAMS,
+  getScoringParams,
+  snapshotScoringParams,
+  withScoringParams,
+  type ScoringParams,
+} from "./scoring-params";
 // Layer 1: per-evidence contribution. Layer 2: independence-weighted aggregation.
 // Layer 3: verdict assembly with completeness adjustment.
 
@@ -223,18 +229,25 @@ export function selectScoringEvidence(
   evidence: Evidence[],
   now: Date = new Date()
 ): Evidence[] {
-  const nowMs = now.getTime();
+  // `now` is the as-of instant for replay: ignore later assertions/retractions,
+  // and only honor supersession edges asserted at or before this time.
+  const asOfMs = now.getTime();
+  const asOfEvidence = evidence.filter(
+    (ev) => new Date(ev.assertedAt).getTime() <= asOfMs
+  );
+
   const superseded = new Set<string>();
-  for (const ev of evidence) {
+  for (const ev of asOfEvidence) {
     if (ev.supersedes) superseded.add(ev.supersedes);
   }
 
   const active: Evidence[] = [];
-  for (const ev of evidence) {
+  for (const ev of asOfEvidence) {
     if (ev.subjectKind !== "indicator") continue;
     if (ev.subjectId !== indicatorId) continue;
     if (superseded.has(ev.id)) continue;
-    if (ev.validUntil && new Date(ev.validUntil).getTime() < nowMs) continue;
+    if (ev.validUntil && new Date(ev.validUntil).getTime() < asOfMs) continue;
+    if (ev.retractedAt && new Date(ev.retractedAt).getTime() <= asOfMs) continue;
     active.push(ev);
   }
 
@@ -360,6 +373,14 @@ export interface VerdictOptions {
    * "full" to opt into tenant-weighted scoring (internal evidence + bonuses).
    */
   scoringScope?: ScoringScope;
+  /**
+   * Explicit scoring params for this computation, layered over the defaults.
+   * When set, the score is derived from exactly these params (and pinned into
+   * the returned Verdict.scoringParams), independent of any global state — this
+   * is how a verdict is replayed for audit, or a per-tenant policy is applied.
+   * Omit to use the process defaults.
+   */
+  params?: Partial<ScoringParams>;
 }
 
 export function computeVerdict(
@@ -367,6 +388,36 @@ export function computeVerdict(
   evidence: Evidence[],
   sources: Record<string, Source>,
   now: Date = new Date(),
+  options?: VerdictOptions
+): Verdict {
+  // Apply per-call param overrides (if any) for the duration of this synchronous
+  // computation only; assembleVerdict + every scoring helper reads the effective
+  // params and the result is pinned into the Verdict. See withScoringParams.
+  return withScoringParams(options?.params, () =>
+    assembleVerdict(indicator, evidence, sources, now, options)
+  );
+}
+
+/**
+ * Replay a verdict as of `asOf`: evidence selection + source catalog must both
+ * reflect that instant (`sources` should come from sourcesAsOf / SourceHistory).
+ * Scoring params still pin via options.params / Verdict.scoringParams.
+ */
+export function computeVerdictAsOf(
+  indicator: Indicator,
+  evidence: Evidence[],
+  sourcesAsOfCatalog: Record<string, Source>,
+  asOf: Date,
+  options?: VerdictOptions
+): Verdict {
+  return computeVerdict(indicator, evidence, sourcesAsOfCatalog, asOf, options);
+}
+
+function assembleVerdict(
+  indicator: Indicator,
+  evidence: Evidence[],
+  sources: Record<string, Source>,
+  now: Date,
   options?: VerdictOptions
 ): Verdict {
   const scope = options?.scoringScope ?? "external";
@@ -444,6 +495,7 @@ export function computeVerdict(
     computedAt: now.toISOString(),
     modelVersion: "v0.3.1",
     flaggedLowConfidence,
+    scoringParams: snapshotScoringParams(),
   };
 }
 

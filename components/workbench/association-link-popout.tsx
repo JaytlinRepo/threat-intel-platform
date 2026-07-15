@@ -39,11 +39,11 @@ export function AssociationLinkPopout({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[min(92vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-card shadow-2xl"
+        className="flex max-h-[min(92vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             <GitBranch className="h-3.5 w-3.5 text-violet-300/80" />
             Hidden link
           </div>
@@ -51,7 +51,7 @@ export function AssociationLinkPopout({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md p-1 text-[#D6D8D8]/65 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+            className="rounded-md p-1 text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
           </button>

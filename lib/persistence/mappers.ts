@@ -124,6 +124,7 @@ export function toIndicator(row: PrismaIndicator): Indicator {
     isMassScanner: row.isMassScanner,
     expiresAt: row.expiresAt?.toISOString(),
     lastManualEnrichmentAt: row.lastManualEnrichmentAt?.toISOString(),
+    deletedAt: row.deletedAt?.toISOString(),
   });
 }
 
@@ -150,6 +151,7 @@ export function indicatorCreateData(tenantId: string, indicator: Indicator) {
     lastManualEnrichmentAt: canonical.lastManualEnrichmentAt
       ? new Date(canonical.lastManualEnrichmentAt)
       : null,
+    deletedAt: canonical.deletedAt ? new Date(canonical.deletedAt) : null,
     createdAt: new Date(canonical.createdAt),
   };
 }
@@ -173,6 +175,7 @@ export function indicatorUpdateData(
     lastManualEnrichmentAt: canonical.lastManualEnrichmentAt
       ? new Date(canonical.lastManualEnrichmentAt)
       : null,
+    deletedAt: canonical.deletedAt ? new Date(canonical.deletedAt) : null,
   };
   if (options?.persistCanonicalValue) {
     return { ...data, value: canonical.value };
@@ -198,6 +201,8 @@ export function toEvidence(row: PrismaEvidence): Evidence {
     rawArtifactRef: row.rawArtifactRef ?? undefined,
     chainOfCustody: row.chainOfCustody as unknown as ChainOfCustodyEntry[],
     signal: row.signal as Evidence["signal"],
+    retractedAt: row.retractedAt?.toISOString(),
+    retractedBy: row.retractedBy ?? undefined,
   };
 }
 
@@ -220,6 +225,8 @@ export function evidenceCreateData(tenantId: string, evidence: Evidence) {
     rawArtifactRef: evidence.rawArtifactRef ?? null,
     chainOfCustody: JSON.parse(JSON.stringify(evidence.chainOfCustody)) as Prisma.InputJsonValue,
     signal: evidence.signal,
+    retractedAt: evidence.retractedAt ? new Date(evidence.retractedAt) : null,
+    retractedBy: evidence.retractedBy ?? null,
   };
 }
 

@@ -23,21 +23,21 @@ export function SubmitIndicatorSuccess({
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10">
           <CheckCircle2 className="h-6 w-6 text-emerald-300" />
         </span>
-        <div className="mt-6 text-[12px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+        <div className="mt-6 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Submitted · provisional
         </div>
-        <div className="mt-3 font-mono text-[15px] text-[#D6D8D8]/80">
+        <div className="mt-3 font-mono text-[15px] text-foreground/80">
           {indicatorType}
-          <span className="text-[#D6D8D8]/40"> · </span>
+          <span className="text-foreground/40"> · </span>
           {indicatorValue}
         </div>
-        <div className="mt-1 font-mono text-[13px] text-[#D6D8D8]/55">{submittedId}</div>
-        <p className="mx-auto mt-4 max-w-sm text-[14px] leading-relaxed text-[#D6D8D8]/65">
+        <div className="mt-1 font-mono text-[13px] text-foreground/55">{submittedId}</div>
+        <p className="mx-auto mt-4 max-w-sm text-[14px] leading-relaxed text-foreground/65">
           The indicator is in the inventory awaiting promotion. Enrichment claims and gap answers
           are attached as evidence.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <Button className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white" onClick={onView}>
+          <Button className="bg-primary text-primary-foreground hover:bg-white" onClick={onView}>
             View indicator <ArrowRight className="h-3.5 w-3.5" />
           </Button>
           <Button variant="outline" onClick={onSubmitAnother}>

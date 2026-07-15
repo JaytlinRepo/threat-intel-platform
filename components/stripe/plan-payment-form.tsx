@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Elements,
   PaymentElement,
@@ -9,24 +9,43 @@ import {
 } from "@stripe/react-stripe-js";
 import { loadStripe, type Appearance, type Stripe } from "@stripe/stripe-js";
 import { Loader2 } from "lucide-react";
+import { useTheme } from "@/components/shell/theme-provider";
 import { ideConfirmSubscriptionPaymentAction } from "@/lib/ide/actions";
 import { IDE_PLAN_LABEL, type IdePlan } from "@/lib/ide/plans";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import type { Theme } from "@/lib/theme";
 
-const PAYMENT_APPEARANCE: Appearance = {
-  theme: "night",
-  variables: {
-    colorPrimary: "#D6D8D8",
-    colorBackground: "#121820",
-    colorText: "#D6D8D8",
-    colorTextSecondary: "rgba(214, 216, 216, 0.7)",
-    colorDanger: "#fca5a5",
-    fontFamily: "ui-sans-serif, system-ui, sans-serif",
-    borderRadius: "8px",
-    spacingUnit: "4px",
-  },
-};
+function paymentAppearance(theme: Theme): Appearance {
+  if (theme === "light") {
+    return {
+      theme: "stripe",
+      variables: {
+        colorPrimary: "#1A1D24",
+        colorBackground: "#FBFBF9",
+        colorText: "#1A1D24",
+        colorTextSecondary: "rgba(26, 29, 36, 0.65)",
+        colorDanger: "#b91c1c",
+        fontFamily: "ui-sans-serif, system-ui, sans-serif",
+        borderRadius: "8px",
+        spacingUnit: "4px",
+      },
+    };
+  }
+  return {
+    theme: "night",
+    variables: {
+      colorPrimary: "#D6D8D8",
+      colorBackground: "#121820",
+      colorText: "#D6D8D8",
+      colorTextSecondary: "rgba(214, 216, 216, 0.7)",
+      colorDanger: "#fca5a5",
+      fontFamily: "ui-sans-serif, system-ui, sans-serif",
+      borderRadius: "8px",
+      spacingUnit: "4px",
+    },
+  };
+}
 
 function PlanPaymentSubmit({
   subscriptionId,
@@ -89,7 +108,7 @@ function PlanPaymentSubmit({
       <button
         type="submit"
         disabled={!stripe || !elements || busy}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[14px] font-medium text-[#0B1018] hover:bg-white disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
       >
         {busy ? (
           <>
@@ -117,16 +136,19 @@ export function PlanPaymentForm({
   plan: IdePlan;
   interval: BillingInterval;
 }) {
+  const { theme } = useTheme();
+  const appearance = useMemo(() => paymentAppearance(theme), [theme]);
   const [stripePromise] = useState<Promise<Stripe | null>>(() =>
     loadStripe(publishableKey)
   );
 
   return (
     <Elements
+      key={theme}
       stripe={stripePromise}
       options={{
         clientSecret,
-        appearance: PAYMENT_APPEARANCE,
+        appearance,
       }}
     >
       <PlanPaymentSubmit

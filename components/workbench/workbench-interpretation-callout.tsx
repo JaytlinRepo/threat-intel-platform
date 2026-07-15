@@ -20,12 +20,12 @@ export function WorkbenchInterpretationCallout({
           <AlertTriangle className="h-3.5 w-3.5" />
           <span className="font-medium">I couldn&apos;t map that clearly</span>
         </div>
-        <p className="mt-1 text-[#D6D8D8]/70">
+        <p className="mt-1 text-foreground/70">
           Try rephrasing in plain language, or use facets on the left to narrow the list.
         </p>
         <button
           onClick={onClear}
-          className="mt-2 text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="mt-2 text-[13px] text-foreground/70 hover:text-foreground"
         >
           Clear and start over →
         </button>
@@ -36,13 +36,13 @@ export function WorkbenchInterpretationCallout({
   return (
     <div
       className={
-        "mt-2 rounded-md border bg-white/[0.02] p-3 text-[13px] " +
-        (result.confidence === "medium" ? "border-amber-400/20" : "border-white/10")
+        "mt-2 rounded-md border bg-foreground/[0.02] p-3 text-[13px] " +
+        (result.confidence === "medium" ? "border-amber-400/20" : "border-foreground/10")
       }
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+          <span className="text-[12px] uppercase tracking-widest text-foreground/70">
             Here&apos;s what I heard
           </span>
           {result.confidence === "medium" && (
@@ -53,7 +53,7 @@ export function WorkbenchInterpretationCallout({
         </div>
         <button
           onClick={onAccept}
-          className="text-[#D6D8D8]/65 hover:text-[#D6D8D8]"
+          className="text-foreground/65 hover:text-foreground"
           aria-label="Dismiss"
         >
           <X className="h-3 w-3" />
@@ -63,7 +63,7 @@ export function WorkbenchInterpretationCallout({
         {chips.map((chip) => (
           <span
             key={chip}
-            className="rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-0.5 text-[12px] text-[#D6D8D8]/85"
+            className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2.5 py-0.5 text-[12px] text-foreground/85"
           >
             {chip}
           </span>
@@ -74,7 +74,7 @@ export function WorkbenchInterpretationCallout({
           <div className="text-[12px] uppercase tracking-widest text-amber-300">Ambiguous</div>
           <ul className="mt-1 space-y-1">
             {result.ambiguities.map((a, idx) => (
-              <li key={idx} className="text-[13px] text-[#D6D8D8]/80">
+              <li key={idx} className="text-[13px] text-foreground/80">
                 &ldquo;{a.token}&rdquo; could mean {a.options.join(" · ")}
               </li>
             ))}

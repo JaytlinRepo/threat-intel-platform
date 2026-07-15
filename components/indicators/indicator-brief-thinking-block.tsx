@@ -39,7 +39,7 @@ export function IndicatorBriefThinkingBlock({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="group flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-[12px] text-[#D6D8D8]/60 transition-colors hover:text-[#D6D8D8]/75"
+        className="group flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-[12px] text-foreground/60 transition-colors hover:text-foreground/75"
         aria-expanded={expanded}
       >
         <ChevronDown
@@ -55,14 +55,14 @@ export function IndicatorBriefThinkingBlock({
         <div className="mt-1 px-1 pb-1">
           <p
             className={cn(
-              "text-[13px] leading-[1.65] text-[#D6D8D8]/65",
+              "text-[13px] leading-[1.65] text-foreground/65",
               tone === "default" && "italic"
             )}
           >
             {bodyText}
             {streamTypewriter && isStreaming && (
               <span
-                className="ml-0.5 inline-block h-[0.85em] w-[2px] animate-pulse bg-[#D6D8D8]/35 align-[-2px]"
+                className="ml-0.5 inline-block h-[0.85em] w-[2px] animate-pulse bg-primary/35 align-[-2px]"
                 aria-hidden
               />
             )}

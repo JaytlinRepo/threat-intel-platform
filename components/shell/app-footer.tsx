@@ -27,7 +27,7 @@ export function AppFooter() {
 
   return (
     <footer className="mt-16 border-t border-white/[0.06] pt-5">
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 text-[13px] text-[#D6D8D8]/70">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 text-[13px] text-foreground/70">
         {showOps ? (
           <div className="inline-flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
@@ -37,16 +37,16 @@ export function AppFooter() {
               </span>
               <span>Live</span>
             </span>
-            <span className="text-[#D6D8D8]/55">·</span>
+            <span className="text-foreground/55">·</span>
             <span>
               Refreshed{" "}
-              <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+              <span className="font-mono tabular-nums text-foreground/80">
                 {now ? formatClock(now) : "—"}
               </span>
             </span>
-            <span className="text-[#D6D8D8]/55">·</span>
+            <span className="text-foreground/55">·</span>
             <span>
-              <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+              <span className="font-mono tabular-nums text-foreground/80">
                 {connectorsHealthy}/{connectorsTotal}
               </span>{" "}
               connectors
@@ -55,10 +55,10 @@ export function AppFooter() {
         ) : (
           <LegalFooterLinks />
         )}
-        <div className="flex flex-col items-end gap-2 text-[12px] text-[#D6D8D8]/65">
+        <div className="flex flex-col items-end gap-2 text-[12px] text-foreground/65">
           {showOps && <LegalFooterLinks className="justify-end" />}
           {!showOps && now && (
-            <span className="font-mono tabular-nums text-[#D6D8D8]/50">{formatClock(now)}</span>
+            <span className="font-mono tabular-nums text-foreground/50">{formatClock(now)}</span>
           )}
         </div>
       </div>

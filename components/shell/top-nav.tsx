@@ -45,7 +45,7 @@ export function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-background/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background">
         {/* Three-column grid: wordmark left, nav centered, actions right.
             Centering the nav keeps it visually anchored regardless of how
             many destinations there are or how wide the wordmark/actions side
@@ -63,8 +63,8 @@ export function TopNav() {
                   className={cn(
                     "rounded-md px-3 py-1.5 text-[14px] transition-colors",
                     active
-                      ? "bg-[#D6D8D8] text-primary-foreground"
-                      : "text-[#D6D8D8]/70 hover:bg-white/[0.06] hover:text-[#D6D8D8]"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground"
                   )}
                 >
                   {n.label}
@@ -78,11 +78,11 @@ export function TopNav() {
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-card px-2.5 py-1.5 text-[14px] text-[#D6D8D8]/70 hover:border-white/15 hover:text-[#D6D8D8] transition-colors"
+              className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-card px-2.5 py-1.5 text-[14px] text-foreground/70 hover:border-foreground/15 hover:text-foreground transition-colors"
               aria-label="Search the workbench"
             >
               <span className="hidden lg:inline">Search</span>
-              <kbd className="hidden lg:inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px] text-[#D6D8D8]/70">
+              <kbd className="hidden lg:inline-flex items-center rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-[12px] text-foreground/70">
                 {isMac ? "⌘K" : "Ctrl K"}
               </kbd>
             </button>

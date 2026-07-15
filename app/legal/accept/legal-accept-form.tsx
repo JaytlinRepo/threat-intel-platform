@@ -15,6 +15,7 @@ import { sanitizeAppCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { userFacingError } from "@/lib/user-facing-errors";
 import { PageBrandHeader } from "@/components/shell/brand-mark";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { BRAND_NAME } from "@/lib/brand";
 import type { Role } from "@/lib/types";
 
@@ -112,30 +113,30 @@ export function LegalAcceptForm() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent text-[#D6D8D8]">
-      <PageBrandHeader />
+    <div className="min-h-screen bg-transparent text-foreground">
+      <PageBrandHeader end={<ThemeToggle compact />} />
 
       <main className="mx-auto max-w-2xl px-6 py-12">
         {loading ? (
-          <div className="flex items-center gap-2 text-[15px] text-[#D6D8D8]/70">
+          <div className="flex items-center gap-2 text-[15px] text-foreground/70">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading agreements…
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-[#D6D8D8]/70">
+            <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.18em] text-foreground/70">
               <ShieldCheck className="h-3.5 w-3.5" />
               Legal agreements
             </div>
             <h1 className="text-[28px] font-medium tracking-[-0.02em]">Review and accept</h1>
-            <p className="text-[15px] text-[#D6D8D8]/70">
+            <p className="text-[15px] text-foreground/70">
               Before using {BRAND_NAME}, confirm you have read and agree to the documents below.
               {role === "admin"
                 ? " As a tenant administrator, you also accept the Data Processing Agreement on behalf of your organization."
                 : null}
             </p>
 
-            <p className="text-[14px] text-[#D6D8D8]/55">
+            <p className="text-[14px] text-foreground/55">
               Signed in as {displayName} · {ROLE_LABEL[role]}
             </p>
 
@@ -143,16 +144,16 @@ export function LegalAcceptForm() {
               {(acceptance?.pending ?? []).map((doc) => (
                 <li
                   key={doc.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 bg-foreground/[0.03] px-4 py-3"
                 >
                   <div>
-                    <div className="text-[15px] font-medium text-[#D6D8D8]">{doc.title}</div>
-                    <div className="text-[13px] text-[#D6D8D8]/55">Version {doc.version}</div>
+                    <div className="text-[15px] font-medium text-foreground">{doc.title}</div>
+                    <div className="text-[13px] text-foreground/55">Version {doc.version}</div>
                   </div>
                   <Link
                     href={doc.href}
                     target="_blank"
-                    className="inline-flex items-center gap-1 text-[14px] text-[#D6D8D8]/80 hover:text-[#D6D8D8]"
+                    className="inline-flex items-center gap-1 text-[14px] text-foreground/80 hover:text-foreground"
                   >
                     Read <ExternalLink className="h-3.5 w-3.5" />
                   </Link>
@@ -160,7 +161,7 @@ export function LegalAcceptForm() {
               ))}
             </ul>
 
-            <label className="flex items-start gap-3 text-[14px] leading-relaxed text-[#D6D8D8]/80">
+            <label className="flex items-start gap-3 text-[14px] leading-relaxed text-foreground/80">
               <input
                 type="checkbox"
                 className="mt-1"
@@ -185,7 +186,7 @@ export function LegalAcceptForm() {
               type="button"
               disabled={busy || !agreed || (acceptance?.pending.length ?? 0) === 0}
               onClick={() => void acceptAll()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#D6D8D8] px-4 py-2.5 text-[15px] font-medium text-[#0B1018] hover:bg-white disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[15px] font-medium text-primary-foreground hover:bg-white disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Accept and continue

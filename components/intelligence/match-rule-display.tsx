@@ -21,20 +21,20 @@ export function MatchRuleDisplay({ rule, threatGroups }: MatchRuleDisplayProps) 
 
   if (rule.conditions.length === 0) {
     return (
-      <div className="rounded-md border border-white/10 bg-white/[0.02] p-3 text-[13px] text-[#D6D8D8]/65">
+      <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3 text-[13px] text-foreground/65">
         No conditions — this rule matches nothing. An admin needs to add at least one condition.
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border border-white/10 bg-white/[0.02] p-3 text-[13px]">
-      <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#D6D8D8]/55">
+    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3 text-[13px]">
+      <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/55">
         <span>Combinator</span>
-        <span className="rounded border border-white/10 bg-card px-1.5 py-0.5 font-mono normal-case tracking-normal text-[#D6D8D8]/85">
+        <span className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono normal-case tracking-normal text-foreground/85">
           {rule.combinator}
         </span>
-        <span className="text-[#D6D8D8]/45">
+        <span className="text-foreground/45">
           {rule.combinator === "AND"
             ? "— every condition must match"
             : "— any condition matches"}
@@ -43,7 +43,7 @@ export function MatchRuleDisplay({ rule, threatGroups }: MatchRuleDisplayProps) 
       <ul className="space-y-1.5">
         {rule.conditions.map((c, idx) => (
           <li key={idx} className="flex items-baseline gap-2">
-            <span className="select-none text-[#D6D8D8]/45">{idx === 0 ? "•" : rule.combinator === "AND" ? "and" : "or"}</span>
+            <span className="select-none text-foreground/45">{idx === 0 ? "•" : rule.combinator === "AND" ? "and" : "or"}</span>
             <ConditionRow condition={c} groupNameById={groupNameById} />
           </li>
         ))}
@@ -62,21 +62,21 @@ function ConditionRow({
   switch (condition.kind) {
     case "threat_group_in":
       return (
-        <span className="text-[#D6D8D8]/85">
+        <span className="text-foreground/85">
           Threat actor is one of:{" "}
           <Inline values={condition.values.map((g) => groupNameById.get(g) ?? g)} />
         </span>
       );
     case "activity_class_in":
       return (
-        <span className="text-[#D6D8D8]/85">
+        <span className="text-foreground/85">
           Activity class is one of:{" "}
           <Inline values={condition.values.map((v) => v.replace(/_/g, " "))} />
         </span>
       );
     case "technique_in":
       return (
-        <span className="text-[#D6D8D8]/85">
+        <span className="text-foreground/85">
           ATT&amp;CK technique is one of:{" "}
           <span className="inline-flex flex-wrap gap-1.5">
             {condition.values.map((id) => {
@@ -95,13 +95,13 @@ function ConditionRow({
       );
     case "tag_in":
       return (
-        <span className="text-[#D6D8D8]/85">
+        <span className="text-foreground/85">
           Tag is one of: <Inline values={condition.values} />
         </span>
       );
     case "indicator_type_in":
       return (
-        <span className="text-[#D6D8D8]/85">
+        <span className="text-foreground/85">
           Indicator type is one of:{" "}
           <Inline values={condition.values.map((v) => v.toUpperCase())} />
         </span>
@@ -121,7 +121,7 @@ function Inline({ values }: { values: string[] }) {
 
 function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded border border-white/10 bg-card px-1.5 py-0.5 text-[12px] text-[#D6D8D8]/85">
+    <span className="inline-flex items-center rounded border border-foreground/10 bg-card px-1.5 py-0.5 text-[12px] text-foreground/85">
       {children}
     </span>
   );

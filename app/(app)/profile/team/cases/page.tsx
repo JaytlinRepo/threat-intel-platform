@@ -57,7 +57,7 @@ export default function TeamCasesPage() {
     <div className="space-y-6">
       <header>
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-[#D6D8D8]">Cases &amp; workload</h2>
+          <h2 className="text-[20px] font-medium text-foreground">Cases &amp; workload</h2>
           <TooltipInfo>
             Case counts and per-analyst load — the management view of operational work.
           </TooltipInfo>
@@ -72,25 +72,25 @@ export default function TeamCasesPage() {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <h3 className="text-[16px] font-medium text-[#D6D8D8]">Workload distribution</h3>
+          <h3 className="text-[16px] font-medium text-foreground">Workload distribution</h3>
           <TooltipInfo>
             Open and in-progress cases per analyst — for rebalancing assignments.
           </TooltipInfo>
         </div>
-        <div className="rounded-xl border border-white/10 bg-card p-4">
+        <div className="rounded-xl border border-foreground/10 bg-card p-4">
           {workload.length === 0 ? (
-            <p className="text-[14px] text-[#D6D8D8]/70">No active cases right now.</p>
+            <p className="text-[14px] text-foreground/70">No active cases right now.</p>
           ) : (
             <ul className="space-y-3">
               {workload.map((row) => (
                 <li key={row.analystId}>
                   <div className="flex items-center justify-between text-[13px]">
-                    <span className="text-[#D6D8D8]">{row.fullName}</span>
-                    <span className="font-mono tabular-nums text-[#D6D8D8]/80">
+                    <span className="text-foreground">{row.fullName}</span>
+                    <span className="font-mono tabular-nums text-foreground/80">
                       {row.openCases} open · {row.inProgressCases} in progress
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.04]">
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.04]">
                     <div
                       className="h-full bg-[hsl(var(--brand-cyan))]/70"
                       style={{ width: `${(row.total / maxTotal) * 100}%` }}
@@ -105,12 +105,12 @@ export default function TeamCasesPage() {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <h3 className="text-[16px] font-medium text-[#D6D8D8]">By assignee</h3>
+          <h3 className="text-[16px] font-medium text-foreground">By assignee</h3>
           <TooltipInfo>Current load and recent throughput per analyst.</TooltipInfo>
         </div>
-        <div className="overflow-hidden rounded-xl border border-white/10 bg-card">
+        <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
           <table className="w-full text-[14px]">
-            <thead className="bg-white/[0.02] text-[12px] uppercase tracking-widest text-[#D6D8D8]/70">
+            <thead className="bg-foreground/[0.02] text-[12px] uppercase tracking-widest text-foreground/70">
               <tr>
                 <th className="px-4 py-2 text-left font-medium">Analyst</th>
                 <th className="px-4 py-2 text-right font-medium">Open</th>
@@ -118,13 +118,13 @@ export default function TeamCasesPage() {
                 <th className="px-4 py-2 text-right font-medium">Closed</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-foreground/[0.06]">
               {byAssignee.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-4 py-2.5 text-[#D6D8D8]">{row.fullName}</td>
+                  <td className="px-4 py-2.5 text-foreground">{row.fullName}</td>
                   <td className="px-4 py-2.5 text-right font-mono tabular-nums">{row.open}</td>
                   <td className="px-4 py-2.5 text-right font-mono tabular-nums">{row.inProgress}</td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#D6D8D8]/70">
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground/70">
                     {row.closed}
                   </td>
                 </tr>
@@ -134,7 +134,7 @@ export default function TeamCasesPage() {
         </div>
         <Link
           href="/workbench/cases"
-          className="mt-3 inline-flex text-[13px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+          className="mt-3 inline-flex text-[13px] text-foreground/70 hover:text-foreground"
         >
           See individual cases →
         </Link>

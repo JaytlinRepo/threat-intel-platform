@@ -65,22 +65,22 @@ export function ThreatGroupCurateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-white/10 bg-card p-5 space-y-4"
+      className="rounded-xl border border-foreground/10 bg-card p-5 space-y-4"
     >
       <div className="space-y-1.5">
-        <Label htmlFor="tg-canonical-name" className="text-[13px] text-[#D6D8D8]/80">
+        <Label htmlFor="tg-canonical-name" className="text-[13px] text-foreground/80">
           Canonical name
         </Label>
         <Input
           id="tg-canonical-name"
           value={canonicalName}
           onChange={(e) => setCanonicalName(e.target.value)}
-          className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8]"
+          className="border-foreground/10 bg-black/20 text-[14px] text-foreground"
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="tg-aliases" className="text-[13px] text-[#D6D8D8]/80">
+        <Label htmlFor="tg-aliases" className="text-[13px] text-foreground/80">
           Aliases
         </Label>
         <Textarea
@@ -89,44 +89,44 @@ export function ThreatGroupCurateForm({
           value={aliasesRaw}
           onChange={(e) => setAliasesRaw(e.target.value)}
           placeholder="One per line or comma-separated"
-          className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8] placeholder:text-[#D6D8D8]/40"
+          className="border-foreground/10 bg-black/20 text-[14px] text-foreground placeholder:text-foreground/40"
         />
-        <p className="text-[12px] text-[#D6D8D8]/55">
+        <p className="text-[12px] text-foreground/55">
           All aliases resolve to this canonical record in search and attribution.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="tg-motivation" className="text-[13px] text-[#D6D8D8]/80">
+          <Label htmlFor="tg-motivation" className="text-[13px] text-foreground/80">
             Motivation
           </Label>
           <Input
             id="tg-motivation"
             value={motivation}
             onChange={(e) => setMotivation(e.target.value)}
-            className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8]"
+            className="border-foreground/10 bg-black/20 text-[14px] text-foreground"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="tg-origin" className="text-[13px] text-[#D6D8D8]/80">
+          <Label htmlFor="tg-origin" className="text-[13px] text-foreground/80">
             Origin
           </Label>
           <Input
             id="tg-origin"
             value={origin}
             onChange={(e) => setOrigin(e.target.value)}
-            className="border-white/10 bg-black/20 text-[14px] text-[#D6D8D8]"
+            className="border-foreground/10 bg-black/20 text-[14px] text-foreground"
           />
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-[14px] text-[#D6D8D8]/85">
+      <label className="flex items-center gap-2 text-[14px] text-foreground/85">
         <input
           type="checkbox"
           checked={active}
           onChange={(e) => setActive(e.target.checked)}
-          className="rounded border-white/20"
+          className="rounded border-foreground/20"
         />
         Active threat actor
       </label>
@@ -134,7 +134,7 @@ export function ThreatGroupCurateForm({
       {error && <p className="text-[13px] text-red-300">{error}</p>}
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button type="submit" className="bg-[#D6D8D8] text-[#0B1018] hover:bg-white">
+        <Button type="submit" className="bg-primary text-primary-foreground hover:bg-white">
           {submitLabel}
         </Button>
         {onCancel && (

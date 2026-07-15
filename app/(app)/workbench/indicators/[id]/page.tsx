@@ -14,12 +14,12 @@ export default function IndicatorFullView() {
     <div className="space-y-4">
       <Link
         href={`/workbench/indicators?indicator=${encodeURIComponent(id)}`}
-        className="inline-flex items-center gap-1 text-[15px] text-[#D6D8D8]/70 hover:text-[#D6D8D8]"
+        className="inline-flex items-center gap-1 text-[15px] text-foreground/70 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to inventory
       </Link>
-      <div className="rounded-xl border border-white/10 bg-card">
+      <div className="rounded-xl border border-foreground/10 bg-card">
         <IndicatorDetailPanel id={id} />
       </div>
     </div>
