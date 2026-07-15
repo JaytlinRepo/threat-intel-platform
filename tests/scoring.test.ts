@@ -88,6 +88,27 @@ describe("selectScoringEvidence", () => {
     expect(selected.map((e) => e.id).sort()).toEqual(["e_current"]);
   });
 
+  it("does not let an expired superseder hide its predecessor", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e_old",
+        assertedAt: "2026-05-01T00:00:00.000Z",
+      }),
+      makeEvidence({
+        id: "e_new",
+        supersedes: "e_old",
+        assertedAt: "2026-05-02T00:00:00.000Z",
+        validUntil: "2026-05-10T00:00:00.000Z",
+      }),
+    ];
+    const selected = selectScoringEvidence(
+      "ind_test",
+      evidence,
+      new Date("2026-05-15T00:00:00.000Z")
+    );
+    expect(selected.map((e) => e.id)).toEqual(["e_old"]);
+  });
+
   it("as-of selection ignores later assertions, supersessions, and retractions claims", () => {
     const asOf = new Date("2026-05-01T12:00:00.000Z");
     const evidence = [

@@ -230,26 +230,25 @@ export function selectScoringEvidence(
   now: Date = new Date()
 ): Evidence[] {
   // `now` is the as-of instant for replay: ignore later assertions/retractions,
-  // and only honor supersession edges asserted at or before this time.
+  // and only honor supersession edges from claims that are still active at
+  // this time (expired/retracted superseders revive their predecessors).
   const asOfMs = now.getTime();
-  const asOfEvidence = evidence.filter(
-    (ev) => new Date(ev.assertedAt).getTime() <= asOfMs
-  );
+  const candidates: Evidence[] = [];
+  for (const ev of evidence) {
+    if (new Date(ev.assertedAt).getTime() > asOfMs) continue;
+    if (ev.subjectKind !== "indicator") continue;
+    if (ev.subjectId !== indicatorId) continue;
+    if (ev.validUntil && new Date(ev.validUntil).getTime() < asOfMs) continue;
+    if (ev.retractedAt && new Date(ev.retractedAt).getTime() <= asOfMs) continue;
+    candidates.push(ev);
+  }
 
   const superseded = new Set<string>();
-  for (const ev of asOfEvidence) {
+  for (const ev of candidates) {
     if (ev.supersedes) superseded.add(ev.supersedes);
   }
 
-  const active: Evidence[] = [];
-  for (const ev of asOfEvidence) {
-    if (ev.subjectKind !== "indicator") continue;
-    if (ev.subjectId !== indicatorId) continue;
-    if (superseded.has(ev.id)) continue;
-    if (ev.validUntil && new Date(ev.validUntil).getTime() < asOfMs) continue;
-    if (ev.retractedAt && new Date(ev.retractedAt).getTime() <= asOfMs) continue;
-    active.push(ev);
-  }
+  const active = candidates.filter((ev) => !superseded.has(ev.id));
 
   const latestBySourceClaim = new Map<string, Evidence>();
   for (const ev of active) {

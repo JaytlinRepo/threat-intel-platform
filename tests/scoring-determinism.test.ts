@@ -4,9 +4,20 @@ import { buildCalibrationCorpus } from "@/lib/calibration/corpus";
 import { DEFAULT_SCORING_PARAMS, getScoringParams } from "@/lib/scoring-params";
 import type { CalibrationCase } from "@/lib/calibration/types";
 
-// Fixed clock so recency decay + computedAt are stable across runs.
-const NOW = new Date("2026-01-15T00:00:00.000Z");
 const corpus = buildCalibrationCorpus();
+
+// Pin as-of at or after every corpus assertion so selectScoringEvidence does not
+// silently drop rows. Seed anchors are relative to seed load time; synthetic /
+// live cases use CALIBRATION_NOW — wall-clock `new Date()` is not a fixed clock
+// and can sit before either horizon under clock skew.
+const NOW = new Date(
+  Math.max(
+    0,
+    ...corpus.flatMap((c) =>
+      c.evidence.map((ev) => Date.parse(ev.assertedAt)).filter((ms) => !Number.isNaN(ms))
+    )
+  )
+);
 
 function verdictFor(
   c: CalibrationCase,
