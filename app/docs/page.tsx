@@ -293,7 +293,7 @@ export default function DocsPage() {
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 href={buildLookupLoginUrl()}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[14px] font-medium text-primary-foreground hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[14px] font-medium text-primary-foreground hover:bg-primary/90"
               >
                 Open Lookup <ArrowRight className="h-3.5 w-3.5" />
               </Link>

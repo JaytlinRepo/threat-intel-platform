@@ -16,10 +16,13 @@ import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { cn, relativeTime } from "@/lib/utils";
 
 const REMARK_KIND_STYLES: Record<LookupRemarkKind, string> = {
-  malicious_activity: "border-red-400/30 bg-red-500/10 text-red-200/90",
-  benign: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200/90",
+  malicious_activity:
+    "border-red-500/35 bg-red-500/10 text-red-800 dark:border-red-400/30 dark:text-red-200/90",
+  benign:
+    "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200/90",
   context: "border-foreground/15 bg-foreground/[0.04] text-foreground/75",
-  false_positive: "border-amber-400/30 bg-amber-500/10 text-amber-200/90",
+  false_positive:
+    "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:border-amber-400/30 dark:text-amber-200/90",
   other: "border-foreground/15 bg-foreground/[0.04] text-foreground/75",
 };
 
@@ -145,14 +148,21 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
             />
           </label>
           <div className="flex items-center gap-3">
-            <span className="text-[12px] text-foreground/45">
-              {bodyLength}/{LOOKUP_REMARK_BODY_MIN_LENGTH} min
+            <span
+              className={cn(
+                "text-[12px] tabular-nums",
+                bodyLength >= LOOKUP_REMARK_BODY_MIN_LENGTH
+                  ? "text-foreground/70"
+                  : "text-foreground/65"
+              )}
+            >
+              {bodyLength}/{LOOKUP_REMARK_BODY_MIN_LENGTH} characters
             </span>
             <button
               type="button"
               disabled={!canSubmit}
               onClick={() => void submitRemark()}
-              className="rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-[#1a1c1e] disabled:opacity-40"
+              className="rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >
               {posting ? "Submitting…" : "Submit"}
             </button>

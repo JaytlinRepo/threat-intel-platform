@@ -38,7 +38,6 @@
     "usageIntro": "Recherches, tours d'agent et lignes en masse partagent un usage quotidien qui se réinitialise à 00h00 UTC. Les actualisations manuelles et les rapports ont des budgets quotidiens séparés. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
     "sections": {
       "planUsage": "Forfait et utilisation",
-      "planUsageDescription": "Recherches, tours d'agent et lignes en masse partagent une allocation d'usage quotidienne (00h00 UTC). Free n'a pas d'actualisations manuelles ; Pro et Max incluent un budget quotidien d'actualisation. Les rapports ont leur propre limite quotidienne.",
       "settings": "Paramètres",
       "settingsDescription": "Préférences personnelles pour Lookup sur cet appareil.",
       "connections": "Connexions",

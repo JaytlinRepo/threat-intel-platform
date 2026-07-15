@@ -171,15 +171,27 @@ export function HistoryFeedLibraryPanel() {
     void refreshState();
   }, [refreshState]);
 
-  const feeds = useMemo(() => {
+  const { yourFeeds, libraryFeeds } = useMemo(() => {
     const included = new Set(includedFeedIds);
     const customIds = new Set(customFeeds.map((feed) => feed.id));
-    const filterQuery = looksLikeFeedInputUrl(query) ? "" : query;
-    return searchFeedLibraryCatalog(filterQuery, customFeeds).map((feed) => ({
+    const filterQuery = looksLikeFeedInputUrl(query) ? "" : query.trim();
+    const annotate = (feed: ThreatIntelRssFeed) => ({
       ...feed,
       included: included.has(feed.id),
       isCustom: customIds.has(feed.id),
-    }));
+    });
+
+    // Your feeds: always every included feed (ignore browse search so the set stays visible).
+    const yours = searchFeedLibraryCatalog("", customFeeds)
+      .filter((feed) => included.has(feed.id))
+      .map(annotate);
+
+    // Library: catalog + custom; search filters here. Included rows stay in Your feeds only.
+    const library = searchFeedLibraryCatalog(filterQuery, customFeeds)
+      .filter((feed) => !included.has(feed.id))
+      .map(annotate);
+
+    return { yourFeeds: yours, libraryFeeds: library };
   }, [query, includedFeedIds, customFeeds]);
 
   async function toggleFeed(feedId: string, include: boolean) {
@@ -361,63 +373,135 @@ export function HistoryFeedLibraryPanel() {
           </ul>
         ) : null}
       </div>
-      <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
         {!ready ? (
-          <li className="flex items-center gap-2 px-2 py-1.5 text-[12px] text-foreground/50">
+          <div className="flex items-center gap-2 px-2 py-1.5 text-[12px] text-foreground/50">
             <Loader2 className="h-3 w-3 animate-spin" /> Loading…
-          </li>
-        ) : feeds.length === 0 ? (
-          <li className="px-2 py-1.5 text-[12px] text-foreground/50">No feeds match.</li>
+          </div>
         ) : (
-          feeds.map((feed) => (
-            <li key={feed.id} className="group flex items-start gap-0.5">
-              <button
-                type="button"
-                onClick={() => void toggleFeed(feed.id, !feed.included)}
-                disabled={busyFeedId === feed.id}
-                className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-foreground/[0.05] disabled:opacity-50"
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                    feed.included
-                      ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-                      : "border-foreground/15 text-foreground/40"
-                  )}
-                >
-                  {busyFeedId === feed.id ? (
-                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                  ) : feed.included ? (
-                    <Check className="h-2.5 w-2.5" />
-                  ) : (
-                    <Plus className="h-2.5 w-2.5" />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] text-foreground">{feed.label}</span>
-                  <span className="mt-0.5 block truncate text-[10px] text-foreground/45">
-                    {feed.isCustom
-                      ? "custom"
-                      : (feed.tags ?? []).slice(0, 3).join(" · ") || feed.id}
-                  </span>
-                </span>
-              </button>
-              {feed.isCustom ? (
-                <button
-                  type="button"
-                  title="Remove custom feed"
-                  onClick={() => void removeCustom(feed.id)}
-                  disabled={busyFeedId === feed.id}
-                  className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground/35 opacity-0 transition-opacity hover:bg-foreground/[0.06] hover:text-red-300/80 group-hover:opacity-100 disabled:opacity-50"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              ) : null}
-            </li>
-          ))
+          <>
+            <section className="space-y-1">
+              <div className="px-2 text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/55">
+                Your feeds
+                {yourFeeds.length > 0 ? (
+                  <span className="ml-1.5 font-normal text-foreground/40">{yourFeeds.length}</span>
+                ) : null}
+              </div>
+              {yourFeeds.length === 0 ? (
+                <p className="px-2 py-1 text-[12px] leading-snug text-foreground/50">
+                  Nothing included yet. Check feeds in the library below — those power agent article
+                  search.
+                </p>
+              ) : (
+                <ul className="space-y-0.5">
+                  {yourFeeds.map((feed) => (
+                    <FeedLibraryRow
+                      key={feed.id}
+                      feed={feed}
+                      busy={busyFeedId === feed.id}
+                      onToggle={() => void toggleFeed(feed.id, false)}
+                      onRemoveCustom={
+                        feed.isCustom ? () => void removeCustom(feed.id) : undefined
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="space-y-1 border-t border-foreground/10 pt-3">
+              <div className="px-2 text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/55">
+                Library
+              </div>
+              {libraryFeeds.length === 0 ? (
+                <p className="px-2 py-1 text-[12px] text-foreground/50">
+                  {query.trim() && !looksLikeFeedInputUrl(query)
+                    ? "No feeds match."
+                    : yourFeeds.length > 0
+                      ? "All matching feeds are already in Your feeds."
+                      : "No feeds match."}
+                </p>
+              ) : (
+                <ul className="space-y-0.5">
+                  {libraryFeeds.map((feed) => (
+                    <FeedLibraryRow
+                      key={feed.id}
+                      feed={feed}
+                      busy={busyFeedId === feed.id}
+                      onToggle={() => void toggleFeed(feed.id, true)}
+                      onRemoveCustom={
+                        feed.isCustom ? () => void removeCustom(feed.id) : undefined
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
         )}
-      </ul>
+      </div>
     </div>
+  );
+}
+
+type FeedLibraryRowFeed = ThreatIntelRssFeed & { included: boolean; isCustom: boolean };
+
+function FeedLibraryRow({
+  feed,
+  busy,
+  onToggle,
+  onRemoveCustom,
+}: {
+  feed: FeedLibraryRowFeed;
+  busy: boolean;
+  onToggle: () => void;
+  onRemoveCustom?: () => void;
+}) {
+  return (
+    <li className="group flex items-start gap-0.5">
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={busy}
+        className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-foreground/[0.05] disabled:opacity-50"
+      >
+        <span
+          className={cn(
+            "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+            feed.included
+              ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:text-emerald-200"
+              : "border-foreground/15 text-foreground/40"
+          )}
+        >
+          {busy ? (
+            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+          ) : feed.included ? (
+            <Check className="h-2.5 w-2.5" />
+          ) : (
+            <Plus className="h-2.5 w-2.5" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[12px] text-foreground">{feed.label}</span>
+          <span className="mt-0.5 block truncate text-[10px] text-foreground/45">
+            {feed.isCustom
+              ? "custom"
+              : (feed.tags ?? []).slice(0, 3).join(" · ") || feed.id}
+          </span>
+        </span>
+      </button>
+      {onRemoveCustom ? (
+        <button
+          type="button"
+          title="Remove custom feed"
+          onClick={onRemoveCustom}
+          disabled={busy}
+          className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground/45 hover:bg-foreground/[0.06] hover:text-red-600 dark:hover:text-red-300/80 disabled:opacity-50"
+        >
+          <Trash2 className="h-3 w-3" />
+        </button>
+      ) : null}
+    </li>
   );
 }
 

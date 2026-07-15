@@ -77,14 +77,14 @@ export function CompletenessGauge({
         // Rotate so the arc starts at 12 o'clock and fills clockwise.
         style={{ transform: "rotate(-90deg)" }}
       >
-        {/* Track */}
+        {/* Track — foreground-tinted so it reads on light and dark surfaces */}
         <circle
           cx={px / 2}
           cy={px / 2}
           r={radius}
           fill="none"
           strokeWidth={strokeWidth}
-          className="stroke-white/15"
+          className="stroke-foreground/15"
         />
         {/* Fill arc */}
         <circle
@@ -98,7 +98,7 @@ export function CompletenessGauge({
           strokeDashoffset={dashOffset}
           className={cn(
             "transition-[stroke-dashoffset] duration-200 ease-out",
-            isLow ? "stroke-amber-400" : "stroke-foreground"
+            isLow ? "stroke-amber-500 dark:stroke-amber-400" : "stroke-foreground"
           )}
         />
       </svg>
@@ -107,7 +107,7 @@ export function CompletenessGauge({
           className={cn(
             "absolute inset-0 flex items-center justify-center font-mono tabular-nums",
             size === "md" ? "text-[12px]" : "text-[14px]",
-            isLow ? "text-amber-300" : "text-foreground"
+            isLow ? "text-amber-700 dark:text-amber-300" : "text-foreground"
           )}
         >
           {pct}

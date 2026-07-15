@@ -478,8 +478,17 @@ async function runTavilySearch(query: string, apiKey: string): Promise<WebSearch
 export async function runWebSearch(
   query: string,
   options?: {
-    /** Extra RSS feeds from the user's Feed library connector (merged with built-ins). */
+    /**
+     * User's green-checked Feed library feeds.
+     * When `rssSource` is `user_library`, only these are searched (not built-ins).
+     */
     extraRssFeeds?: readonly ThreatIntelRssFeed[];
+    /**
+     * `user_library` — Lookup with Feed library connected: search only the
+     * analyst's included feeds (never the platform built-in catalog / FreshRSS).
+     * `platform` (default) — built-in threat-intel RSS + optional extras.
+     */
+    rssSource?: "platform" | "user_library";
   }
 ): Promise<WebSearchResponse> {
   const trimmed = query.trim();
@@ -489,6 +498,7 @@ export async function runWebSearch(
 
   const wantsRssArticles = isRssArticleWebSearchIntent(trimmed);
   const extraRssFeeds = options?.extraRssFeeds ?? [];
+  const userLibraryOnly = options?.rssSource === "user_library";
   const articleLimit =
     parseRequestedArticleCount(trimmed) ??
     (isFeedBrowseIntent(trimmed) ? MAX_FEED_BROWSE_MERGED : MAX_MERGED_RESULTS);
@@ -497,16 +507,16 @@ export async function runWebSearch(
     MAX_FEED_BROWSE_MERGED
   );
   // Owner FreshRSS is opt-in (FRESHRSS_SHARE_WITH_LOOKUP=1) and only consulted
-  // for article/RSS intents — same gate as the built-in threat-intel feeds —
-  // so routine IOC portal packs do not pay a FreshRSS round-trip.
+  // for article/RSS intents on the platform path — Lookup users with Feed
+  // library connected stay scoped to their own included feeds.
   const [rssHits, libraryRssHits, freshRssHits] = await Promise.all([
-    wantsRssArticles
+    wantsRssArticles && !userLibraryOnly
       ? searchThreatIntelRss(trimmed, { limit: mergeLimit })
       : Promise.resolve([]),
     wantsRssArticles && extraRssFeeds.length > 0
       ? searchThreatIntelRss(trimmed, { feeds: extraRssFeeds, limit: mergeLimit })
       : Promise.resolve([]),
-    wantsRssArticles ? searchFreshRss(trimmed) : Promise.resolve([]),
+    wantsRssArticles && !userLibraryOnly ? searchFreshRss(trimmed) : Promise.resolve([]),
   ]);
 
   const feedBrowseHits = [...freshRssHits, ...libraryRssHits, ...rssHits];
@@ -539,8 +549,8 @@ export async function runWebSearch(
     deterministicUsed = true;
   }
 
-  // Articles: owner FreshRSS → user Feed library → built-in feeds → live search.
-  // Origin stamps let Sources show when an included Feed library feed contributed.
+  // Articles: when rssSource=user_library, only included Feed library feeds;
+  // otherwise FreshRSS → library extras → built-ins → live search.
   const results = wantsRssArticles
     ? mergeWebSearchHits(
         preferFeedCitations

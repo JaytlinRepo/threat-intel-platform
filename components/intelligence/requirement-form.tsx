@@ -141,7 +141,7 @@ export function RequirementForm({
       {error && <p className="text-[13px] text-red-300/90">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-white">
+        <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
           {submitLabel}
         </Button>
         {onCancel && (

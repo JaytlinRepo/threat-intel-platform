@@ -9,6 +9,7 @@ import {
   brandSupportEmail,
 } from "@/lib/brand";
 import { PageBrandHeader } from "@/components/shell/brand-mark";
+import { BrandXFollowLink } from "@/components/shell/brand-x-link";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 
 export const metadata = {
@@ -106,7 +107,7 @@ export default function ContactPage() {
         <div className="mt-12 flex flex-wrap items-center gap-3">
           <a
             href={mailtoHref(brandDemoEmail(), `${BRAND_NAME} demo request`)}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             Get a demo <ArrowRight className="h-4 w-4" />
           </a>
@@ -121,8 +122,11 @@ export default function ContactPage() {
       </main>
 
       <footer className="border-t border-foreground/10">
-        <div className="mx-auto max-w-6xl px-6 py-12 text-[13px] text-foreground/70">
-          {BRAND_LEGAL_NAME} · evidence-first · per-tenant by default
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
+          <span>
+            {BRAND_LEGAL_NAME} · evidence-first · per-tenant by default
+          </span>
+          <BrandXFollowLink />
         </div>
       </footer>
     </div>

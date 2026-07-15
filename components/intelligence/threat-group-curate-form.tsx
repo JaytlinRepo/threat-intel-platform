@@ -134,7 +134,7 @@ export function ThreatGroupCurateForm({
       {error && <p className="text-[13px] text-red-300">{error}</p>}
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button type="submit" className="bg-primary text-primary-foreground hover:bg-white">
+        <Button type="submit" className="bg-primary text-primary-foreground hover:bg-primary/90">
           {submitLabel}
         </Button>
         {onCancel && (

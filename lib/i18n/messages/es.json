@@ -38,7 +38,6 @@
     "usageIntro": "Consultas, turnos del agente y filas masivas comparten un uso diario que se restablece a las 00:00 UTC. Las actualizaciones manuales y los informes tienen presupuestos diarios aparte. Todos los planes incluyen enriquecimiento completo de proveedores.",
     "sections": {
       "planUsage": "Plan y uso",
-      "planUsageDescription": "Consultas, turnos del agente y filas masivas comparten una asignación de uso diaria (00:00 UTC). Free no tiene actualizaciones manuales; Pro y Max incluyen un presupuesto diario de actualización. Los informes tienen su propio límite diario.",
       "settings": "Configuración",
       "settingsDescription": "Preferencias personales de Lookup en este dispositivo.",
       "connections": "Conexiones",

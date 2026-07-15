@@ -147,7 +147,7 @@ Example mcpServers entry (JSON):
 
       <div id="mcp-tools" className="scroll-mt-28 space-y-3">
         <h3 className="text-[17px] font-medium text-foreground">Tools</h3>
-        <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10 bg-black/20">
+        <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10 bg-card/60">
           {LOOKUP_MCP_TOOLS.map((tool) => (
             <li key={tool.name} className="space-y-2 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">

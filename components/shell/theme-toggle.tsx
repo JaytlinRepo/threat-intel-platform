@@ -26,10 +26,15 @@ export function ThemeToggle({
           "inline-flex h-8 w-8 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground",
           className
         )}
-        aria-label={next === "light" ? "Switch to light mode" : "Switch to dark mode"}
-        title={next === "light" ? "Light mode" : "Dark mode"}
+        aria-label="Toggle color theme"
+        title={next === "light" ? "Switch to light mode" : "Switch to dark mode"}
       >
-        {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+        {/* Keep both SVGs in the tree so SSR (html.dark) and a boot-script
+            switch to light don't replace <path> nodes during hydrate. */}
+        <span className="relative inline-flex h-4 w-4" aria-hidden>
+          <Moon className="absolute inset-0 h-4 w-4 opacity-100 dark:opacity-0" />
+          <Sun className="absolute inset-0 h-4 w-4 opacity-0 dark:opacity-100" />
+        </span>
       </button>
     );
   }

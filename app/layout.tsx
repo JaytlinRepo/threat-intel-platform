@@ -30,18 +30,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} light`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="relative min-h-screen bg-background antialiased">
         <SiteAtmosphere />
         <div className="relative z-10">
-          <ThemeProvider>
-            <TooltipProvider delayDuration={150}>
-              <AuthProvider>{children}</AuthProvider>
-            </TooltipProvider>
-          </ThemeProvider>
+          <AuthProvider>
+            <ThemeProvider>
+              <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
+            </ThemeProvider>
+          </AuthProvider>
         </div>
       </body>
     </html>

@@ -100,6 +100,8 @@ model User {
   phoneVerifiedAt      DateTime?
   /// UI language — BCP-47 short code (en, es, fr).
   preferredLocale      String?
+  /// UI appearance — light | dark. Null = use device default (light).
+  preferredTheme       String?
   /// Per-event email + in-app toggles — see lib/notification-preferences.ts.
   notificationPreferences Json     @default("{}")
   canRead              Boolean  @default(true)

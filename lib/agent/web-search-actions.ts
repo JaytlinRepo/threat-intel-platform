@@ -15,17 +15,20 @@ export async function agentWebSearchAction(input: { query: string }): Promise<{
 }> {
   try {
     let extraRssFeeds = undefined as ReturnType<typeof resolveIncludedFeeds> | undefined;
+    let rssSource: "platform" | "user_library" | undefined;
     try {
       const { session, ctx } = await requireIdeSession();
       const library = await getFeedLibraryState(ctx.tenantId, session.userId);
-      if (library.connected && library.includedFeedIds.length > 0) {
+      if (library.connected) {
+        // Connected Feed library → agent only sees green-checked ("Your feeds") rows.
         extraRssFeeds = resolveIncludedFeeds(library.includedFeedIds, library.customFeeds);
+        rssSource = "user_library";
       }
     } catch {
       // Enterprise / non-Lookup agent surfaces may not have an IDE session.
     }
 
-    const response = await runWebSearch(input.query, { extraRssFeeds });
+    const response = await runWebSearch(input.query, { extraRssFeeds, rssSource });
     return {
       ok: true,
       message: formatWebSearchNarrative(response),

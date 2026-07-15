@@ -70,7 +70,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
 
   if (panel.type === "virustotal") {
     return (
-      <li className="rounded-md border border-white/[0.08] bg-foreground/[0.02]">
+      <li className="rounded-md border border-foreground/10 bg-card/60">
         <VendorPanelHeader
           displayName="VirusTotal"
           vendor="Google"
@@ -78,7 +78,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
           onToggle={() => setOpen((v) => !v)}
         />
         {open && (
-          <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <div className="max-h-56 overflow-y-auto overscroll-contain border-t border-foreground/10 px-3 pb-3 pt-2 [scrollbar-width:thin]">
             <VirusTotalIndicatorContextSection context={panel.context} variant="compact" />
           </div>
         )}
@@ -88,7 +88,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
 
   if (panel.type === "abuseipdb") {
     return (
-      <li className="rounded-md border border-white/[0.08] bg-foreground/[0.02]">
+      <li className="rounded-md border border-foreground/10 bg-card/60">
         <VendorPanelHeader
           displayName="AbuseIPDB"
           vendor="AbuseIPDB"
@@ -96,7 +96,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
           onToggle={() => setOpen((v) => !v)}
         />
         {open && (
-          <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <div className="max-h-56 overflow-y-auto overscroll-contain border-t border-foreground/10 px-3 pb-3 pt-2 [scrollbar-width:thin]">
             <AbuseIPDBIndicatorContextSection context={panel.context} variant="compact" />
           </div>
         )}
@@ -106,7 +106,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
 
   const { source } = panel;
   return (
-    <li className="rounded-md border border-white/[0.08] bg-foreground/[0.02]">
+    <li className="rounded-md border border-foreground/10 bg-card/60">
       <VendorPanelHeader
         displayName={source.displayName}
         vendor={source.vendor}
@@ -115,7 +115,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
         onToggle={() => setOpen((v) => !v)}
       />
       {open && (
-        <div className="border-t border-white/[0.06] px-3 pb-3 pt-2 space-y-2 max-h-48 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+        <div className="max-h-48 space-y-2 overflow-y-auto overscroll-contain border-t border-foreground/10 px-3 pb-3 pt-2 [scrollbar-width:thin]">
           {source.claims.map((claim) => {
             const row = formatClaimForDisplay(claim, {
               kind: source.kind,
@@ -125,13 +125,15 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
             return (
               <div
                 key={claim.externalId}
-                className="rounded border border-white/[0.06] bg-black/20 px-2.5 py-2 text-[13px] text-foreground/85"
+                className="rounded-md border border-foreground/10 bg-foreground/[0.03] px-2.5 py-2 text-[13px] text-foreground/85"
               >
                 {row.summary}
-                <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/50">
+                <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/65">
                   <span className="uppercase tracking-widest">{row.claimTypeLabel}</span>
-                  <span>· signal: {row.signal}</span>
-                  <span>· {row.confidencePct}%</span>
+                  <span className="text-foreground/55">·</span>
+                  <span>signal: {row.signal}</span>
+                  <span className="text-foreground/55">·</span>
+                  <span>{row.confidencePct}%</span>
                 </div>
               </div>
             );

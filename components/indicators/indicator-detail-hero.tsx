@@ -135,7 +135,7 @@ export function IndicatorDetailHero({
         {indicator.state === "provisional" && canPromote && (
           <Button
             size="sm"
-            className="bg-primary hover:bg-white text-primary-foreground"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
             onClick={onPromote}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />

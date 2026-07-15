@@ -109,20 +109,32 @@ export function DocsCodeBlock({
   children: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-foreground/10 bg-foreground/[0.03]">
+    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-sm">
       {label ? (
-        <div className="flex items-center justify-between gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-4 py-2">
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-foreground/60">
+        <div className="flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/80 px-4 py-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-400">
             {label}
           </span>
-          <CopyValueButton value={children} label="Copy" size="sm" variant="ghost" />
+          <CopyValueButton
+            value={children}
+            label="Copy"
+            size="sm"
+            variant="ghost"
+            className="text-zinc-400 hover:text-zinc-100"
+          />
         </div>
       ) : (
-        <div className="flex justify-end border-b border-foreground/10 px-3 py-1.5">
-          <CopyValueButton value={children} label="Copy" size="sm" variant="ghost" />
+        <div className="flex justify-end border-b border-zinc-800 px-3 py-1.5">
+          <CopyValueButton
+            value={children}
+            label="Copy"
+            size="sm"
+            variant="ghost"
+            className="text-zinc-400 hover:text-zinc-100"
+          />
         </div>
       )}
-      <pre className="overflow-x-auto px-4 py-4 font-mono text-[13px] leading-relaxed text-foreground/90">
+      <pre className="overflow-x-auto px-4 py-4 font-mono text-[13px] leading-relaxed text-zinc-200">
         <code>{children}</code>
       </pre>
     </div>

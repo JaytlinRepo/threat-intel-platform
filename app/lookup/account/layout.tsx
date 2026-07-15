@@ -37,7 +37,7 @@ function accountPageDescription(pathname: string, t: (key: string) => string): s
     return t("account.sections.legalDescription");
   }
   if (pathname.startsWith(LOOKUP_ACCOUNT_USAGE_PATH)) {
-    return t("account.sections.planUsageDescription");
+    return "";
   }
   return t("account.pageIntro");
 }
@@ -46,6 +46,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
+  const pageDescription = accountPageDescription(pathname, t);
 
   return (
     <LookupAnalyticsProvider>
@@ -65,9 +66,9 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
               {t("account.backToLookup")}
             </Link>
             <h1 className="text-[22px] font-medium">{t("account.title")}</h1>
-            <p className="mt-1 max-w-2xl text-[14px] text-foreground/65">
-              {accountPageDescription(pathname, t)}
-            </p>
+            {pageDescription ? (
+              <p className="mt-1 max-w-2xl text-[14px] text-foreground/65">{pageDescription}</p>
+            ) : null}
 
             <div className="mt-6">
               <AccountNav />

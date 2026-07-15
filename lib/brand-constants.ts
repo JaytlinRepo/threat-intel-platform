@@ -23,3 +23,10 @@ export const BRAND_WORDMARK = BRAND_NAME.toUpperCase();
 
 export const BRAND_LEGAL_NAME =
   process.env.LEGAL_ENTITY_NAME?.trim() || `${BRAND_NAME}, Inc.`;
+
+/** X (Twitter) handle without @ — override via NEXT_PUBLIC_BRAND_X_HANDLE. */
+export const BRAND_X_HANDLE =
+  process.env.NEXT_PUBLIC_BRAND_X_HANDLE?.trim().replace(/^@/, "") || "intellescope";
+
+export const BRAND_X_URL =
+  process.env.NEXT_PUBLIC_BRAND_X_URL?.trim() || `https://x.com/${BRAND_X_HANDLE}`;

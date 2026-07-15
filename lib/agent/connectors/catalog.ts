@@ -37,7 +37,7 @@ export const RESEARCH_CONNECTORS: ResearchConnector[] = [
     id: FEED_LIBRARY_CONNECTOR_ID,
     name: "Feed library",
     description:
-      "Search, include, paste, or discover RSS threat-intel feeds. When connected, use the History ▾ menu to open Feed library — your agent pulls included feeds for article citations.",
+      "Search, include, paste, or discover RSS threat-intel feeds. When connected, use History ▾ → Feed library — the agent only searches feeds you check under Your feeds.",
     category: "Feeds",
     kind: "feed_library",
   },

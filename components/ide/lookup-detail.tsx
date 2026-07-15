@@ -1,30 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileDown, FileJson } from "lucide-react";
-import { buildStixBundle, stixBundleFilename } from "@/lib/report/stix-bundle";
-import { buildNavigatorLayer, navigatorLayerFilename } from "@/lib/report/attack-navigator";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
-import { LookupShareButton } from "@/components/ide/lookup-share-button";
+import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-preview-dialog";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
 import { ThinkingNarration } from "@/components/ui/thinking-narration";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
-import { IndicatorReportPreview } from "@/components/indicators/indicator-report-preview";
-import { TLP_OPTIONS } from "@/components/profile/submit-indicator/submit-indicator-shared";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
 import { LookupEnrichmentRefresh } from "@/components/ide/lookup-enrichment-refresh";
 import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
@@ -34,13 +22,7 @@ import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
-import { downloadFile } from "@/lib/export";
-import {
-  indicatorReportDoc,
-  indicatorReportFilename,
-  withReportSensitivity,
-} from "@/lib/indicator-report";
-import { downloadIndicatorReportPdf } from "@/lib/report-pdf";
+import { withReportSensitivity } from "@/lib/indicator-report";
 import type { Sensitivity } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -338,99 +320,13 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       </div>
 
       {reportOpen && displayReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[#1a1c1e] shadow-2xl">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-foreground/10 px-4 py-3">
-              <Select
-                value={reportSensitivity}
-                onValueChange={(value) => setReportSensitivity(value as Sensitivity)}
-              >
-                <SelectTrigger
-                  className="h-8 w-[10.5rem] border-foreground/15 bg-foreground/[0.03] text-[12px] font-mono"
-                  aria-label="Report TLP marking"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TLP_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      <span className="font-mono">{opt.label}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => downloadIndicatorReportPdf(displayReport)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
-                >
-                  <FileDown className="h-3.5 w-3.5" />
-                  PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadFile(
-                      indicatorReportFilename(displayReport, "doc"),
-                      indicatorReportDoc(displayReport),
-                      "application/msword"
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
-                >
-                  <FileDown className="h-3.5 w-3.5" />
-                  Word (.doc)
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadFile(
-                      stixBundleFilename(displayReport),
-                      JSON.stringify(buildStixBundle(displayReport), null, 2),
-                      "application/json"
-                    )
-                  }
-                  title="Download a STIX 2.1 bundle (machine-readable IOCs)"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
-                >
-                  <FileJson className="h-3.5 w-3.5" />
-                  STIX
-                </button>
-                {(displayReport.mitreTechniques?.length ?? 0) > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadFile(
-                        navigatorLayerFilename(displayReport),
-                        JSON.stringify(buildNavigatorLayer(displayReport), null, 2),
-                        "application/json"
-                      )
-                    }
-                    title="Download a MITRE ATT&CK Navigator layer"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/85 hover:bg-foreground/[0.06] hover:text-foreground"
-                  >
-                    <FileJson className="h-3.5 w-3.5" />
-                    ATT&amp;CK
-                  </button>
-                )}
-                <LookupShareButton sessionId={session.id} sensitivity={reportSensitivity} />
-                <button
-                  type="button"
-                  onClick={() => setReportOpen(false)}
-                  className="text-[13px] text-foreground/70 hover:text-foreground"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-transparent">
-              <div className="mx-auto w-full max-w-5xl">
-                <IndicatorReportPreview report={displayReport} />
-              </div>
-            </div>
-          </div>
-        </div>
+        <LookupReportPreviewDialog
+          report={displayReport}
+          reportSensitivity={reportSensitivity}
+          sessionId={session.id}
+          onSensitivityChange={setReportSensitivity}
+          onClose={() => setReportOpen(false)}
+        />
       )}
     </div>
   );

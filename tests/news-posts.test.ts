@@ -11,17 +11,46 @@ import {
 } from "@/lib/news/posts";
 
 describe("news posts catalog", () => {
-  it("exposes the news path and an empty catalog until posts ship", () => {
+  const posts = listNewsPosts();
+
+  it("exposes the news path and a well-formed catalog", () => {
     expect(NEWS_PATH).toBe("/news");
-    const posts = listNewsPosts();
-    expect(posts).toEqual([]);
+    expect(posts.length).toBeGreaterThan(0);
+
+    const slugs = new Set<string>();
+    for (const post of posts) {
+      expect(post.slug).toMatch(/^[a-z0-9-]+$/);
+      expect(slugs.has(post.slug)).toBe(false);
+      slugs.add(post.slug);
+      expect(post.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(isNewsCategory(post.category)).toBe(true);
+      expect(post.title.trim().length).toBeGreaterThan(0);
+      expect(post.dek.trim().length).toBeGreaterThan(0);
+      expect(post.body.length).toBeGreaterThan(0);
+      expect(post.body.every((paragraph) => paragraph.trim().length > 0)).toBe(true);
+
+      for (const image of [post.heroImage, post.inlineImage]) {
+        if (!image) continue;
+        expect(image.src.startsWith("/")).toBe(true); // self-hosted only, no external URLs
+        expect(image.src).not.toMatch(/^https?:/i);
+        expect(image.alt.trim().length).toBeGreaterThan(0);
+      }
+    }
   });
 
   it("looks up by slug and filters by category", () => {
     expect(getNewsPost("does-not-exist")).toBeUndefined();
+    const first = posts[0]!;
+    expect(getNewsPost(first.slug)?.slug).toBe(first.slug);
+
+    let covered = 0;
     for (const category of NEWS_CATEGORIES) {
-      expect(listNewsByCategory(category)).toEqual([]);
+      const inCategory = listNewsByCategory(category);
+      expect(inCategory.every((post) => post.category === category)).toBe(true);
+      covered += inCategory.length;
     }
+    expect(covered).toBe(posts.length); // every post falls under exactly one known category
+
     expect(isNewsCategory("walkthrough")).toBe(true);
     expect(isNewsCategory("changelog")).toBe(false);
   });

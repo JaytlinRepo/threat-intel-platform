@@ -180,7 +180,7 @@ describe("runWebSearch with RSS", () => {
     expect(response.results.some((hit) => hit.url.includes("duckduckgo.com"))).toBe(true);
   });
 
-  it("returns named-feed browse hits as feed_library when extra feeds are supplied", async () => {
+  it("scopes named-feed browse to user library only — not platform builtins", async () => {
     const mandiantXml = `<?xml version="1.0"?>
 <rss version="2.0"><channel>
   <item>
@@ -203,6 +203,7 @@ describe("runWebSearch with RSS", () => {
     process.env.TAVILY_API_KEY = "tvly-test";
 
     const response = await runWebSearch("pull 10 articles for me from mandiant feed", {
+      rssSource: "user_library",
       extraRssFeeds: [
         {
           id: "mandiant",

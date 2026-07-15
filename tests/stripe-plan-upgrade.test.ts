@@ -6,9 +6,17 @@ describe("changeIdeTenantPlan with Stripe", () => {
 
   beforeEach(() => {
     process.env = { ...env };
+    process.env.STRIPE_MODE = "test";
     process.env.STRIPE_SECRET_KEY = "sk_test_x";
-    process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro";
-    process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max";
+    process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
+    process.env.STRIPE_PRICE_ID_PRO_ANNUAL = "price_pro_yr";
+    process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
+    process.env.STRIPE_PRICE_ID_MAX_ANNUAL = "price_max_yr";
+    delete process.env.STRIPE_SECRET_KEY_TEST;
+    delete process.env.STRIPE_PRICE_ID_PRO_MONTHLY_TEST;
+    delete process.env.STRIPE_PRICE_ID_PRO_ANNUAL_TEST;
+    delete process.env.STRIPE_PRICE_ID_MAX_MONTHLY_TEST;
+    delete process.env.STRIPE_PRICE_ID_MAX_ANNUAL_TEST;
   });
 
   afterEach(() => {
@@ -24,5 +32,25 @@ describe("changeIdeTenantPlan with Stripe", () => {
         targetPlan: "pro",
       })
     ).rejects.toThrow(/Stripe checkout/i);
+  });
+
+  it("blocks self-serve downgrades when Stripe is configured", async () => {
+    await expect(
+      changeIdeTenantPlan({
+        tenantId: "tenant_1",
+        userId: "user_1",
+        currentPlan: "max",
+        targetPlan: "pro",
+      })
+    ).rejects.toThrow(/billing portal/i);
+
+    await expect(
+      changeIdeTenantPlan({
+        tenantId: "tenant_1",
+        userId: "user_1",
+        currentPlan: "pro",
+        targetPlan: "free",
+      })
+    ).rejects.toThrow(/billing portal/i);
   });
 });

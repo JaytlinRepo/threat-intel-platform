@@ -17,11 +17,7 @@ import {
   type IdePlan,
 } from "@/lib/ide/plans";
 import { lookupBillingPayPath } from "@/lib/lookup-product";
-import {
-  formatPlanPrice,
-  formatPlanPriceOptions,
-  type BillingInterval,
-} from "@/lib/stripe/pricing";
+import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 
 const PLAN_DETAILS: IdePlan[] = ["free", "pro", "max"];
@@ -105,34 +101,29 @@ export function PlanUpgradePanel({
     }
   }
 
-  const billingNote = billing?.stripeEnabled
-    ? "Paid plans are billed through Stripe (monthly or annual). Upgrades collect payment on this site; plan switches, interval changes, and cancellations use the billing portal."
-    : "Change your tier anytime — new limits apply immediately. Billing is not live yet; we will add payment before charging for paid tiers.";
-
-  const hasPaidUpgrade = PLAN_DETAILS.some(
-    (planId) => isIdePlanUpgrade(currentPlan, planId) && planId !== "free"
-  );
-  const showIntervalToggle = billing?.stripeEnabled && hasPaidUpgrade;
-
   return (
     <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
-      <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Your plan</h2>
-      <p className="mt-2 text-[20px] font-medium">{IDE_PLAN_LABEL[currentPlan]}</p>
-      {billing?.billingStatus && billing.stripeSubscriptionId && (
-        <p className="mt-1 text-[12px] text-foreground/60">
-          Billing status: {billing.billingStatus.replace("_", " ")}
-          {billing.billingPeriodEnd
-            ? ` · renews ${new Date(billing.billingPeriodEnd).toLocaleDateString()}`
-            : null}
-        </p>
-      )}
-      <p className="mt-1 text-[13px] text-foreground/65">{billingNote}</p>
-
-      {showIntervalToggle && (
-        <div className="mt-3">
-          <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Your plan</h2>
+          <p className="mt-2 text-[20px] font-medium">{IDE_PLAN_LABEL[currentPlan]}</p>
+          {billing?.billingStatus && billing.stripeSubscriptionId && (
+            <p className="mt-1 text-[12px] text-foreground/60">
+              Billing status: {billing.billingStatus.replace("_", " ")}
+              {billing.billingPeriodEnd
+                ? ` · renews ${new Date(billing.billingPeriodEnd).toLocaleDateString()}`
+                : null}
+            </p>
+          )}
+          {!billing?.stripeEnabled && (
+            <p className="mt-1 text-[13px] text-foreground/65">
+              Change your tier anytime — new limits apply immediately. Billing is not live yet; we
+              will add payment before charging for paid tiers.
+            </p>
+          )}
         </div>
-      )}
+        <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
+      </div>
 
       {billing?.stripeEnabled && billing.stripeCustomerId && (
         <button
@@ -151,13 +142,7 @@ export function PlanUpgradePanel({
           const isUpgrade = isIdePlanUpgrade(currentPlan, planId);
           const isDowngrade = isIdePlanDowngrade(currentPlan, planId);
           const priceLabel =
-            planId !== "free" && billing?.stripeEnabled
-              ? isUpgrade
-                ? formatPlanPrice(planId, billingInterval)
-                : formatPlanPriceOptions(planId)
-              : planId !== "free"
-                ? formatPlanPriceOptions(planId)
-                : null;
+            planId !== "free" ? formatPlanPrice(planId, billingInterval) : null;
 
           return (
             <li
@@ -173,11 +158,11 @@ export function PlanUpgradePanel({
                 <div>
                   <div className="text-[15px] font-medium text-foreground">
                     {IDE_PLAN_LABEL[planId]}
-                    {priceLabel && (
+                    {priceLabel ? (
                       <span className="ml-2 text-[13px] font-normal text-foreground/65">
                         {priceLabel}
                       </span>
-                    )}
+                    ) : null}
                     {isCurrent && (
                       <span className="ml-2 text-[12px] font-normal text-foreground/60">
                         Current
@@ -195,7 +180,7 @@ export function PlanUpgradePanel({
                     type="button"
                     disabled={Boolean(busyPlan)}
                     onClick={() => void changePlan(planId)}
-                    className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-white disabled:opacity-60"
+                    className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                   >
                     {busyPlan === planId ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

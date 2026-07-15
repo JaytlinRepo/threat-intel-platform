@@ -33,16 +33,13 @@ export async function changeIdeTenantPlan(input: {
   const direction = idePlanChangeDirection(currentPlan, targetPlan);
   const source = input.source ?? "self_serve";
 
-  if (isStripeConfigured()) {
-    if (requiresStripeCheckout(targetPlan) && source !== "stripe") {
-      throw new Error("Paid plans require Stripe checkout.");
-    }
-    if (
-      source !== "stripe" &&
-      currentPlan !== "free" &&
-      isIdePlanDowngrade(currentPlan, targetPlan)
-    ) {
+  if (isStripeConfigured() && source !== "stripe") {
+    // Downgrades first — a Max→Pro switch is not a checkout upgrade.
+    if (currentPlan !== "free" && isIdePlanDowngrade(currentPlan, targetPlan)) {
       throw new Error("Downgrades and cancellations are managed in the billing portal.");
+    }
+    if (requiresStripeCheckout(targetPlan)) {
+      throw new Error("Paid plans require Stripe checkout.");
     }
   }
 

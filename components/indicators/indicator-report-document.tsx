@@ -5,11 +5,7 @@ import {
   reportSensitivityFromReport,
   type IndicatorReport,
 } from "@/lib/indicator-report";
-import {
-  normalizeReportTitle,
-  reportTlpBadgeClass,
-  reportTlpBadgeClassDark,
-} from "@/lib/report-tlp-styles";
+import { normalizeReportTitle, reportTlpBadgeClass } from "@/lib/report-tlp-styles";
 import { BRAND_WORDMARK } from "@/lib/brand";
 import { formatObservedAt } from "@/lib/utils";
 import type { Sensitivity } from "@/lib/types";
@@ -70,54 +66,54 @@ const PRINT_THEME: ReportTheme = {
   footer: "text-[#5c6478]",
 };
 
+/** In-app preview — semantic tokens so light/dark follow the app theme. */
 const PREVIEW_THEME: ReportTheme = {
-  article: "bg-transparent px-6 py-8 text-[#D6D8D8] md:px-10 md:py-10",
-  headerBorder: "border-white/10",
-  brand: "text-[#D6D8D8]/55",
-  muted: "text-[#D6D8D8]/65",
-  title: "text-[#D6D8D8]",
-  body: "text-[#D6D8D8]",
-  bodySecondary: "text-[#D6D8D8]/80",
-  sectionBorder: "border-white/10",
-  sectionTitle: "text-[#D6D8D8]/55",
-  verdictBox: "border-white/10 bg-white/[0.03]",
-  verdictDivider: "border-white/10",
-  keyFinding: "border-[hsl(var(--brand-cyan))] bg-[hsl(var(--brand-cyan))]/[0.08]",
-  tableBorder: "border-white/10",
-  tableHead: "bg-white/[0.04]",
-  tableHeadText: "text-[#D6D8D8]/55",
-  tableLabel: "bg-white/[0.03] text-[#D6D8D8]/65",
-  tableCell: "text-[#D6D8D8]",
-  tableAlt: "bg-white/[0.02]",
-  techniqueChip: "border-white/15 bg-white/[0.03]",
+  article: "bg-transparent px-6 py-8 text-foreground md:px-10 md:py-10",
+  headerBorder: "border-foreground/10",
+  brand: "text-foreground/55",
+  muted: "text-foreground/65",
+  title: "text-foreground",
+  body: "text-foreground",
+  bodySecondary: "text-foreground/80",
+  sectionBorder: "border-foreground/10",
+  sectionTitle: "text-foreground/55",
+  verdictBox: "border-foreground/10 bg-foreground/[0.03]",
+  verdictDivider: "border-foreground/10",
+  keyFinding:
+    "border-[hsl(var(--brand-cyan))] bg-[hsl(var(--brand-cyan))]/[0.08]",
+  tableBorder: "border-foreground/10",
+  tableHead: "bg-foreground/[0.04]",
+  tableHeadText: "text-foreground/55",
+  tableLabel: "bg-foreground/[0.03] text-foreground/65",
+  tableCell: "text-foreground",
+  tableAlt: "bg-foreground/[0.02]",
+  techniqueChip: "border-foreground/15 bg-foreground/[0.03]",
   techniqueId: "text-[hsl(var(--brand-cyan))]",
-  techniqueName: "text-[#D6D8D8]/80",
-  footerBorder: "border-white/10",
-  footer: "text-[#D6D8D8]/55",
+  techniqueName: "text-foreground/80",
+  footerBorder: "border-foreground/10",
+  footer: "text-foreground/55",
 };
 
 function VerdictBanner({
   verdict,
   theme,
-  dark,
+  themedPreview,
 }: {
   verdict: NonNullable<IndicatorReport["verdict"]>;
   theme: ReportTheme;
-  dark: boolean;
+  /** When true, accent colors follow light/dark via CSS (in-app preview). */
+  themedPreview: boolean;
 }) {
   const critical = verdict.score >= 800;
   const elevated = verdict.score >= 500 && verdict.score < 800;
-  const accent = dark
+  const printAccent = critical ? "#dc2626" : elevated ? "#d97706" : "#3f7a3f";
+  const accentClass = themedPreview
     ? critical
-      ? "#f87171"
+      ? "text-red-600 dark:text-red-400"
       : elevated
-        ? "#fbbf24"
-        : "#6ee7b7"
-    : critical
-      ? "#dc2626"
-      : elevated
-        ? "#d97706"
-        : "#3f7a3f";
+        ? "text-amber-600 dark:text-amber-400"
+        : "text-emerald-700 dark:text-emerald-300"
+    : null;
   return (
     <section
       className={cn(
@@ -135,11 +131,23 @@ function VerdictBanner({
         >
           Threat score
         </p>
-        <p className="mt-0.5 text-[30px] font-bold leading-none tabular-nums" style={{ color: accent }}>
+        <p
+          className={cn(
+            "mt-0.5 text-[30px] font-bold leading-none tabular-nums",
+            accentClass
+          )}
+          style={accentClass ? undefined : { color: printAccent }}
+        >
           {verdict.score}
           <span className={cn("text-[13px] font-medium", theme.muted)}>/1000</span>
         </p>
-        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: accent }}>
+        <p
+          className={cn(
+            "mt-1 text-[11px] font-semibold uppercase tracking-wide",
+            accentClass
+          )}
+          style={accentClass ? undefined : { color: printAccent }}
+        >
           {verdict.severityLabel}
         </p>
       </div>
@@ -258,7 +266,7 @@ export function IndicatorReportDocument({
   variant?: ReportDocumentVariant;
 }) {
   const theme = variant === "preview" ? PREVIEW_THEME : PRINT_THEME;
-  const dark = variant === "preview";
+  const themedPreview = variant === "preview";
   const profileRows = report.profileRows ?? [];
   const assessmentBullets = report.assessmentBullets ?? [];
   const tableRows = report.tableRows ?? [];
@@ -293,7 +301,7 @@ export function IndicatorReportDocument({
                 <p
                   className={cn(
                     "text-[15px] font-semibold tracking-[0.04em]",
-                    dark ? "text-[#D6D8D8]" : "text-[#1a1d24]"
+                    variant === "preview" ? "text-foreground" : "text-[#1a1d24]"
                   )}
                 >
                   {BRAND_WORDMARK}
@@ -308,8 +316,21 @@ export function IndicatorReportDocument({
             <span
               className={cn(
                 "inline-flex rounded border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.06em]",
-                dark
-                  ? reportTlpBadgeClassDark(tlp as Sensitivity)
+                themedPreview
+                  ? cn(
+                      reportTlpBadgeClass(tlp as Sensitivity),
+                      "dark:border-opacity-100",
+                      // Dark-mode badge overrides (html.dark) — no client theme state.
+                      tlp === "TLP:RED" && "dark:border-red-400/50 dark:bg-red-500/15 dark:text-red-200",
+                      tlp === "TLP:AMBER+STRICT" &&
+                        "dark:border-orange-400/50 dark:bg-orange-500/15 dark:text-orange-200",
+                      tlp === "TLP:AMBER" &&
+                        "dark:border-amber-400/50 dark:bg-amber-500/15 dark:text-amber-200",
+                      tlp === "TLP:GREEN" &&
+                        "dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-200",
+                      tlp === "TLP:CLEAR" &&
+                        "dark:border-foreground/20 dark:bg-foreground/[0.06] dark:text-foreground/85"
+                    )
                   : reportTlpBadgeClass(tlp as Sensitivity)
               )}
             >
@@ -328,7 +349,13 @@ export function IndicatorReportDocument({
         <p className={cn("mt-1.5 text-[13px]", theme.muted)}>Generated {generatedLabel}</p>
       </header>
 
-      {report.verdict && <VerdictBanner verdict={report.verdict} theme={theme} dark={dark} />}
+      {report.verdict && (
+        <VerdictBanner
+          verdict={report.verdict}
+          theme={theme}
+          themedPreview={themedPreview}
+        />
+      )}
 
       <section
         className={cn("mt-6 rounded-r-md border-l-4 px-4 py-3", theme.keyFinding)}

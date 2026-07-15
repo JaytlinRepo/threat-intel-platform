@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle";
 import { PlanPaymentForm } from "@/components/stripe/plan-payment-form";
 import { BrandMarkButton } from "@/components/shell/brand-mark";
 import { ideStartEmbeddedCheckoutAction } from "@/lib/ide/actions";
@@ -11,6 +12,7 @@ import { IDE_PLAN_LABEL, normalizeIdePlan, type IdePlan } from "@/lib/ide/plans"
 import {
   LOOKUP_ACCOUNT_USAGE_PATH,
   LOOKUP_HOME_PATH,
+  lookupBillingPayPath,
 } from "@/lib/lookup-product";
 import {
   formatPlanPrice,
@@ -52,6 +54,7 @@ export function BillingPayClient() {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setSecrets(null);
     void ideStartEmbeddedCheckoutAction(plan, interval)
       .then((result) => {
         if (!cancelled) setSecrets(result);
@@ -70,6 +73,12 @@ export function BillingPayClient() {
     };
   }, [plan, interval]);
 
+  function setBillingInterval(next: BillingInterval) {
+    if (!plan || next === interval) return;
+    setSecrets(null);
+    router.replace(lookupBillingPayPath(plan, next));
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-transparent text-foreground">
       <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-foreground/10 px-4 md:px-6">
@@ -83,20 +92,30 @@ export function BillingPayClient() {
       </header>
 
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 md:px-6">
-        <h1 className="text-[22px] font-medium">Complete your subscription</h1>
-        {plan ? (
-          <p className="mt-2 text-[14px] text-foreground/70">
-            {IDE_PLAN_LABEL[plan]}
-            {formatPlanPrice(plan, interval)
-              ? ` · ${formatPlanPrice(plan, interval)}`
-              : null}
-            . Payment stays on this site — card details are handled by Stripe.
-          </p>
-        ) : (
-          <p className="mt-2 text-[14px] text-foreground/70">
-            Select a plan from account usage, then return here to pay.
-          </p>
-        )}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-medium">Complete your subscription</h1>
+            {plan ? (
+              <p className="mt-2 text-[14px] text-foreground/70">
+                {IDE_PLAN_LABEL[plan]}
+                {formatPlanPrice(plan, interval)
+                  ? ` · ${formatPlanPrice(plan, interval)}`
+                  : null}
+                . Payment stays on this site — card details are handled by Stripe.
+              </p>
+            ) : (
+              <p className="mt-2 text-[14px] text-foreground/70">
+                Select a plan from account usage, then return here to pay.
+              </p>
+            )}
+          </div>
+          {plan ? (
+            <BillingIntervalToggle
+              value={interval}
+              onChange={setBillingInterval}
+            />
+          ) : null}
+        </div>
 
         <div className="mt-8 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
           {loading && (
@@ -118,6 +137,7 @@ export function BillingPayClient() {
           )}
           {!loading && !error && secrets && plan && (
             <PlanPaymentForm
+              key={`${plan}-${interval}-${secrets.subscriptionId}`}
               clientSecret={secrets.clientSecret}
               publishableKey={secrets.publishableKey}
               subscriptionId={secrets.subscriptionId}

@@ -40,7 +40,7 @@ export function SourceResourcesView({
     if (loadError) {
       const friendlyError = userFacingError(loadError, "enrichment");
       return (
-        <div className="rounded-md border border-dashed border-amber-400/25 bg-amber-500/[0.04] px-3 py-3 text-[13px] text-amber-100/85">
+        <div className="rounded-md border border-dashed border-amber-500/35 bg-amber-500/[0.06] px-3 py-3 text-[13px] text-amber-900 dark:border-amber-400/25 dark:text-amber-100/85">
           Couldn&apos;t load vendor context automatically — {friendlyError}. Try{" "}
           <span className="text-foreground/90">Refresh from sources</span>.
         </div>
@@ -82,18 +82,18 @@ export function SourceResourcesView({
         {visibleSources.map((source) => (
           <li
             key={source.kind}
-            className="rounded-md border border-white/[0.08] bg-foreground/[0.02] px-3 py-2.5"
+            className="rounded-md border border-foreground/10 bg-card/60 px-3 py-2.5"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <StatusIcon status={source.status} />
                 <div>
                   <div className="text-[14px] font-medium text-foreground">{source.displayName}</div>
-                  <div className="text-[11px] text-foreground/50">{source.vendor}</div>
+                  <div className="text-[11px] text-foreground/65">{source.vendor}</div>
                 </div>
               </div>
               {source.quotaUsedPct != null && (
-                <span className="text-[11px] font-mono text-foreground/45">
+                <span className="text-[11px] font-mono text-foreground/55">
                   quota {Math.round(source.quotaUsedPct * 100)}%
                 </span>
               )}
@@ -109,18 +109,18 @@ export function SourceResourcesView({
                 return (
                   <div
                     key={claim.externalId}
-                    className="mt-2 rounded border border-white/[0.06] bg-black/20 px-2.5 py-2 text-[13px] text-foreground/85"
+                    className="mt-2 rounded-md border border-foreground/10 bg-foreground/[0.03] px-2.5 py-2 text-[13px] text-foreground/85"
                   >
                     {row.summary}
-                    <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/50">
+                    <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/65">
                       <span className="uppercase tracking-widest">{row.claimTypeLabel}</span>
-                      <span>·</span>
+                      <span className="text-foreground/55">·</span>
                       <span>signal: {row.signal}</span>
-                      <span>·</span>
+                      <span className="text-foreground/55">·</span>
                       <span>confidence {row.confidencePct}%</span>
                       {row.isMassScanner && (
                         <>
-                          <span>·</span>
+                          <span className="text-foreground/55">·</span>
                           <span>mass scanner</span>
                         </>
                       )}
@@ -140,8 +140,8 @@ export function SourceResourcesView({
               <p
                 className={`mt-2 text-[12px] leading-relaxed ${
                   source.status === "skipped"
-                    ? "text-amber-200/80"
-                    : "text-foreground/55"
+                    ? "text-amber-800 dark:text-amber-200/80"
+                    : "text-foreground/65"
                 }`}
               >
                 {source.message}
@@ -159,7 +159,7 @@ export function SourceResourcesView({
       )}
 
       {footer && (
-        <p className="text-[11px] text-foreground/45">{footer}</p>
+        <p className="text-[11px] text-foreground/55">{footer}</p>
       )}
     </div>
   );
@@ -168,14 +168,16 @@ export function SourceResourcesView({
 function StatusIcon({ status }: { status: EnrichmentResult["sources"][0]["status"] }) {
   switch (status) {
     case "success":
-      return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400/90" />;
+      return (
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400/90" />
+      );
     case "error":
-      return <CircleAlert className="h-4 w-4 shrink-0 text-red-300/90" />;
+      return <CircleAlert className="h-4 w-4 shrink-0 text-red-600 dark:text-red-300/90" />;
     case "skipped":
-      return <MinusCircle className="h-4 w-4 shrink-0 text-amber-300/80" />;
+      return <MinusCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300/80" />;
     case "empty":
-      return <Info className="h-4 w-4 shrink-0 text-foreground/45" />;
+      return <Info className="h-4 w-4 shrink-0 text-foreground/55" />;
     default:
-      return <Info className="h-4 w-4 shrink-0 text-foreground/45" />;
+      return <Info className="h-4 w-4 shrink-0 text-foreground/55" />;
   }
 }

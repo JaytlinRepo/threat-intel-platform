@@ -199,7 +199,7 @@ export function SubmitIndicatorComposeForm({
             onClick={onValidate}
             disabled={!canValidate || validating}
             className={cn(
-              "bg-primary text-primary-foreground hover:bg-white",
+              "bg-primary text-primary-foreground hover:bg-primary/90",
               (!canValidate || validating) && "opacity-60"
             )}
           >

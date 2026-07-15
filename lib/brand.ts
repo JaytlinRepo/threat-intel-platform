@@ -7,6 +7,8 @@ import {
   BRAND_LEGAL_NAME,
   BRAND_NAME,
   BRAND_WORDMARK,
+  BRAND_X_HANDLE,
+  BRAND_X_URL,
 } from "@/lib/brand-constants";
 import {
   brandDemoEmail,
@@ -23,6 +25,8 @@ export {
   BRAND_LEGAL_NAME,
   BRAND_NAME,
   BRAND_WORDMARK,
+  BRAND_X_HANDLE,
+  BRAND_X_URL,
   brandDemoEmail,
   brandLegalEmail,
   brandPrivacyEmail,

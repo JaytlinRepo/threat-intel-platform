@@ -38,7 +38,6 @@
     "usageIntro": "Lookups, agent turns, and bulk rows share one daily Usage pool that resets at 00:00 UTC. Manual refreshes and reports have separate daily budgets. All plans include full vendor enrichment.",
     "sections": {
       "planUsage": "Plan & usage",
-      "planUsageDescription": "Lookups, agent turns, and bulk rows share one daily Usage allowance (00:00 UTC). Free has no manual refreshes; Pro and Max include a daily refresh budget. Reports have their own daily limit.",
       "settings": "Settings",
       "settingsDescription": "Profile, password, and personal preferences for Lookup.",
       "connections": "Connections",

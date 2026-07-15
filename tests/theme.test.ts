@@ -9,7 +9,7 @@ describe("theme helpers", () => {
     expect(parseTheme(undefined)).toBeNull();
   });
 
-  it("defaults to dark", () => {
-    expect(DEFAULT_THEME).toBe("dark");
+  it("defaults to light when the user has no saved preference", () => {
+    expect(DEFAULT_THEME).toBe("light");
   });
 });

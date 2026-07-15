@@ -82,7 +82,7 @@ export function LookupWelcomePanel() {
         <button
           type="button"
           onClick={close}
-          className="mt-5 w-full rounded-md bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground hover:bg-white"
+          className="mt-5 w-full rounded-md bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground hover:bg-primary/90"
         >
           Start researching
         </button>

@@ -1,13 +1,14 @@
 /**
- * Product theme preference — Light | Dark, client-persisted.
- * Default is dark (current product). No OS “system” mode in v1.
+ * Product theme preference — Light | Dark.
+ * Default is light until the user chooses; then the choice is persisted on
+ * this device (cookie + localStorage) and, when signed in, on the account.
  */
 
 export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "intellescope-theme";
 export const THEME_COOKIE_NAME = "intellescope-theme";
-export const DEFAULT_THEME: Theme = "dark";
+export const DEFAULT_THEME: Theme = "light";
 
 export function parseTheme(value: string | null | undefined): Theme | null {
   if (value === "light" || value === "dark") return value;
@@ -55,4 +56,4 @@ export function applyThemeClass(theme: Theme): void {
 }
 
 /** Inline boot script — keep in sync with THEME_* constants above. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var c=${JSON.stringify(THEME_COOKIE_NAME)};var t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=="light"&&t!=="dark"){var m=document.cookie.match(new RegExp("(?:^|; )"+c+"=(light|dark)(?:;|$)"));t=m?m[1]:null}if(t!=="light"&&t!=="dark")t="dark";var r=document.documentElement;r.classList.remove("light","dark");r.classList.add(t);r.style.colorScheme=t}catch(e){document.documentElement.classList.add("dark")}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var c=${JSON.stringify(THEME_COOKIE_NAME)};var t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=="light"&&t!=="dark"){var m=document.cookie.match(new RegExp("(?:^|; )"+c+"=(light|dark)(?:;|$)"));t=m?m[1]:null}if(t!=="light"&&t!=="dark")t="light";var r=document.documentElement;r.classList.remove("light","dark");r.classList.add(t);r.style.colorScheme=t}catch(e){document.documentElement.classList.add("light")}})();`;

@@ -103,7 +103,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
-              className="bg-primary text-primary-foreground hover:bg-white"
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => router.push("/workbench/indicators")}
             >
               View inventory
@@ -321,7 +321,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
                 : `${readyCount} ready · ${blockedCount} blocked`}
           </p>
           <Button
-            className="bg-primary text-primary-foreground hover:bg-white"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={!canSubmit}
             onClick={onSubmit}
           >

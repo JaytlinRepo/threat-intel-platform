@@ -125,7 +125,7 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
             </p>
             <a
               href="#demo"
-              className="mt-9 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-[14px] font-semibold uppercase tracking-[0.14em] text-primary-foreground hover:bg-white"
+              className="mt-9 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-[14px] font-semibold uppercase tracking-[0.14em] text-primary-foreground hover:bg-primary/90"
             >
               Learn More <ArrowRight className="h-3.5 w-3.5" />
             </a>

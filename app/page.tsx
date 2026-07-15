@@ -21,6 +21,7 @@ import { ParticleGlobe } from "@/components/design-system";
 import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
 import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { LandingNav } from "@/components/landing/landing-nav";
+import { BrandXFollowLink } from "@/components/shell/brand-x-link";
 import {
   desktopDownloadHref,
   desktopDownloadsEnabled,
@@ -50,6 +51,7 @@ export default async function LandingPage() {
         <CoreServices />
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
+        <ProofSection />
         <DeveloperAPI />
         {showDesktopDownloads ? <DesktopDownload /> : null}
         <ClosingCTA />
@@ -91,19 +93,19 @@ function Hero() {
               <span className="absolute inset-0 rounded-full bg-amber-500/80" />
               <span className="absolute inset-0 rounded-full bg-amber-500 animate-ping opacity-60" />
             </span>
-            Integrations · Threat Intel · AI-assisted workflows
+            Explainable verdicts · Reproducible scoring · Analyst-owned
           </div>
 
           <h1 className="mt-12 max-w-4xl text-[48px] leading-[0.98] md:text-[88px] md:leading-[0.95] font-medium tracking-[-0.025em] text-foreground">
-            Threat intelligence
+            Threat verdicts
             <br />
-            that plugs in.
+            you can prove.
           </h1>
 
           <p className="mt-8 max-w-xl text-[15px] leading-relaxed text-foreground/75">
-            Connect your SIEM, EDR, and feeds once — enrichment and closed-loop disposition
-            follow. Every indicator carries evidence you can inspect; AI assists submission and
-            investigation without replacing analyst judgment.
+            The agent does the research and shows its evidence. Every indicator is scored the
+            same way every time — explainable, reproducible, and yours to act on. We surface the
+            decision with the evidence behind it; whether to enforce stays your call.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
@@ -116,7 +118,7 @@ function Hero() {
             </Link>
             <a
               href="#demo"
-              className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-[15px] font-medium text-primary-foreground hover:bg-white"
+              className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-[15px] font-medium text-primary-foreground hover:bg-primary/90"
             >
               Get demo
             </a>
@@ -163,9 +165,9 @@ function CoreServices() {
     {
       id: "integrations",
       icon: Plug,
-      title: "Seamless integration",
+      title: "Connect once. No glue code.",
       body:
-        "Splunk ES, Defender XDR, NGFW, email gateways, and commercial feeds connect through one hub. Pull encounters in, push indicators out, map bypass causes — monitored health, no bespoke scripts per vendor.",
+        "Your SIEM, EDR, firewalls, email gateways, and feeds connect through one hub. Pull encounters in, push indicators out, and see which controls caught a threat and which missed it — with monitored health and no bespoke script per vendor.",
       bullets: [
         "Connector catalog for SIEM, EDR, NGFW, feeds, and ISACs",
         "Closed-loop disposition with categorized bypass causes",
@@ -179,7 +181,7 @@ function CoreServices() {
       icon: Radar,
       title: "Threat intelligence",
       body:
-        "Feeds, enrichment, and internal telemetry land as typed evidence — not flat IOC lists. Verdicts decompose to the source; threat groups, clusters, and intelligence requirements tune what rises for each analyst.",
+        "Feeds, enrichment, and your own telemetry land as typed evidence, not flat IOC lists. Every verdict decomposes to the sources behind it and scores the same way every time, so what rises to the top is defensible and tuned to each analyst's requirements.",
       bullets: [
         "GreyNoise, VirusTotal, Mandiant, abuse.ch, MISP, and more",
         "Evidence-first scoring with source agreement and completeness",
@@ -191,9 +193,9 @@ function CoreServices() {
     {
       id: "ai-integrations",
       icon: Sparkles,
-      title: "AI-assisted workflows",
+      title: "AI that assists, never decides",
       body:
-        "Bounded AI where analysts stay in control — submission coach, natural-language search, and an in-app agent for navigation and investigation. The platform presents data; it does not auto-publish AI conclusions.",
+        "Bounded AI, with analysts in control. A submission coach, natural-language search, and an in-app agent that researches and navigates for you. The agent gathers and drafts; it never auto-publishes a conclusion or pulls the trigger.",
       bullets: [
         "Coach assesses narrative quality at submit time",
         "NL search binds to structured facets you can edit",
@@ -322,39 +324,103 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   );
 }
 
+function ProofSection() {
+  const points = [
+    {
+      icon: ScrollText,
+      title: "Reproducible",
+      body:
+        "Run it twice and get the same answer. A verdict from last quarter re-derives today, down to the evidence that drove it. A score you can reproduce is a score you can defend.",
+    },
+    {
+      icon: Radar,
+      title: "Explainable",
+      body:
+        "Every verdict opens to the evidence behind it — which sources reported the indicator, how far each was trusted, and where they agreed. No black box, no shrug.",
+    },
+    {
+      icon: Lock,
+      title: "Yours to act on",
+      body:
+        "We surface the decision with its confidence and the evidence attached. We never auto-enforce. The block, the isolate, the takedown stays your team's call.",
+    },
+  ] as const;
+
+  return (
+    <section id="proof" className="scroll-mt-24 border-b border-foreground/10">
+      <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
+        <div className="max-w-2xl">
+          <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
+            Reproducible · Defensible
+          </div>
+          <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
+            Same evidence in. Same verdict out.
+          </h2>
+          <p className="mt-4 text-[15px] leading-relaxed text-foreground/70">
+            A verdict isn&apos;t a guess that drifts between runs. The same evidence always
+            produces the same result, and a decision made last quarter can be re-derived today,
+            exactly. That&apos;s the difference between a score and something you can stand behind.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {points.map((point) => {
+            const Icon = point.icon;
+            return (
+              <article
+                key={point.title}
+                className="flex flex-col rounded-xl border border-foreground/10 bg-foreground/[0.02] p-6"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-foreground/10 bg-foreground/[0.04]">
+                  <Icon className="h-5 w-5 text-foreground" />
+                </div>
+                <h3 className="mt-5 text-xl font-medium tracking-tight text-foreground">
+                  {point.title}
+                </h3>
+                <p className="mt-3 text-[14px] leading-relaxed text-foreground/70">{point.body}</p>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function DeveloperAPI() {
   return (
     <section id="developers" className="scroll-mt-24 border-b border-foreground/10">
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="rounded-xl border border-foreground/10 bg-black/40 p-5 font-mono text-xs leading-relaxed overflow-x-auto text-foreground/80">
-            <div className="text-foreground/65">{`// Subscribe to typed events. No polling.`}</div>
+          <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950 p-5 font-mono text-xs leading-relaxed text-zinc-200 shadow-sm">
+            <div className="text-zinc-500">{`// Subscribe to typed events. No polling.`}</div>
             <div className="mt-2">
-              <span className="text-sky-300">await</span> {BRAND_API_NAMESPACE}
-              <span className="text-foreground/65">.</span>events
-              <span className="text-foreground/65">.</span>on
-              <span className="text-foreground/65">(</span>
-              <span className="text-emerald-300">{`"verdict.computed"`}</span>
-              <span className="text-foreground/65">,</span>{" "}
-              <span className="text-sky-300">async</span>{" "}
-              <span className="text-foreground/65">(</span>e<span className="text-foreground/65">) =&gt; {`{`}</span>
+              <span className="text-sky-400">await</span> {BRAND_API_NAMESPACE}
+              <span className="text-zinc-500">.</span>events
+              <span className="text-zinc-500">.</span>on
+              <span className="text-zinc-500">(</span>
+              <span className="text-emerald-400">{`"verdict.computed"`}</span>
+              <span className="text-zinc-500">,</span>{" "}
+              <span className="text-sky-400">async</span>{" "}
+              <span className="text-zinc-500">(</span>e<span className="text-zinc-500">) =&gt; {`{`}</span>
             </div>
             <div className="pl-4">
-              <span className="text-sky-300">if</span>{" "}
-              <span className="text-foreground/65">(</span>e<span className="text-foreground/65">.</span>verdict
-              <span className="text-foreground/65">.</span>score{" "}
-              <span className="text-foreground/65">&gt;=</span> 800
-              <span className="text-foreground/65">) {`{`}</span>
+              <span className="text-sky-400">if</span>{" "}
+              <span className="text-zinc-500">(</span>e<span className="text-zinc-500">.</span>verdict
+              <span className="text-zinc-500">.</span>score{" "}
+              <span className="text-zinc-500">&gt;=</span> 800
+              <span className="text-zinc-500">) {`{`}</span>
             </div>
+            <div className="pl-8 text-zinc-500">{`// recommend — a human approves enforcement`}</div>
             <div className="pl-8">
-              <span className="text-sky-300">await</span> ngfw
-              <span className="text-foreground/65">.</span>block
-              <span className="text-foreground/65">(</span>e<span className="text-foreground/65">.</span>indicator
-              <span className="text-foreground/65">.</span>value<span className="text-foreground/65">)</span>
+              <span className="text-sky-400">await</span> review
+              <span className="text-zinc-500">.</span>open
+              <span className="text-zinc-500">(</span>e<span className="text-zinc-500">.</span>indicator
+              <span className="text-zinc-500">)</span>
             </div>
-            <div className="pl-4 text-foreground/65">{`}`}</div>
-            <div className="text-foreground/65">{`})`}</div>
-            <div className="mt-4 text-foreground/65">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
+            <div className="pl-4 text-zinc-500">{`}`}</div>
+            <div className="text-zinc-500">{`})`}</div>
+            <div className="mt-4 text-zinc-500">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
           </div>
 
           <div className="space-y-5">
@@ -363,9 +429,10 @@ function DeveloperAPI() {
               Compose your own surfaces on the same primitives.
             </h2>
             <p className="text-foreground/70 leading-relaxed">
-              The same typed event stream the platform uses internally is published to you. Wire
-              your SOAR, your EDR, your ticketing — or build new analyst tools in days, not quarters.
-              Every action is tenant-scoped, justification-tagged, and audit-logged.
+              Subscribe to typed verdict and disposition events and wire them into the tools you
+              already run — SOAR, EDR, ticketing — or build new analyst surfaces in days, not
+              quarters. Every action is tenant-scoped, justification-tagged, and audit-logged, and
+              enforcement stays a decision your team makes.
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <Capability icon={Code2} label="Typed events + webhooks" />
@@ -504,7 +571,7 @@ function ClosingCTA() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
             href={`mailto:${brandDemoEmail()}?subject=Platform%20demo`}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             Get a demo <ArrowRight className="h-4 w-4" />
           </a>
@@ -529,8 +596,8 @@ function Footer({
   viewCount: number | null;
 }) {
   return (
-    <footer>
-      <div className="mx-auto max-w-6xl px-6 py-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-foreground/70">
+    <footer className="border-t border-foreground/10">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
         <div className="flex flex-wrap items-center gap-2">
           <Shield className="h-3.5 w-3.5 text-foreground" />
           <span className="font-semibold text-foreground">{BRAND_NAME}</span>
@@ -547,18 +614,37 @@ function Footer({
             </>
           ) : null}
         </div>
-        <div className="flex items-center gap-5">
-          <a href="#services" className="hover:text-foreground">Product</a>
-          <a href="#developers" className="hover:text-foreground">Developers</a>
+        <div className="flex flex-wrap items-center gap-5">
+          <a href="#services" className="hover:text-foreground">
+            Product
+          </a>
+          <a href="#developers" className="hover:text-foreground">
+            Developers
+          </a>
           {showDesktopDownloads ? (
-            <a href="#download" className="hover:text-foreground">Desktop</a>
+            <a href="#download" className="hover:text-foreground">
+              Desktop
+            </a>
           ) : null}
-          <Link href="/docs" className="hover:text-foreground">Documentation</Link>
-          <Link href="/news" className="hover:text-foreground">News</Link>
-          <Link href="/docs/api" className="hover:text-foreground">API v1</Link>
-          <Link href="/contact" className="hover:text-foreground">Contact</Link>
-          <Link href="/legal" className="hover:text-foreground">Legal</Link>
-          <Link href="/home" className="hover:text-foreground">Platform</Link>
+          <Link href="/docs" className="hover:text-foreground">
+            Documentation
+          </Link>
+          <Link href="/news" className="hover:text-foreground">
+            News
+          </Link>
+          <Link href="/docs/api" className="hover:text-foreground">
+            API v1
+          </Link>
+          <Link href="/contact" className="hover:text-foreground">
+            Contact
+          </Link>
+          <Link href="/legal" className="hover:text-foreground">
+            Legal
+          </Link>
+          <Link href="/home" className="hover:text-foreground">
+            Platform
+          </Link>
+          <BrandXFollowLink />
         </div>
       </div>
     </footer>

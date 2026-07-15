@@ -130,7 +130,7 @@ export function RecordDispositionForm({
         />
       </label>
 
-      <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-white">
+      <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
         Save disposition
       </Button>
     </form>

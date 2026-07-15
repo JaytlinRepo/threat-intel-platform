@@ -137,7 +137,7 @@ export default function AccountPage() {
           <Button
             onClick={save}
             disabled={!dirty || !fullName.trim()}
-            className="bg-primary hover:bg-white text-primary-foreground disabled:opacity-40"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-40"
           >
             Save changes
           </Button>

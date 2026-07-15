@@ -139,7 +139,7 @@ export default function NotificationsPage() {
         <Button
           type="button"
           onClick={() => void save()}
-          className="bg-primary text-primary-foreground hover:bg-white"
+          className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           Save preferences
         </Button>

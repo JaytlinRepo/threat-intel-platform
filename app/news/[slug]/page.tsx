@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -64,14 +65,44 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
           <p className="text-[17px] leading-relaxed text-foreground/75">{post.dek}</p>
         </header>
 
+        {post.heroImage ? (
+          <figure className="mt-10 overflow-hidden rounded-xl border border-foreground/10 bg-foreground/[0.02]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={post.heroImage.src}
+              alt={post.heroImage.alt}
+              className="aspect-[2/1] w-full object-cover"
+              loading="lazy"
+            />
+            {post.heroImage.caption ? (
+              <figcaption className="px-4 py-2 text-[12px] text-foreground/55">
+                {post.heroImage.caption}
+              </figcaption>
+            ) : null}
+          </figure>
+        ) : null}
+
         <div className="mt-10 space-y-5">
-          {post.body.map((paragraph) => (
-            <p
-              key={paragraph.slice(0, 48)}
-              className="text-[15px] leading-relaxed text-foreground/80"
-            >
-              {paragraph}
-            </p>
+          {post.body.map((paragraph, index) => (
+            <Fragment key={paragraph.slice(0, 48)}>
+              <p className="text-[15px] leading-relaxed text-foreground/80">{paragraph}</p>
+              {post.inlineImage && index === 1 ? (
+                <figure className="overflow-hidden rounded-xl border border-foreground/10 bg-foreground/[0.02]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={post.inlineImage.src}
+                    alt={post.inlineImage.alt}
+                    className="aspect-[2/1] w-full object-cover"
+                    loading="lazy"
+                  />
+                  {post.inlineImage.caption ? (
+                    <figcaption className="px-4 py-2 text-[12px] text-foreground/55">
+                      {post.inlineImage.caption}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              ) : null}
+            </Fragment>
           ))}
         </div>
 
