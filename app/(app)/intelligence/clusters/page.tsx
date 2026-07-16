@@ -13,7 +13,18 @@ import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime } from "@/lib/utils";
 import { CustomClusterBuilder } from "@/components/clusters/custom-cluster-builder";
-import { GitBranch, Layers, Network, ScanSearch, Search, SlidersHorizontal, Workflow } from "lucide-react";
+import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import {
+  ChevronLeft,
+  ChevronRight,
+  GitBranch,
+  Layers,
+  Network,
+  ScanSearch,
+  Search,
+  SlidersHorizontal,
+  Workflow,
+} from "lucide-react";
 
 const KIND_META: Record<
   ClusterKind,
@@ -56,15 +67,28 @@ const KIND_META: Record<
   },
 };
 
+// Default the list to clusters active in the last quarter so it stays bounded
+// as the indicator corpus grows over the years; "All" reveals the full history.
+const ACTIVE_CLUSTER_WINDOW_DAYS = 90;
+
 export default function ClustersIndex() {
   const indicators = useStore((s) => s.indicators);
   const evidence = useStore((s) => s.evidence);
   const groups = useStore((s) => s.threatGroups);
   const clusterDefinitions = useStore((s) => s.clusterDefinitions);
   const sources = useSourcesMap();
+  const [scope, setScope] = useState<"active" | "all">("active");
   const clusters = useMemo(
-    () => computeClusters(indicators, evidence, sources, groups, clusterDefinitions),
-    [indicators, evidence, sources, groups, clusterDefinitions]
+    () =>
+      computeClusters(
+        indicators,
+        evidence,
+        sources,
+        groups,
+        clusterDefinitions,
+        scope === "active" ? { activeWithinDays: ACTIVE_CLUSTER_WINDOW_DAYS } : {}
+      ),
+    [indicators, evidence, sources, groups, clusterDefinitions, scope]
   );
 
   const [filter, setFilter] = useState<ClusterKind | "all">("all");
@@ -79,6 +103,13 @@ export default function ClustersIndex() {
       );
     });
   }, [clusters, filter, q]);
+
+  // Page the (already scope/kind/search-filtered) list so the DOM stays bounded
+  // no matter how many clusters accumulate. Resets to page 1 when the view changes.
+  const { pageRows, safePage, totalPages, pageStart, pageEnd, setPage } = useWorkbenchListPage(
+    filtered,
+    `${scope}|${filter}|${q}`
+  );
 
   return (
     <div className="space-y-6">
@@ -110,6 +141,14 @@ export default function ClustersIndex() {
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
+        <div className="inline-flex items-center rounded-full border border-foreground/12 p-0.5">
+          <ScopeChip
+            label={`Active · ${ACTIVE_CLUSTER_WINDOW_DAYS}d`}
+            active={scope === "active"}
+            onClick={() => setScope("active")}
+          />
+          <ScopeChip label="All time" active={scope === "all"} onClick={() => setScope("all")} />
+        </div>
         <div className="flex flex-wrap gap-2">
           <KindChip
             label={`All · ${clusters.length}`}
@@ -136,11 +175,45 @@ export default function ClustersIndex() {
             No clusters found for this filter.
           </li>
         )}
-        {filtered.map((c) => (
+        {pageRows.map((c) => (
           <ClusterRow key={c.id} cluster={c} />
         ))}
       </ul>
 
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-foreground/65">
+            Showing{" "}
+            <span className="font-mono tabular-nums text-foreground">
+              {pageStart + 1}–{pageEnd}
+            </span>{" "}
+            of <span className="font-mono tabular-nums text-foreground">{filtered.length}</span>
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage(Math.max(1, safePage - 1))}
+              className="inline-flex items-center gap-1 rounded-md border border-foreground/10 px-2.5 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/20 disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <span className="font-mono text-[13px] tabular-nums text-foreground/70">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(Math.min(totalPages, safePage + 1))}
+              className="inline-flex items-center gap-1 rounded-md border border-foreground/10 px-2.5 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/20 disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -162,6 +235,30 @@ function KindChip({
         (active
           ? "border-foreground/40 bg-foreground/[0.05] dark:bg-black/30 text-foreground"
           : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
+      }
+    >
+      {label}
+    </button>
+  );
+}
+
+function ScopeChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={
+        "rounded-full px-3 py-1 text-[13px] transition-colors " +
+        (active
+          ? "bg-foreground/[0.08] dark:bg-black/30 text-foreground font-medium"
+          : "text-foreground/70 hover:text-foreground")
       }
     >
       {label}

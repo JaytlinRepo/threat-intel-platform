@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   discoverCampaignChoreography,
+  discoverCompositeWeakSignals,
   discoverHiddenGraphPaths,
   discoverAssociations,
 } from "@/lib/cluster-discovery";
@@ -117,5 +118,33 @@ describe("computeClusters() with seed mock vendor evidence", () => {
     );
     expect(pool).toBeDefined();
     expect(pool!.indicatorIds).toEqual(expect.arrayContaining(["ind_005", "ind_008"]));
+  });
+});
+
+describe("discoverCompositeWeakSignals — component merge + substantive anchor", () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 4, 1, h)).toISOString();
+
+  it("ignores pairs linked only by generic signals (timing + complementary types)", () => {
+    // No shared technique / campaign / tag — just 'different types, close in time',
+    // which used to spray hundreds of surface-level pairs.
+    const indicators = [
+      makeIndicator({ id: "g1", type: "ip", createdAt: at(0) }),
+      makeIndicator({ id: "g2", type: "domain", createdAt: at(2) }),
+    ];
+    expect(discoverCompositeWeakSignals(indicators, [], new Set())).toHaveLength(0);
+  });
+
+  it("merges indicators sharing a technique into ONE cluster, not N pairs", () => {
+    const shared = ["T1071.001"];
+    const indicators = [
+      makeIndicator({ id: "s1", type: "ip", createdAt: at(0), mitreTechniques: shared }),
+      makeIndicator({ id: "s2", type: "domain", createdAt: at(2), mitreTechniques: shared }),
+      makeIndicator({ id: "s3", type: "url", createdAt: at(4), mitreTechniques: shared }),
+    ];
+    const out = discoverCompositeWeakSignals(indicators, [], new Set());
+    expect(out).toHaveLength(1);
+    expect([...out[0]!.indicatorIds].sort()).toEqual(["s1", "s2", "s3"]);
+    expect(out[0]!.label).toContain("3 indicators");
+    expect(out[0]!.bridge).toContain("ATT&CK");
   });
 });

@@ -275,104 +275,189 @@ export function discoverCampaignChoreography(indicators: Indicator[]): Discovere
   return out;
 }
 
-/** Several weak signals align — none alone would surface in a feed dashboard. */
+// Signals that carry real linking meaning on their own. A pair joined only by
+// generic signals (different types, close timing, same activity) is ubiquitous
+// noise — it only counts once it corroborates into a larger component.
+const SUBSTANTIVE_SIGNAL_KINDS = new Set(["mitre_overlap", "shared_campaign", "tag_overlap"]);
+
+const SIGNAL_PHRASE: Record<string, string> = {
+  mitre_overlap: "shared ATT&CK techniques",
+  shared_campaign: "a shared campaign",
+  tag_overlap: "shared tags",
+  temporal_proximity: "tight timing",
+  kill_chain_types: "complementary types",
+  activity_class: "the same activity class",
+};
+
+interface WeakEdge {
+  a: string;
+  b: string;
+  score: number;
+  signals: DiscoverySignal[];
+  substantive: boolean;
+}
+
+/** Score a candidate pair on weak, individually-unremarkable signals. Returns an
+ *  edge when the pair clears the bar, else null. */
+function scoreWeakPair(a: Indicator, b: Indicator): Omit<WeakEdge, "a" | "b"> | null {
+  if (sharedThreatGroups(a, b)) return null;
+
+  const signals: DiscoverySignal[] = [];
+  let score = 0;
+
+  const techniques = mitreOverlap(a, b);
+  if (techniques.length > 0) {
+    signals.push({ kind: "mitre_overlap", label: `Shared techniques: ${techniques.join(", ")}`, weight: 0.25 });
+    score += 0.22;
+  }
+  const spanH = hoursBetween(a.createdAt, b.createdAt);
+  if (spanH <= 96) {
+    signals.push({ kind: "temporal_proximity", label: `Observed ${Math.round(spanH)}h apart`, weight: 0.2 });
+    score += 0.18;
+  }
+  if (complementaryTypes(a, b)) {
+    signals.push({ kind: "kill_chain_types", label: `Complementary types: ${a.type} + ${b.type}`, weight: 0.25 });
+    score += 0.2;
+  }
+  const tagOverlap = a.tags.filter((t) => b.tags.includes(t));
+  if (tagOverlap.length > 0) {
+    signals.push({ kind: "tag_overlap", label: `Shared tags: ${tagOverlap.join(", ")}`, weight: 0.15 });
+    score += 0.12;
+  }
+  const campaigns = sharedCampaigns(a, b);
+  if (campaigns.length > 0) {
+    signals.push({ kind: "shared_campaign", label: `Shared campaign ${campaigns[0]}`, weight: 0.2 });
+    score += 0.15;
+  }
+  if (a.activityClass === b.activityClass && a.activityClass !== "unknown") {
+    signals.push({ kind: "activity_class", label: `Same activity: ${a.activityClass.replace(/_/g, " ")}`, weight: 0.15 });
+    score += 0.1;
+  }
+
+  if (signals.length < 2 || score < 0.35) return null;
+  // Require a substantive anchor (shared techniques / campaign / tags). Generic
+  // signals (timing, complementary types, same activity) only corroborate — on
+  // their own they transitively merge everything created the same week into one
+  // meaningless hairball. With this bar, generic signals ride along as context.
+  const substantive = signals.some((s) => SUBSTANTIVE_SIGNAL_KINDS.has(s.kind));
+  if (!substantive) return null;
+  return { score: Math.min(0.88, score), signals, substantive };
+}
+
+function dedupeSignals(signals: DiscoverySignal[]): DiscoverySignal[] {
+  const seen = new Set<string>();
+  const out: DiscoverySignal[] = [];
+  for (const s of signals) {
+    const key = `${s.kind}|${s.label}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(s);
+  }
+  return out;
+}
+
+/**
+ * Several weak signals align — none alone would surface in a feed dashboard.
+ * Overlapping links are merged into connected components, so the output is real
+ * multi-indicator clusters instead of a combinatorial spray of pairs. An
+ * isolated pair only survives when it's substantively linked (shared techniques,
+ * campaign, or tags); anything that corroborates into 3+ indicators is kept as an
+ * emerging cluster.
+ */
 export function discoverCompositeWeakSignals(
   indicators: Indicator[],
   evidence: Evidence[],
   directPairs: Set<string>
 ): DiscoveredAssociation[] {
-  const out: DiscoveredAssociation[] = [];
-  const seen = new Set<string>();
-
+  // 1) Build weak-signal edges between eligible pairs.
+  const edges: WeakEdge[] = [];
   for (let i = 0; i < indicators.length; i++) {
     for (let j = i + 1; j < indicators.length; j++) {
       const a = indicators[i]!;
       const b = indicators[j]!;
-      const pk = pairKey(a.id, b.id);
-      if (directPairs.has(pk) || seen.has(pk)) continue;
-      if (sharedThreatGroups(a, b)) continue;
-
-      const signals: DiscoverySignal[] = [];
-      let score = 0;
-
-      const techniques = mitreOverlap(a, b);
-      if (techniques.length > 0) {
-        signals.push({
-          kind: "mitre_overlap",
-          label: `Shared techniques: ${techniques.join(", ")}`,
-          weight: 0.25,
-        });
-        score += 0.22;
-      }
-
-      const spanH = hoursBetween(a.createdAt, b.createdAt);
-      if (spanH <= 96) {
-        signals.push({
-          kind: "temporal_proximity",
-          label: `Observed ${Math.round(spanH)}h apart`,
-          weight: 0.2,
-        });
-        score += 0.18;
-      }
-
-      if (complementaryTypes(a, b)) {
-        signals.push({
-          kind: "kill_chain_types",
-          label: `Complementary types: ${a.type} + ${b.type}`,
-          weight: 0.25,
-        });
-        score += 0.2;
-      }
-
-      const tagOverlap = a.tags.filter((t) => b.tags.includes(t));
-      if (tagOverlap.length > 0) {
-        signals.push({
-          kind: "tag_overlap",
-          label: `Shared tags: ${tagOverlap.join(", ")}`,
-          weight: 0.15,
-        });
-        score += 0.12;
-      }
-
-      const campaigns = sharedCampaigns(a, b);
-      if (campaigns.length > 0) {
-        signals.push({
-          kind: "shared_campaign",
-          label: `Shared campaign ${campaigns[0]}`,
-          weight: 0.2,
-        });
-        score += 0.15;
-      }
-
-      if (a.activityClass === b.activityClass && a.activityClass !== "unknown") {
-        signals.push({
-          kind: "activity_class",
-          label: `Same activity: ${a.activityClass.replace(/_/g, " ")}`,
-          weight: 0.15,
-        });
-        score += 0.1;
-      }
-
-      if (signals.length < 2 || score < 0.35) continue;
-
-      const relatedEvidence = evidence.filter(
-        (ev) =>
-          ev.subjectKind === "indicator" &&
-          (ev.subjectId === a.id || ev.subjectId === b.id)
-      );
-
-      out.push({
-        id: `disc_comp_${hashStr(pk)}`,
-        novelty: "composite_weak_signals",
-        label: `Emergent pair · ${a.type} + ${b.type}`,
-        bridge: `${signals.length} weak signals align — no shared infra fingerprint or threat-actor tag`,
-        indicatorIds: [a.id, b.id],
-        supportingEvidenceIds: relatedEvidence.slice(0, 6).map((e) => e.id),
-        discoverySignals: signals,
-        discoveryScore: Math.min(0.88, score),
-      });
-      seen.add(pk);
+      if (directPairs.has(pairKey(a.id, b.id))) continue;
+      const scored = scoreWeakPair(a, b);
+      if (scored) edges.push({ a: a.id, b: b.id, ...scored });
     }
+  }
+  if (edges.length === 0) return [];
+
+  // 2) Union-find → connected components over the edge graph.
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    let r = x;
+    while ((parent.get(r) ?? r) !== r) r = parent.get(r)!;
+    parent.set(x, r);
+    return r;
+  };
+  const union = (x: string, y: string) => {
+    parent.set(x, parent.get(x) ?? x);
+    parent.set(y, parent.get(y) ?? y);
+    const rx = find(x);
+    const ry = find(y);
+    if (rx !== ry) parent.set(rx, ry);
+  };
+  for (const e of edges) union(e.a, e.b);
+
+  const componentMembers = new Map<string, Set<string>>();
+  const componentEdges = new Map<string, WeakEdge[]>();
+  for (const e of edges) {
+    const root = find(e.a);
+    if (!componentMembers.has(root)) componentMembers.set(root, new Set());
+    if (!componentEdges.has(root)) componentEdges.set(root, []);
+    componentMembers.get(root)!.add(e.a);
+    componentMembers.get(root)!.add(e.b);
+    componentEdges.get(root)!.push(e);
+  }
+
+  // 3) Emit one cluster per meaningful component.
+  const byId = new Map(indicators.map((i) => [i.id, i]));
+  const out: DiscoveredAssociation[] = [];
+  for (const [root, memberSet] of componentMembers) {
+    const members = [...memberSet].sort();
+    const compEdges = componentEdges.get(root)!;
+    const substantive = compEdges.some((e) => e.substantive);
+    if (members.length < 3 && !substantive) continue;
+
+    const kindCounts = new Map<string, number>();
+    const allSignals: DiscoverySignal[] = [];
+    for (const e of compEdges) {
+      for (const s of e.signals) {
+        kindCounts.set(s.kind, (kindCounts.get(s.kind) ?? 0) + 1);
+        allSignals.push(s);
+      }
+    }
+    const topKinds = [...kindCounts.entries()]
+      .sort((x, y) => y[1] - x[1])
+      .slice(0, 3)
+      .map(([k]) => SIGNAL_PHRASE[k] ?? k);
+
+    const avgScore = compEdges.reduce((s, e) => s + e.score, 0) / compEdges.length;
+    const discoveryScore = Math.min(0.92, avgScore + 0.04 * Math.max(0, members.length - 2));
+
+    const relatedEvidence = evidence.filter(
+      (ev) => ev.subjectKind === "indicator" && memberSet.has(ev.subjectId)
+    );
+
+    const isPair = members.length === 2;
+    const label = isPair
+      ? `Emergent pair · ${byId.get(members[0]!)?.type ?? "?"} + ${byId.get(members[1]!)?.type ?? "?"}`
+      : `Emerging cluster · ${members.length} indicators`;
+    // NB: the cluster row renders "Linked by {bridge}", so don't prefix it here.
+    const bridge = isPair
+      ? topKinds.join(" + ")
+      : `${members.length} indicators interlinked by ${topKinds.join(" + ")}`;
+
+    out.push({
+      id: `disc_comp_${hashStr(members.join("|"))}`,
+      novelty: "composite_weak_signals",
+      label,
+      bridge,
+      indicatorIds: members,
+      supportingEvidenceIds: relatedEvidence.slice(0, 8).map((e) => e.id),
+      discoverySignals: dedupeSignals(allSignals).slice(0, 6),
+      discoveryScore,
+    });
   }
   return out;
 }

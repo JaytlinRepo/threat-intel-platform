@@ -156,4 +156,37 @@ describe("computeClusters()", () => {
     expect(clusterGroupId(id)).toBe(clusterGroupId(id));
     expect(formatClusterGroupId(clusterGroupId(id))).toMatch(/^\d+$/);
   });
+
+  it("excludes retired indicators (deprecated / deleted) from clustering", () => {
+    const indicators = [
+      makeIndicator({ id: "i1", threatGroupIds: ["tg_apt29"], state: "deprecated" }),
+      makeIndicator({
+        id: "i2",
+        threatGroupIds: ["tg_apt29"],
+        deletedAt: "2026-05-02T00:00:00.000Z",
+      }),
+      makeIndicator({ id: "i3", threatGroupIds: ["tg_apt29"] }),
+    ];
+    // Only one live member for tg_apt29 → below the min-2 threshold → no cluster.
+    const clusters = computeClusters(indicators, [], {});
+    expect(clusters.some((c) => c.kind === "attribution")).toBe(false);
+  });
+
+  it("activeWithinDays drops clusters whose most recent member is stale", () => {
+    const now = new Date("2026-05-01T00:00:00.000Z").getTime();
+    const stale = "2025-10-01T00:00:00.000Z"; // ~212 days before `now`
+    const indicators = [
+      makeIndicator({ id: "i1", threatGroupIds: ["tg_apt29"], createdAt: stale }),
+      makeIndicator({ id: "i2", threatGroupIds: ["tg_apt29"], createdAt: stale }),
+    ];
+    // All-time still surfaces it; the 90-day active window drops it.
+    expect(
+      computeClusters(indicators, [], {}, [], [], { now }).some((c) => c.kind === "attribution")
+    ).toBe(true);
+    expect(
+      computeClusters(indicators, [], {}, [], [], { activeWithinDays: 90, now }).some(
+        (c) => c.kind === "attribution"
+      )
+    ).toBe(false);
+  });
 });

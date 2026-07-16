@@ -107,13 +107,36 @@ function membersFromIds(indicatorIds: string[], indicators: Indicator[]): Indica
     .filter((i): i is Indicator => i != null);
 }
 
+const CLUSTER_DAY_MS = 24 * 3600 * 1000;
+
+export interface ClusterComputeOptions {
+  /** Keep only clusters with a member seen within this many days — bounds the
+   *  list to currently-active clusters so it doesn't grow without limit over the
+   *  years. Omit for all-time. */
+  activeWithinDays?: number;
+  /** Clock override for tests. */
+  now?: number;
+}
+
+/** Retired indicators (soft-deleted, deprecated, or past their expiry) shouldn't
+ *  drive clusters — excluding them also shrinks the corpus as IOCs are retired. */
+function isRetiredForClustering(i: Indicator, now: number): boolean {
+  if (i.deletedAt) return true;
+  if (i.state === "deprecated") return true;
+  if (i.expiresAt && new Date(i.expiresAt).getTime() < now) return true;
+  return false;
+}
+
 export function computeClusters(
-  indicators: Indicator[],
+  allIndicators: Indicator[],
   evidence: Evidence[],
   sources: Record<string, Source>,
   threatGroups: ThreatGroup[] = [],
-  clusterDefinitions: ClusterDefinition[] = []
+  clusterDefinitions: ClusterDefinition[] = [],
+  options: ClusterComputeOptions = {}
 ): ComputedCluster[] {
+  const now = options.now ?? Date.now();
+  const indicators = allIndicators.filter((i) => !isRetiredForClustering(i, now));
   const out: ClusterDraft[] = [];
   const groupNameById = new Map(threatGroups.map((g) => [g.id, g.canonicalName]));
   const nameFor = (gid: string) => groupNameById.get(gid) ?? gid;
@@ -307,7 +330,7 @@ export function computeClusters(
     attribution: 6,
   };
 
-  return out
+  const result = out
     .sort((a, b) => {
       const rank = kindRank[a.kind] - kindRank[b.kind];
       if (rank !== 0) return rank;
@@ -317,6 +340,13 @@ export function computeClusters(
       return b.indicatorIds.length - a.indicatorIds.length;
     })
     .map((c) => ({ ...c, groupId: clusterGroupId(c.id) }));
+
+  // Bound the list to clusters with recent activity. IDs are membership/bridge
+  // hashes that don't depend on the window, so a windowed list still deep-links
+  // cleanly to the (unwindowed) detail view.
+  if (options.activeWithinDays == null) return result;
+  const cutoff = now - options.activeWithinDays * CLUSTER_DAY_MS;
+  return result.filter((c) => new Date(c.lastSeen).getTime() >= cutoff);
 }
 
 function humanActivity(activityClass: string): string {
