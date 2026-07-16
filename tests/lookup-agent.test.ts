@@ -270,3 +270,51 @@ describe("lookupSuggestionHeadline", () => {
     expect(lookupSuggestionHeadline(lookupContext, research)).toContain("203.0.113.50");
   });
 });
+
+describe("tenant-environment awareness is enterprise-only", () => {
+  const tenantEnvironment = {
+    indicators: [
+      {
+        id: "ind_001",
+        type: "ip" as const,
+        value: "185.220.101.42",
+        state: "published" as const,
+        activityClass: "c2" as const,
+        internalObservation: true,
+        internalBypassed: true,
+        threatGroupIds: ["tg_apt29"],
+        tags: ["beacon"],
+      },
+    ],
+    threatGroups: [{ id: "tg_apt29", canonicalName: "APT29", aliases: ["Cozy Bear"] }],
+  };
+  const enterpriseContext = buildAgentPageContext({
+    pathname: "/research",
+    searchParams: new URLSearchParams(),
+  });
+  const question = "what can you tell me about 185.220.101.42?";
+
+  it("enterprise_lookup surfaces environment context for an in-tenant IOC", () => {
+    expect(enterpriseContext.surface).toBe("enterprise_lookup");
+    const reply = buildLookupAgentReply({
+      question,
+      context: enterpriseContext,
+      research: historyOnlyResearch,
+      environment: tenantEnvironment,
+    });
+    expect(reply.content).toMatch(/is in your environment/);
+    expect(reply.content).toMatch(/APT29/);
+  });
+
+  it("analyst_ide (standalone Lookup) NEVER surfaces tenant environment, even if handed one", () => {
+    expect(lookupContext.surface).toBe("analyst_ide");
+    const reply = buildLookupAgentReply({
+      question,
+      context: lookupContext,
+      research: historyOnlyResearch,
+      environment: tenantEnvironment,
+    });
+    expect(reply.content).not.toMatch(/is in your environment/);
+    expect(reply.content).not.toMatch(/observed in your own telemetry/);
+  });
+});

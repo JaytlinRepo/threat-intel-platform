@@ -241,17 +241,42 @@ function agentActions(
 export function buildAgentReply(input: {
   question: string;
   context: AgentPageContext;
-  indicators?: Array<Pick<Indicator, "id" | "type" | "value">>;
+  indicators?: Array<
+    Pick<Indicator, "id" | "type" | "value"> &
+      Partial<
+        Pick<
+          Indicator,
+          | "state"
+          | "activityClass"
+          | "internalObservation"
+          | "internalBypassed"
+          | "threatGroupIds"
+          | "tags"
+        >
+      >
+  >;
   material?: AgentContextMaterial;
   messages?: AgentMessage[];
   lookupResearch?: AgentLookupResearchContext | null;
 }): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
   if (input.context.surface === "analyst_ide" || input.context.surface === "enterprise_lookup") {
+    // Tenant inventory is handed in ONLY on the enterprise surface. The
+    // standalone Lookup product (analyst_ide) is tenant-blind by design — it
+    // must never even receive the tenant's indicators, so it gets no
+    // environment at all (structural isolation, not just a downstream gate).
+    const environment =
+      input.context.surface === "enterprise_lookup" && input.indicators
+        ? {
+            indicators: input.indicators,
+            threatGroups: input.material?.threatGroups,
+          }
+        : null;
     return buildLookupAgentReply({
       question: input.question,
       context: input.context,
       research: input.lookupResearch,
       messages: input.messages,
+      environment,
     });
   }
 

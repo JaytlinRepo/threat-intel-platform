@@ -11,6 +11,15 @@ import {
 } from "./lookup-agent-rubric";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import {
+  buildFeedRecommendationReply,
+  matchFeedRecommendationIntent,
+} from "./feed-recommend";
+import {
+  buildTenantEnvironmentReply,
+  matchTenantEnvironmentIndicator,
+  type TenantEnvironment,
+} from "./lookup-environment";
+import {
   formatLookupStandaloneAnalystReply,
   isLookupStandaloneAnalystTopic,
 } from "./lookup-analyst-research";
@@ -46,6 +55,7 @@ export function buildLookupAgentReply(input: {
   context: AgentPageContext;
   research?: AgentLookupResearchContext | null;
   messages?: AgentMessage[];
+  environment?: TenantEnvironment | null;
 }): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
   const guardrails = evaluateAgentChatGuardrails(input.question, { surface: input.context.surface });
   if (
@@ -65,6 +75,29 @@ export function buildLookupAgentReply(input: {
       content: accountNav.answer,
       proposedActions: [action],
     };
+  }
+
+  // "Which feeds should I follow for ransomware?" — recommend the right sources
+  // from the curated Feed library. Reading feeds is separate (feed-browse →
+  // web_search, which blends subscribed feeds).
+  const feedReco = matchFeedRecommendationIntent(input.question);
+  if (feedReco) {
+    return { content: buildFeedRecommendationReply(feedReco.topic) };
+  }
+
+  // Tenant environment awareness — ENTERPRISE surface only. When the analyst
+  // names an IOC that's already in their tenant and there's no active session,
+  // lead with what we already know about it in *their* environment (verdict,
+  // attribution, internal sighting) rather than proposing a fresh lookup. The
+  // reply still offers to re-enrich. The standalone Lookup product
+  // (analyst_ide) has no tenant inventory and must never surface this.
+  if (input.context.surface === "enterprise_lookup" && !input.research?.activeSession) {
+    const envIndicator = matchTenantEnvironmentIndicator(input.question, input.environment);
+    if (envIndicator) {
+      return {
+        content: buildTenantEnvironmentReply(envIndicator, input.environment?.threatGroups),
+      };
+    }
   }
 
   const orchestration = planAgentTools({

@@ -20,11 +20,23 @@ export async function enforceLegalAcceptance(callbackUrl: string): Promise<void>
   const session = await getSessionAuth();
   if (!session) return;
 
-  const status = await getLegalAcceptanceStatus({
-    tenantId: session.tenantId,
-    userId: session.userId,
-    role: session.role,
-  });
+  let status: Awaited<ReturnType<typeof getLegalAcceptanceStatus>>;
+  try {
+    status = await getLegalAcceptanceStatus({
+      tenantId: session.tenantId,
+      userId: session.userId,
+      role: session.role,
+    });
+  } catch (error) {
+    // Match auth's offline fallback: a DB blip must not take down the whole
+    // product at layout render. Skip the gate; the user is re-checked on the
+    // next load once the database is reachable again.
+    console.warn(
+      "[legal] acceptance status unavailable; skipping enforcement this load.",
+      error instanceof Error ? error.message : error
+    );
+    return;
+  }
 
   if (status.pending.length === 0) return;
 
