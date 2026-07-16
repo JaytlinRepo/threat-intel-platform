@@ -45,11 +45,11 @@ export function WorkbenchColumnPicker<T extends string>({
               checked={checked}
               disabled={locked}
               onCheckedChange={() => onChange(store.toggle(visibleColumns, id))}
-              className="text-[13px] focus:bg-foreground/[0.06] focus:text-foreground"
+              className="text-[13px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
             >
               {store.labels[id]}
               {locked && (
-                <span className="ml-auto text-[10px] uppercase tracking-widest text-foreground/45">
+                <span className="ml-auto text-[10px] uppercase tracking-widest text-foreground/65">
                   Required
                 </span>
               )}
@@ -58,7 +58,7 @@ export function WorkbenchColumnPicker<T extends string>({
         })}
         <DropdownMenuSeparator className="bg-foreground/10" />
         <div className="space-y-1 px-2 py-1.5">
-          <p className="text-[10px] uppercase tracking-widest text-foreground/45">Order</p>
+          <p className="text-[10px] uppercase tracking-widest text-foreground/65">Order</p>
           {visibleColumns.map((id) => (
             <div key={id} className="flex items-center justify-between gap-2 rounded-sm px-1 py-0.5">
               <span className="truncate text-[12px] text-foreground/75">{store.labels[id]}</span>

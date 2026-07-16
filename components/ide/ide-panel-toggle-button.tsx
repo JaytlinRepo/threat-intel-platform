@@ -30,7 +30,7 @@ export function IdePanelToggleButton({
         panelOpen
           ? "border-foreground/10 bg-transparent text-foreground/70 hover:border-foreground/15 hover:text-foreground"
           : cn(
-              "border-foreground/15 bg-foreground/[0.05] text-foreground/85",
+              "border-foreground/15 bg-foreground/[0.05] dark:bg-black/30 text-foreground/85",
               edge === "left" && "shadow-[inset_2px_0_0_0_rgba(167,139,250,0.5)]",
               edge === "right" && "shadow-[inset_-2px_0_0_0_rgba(167,139,250,0.5)]"
             ),

@@ -30,7 +30,7 @@ export function IntegrationOutcomeTile({
   icon?: React.ComponentType<{ className?: string }>;
 }) {
   return (
-    <div className="rounded-lg border border-white/[0.06] bg-foreground/[0.02] px-4 py-3">
+    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-3">
       <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">{label}</div>
       <div className="mt-1 flex items-center gap-1.5 font-mono text-[18px] tabular-nums text-foreground">
         {Icon && <Icon className="h-3.5 w-3.5 text-foreground/55" />}

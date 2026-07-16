@@ -95,7 +95,7 @@ export function MultiMetricChart({
       label={label}
       insight={insight}
       footer={
-        <div className="mt-3 flex flex-wrap gap-4 border-t border-white/[0.05] pt-3 text-[13px] text-foreground/82">
+        <div className="mt-3 flex flex-wrap gap-4 border-t border-foreground/10 pt-3 text-[13px] text-foreground/82">
           {series.map((s, i) => (
             <span key={s.id} className="inline-flex items-center gap-1.5">
               <span

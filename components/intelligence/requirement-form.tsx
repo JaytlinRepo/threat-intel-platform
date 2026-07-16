@@ -77,7 +77,7 @@ export function RequirementForm({
           onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
           rows={3}
           placeholder="What question is this requirement trying to answer?"
-          className="w-full rounded-md border border-foreground/15 bg-foreground/[0.03] px-3 py-2 text-[14px] text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-foreground/20"
+          className="w-full rounded-md border border-foreground/15 bg-foreground/[0.03] px-3 py-2 text-[14px] text-foreground placeholder:text-foreground/65 focus:outline-none focus:ring-1 focus:ring-foreground/20"
         />
       </div>
 

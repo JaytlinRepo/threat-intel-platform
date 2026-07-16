@@ -76,7 +76,7 @@ export function LookupDetailSkeleton({
           {vendors.map((name) => (
             <span
               key={name}
-              className="inline-flex animate-pulse items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2.5 py-1 text-[12px] text-foreground/75"
+              className="inline-flex animate-pulse items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-1 text-[12px] text-foreground/75"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-sky-400/70" />
               {name}
@@ -88,18 +88,18 @@ export function LookupDetailSkeleton({
       <div className="animate-pulse space-y-6" aria-hidden>
         <div className="flex gap-2">
           {["Overview", "Intelligence", "ATT&CK", "Reports"].map((label) => (
-            <div key={label} className="h-8 w-24 rounded-md bg-foreground/[0.05]" />
+            <div key={label} className="h-8 w-24 rounded-md bg-foreground/[0.05] dark:bg-black/30" />
           ))}
         </div>
         <div className="space-y-3 rounded-lg border border-white/[0.06] bg-foreground/[0.02] p-4">
           <div className="h-3 w-28 rounded bg-foreground/[0.08]" />
-          <div className="h-4 w-full rounded bg-foreground/[0.06]" />
-          <div className="h-4 w-11/12 rounded bg-foreground/[0.06]" />
-          <div className="h-4 w-4/5 rounded bg-foreground/[0.05]" />
+          <div className="h-4 w-full rounded bg-foreground/[0.06] dark:bg-black/40" />
+          <div className="h-4 w-11/12 rounded bg-foreground/[0.06] dark:bg-black/40" />
+          <div className="h-4 w-4/5 rounded bg-foreground/[0.05] dark:bg-black/30" />
         </div>
         <div className="space-y-2">
           <div className="h-3 w-32 rounded bg-foreground/[0.08]" />
-          <div className="h-20 w-full rounded-lg bg-foreground/[0.04]" />
+          <div className="h-20 w-full rounded-lg bg-foreground/[0.04] dark:bg-black/20" />
         </div>
       </div>
     </div>

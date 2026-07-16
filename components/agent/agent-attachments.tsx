@@ -108,7 +108,7 @@ function AttachmentChip({
 }) {
   const Icon = attachment.kind === "image" ? ImageIcon : FileText;
   return (
-    <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-md border border-foreground/10 bg-foreground/[0.04] px-2 py-1 text-[11px] text-foreground/85">
+    <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-1 text-[11px] text-foreground/85">
       <Icon className="h-3 w-3 shrink-0 text-foreground/55" />
       <span className="truncate">{attachment.name}</span>
       {onRemove && (

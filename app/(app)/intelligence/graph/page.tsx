@@ -115,7 +115,7 @@ export default function GraphTab() {
             <select
               value={focal.id}
               onChange={(e) => setFocalId(e.target.value)}
-              className="rounded-md border border-foreground/10 bg-black/30 px-2 py-1 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
+              className="rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2 py-1 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
             >
               {focalCandidates.map((c) => (
                 <option key={c.g.id} value={c.g.id}>
@@ -188,7 +188,7 @@ export default function GraphTab() {
                             className={
                               "flex w-full items-start gap-2 px-3 py-2 text-left text-[14px] " +
                               (isActive
-                                ? "bg-foreground/[0.05] text-foreground"
+                                ? "bg-foreground/[0.05] dark:bg-black/30 text-foreground"
                                 : "text-foreground/80 hover:bg-foreground/[0.04]")
                             }
                           >
@@ -318,7 +318,7 @@ function FilterChip({
       className={
         "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[12px] uppercase tracking-widest " +
         (checked
-          ? "border-foreground/40 bg-foreground/[0.04] text-foreground"
+          ? "border-foreground/40 bg-foreground/[0.04] dark:bg-black/20 text-foreground"
           : "border-foreground/10 text-foreground/65 hover:border-foreground/20")
       }
     >

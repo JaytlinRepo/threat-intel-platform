@@ -148,7 +148,7 @@ export function AvatarMenu() {
     }
     return (
       <span
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-[12px] font-semibold text-foreground/50"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-[12px] font-semibold text-foreground/65"
         aria-hidden
       />
     );
@@ -187,7 +187,7 @@ export function AvatarMenu() {
         <DropdownMenuSeparator />
 
         <div className="px-3 py-2">
-          <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/50">
+          <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/65">
             Appearance
           </div>
           <ThemeToggle className="w-full justify-stretch [&>button]:flex-1" />
@@ -280,7 +280,7 @@ export function AvatarMenu() {
         {showDemoEntryForLookup ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/50">
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/65">
               Enterprise demo
             </DropdownMenuLabel>
             {DEMO_PERSONAS.map(({ id, label, name }) => (
@@ -300,7 +300,7 @@ export function AvatarMenu() {
           <>
             <DropdownMenuSeparator />
 
-            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/50">
+            <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/65">
               Demo persona
             </DropdownMenuLabel>
 

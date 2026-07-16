@@ -166,7 +166,7 @@ export function LookupBulkResults({
                 maxLength={80}
                 placeholder={defaultTitle}
                 aria-label="Collection name"
-                className="w-full max-w-md rounded-md border border-foreground/20 bg-foreground/[0.04] px-2 py-1 text-[18px] font-medium text-foreground outline-none focus:border-foreground/30"
+                className="w-full max-w-md rounded-md border border-foreground/20 bg-foreground/[0.04] dark:bg-black/20 px-2 py-1 text-[18px] font-medium text-foreground outline-none focus:border-foreground/30"
               />
             ) : (
               <div className="flex min-w-0 items-center gap-2">
@@ -257,7 +257,7 @@ export function LookupBulkResults({
                 onChange={(event) => setListFilter(event.target.value)}
                 placeholder="Filter this batch…"
                 aria-label="Filter indicators in this batch"
-                className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] py-1.5 pl-8 pr-7 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05]"
+                className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 py-1.5 pl-8 pr-7 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05] dark:bg-black/30"
               />
               {listFilter && (
                 <button
@@ -351,7 +351,7 @@ function BulkResultListItem({
         disabled={failed}
         className={cn(
           "grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-3 text-left transition-colors duration-150",
-          selected ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]",
+          selected ? "bg-foreground/[0.06] dark:bg-black/40" : "hover:bg-foreground/[0.03]",
           failed && "cursor-default opacity-80",
           pending && "cursor-default"
         )}

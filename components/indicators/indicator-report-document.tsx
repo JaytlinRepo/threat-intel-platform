@@ -82,7 +82,7 @@ const PREVIEW_THEME: ReportTheme = {
   keyFinding:
     "border-[hsl(var(--brand-cyan))] bg-[hsl(var(--brand-cyan))]/[0.08]",
   tableBorder: "border-foreground/10",
-  tableHead: "bg-foreground/[0.04]",
+  tableHead: "bg-foreground/[0.04] dark:bg-black/20",
   tableHeadText: "text-foreground/55",
   tableLabel: "bg-foreground/[0.03] text-foreground/65",
   tableCell: "text-foreground",
@@ -329,7 +329,7 @@ export function IndicatorReportDocument({
                       tlp === "TLP:GREEN" &&
                         "dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-200",
                       tlp === "TLP:CLEAR" &&
-                        "dark:border-foreground/20 dark:bg-foreground/[0.06] dark:text-foreground/85"
+                        "dark:border-foreground/20 dark:bg-foreground/[0.06] dark:bg-black/40 dark:text-foreground/85"
                     )
                   : reportTlpBadgeClass(tlp as Sensitivity)
               )}

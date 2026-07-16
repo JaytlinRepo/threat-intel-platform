@@ -13,7 +13,7 @@ export function ProfileAdminDenied({
   return (
     <div className="rounded-xl border border-foreground/10 bg-card p-8">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06] dark:bg-black/40">
           <Lock className="h-4 w-4 text-foreground/80" />
         </span>
         <div>
@@ -43,7 +43,7 @@ export function ProfilePermissionDenied({ message }: { message: string }) {
   return (
     <div className="rounded-xl border border-foreground/10 bg-card p-10">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06] dark:bg-black/40">
           <Lock className="h-4 w-4 text-foreground/80" />
         </span>
         <div>
@@ -74,7 +74,7 @@ export function ProfileMetricTile({
   value: string | number;
 }) {
   return (
-    <div className="rounded-lg border border-white/[0.06] bg-foreground/[0.02] px-4 py-3">
+    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-3">
       <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">{label}</div>
       <div className="mt-1 font-mono text-[18px] tabular-nums text-foreground">{value}</div>
     </div>
@@ -104,7 +104,7 @@ export function ProfilePermissionToggle({
         "relative mx-auto block h-6 w-10 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40",
         checked
           ? "border-emerald-400/40 bg-emerald-400/15"
-          : "border-foreground/20 bg-foreground/[0.04]"
+          : "border-foreground/20 bg-foreground/[0.04] dark:bg-black/20"
       )}
     >
       <span

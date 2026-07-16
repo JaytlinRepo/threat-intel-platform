@@ -45,12 +45,12 @@ function ThreatActorBody({ context }: { context: IndicatorThreatActorContext }) 
 
       {context.nationStates.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-foreground/78">
-          <Globe2 className="h-3.5 w-3.5 text-foreground/50" />
+          <Globe2 className="h-3.5 w-3.5 text-foreground/65" />
           <span className="text-foreground/55">Suspected origin</span>
           {context.nationStates.map((origin) => (
             <span
               key={origin}
-              className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-[12px] text-foreground"
+              className="rounded-full border border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 px-2 py-0.5 text-[12px] text-foreground"
             >
               {origin}
             </span>
@@ -121,7 +121,7 @@ function ThreatActorBody({ context }: { context: IndicatorThreatActorContext }) 
                 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] text-foreground/82"
               >
                 <span className="font-medium text-foreground">{m.name}</span>
-                <span className="text-foreground/50">via {m.sourceName}</span>
+                <span className="text-foreground/65">via {m.sourceName}</span>
               </li>
             ))}
           </ul>
@@ -139,7 +139,7 @@ function ThreatActorBody({ context }: { context: IndicatorThreatActorContext }) 
               <TechniqueChip key={t.id} id={t.id} />
             ))}
             {techniquePreview.length > TECHNIQUE_PREVIEW && (
-              <span className="self-center text-[11px] text-foreground/50">
+              <span className="self-center text-[11px] text-foreground/65">
                 +{techniquePreview.length - TECHNIQUE_PREVIEW} more
               </span>
             )}
@@ -149,7 +149,7 @@ function ThreatActorBody({ context }: { context: IndicatorThreatActorContext }) 
 
       {context.attributions.some((a) => a.group.motivation.toLowerCase().includes("espionage")) && (
         <div className="flex items-start gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-[12px] text-foreground/70">
-          <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/45" />
+          <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/65" />
           <span>
             Nation-state or state-aligned espionage actors prioritize long-dwell access and
             credential theft — prioritize internal telemetry and crown-jewel exposure when

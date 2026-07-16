@@ -113,7 +113,7 @@ export default function IntegrationSetupPage() {
           <button
             type="button"
             onClick={() => setStep("credentials")}
-            className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
           >
             Continue
             <ArrowRight className="h-3.5 w-3.5" />

@@ -23,7 +23,7 @@ export function LiveViewAdminOnboardingBanner({
       <div className="flex items-center gap-2">
         <Link
           href="/profile/integrations"
-          className="rounded-full border border-foreground/30 bg-foreground/[0.04] px-3 py-1.5 text-[13px] font-medium text-foreground"
+          className="rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-3 py-1.5 text-[13px] font-medium text-foreground"
         >
           Open connectors
         </Link>

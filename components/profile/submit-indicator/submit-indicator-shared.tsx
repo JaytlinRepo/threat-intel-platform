@@ -95,7 +95,7 @@ export function SubmitModeTabs({
           className={cn(
             "rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors",
             mode === m
-              ? "border-foreground/40 bg-foreground/[0.06] text-foreground"
+              ? "border-foreground/40 bg-foreground/[0.06] dark:bg-black/40 text-foreground"
               : "border-foreground/10 text-foreground/65 hover:border-foreground/25 hover:text-foreground"
           )}
         >

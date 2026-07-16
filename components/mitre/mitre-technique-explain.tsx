@@ -115,7 +115,7 @@ function triggerClass(variant: MitreTechniqueExplainVariant): string {
     case "chip":
       return "inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-card px-2 py-1 text-left text-[12px] text-foreground/90 transition-colors hover:border-foreground/25 hover:text-foreground";
     case "compact":
-      return "inline-flex items-center gap-1 rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-left text-[11px] text-foreground/85 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.06]";
+      return "inline-flex items-center gap-1 rounded border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 text-left text-[11px] text-foreground/85 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.06]";
     default:
       return "group inline text-left text-[13px] text-foreground/85 hover:text-foreground";
   }

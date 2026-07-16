@@ -82,7 +82,7 @@ export function TopNav() {
               aria-label="Search the workbench"
             >
               <span className="hidden lg:inline">Search</span>
-              <kbd className="hidden lg:inline-flex items-center rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-[12px] text-foreground/70">
+              <kbd className="hidden lg:inline-flex items-center rounded border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 font-mono text-[12px] text-foreground/70">
                 {isMac ? "⌘K" : "Ctrl K"}
               </kbd>
             </button>

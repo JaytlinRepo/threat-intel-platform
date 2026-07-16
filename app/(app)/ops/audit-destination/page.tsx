@@ -103,7 +103,7 @@ export default function OpsAuditDestinationPage() {
           <Bullet>Actor (user or service principal) + IP + session ID</Bullet>
           <Bullet>
             Action verb (e.g.,{" "}
-            <code className="rounded bg-foreground/[0.04] px-1 font-mono text-[13px] text-foreground/80">
+            <code className="rounded bg-foreground/[0.04] dark:bg-black/20 px-1 font-mono text-[13px] text-foreground/80">
               indicator.promote
             </code>
             )

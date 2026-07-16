@@ -116,7 +116,7 @@ function ClusterCard({
         >
           Group #{formatClusterGroupId(cluster.groupId)} · {cluster.label}
         </EntityLink>
-        <span className="text-[10px] uppercase tracking-widest text-foreground/50">
+        <span className="text-[10px] uppercase tracking-widest text-foreground/65">
           {cluster.kind.replace(/_/g, " ")}
         </span>
       </div>
@@ -128,7 +128,7 @@ function ClusterCard({
               key={peer.id}
               kind="indicator"
               id={peer.id}
-              className="rounded bg-foreground/[0.05] px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
+              className="rounded bg-foreground/[0.05] dark:bg-black/30 px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
             >
               {peer.value}
             </EntityLink>
@@ -275,7 +275,7 @@ export function IndicatorAssociationsTab({
                           {reasons.map((reason) => (
                             <span
                               key={reason}
-                              className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 text-[11px] text-foreground/70"
+                              className="rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-0.5 text-[11px] text-foreground/70"
                             >
                               {reason}
                             </span>

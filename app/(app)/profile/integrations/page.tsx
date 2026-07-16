@@ -100,7 +100,7 @@ export default function ConnectorsHub() {
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/profile/integrations/setup"
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
             >
               Guided setup
             </Link>

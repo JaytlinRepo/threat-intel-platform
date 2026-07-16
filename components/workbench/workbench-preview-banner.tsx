@@ -42,7 +42,7 @@ export function WorkbenchPreviewBanner() {
       <button
         type="button"
         onClick={dismiss}
-        className="shrink-0 rounded-md p-1 text-foreground/50 hover:bg-foreground/[0.04] hover:text-foreground"
+        className="shrink-0 rounded-md p-1 text-foreground/65 hover:bg-foreground/[0.04] hover:text-foreground"
         aria-label="Dismiss"
       >
         <X className="h-4 w-4" />

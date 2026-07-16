@@ -50,7 +50,7 @@ function CitationChip({
           "inline-flex max-w-[11rem] items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] transition-colors",
           isFeedLibrary
             ? "border-sky-400/25 bg-sky-500/[0.08] text-foreground/85 hover:border-sky-400/40 hover:bg-sky-500/[0.12]"
-            : "border-white/[0.08] bg-foreground/[0.03] text-foreground/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-foreground/90"
+            : "border-foreground/12 bg-foreground/[0.03] text-foreground/75 hover:border-sky-400/20 hover:bg-sky-500/[0.08] hover:text-foreground/90"
         )}
       >
         {isFeedLibrary ? (
@@ -96,7 +96,7 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
   if (needsCollapse && !open) {
     const preview = labels.slice(0, 2).join(" · ");
     return (
-      <div className={cn("mt-1.5 border-t border-white/[0.04] pt-1.5", className)}>
+      <div className={cn("mt-1.5 border-t border-foreground/10 pt-1.5", className)}>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -121,7 +121,7 @@ export function AgentCitationBubbles({ citations, className }: AgentCitationBubb
     <div
       className={cn(
         "mt-1.5",
-        needsCollapse && "border-t border-white/[0.04] pt-1.5",
+        needsCollapse && "border-t border-foreground/10 pt-1.5",
         className
       )}
     >

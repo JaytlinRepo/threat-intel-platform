@@ -9,6 +9,12 @@ import {
 } from "@/lib/alerts/intelligence-alert";
 import { deriveActNowAlerts, type RankedForAlert } from "@/lib/alerts/alert-adapter";
 import type { ThreatGroup, TenantAsset } from "@/lib/types";
+import { buildProposalFromAlert } from "@/lib/recommendation-to-proposal";
+import {
+  resolveDelegation,
+  describeProposedAction,
+  DEFAULT_DELEGATION_POLICY,
+} from "@/lib/supervised-autonomy";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { cn } from "@/lib/utils";
 
@@ -68,10 +74,21 @@ export function AlertsInbox({
       <ul className="mt-3 space-y-1.5">
         {shown.map((alert) => {
           const style = SEVERITY_STYLE[alert.severity];
+          // Supervised autonomy: say plainly what the next move is and what it
+          // would do, before anyone runs it. The safety spine keeps consequential
+          // moves (a firewall block) as approvals — nothing auto-fires from here.
+          const proposal = buildProposalFromAlert(alert);
+          const nextMove = proposal
+            ? describeProposedAction({
+                proposal,
+                decision: resolveDelegation({ proposal, policy: DEFAULT_DELEGATION_POLICY }),
+                targetLabel: alert.indicatorValue,
+              })
+            : null;
           return (
             <li
               key={alert.id}
-              className="rounded-lg border border-white/[0.08] bg-foreground/[0.02] px-3 py-2.5 transition-colors hover:border-white/[0.14]"
+              className="rounded-lg border border-foreground/12 bg-foreground/[0.02] px-3 py-2.5 transition-colors hover:border-foreground/20"
             >
               <div className="flex items-start gap-2.5">
                 <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", style.dot)} aria-hidden />
@@ -80,7 +97,7 @@ export function AlertsInbox({
                     <span className={cn("text-[10px] font-semibold uppercase tracking-wide", style.text)}>
                       {style.label}
                     </span>
-                    <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground/55">
+                    <span className="rounded bg-foreground/[0.06] dark:bg-black/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground/55">
                       {KIND_LABEL[alert.kind]}
                     </span>
                     <span className="text-[10px] tabular-nums text-foreground/40">
@@ -109,6 +126,13 @@ export function AlertsInbox({
                         ` · ${Math.round(alert.recommendationConfidence * 100)}%`}
                     </span>
                   </div>
+                  {nextMove && (
+                    <p className="mt-1.5 text-[12px] leading-snug text-foreground/55">
+                      <span className="text-foreground/80">{nextMove.action}.</span>{" "}
+                      {nextMove.effect}{" "}
+                      <span className="text-foreground/65">· {nextMove.statusLabel}</span>
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

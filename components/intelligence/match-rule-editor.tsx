@@ -322,7 +322,7 @@ function MultiSelect({
                 key={v}
                 type="button"
                 onClick={() => onChange(values.filter((x) => x !== v))}
-                className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 text-[12px] text-foreground/85 hover:border-foreground/25"
+                className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-0.5 text-[12px] text-foreground/85 hover:border-foreground/25"
               >
                 {label}
                 <span className="text-foreground/55">×</span>
@@ -383,7 +383,7 @@ function TextValues({
               key={v}
               type="button"
               onClick={() => onChange(values.filter((x) => x !== v))}
-              className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 text-[12px] text-foreground/85 hover:border-foreground/25"
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-0.5 text-[12px] text-foreground/85 hover:border-foreground/25"
             >
               {renderLabel ? renderLabel(v) : v}
               <span className="text-foreground/55">×</span>

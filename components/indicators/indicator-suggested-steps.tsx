@@ -49,7 +49,7 @@ function SuggestedStepRow({ step }: { step: IndicatorSuggestedStep }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[10px] uppercase tracking-widest text-foreground/45">
+          <span className="text-[10px] uppercase tracking-widest text-foreground/65">
             {suggestedStepKindLabel(step.kind)}
           </span>
         </div>
@@ -96,7 +96,7 @@ export function IndicatorSuggestedSteps({
             </p>
           )}
         </div>
-        <span className="shrink-0 text-[10px] uppercase tracking-widest text-foreground/45">
+        <span className="shrink-0 text-[10px] uppercase tracking-widest text-foreground/65">
           {stepsSource === "azure" ? "AI refined" : "Platform rules"}
           {loading && (
             <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" />

@@ -29,7 +29,7 @@ export function EmptyState({
         action.href ? (
           <Link
             href={action.href}
-            className="mt-6 inline-flex items-center rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/50 hover:bg-foreground/[0.06]"
+            className="mt-6 inline-flex items-center rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/50 hover:bg-foreground/[0.06]"
           >
             {action.label}
           </Link>
@@ -37,7 +37,7 @@ export function EmptyState({
           <button
             type="button"
             onClick={action.onClick}
-            className="mt-6 inline-flex items-center rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/50 hover:bg-foreground/[0.06]"
+            className="mt-6 inline-flex items-center rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/50 hover:bg-foreground/[0.06]"
           >
             {action.label}
           </button>

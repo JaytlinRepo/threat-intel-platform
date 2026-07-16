@@ -36,7 +36,7 @@ export function AgentToolSteps({ steps }: { steps: AgentToolStep[] }) {
   const hasDetails = steps.some((step) => step.detail);
 
   return (
-    <div className="mt-1.5 border-t border-white/[0.04] pt-1.5">
+    <div className="mt-1.5 border-t border-foreground/10 pt-1.5">
       <button
         type="button"
         onClick={() => hasDetails && setOpen((value) => !value)}
@@ -55,7 +55,7 @@ export function AgentToolSteps({ steps }: { steps: AgentToolStep[] }) {
             <li key={step.id} className="min-w-0 break-words [overflow-wrap:anywhere]">
               {shortLabel(step.label)}
               {step.external ? (
-                <span className="ml-1 rounded bg-foreground/[0.06] px-1 text-[9px] uppercase tracking-wide text-foreground/45">
+                <span className="ml-1 rounded bg-foreground/[0.06] dark:bg-black/40 px-1 text-[9px] uppercase tracking-wide text-foreground/45">
                   external
                 </span>
               ) : null}

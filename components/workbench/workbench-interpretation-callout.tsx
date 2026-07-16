@@ -63,7 +63,7 @@ export function WorkbenchInterpretationCallout({
         {chips.map((chip) => (
           <span
             key={chip}
-            className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2.5 py-0.5 text-[12px] text-foreground/85"
+            className="rounded-full border border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-0.5 text-[12px] text-foreground/85"
           >
             {chip}
           </span>

@@ -11,13 +11,12 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { ChevronRight, Search } from "lucide-react";
 
 export default function ThreatGroupsTab() {
   const groups = useStore((s) => s.threatGroups);
-  const campaigns = useStore((s) => s.campaigns);
   const indicators = useStore((s) => s.indicators);
 
   const [q, setQ] = useState("");
@@ -65,63 +64,48 @@ export default function ThreatGroupsTab() {
         </div>
       </div>
 
-      <ul className="space-y-2">
+      <ul className="divide-y divide-foreground/[0.06] border-t border-foreground/[0.06]">
         {filtered.map((g) => {
-          const groupCampaigns = campaigns.filter((c) => c.threatGroupId === g.id);
           const groupIndicators = indicators.filter((i) => i.threatGroupIds.includes(g.id));
           return (
             <li key={g.id}>
               <EntityLink
                 kind="threat_group"
                 id={g.id}
-                className="block rounded-xl border border-foreground/10 bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.03]"
+                className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
               >
-                <div className="flex flex-wrap items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-medium text-foreground">
-                        {g.canonicalName}
-                      </span>
-                      <Badge
-                        variant={g.active ? "default" : "outline"}
-                        className="text-[11px] uppercase tracking-widest"
-                      >
-                        {g.active ? "Active" : "Dormant"}
-                      </Badge>
-                    </div>
-                    {g.aliases.length > 0 && (
-                      <div className="mt-0.5 text-[13px] text-foreground/70">
-                        also known as {g.aliases.join(", ")}
-                      </div>
-                    )}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/70">
-                      <span className="capitalize">{g.motivation}</span>
-                      <span className="text-foreground/55">·</span>
-                      <span>{g.origin}</span>
-                      <span className="text-foreground/55">·</span>
-                      <span>
-                        <span className="font-mono tabular-nums text-foreground/80">
-                          {groupCampaigns.length}
-                        </span>{" "}
-                        campaign{groupCampaigns.length === 1 ? "" : "s"}
-                      </span>
-                      <span className="text-foreground/55">·</span>
-                      <span>
-                        <span className="font-mono tabular-nums text-foreground/80">
-                          {groupIndicators.length}
-                        </span>{" "}
-                        indicator{groupIndicators.length === 1 ? "" : "s"}
-                      </span>
-                    </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-[15px] font-medium text-foreground">
+                      {g.canonicalName}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-[11px] uppercase tracking-widest",
+                        g.active ? "text-emerald-300/85" : "text-foreground/45"
+                      )}
+                    >
+                      {g.active ? "Active" : "Dormant"}
+                    </span>
                   </div>
-                  <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-foreground/65" />
+                  <div className="mt-0.5 line-clamp-1 text-[13px] text-foreground/55">
+                    <span className="capitalize">{g.motivation}</span> · {g.origin}
+                    {g.aliases.length > 0 ? ` · aka ${g.aliases.join(", ")}` : ""}
+                  </div>
+                </div>
+                <div className="inline-flex shrink-0 items-center gap-1.5 pt-0.5 text-[13px] text-foreground/70">
+                  <span className="font-mono tabular-nums text-foreground">
+                    {groupIndicators.length}
+                  </span>
+                  <span className="text-foreground/55">indicators</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-foreground/35 group-hover:text-foreground/70" />
                 </div>
               </EntityLink>
             </li>
           );
         })}
         {filtered.length === 0 && (
-          <li className="rounded-xl border border-foreground/10 bg-card p-6 text-center text-[14px] text-foreground/70">
+          <li className="py-10 text-center text-[14px] text-foreground/60">
             No actors match &quot;{q}&quot;. Try a canonical name, alias, motivation, or origin.
           </li>
         )}

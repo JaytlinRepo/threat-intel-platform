@@ -103,7 +103,7 @@ export function AccountApiMcpSection() {
         <div className="flex flex-wrap gap-3">
           <Link
             href={buildLookupLoginUrl("/lookup/account/connections?section=api")}
-            className="inline-flex items-center rounded-md border border-foreground/15 bg-foreground/[0.06] px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1]"
+            className="inline-flex items-center rounded-md border border-foreground/15 bg-foreground/[0.06] dark:bg-black/40 px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1]"
           >
             Sign in to authorize
           </Link>
@@ -183,7 +183,7 @@ export function AccountApiMcpSection() {
               <button
                 type="submit"
                 disabled={busy || !name.trim() || !authorizeRemoteAccess}
-                className="inline-flex items-center justify-center gap-1.5 rounded-md border border-foreground/15 bg-foreground/[0.06] px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1] disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-md border border-foreground/15 bg-foreground/[0.06] dark:bg-black/40 px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1] disabled:opacity-50"
               >
                 {busy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

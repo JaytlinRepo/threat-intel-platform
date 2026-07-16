@@ -209,7 +209,7 @@ export default function WatchlistsPage() {
                 className={
                   "rounded-full border px-3 py-1 text-[12px] " +
                   (createMode === mode
-                    ? "border-foreground/60 bg-foreground/[0.06] text-foreground"
+                    ? "border-foreground/60 bg-foreground/[0.06] dark:bg-black/40 text-foreground"
                     : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >
@@ -221,20 +221,20 @@ export default function WatchlistsPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Watchlist name"
-            className="w-full rounded-md border border-foreground/10 bg-black/30 px-3 py-2 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-3 py-2 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
           />
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description (optional)"
-            className="w-full rounded-md border border-foreground/10 bg-black/30 px-3 py-2 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-3 py-2 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
           />
           <div className="flex items-center gap-2 text-[13px] text-foreground/70">
             <span>Scope</span>
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as "personal" | "team")}
-              className="rounded-md border border-foreground/10 bg-black/30 px-2 py-1 text-[13px] text-foreground"
+              className="rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2 py-1 text-[13px] text-foreground"
             >
               <option value="personal">Personal</option>
               <option value="team">Team</option>
@@ -245,7 +245,7 @@ export default function WatchlistsPage() {
               <select
                 value={savedSearchId}
                 onChange={(e) => setSavedSearchId(e.target.value)}
-                className="w-full rounded-md border border-foreground/10 bg-black/30 px-3 py-2 text-[14px] text-foreground"
+                className="w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-3 py-2 text-[14px] text-foreground"
               >
                 <option value="">Select saved search…</option>
                 {visibleSavedSearches.map((saved) => (
@@ -262,7 +262,7 @@ export default function WatchlistsPage() {
                   type="number"
                   min={0}
                   max={1000}
-                  className="mt-1 w-full rounded-md border border-foreground/10 bg-black/30 px-3 py-2 font-mono text-[14px] text-foreground"
+                  className="mt-1 w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-3 py-2 font-mono text-[14px] text-foreground"
                 />
               </label>
               <p className="text-[12px] text-foreground/65">
@@ -280,7 +280,7 @@ export default function WatchlistsPage() {
                 onChange={(e) => setValuesRaw(e.target.value)}
                 rows={6}
                 placeholder={"One value per line — IPs, domains, hashes…\n203.0.113.1\nevil.example.com"}
-                className="w-full rounded-md border border-foreground/10 bg-black/30 px-3 py-2 font-mono text-[13px] text-foreground focus:border-foreground/30 focus:outline-none"
+                className="w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-3 py-2 font-mono text-[13px] text-foreground focus:border-foreground/30 focus:outline-none"
               />
               <p className="text-[12px] text-foreground/65">
                 {parsedPreview.length} value{parsedPreview.length === 1 ? "" : "s"} parsed

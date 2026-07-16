@@ -118,7 +118,7 @@ export default function ProfileDevelopersPage() {
 
 function MethodBadge({ method }: { method: string }) {
   return (
-    <span className="inline-flex min-w-[3.25rem] justify-center rounded border border-foreground/15 bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide text-foreground/80">
+    <span className="inline-flex min-w-[3.25rem] justify-center rounded border border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide text-foreground/80">
       {method}
     </span>
   );

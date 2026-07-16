@@ -20,7 +20,7 @@ export function AgentThreadTabs({ className }: { className?: string }) {
               className={cn(
                 "group flex max-w-[9rem] shrink-0 items-center rounded-md border text-[11px]",
                 active
-                  ? "border-foreground/15 bg-foreground/[0.06] text-foreground"
+                  ? "border-foreground/15 bg-foreground/[0.06] dark:bg-black/40 text-foreground"
                   : "border-transparent text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground/85"
               )}
             >

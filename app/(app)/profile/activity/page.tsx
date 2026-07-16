@@ -188,7 +188,7 @@ function ActivityBody() {
                 className={
                   "rounded-full border px-2.5 py-1 text-[13px] " +
                   (windowKey === w.value
-                    ? "border-foreground/40 bg-foreground/[0.05] text-foreground"
+                    ? "border-foreground/40 bg-foreground/[0.05] dark:bg-black/30 text-foreground"
                     : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >
@@ -221,7 +221,7 @@ function ActivityBody() {
                   className={
                     "rounded-full border px-2.5 py-1 text-[12px] " +
                     (active
-                      ? "border-foreground/40 bg-foreground/[0.05] text-foreground"
+                      ? "border-foreground/40 bg-foreground/[0.05] dark:bg-black/30 text-foreground"
                       : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                   }
                 >

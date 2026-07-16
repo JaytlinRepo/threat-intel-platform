@@ -28,7 +28,7 @@ export function SubmitIndicatorSuccess({
         </div>
         <div className="mt-3 font-mono text-[15px] text-foreground/80">
           {indicatorType}
-          <span className="text-foreground/40"> · </span>
+          <span className="text-foreground/65"> · </span>
           {indicatorValue}
         </div>
         <div className="mt-1 font-mono text-[13px] text-foreground/55">{submittedId}</div>

@@ -90,7 +90,7 @@ export default function TeamCasesPage() {
                       {row.openCases} open · {row.inProgressCases} in progress
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.04]">
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.04] dark:bg-black/20">
                     <div
                       className="h-full bg-[hsl(var(--brand-cyan))]/70"
                       style={{ width: `${(row.total / maxTotal) * 100}%` }}

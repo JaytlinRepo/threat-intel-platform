@@ -122,7 +122,7 @@ export function TrendsView() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="inline-flex rounded-full border border-white/[0.08] bg-transparent">
+        <div className="inline-flex rounded-full border border-foreground/12 bg-transparent">
           {[30, 90].map((value) => {
             const active = windowDays === value;
             return (

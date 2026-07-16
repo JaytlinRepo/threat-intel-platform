@@ -15,7 +15,7 @@ export function StatusPill({ status }: { status: IntegrationStatus }) {
       cls: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
       label: "Disconnected",
     },
-    paused: { cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70", label: "Paused" },
+    paused: { cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70", label: "Paused" },
     never_configured: {
       cls: "border-foreground/10 bg-transparent text-foreground/65",
       label: "Not configured",

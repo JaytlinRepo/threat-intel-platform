@@ -114,7 +114,7 @@ export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenCo
           <ul className="space-y-1.5 text-[13px] leading-relaxed text-foreground/80">
             {context.reasoning.map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="text-foreground/45">·</span>
+                <span className="text-foreground/65">·</span>
                 <span>{line}</span>
               </li>
             ))}
@@ -130,7 +130,7 @@ export function IndicatorOpenContextCard({ context }: { context: IndicatorOpenCo
           <ul className="space-y-1 text-[13px] text-foreground/80">
             {context.enrichmentLines.map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="text-foreground/45">·</span>
+                <span className="text-foreground/65">·</span>
                 <span>{line}</span>
               </li>
             ))}

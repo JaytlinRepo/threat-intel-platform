@@ -61,9 +61,9 @@ export function LiveIngestCard({ rows }: { rows: LandingIngestRow[] }) {
 const OUTCOME_TONE: Record<string, string> = {
   blocked: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
   bypassed: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  no_encounter: "border-foreground/10 bg-foreground/[0.04] text-foreground/70",
-  false_positive: "border-foreground/10 bg-foreground/[0.04] text-foreground/70",
-  pending: "border-foreground/10 bg-foreground/[0.04] text-foreground/70",
+  no_encounter: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
+  false_positive: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
+  pending: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
 };
 
 export function LiveDispositionCard({ rows }: { rows: LandingDispositionRow[] }) {

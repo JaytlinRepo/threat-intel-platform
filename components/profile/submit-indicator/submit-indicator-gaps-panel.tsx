@@ -35,7 +35,7 @@ export function SubmitIndicatorGapsPanel({
           </p>
         </div>
         {gaps.length > 0 && (
-          <span className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-2.5 py-0.5 font-mono text-[12px] tabular-nums text-foreground/70">
+          <span className="rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-0.5 font-mono text-[12px] tabular-nums text-foreground/70">
             {gaps.length - openCount}/{gaps.length}
           </span>
         )}

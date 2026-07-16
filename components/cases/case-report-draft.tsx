@@ -77,7 +77,7 @@ export function CaseReportDraft({
       {error && <p className="mt-3 text-[13px] text-amber-200/85">{error}</p>}
 
       {draft && (
-        <pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-foreground/[0.03] p-3 font-sans text-[13px] leading-relaxed text-foreground/90">
+        <pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-foreground/10 bg-foreground/[0.03] p-3 font-sans text-[13px] leading-relaxed text-foreground/90">
           {draft}
         </pre>
       )}

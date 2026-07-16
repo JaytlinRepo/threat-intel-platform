@@ -146,7 +146,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             {cluster.customDimensions.map((d) => (
               <li
                 key={d}
-                className="rounded-full border border-foreground/10 bg-black/20 px-2.5 py-1 text-[12px] text-foreground/85"
+                className="rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-1 text-[12px] text-foreground/85"
               >
                 {dimensionLabel(d)}
               </li>
@@ -168,7 +168,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             {cluster.discoverySignals.map((sig) => (
               <li
                 key={sig.kind + sig.label}
-                className="flex items-start justify-between gap-3 rounded-md border border-white/[0.06] bg-black/20 px-3 py-2"
+                className="flex items-start justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2"
               >
                 <span className="text-[13px] text-foreground/85">{sig.label}</span>
                 <span className="shrink-0 font-mono text-[12px] text-violet-200/80">
@@ -200,7 +200,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
               return (
                 <li
                   key={eid}
-                  className="rounded-md border border-white/[0.08] bg-foreground/[0.02] px-3 py-2.5 text-[13px]"
+                  className="rounded-md border border-foreground/12 bg-foreground/[0.02] px-3 py-2.5 text-[13px]"
                 >
                   <div className="font-mono text-[12px] text-foreground/55">{eid}</div>
                   <div className="mt-1 text-foreground/85">{row.claimValue}</div>
@@ -308,7 +308,7 @@ function CollapsibleSection({
         </div>
       </button>
       {open && (
-        <div className="border-t border-white/[0.06] px-5 py-4">{children}</div>
+        <div className="border-t border-foreground/10 px-5 py-4">{children}</div>
       )}
     </section>
   );

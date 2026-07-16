@@ -108,7 +108,7 @@ export function LiveDashboardCalibrationCard({ calibration }: { calibration: Mod
         </span>
         <span className="text-[13px] text-foreground/70">verdicts of {calibration.bucket} blocked</span>
       </div>
-      <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.06]">
+      <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
         <div
           className={cn("absolute h-full", hitting ? "bg-emerald-400" : "bg-amber-400")}
           style={{ width: `${pct}%` }}
@@ -322,7 +322,7 @@ export function LiveDashboardActivitySection({
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
-              className="text-left text-[20px] font-medium tracking-tight text-foreground hover:text-white"
+              className="text-left text-[20px] font-medium tracking-tight text-foreground hover:text-foreground"
               aria-expanded={!collapsed}
             >
               What&apos;s showing up right now

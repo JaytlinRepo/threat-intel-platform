@@ -76,7 +76,7 @@ export function RecordDispositionForm({
           <select
             value={controlKind}
             onChange={(e) => setControlKind(e.target.value as ControlKind)}
-            className="w-full rounded-md border border-foreground/10 bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
           >
             {CONTROL_KINDS.map((kind) => (
               <option key={kind} value={kind}>
@@ -91,7 +91,7 @@ export function RecordDispositionForm({
           <select
             value={outcome}
             onChange={(e) => setOutcome(e.target.value as DispositionOutcome)}
-            className="w-full rounded-md border border-foreground/10 bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
           >
             {OUTCOMES.map((value) => (
               <option key={value} value={value}>
@@ -108,7 +108,7 @@ export function RecordDispositionForm({
           <select
             value={bypassCause}
             onChange={(e) => setBypassCause(e.target.value as BypassCause)}
-            className="w-full rounded-md border border-foreground/10 bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2.5 py-2 text-[13px] text-foreground"
           >
             {BYPASS_CAUSES.map((value) => (
               <option key={value} value={value}>

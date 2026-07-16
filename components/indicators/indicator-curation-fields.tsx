@@ -27,7 +27,7 @@ export function IndicatorTagsList({
   emptyLabel?: string;
 }) {
   if (tags.length === 0) {
-    return <span className="text-[13px] text-foreground/50">{emptyLabel}</span>;
+    return <span className="text-[13px] text-foreground/65">{emptyLabel}</span>;
   }
 
   return (
@@ -88,7 +88,7 @@ export function EditableIndicatorDescription({
         }}
         placeholder={placeholder ?? "Describe what this indicator is and why it matters…"}
         rows={4}
-        className="min-h-[100px] resize-y border-foreground/10 bg-black/20 text-[15px] leading-relaxed text-foreground placeholder:text-foreground/40"
+        className="min-h-[100px] resize-y border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-[15px] leading-relaxed text-foreground placeholder:text-foreground/65"
       />
       {dirty && (
         <div className="flex justify-end">
@@ -135,7 +135,7 @@ function TagSuggestionList({
             <span className="font-mono uppercase tracking-wide">
               {entry.label ?? entry.tag}
             </span>
-            <span className="shrink-0 text-[11px] text-foreground/50">
+            <span className="shrink-0 text-[11px] text-foreground/65">
               {originLabel(entry.origin)}
             </span>
           </button>
@@ -236,7 +236,7 @@ export function EditableIndicatorTags({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
         {localTags.length === 0 && readOnly ? (
-          <span className="text-[13px] text-foreground/50">No tags yet.</span>
+          <span className="text-[13px] text-foreground/65">No tags yet.</span>
         ) : (
           localTags.map((tag) => (
             <IndicatorTagChip
@@ -302,7 +302,7 @@ export function EditableIndicatorTags({
                 }
               }}
               placeholder="Add tags — type to see suggestions"
-              className="h-9 border-foreground/10 bg-black/20 text-[14px] text-foreground placeholder:text-foreground/40"
+              className="h-9 border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-[14px] text-foreground placeholder:text-foreground/65"
               role="combobox"
               aria-expanded={showSuggestions}
               aria-autocomplete="list"

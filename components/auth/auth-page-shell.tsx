@@ -106,7 +106,7 @@ export function AuthField({
 }
 
 export const AUTH_INPUT_CLASS =
-  "w-full rounded-xl border border-foreground/12 bg-foreground/[0.03] px-3.5 py-3 text-[15px] text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-[hsl(var(--brand-cyan))]/45 focus:bg-foreground/[0.05]";
+  "w-full rounded-xl border border-foreground/12 bg-foreground/[0.03] px-3.5 py-3 text-[15px] text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-[hsl(var(--brand-cyan))]/45 focus:bg-foreground/[0.05] dark:bg-black/30";
 
 export function AuthPrimaryButton({
   children,
@@ -138,7 +138,7 @@ export function AuthSecondaryButton({
     <button
       type={type}
       className={cn(
-        "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-foreground/14 bg-foreground/[0.04] px-4 py-2.5 text-[15px] font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-foreground/[0.07] disabled:opacity-60 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+        "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-foreground/14 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2.5 text-[15px] font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-foreground/[0.07] disabled:opacity-60 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
         className
       )}
       {...props}

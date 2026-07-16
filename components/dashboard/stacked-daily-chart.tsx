@@ -79,7 +79,7 @@ export function StackedDailyChart({
       insight={insight}
       footer={
         segments.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-3 border-t border-white/[0.05] pt-3 text-[13px] text-foreground/78">
+          <div className="mt-3 flex flex-wrap gap-3 border-t border-foreground/10 pt-3 text-[13px] text-foreground/78">
             <span className="text-foreground/75">Hover a day to see class breakdown</span>
           </div>
         ) : undefined

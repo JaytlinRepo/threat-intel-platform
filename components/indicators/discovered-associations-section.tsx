@@ -57,7 +57,7 @@ export function DiscoveredAssociationsSection({
                       key={p.id}
                       kind="indicator"
                       id={p.id}
-                      className="rounded bg-foreground/[0.05] px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
+                      className="rounded bg-foreground/[0.05] dark:bg-black/30 px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
                     >
                       {p.value}
                     </EntityLink>

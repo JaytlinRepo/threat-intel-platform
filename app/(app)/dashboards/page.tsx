@@ -78,7 +78,7 @@ function DashboardsBody() {
         </div>
 
         <nav
-          className="flex flex-wrap items-stretch gap-0.5 border-b border-white/[0.12]"
+          className="flex flex-wrap items-stretch gap-0.5 border-b border-foreground/15"
           aria-label="Dashboard views"
         >
           {TABS.map((tab) => {

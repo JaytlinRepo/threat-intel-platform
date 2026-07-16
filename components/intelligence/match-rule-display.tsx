@@ -34,7 +34,7 @@ export function MatchRuleDisplay({ rule, threatGroups }: MatchRuleDisplayProps) 
         <span className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono normal-case tracking-normal text-foreground/85">
           {rule.combinator}
         </span>
-        <span className="text-foreground/45">
+        <span className="text-foreground/65">
           {rule.combinator === "AND"
             ? "— every condition must match"
             : "— any condition matches"}
@@ -43,7 +43,7 @@ export function MatchRuleDisplay({ rule, threatGroups }: MatchRuleDisplayProps) 
       <ul className="space-y-1.5">
         {rule.conditions.map((c, idx) => (
           <li key={idx} className="flex items-baseline gap-2">
-            <span className="select-none text-foreground/45">{idx === 0 ? "•" : rule.combinator === "AND" ? "and" : "or"}</span>
+            <span className="select-none text-foreground/65">{idx === 0 ? "•" : rule.combinator === "AND" ? "and" : "or"}</span>
             <ConditionRow condition={c} groupNameById={groupNameById} />
           </li>
         ))}

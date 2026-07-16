@@ -44,7 +44,7 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
           )}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-foreground/70">
             <span className="capitalize">{group.motivation}</span>
-            <span className="text-foreground/45">·</span>
+            <span className="text-foreground/65">·</span>
             <span>{group.origin}</span>
           </div>
           {(group.attackTechniques?.length ?? 0) > 0 && (
@@ -57,7 +57,7 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
                 return (
                   <span
                     key={id}
-                    className="inline-flex items-center gap-1 rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[11px] text-foreground/85"
+                    className="inline-flex items-center gap-1 rounded border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 text-[11px] text-foreground/85"
                   >
                     <span className="font-mono text-foreground/55">{t.id}</span>
                     <span>{t.name}</span>

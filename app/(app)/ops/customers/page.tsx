@@ -117,7 +117,7 @@ export default function CustomersPage() {
 
       {customers && customers.length === 0 && (
         <div className="rounded-xl border border-dashed border-foreground/15 bg-card px-8 py-12 text-center">
-          <Building2 className="mx-auto h-8 w-8 text-foreground/40" />
+          <Building2 className="mx-auto h-8 w-8 text-foreground/65" />
           <p className="mt-3 text-[15px] text-foreground/70">
             No {filter === "all" ? "tenants" : FILTERS.find((f) => f.id === filter)?.label.toLowerCase()}{" "}
             enrolled yet.

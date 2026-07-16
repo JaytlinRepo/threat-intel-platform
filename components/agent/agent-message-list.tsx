@@ -224,7 +224,7 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
           canCopy && "pr-7",
           !isUser && !isSystem && "animate-in fade-in-0 slide-in-from-bottom-1 duration-300",
           isUser && "bg-violet-500/15 border border-violet-400/20",
-          message.role === "assistant" && "bg-foreground/[0.03] border border-white/[0.06]",
+          message.role === "assistant" && "bg-foreground/[0.03] border border-foreground/10",
           isSystem && "bg-foreground/[0.02] border border-dashed border-foreground/10"
         )}
       >

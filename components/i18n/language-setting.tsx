@@ -30,7 +30,7 @@ export function LanguageSetting({
             className={cn(
               "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-[13px] transition-colors",
               locale === code
-                ? "border-foreground/20 bg-foreground/[0.06] text-foreground"
+                ? "border-foreground/20 bg-foreground/[0.06] dark:bg-black/40 text-foreground"
                 : "border-foreground/10 bg-transparent text-foreground/75 hover:border-foreground/15 hover:bg-foreground/[0.03]"
             )}
           >

@@ -133,7 +133,7 @@ function EmailToggle({
       onClick={onChange}
       className={cn(
         "relative h-6 w-11 shrink-0 rounded-full border transition-colors",
-        checked ? "border-foreground/40 bg-primary" : "border-foreground/15 bg-foreground/[0.04]"
+        checked ? "border-foreground/40 bg-primary" : "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20"
       )}
     >
       <span

@@ -24,7 +24,7 @@ export function WorkbenchListPagination({
   if (total <= pageSize) return null;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-foreground/10 px-4 py-3">
       <p className="text-[13px] text-foreground/65">
         Showing{" "}
         <span className="font-mono tabular-nums text-foreground">

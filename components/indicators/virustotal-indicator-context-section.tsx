@@ -55,14 +55,14 @@ export function VirusTotalIndicatorContextSection({
                   ) : (
                     <span className="font-mono text-[13px] text-foreground/90">{peer.value}</span>
                   )}
-                  <div className="mt-0.5 text-[11px] uppercase tracking-widest text-foreground/50">
+                  <div className="mt-0.5 text-[11px] uppercase tracking-widest text-foreground/65">
                     {peer.type}
                     {!peer.inInventory && " · not in inventory"}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {peer.observedAt && (
-                    <span className="text-[11px] text-foreground/50">
+                    <span className="text-[11px] text-foreground/65">
                       {relativeTime(peer.observedAt)}
                     </span>
                   )}

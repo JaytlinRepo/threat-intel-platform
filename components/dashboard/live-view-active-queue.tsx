@@ -116,7 +116,7 @@ export function LiveViewActiveQueue({
             {watchlistHits.slice(0, 5).map((hit) => (
               <li
                 key={`${hit.watchlistId}:${hit.indicator.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-foreground/10 bg-black/20 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2"
               >
                 <div className="min-w-0">
                   <button

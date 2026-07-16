@@ -90,7 +90,7 @@ export function ActivityTagInput({
           {tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.06] px-2.5 py-0.5 text-[12.5px] text-foreground"
+              className="inline-flex max-w-full items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.06] dark:bg-black/40 px-2.5 py-0.5 text-[12.5px] text-foreground"
             >
               <span className="truncate">{tag}</span>
               <button
@@ -162,7 +162,7 @@ export function ActivityTagInput({
                 )}
               >
                 <span>{suggestion.label}</span>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-foreground/45">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-foreground/65">
                   {suggestion.id.replace(/_/g, " ")}
                 </span>
               </button>

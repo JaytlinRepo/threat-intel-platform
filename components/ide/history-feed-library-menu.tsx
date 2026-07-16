@@ -86,7 +86,7 @@ export function HistorySidebarHeader() {
             type="button"
             aria-label="Switch sidebar view"
             title={menuTitle}
-            className="inline-flex h-5 w-5 items-center justify-center rounded text-foreground/65 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/80 data-[state=open]:bg-foreground/[0.06]"
+            className="inline-flex h-5 w-5 items-center justify-center rounded text-foreground/65 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/80 data-[state=open]:bg-foreground/[0.06] dark:bg-black/40"
           >
             <ChevronDown className="h-3.5 w-3.5" />
           </button>
@@ -96,7 +96,7 @@ export function HistorySidebarHeader() {
           className="z-[100] min-w-[10.5rem] border-foreground/10 bg-popover p-1 text-foreground shadow-xl"
         >
           <DropdownMenuItem
-            className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] focus:text-foreground"
+            className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
             onSelect={() => setSidebarView("history")}
           >
             <History className="h-3.5 w-3.5 opacity-70" />
@@ -105,7 +105,7 @@ export function HistorySidebarHeader() {
           </DropdownMenuItem>
           {feedLibraryConnected ? (
             <DropdownMenuItem
-              className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] focus:text-foreground"
+              className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
               onSelect={() => setSidebarView("feed_library")}
             >
               <Rss className="h-3.5 w-3.5 opacity-70" />
@@ -114,7 +114,7 @@ export function HistorySidebarHeader() {
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem
-            className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] focus:text-foreground"
+            className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
             onSelect={() => setSidebarView("skills")}
           >
             <BookMarked className="h-3.5 w-3.5 opacity-70" />
@@ -331,14 +331,14 @@ export function HistoryFeedLibraryPanel() {
               if (statusMessage) setStatusMessage(null);
             }}
             placeholder="Search, phrase, or URL…"
-            className="min-w-0 flex-1 rounded-md border border-foreground/10 bg-foreground/[0.04] px-2 py-1.5 text-[12px] text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/20"
+            className="min-w-0 flex-1 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-1.5 text-[12px] text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/20"
           />
           <button
             type="submit"
             disabled={findBusy || query.trim().length < 2}
             title="Find feeds"
             aria-label="Find feeds"
-            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-foreground/10 bg-foreground/[0.05] text-foreground/80 hover:bg-foreground/[0.08] disabled:opacity-50"
+            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 text-foreground/80 hover:bg-foreground/[0.08] disabled:opacity-50"
           >
             {findBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

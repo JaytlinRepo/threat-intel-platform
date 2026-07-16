@@ -146,7 +146,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                       className={cn(
                         "block rounded-md px-3 py-1.5 text-[15px] transition-colors",
                         active
-                          ? "bg-foreground/[0.06] text-foreground font-medium"
+                          ? "bg-foreground/[0.06] dark:bg-black/40 text-foreground font-medium"
                           : "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground"
                       )}
                     >
@@ -158,7 +158,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             );
           })}
           {canAccessOps && (
-            <div className="border-t border-white/[0.06] pt-4">
+            <div className="border-t border-foreground/10 pt-4">
               <Link
                 href="/ops/enrichment-health"
                 className="block rounded-md px-3 py-1.5 text-[14px] text-foreground/60 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"

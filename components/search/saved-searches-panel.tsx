@@ -88,14 +88,14 @@ export function SavedSearchesPanel({
             }}
             placeholder="Name this search…"
             autoFocus
-            className="w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[13px] text-foreground focus:border-foreground/30 focus:outline-none"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[13px] text-foreground focus:border-foreground/30 focus:outline-none"
           />
           <div className="flex items-center gap-2 text-[12px] text-foreground/70">
             <span>Scope</span>
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as SearchScope)}
-              className="rounded-md border border-foreground/10 bg-black/30 px-2 py-1 text-[12px] text-foreground"
+              className="rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2 py-1 text-[12px] text-foreground"
             >
               <option value="personal">Personal</option>
               <option value="team">Team</option>
@@ -148,7 +148,7 @@ export function SavedSearchesPanel({
               {onCreateWatchlist && (
                 <button
                   onClick={() => onCreateWatchlist(saved, 500)}
-                  className="shrink-0 text-foreground/45 hover:text-foreground/80"
+                  className="shrink-0 text-foreground/65 hover:text-foreground/80"
                   title="Create watchlist alert"
                 >
                   <Bell className="h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ export function SavedSearchesPanel({
               )}
               <Link
                 href={savedSearchHref(saved)}
-                className="shrink-0 text-foreground/45 hover:text-foreground/80"
+                className="shrink-0 text-foreground/65 hover:text-foreground/80"
                 title="Open in new tab"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -166,7 +166,7 @@ export function SavedSearchesPanel({
               {saved.createdBy === currentUserId && (
                 <button
                   onClick={() => removeSavedSearch(saved.id)}
-                  className="shrink-0 text-foreground/45 opacity-0 hover:text-red-300/80 group-hover:opacity-100"
+                  className="shrink-0 text-foreground/65 opacity-0 hover:text-red-300/80 group-hover:opacity-100"
                   title="Remove"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

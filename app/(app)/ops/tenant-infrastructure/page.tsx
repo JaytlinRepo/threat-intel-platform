@@ -34,7 +34,7 @@ export default function OpsTenantInfrastructurePage() {
           </Row>
           <Row label="Residency">Pinned to {tenantRegion}. No cross-region replication.</Row>
         </dl>
-        <p className="mt-5 border-t border-white/[0.06] pt-4 text-[13px] text-foreground/70">
+        <p className="mt-5 border-t border-foreground/10 pt-4 text-[13px] text-foreground/70">
           Indicators, cases, analyst notes, and internal telemetry stay in this tenant only.
           Included vendor enrichment does not expose private submissions to other organizations.
           No cross-tenant ML training. No CAL-style community signal layer (§2.5).

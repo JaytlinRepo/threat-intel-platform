@@ -26,7 +26,7 @@ export function AppFooter() {
   const connectorsTotal = 6;
 
   return (
-    <footer className="mt-16 border-t border-white/[0.06] pt-5">
+    <footer className="mt-16 border-t border-foreground/10 pt-5">
       <div className="flex w-full flex-wrap items-center justify-between gap-3 text-[13px] text-foreground/70">
         {showOps ? (
           <div className="inline-flex flex-wrap items-center gap-3">
@@ -58,7 +58,7 @@ export function AppFooter() {
         <div className="flex flex-col items-end gap-2 text-[12px] text-foreground/65">
           {showOps && <LegalFooterLinks className="justify-end" />}
           {!showOps && now && (
-            <span className="font-mono tabular-nums text-foreground/50">{formatClock(now)}</span>
+            <span className="font-mono tabular-nums text-foreground/65">{formatClock(now)}</span>
           )}
         </div>
       </div>

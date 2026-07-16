@@ -275,7 +275,7 @@ function UncertaintyBand({
     const hi = high !== undefined ? scorePct(high) : sc;
     return (
       <div className="relative w-full overflow-hidden rounded-full" style={{ height }}>
-        <div className="absolute inset-0 bg-foreground/[0.06]" />
+        <div className="absolute inset-0 bg-foreground/[0.06] dark:bg-black/40" />
         <div
           className={cn("absolute top-0 left-0 h-full opacity-90", SEV_BAND_BG[bucket])}
           style={{ width: `${sc}%` }}
@@ -308,7 +308,7 @@ function UncertaintyBand({
       className="relative"
       style={{ width, height }}
     >
-      <div className="absolute inset-0 rounded-full bg-foreground/[0.06]" />
+      <div className="absolute inset-0 rounded-full bg-foreground/[0.06] dark:bg-black/40" />
       <div
         className={cn("absolute top-0 h-full rounded-full opacity-90", SEV_BAND_BG[bucket])}
         style={{ left: "0%", width: `${Math.max(2, sc)}%` }}

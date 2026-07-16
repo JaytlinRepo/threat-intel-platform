@@ -55,7 +55,7 @@ export function TeachingStep({
 }) {
   return (
     <div className="flex gap-2.5">
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/[0.04] font-mono text-[11px] text-foreground/80">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 font-mono text-[11px] text-foreground/80">
         {n}
       </span>
       <div className="min-w-0 pt-px">{children}</div>
@@ -73,7 +73,7 @@ export function TeachingLink({
   return (
     <Link
       href={href}
-      className="font-medium text-foreground underline underline-offset-2 hover:text-white"
+      className="font-medium text-foreground underline underline-offset-2 hover:text-foreground"
     >
       {children}
     </Link>

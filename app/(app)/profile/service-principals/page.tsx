@@ -111,7 +111,7 @@ export default function ServicePrincipalsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., siem-correlator-prod"
-                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-foreground placeholder:text-foreground/60 focus:border-foreground/30 focus:outline-none"
                 required
               />
             </div>
@@ -122,7 +122,7 @@ export default function ServicePrincipalsPage() {
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as Role)}
-                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground focus:border-foreground/30 focus:outline-none"
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
@@ -139,7 +139,7 @@ export default function ServicePrincipalsPage() {
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
                 placeholder="What calls this — surfaces in audit attribution."
-                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/60 focus:border-foreground/30 focus:outline-none"
                 required
               />
             </div>

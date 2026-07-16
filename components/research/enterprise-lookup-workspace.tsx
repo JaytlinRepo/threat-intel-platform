@@ -59,7 +59,7 @@ export function EnterpriseLookupWorkspace() {
               ).map((option) => (
                 <DropdownMenuItem
                   key={option.id}
-                  className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] focus:text-foreground"
+                  className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
                   onSelect={() => setSidebarView(option.id)}
                 >
                   <option.icon className="h-3.5 w-3.5 opacity-70" />
@@ -92,7 +92,7 @@ export function EnterpriseLookupWorkspace() {
                     onClick={() => void openSession(row.id)}
                     className={cn(
                       "w-full rounded-md px-2.5 py-2 text-left hover:bg-foreground/[0.04]",
-                      active && "bg-foreground/[0.06]"
+                      active && "bg-foreground/[0.06] dark:bg-black/40"
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">

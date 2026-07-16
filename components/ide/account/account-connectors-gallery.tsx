@@ -229,7 +229,7 @@ export function AccountConnectorsGallery() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-[13px] font-medium text-foreground">{s.name}</span>
-                  <span className="shrink-0 rounded bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] text-foreground/60">
+                  <span className="shrink-0 rounded bg-foreground/[0.06] dark:bg-black/40 px-1.5 py-0.5 text-[10px] text-foreground/60">
                     MCP · {s.tools.length} tool{s.tools.length === 1 ? "" : "s"}
                   </span>
                 </div>

@@ -53,7 +53,7 @@ export function CollapsibleSection({
               {title}
             </button>
             {badge != null && badge !== "" && (
-              <span className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-2 py-0.5 font-mono text-[11px] tabular-nums text-foreground/75">
+              <span className="rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-0.5 font-mono text-[11px] tabular-nums text-foreground/75">
                 {badge}
               </span>
             )}
@@ -75,7 +75,7 @@ export function CollapsibleSection({
           </button>
         </div>
       </div>
-      {open && <div className="border-t border-white/[0.06] px-4 py-4">{children}</div>}
+      {open && <div className="border-t border-foreground/10 px-4 py-4">{children}</div>}
     </section>
   );
 }

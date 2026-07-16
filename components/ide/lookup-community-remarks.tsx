@@ -20,10 +20,10 @@ const REMARK_KIND_STYLES: Record<LookupRemarkKind, string> = {
     "border-red-500/35 bg-red-500/10 text-red-800 dark:border-red-400/30 dark:text-red-200/90",
   benign:
     "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200/90",
-  context: "border-foreground/15 bg-foreground/[0.04] text-foreground/75",
+  context: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/75",
   false_positive:
     "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:border-amber-400/30 dark:text-amber-200/90",
-  other: "border-foreground/15 bg-foreground/[0.04] text-foreground/75",
+  other: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/75",
 };
 
 function RemarkKindPill({ kind }: { kind: LookupRemarkKind }) {
@@ -135,7 +135,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
           onChange={(e) => setBody(e.target.value)}
           rows={4}
           placeholder="What did you observe? Include activity type, ports, campaign context, or why you believe it is benign — at least 40 characters."
-          className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05]"
+          className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05] dark:bg-black/30"
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <label className="block text-[12px] text-foreground/55">
@@ -178,9 +178,9 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
 
       {loading ? (
         <div className="space-y-2 rounded-xl border border-foreground/10 p-4" aria-hidden>
-          <div className="h-3 w-40 animate-pulse rounded bg-foreground/[0.06]" />
-          <div className="h-4 w-full animate-pulse rounded bg-foreground/[0.05]" />
-          <div className="h-4 w-11/12 animate-pulse rounded bg-foreground/[0.05]" />
+          <div className="h-3 w-40 animate-pulse rounded bg-foreground/[0.06] dark:bg-black/40" />
+          <div className="h-4 w-full animate-pulse rounded bg-foreground/[0.05] dark:bg-black/30" />
+          <div className="h-4 w-11/12 animate-pulse rounded bg-foreground/[0.05] dark:bg-black/30" />
         </div>
       ) : unavailable ? (
         <p className="text-[13px] text-foreground/55">

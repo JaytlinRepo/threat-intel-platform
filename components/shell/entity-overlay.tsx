@@ -327,7 +327,7 @@ function EntityQuickLook({
               {ENTITY_OVERLAY_LABEL[target.kind]}
             </div>
             {parent && (
-              <div className="mt-0.5 truncate text-[11px] text-foreground/50">
+              <div className="mt-0.5 truncate text-[11px] text-foreground/65">
                 Back to {ENTITY_OVERLAY_LABEL[parent.kind].toLowerCase()} on close
               </div>
             )}

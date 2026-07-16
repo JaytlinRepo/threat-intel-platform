@@ -163,7 +163,7 @@ export function SourcePill({
           <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
             {CATEGORY_LABEL[category]}
           </span>
-          <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06]">
+          <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
             <div
               className={cn("h-full rounded-full", reliabilityFill(t))}
               style={{ width: `${pct}%` }}

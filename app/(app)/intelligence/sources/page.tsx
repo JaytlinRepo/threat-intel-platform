@@ -65,7 +65,7 @@ export default function SourcesTab() {
                     <div className="mt-1.5 text-[13px] text-foreground/70">{s.description}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-foreground/[0.06]">
+                    <div className="h-1.5 flex-1 max-w-[140px] overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
                       <div
                         className={`h-full rounded-full ${
                           s.category === "internal"

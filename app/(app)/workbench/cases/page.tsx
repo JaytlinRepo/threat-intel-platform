@@ -196,15 +196,15 @@ function StatusBadge({ status }: { status: CaseStatus }) {
       label: "Resolved · TP",
     },
     resolved_false_positive: {
-      cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+      cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
       label: "Resolved · FP",
     },
     resolved_benign_true: {
-      cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+      cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
       label: "Resolved · benign-true",
     },
     resolved_scope_changed: {
-      cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+      cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
       label: "Resolved · rescoped",
     },
     closed_confirmed: {
@@ -212,11 +212,11 @@ function StatusBadge({ status }: { status: CaseStatus }) {
       label: "Resolved · TP",
     },
     closed_false_positive: {
-      cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+      cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
       label: "Resolved · FP",
     },
     closed_no_action: {
-      cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+      cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
       label: "Resolved · benign",
     },
     cold: { cls: "border-foreground/10 bg-transparent text-foreground/65", label: "Cold" },
@@ -540,7 +540,7 @@ function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
             onChange={(e) => setNoteDraft(e.target.value)}
             placeholder="Add a note · use @username to mention"
             rows={2}
-            className="flex-1 rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
+            className="flex-1 rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/60 focus:border-foreground/30 focus:outline-none"
           />
           <button
             onClick={addNote}
@@ -599,7 +599,7 @@ function renderWithMentions(body: string, users: ReturnType<typeof useStore.getS
     const handle = p.slice(1);
     const u = users.find((u) => u.id === `u_${handle}` || u.fullName?.toLowerCase().includes(handle.toLowerCase()));
     return (
-      <span key={i} className="rounded bg-foreground/[0.06] px-1 font-medium text-foreground">
+      <span key={i} className="rounded bg-foreground/[0.06] dark:bg-black/40 px-1 font-medium text-foreground">
         @{u?.fullName ?? handle}
       </span>
     );

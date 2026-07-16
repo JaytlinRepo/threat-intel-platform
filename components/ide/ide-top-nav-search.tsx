@@ -248,7 +248,7 @@ export function IdeTopNavSearch() {
                   ? "IP, domain, URL, or hash — separate with commas for bulk"
                   : "IP, domain, URL, or hash"
             }
-            className="w-full rounded-lg border border-foreground/10 bg-foreground/[0.04] py-2 pl-10 pr-9 text-[14px] outline-none transition-[border-color,background-color] duration-150 focus:border-foreground/25 focus:bg-foreground/[0.05] disabled:opacity-60"
+            className="w-full rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 py-2 pl-10 pr-9 text-[14px] outline-none transition-[border-color,background-color] duration-150 focus:border-foreground/25 focus:bg-foreground/[0.05] dark:bg-black/30 disabled:opacity-60"
             disabled={busy || usageExhausted}
             role="combobox"
             aria-expanded={showSuggestions}

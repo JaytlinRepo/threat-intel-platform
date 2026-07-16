@@ -233,7 +233,7 @@ export function LookupSegmentSearchInput({
             highlightIndex >= 0 ? `bulk-add-suggest-${highlightIndex}` : undefined
           }
           className={cn(
-            "w-full rounded-md border border-foreground/10 bg-foreground/[0.04] py-2 pl-8 pr-9 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 py-2 pl-8 pr-9 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05] dark:bg-black/30 disabled:cursor-not-allowed disabled:opacity-50",
             inputClassName
           )}
         />

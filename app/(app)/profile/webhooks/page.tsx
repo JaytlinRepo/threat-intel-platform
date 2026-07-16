@@ -134,7 +134,7 @@ export default function WebhooksPage() {
           <TooltipInfo>
             Outbound notifications when platform state changes. Payloads are HMAC-signed using the
             tenant&apos;s{" "}
-            <code className="rounded bg-foreground/[0.04] px-1 py-0.5 text-[12px] font-mono">
+            <code className="rounded bg-foreground/[0.04] dark:bg-black/20 px-1 py-0.5 text-[12px] font-mono">
               PLATFORM_WEBHOOK_SIGNING_SECRET
             </code>
             ; receivers verify with the matching header.
@@ -164,7 +164,7 @@ export default function WebhooksPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., SIEM correlator"
-                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/60 focus:border-foreground/30 focus:outline-none"
                 required
               />
             </div>
@@ -177,7 +177,7 @@ export default function WebhooksPage() {
                 onChange={(e) => setUrl(e.target.value)}
                 type="url"
                 placeholder="https://hooks.example.com/intellescope"
-                className="mt-1 block w-full rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
+                className="mt-1 block w-full rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] font-mono text-foreground placeholder:text-foreground/60 focus:border-foreground/30 focus:outline-none"
                 required
               />
             </div>
@@ -196,7 +196,7 @@ export default function WebhooksPage() {
                       className={
                         "flex cursor-pointer items-start gap-2 rounded-md border p-2.5 transition-colors " +
                         (checked
-                          ? "border-foreground/40 bg-foreground/[0.04]"
+                          ? "border-foreground/40 bg-foreground/[0.04] dark:bg-black/20"
                           : "border-foreground/10 hover:border-foreground/20 hover:bg-foreground/[0.02]")
                       }
                     >
@@ -320,7 +320,7 @@ function StatusBadge({ status }: { status: WebhookSubscription["status"] }) {
       icon: CheckCircle2,
     },
     paused: {
-      cls: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+      cls: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
       label: "Paused",
       icon: PauseCircle,
     },

@@ -63,7 +63,7 @@ export function GroupsListTable({
       style={{ minWidth: workbenchTableMinWidth(visibleColumns.length) }}
     >
       <thead className="sticky top-0 z-10">
-        <tr className="border-b border-white/[0.06] bg-card">
+        <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => headerFor(GROUP_LIST_COLUMNS, id))}
         </tr>
       </thead>
@@ -73,7 +73,7 @@ export function GroupsListTable({
             key={cluster.id}
             className={cn(
               "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
-              selectedId === cluster.id && "bg-foreground/[0.04]"
+              selectedId === cluster.id && "bg-foreground/[0.04] dark:bg-black/20"
             )}
             onClick={() => onSelect(cluster.id)}
           >
@@ -136,7 +136,7 @@ export function CampaignsListTable({
       style={{ minWidth: workbenchTableMinWidth(visibleColumns.length) }}
     >
       <thead className="sticky top-0 z-10">
-        <tr className="border-b border-white/[0.06] bg-card">
+        <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => headerFor(CAMPAIGN_LIST_COLUMNS, id))}
         </tr>
       </thead>
@@ -229,7 +229,7 @@ export function CasesListTable({
       style={{ minWidth: workbenchTableMinWidth(visibleColumns.length) }}
     >
       <thead className="sticky top-0 z-10">
-        <tr className="border-b border-white/[0.06] bg-card">
+        <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => headerFor(CASE_LIST_COLUMNS, id))}
         </tr>
       </thead>
@@ -239,7 +239,7 @@ export function CasesListTable({
             key={c.id}
             className={cn(
               "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
-              selectedId === c.id && "bg-foreground/[0.04]"
+              selectedId === c.id && "bg-foreground/[0.04] dark:bg-black/20"
             )}
             onClick={() => onSelect(c.id)}
           >
@@ -301,7 +301,7 @@ export function EventsListTable({
       style={{ minWidth: workbenchTableMinWidth(visibleColumns.length) }}
     >
       <thead className="sticky top-0 z-10">
-        <tr className="border-b border-white/[0.06] bg-card">
+        <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => headerFor(EVENT_LIST_COLUMNS, id))}
         </tr>
       </thead>
@@ -372,7 +372,7 @@ export function WatchlistsListTable({
       style={{ minWidth: workbenchTableMinWidth(visibleColumns.length) }}
     >
       <thead className="sticky top-0 z-10">
-        <tr className="border-b border-white/[0.06] bg-card">
+        <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => headerFor(WATCHLIST_LIST_COLUMNS, id))}
         </tr>
       </thead>
@@ -395,7 +395,7 @@ export function WatchlistsListTable({
                       <button
                         type="button"
                         onClick={() => onRemove(wl.id)}
-                        className="shrink-0 text-foreground/45 hover:text-red-300/80"
+                        className="shrink-0 text-foreground/65 hover:text-red-300/80"
                         aria-label={`Remove ${wl.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

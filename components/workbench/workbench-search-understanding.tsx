@@ -76,7 +76,7 @@ export function WorkbenchSearchUnderstanding({ active = true }: { active?: boole
 
   if (entityUnderstanding) {
     return (
-      <div className="border-t border-white/[0.06] px-3 pb-2 pt-2.5">
+      <div className="border-t border-foreground/10 px-3 pb-2 pt-2.5">
         <div className="flex items-start gap-2">
           {entityUnderstanding.loading && (
             <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-sky-300/70" />
@@ -113,7 +113,7 @@ export function WorkbenchSearchUnderstanding({ active = true }: { active?: boole
   if (!understanding) return null;
 
   return (
-    <div className="border-t border-white/[0.06] px-3 pb-2 pt-2.5">
+    <div className="border-t border-foreground/10 px-3 pb-2 pt-2.5">
       <div className="flex items-start gap-2">
         {understanding.loading && (
           <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-sky-300/70" />

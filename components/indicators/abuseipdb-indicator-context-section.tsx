@@ -75,7 +75,7 @@ export function AbuseIPDBIndicatorContextSection({
                 className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-2 py-1 text-[12px] text-foreground/80"
               >
                 {row.name}
-                <span className="ml-1 text-foreground/45">({row.count})</span>
+                <span className="ml-1 text-foreground/65">({row.count})</span>
               </li>
             ))}
           </ul>
@@ -114,7 +114,7 @@ export function AbuseIPDBIndicatorContextSection({
                       </span>
                     ))}
                   </div>
-                  <span className="shrink-0 text-[11px] text-foreground/50">
+                  <span className="shrink-0 text-[11px] text-foreground/65">
                     {relativeTime(report.reportedAt)}
                     {report.reporterCountryCode ? ` · ${report.reporterCountryCode}` : ""}
                   </span>

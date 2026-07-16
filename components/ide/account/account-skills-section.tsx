@@ -308,7 +308,7 @@ export function AccountSkillsSection() {
                     <span className="font-mono text-[13px] font-medium text-foreground">
                       {formatSkillSlashName(skill.name)}
                     </span>
-                    <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground/45">
+                    <span className="rounded bg-foreground/[0.06] dark:bg-black/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground/45">
                       {skill.origin}
                     </span>
                   </div>

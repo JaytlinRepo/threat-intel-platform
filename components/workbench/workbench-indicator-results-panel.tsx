@@ -169,7 +169,7 @@ export function WorkbenchIndicatorResultsPanel({
           <button
             type="button"
             onClick={() => onFocusOnThreatsChange(false)}
-            className="text-foreground underline underline-offset-2 hover:text-white"
+            className="text-foreground underline underline-offset-2 hover:text-foreground"
           >
             Show all
           </button>

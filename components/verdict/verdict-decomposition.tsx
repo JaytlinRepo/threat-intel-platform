@@ -121,7 +121,7 @@ function Layer1PerEvidence({
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-2">
-                <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06]">
+                <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
                   <div
                     className={
                       f.contribution >= 0

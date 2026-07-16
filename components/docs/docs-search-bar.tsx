@@ -159,7 +159,7 @@ export function DocsSearchBar({ className }: { className?: string }) {
                       onClick={() => goTo(entry)}
                       className={cn(
                         "flex w-full flex-col gap-0.5 px-3 py-2.5 text-left transition-colors",
-                        active ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.04]"
+                        active ? "bg-foreground/[0.06] dark:bg-black/40" : "hover:bg-foreground/[0.04]"
                       )}
                     >
                       <div className="flex items-center justify-between gap-3">

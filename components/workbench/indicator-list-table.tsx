@@ -77,7 +77,7 @@ function renderCell(
     case "country": {
       const country = indicatorCountryFromEvidence(indicator, ev);
       if (!country) {
-        return <span className="text-foreground/50">—</span>;
+        return <span className="text-foreground/65">—</span>;
       }
       return (
         <span className="flex items-center gap-1.5 text-foreground/75">
@@ -115,7 +115,7 @@ function renderCell(
     case "env_last_seen": {
       const seen = ctx.environmentSeenById.get(indicator.id);
       if (!seen?.inEnvironment) {
-        return <span className="text-foreground/50">—</span>;
+        return <span className="text-foreground/65">—</span>;
       }
       const label = seen.lastSeenAt
         ? relativeTime(seen.lastSeenAt)
@@ -201,7 +201,7 @@ export function IndicatorListTable({
   return (
     <table className="w-full text-left text-[14px]" style={{ minWidth }}>
       <thead>
-        <tr className="border-b border-white/[0.06] bg-card">
+        <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => (
             <th key={id} className={headerClass(id)}>
               {INDICATOR_LIST_COLUMN_LABELS[id]}

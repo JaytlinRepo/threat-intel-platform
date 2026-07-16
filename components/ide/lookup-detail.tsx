@@ -181,7 +181,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors duration-150",
               activeTab === tab.id
-                ? "bg-foreground/[0.06] text-foreground"
+                ? "bg-foreground/[0.06] dark:bg-black/40 text-foreground"
                 : "text-foreground/60 hover:text-foreground"
             )}
           >
@@ -238,7 +238,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 }}
                 onBlur={() => void saveNotes()}
                 rows={4}
-                className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05]"
+                className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05] dark:bg-black/30"
                 placeholder="Analyst notes for this lookup — saved to your account."
               />
               {notesStatus === "saved" && (

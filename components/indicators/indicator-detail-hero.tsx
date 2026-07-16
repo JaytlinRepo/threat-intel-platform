@@ -85,11 +85,11 @@ export function IndicatorDetailHero({
           </div>
 
           {(hasTraits || showTags) && (
-            <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
+            <div className="mt-3 space-y-3 border-t border-foreground/10 pt-3">
               {hasTraits && <IndicatorTraitsStrip traits={traits!} bare />}
               {showTags && (
                 <div>
-                  <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/50">
+                  <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/65">
                     Tags
                   </div>
                   {onTagsSave ? (
@@ -125,7 +125,7 @@ export function IndicatorDetailHero({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-white/[0.06] pt-3">
+      <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-foreground/10 pt-3">
         {onGenerateReport && (
           <IndicatorReportButton
             defaultSensitivity={indicator.sensitivity}

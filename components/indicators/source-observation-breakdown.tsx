@@ -5,12 +5,12 @@ import { cn, formatObservedAt, relativeTime } from "@/lib/utils";
 
 function ObservedAtCell({ at }: { at?: string }) {
   if (!at) {
-    return <span className="text-[13px] text-foreground/40">—</span>;
+    return <span className="text-[13px] text-foreground/65">—</span>;
   }
   return (
     <div className="space-y-0.5">
       <div className="text-[13px] text-foreground/85">{relativeTime(at)}</div>
-      <div className="text-[11px] text-foreground/50 tabular-nums" title={at}>
+      <div className="text-[11px] text-foreground/65 tabular-nums" title={at}>
         {formatObservedAt(at)}
       </div>
     </div>
@@ -37,7 +37,7 @@ export function SourceObservationBreakdown({
         className
       )}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-4 gap-y-0 border-b border-white/[0.06] bg-foreground/[0.02] px-4 py-2 text-[11px] uppercase tracking-widest text-foreground/55">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-4 gap-y-0 border-b border-foreground/10 bg-foreground/[0.02] px-4 py-2 text-[11px] uppercase tracking-widest text-foreground/55">
         <div>Source</div>
         <div className="text-right">Observations</div>
         <div className="text-right min-w-[7.5rem]">First in network</div>

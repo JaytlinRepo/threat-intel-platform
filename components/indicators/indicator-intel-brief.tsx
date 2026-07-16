@@ -47,7 +47,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link href={`/workbench/cases?selected=${encodeURIComponent(link.id)}`} className={rowClass}>
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/65" />
         </Link>
       </li>
     );
@@ -57,7 +57,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link href={`/intelligence/requirements/${encodeURIComponent(link.id)}`} className={rowClass}>
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/65" />
         </Link>
       </li>
     );
@@ -70,7 +70,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
           className={rowClass}
         >
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/65" />
         </Link>
       </li>
     );
@@ -80,7 +80,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
       <li>
         <EntityLink kind={entityKind} id={link.id} className={rowClass}>
           {body}
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/65" />
         </EntityLink>
       </li>
     );
@@ -113,7 +113,7 @@ export function IndicatorIntelBrief({
   return (
     <Wrapper className={embedded ? undefined : "rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden"}>
       {!embedded && (
-        <div className="border-b border-white/[0.08] px-4 py-3 md:px-5">
+        <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
           <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Assessment
           </span>
@@ -132,7 +132,7 @@ export function IndicatorIntelBrief({
           <ul className="space-y-1.5 text-[14px] leading-relaxed text-foreground/85">
             {bullets.map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="text-foreground/40 shrink-0">·</span>
+                <span className="text-foreground/65 shrink-0">·</span>
                 <span>{line}</span>
               </li>
             ))}
@@ -146,7 +146,7 @@ export function IndicatorIntelBrief({
         )}
 
         {externalLinks.length > 0 && (
-          <p className="text-[12px] text-foreground/45">
+          <p className="text-[12px] text-foreground/65">
             {externalLinks.map((link, i) => (
               <span key={link.href}>
                 {i > 0 && " · "}

@@ -90,7 +90,7 @@ export function IndicatorDetailActivityTab({
                 className="space-y-1 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/85"
                 title={ENVIRONMENT_SEEN_TOOLTIP}
               >
-                <div className="text-[11px] uppercase tracking-widest text-foreground/50">
+                <div className="text-[11px] uppercase tracking-widest text-foreground/65">
                   Your network · {environmentSeenScopeLabel(environmentScopeHubView)}
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-2">

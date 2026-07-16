@@ -159,7 +159,7 @@ function CatalogSection({
                 className={
                   "w-full text-left rounded-lg border p-3 transition-colors " +
                   (isSelected
-                    ? "border-foreground/40 bg-foreground/[0.04]"
+                    ? "border-foreground/40 bg-foreground/[0.04] dark:bg-black/20"
                     : isExisting
                       ? "border-foreground/5 bg-card/40 text-foreground/70 hover:border-foreground/15"
                       : "border-foreground/10 bg-card hover:border-foreground/20 hover:bg-foreground/[0.03]")
@@ -255,7 +255,7 @@ function ConfigDrawer({
         onTestResult={setTestResult}
       />
 
-      <div className="rounded-md border border-foreground/5 bg-black/20 p-3 text-[13px] text-foreground/70">
+      <div className="rounded-md border border-foreground/5 bg-foreground/[0.04] dark:bg-black/20 p-3 text-[13px] text-foreground/70">
         Credentials are encrypted per tenant on the server and used only to reach your environment.
       </div>
 

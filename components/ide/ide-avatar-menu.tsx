@@ -26,11 +26,6 @@ import {
   buildLookupLoginUrl,
 } from "@/lib/lookup-product";
 import {
-  demoLoginProviderEnabled,
-  demoLoginUserFlagsEnabled,
-} from "@/lib/auth/demo-login-enabled";
-import { enterpriseAppEnabled } from "@/lib/enterprise-app-enabled";
-import {
   DEFAULT_DEMO_ADMIN_ID,
   DEFAULT_DEMO_USER_ID,
 } from "@/lib/demo-session";
@@ -231,10 +226,13 @@ export function IdeAvatarMenu() {
           </Link>
         </DropdownMenuItem>
 
-        {session?.canAccessDemoLogin === true &&
-        demoLoginUserFlagsEnabled() &&
-        demoLoginProviderEnabled() &&
-        enterpriseAppEnabled() ? (
+        {/*
+          Gate only on the session claim — DEMO_LOGIN_* / ENTERPRISE_APP_* are
+          server env vars and are undefined in the client bundle, so checking
+          them here hid the menu even when the account was flagged. Mint +
+          authorizeDemoPersonaLogin still enforce access on the server.
+        */}
+        {session?.canAccessDemoLogin === true ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="px-3 py-1 text-[11px] uppercase tracking-widest text-foreground/50">

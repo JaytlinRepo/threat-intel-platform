@@ -30,7 +30,7 @@ export function AgentRail() {
     >
       <AgentRailResizeHandle onResize={setPanelWidth} onResizeEnd={commitPanelWidth} />
 
-      <header className="flex shrink-0 items-center gap-1 border-b border-white/[0.06] px-2 py-1.5">
+      <header className="flex shrink-0 items-center gap-1 border-b border-foreground/10 px-2 py-1.5">
         <AgentThreadTabs className="min-w-0 flex-1" />
         <div className="flex shrink-0 items-center gap-1">
           <button

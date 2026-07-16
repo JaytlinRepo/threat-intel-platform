@@ -97,7 +97,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               </button>
               <button
                 onClick={submit}
-                className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] px-3 py-1 text-[13px] text-foreground hover:border-foreground/60"
+                className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-3 py-1 text-[13px] text-foreground hover:border-foreground/60"
               >
                 Search
                 <CornerDownLeft className="h-3 w-3" />

@@ -97,13 +97,13 @@ function EvidenceGroup({
         </div>
         <ChevronDown
           className={cn(
-            "h-4 w-4 shrink-0 text-foreground/45 transition-transform",
+            "h-4 w-4 shrink-0 text-foreground/65 transition-transform",
             open && "rotate-180"
           )}
         />
       </button>
       {open && (
-        <div className={cn("border-t border-white/[0.06] px-3 pb-2", panelScrollClass)}>
+        <div className={cn("border-t border-foreground/10 px-3 pb-2", panelScrollClass)}>
           <EvidenceList evidence={group.items} relaxed={layout === "expanded"} />
         </div>
       )}

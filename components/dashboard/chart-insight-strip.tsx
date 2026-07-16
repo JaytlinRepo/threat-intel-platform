@@ -73,7 +73,7 @@ export function ChartInsightStrip({
   return (
     <div
       className={cn(
-        "mt-3 border-t border-white/[0.06] pt-3",
+        "mt-3 border-t border-foreground/10 pt-3",
         className
       )}
     >

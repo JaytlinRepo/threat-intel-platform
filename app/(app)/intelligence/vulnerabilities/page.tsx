@@ -84,7 +84,7 @@ export default function VulnerabilitiesPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative max-w-md flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/50" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/65" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -104,9 +104,9 @@ export default function VulnerabilitiesPage() {
         )}
       </div>
 
-      <div className="divide-y divide-foreground/10 rounded-xl border border-foreground/10 bg-card">
+      <div className="divide-y divide-foreground/[0.06] border-t border-foreground/[0.06]">
         {filtered.length === 0 ? (
-          <p className="px-5 py-8 text-[15px] leading-relaxed text-foreground/65">
+          <p className="py-8 text-[15px] leading-relaxed text-foreground/65">
             No indicator-linked CVEs yet. When an investigation or connector ties a vulnerability to
             an IOC in your environment, it will show here with platform reference evidence (NVD,
             KEV, EPSS).
@@ -121,7 +121,7 @@ export default function VulnerabilitiesPage() {
               <Link
                 key={v.id}
                 href={`/intelligence/vulnerabilities/${v.id}`}
-                className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-foreground/[0.02]"
+                className="group -mx-2 flex items-center gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export default function VulnerabilitiesPage() {
                       : ""}
                   </p>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-foreground/40 group-hover:text-foreground/70" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-foreground/65 group-hover:text-foreground/70" />
               </Link>
             );
           })

@@ -130,9 +130,9 @@ export default function ClustersIndex() {
         </div>
       </div>
 
-      <ul className="space-y-2">
+      <ul className="divide-y divide-foreground/[0.06] border-t border-foreground/[0.06]">
         {filtered.length === 0 && (
-          <li className="rounded-xl border border-dashed border-foreground/15 p-8 text-center text-[14px] text-foreground/70">
+          <li className="py-10 text-center text-[14px] text-foreground/60">
             No clusters found for this filter.
           </li>
         )}
@@ -160,7 +160,7 @@ function KindChip({
       className={
         "inline-flex items-center rounded-full border px-3 py-1 text-[13px] " +
         (active
-          ? "border-foreground/40 bg-foreground/[0.05] text-foreground"
+          ? "border-foreground/40 bg-foreground/[0.05] dark:bg-black/30 text-foreground"
           : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
       }
     >
@@ -177,35 +177,31 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
       <EntityLink
         kind="cluster"
         id={cluster.id}
-        className="block rounded-xl border border-foreground/10 bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.03]"
+        className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
       >
-        <div className="flex flex-wrap items-start gap-3">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
-          <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/60" />
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[12px] text-foreground/65">
+              <span className="font-mono text-[12px] text-foreground/50">
                 #{formatClusterGroupId(cluster.groupId)}
               </span>
               <span className="text-[15px] font-medium text-foreground">{cluster.label}</span>
-              <span className="rounded-full border border-foreground/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-foreground/70">
+              <span className="text-[11px] uppercase tracking-widest text-foreground/50">
                 {meta.label}
               </span>
             </div>
-            <div className="mt-1 text-[13px] text-foreground/70">
-              <span className="text-foreground/55">Linked by · </span>
-              {cluster.bridge}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-foreground/70">
-              <span>
-                <span className="font-mono tabular-nums text-foreground/80">
-                  {cluster.indicatorIds.length}
-                </span>{" "}
-                indicator{cluster.indicatorIds.length === 1 ? "" : "s"}
-              </span>
-              <span className="text-foreground/55">·</span>
-              <span>active {relativeTime(cluster.firstSeen)} → {relativeTime(cluster.lastSeen)}</span>
+            <div className="mt-0.5 line-clamp-1 text-[13px] text-foreground/55">
+              Linked by {cluster.bridge} · active {relativeTime(cluster.firstSeen)} →{" "}
+              {relativeTime(cluster.lastSeen)}
             </div>
           </div>
+        </div>
+        <div className="inline-flex shrink-0 items-center gap-1.5 pt-0.5 text-[13px] text-foreground/70">
+          <span className="font-mono tabular-nums text-foreground">
+            {cluster.indicatorIds.length}
+          </span>
+          <span className="text-foreground/55">indicators</span>
         </div>
       </EntityLink>
     </li>

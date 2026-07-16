@@ -47,7 +47,7 @@ export function IndicatorEnrichmentSection({
       </div>
 
       {!canRefresh && nextRefreshAt && (
-        <p className="text-[12px] text-foreground/50">
+        <p className="text-[12px] text-foreground/65">
           Manual refresh available again {nextRefreshAt.toLocaleString()}.
         </p>
       )}

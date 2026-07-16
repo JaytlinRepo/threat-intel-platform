@@ -33,7 +33,7 @@ export function SourceAgreementBar({ agreement }: SourceAgreementBarProps) {
           </span>
         )}
       </div>
-      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
+      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
         <div className="h-full bg-rose-400/70" style={{ width: `${supportPct}%` }} />
         <div className="h-full bg-emerald-400/70" style={{ width: `${contraPct}%` }} />
         <div className="h-full bg-primary/25" style={{ width: `${neutralPct}%` }} />

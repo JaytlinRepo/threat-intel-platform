@@ -139,7 +139,7 @@ export function IndicatorSplunkQueryTab({
                   ? `/profile/integrations/${primaryIntegration.id}`
                   : "/profile/integrations"
               }
-              className="text-foreground underline underline-offset-2 hover:text-white"
+              className="text-foreground underline underline-offset-2 hover:text-foreground"
             >
               {splunkIntegrated ? "Configure Splunk ES" : "Connect Splunk ES"}
             </Link>
@@ -190,10 +190,10 @@ export function IndicatorSplunkQueryTab({
           onChange={(e) => setSpl(e.target.value)}
           rows={5}
           spellCheck={false}
-          className="font-mono text-[12px] leading-relaxed resize-y min-h-[6rem] bg-black/30 border-foreground/10"
+          className="font-mono text-[12px] leading-relaxed resize-y min-h-[6rem] bg-foreground/[0.05] dark:bg-black/30 border-foreground/10"
           placeholder="search index=notable ..."
         />
-        <p className="text-[11px] text-foreground/50">
+        <p className="text-[11px] text-foreground/65">
           Pre-filled for this IOC. Edit the SPL, then run — results appear below.
         </p>
       </div>
@@ -205,7 +205,7 @@ export function IndicatorSplunkQueryTab({
       ))}
 
       {!results && !loading && !error && (
-        <p className="text-[12px] text-foreground/50">
+        <p className="text-[12px] text-foreground/65">
           Run search to load Splunk results for <span className="font-mono">{indicator.value}</span>.
         </p>
       )}

@@ -55,8 +55,8 @@ function ComposerDropdown<T extends string>({
             key={option.value}
             onSelect={() => onChange(option.value)}
             className={cn(
-              "flex cursor-pointer items-start gap-2 text-[12px] text-foreground focus:bg-foreground/[0.06] focus:text-foreground",
-              value === option.value && "bg-foreground/[0.04]"
+              "flex cursor-pointer items-start gap-2 text-[12px] text-foreground focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground",
+              value === option.value && "bg-foreground/[0.04] dark:bg-black/20"
             )}
           >
             <Check

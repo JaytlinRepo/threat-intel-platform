@@ -54,7 +54,7 @@ export function IndicatorVendorIntelligence({
           <VendorPanel key={panelKey(panel)} panel={panel} />
         ))}
       </ul>
-      {footer && <p className="text-[11px] text-foreground/45">{footer}</p>}
+      {footer && <p className="text-[11px] text-foreground/65">{footer}</p>}
     </div>
   );
 }
@@ -166,16 +166,16 @@ function VendorPanelHeader({
       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400/90" />
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-medium text-foreground">{displayName}</div>
-        <div className="text-[11px] text-foreground/50">{vendor}</div>
+        <div className="text-[11px] text-foreground/65">{vendor}</div>
       </div>
       {claimCount != null && claimCount > 0 && (
-        <span className="text-[11px] text-foreground/45">
+        <span className="text-[11px] text-foreground/65">
           {claimCount} claim{claimCount === 1 ? "" : "s"}
         </span>
       )}
       <ChevronDown
         className={cn(
-          "h-4 w-4 shrink-0 text-foreground/45 transition-transform",
+          "h-4 w-4 shrink-0 text-foreground/65 transition-transform",
           open && "rotate-180"
         )}
       />

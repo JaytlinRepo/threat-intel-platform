@@ -104,7 +104,7 @@ export function ReaderMarkdown({ markdown }: { markdown: string }) {
       blocks.push(
         <pre
           key={key++}
-          className="my-3 overflow-auto rounded-lg border border-foreground/10 bg-black/30 p-3 font-mono text-[13px] text-foreground/85"
+          className="my-3 overflow-auto rounded-lg border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 p-3 font-mono text-[13px] text-foreground/85"
         >
           <code>{buf.join("\n")}</code>
         </pre>

@@ -16,12 +16,12 @@ export function IndicatorTraitsStrip({
       className={
         bare
           ? "flex flex-wrap gap-x-5 gap-y-2.5"
-          : "mt-3 flex flex-wrap gap-x-5 gap-y-2.5 border-t border-white/[0.06] pt-3"
+          : "mt-3 flex flex-wrap gap-x-5 gap-y-2.5 border-t border-foreground/10 pt-3"
       }
     >
       {traits.map((trait) => (
         <div key={trait.id} className="min-w-0">
-          <div className="text-[10px] uppercase tracking-widest text-foreground/50">
+          <div className="text-[10px] uppercase tracking-widest text-foreground/65">
             {trait.label}
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/90">

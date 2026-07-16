@@ -123,7 +123,7 @@ export function OpsFilterChip({
 }
 
 export const OPS_FORM_INPUT_CLASS =
-  "mt-1 w-full rounded-lg border border-foreground/10 bg-[#0B0F10] px-3 py-2 text-[15px] text-foreground placeholder:text-foreground/40 focus:border-[hsl(var(--brand-cyan))]/50 focus:outline-none";
+  "mt-1 w-full rounded-lg border border-foreground/10 bg-[#0B0F10] px-3 py-2 text-[15px] text-foreground placeholder:text-foreground/65 focus:border-[hsl(var(--brand-cyan))]/50 focus:outline-none";
 
 export function OpsFormField({
   label,

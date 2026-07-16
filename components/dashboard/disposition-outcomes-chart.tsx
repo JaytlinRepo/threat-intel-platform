@@ -248,7 +248,7 @@ export function DispositionOutcomesChart({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t border-white/[0.06] pt-4">
+      <div className="mt-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t border-foreground/10 pt-4">
         <div className="flex flex-wrap items-center gap-4 text-[13px] text-foreground/70">
           <LegendSwatch color={CHART_DISPOSITION.blocked} label="Blocked" />
           <LegendSwatch color={CHART_DISPOSITION.bypassed} label="Bypassed" />

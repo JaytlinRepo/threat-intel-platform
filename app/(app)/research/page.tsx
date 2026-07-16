@@ -78,7 +78,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
                 onClick={submit}
                 disabled={lookup.busy}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] px-3 py-1 text-[13px] text-foreground",
+                  "inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-3 py-1 text-[13px] text-foreground",
                   "hover:border-foreground/60 disabled:opacity-60"
                 )}
               >

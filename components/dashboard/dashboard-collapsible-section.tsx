@@ -41,7 +41,7 @@ export function DashboardCollapsibleSection({
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
-              className="text-left text-[17px] font-medium tracking-tight text-foreground hover:text-white"
+              className="text-left text-[17px] font-medium tracking-tight text-foreground hover:text-foreground"
               aria-expanded={!collapsed}
             >
               {title}

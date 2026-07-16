@@ -71,7 +71,7 @@ export default function ConsortiumHubSettings() {
               "relative h-7 w-12 shrink-0 rounded-full border transition-colors",
               enabled
                 ? "border-[hsl(var(--brand-cyan))]/50 bg-[hsl(var(--brand-cyan))]/20"
-                : "border-foreground/20 bg-foreground/[0.04]"
+                : "border-foreground/20 bg-foreground/[0.04] dark:bg-black/20"
             )}
           >
             <span
@@ -84,7 +84,7 @@ export default function ConsortiumHubSettings() {
         </div>
 
         {!enabled && (
-          <p className="mt-5 border-t border-white/[0.06] pt-4 text-[13px] text-foreground/65">
+          <p className="mt-5 border-t border-foreground/10 pt-4 text-[13px] text-foreground/65">
             Partner observation badges, multi-partner queue filters, and hub-operator
             rollups are hidden until this feature is enabled.
           </p>
@@ -121,7 +121,7 @@ export default function ConsortiumHubSettings() {
                 ))}
               </ul>
             )}
-            <p className="mt-4 border-t border-white/[0.06] pt-4 text-[13px] text-foreground/65">
+            <p className="mt-4 border-t border-foreground/10 pt-4 text-[13px] text-foreground/65">
               {obsCount > 0
                 ? `${obsCount} workspace observation rows loaded.`
                 : "Observations are ingested per partner SIEM — use the demo seed below for a walkthrough."}
@@ -152,7 +152,7 @@ export default function ConsortiumHubSettings() {
                 <button
                   type="button"
                   onClick={() => loadDemoDataset()}
-                  className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
+                  className="inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
                 >
                   Load sample dataset
                 </button>
@@ -164,7 +164,7 @@ export default function ConsortiumHubSettings() {
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-medium transition-colors",
                   indicators.length === 0
-                    ? "cursor-not-allowed border-foreground/10 text-foreground/40"
+                    ? "cursor-not-allowed border-foreground/10 text-foreground/65"
                     : "border-[hsl(var(--brand-cyan))]/40 bg-[hsl(var(--brand-cyan))]/10 text-[hsl(var(--brand-cyan))] hover:bg-[hsl(var(--brand-cyan))]/15"
                 )}
               >

@@ -27,7 +27,7 @@ export function AssociationLinkContent({ alert }: { alert: AssociationAlert }) {
 
   return (
     <div>
-      <header className="border-b border-white/[0.06] px-5 py-4">
+      <header className="border-b border-foreground/10 px-5 py-4">
         <div className="flex items-start gap-2">
           <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/80" />
           <div className="min-w-0">

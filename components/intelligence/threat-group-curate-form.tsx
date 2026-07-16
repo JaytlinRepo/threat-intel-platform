@@ -75,7 +75,7 @@ export function ThreatGroupCurateForm({
           id="tg-canonical-name"
           value={canonicalName}
           onChange={(e) => setCanonicalName(e.target.value)}
-          className="border-foreground/10 bg-black/20 text-[14px] text-foreground"
+          className="border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-[14px] text-foreground"
         />
       </div>
 
@@ -89,7 +89,7 @@ export function ThreatGroupCurateForm({
           value={aliasesRaw}
           onChange={(e) => setAliasesRaw(e.target.value)}
           placeholder="One per line or comma-separated"
-          className="border-foreground/10 bg-black/20 text-[14px] text-foreground placeholder:text-foreground/40"
+          className="border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-[14px] text-foreground placeholder:text-foreground/65"
         />
         <p className="text-[12px] text-foreground/55">
           All aliases resolve to this canonical record in search and attribution.
@@ -105,7 +105,7 @@ export function ThreatGroupCurateForm({
             id="tg-motivation"
             value={motivation}
             onChange={(e) => setMotivation(e.target.value)}
-            className="border-foreground/10 bg-black/20 text-[14px] text-foreground"
+            className="border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-[14px] text-foreground"
           />
         </div>
         <div className="space-y-1.5">
@@ -116,7 +116,7 @@ export function ThreatGroupCurateForm({
             id="tg-origin"
             value={origin}
             onChange={(e) => setOrigin(e.target.value)}
-            className="border-foreground/10 bg-black/20 text-[14px] text-foreground"
+            className="border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-[14px] text-foreground"
           />
         </div>
       </div>

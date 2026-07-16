@@ -180,7 +180,7 @@ export function ProductUpdatesForm() {
             placeholder={
               audience === "enterprise" ? "What's new on the platform" : "What's new in Lookup"
             }
-            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
           />
         </label>
 
@@ -191,7 +191,7 @@ export function ProductUpdatesForm() {
             onChange={(e) => setHeadline(e.target.value)}
             maxLength={160}
             placeholder="Connectors and workflow improvements"
-            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
           />
         </label>
 
@@ -205,7 +205,7 @@ export function ProductUpdatesForm() {
             maxLength={8000}
             rows={8}
             placeholder={"Blank lines start a new paragraph.\n\n- Bullet lists work too"}
-            className="w-full resize-y rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
+            className="w-full resize-y rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
           />
         </label>
 
@@ -218,7 +218,7 @@ export function ProductUpdatesForm() {
               value={ctaUrl}
               onChange={(e) => setCtaUrl(e.target.value)}
               placeholder={audience === "enterprise" ? "/home" : "/lookup"}
-              className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
+              className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
             />
           </label>
           <label className="block space-y-1.5">
@@ -227,7 +227,7 @@ export function ProductUpdatesForm() {
               value={ctaLabel}
               onChange={(e) => setCtaLabel(e.target.value)}
               maxLength={40}
-              className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] text-foreground outline-none focus:border-foreground/20"
+              className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 text-[14px] text-foreground outline-none focus:border-foreground/20"
             />
           </label>
         </div>
@@ -240,7 +240,7 @@ export function ProductUpdatesForm() {
             value={campaignId}
             onChange={(e) => setCampaignId(e.target.value)}
             placeholder="2026-07-platform-update"
-            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
           />
         </label>
 
@@ -253,7 +253,7 @@ export function ProductUpdatesForm() {
             onChange={(e) => setConfirmPhrase(e.target.value)}
             autoComplete="off"
             spellCheck={false}
-            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] px-3 py-2 font-mono text-[13px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
+            className="w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2 font-mono text-[13px] text-foreground outline-none placeholder:text-foreground/35 focus:border-foreground/20"
           />
         </label>
 
@@ -262,7 +262,7 @@ export function ProductUpdatesForm() {
             type="button"
             disabled={Boolean(busy) || !canCompose}
             onClick={() => void run(true)}
-            className="inline-flex items-center gap-2 rounded-md border border-foreground/15 bg-foreground/[0.05] px-3 py-2 text-[13px] text-foreground/90 hover:bg-foreground/[0.08] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md border border-foreground/15 bg-foreground/[0.05] dark:bg-black/30 px-3 py-2 text-[13px] text-foreground/90 hover:bg-foreground/[0.08] disabled:opacity-50"
           >
             {busy === "dry" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Dry run

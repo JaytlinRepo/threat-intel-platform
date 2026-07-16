@@ -21,13 +21,13 @@ function AssetPill({ match }: { match: IndicatorOrgContext["matchedAssets"][numb
         : "Partner";
 
   return (
-    <div className="rounded-lg border border-foreground/10 bg-black/20 px-3 py-2">
+    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2">
       <div className="flex items-start gap-2">
         <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/55" />
         <div className="min-w-0">
           <div className="text-[13px] font-medium text-foreground">{match.asset.name}</div>
           <div className="mt-0.5 text-[12px] text-foreground/65">{match.asset.businessService}</div>
-          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] uppercase tracking-widest text-foreground/50">
+          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] uppercase tracking-widest text-foreground/65">
             <span>{exposure}</span>
             <span>·</span>
             <span

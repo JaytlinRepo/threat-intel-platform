@@ -50,10 +50,10 @@ export function IndicatorSnapshotStrip({
     <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-3">
       {items.map((item) => (
         <div key={item.label} className="min-w-0" title={item.title}>
-          <div className="text-[10px] uppercase tracking-widest text-foreground/50">{item.label}</div>
+          <div className="text-[10px] uppercase tracking-widest text-foreground/65">{item.label}</div>
           <div className="mt-0.5 text-[13px] text-foreground/90">{item.value}</div>
           {item.hint && (
-            <div className="mt-0.5 text-[11px] text-foreground/45">{item.hint}</div>
+            <div className="mt-0.5 text-[11px] text-foreground/65">{item.hint}</div>
           )}
         </div>
       ))}

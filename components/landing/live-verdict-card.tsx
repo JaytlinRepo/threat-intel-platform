@@ -19,10 +19,10 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[15px] text-foreground">{verdict.indicatorValue}</span>
-        <span className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
+        <span className="rounded border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {verdict.indicatorType}
         </span>
-        <span className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
+        <span className="rounded border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {verdict.sensitivity}
         </span>
         {verdict.internalObservationCount > 0 && (
@@ -87,7 +87,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
                   {Math.abs(row.contribution).toFixed(1)}
                 </span>
               </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-foreground/[0.06]">
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
                 <div
                   className={positive ? "h-full bg-emerald-400" : "h-full bg-red-400"}
                   style={{ width: `${widthPct}%` }}

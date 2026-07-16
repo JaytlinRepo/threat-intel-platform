@@ -169,7 +169,7 @@ export default function ApiKeysPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., local triage script"
-                className="mt-1 block w-full max-w-md rounded-md border border-foreground/10 bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/55 focus:border-foreground/30 focus:outline-none"
+                className="mt-1 block w-full max-w-md rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 px-2.5 py-1.5 text-[14px] text-foreground placeholder:text-foreground/60 focus:border-foreground/30 focus:outline-none"
                 required
               />
               <p className="mt-1.5 text-[13px] text-foreground/65">

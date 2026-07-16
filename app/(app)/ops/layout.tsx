@@ -87,7 +87,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "block rounded-md px-3 py-1.5 text-[15px] transition-colors",
                   active
-                    ? "bg-foreground/[0.06] font-medium text-foreground"
+                    ? "bg-foreground/[0.06] dark:bg-black/40 font-medium text-foreground"
                     : "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground"
                 )}
               >

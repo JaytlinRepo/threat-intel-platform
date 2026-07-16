@@ -84,12 +84,12 @@ export function AgentComposer() {
   return (
     <>
       {!composerDisabled && messages.length > 0 && contextSuggestions.length > 0 && (
-        <div className="border-t border-white/[0.04] px-3 pt-2">
+        <div className="border-t border-foreground/10 px-3 pt-2">
           <AgentSuggestionChips suggestions={contextSuggestions} />
         </div>
       )}
       {!composerDisabled && draftCompletions.length > 0 && (
-        <div className="border-t border-white/[0.04] px-3 py-2">
+        <div className="border-t border-foreground/10 px-3 py-2">
           <p className="mb-1.5 text-[10px] uppercase tracking-wide text-foreground/55">
             {t("agent.composer.completeQuestion")}
           </p>
@@ -102,7 +102,7 @@ export function AgentComposer() {
                   sendMessage(suggestion.prompt);
                   setDraft("");
                 }}
-                className="rounded-md border border-white/[0.06] bg-foreground/[0.02] px-2.5 py-1.5 text-left text-[11px] text-foreground/75 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-2.5 py-1.5 text-left text-[11px] text-foreground/75 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
               >
                 {suggestion.prompt}
               </button>
@@ -110,7 +110,7 @@ export function AgentComposer() {
           </div>
         </div>
       )}
-      <form onSubmit={onSubmit} className="border-t border-white/[0.06] p-3">
+      <form onSubmit={onSubmit} className="border-t border-foreground/10 p-3">
       <div className="relative rounded-lg border border-foreground/10 bg-foreground/[0.02]">
         {(attachments.length > 0 || attachError) && (
           <div className="space-y-1 px-2 pt-2">

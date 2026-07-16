@@ -91,12 +91,12 @@ export function SplunkQueryResultBlock({ row }: { row: SplunkIndicatorQueryRow }
           <>
             <span className="text-[12px] text-foreground/65">{row.message}</span>
             {row.dispositionOutcome && (
-              <span className="text-[11px] text-foreground/50">
+              <span className="text-[11px] text-foreground/65">
                 · {dispositionLabel(row.dispositionOutcome)}
               </span>
             )}
             {row.lastObservedAt && (
-              <span className="text-[11px] text-foreground/50">
+              <span className="text-[11px] text-foreground/65">
                 · {relativeTime(row.lastObservedAt)}
               </span>
             )}
@@ -104,7 +104,7 @@ export function SplunkQueryResultBlock({ row }: { row: SplunkIndicatorQueryRow }
               <span className="text-[11px] text-amber-200/70">· demo data</span>
             )}
             {row.truncated && (
-              <span className="text-[11px] text-foreground/50">
+              <span className="text-[11px] text-foreground/65">
                 · showing first {row.rows.length} of {row.rowCount}
               </span>
             )}

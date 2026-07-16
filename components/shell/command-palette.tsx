@@ -275,7 +275,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </button>
           </div>
           {(understandingChips.length > 0 || interpretLoading) && (
-            <div className="border-t border-white/[0.06] px-5 py-2.5">
+            <div className="border-t border-foreground/10 px-5 py-2.5">
               {interpretLoading && understandingChips.length === 0 && (
                 <p className="text-[13px] text-foreground/65">Understanding your question…</p>
               )}
@@ -323,14 +323,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 <div className="text-[15px] text-foreground/70">
                   Describe what you want in plain language — the workbench figures out the filters.
                   Press{" "}
-                  <kbd className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-[12px]">
+                  <kbd className="rounded border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 font-mono text-[12px]">
                     ↵
                   </kbd>{" "}
                   to search the workbench or open a highlighted result.
                 </div>
               )}
               {WORKBENCH_EXAMPLES.length > 0 && (
-                <div className="mt-5 border-t border-white/[0.06] pt-3">
+                <div className="mt-5 border-t border-foreground/10 pt-3">
                   <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
                     Try
                   </div>
@@ -434,7 +434,7 @@ function ResultsList({
                   onClick={() => onCommit(r)}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left",
-                    idx === highlight ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.04]"
+                    idx === highlight ? "bg-foreground/[0.06] dark:bg-black/40" : "hover:bg-foreground/[0.04]"
                   )}
                 >
                   <KindIcon kind={r.kind} />

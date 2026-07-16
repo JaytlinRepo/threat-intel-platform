@@ -230,7 +230,7 @@ export function IndicatorRecommendationCard({
       </button>
 
       {expanded && (
-        <div className="border-t border-white/[0.08] px-4 py-4 space-y-4">
+        <div className="border-t border-foreground/12 px-4 py-4 space-y-4">
           {hubSignals && (
             <div className="flex flex-wrap gap-2 text-[12px]">
               {hubSignals.hasInternalObservation && (
@@ -358,7 +358,7 @@ export function IndicatorRecommendationCard({
             {submittedCaseId && (
               <Link
                 href={`/workbench/cases?selected=${submittedCaseId}`}
-                className="inline-flex items-center gap-1.5 rounded-md border border-foreground/30 bg-foreground/[0.04] px-3 py-1.5 text-[13px] text-foreground hover:border-foreground/60"
+                className="inline-flex items-center gap-1.5 rounded-md border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-3 py-1.5 text-[13px] text-foreground hover:border-foreground/60"
               >
                 View challenge in case →
               </Link>
@@ -366,7 +366,7 @@ export function IndicatorRecommendationCard({
           </div>
 
           {challenging && (
-            <div className="space-y-3 rounded-lg border border-foreground/10 bg-black/20 p-3">
+            <div className="space-y-3 rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 p-3">
               <p className="text-[13px] text-foreground/75">
                 Explain why you disagree. Your rationale and evidence trail attach to the case
                 note.
@@ -376,7 +376,7 @@ export function IndicatorRecommendationCard({
                 onChange={(e) => setRationale(e.target.value)}
                 placeholder="e.g. Known partner infrastructure — false positive from shared CDN egress"
                 rows={3}
-                className="border-foreground/10 bg-black/30 text-[14px] text-foreground"
+                className="border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 text-[14px] text-foreground"
               />
               <div className="flex flex-wrap gap-2">
                 <Button

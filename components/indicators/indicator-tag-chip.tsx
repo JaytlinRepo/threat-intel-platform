@@ -109,7 +109,7 @@ export function IndicatorTagChip({
               {originLabel(entry.origin)}
             </Badge>
             {entry.category ? (
-              <span className="text-[11px] uppercase tracking-widest text-foreground/50">
+              <span className="text-[11px] uppercase tracking-widest text-foreground/65">
                 {entry.category.replace(/-/g, " ")}
               </span>
             ) : null}

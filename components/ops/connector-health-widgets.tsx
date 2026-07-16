@@ -22,7 +22,7 @@ export function ConnectorHealthStatusPill({
     healthy: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
     degraded: "border-amber-400/30 bg-amber-400/10 text-amber-300",
     disconnected: "border-red-400/30 bg-red-400/10 text-red-300",
-    paused: "border-foreground/15 bg-foreground/[0.04] text-foreground/70",
+    paused: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
     never_configured: "border-foreground/10 text-foreground/65",
   };
   return (

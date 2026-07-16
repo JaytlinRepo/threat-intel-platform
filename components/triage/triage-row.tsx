@@ -168,7 +168,7 @@ export function TriageRow({
               {irMatches.length > 0 && (
                 <>
                   <span className="text-foreground/55">·</span>
-                  <span className="inline-flex items-center gap-1 rounded border border-foreground/15 bg-foreground/[0.04] px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-foreground">
+                  <span className="inline-flex items-center gap-1 rounded border border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 px-1.5 py-0.5 text-[12px] uppercase tracking-widest text-foreground">
                     IR · {irMatches.length}
                   </span>
                 </>
@@ -176,7 +176,7 @@ export function TriageRow({
               {featured && (
                 <>
                   <span className="text-foreground/55">·</span>
-                  <span className="text-[12px] uppercase tracking-widest text-foreground/45">
+                  <span className="text-[12px] uppercase tracking-widest text-foreground/65">
                     Flagged above
                   </span>
                 </>
@@ -202,7 +202,7 @@ export function TriageRow({
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-label={expanded ? "Hide details" : "Show details"}
-        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.08] bg-transparent text-foreground/70 transition-colors hover:border-foreground/15 hover:text-foreground"
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-foreground/12 bg-transparent text-foreground/70 transition-colors hover:border-foreground/15 hover:text-foreground"
       >
         <ChevronDown
           className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}

@@ -181,7 +181,7 @@ export function WorkbenchIndicatorFacets({
                 className={
                   "rounded-full border px-2 py-0.5 text-[12px] " +
                   (query.scoreMin === v
-                    ? "border-foreground/60 bg-foreground/[0.06] text-foreground"
+                    ? "border-foreground/60 bg-foreground/[0.06] dark:bg-black/40 text-foreground"
                     : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >
@@ -205,7 +205,7 @@ export function WorkbenchIndicatorFacets({
                 className={
                   "rounded-full border px-2 py-0.5 text-[12px] " +
                   (query.observedWithinDays === v
-                    ? "border-foreground/60 bg-foreground/[0.06] text-foreground"
+                    ? "border-foreground/60 bg-foreground/[0.06] dark:bg-black/40 text-foreground"
                     : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
                 }
               >

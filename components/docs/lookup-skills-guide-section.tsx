@@ -36,7 +36,7 @@ export function LookupSkillsGuideSection() {
         <ul className="space-y-2 text-[14px] leading-relaxed text-foreground/75">
           <li>
             Type a slash name in the assistant (for example{" "}
-            <code className="rounded bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[12px] text-foreground">
+            <code className="rounded bg-foreground/[0.06] dark:bg-black/40 px-1.5 py-0.5 font-mono text-[12px] text-foreground">
               /phishing-triage
             </code>
             ) to force that skill.
