@@ -180,7 +180,7 @@ function StatCard({
   value: string;
   tone?: "emerald" | "amber";
 }) {
-  const cls = tone === "emerald" ? "text-emerald-300" : tone === "amber" ? "text-amber-300" : "text-foreground";
+  const cls = tone === "emerald" ? "text-emerald-300" : tone === "amber" ? "text-amber-800 dark:text-amber-300" : "text-foreground";
   return (
     <div className="rounded-xl border border-foreground/10 bg-card p-4">
       <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</div>

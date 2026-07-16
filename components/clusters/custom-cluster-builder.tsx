@@ -235,7 +235,7 @@ export function CustomClusterBuilder() {
             </div>
           </div>
           {validationError && dimensions.length > 0 && (
-            <p className="text-[12px] text-amber-300/90">{validationError}</p>
+            <p className="text-[12px] text-amber-800 dark:text-amber-300/90">{validationError}</p>
           )}
         </div>
       )}

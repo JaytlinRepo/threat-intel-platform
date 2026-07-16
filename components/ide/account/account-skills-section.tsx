@@ -232,7 +232,7 @@ export function AccountSkillsSection() {
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
-          {error ? <p className="text-[12px] text-red-300/80">{error}</p> : null}
+          {error ? <p className="text-[12px] text-red-700 dark:text-red-300/80">{error}</p> : null}
           <button
             type="button"
             disabled={busyId === "custom" || !name.trim() || !description.trim() || !body.trim()}
@@ -326,7 +326,7 @@ export function AccountSkillsSection() {
                 <button
                   type="button"
                   onClick={() => void remove(skill)}
-                  className="shrink-0 rounded-md border border-foreground/10 px-2 py-1 text-[11px] text-foreground/55 hover:border-red-400/25 hover:text-red-300"
+                  className="shrink-0 rounded-md border border-foreground/10 px-2 py-1 text-[11px] text-foreground/55 hover:border-red-400/25 hover:text-red-700 dark:hover:text-red-300"
                 >
                   Remove
                 </button>
@@ -342,7 +342,7 @@ export function AccountSkillsSection() {
       )}
 
       {error && tab === "catalog" ? (
-        <p className="mt-3 text-[12px] text-red-300/80">{error}</p>
+        <p className="mt-3 text-[12px] text-red-700 dark:text-red-300/80">{error}</p>
       ) : null}
     </div>
   );

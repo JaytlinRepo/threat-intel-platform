@@ -206,7 +206,7 @@ export function AccountApiMcpSection() {
               </div>
             ) : null}
 
-            {error ? <p className="text-[13px] text-red-300/90">{error}</p> : null}
+            {error ? <p className="text-[13px] text-red-700 dark:text-red-300/90">{error}</p> : null}
 
             {keys === null ? (
               <p className="text-[13px] text-foreground/60">Loading tokens…</p>

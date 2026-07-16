@@ -128,7 +128,7 @@ export function IndicatorSplunkQueryTab({
     <div className="space-y-4 pt-1">
       {(!splunkIntegrated || liveConfigured === false) && (
         <div className="rounded-lg border border-amber-200/25 bg-amber-200/5 px-3 py-2.5 text-[13px] text-foreground/85">
-          <span className="font-medium text-amber-200/90">Demo mode.</span>{" "}
+          <span className="font-medium text-amber-900 dark:text-amber-200/90">Demo mode.</span>{" "}
           {splunkIntegrated
             ? "Search API credentials are not saved on the server yet — runs return sample rows."
             : "Splunk ES is not connected yet — runs return sample rows."}{" "}
@@ -198,7 +198,7 @@ export function IndicatorSplunkQueryTab({
         </p>
       </div>
 
-      {error && <p className="text-[12px] text-red-300">{error}</p>}
+      {error && <p className="text-[12px] text-red-700 dark:text-red-300">{error}</p>}
 
       {results?.map((row) => (
         <SplunkQueryResultBlock key={row.integrationId} row={row} />

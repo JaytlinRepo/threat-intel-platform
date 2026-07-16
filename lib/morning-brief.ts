@@ -57,9 +57,9 @@ export function priorityHeadline(
     return `High-confidence ${activity}${actor ? ` linked to ${actor}` : ""}`;
   }
   if (recommendation.action === "monitor") {
-    return `Emerging ${activity} — monitor before enforcing`;
+    return `Emerging ${activity}${actor ? ` · ${actor}` : ""}`;
   }
-  return `Lower-priority ${activity} — review when capacity allows`;
+  return `Lower-priority ${activity}`;
 }
 
 export function buildMorningBrief(

@@ -16,7 +16,7 @@ export function WorkbenchInterpretationCallout({
   if (result.confidence === "low") {
     return (
       <div className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/[0.04] p-3 text-[14px]">
-        <div className="flex items-center gap-1.5 text-amber-300">
+        <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
           <AlertTriangle className="h-3.5 w-3.5" />
           <span className="font-medium">I couldn&apos;t map that clearly</span>
         </div>
@@ -46,7 +46,7 @@ export function WorkbenchInterpretationCallout({
             Here&apos;s what I heard
           </span>
           {result.confidence === "medium" && (
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-800 dark:text-amber-300">
               Double-check
             </span>
           )}
@@ -71,7 +71,7 @@ export function WorkbenchInterpretationCallout({
       </div>
       {result.ambiguities.length > 0 && (
         <div className="mt-2 rounded border border-amber-400/20 bg-amber-400/[0.04] p-2">
-          <div className="text-[12px] uppercase tracking-widest text-amber-300">Ambiguous</div>
+          <div className="text-[12px] uppercase tracking-widest text-amber-800 dark:text-amber-300">Ambiguous</div>
           <ul className="mt-1 space-y-1">
             {result.ambiguities.map((a, idx) => (
               <li key={idx} className="text-[13px] text-foreground/80">

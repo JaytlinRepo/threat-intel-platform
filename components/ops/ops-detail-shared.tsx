@@ -60,9 +60,9 @@ export function OpsStatCard({
     tone === "emerald"
       ? "text-emerald-300"
       : tone === "amber"
-        ? "text-amber-300"
+        ? "text-amber-800 dark:text-amber-300"
         : tone === "red"
-          ? "text-red-300"
+          ? "text-red-700 dark:text-red-300"
           : "text-foreground";
   return (
     <div className="rounded-xl border border-foreground/10 bg-card p-4">
@@ -140,7 +140,7 @@ export function OpsFormField({
     <div>
       <label className="text-[13px] font-medium text-foreground">
         {label}
-        {required && <span className="text-red-300"> *</span>}
+        {required && <span className="text-red-700 dark:text-red-300"> *</span>}
       </label>
       {hint && <p className="text-[12px] text-foreground/55">{hint}</p>}
       {children}

@@ -177,7 +177,7 @@ export function LegalAcceptForm() {
             </label>
 
             {error && (
-              <p className="rounded-md border border-red-500/30 bg-red-500/[0.08] px-3 py-2 text-[14px] text-red-100/90">
+              <p className="msg-error-box text-[14px]">
                 {error}
               </p>
             )}

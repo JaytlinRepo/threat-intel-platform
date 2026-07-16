@@ -145,7 +145,7 @@ export function HistorySkillsPanel() {
                   <button
                     type="button"
                     onClick={() => void remove(skill)}
-                    className="shrink-0 text-[10px] text-foreground/40 opacity-0 hover:text-red-300 group-hover:opacity-100"
+                    className="shrink-0 text-[10px] text-foreground/40 opacity-0 hover:text-red-700 dark:hover:text-red-300 group-hover:opacity-100"
                   >
                     ✕
                   </button>

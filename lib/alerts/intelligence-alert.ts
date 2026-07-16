@@ -98,11 +98,9 @@ function classify(signal: AlertSignal, relevance: number): IntelligenceAlertKind
 function buildReasons(signal: AlertSignal): string[] {
   const reasons: string[] = [];
   if (signal.internalBypassed) {
-    reasons.push(
-      "Bypassed a control in your environment — a confirmed gap, not just a global reputation."
-    );
+    reasons.push("Bypassed a control in your environment.");
   } else if (signal.internalObservation) {
-    reasons.push("Observed in your environment — tenant telemetry outweighs vendor-only context.");
+    reasons.push("Observed in your environment.");
   }
   if (signal.assetMatchCount > 0) {
     reasons.push(

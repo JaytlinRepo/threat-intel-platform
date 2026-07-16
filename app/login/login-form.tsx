@@ -441,7 +441,7 @@ export function LoginForm({
 
       {showPlatformAdmin && (
         <div className="space-y-4 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-5">
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-amber-200/80">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-amber-900 dark:text-amber-200/80">
             <Shield className="h-3 w-3" />
             {THREATGRID_PLATFORM_ADMIN_TITLE}
           </div>
@@ -454,7 +454,7 @@ export function LoginForm({
             onClick={() => signInAs(platformAdminLogin.id)}
             className="group flex w-full items-center gap-3 rounded-xl border border-amber-500/20 bg-background/40 px-3 py-3 text-left hover:border-amber-500/35 disabled:opacity-70"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/15 text-[13px] font-semibold text-amber-100/90">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/15 text-[13px] font-semibold text-amber-950 dark:text-amber-950 dark:text-amber-100/90">
               {initials(platformAdminLogin.fullName)}
             </span>
             <div className="min-w-0 flex-1">

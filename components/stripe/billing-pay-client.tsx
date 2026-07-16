@@ -126,7 +126,7 @@ export function BillingPayClient() {
           )}
           {!loading && error && (
             <div className="space-y-3">
-              <p className="text-[13px] text-red-100/90">{error}</p>
+              <p className="text-[13px] text-red-800 dark:text-red-100/90">{error}</p>
               <Link
                 href={LOOKUP_ACCOUNT_USAGE_PATH}
                 className="inline-block text-[13px] text-[hsl(var(--brand-cyan))] hover:underline"

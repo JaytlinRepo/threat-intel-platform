@@ -98,7 +98,7 @@ function Layer1PerEvidence({
                   {ev?.isTransitive && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1 text-[11px] uppercase tracking-wider text-amber-300">
+                        <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1 text-[11px] uppercase tracking-wider text-amber-800 dark:text-amber-300">
                           transitive
                         </span>
                       </TooltipTrigger>
@@ -113,7 +113,7 @@ function Layer1PerEvidence({
                   className={
                     f.contribution >= 0
                       ? "font-mono tabular-nums text-[14px] text-emerald-300"
-                      : "font-mono tabular-nums text-[14px] text-red-300"
+                      : "font-mono tabular-nums text-[14px] text-red-700 dark:text-red-300"
                   }
                 >
                   {sign}
@@ -200,7 +200,7 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
                   className={
                     d.discountedTotal >= 0
                       ? "font-mono tabular-nums text-[14px] text-emerald-300"
-                      : "font-mono tabular-nums text-[14px] text-red-300"
+                      : "font-mono tabular-nums text-[14px] text-red-700 dark:text-red-300"
                   }
                 >
                   {fmtSigned(d.discountedTotal)}
@@ -248,7 +248,7 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
       )}
 
       {a.disagreement > 0.2 && (
-        <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-2.5 text-[12px] leading-relaxed text-amber-300/90">
+        <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-2.5 text-[12px] leading-relaxed text-amber-800 dark:text-amber-300/90">
           Disagreement coefficient {(a.disagreement * 100).toFixed(0)}% — sources contradict each
           other. Uncertainty interval widened to reflect this.
         </p>
@@ -387,7 +387,7 @@ function Stat({
       <div
         className={
           "mt-1 font-mono tabular-nums text-[16px] leading-none " +
-          (accent ? "text-amber-300" : "text-foreground")
+          (accent ? "text-amber-800 dark:text-amber-300" : "text-foreground")
         }
       >
         {value}
@@ -424,7 +424,7 @@ function AssemblyRow({
     : accent === "emerald"
     ? "text-[14px] text-emerald-300"
     : accent === "amber"
-    ? "text-[14px] text-amber-300"
+    ? "text-[14px] text-amber-800 dark:text-amber-300"
     : "text-[14px] text-foreground/80";
   return (
     <li

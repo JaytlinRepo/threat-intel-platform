@@ -143,7 +143,7 @@ export function WorkbenchSearchUnderstanding({ active = true }: { active?: boole
             ))}
           </div>
           {understanding.ambiguities.length > 0 && (
-            <p className="text-[12px] text-amber-200/85">
+            <p className="text-[12px] text-amber-900 dark:text-amber-200/85">
               “{understanding.ambiguities[0].token}” could mean{" "}
               {understanding.ambiguities[0].options.join(" or ")} — refine if needed.
             </p>

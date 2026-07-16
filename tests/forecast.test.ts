@@ -64,4 +64,22 @@ describe("forecastSeries", () => {
       expect(result.points[i]).toMatchObject({ value: 7, projected: true });
     }
   });
+
+  it("without a floor, a steep downward trend can project below zero", () => {
+    const result = forecastSeries([6, 5, 4, 3, 2, 1], 6);
+    const projected = result.points.filter((p) => p.projected);
+    // Sanity: the unclamped line does dip negative, which is why we offer min.
+    expect(projected.some((p) => p.value < 0 || p.low < 0)).toBe(true);
+  });
+
+  it("min floors the projected line and band (counts can't go negative)", () => {
+    const result = forecastSeries([6, 5, 4, 3, 2, 1], 6, { min: 0 });
+    for (const p of result.points.filter((x) => x.projected)) {
+      expect(p.value).toBeGreaterThanOrEqual(0);
+      expect(p.low).toBeGreaterThanOrEqual(0);
+      expect(p.high).toBeGreaterThanOrEqual(0);
+      expect(p.low).toBeLessThanOrEqual(p.value);
+      expect(p.high).toBeGreaterThanOrEqual(p.value);
+    }
+  });
 });

@@ -166,7 +166,7 @@ export function SavedSearchesPanel({
               {saved.createdBy === currentUserId && (
                 <button
                   onClick={() => removeSavedSearch(saved.id)}
-                  className="shrink-0 text-foreground/65 opacity-0 hover:text-red-300/80 group-hover:opacity-100"
+                  className="shrink-0 text-foreground/65 opacity-0 hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
                   title="Remove"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

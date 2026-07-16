@@ -73,3 +73,33 @@ export function overlayIndicatorHref(
   const qs = next.toString();
   return qs ? `${pathname}?${qs}` : pathname;
 }
+
+// --- Canonical path scheme ---------------------------------------------------
+// An open indicator is reflected in the address bar as the indicator's own value
+// (/workbench/indicators/185.220.101.42), not the internal id and not a query
+// param on the index page. This is the same URL the dedicated full-view route
+// serves, so a refresh/share lands on the indicator itself. The value is
+// URL-encoded (domains/hashes/emails/urls stay one path segment). A non-overview
+// tab sits BEFORE "indicators" as a path segment:
+//   overview → /workbench/indicators/<value>
+//   intel    → /workbench/intelligence/indicators/<value>
+
+/** Canonical URL for an indicator, keyed by its human value (optionally
+ *  deep-linked to a tab). Pass the indicator's `value`, not its id. */
+export function canonicalIndicatorHref(indicatorValue: string, tab?: IndicatorTab | null): string {
+  const value = encodeURIComponent(indicatorValue);
+  if (!tab || tab === "overview") return `${WORKBENCH_INDICATORS_PATH}/${value}`;
+  return `/workbench/${tab}/indicators/${value}`;
+}
+
+/** Strip the overlay's own params from an href so a saved "return here" base
+ *  URL can't itself re-trigger the overlay when restored. */
+export function stripIndicatorOverlayParams(href: string): string {
+  const [path, query = ""] = href.split("?");
+  const sp = new URLSearchParams(query);
+  sp.delete(OVERLAY_INDICATOR_QUERY_PARAM);
+  sp.delete(OVERLAY_INDICATOR_TAB_PARAM);
+  if (path === WORKBENCH_INDICATORS_PATH) sp.delete(LEGACY_INDICATOR_SELECTED_PARAM);
+  const qs = sp.toString();
+  return qs ? `${path}?${qs}` : path;
+}

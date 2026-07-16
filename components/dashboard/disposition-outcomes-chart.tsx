@@ -293,7 +293,7 @@ function SummaryMetric({
     tone === "emerald"
       ? "text-emerald-300"
       : tone === "amber"
-      ? "text-amber-300"
+      ? "text-amber-800 dark:text-amber-300"
       : "text-foreground/70";
   return (
     <div className="text-right">

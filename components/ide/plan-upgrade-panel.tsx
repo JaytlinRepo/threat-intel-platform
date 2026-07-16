@@ -213,7 +213,7 @@ export function PlanUpgradePanel({
         })}
       </ul>
 
-      {error && <p className="mt-4 text-[13px] text-red-100/90">{error}</p>}
+      {error && <p className="mt-4 text-[13px] text-red-800 dark:text-red-100/90">{error}</p>}
       {success && <p className="mt-4 text-[13px] text-emerald-200/90">{success}</p>}
     </div>
   );

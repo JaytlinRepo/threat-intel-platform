@@ -44,34 +44,32 @@ const STAT_TONE: Record<
   },
 };
 
-type TrendFraming =
-  | { kind: "vs-yesterday"; delta: number }
-  | { kind: "7-day"; delta: number }
-  | { kind: "flat" };
+/** The comparison shown under the value: a signed delta and what it's measured
+ *  against. Null when there's nothing meaningful to show. */
+type TrendFraming = { delta: number; label: string } | null;
 
 export function pickTrendFraming(series: number[]): TrendFraming {
-  if (series.length < 2) return { kind: "flat" };
+  if (series.length < 2) return null;
   const today = series[series.length - 1];
   const yesterday = series[series.length - 2];
   const weekStart = series[0];
   const dayDelta = today - yesterday;
   const weekDelta = today - weekStart;
-  if (dayDelta !== 0) return { kind: "vs-yesterday", delta: dayDelta };
-  if (weekDelta !== 0) return { kind: "7-day", delta: weekDelta };
-  return { kind: "flat" };
+  if (dayDelta !== 0) return { delta: dayDelta, label: "vs yesterday" };
+  if (weekDelta !== 0) return { delta: weekDelta, label: "over 7 days" };
+  return null;
 }
 
 function TrendMicroline({
   framing,
   growthIsGood,
 }: {
-  framing: TrendFraming;
+  framing: { delta: number; label: string };
   growthIsGood?: boolean;
 }) {
-  if (framing.kind === "flat") return null;
   const grew = framing.delta > 0;
   const isGood = growthIsGood ? grew : !grew;
-  const color = isGood ? "text-emerald-300" : "text-amber-300";
+  const color = isGood ? "text-emerald-300" : "text-amber-800 dark:text-amber-300";
   const Arrow = grew
     ? TrendingUp
     : (props: { className?: string }) => (
@@ -84,9 +82,7 @@ function TrendMicroline({
         {grew ? "+" : ""}
         {framing.delta}
       </span>
-      <span className="text-foreground/70">
-        {framing.kind === "vs-yesterday" ? "vs yesterday" : "over 7 days"}
-      </span>
+      <span className="text-foreground/70">{framing.label}</span>
     </span>
   );
 }
@@ -99,12 +95,20 @@ export interface StatTileProps {
   series: number[];
   /** Default: growth on a count-of-bad-things is bad. Flip for "more internal hits = good." */
   growthIsGood?: boolean;
+  /** Explicit period comparison. Use on window views where `value` is a window
+   *  total — pass the prior-window delta ("vs prior 30d") so the caption matches
+   *  the headline instead of the misleading day-over-day derived from the series. */
+  comparison?: { delta: number; label: string };
 }
 
-export function StatTile({ label, value, tone, series, growthIsGood }: StatTileProps) {
+export function StatTile({ label, value, tone, series, growthIsGood, comparison }: StatTileProps) {
   const t = STAT_TONE[tone];
   const heavy = value > 0 && tone !== "muted";
-  const trend = pickTrendFraming(series);
+  const trend: TrendFraming = comparison
+    ? comparison.delta !== 0
+      ? comparison
+      : null
+    : pickTrendFraming(series);
   const isInternal = tone === "internal";
   const effectiveGrowthIsGood = growthIsGood ?? isInternal;
   return (
@@ -124,7 +128,7 @@ export function StatTile({ label, value, tone, series, growthIsGood }: StatTileP
         </div>
         <Sparkline values={series} width={64} height={20} color={t.spark} fill={heavy} />
       </div>
-      {trend.kind !== "flat" && (
+      {trend && (
         <div className="mt-2 text-[12px] text-foreground/70">
           <TrendMicroline framing={trend} growthIsGood={effectiveGrowthIsGood} />
         </div>

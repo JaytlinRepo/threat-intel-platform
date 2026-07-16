@@ -53,7 +53,7 @@ export function TrendsView() {
   const { openIndicator } = useEntityOverlay();
 
   const indicatorVolumeForecast = useMemo(
-    () => forecastSeries(overview.newCount.series, FORECAST_PROJECT_DAYS),
+    () => forecastSeries(overview.newCount.series, FORECAST_PROJECT_DAYS, { min: 0 }),
     [overview.newCount.series]
   );
 
@@ -158,6 +158,7 @@ export function TrendsView() {
             tone="muted"
             series={overview.newCount.series}
             growthIsGood
+            comparison={{ delta: overview.newCount.deltaVsPrior, label: `vs prior ${windowDays}d` }}
           />
           <StatTile
             label="Internally observed"
@@ -165,6 +166,10 @@ export function TrendsView() {
             tone="internal"
             series={overview.internallyObserved.series}
             growthIsGood
+            comparison={{
+              delta: overview.internallyObserved.deltaVsPrior,
+              label: `vs prior ${windowDays}d`,
+            }}
           />
           <StatTile
             label="Attributed to actor"
@@ -172,6 +177,7 @@ export function TrendsView() {
             tone="muted"
             series={overview.attributed.series}
             growthIsGood
+            comparison={{ delta: overview.attributed.deltaVsPrior, label: `vs prior ${windowDays}d` }}
           />
           <StatTile
             label="ATT&CK tagged"
@@ -179,6 +185,10 @@ export function TrendsView() {
             tone="muted"
             series={overview.techniqueTagged.series}
             growthIsGood
+            comparison={{
+              delta: overview.techniqueTagged.deltaVsPrior,
+              label: `vs prior ${windowDays}d`,
+            }}
           />
         </div>
       </section>

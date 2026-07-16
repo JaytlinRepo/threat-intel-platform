@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { buildIndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
@@ -15,11 +14,6 @@ import { IndicatorDetailOverviewTab } from "@/components/workbench/indicator-det
 import { IndicatorDetailReportsTab } from "@/components/workbench/indicator-detail-reports-tab";
 import { useIndicatorDetailContext } from "@/components/workbench/use-indicator-detail-context";
 import { type IndicatorTab } from "@/lib/indicator-detail-tabs";
-import {
-  applyIndicatorOverlayToSearchParams,
-  indicatorIdFromSearchParams,
-  indicatorTabFromSearchParams,
-} from "@/lib/entity-overlay-url";
 import { buildIndicatorReport, type IndicatorReportRecord } from "@/lib/indicator-report";
 import { canEdit, canUser } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
@@ -36,9 +30,18 @@ const EMPTY_THREAT_ACTOR_CONTEXT: IndicatorThreatActorContext = {
 export function IndicatorDetailPanel({
   id,
   variant = "default",
+  initialTab,
+  onTabChange,
 }: {
   id: string;
   variant?: "default" | "overlay";
+  /** Tab to open on (deep-link / caller intent). Owned by the container, not
+   *  re-derived from the URL — the overlay fakes the path via the History API,
+   *  which Next's usePathname/useSearchParams don't reflect client-side. */
+  initialTab?: IndicatorTab;
+  /** Called when the analyst switches tabs, so the container can mirror it to
+   *  the URL (overlay + full-view route) or ignore it (quick-look). */
+  onTabChange?: (tab: IndicatorTab) => void;
 }) {
   const ctx = useIndicatorDetailContext(id);
   const users = useStore((s) => s.users);
@@ -53,13 +56,7 @@ export function IndicatorDetailPanel({
   const vulnerabilities = useStore((s) => s.vulnerabilities);
   const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
 
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const urlIndicatorId = indicatorIdFromSearchParams(searchParams, pathname);
-  const urlTab = indicatorTabFromSearchParams(searchParams);
-
-  const [activeTab, setActiveTab] = useState<IndicatorTab>("overview");
+  const [activeTab, setActiveTab] = useState<IndicatorTab>(initialTab ?? "overview");
   const [previewReport, setPreviewReport] = useState<IndicatorReportRecord | null>(null);
   const [threatActorOpen, setThreatActorOpen] = useState(true);
   const [pendingThreatActorScroll, setPendingThreatActorScroll] = useState(false);
@@ -72,30 +69,20 @@ export function IndicatorDetailPanel({
 
   const selectTab = (tab: IndicatorTab) => {
     setActiveTab(tab);
-    if (urlIndicatorId !== id) return;
-    const next = applyIndicatorOverlayToSearchParams(
-      new URLSearchParams(searchParams.toString()),
-      id,
-      pathname,
-      { tab }
-    );
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    onTabChange?.(tab);
   };
 
+  // Adopt the container's tab when the indicator (or the requested tab) changes,
+  // so a reused panel instance never carries a stale tab.
   useEffect(() => {
-    if (urlIndicatorId === id && urlTab) {
-      setActiveTab(urlTab);
-      return;
-    }
-    if (urlIndicatorId !== id) {
-      setActiveTab("overview");
-    }
-  }, [id, urlIndicatorId, urlTab]);
+    setActiveTab(initialTab ?? "overview");
+  }, [id, initialTab]);
 
+  // Bring the tab strip into view only when we LAND on a deep-linked tab (not on
+  // a manual tab click, which would feel jumpy).
   useEffect(() => {
-    if (!ctx.ready || urlIndicatorId !== id || !urlTab || activeTab !== urlTab) return;
-    if (activeTab === "intelligence" && pendingThreatActorScroll) return;
+    if (!ctx.ready || !initialTab || initialTab === "overview") return;
+    if (initialTab === "intelligence" && pendingThreatActorScroll) return;
 
     const frame = requestAnimationFrame(() => {
       document.getElementById("indicator-detail-tabs")?.scrollIntoView({
@@ -104,7 +91,7 @@ export function IndicatorDetailPanel({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [ctx.ready, id, urlIndicatorId, urlTab, activeTab, pendingThreatActorScroll]);
+  }, [ctx.ready, id, initialTab, pendingThreatActorScroll]);
 
   useEffect(() => {
     if (activeTab !== "intelligence" || !pendingThreatActorScroll) return;

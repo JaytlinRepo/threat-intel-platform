@@ -245,7 +245,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <p className="mt-1.5 text-[12px] text-foreground/55">Saved.</p>
               )}
               {notesStatus === "error" && (
-                <p className="mt-1.5 text-[12px] text-red-200/80">
+                <p className="mt-1.5 text-[12px] text-red-700 dark:text-red-200/80">
                   Couldn&apos;t save your notes. Try again.
                 </p>
               )}
@@ -313,7 +313,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               )}
             </div>
             {reportError && (
-              <p className="mt-2 text-[13px] text-red-200/80">{reportError}</p>
+              <p className="mt-2 text-[13px] text-red-700 dark:text-red-200/80">{reportError}</p>
             )}
           </section>
         )}

@@ -96,14 +96,13 @@ export function LiveViewActiveQueue({
       {watchlistHits.length > 0 && (
         <div className="mb-6 rounded-xl border border-amber-300/25 bg-amber-300/[0.04] p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-[12px] uppercase tracking-[0.14em] text-amber-200/80">
+            <div className="flex items-center gap-2">
+              <div className="text-[12px] uppercase tracking-[0.14em] text-amber-900 dark:text-amber-200/80">
                 Watchlist matches
               </div>
-              <p className="mt-1 text-[14px] text-foreground/80">
-                {watchlistHits.length} new indicator{watchlistHits.length === 1 ? "" : "s"} from
-                saved-search watchlists
-              </p>
+              <span className="rounded-full bg-amber-300/20 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-900 dark:text-amber-200/80">
+                {watchlistHits.length}
+              </span>
             </div>
             <Link
               href="/workbench/watchlists"
@@ -112,11 +111,11 @@ export function LiveViewActiveQueue({
               Manage watchlists
             </Link>
           </div>
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-3 divide-y divide-foreground/[0.06]">
             {watchlistHits.slice(0, 5).map((hit) => (
               <li
                 key={`${hit.watchlistId}:${hit.indicator.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
                 <div className="min-w-0">
                   <button

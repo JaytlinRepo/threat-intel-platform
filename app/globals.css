@@ -54,6 +54,21 @@
     --atmosphere-cyan-alpha: 0.14;
     --atmosphere-wash-alpha: 0.07;
     --atmosphere-grain: 0.055;
+
+    /* Dashboard SVG charts — light ink on dark canvas */
+    --chart-ink: 214, 216, 216;
+    --chart-accent: hsl(188, 60%, 68%);
+    --chart-accent-deep: hsl(198, 55%, 52%);
+    --chart-accent-fill: hsla(188, 60%, 68%, 0.12);
+    --chart-accent-soft: hsla(188, 60%, 68%, 0.45);
+    --chart-accent-line-from: hsl(188, 62%, 72%);
+    --chart-accent-line-to: hsl(258, 52%, 62%);
+    --chart-accent-bar-from: hsl(188, 65%, 70%);
+    --chart-accent-bar-to: hsl(200, 58%, 46%);
+    --chart-area-top: hsla(188, 60%, 68%, 0.22);
+    --chart-bypassed: hsla(45, 90%, 58%, 0.8);
+    --chart-hover-from-l: 64%;
+    --chart-hover-to-l: 46%;
   }
 
   html.light {
@@ -98,6 +113,21 @@
     --atmosphere-cyan-alpha: 0.08;
     --atmosphere-wash-alpha: 0.04;
     --atmosphere-grain: 0.03;
+
+    /* Dashboard SVG charts — dark ink + deeper accent on light canvas */
+    --chart-ink: 26, 29, 36;
+    --chart-accent: hsl(188, 58%, 36%);
+    --chart-accent-deep: hsl(198, 60%, 28%);
+    --chart-accent-fill: hsla(188, 58%, 36%, 0.12);
+    --chart-accent-soft: hsla(188, 58%, 36%, 0.5);
+    --chart-accent-line-from: hsl(188, 55%, 34%);
+    --chart-accent-line-to: hsl(258, 42%, 42%);
+    --chart-accent-bar-from: hsl(188, 55%, 40%);
+    --chart-accent-bar-to: hsl(200, 58%, 32%);
+    --chart-area-top: hsla(188, 58%, 36%, 0.18);
+    --chart-bypassed: hsla(38, 85%, 38%, 0.9);
+    --chart-hover-from-l: 48%;
+    --chart-hover-to-l: 34%;
   }
 }
 
@@ -164,6 +194,20 @@
   }
   .tlp-red {
     @apply border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300;
+  }
+
+  /* Inline / boxed messages — readable on light canvas and dark product chrome */
+  .msg-error {
+    @apply text-red-800 dark:text-red-200/90;
+  }
+  .msg-warning {
+    @apply text-amber-900 dark:text-amber-200/85;
+  }
+  .msg-error-box {
+    @apply rounded-lg border border-red-600/40 bg-red-500/[0.10] px-3 py-2 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100/90;
+  }
+  .msg-warning-box {
+    @apply rounded-lg border border-amber-700/35 bg-amber-500/[0.12] px-3 py-2 text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100/90;
   }
 }
 

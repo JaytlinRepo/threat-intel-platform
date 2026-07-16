@@ -44,7 +44,7 @@ export function AssociationLinkPopout({
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 px-4 py-2.5">
           <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
-            <GitBranch className="h-3.5 w-3.5 text-violet-300/80" />
+            <GitBranch className="h-3.5 w-3.5 text-foreground/65" />
             Hidden link
           </div>
           <button

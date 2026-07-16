@@ -128,7 +128,7 @@ export function EnterpriseLookupWorkspace() {
 
       <section className="min-w-0 rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4 md:p-5">
         {error && (
-          <p className="mb-4 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[13px] text-amber-100/90">
+          <p className="mb-4 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[13px] text-amber-950 dark:text-amber-950 dark:text-amber-100/90">
             {error}
           </p>
         )}

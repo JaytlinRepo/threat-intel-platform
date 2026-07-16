@@ -60,7 +60,7 @@ export function LiveIngestCard({ rows }: { rows: LandingIngestRow[] }) {
 
 const OUTCOME_TONE: Record<string, string> = {
   blocked: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-  bypassed: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  bypassed: "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-300",
   no_encounter: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
   false_positive: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
   pending: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
@@ -98,7 +98,7 @@ export function LiveDispositionCard({ rows }: { rows: LandingDispositionRow[] })
                 {row.encounterCount} enc · {row.blockCount} blk
               </span>
               {row.bypassCause && (
-                <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 uppercase tracking-widest text-amber-300">
+                <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 uppercase tracking-widest text-amber-800 dark:text-amber-300">
                   {row.bypassCause.replace(/_/g, " ")}
                 </span>
               )}

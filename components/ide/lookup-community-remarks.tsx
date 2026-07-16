@@ -17,12 +17,12 @@ import { cn, relativeTime } from "@/lib/utils";
 
 const REMARK_KIND_STYLES: Record<LookupRemarkKind, string> = {
   malicious_activity:
-    "border-red-500/35 bg-red-500/10 text-red-800 dark:border-red-400/30 dark:text-red-200/90",
+    "border-red-500/35 bg-red-500/10 text-red-800 dark:border-red-400/30 dark:text-red-700 dark:text-red-200/90",
   benign:
     "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200/90",
   context: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/75",
   false_positive:
-    "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:border-amber-400/30 dark:text-amber-200/90",
+    "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:border-amber-400/30 dark:text-amber-900 dark:text-amber-200/90",
   other: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/75",
 };
 
@@ -171,7 +171,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
       </div>
 
       {error && (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-100/90">
+        <p className="msg-error-box text-[13px]">
           {error}
         </p>
       )}

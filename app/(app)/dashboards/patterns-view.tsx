@@ -67,6 +67,7 @@ export function PatternsView() {
             tone="muted"
             series={overview.newCount.series}
             growthIsGood
+            comparison={{ delta: overview.newCount.deltaVsPrior, label: "vs prior 7d" }}
           />
           <StatTile
             label="Internally observed"
@@ -74,6 +75,7 @@ export function PatternsView() {
             tone="internal"
             series={overview.internallyObserved.series}
             growthIsGood
+            comparison={{ delta: overview.internallyObserved.deltaVsPrior, label: "vs prior 7d" }}
           />
           <StatTile
             label="Attributed to actor"
@@ -81,6 +83,7 @@ export function PatternsView() {
             tone="muted"
             series={overview.attributed.series}
             growthIsGood
+            comparison={{ delta: overview.attributed.deltaVsPrior, label: "vs prior 7d" }}
           />
           <StatTile
             label="ATT&CK tagged"
@@ -88,6 +91,7 @@ export function PatternsView() {
             tone="muted"
             series={overview.techniqueTagged.series}
             growthIsGood
+            comparison={{ delta: overview.techniqueTagged.deltaVsPrior, label: "vs prior 7d" }}
           />
         </div>
       </section>
@@ -152,7 +156,7 @@ export function PatternsView() {
                     <div
                       className={cn(
                         "font-mono text-[18px] tabular-nums",
-                        matches === 0 ? "text-amber-300" : "text-foreground"
+                        matches === 0 ? "text-amber-800 dark:text-amber-300" : "text-foreground"
                       )}
                     >
                       {matches}

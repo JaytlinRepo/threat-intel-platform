@@ -1,27 +1,11 @@
-// Deep-link / full-view route for an indicator. Used as the canonical URL when
-// the panel-reveal can't fit the user's task (large displays the panel is fine;
-// linkable URL state goes here).
+// Overview full-view route: /workbench/indicators/<value> (also accepts a
+// legacy /<id>). A non-overview tab lives at /workbench/<tab>/indicators/<value>.
 
 "use client";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
-import { ArrowLeft } from "lucide-react";
+import { IndicatorFullView } from "@/components/workbench/indicator-full-view";
 
-export default function IndicatorFullView() {
+export default function IndicatorOverviewRoute() {
   const { id } = useParams<{ id: string }>();
-  return (
-    <div className="space-y-4">
-      <Link
-        href={`/workbench/indicators?indicator=${encodeURIComponent(id)}`}
-        className="inline-flex items-center gap-1 text-[15px] text-foreground/70 hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to inventory
-      </Link>
-      <div className="rounded-xl border border-foreground/10 bg-card">
-        <IndicatorDetailPanel id={id} />
-      </div>
-    </div>
-  );
+  return <IndicatorFullView param={id} />;
 }

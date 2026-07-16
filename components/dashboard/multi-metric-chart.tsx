@@ -147,10 +147,10 @@ export function MultiMetricChart({
                   hoverIndex === null
                     ? i === 0
                       ? 1
-                      : 0.45
+                      : 0.72
                     : i === 0
                       ? 1
-                      : 0.2
+                      : 0.35
                 }
                 strokeLinecap="round"
                 strokeLinejoin="round"

@@ -74,7 +74,7 @@ export default function TeamQualityPage() {
                       ? "text-emerald-300"
                       : row.qualityScore >= 0.65
                       ? "text-foreground"
-                      : "text-amber-300"
+                      : "text-amber-800 dark:text-amber-300"
                   )}
                 >
                   {row.qualityScore === null ? "—" : `${Math.round(row.qualityScore * 100)}%`}
@@ -88,7 +88,7 @@ export default function TeamQualityPage() {
                       ? "text-emerald-300"
                       : row.overrideRate <= 0.2
                       ? "text-foreground"
-                      : "text-amber-300"
+                      : "text-amber-800 dark:text-amber-300"
                   )}
                 >
                   {row.overrideRate === null ? "—" : `${Math.round(row.overrideRate * 100)}%`}

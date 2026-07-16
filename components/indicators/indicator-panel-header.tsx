@@ -180,7 +180,7 @@ export function IndicatorPanelHeader({
           <button
             type="button"
             onClick={onNavigateIntel}
-            className="text-[12px] text-violet-200/70 transition-colors hover:text-violet-200"
+            className="text-[12px] text-foreground/70 transition-colors hover:text-foreground hover:underline underline-offset-2"
           >
             View full attribution on Intel tab →
           </button>

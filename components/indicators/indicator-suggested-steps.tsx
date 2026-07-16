@@ -30,7 +30,7 @@ const KIND_ICON: Record<SuggestedStepKind, LucideIcon> = {
 
 const KIND_ACCENT: Record<SuggestedStepKind, string> = {
   enforce: "border-rose-400/25 bg-rose-400/[0.06] text-rose-100/90",
-  govern: "border-amber-400/25 bg-amber-400/[0.06] text-amber-100/90",
+  govern: "border-amber-400/25 bg-amber-400/[0.06] text-amber-950 dark:text-amber-950 dark:text-amber-100/90",
   investigate: "border-sky-400/25 bg-sky-400/[0.06] text-sky-100/90",
   validate: "border-violet-400/25 bg-violet-400/[0.06] text-violet-100/90",
   correlate: "border-emerald-400/25 bg-emerald-400/[0.06] text-emerald-100/90",

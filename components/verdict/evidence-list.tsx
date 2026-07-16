@@ -5,7 +5,7 @@ import type { Evidence } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { SourcePill } from "@/components/design-system";
 import { relativeTime } from "@/lib/utils";
-import { ChevronRight, FileText, Lock } from "lucide-react";
+import { FileText, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function EvidenceList({
@@ -51,28 +51,36 @@ export function EvidenceList({
                     </Badge>
                   )}
                   <span className="text-[13px] text-foreground/70">{relativeTime(e.observedAt)}</span>
-                  <span className="ml-auto font-mono tabular-nums text-[13px] text-foreground/70">
-                    src conf {(e.sourceConfidence * 100).toFixed(0)}%
-                  </span>
+                  {Number.isFinite(e.sourceConfidence) && (
+                    <span
+                      title="How sure this source is of this specific claim (separate from the source's overall reliability shown on the pill)."
+                      className="ml-auto font-mono tabular-nums text-[13px] text-foreground/70"
+                    >
+                      confidence {(e.sourceConfidence * 100).toFixed(0)}%
+                    </span>
+                  )}
                 </div>
                 <p className={cn("mt-1 text-sm leading-snug", relaxed && "text-[15px] leading-relaxed")}>
                   {e.claimValue}
                 </p>
-                <div className="mt-1.5 flex items-center gap-3 text-[12px] text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <FileText className="h-3 w-3" />
-                    evidence_id <span className="mono">{e.id}</span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+                  <span className={cn("font-medium", signalTextClass(e.signal))}>
+                    {signalLabel(e.signal)}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1"
+                    title={`evidence id ${e.id}`}
+                  >
+                    <FileText className="h-3 w-3 shrink-0" />
+                    <span className="font-mono">{shortenEvidenceId(e.id)}</span>
                   </span>
                   {e.chainOfCustody.length > 0 && (
                     <span className="inline-flex items-center gap-1">
                       <Lock className="h-3 w-3" />
-                      chain of custody · {e.chainOfCustody.length} entries
+                      chain of custody · {e.chainOfCustody.length}{" "}
+                      {e.chainOfCustody.length === 1 ? "entry" : "entries"}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1">
-                    <ChevronRight className="h-3 w-3" />
-                    immutable · append-only
-                  </span>
                 </div>
               </div>
             </div>
@@ -89,5 +97,32 @@ function signalDot(signal: Evidence["signal"]) {
     contradicting: "bg-red-400",
     neutral: "bg-muted-foreground/50",
   } as const;
-  return <span className={`block h-2 w-2 rounded-full ${map[signal]}`} />;
+  return (
+    <span
+      className={`block h-2 w-2 rounded-full ${map[signal]}`}
+      role="img"
+      aria-label={signalLabel(signal)}
+      title={signalLabel(signal)}
+    />
+  );
+}
+
+/** Vendor-materialized ids can run 60+ chars and swamp the row; show a stable
+ *  head + tail so it stays a recognizable, copyable-on-hover handle. */
+function shortenEvidenceId(id: string): string {
+  if (id.length <= 24) return id;
+  return `${id.slice(0, 16)}…${id.slice(-4)}`;
+}
+
+/** Plain-language meaning of a claim's signal — what it does to the assessment. */
+function signalLabel(signal: Evidence["signal"]): string {
+  if (signal === "supporting") return "Supports the assessment";
+  if (signal === "contradicting") return "Disputes the assessment";
+  return "Adds context";
+}
+
+function signalTextClass(signal: Evidence["signal"]): string {
+  if (signal === "supporting") return "text-emerald-600 dark:text-emerald-400";
+  if (signal === "contradicting") return "text-red-600 dark:text-red-400";
+  return "text-muted-foreground";
 }

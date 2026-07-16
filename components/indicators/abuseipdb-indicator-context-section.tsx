@@ -107,7 +107,7 @@ export function AbuseIPDBIndicatorContextSection({
                     {report.categoryNames.map((name) => (
                       <span
                         key={name}
-                        className="inline-flex items-center gap-1 rounded border border-amber-400/20 bg-amber-500/5 px-1.5 py-0.5 text-[11px] text-amber-100/90"
+                        className="inline-flex items-center gap-1 rounded border border-amber-400/20 bg-amber-500/5 px-1.5 py-0.5 text-[11px] text-amber-950 dark:text-amber-950 dark:text-amber-100/90"
                       >
                         <AlertTriangle className="h-3 w-3 opacity-70" />
                         {name}

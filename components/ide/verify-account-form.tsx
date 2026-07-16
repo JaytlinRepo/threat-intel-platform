@@ -192,7 +192,7 @@ export function VerifyAccountForm() {
             We can send a link to <strong>{email}</strong>.
           </p>
           {devLink && (
-            <p className="mt-3 break-all rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
+            <p className="mt-3 break-all rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-950 dark:text-amber-950 dark:text-amber-100/90">
               {devLink}
             </p>
           )}
@@ -260,7 +260,7 @@ export function VerifyAccountForm() {
                 </button>
               </form>
               {devPhoneCode && (
-                <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-100/90">
+                <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] text-amber-950 dark:text-amber-950 dark:text-amber-100/90">
                   Dev SMS code: {devPhoneCode}
                 </p>
               )}

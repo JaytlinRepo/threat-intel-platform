@@ -130,7 +130,7 @@ export function AccountProfileSection() {
 
   if (profileError) {
     return (
-      <div className="rounded-xl border border-red-500/25 bg-red-500/[0.08] p-5 text-[14px] text-red-100/90">
+      <div className="rounded-xl border border-red-600/40 bg-red-500/[0.10] p-5 text-[14px] text-red-900 dark:border-red-500/25 dark:bg-red-500/[0.08] dark:text-red-100/90">
         {profileError}
       </div>
     );
@@ -181,7 +181,7 @@ export function AccountProfileSection() {
             ) : null}
           </div>
 
-          {nameError && <p className="text-[13px] text-red-100/90">{nameError}</p>}
+          {nameError && <p className="text-[13px] text-red-800 dark:text-red-100/90">{nameError}</p>}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
             <div className="text-[13px] text-emerald-300">
@@ -246,7 +246,7 @@ export function AccountProfileSection() {
               />
             </label>
 
-            {passwordError && <p className="text-[13px] text-red-100/90">{passwordError}</p>}
+            {passwordError && <p className="text-[13px] text-red-800 dark:text-red-100/90">{passwordError}</p>}
             {passwordSaved && (
               <p className="inline-flex items-center gap-1 text-[13px] text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />

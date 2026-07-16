@@ -184,7 +184,7 @@ export default function EnrollCustomerPage() {
               {preview.available ? (
                 <span className="ml-2 text-emerald-400">available</span>
               ) : (
-                <span className="ml-2 text-red-300">already taken</span>
+                <span className="ml-2 text-red-700 dark:text-red-300">already taken</span>
               )}
             </p>
           )}

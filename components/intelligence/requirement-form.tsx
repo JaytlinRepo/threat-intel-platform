@@ -138,7 +138,7 @@ export function RequirementForm({
         Active — included in relevance ranking and coverage
       </label>
 
-      {error && <p className="text-[13px] text-red-300/90">{error}</p>}
+      {error && <p className="text-[13px] text-red-700 dark:text-red-300/90">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">

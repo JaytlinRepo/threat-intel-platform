@@ -496,7 +496,7 @@ function FeedLibraryRow({
           title="Remove custom feed"
           onClick={onRemoveCustom}
           disabled={busy}
-          className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground/45 hover:bg-foreground/[0.06] hover:text-red-600 dark:hover:text-red-300/80 disabled:opacity-50"
+          className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground/45 hover:bg-foreground/[0.06] hover:text-red-600 dark:hover:text-red-700 dark:text-red-300/80 disabled:opacity-50"
         >
           <Trash2 className="h-3 w-3" />
         </button>

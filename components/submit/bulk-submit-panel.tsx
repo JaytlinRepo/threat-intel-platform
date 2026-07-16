@@ -297,7 +297,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
                         </span>
                       ) : (
                         <span
-                          className="inline-flex items-center gap-1 text-amber-300"
+                          className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300"
                           title={row.findings.map((f) => f.message).join(" ")}
                         >
                           <AlertCircle className="h-3.5 w-3.5" />

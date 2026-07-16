@@ -68,22 +68,22 @@ export function AssociationAlertsBanner() {
         {alerts.map((alert) => (
           <div
             key={alert.id}
-            className="flex items-start gap-3 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] px-4 py-3"
+            className="flex items-start gap-3 rounded-xl border border-foreground/10 bg-card px-4 py-3"
           >
-            <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/80" />
+            <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-foreground/65" />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-violet-100/95">{alert.headline}</p>
-              <p className="mt-0.5 text-[12px] leading-relaxed text-violet-100/70">{alert.bridge}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-violet-200/60">
+              <p className="text-[13px] font-medium text-foreground">{alert.headline}</p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-foreground/70">{alert.bridge}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-foreground/65">
                 <span>{alertNoveltyLabel(alert.novelty)}</span>
-                <span>·</span>
+                <span className="text-foreground/40">·</span>
                 <span>{alert.indicatorIds.length} indicators</span>
-                <span>·</span>
+                <span className="text-foreground/40">·</span>
                 <span>Score {Math.round(alert.discoveryScore * 100)}%</span>
                 <button
                   type="button"
                   onClick={() => setOpenAlert(alert)}
-                  className="text-violet-200/90 underline-offset-2 hover:underline"
+                  className="font-medium text-foreground underline-offset-2 hover:underline"
                 >
                   View link
                 </button>
@@ -93,7 +93,7 @@ export function AssociationAlertsBanner() {
               type="button"
               onClick={() => dismiss(alert.id)}
               aria-label="Dismiss alert"
-              className="shrink-0 rounded-md p-1 text-violet-200/50 hover:bg-foreground/[0.06] hover:text-violet-100"
+              className="shrink-0 rounded-md p-1 text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>

@@ -32,8 +32,8 @@ function AssetPill({ match }: { match: IndicatorOrgContext["matchedAssets"][numb
             <span>·</span>
             <span
               className={cn(
-                match.asset.criticality === "critical" && "text-red-300/90",
-                match.asset.criticality === "elevated" && "text-amber-200/90"
+                match.asset.criticality === "critical" && "text-red-700 dark:text-red-300/90",
+                match.asset.criticality === "elevated" && "text-amber-900 dark:text-amber-200/90"
               )}
             >
               {match.asset.criticality}

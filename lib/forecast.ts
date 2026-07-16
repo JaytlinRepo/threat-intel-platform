@@ -36,8 +36,18 @@ export interface ForecastResult {
  *
  * The historical series must have at least 2 points; fewer returns a flat
  * projection at the single value (or zero for an empty input).
+ *
+ * Pass `options.min` (e.g. 0 for a count series like indicators/day) to floor
+ * the projected line and its band — linear extrapolation of a downward trend
+ * would otherwise dip below zero, which is meaningless for a count.
  */
-export function forecastSeries(historical: number[], projectDays: number): ForecastResult {
+export function forecastSeries(
+  historical: number[],
+  projectDays: number,
+  options: { min?: number } = {}
+): ForecastResult {
+  const clamp = (v: number) => (options.min === undefined ? v : Math.max(options.min, v));
+
   if (historical.length === 0) {
     const points: ForecastPoint[] = [];
     for (let i = 0; i < projectDays; i++) {
@@ -92,10 +102,10 @@ export function forecastSeries(historical: number[], projectDays: number): Forec
     const halfBand = tMultiplier * standardError * seFactor;
     points.push({
       day: x,
-      value: predicted,
+      value: clamp(predicted),
       projected: true,
-      low: predicted - halfBand,
-      high: predicted + halfBand,
+      low: clamp(predicted - halfBand),
+      high: clamp(predicted + halfBand),
     });
   }
 

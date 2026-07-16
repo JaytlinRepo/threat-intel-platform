@@ -41,7 +41,7 @@ function SplunkResultsTable({ row }: { row: SplunkIndicatorQueryRow }) {
   const columns = useMemo(() => splunkResultColumns(row.rows), [row.rows]);
 
   if (!row.ok) {
-    return <p className="text-[12px] text-red-300">{row.message}</p>;
+    return <p className="text-[12px] text-red-700 dark:text-red-300">{row.message}</p>;
   }
 
   if (row.rows.length === 0) {
@@ -101,7 +101,7 @@ export function SplunkQueryResultBlock({ row }: { row: SplunkIndicatorQueryRow }
               </span>
             )}
             {row.fixture && (
-              <span className="text-[11px] text-amber-200/70">· demo data</span>
+              <span className="text-[11px] text-amber-800 dark:text-amber-200/70">· demo data</span>
             )}
             {row.truncated && (
               <span className="text-[11px] text-foreground/65">

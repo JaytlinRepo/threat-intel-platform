@@ -70,7 +70,7 @@ export function ActivityTagInput({
       <Label
         className={cn(
           "min-h-10 text-[14px] font-medium leading-snug",
-          invalid ? "text-red-300/90" : "text-foreground/80"
+          invalid ? "text-red-700 dark:text-red-300/90" : "text-foreground/80"
         )}
       >
         {label}

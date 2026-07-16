@@ -104,7 +104,7 @@ function PlanPaymentSubmit({
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="space-y-5">
       <PaymentElement options={{ layout: "tabs" }} />
-      {error && <p className="text-[13px] text-red-100/90">{error}</p>}
+      {error && <p className="text-[13px] text-red-800 dark:text-red-100/90">{error}</p>}
       <button
         type="submit"
         disabled={!stripe || !elements || busy}

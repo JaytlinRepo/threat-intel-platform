@@ -21,10 +21,9 @@ import {
   type EntityKind,
 } from "@/lib/entity-overlay-paths";
 import {
-  applyIndicatorOverlayToSearchParams,
+  canonicalIndicatorHref,
   indicatorIdFromSearchParams,
-  indicatorTabFromSearchParams,
-  usesLegacyIndicatorSelectedParam,
+  stripIndicatorOverlayParams,
 } from "@/lib/entity-overlay-url";
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
@@ -32,10 +31,13 @@ import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-d
 import { VulnerabilityDetailPanel } from "@/components/intelligence/vulnerability-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
 import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
+import { useStore } from "@/lib/store";
 
 interface EntityTarget {
   kind: EntityKind;
   id: string;
+  /** For indicators: the tab to open on, and what the address bar mirrors. */
+  tab?: IndicatorTab;
 }
 
 interface EntityOverlayContextValue {
@@ -43,6 +45,8 @@ interface EntityOverlayContextValue {
   openIndicator: (id: string, options?: { tab?: IndicatorTab }) => void;
   openThreatGroup: (id: string) => void;
   openCluster: (id: string) => void;
+  /** Switch the open indicator's tab (updates the address bar). */
+  setIndicatorTab: (tab: IndicatorTab) => void;
   close: () => void;
   closeAll: () => void;
   target: EntityTarget | null;
@@ -53,7 +57,6 @@ interface EntityOverlayContextValue {
 const EntityOverlayContext = createContext<EntityOverlayContextValue | null>(null);
 
 export function EntityOverlayProvider({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchKey = searchParams.toString();
@@ -61,8 +64,10 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
   const target = stack[stack.length - 1] ?? null;
   const stackRef = useRef(stack);
   stackRef.current = stack;
-  const pendingUrlIndicatorRef = useRef<string | null>(null);
-  const pendingIndicatorTabRef = useRef<IndicatorTab | null>(null);
+  // The URL to restore when the indicator overlay closes — i.e. the screen you
+  // opened the indicator from. Saved the moment we first swap the address bar to
+  // the indicator's own path, cleared once we've navigated back.
+  const baseUrlRef = useRef<string | null>(null);
 
   const close = useCallback(() => {
     setStack((prev) => (prev.length <= 1 ? [] : prev.slice(0, -1)));
@@ -80,59 +85,80 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const openIndicator = useCallback(
-    (id: string, options?: { tab?: IndicatorTab }) => {
-      const tab = options?.tab;
-      if (tab) pendingIndicatorTabRef.current = tab;
-
-      const top = stackRef.current[stackRef.current.length - 1];
-      const alreadyOpen = top?.kind === "indicator" && top.id === id;
-
-      if (!alreadyOpen) {
-        open("indicator", id);
-      } else if (tab) {
-        const urlId = indicatorIdFromSearchParams(searchParams, pathname);
-        const urlTab = indicatorTabFromSearchParams(searchParams);
-        if (urlId !== id || urlTab !== tab) {
-          const next = applyIndicatorOverlayToSearchParams(
-            new URLSearchParams(searchParams.toString()),
-            id,
-            pathname,
-            { tab }
-          );
-          const qs = next.toString();
-          router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  // Reflect the open indicator in the address bar as its own canonical path,
+  // WITHOUT a Next navigation (the page underneath the overlay stays put). On
+  // close, hop back to the saved base URL. Reads window.location directly so it
+  // never acts on a stale render.
+  const syncIndicatorUrl = useCallback(
+    (indicatorId: string | null, tab: IndicatorTab | null) => {
+      if (typeof window === "undefined") return;
+      const currentHref = window.location.pathname + window.location.search;
+      if (indicatorId) {
+        // Key the URL by the indicator's human value (the IP/domain/hash), not
+        // its internal id. Fall back to the id if the store hasn't hydrated.
+        const value =
+          useStore.getState().indicators.find((i) => i.id === indicatorId)?.value ?? indicatorId;
+        const target = canonicalIndicatorHref(value, tab);
+        if (currentHref === target) return;
+        if (baseUrlRef.current === null) {
+          baseUrlRef.current = stripIndicatorOverlayParams(currentHref);
         }
-        pendingIndicatorTabRef.current = null;
+        window.history.replaceState(window.history.state, "", target);
+      } else if (baseUrlRef.current !== null) {
+        const base = baseUrlRef.current;
+        baseUrlRef.current = null;
+        if (base !== currentHref) {
+          window.history.replaceState(window.history.state, "", base);
+        }
       }
     },
-    [open, router, pathname, searchKey, searchParams]
+    []
   );
+
+  const openIndicator = useCallback((id: string, options?: { tab?: IndicatorTab }) => {
+    const tab = options?.tab;
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top?.kind === "indicator" && top.id === id) {
+        // Already open — only re-render if the requested tab differs.
+        if (!tab || top.tab === tab) return prev;
+        const next = [...prev];
+        next[next.length - 1] = { ...top, tab };
+        return next;
+      }
+      const entry: EntityTarget = { kind: "indicator", id, tab };
+      return prev.length > 0 ? [...prev, entry] : [entry];
+    });
+  }, []);
   const openThreatGroup = useCallback((id: string) => open("threat_group", id), [open]);
   const openCluster = useCallback((id: string) => open("cluster", id), [open]);
 
-  // Restore overlay from URL on load / refresh (and legacy ?selected= back links).
+  // Switch the tab of the currently-open indicator (also mirrors to the URL via
+  // the stack-change effect below).
+  const setIndicatorTab = useCallback((tab: IndicatorTab) => {
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top?.kind !== "indicator" || top.tab === tab) return prev;
+      const next = [...prev];
+      next[next.length - 1] = { ...top, tab };
+      return next;
+    });
+  }, []);
+
+  // Open the overlay from an inbound/deep-link query param (?indicator=, or the
+  // legacy ?selected= on the inventory). Query-only on purpose: a real load of an
+  // indicator's canonical PATH renders the full-view page, so we must not also
+  // pop an overlay over it.
   useEffect(() => {
     const urlId = indicatorIdFromSearchParams(searchParams, pathname);
-    if (!urlId) {
-      pendingUrlIndicatorRef.current = null;
-      return;
-    }
+    if (!urlId) return;
 
     const current = stackRef.current;
     const top = current[current.length - 1];
-    if (top?.kind === "indicator" && top.id === urlId) {
-      pendingUrlIndicatorRef.current = null;
-      return;
-    }
+    if (top?.kind === "indicator" && top.id === urlId) return;
 
     const rootIndicator = current.find((t) => t.kind === "indicator");
-    if (rootIndicator?.id === urlId && current.length > 1) {
-      pendingUrlIndicatorRef.current = null;
-      return;
-    }
-
-    pendingUrlIndicatorRef.current = urlId;
+    if (rootIndicator?.id === urlId && current.length > 1) return;
 
     if (current.length === 0) {
       openIndicator(urlId);
@@ -142,42 +168,15 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
     setStack([{ kind: "indicator", id: urlId }]);
   }, [searchKey, pathname, openIndicator, searchParams]);
 
-  // Keep indicator id in the URL while the overlay is open so refresh stays in context.
+  // Mirror the open indicator into the address bar as its canonical path. Runs on
+  // stack changes only; syncIndicatorUrl reads window.location itself, so the
+  // history write it makes can't feed back into this effect and loop.
   useEffect(() => {
     const top = stack[stack.length - 1];
-    const stackId = top?.kind === "indicator" ? top.id : null;
-    const urlId = indicatorIdFromSearchParams(searchParams, pathname);
-    const legacySelected = usesLegacyIndicatorSelectedParam(searchParams, pathname);
-
-    if (stackId === urlId && !legacySelected) {
-      pendingUrlIndicatorRef.current = null;
-      return;
-    }
-
-    if (!stackId && urlId && pendingUrlIndicatorRef.current === urlId) {
-      return;
-    }
-
-    pendingUrlIndicatorRef.current = null;
-
-    const urlTab =
-      !pendingIndicatorTabRef.current && stackId === urlId
-        ? indicatorTabFromSearchParams(searchParams)
-        : null;
-
-    const next = applyIndicatorOverlayToSearchParams(
-      new URLSearchParams(searchKey),
-      stackId,
-      pathname,
-      { tab: pendingIndicatorTabRef.current ?? urlTab }
-    );
-    pendingIndicatorTabRef.current = null;
-    const qs = next.toString();
-    const href = qs ? `${pathname}?${qs}` : pathname;
-    const current = searchKey ? `${pathname}?${searchKey}` : pathname;
-    if (href === current) return;
-    router.replace(href, { scroll: false });
-  }, [stack, pathname, searchKey, searchParams, router]);
+    const indicatorId = top?.kind === "indicator" ? top.id : null;
+    const tab = top?.kind === "indicator" ? top.tab ?? null : null;
+    syncIndicatorUrl(indicatorId, tab);
+  }, [stack, syncIndicatorUrl]);
 
   const value = useMemo(
     () => ({
@@ -185,19 +184,25 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
       openIndicator,
       openThreatGroup,
       openCluster,
+      setIndicatorTab,
       close,
       closeAll,
       target,
       stack,
       stackDepth: stack.length,
     }),
-    [open, openIndicator, openThreatGroup, openCluster, close, closeAll, target, stack]
+    [open, openIndicator, openThreatGroup, openCluster, setIndicatorTab, close, closeAll, target, stack]
   );
 
   return (
     <EntityOverlayContext.Provider value={value}>
       {children}
-      <EntityQuickLook stack={stack} onClose={close} onCloseAll={closeAll} />
+      <EntityQuickLook
+        stack={stack}
+        onClose={close}
+        onCloseAll={closeAll}
+        onIndicatorTabChange={setIndicatorTab}
+      />
     </EntityOverlayContext.Provider>
   );
 }
@@ -266,10 +271,12 @@ function EntityQuickLook({
   stack,
   onClose,
   onCloseAll,
+  onIndicatorTabChange,
 }: {
   stack: EntityTarget[];
   onClose: () => void;
   onCloseAll: () => void;
+  onIndicatorTabChange: (tab: IndicatorTab) => void;
 }) {
   const router = useRouter();
   const target = stack[stack.length - 1] ?? null;
@@ -355,7 +362,12 @@ function EntityQuickLook({
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {target.kind === "indicator" && (
-            <IndicatorDetailPanel id={target.id} variant="overlay" />
+            <IndicatorDetailPanel
+              id={target.id}
+              variant="overlay"
+              initialTab={target.tab}
+              onTabChange={onIndicatorTabChange}
+            />
           )}
           {target.kind === "threat_group" && (
             <div className="h-full overflow-y-auto p-4 md:p-5">

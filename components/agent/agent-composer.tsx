@@ -116,7 +116,7 @@ export function AgentComposer() {
           <div className="space-y-1 px-2 pt-2">
             <AgentAttachmentChips attachments={attachments} onRemove={remove} />
             {attachError && (
-              <p className="text-[10px] text-red-300/80">{attachError}</p>
+              <p className="text-[10px] text-red-700 dark:text-red-300/80">{attachError}</p>
             )}
           </div>
         )}

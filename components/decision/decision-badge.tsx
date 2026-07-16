@@ -10,14 +10,14 @@ const ACTION_STYLES: Record<
     border: "border-red-400/35",
     bg: "bg-red-500/[0.08]",
     icon: Ban,
-    tone: "text-red-300",
+    tone: "text-red-700 dark:text-red-300",
     label: "Block",
   },
   monitor: {
     border: "border-amber-400/35",
     bg: "bg-amber-500/[0.08]",
     icon: Eye,
-    tone: "text-amber-300",
+    tone: "text-amber-800 dark:text-amber-300",
     label: "Monitor",
   },
   allow: {

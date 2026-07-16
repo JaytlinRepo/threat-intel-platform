@@ -13,15 +13,15 @@ export function ConnectorHealthStatusPill({
 }) {
   if (!authConfigured) {
     return (
-      <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
+      <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[11px] uppercase tracking-widest text-amber-800 dark:text-amber-300">
         Setup needed
       </span>
     );
   }
   const map: Record<string, string> = {
     healthy: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-    degraded: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-    disconnected: "border-red-400/30 bg-red-400/10 text-red-300",
+    degraded: "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-300",
+    disconnected: "border-red-400/30 bg-red-400/10 text-red-700 dark:text-red-300",
     paused: "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
     never_configured: "border-foreground/10 text-foreground/65",
   };
@@ -54,7 +54,7 @@ export function ConnectorHealthRowItem({ row }: { row: ConnectorHealthRow }) {
       <div
         className={cn(
           "font-mono tabular-nums",
-          row.errorCount24h > 0 ? "text-amber-300" : "text-foreground/70"
+          row.errorCount24h > 0 ? "text-amber-800 dark:text-amber-300" : "text-foreground/70"
         )}
       >
         {row.errorCount24h}

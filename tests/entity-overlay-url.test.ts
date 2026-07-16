@@ -3,9 +3,11 @@ import {
   OVERLAY_INDICATOR_QUERY_PARAM,
   OVERLAY_INDICATOR_TAB_PARAM,
   applyIndicatorOverlayToSearchParams,
+  canonicalIndicatorHref,
   indicatorIdFromSearchParams,
   indicatorTabFromSearchParams,
   overlayIndicatorHref,
+  stripIndicatorOverlayParams,
   usesLegacyIndicatorSelectedParam,
   WORKBENCH_INDICATORS_PATH,
 } from "@/lib/entity-overlay-url";
@@ -63,5 +65,51 @@ describe("entity-overlay-url", () => {
     const sp = new URLSearchParams("indicator=ind_007&indicatorTab=reports");
     const next = applyIndicatorOverlayToSearchParams(sp, null, "/dashboards/live");
     expect(next.has(OVERLAY_INDICATOR_TAB_PARAM)).toBe(false);
+  });
+});
+
+describe("canonical indicator path scheme", () => {
+  it("keys the path by the indicator's value; overview has no tab segment", () => {
+    expect(canonicalIndicatorHref("185.220.101.42")).toBe(
+      `${WORKBENCH_INDICATORS_PATH}/185.220.101.42`
+    );
+    expect(canonicalIndicatorHref("evil.com", null)).toBe(`${WORKBENCH_INDICATORS_PATH}/evil.com`);
+    expect(canonicalIndicatorHref("evil.com", "overview")).toBe(
+      `${WORKBENCH_INDICATORS_PATH}/evil.com`
+    );
+  });
+
+  it("puts a non-overview tab BEFORE 'indicators' as a path segment", () => {
+    expect(canonicalIndicatorHref("185.220.101.42", "intelligence")).toBe(
+      "/workbench/intelligence/indicators/185.220.101.42"
+    );
+    expect(canonicalIndicatorHref("evil.com", "reports")).toBe(
+      "/workbench/reports/indicators/evil.com"
+    );
+  });
+
+  it("encodes a value with URL-unsafe characters into one path segment", () => {
+    // A url-type indicator: slashes/colons become one encoded segment, not extra
+    // path parts.
+    expect(canonicalIndicatorHref("https://evil.com/a?b=c")).toBe(
+      `${WORKBENCH_INDICATORS_PATH}/https%3A%2F%2Fevil.com%2Fa%3Fb%3Dc`
+    );
+    expect(canonicalIndicatorHref("https://evil.com/a", "intelligence")).toBe(
+      "/workbench/intelligence/indicators/https%3A%2F%2Fevil.com%2Fa"
+    );
+  });
+
+  it("strips overlay params so a saved base URL can't reopen the overlay", () => {
+    expect(stripIndicatorOverlayParams("/dashboards?indicator=ind_007")).toBe("/dashboards");
+    expect(stripIndicatorOverlayParams("/dashboards?indicator=ind_007&q=c2&indicatorTab=reports")).toBe(
+      "/dashboards?q=c2"
+    );
+    expect(
+      stripIndicatorOverlayParams(`${WORKBENCH_INDICATORS_PATH}?selected=ind_007`)
+    ).toBe(WORKBENCH_INDICATORS_PATH);
+    // selected is only an overlay param on the inventory path.
+    expect(stripIndicatorOverlayParams("/workbench/groups?selected=cl_1")).toBe(
+      "/workbench/groups?selected=cl_1"
+    );
   });
 });

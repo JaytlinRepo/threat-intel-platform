@@ -71,7 +71,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
                     variant="compact"
                   />
                   {row.isTransitive && (
-                    <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1 text-[11px] uppercase tracking-wider text-amber-300">
+                    <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1 text-[11px] uppercase tracking-wider text-amber-800 dark:text-amber-300">
                       transitive
                     </span>
                   )}
@@ -80,7 +80,7 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
                   className={
                     positive
                       ? "font-mono tabular-nums text-emerald-300"
-                      : "font-mono tabular-nums text-red-300"
+                      : "font-mono tabular-nums text-red-700 dark:text-red-300"
                   }
                 >
                   {positive ? "+" : "−"}

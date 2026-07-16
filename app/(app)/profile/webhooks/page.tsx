@@ -291,7 +291,7 @@ function WebhookRow({ hook: w, onRemove }: { hook: WebhookSubscription; onRemove
           </div>
           {w.failuresLast24h > 0 && (
             <div className="text-right">
-              <div className="font-mono text-[14px] tabular-nums text-amber-300">
+              <div className="font-mono text-[14px] tabular-nums text-amber-800 dark:text-amber-300">
                 {w.failuresLast24h.toLocaleString()}
               </div>
               <div className="text-[11px] uppercase tracking-widest text-amber-300/85">
@@ -301,7 +301,7 @@ function WebhookRow({ hook: w, onRemove }: { hook: WebhookSubscription; onRemove
           )}
           <button
             onClick={onRemove}
-            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 text-[13px] text-foreground hover:border-red-400/30 hover:text-red-300"
+            className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 text-[13px] text-foreground hover:border-red-400/30 hover:text-red-700 dark:hover:text-red-300"
           >
             <Trash2 className="h-3 w-3" />
             Remove
@@ -325,7 +325,7 @@ function StatusBadge({ status }: { status: WebhookSubscription["status"] }) {
       icon: PauseCircle,
     },
     failing: {
-      cls: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+      cls: "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-300",
       label: "Failing",
       icon: CircleAlert,
     },

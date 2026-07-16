@@ -53,12 +53,12 @@ export function IndicatorEnrichmentSection({
       )}
 
       {autoLoadError && (
-        <p className="text-[12px] text-amber-200/80">
+        <p className="text-[12px] text-amber-900 dark:text-amber-200/80">
           Live refresh failed — showing vendor data on file. {autoLoadError}
         </p>
       )}
 
-      {refreshError && <p className="text-[12px] text-amber-200/80">{refreshError}</p>}
+      {refreshError && <p className="text-[12px] text-amber-900 dark:text-amber-200/80">{refreshError}</p>}
 
       {loading && (
         <p className="text-[13px] text-foreground/60">Querying configured sources…</p>

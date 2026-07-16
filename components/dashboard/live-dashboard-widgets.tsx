@@ -23,7 +23,7 @@ export function LiveDashboardDeltaBadge({ value, suffix }: { value: number; suff
   }
   const up = value > 0;
   const Icon = up ? ArrowUp : ArrowDown;
-  const color = up ? "text-amber-300" : "text-emerald-300";
+  const color = up ? "text-amber-800 dark:text-amber-300" : "text-emerald-300";
   return (
     <span className={cn("inline-flex items-center gap-1", color)}>
       <Icon className="h-3 w-3" />
@@ -146,7 +146,7 @@ export function LiveDashboardDisagreementCard({
     <div className={dashboardCardClass("lg")}>
       <div className="flex items-center gap-2">
         <div className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-foreground/78">
-          <MessageSquareWarning className="h-3.5 w-3.5 text-amber-300" />
+          <MessageSquareWarning className="h-3.5 w-3.5 text-amber-800 dark:text-amber-300" />
           Score vs disposition · 30d
         </div>
         <TooltipInfo>
@@ -163,7 +163,7 @@ export function LiveDashboardDisagreementCard({
               className="w-full rounded-md border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2.5 text-left transition-colors hover:border-amber-400/35 hover:bg-amber-400/[0.07]"
             >
               <div className="font-mono text-[13px] text-foreground">{row.indicatorLabel}</div>
-              <div className="mt-0.5 text-[12px] text-amber-200/85">{row.summary}</div>
+              <div className="mt-0.5 text-[12px] text-amber-900 dark:text-amber-200/85">{row.summary}</div>
               <div className="mt-1 text-[11px] text-foreground/55">{relativeTime(row.recordedAt)}</div>
             </button>
           </li>
@@ -332,11 +332,6 @@ export function LiveDashboardActivitySection({
                 </span>
               )}
             </button>
-            <TooltipInfo>
-              New arrivals, dormant indicators waking up, and deprecated records that just generated
-              signal again. Re-emergence is the most surprising signal in the inventory — quiet
-              things returning to life.
-            </TooltipInfo>
           </div>
         </div>
       </div>

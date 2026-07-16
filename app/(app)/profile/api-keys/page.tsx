@@ -94,7 +94,7 @@ export default function ApiKeysPage() {
       </header>
 
       <div className="rounded-xl border border-amber-300/25 bg-amber-300/5 px-5 py-4">
-        <p className="text-[14px] font-medium text-amber-100/95">
+        <p className="text-[14px] font-medium text-amber-950 dark:text-amber-100/95">
           {persistenceOn ? "REST API — read-only" : "REST API — coming soon"}
         </p>
         <p className="mt-1.5 max-w-2xl text-[13px] text-foreground/75">
@@ -268,7 +268,7 @@ function KeyRow({
         <button
           type="button"
           onClick={onRevoke}
-          className="inline-flex items-center gap-1.5 rounded-md border border-red-300/30 px-3 py-1.5 text-[13px] text-red-200/90 hover:bg-red-300/5"
+          className="inline-flex items-center gap-1.5 rounded-md border border-red-300/30 px-3 py-1.5 text-[13px] text-red-700 dark:text-red-200/90 hover:bg-red-300/5"
         >
           <ShieldOff className="h-3.5 w-3.5" />
           Revoke

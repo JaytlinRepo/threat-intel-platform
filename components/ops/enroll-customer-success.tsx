@@ -42,7 +42,7 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
         <h2 className="mt-4 text-[20px] font-medium text-foreground">Customer enrolled</h2>
         <p className="mt-2 text-[15px] text-foreground/70">{result.tenantName} is ready on the platform.</p>
         {result.stripeBootstrapError && (
-          <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-[13px] text-amber-200/90">
+          <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-[13px] text-amber-900 dark:text-amber-200/90">
             Stripe subscription was not created: {result.stripeBootstrapError}
           </p>
         )}

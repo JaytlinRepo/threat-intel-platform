@@ -161,7 +161,7 @@ function MetricTile({
   icon?: React.ComponentType<{ className?: string }>;
   tone?: "default" | "amber";
 }) {
-  const valueCls = tone === "amber" ? "text-amber-300" : "text-foreground";
+  const valueCls = tone === "amber" ? "text-amber-800 dark:text-amber-300" : "text-foreground";
   return (
     <div className="rounded-xl border border-foreground/10 bg-card p-4">
       <div className="flex items-center justify-between">

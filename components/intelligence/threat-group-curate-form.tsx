@@ -131,7 +131,7 @@ export function ThreatGroupCurateForm({
         Active threat actor
       </label>
 
-      {error && <p className="text-[13px] text-red-300">{error}</p>}
+      {error && <p className="text-[13px] text-red-700 dark:text-red-300">{error}</p>}
 
       <div className="flex flex-wrap gap-2 pt-1">
         <Button type="submit" className="bg-primary text-primary-foreground hover:bg-primary/90">

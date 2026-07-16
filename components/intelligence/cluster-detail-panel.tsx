@@ -10,6 +10,7 @@ import {
   IntelligenceDetailStat,
   ScoredIndicatorEntityLink,
 } from "@/components/intelligence/intelligence-detail-shared";
+import { ClusterGraph } from "@/components/intelligence/cluster-graph";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { relativeTime, cn } from "@/lib/utils";
@@ -88,7 +89,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             <EntityLink
               kind="threat_group"
               id={tg.id}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[12px] uppercase tracking-widest text-amber-300 hover:bg-amber-400/15"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[12px] uppercase tracking-widest text-amber-800 dark:text-amber-300 hover:bg-amber-400/15"
             >
               <GitBranch className="h-2.5 w-2.5" />
               attributed candidate · {tg.canonicalName}
@@ -117,6 +118,8 @@ export function ClusterDetailPanel({ id }: { id: string }) {
         <IntelligenceDetailStat label="First seen" value={relativeTime(cluster.firstSeen)} />
         <IntelligenceDetailStat label="Last seen" value={relativeTime(cluster.lastSeen)} />
       </section>
+
+      <ClusterGraph cluster={cluster} indicators={indicators} threatGroup={tg} />
 
       <section className="rounded-xl border border-foreground/10 bg-card p-5">
         <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">

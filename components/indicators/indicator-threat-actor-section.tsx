@@ -182,11 +182,11 @@ export function IndicatorThreatActorSection({
     return (
       <div
         className={cn(
-          "rounded-lg border border-violet-400/20 bg-violet-500/[0.04] px-3 py-2.5",
+          "rounded-lg border border-foreground/10 bg-card px-3 py-2.5",
           className
         )}
       >
-        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-violet-200/75">
+        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-foreground/65">
           <Crosshair className="h-3.5 w-3.5" />
           Indicator Threat Actor
         </div>
@@ -196,7 +196,7 @@ export function IndicatorThreatActorSection({
               <EntityLink
                 kind="threat_group"
                 id={primary.id}
-                className="font-medium text-violet-200 hover:text-violet-100 hover:underline underline-offset-2"
+                className="font-medium text-foreground hover:underline underline-offset-2"
               >
                 {primary.canonicalName}
               </EntityLink>
@@ -221,12 +221,12 @@ export function IndicatorThreatActorSection({
   return (
     <section
       className={cn(
-        "rounded-xl border border-violet-400/20 bg-violet-500/[0.03] p-4 space-y-4",
+        "space-y-4 rounded-xl border border-foreground/10 bg-card p-4",
         className
       )}
     >
       <div className="flex items-center gap-2">
-        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-violet-200/80">
+        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-foreground/65">
           <Crosshair className="h-3.5 w-3.5" />
           Indicator Threat Actor
         </div>

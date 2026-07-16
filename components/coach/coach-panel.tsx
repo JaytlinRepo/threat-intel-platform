@@ -74,7 +74,7 @@ function ScoreDial({
     );
   }
   const tone =
-    score >= 75 ? "text-emerald-300" : score >= 50 ? "text-foreground" : "text-amber-300";
+    score >= 75 ? "text-emerald-300" : score >= 50 ? "text-foreground" : "text-amber-800 dark:text-amber-300";
   return (
     <div className="text-right">
       <div className={"font-mono tabular-nums text-[20px] leading-none " + tone}>
@@ -106,12 +106,12 @@ function CoverageList({ assessment }: { assessment: CoachAssessment }) {
               {c.addressed ? (
                 <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
               ) : (
-                <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-300" />
               )}
               <div className="min-w-0">
                 <div
                   className={
-                    c.addressed ? "text-emerald-300/90" : "text-amber-300/90"
+                    c.addressed ? "text-emerald-300/90" : "text-amber-800 dark:text-amber-300/90"
                   }
                 >
                   {c.question}
@@ -185,7 +185,7 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
               <span className="font-mono">"{u}"</span>{" "}
               <span className="text-foreground/70">— couldn't resolve</span>
             </span>
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-800 dark:text-amber-300">
               unbound
             </span>
           </li>
@@ -210,7 +210,7 @@ function CoachBoundaries() {
           known entities, phrase gap questions
         </li>
         <li>
-          <span className="text-red-300">Doesn't</span> — write your analysis, rewrite your input,
+          <span className="text-red-700 dark:text-red-300">Doesn't</span> — write your analysis, rewrite your input,
           or block your submission
         </li>
       </ul>

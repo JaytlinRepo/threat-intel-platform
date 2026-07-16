@@ -221,7 +221,7 @@ export function LookupBulkResults({
           ariaLabel="Add indicators to this collection"
           icon={<Plus className="h-3.5 w-3.5" />}
         />
-        {addError && <p className="text-[12px] text-red-200/85">{addError}</p>}
+        {addError && <p className="text-[12px] text-red-700 dark:text-red-200/85">{addError}</p>}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           <label className="flex items-center gap-2 text-[12px] text-foreground/60">
@@ -382,7 +382,7 @@ function BulkResultListItem({
             </span>
           </div>
           {failed ? (
-            <p className="text-[12px] leading-relaxed text-red-200/80">
+            <p className="text-[12px] leading-relaxed text-red-700 dark:text-red-200/80">
               {row.error ?? "Lookup failed"}
             </p>
           ) : pending ? (

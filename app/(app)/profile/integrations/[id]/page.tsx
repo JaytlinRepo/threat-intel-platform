@@ -154,7 +154,7 @@ export default function ConnectorDetailPage() {
                   Configured
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-amber-300">
+                <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
                   <CircleAlert className="h-3 w-3" />
                   Not configured
                 </span>

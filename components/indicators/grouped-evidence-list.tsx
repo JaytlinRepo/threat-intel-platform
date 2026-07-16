@@ -31,6 +31,14 @@ export function GroupedEvidenceList({
 
   return (
     <div className="space-y-5">
+      <p className="text-[12px] leading-relaxed text-foreground/50">
+        Immutable, append-only record. The dot shows whether each claim{" "}
+        <span className="font-medium text-emerald-600 dark:text-emerald-400">supports</span>,{" "}
+        <span className="font-medium text-red-600 dark:text-red-400">disputes</span>, or adds context
+        to the assessment. The % on each source is its overall reliability;{" "}
+        <span className="font-medium text-foreground/65">confidence</span> is how sure that source is
+        of this one claim.
+      </p>
       {groups.map((group) => (
         <EvidenceGroup key={group.id} group={group} layout={layout} />
       ))}

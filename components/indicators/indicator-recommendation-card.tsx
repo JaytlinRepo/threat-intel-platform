@@ -27,25 +27,19 @@ const ACTIVE_CASE_STATUSES = new Set<Case["status"]>(["open", "in_progress", "su
 
 const ACTION_STYLES: Record<
   RecommendationAction,
-  { border: string; bg: string; icon: typeof Ban; tone: string }
+  { icon: typeof Ban; tone: string }
 > = {
   block: {
-    border: "border-red-400/30",
-    bg: "bg-red-500/[0.06]",
     icon: Ban,
-    tone: "text-red-200",
+    tone: "text-red-700 dark:text-red-300",
   },
   monitor: {
-    border: "border-amber-400/30",
-    bg: "bg-amber-500/[0.06]",
     icon: Eye,
-    tone: "text-amber-200",
+    tone: "text-amber-800 dark:text-amber-300",
   },
   allow: {
-    border: "border-emerald-400/25",
-    bg: "bg-emerald-500/[0.05]",
     icon: ShieldCheck,
-    tone: "text-emerald-200",
+    tone: "text-emerald-800 dark:text-emerald-300",
   },
 };
 
@@ -189,29 +183,23 @@ export function IndicatorRecommendationCard({
     .slice(0, 3);
 
   return (
-    <section
-      className={cn(
-        "rounded-xl border shadow-sm ring-1 ring-white/[0.03] overflow-hidden",
-        style.border,
-        style.bg
-      )}
-    >
+    <section className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-foreground/[0.03]"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03]"
         aria-expanded={expanded}
       >
         <Icon className={cn("h-4 w-4 shrink-0", style.tone)} />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/55">
+          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/65">
             Recommended action
           </div>
           <div className={cn("text-[15px] font-medium", style.tone)}>
             {recommendation.actionLabel}
           </div>
           {!expanded && (headline || topReason) && (
-            <p className="mt-0.5 line-clamp-1 text-[13px] text-foreground/65">
+            <p className="mt-0.5 line-clamp-1 text-[13px] text-foreground/70">
               {headline ?? topReason}
             </p>
           )}
@@ -230,21 +218,21 @@ export function IndicatorRecommendationCard({
       </button>
 
       {expanded && (
-        <div className="border-t border-foreground/12 px-4 py-4 space-y-4">
+        <div className="space-y-4 border-t border-foreground/10 px-4 py-4">
           {hubSignals && (
             <div className="flex flex-wrap gap-2 text-[12px]">
               {hubSignals.hasInternalObservation && (
-                <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-2 py-0.5 text-amber-100">
+                <span className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-foreground/80">
                   Tenant sighting
                 </span>
               )}
               {hubSignals.hasOrgExposure && (
-                <span className="rounded-full border border-sky-400/25 bg-sky-500/10 px-2 py-0.5 text-sky-100">
+                <span className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-foreground/80">
                   Asset intersection
                 </span>
               )}
               {hubSignals.irMatchCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 text-violet-100">
+                <span className="inline-flex items-center gap-1 rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-foreground/80">
                   <Target className="h-3 w-3" />
                   {hubSignals.irMatchCount} IR match{hubSignals.irMatchCount === 1 ? "" : "es"}
                 </span>

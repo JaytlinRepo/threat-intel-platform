@@ -395,7 +395,7 @@ export function WatchlistsListTable({
                       <button
                         type="button"
                         onClick={() => onRemove(wl.id)}
-                        className="shrink-0 text-foreground/65 hover:text-red-300/80"
+                        className="shrink-0 text-foreground/65 hover:text-red-700 dark:text-red-300/80"
                         aria-label={`Remove ${wl.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

@@ -239,7 +239,7 @@ function ConfigDrawer({
         <h3 className="text-[14px] font-medium text-foreground">{entry.displayName}</h3>
         <p className="mt-0.5 text-[13px] text-foreground/70">{entry.vendor}</p>
         {alreadyConfigured && (
-          <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 px-2 py-1.5 text-[13px] text-amber-300">
+          <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 px-2 py-1.5 text-[13px] text-amber-800 dark:text-amber-300">
             You already have a {entry.displayName} connector. This adds a second instance.
           </p>
         )}
@@ -260,7 +260,7 @@ function ConfigDrawer({
       </div>
 
       {errorMessage && (
-        <p className="text-[13px] text-rose-300">{errorMessage}</p>
+        <p className="text-[13px] text-rose-700 dark:text-rose-300">{errorMessage}</p>
       )}
 
       <button

@@ -72,7 +72,7 @@ export function IndicatorDetailReportsTab({
                     {record.payload.headline}
                   </p>
                   {record.payload.reportSensitivity && (
-                    <div className="font-mono text-[11px] text-amber-200/80">
+                    <div className="font-mono text-[11px] text-amber-900 dark:text-amber-200/80">
                       {record.payload.reportSensitivity}
                     </div>
                   )}

@@ -75,7 +75,7 @@ export function LookupShareButton({
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
           Create shareable link
         </button>
-        {error && <p className="text-[11px] text-red-200/80">{error}</p>}
+        {error && <p className="text-[11px] text-red-700 dark:text-red-200/80">{error}</p>}
       </div>
     );
   }
@@ -109,7 +109,7 @@ export function LookupShareButton({
           Revoke
         </button>
       </div>
-      {error && <p className="text-[11px] text-red-200/80">{error}</p>}
+      {error && <p className="text-[11px] text-red-700 dark:text-red-200/80">{error}</p>}
     </div>
   );
 }

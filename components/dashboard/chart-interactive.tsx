@@ -149,16 +149,16 @@ export function ChartDefs({
   return (
     <defs>
       <linearGradient id={`${uid}-accent-line`} x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="hsl(188, 62%, 72%)" />
-        <stop offset="100%" stopColor="hsl(258, 52%, 62%)" />
+        <stop offset="0%" stopColor="var(--chart-accent-line-from)" />
+        <stop offset="100%" stopColor="var(--chart-accent-line-to)" />
       </linearGradient>
       <linearGradient id={`${uid}-accent-bar`} x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="hsl(188, 65%, 70%)" />
-        <stop offset="100%" stopColor="hsl(200, 58%, 46%)" />
+        <stop offset="0%" stopColor="var(--chart-accent-bar-from)" />
+        <stop offset="100%" stopColor="var(--chart-accent-bar-to)" />
       </linearGradient>
       <linearGradient id={`${uid}-area`} x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="hsla(188, 60%, 68%, 0.22)" />
-        <stop offset="100%" stopColor="hsla(188, 60%, 68%, 0)" />
+        <stop offset="0%" stopColor="var(--chart-area-top)" />
+        <stop offset="100%" stopColor="transparent" />
       </linearGradient>
       {Array.from({ length: segmentCount }, (_, i) => {
         const { from, to } = chartHoverSegmentStops(i);
@@ -329,7 +329,7 @@ export function ChartTooltip({
     <div
       className={cn(
         "pointer-events-none absolute z-20 min-w-[7rem] -translate-x-1/2 -translate-y-full",
-        "rounded-lg border border-foreground/12 bg-[#0a0c0c]/97 px-3 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-md"
+        "rounded-lg border border-foreground/12 bg-popover/95 px-3 py-2.5 text-popover-foreground shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-md dark:bg-[#0a0c0c]/97 dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
       )}
       style={{ left: x, top: y - 12 }}
     >

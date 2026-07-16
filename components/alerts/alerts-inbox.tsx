@@ -19,8 +19,8 @@ import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { cn } from "@/lib/utils";
 
 const SEVERITY_STYLE: Record<AlertSeverity, { dot: string; text: string; label: string }> = {
-  critical: { dot: "bg-red-500", text: "text-red-300", label: "Critical" },
-  high: { dot: "bg-amber-500", text: "text-amber-300", label: "High" },
+  critical: { dot: "bg-red-500", text: "text-red-700 dark:text-red-300", label: "Critical" },
+  high: { dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", label: "High" },
   medium: { dot: "bg-sky-500", text: "text-sky-300", label: "Medium" },
 };
 
@@ -66,7 +66,7 @@ export function AlertsInbox({
         <TooltipInfo>
           We alert on our decision — you decide the action.
         </TooltipInfo>
-        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300">
+        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-300">
           {visible.length}
         </span>
       </div>
@@ -128,9 +128,8 @@ export function AlertsInbox({
                   </div>
                   {nextMove && (
                     <p className="mt-1.5 text-[12px] leading-snug text-foreground/55">
-                      <span className="text-foreground/80">{nextMove.action}.</span>{" "}
-                      {nextMove.effect}{" "}
-                      <span className="text-foreground/65">· {nextMove.statusLabel}</span>
+                      <span className="text-foreground/80">{nextMove.action}</span>
+                      <span className="text-foreground/45"> · {nextMove.statusLabel}</span>
                     </p>
                   )}
                 </div>

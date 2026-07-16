@@ -93,7 +93,7 @@ export function AccountNotificationsSection() {
         ))}
       </ul>
 
-      {error && <p className="mt-3 text-[13px] text-red-100/90">{error}</p>}
+      {error && <p className="mt-3 text-[13px] text-red-800 dark:text-red-100/90">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button

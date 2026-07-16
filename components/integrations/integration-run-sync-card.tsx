@@ -265,7 +265,7 @@ export function IntegrationSyncSummary({ summary }: { summary: IntegrationSyncRe
         "rounded-md border p-3 text-[13px] " +
         (ok
           ? "border-emerald-300/30 bg-emerald-300/5 text-emerald-200/90"
-          : "border-amber-300/30 bg-amber-300/5 text-amber-200/90")
+          : "border-amber-300/30 bg-amber-300/5 text-amber-900 dark:text-amber-200/90")
       }
     >
       <div className="flex items-center gap-2 font-medium">

@@ -66,7 +66,7 @@ export function EnterpriseLookupRefresh({
         </p>
       )}
 
-      {error && <p className="text-[12px] text-amber-200/80">{error}</p>}
+      {error && <p className="text-[12px] text-amber-900 dark:text-amber-200/80">{error}</p>}
     </div>
   );
 }

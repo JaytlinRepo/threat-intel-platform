@@ -104,6 +104,97 @@ export function buildIntelligenceGraph(
   return { nodes, edges };
 }
 
+/** Minimal cluster shape the cluster graph needs — a structural subset of
+ *  ComputedCluster so this stays decoupled from the clusters module. */
+export interface ClusterGraphInput {
+  id: string;
+  label: string;
+  bridge: string;
+  kind: string;
+  indicatorIds: string[];
+  discoveryScore?: number;
+  threatGroupId?: string;
+}
+
+/** Build a star graph for a single cluster: the bridge is the focal hub and the
+ *  member indicators radiate out, each clickable to its record. Edges are drawn
+ *  solid for evidence-cited bridges (infrastructure / artifact / source / …) and
+ *  dashed for emergent, weak-signal associations — matching the graph legend. An
+ *  attributed actor, when present, hangs off the hub as context. */
+export function buildClusterGraph(
+  cluster: ClusterGraphInput,
+  indicators: Indicator[],
+  threatGroup?: Pick<ThreatGroup, "id" | "canonicalName" | "motivation">
+): { nodes: IntelligenceGraphNode[]; edges: IntelligenceGraphEdge[] } {
+  const nodes: IntelligenceGraphNode[] = [];
+  const edges: IntelligenceGraphEdge[] = [];
+
+  // Focal hub = the linking bridge itself. Not a clickable entity — it's the
+  // reason the members group, not a record you can open.
+  nodes.push({ id: cluster.id, label: cluster.label, kind: "campaign", meta: cluster.bridge });
+
+  // Emergent clusters are inferred (weak-signal fusion); everything else cites
+  // evidence rows and is drawn as a direct link.
+  const edgeKind: IntelligenceGraphEdge["kind"] =
+    cluster.kind === "emergent" ? "inferred" : "direct";
+  const bridgeConfidence = cluster.discoveryScore ?? 0.6;
+
+  for (const memberId of cluster.indicatorIds) {
+    const ind = indicators.find((i) => i.id === memberId);
+    if (!ind) continue;
+    nodes.push({
+      id: ind.id,
+      label: ind.value,
+      kind: "indicator",
+      meta: ind.type,
+      cluster: ind.activityClass,
+      createdAt: ind.createdAt,
+      entity: { kind: "indicator", id: ind.id },
+    });
+    edges.push({ from: cluster.id, to: ind.id, kind: edgeKind, confidence: bridgeConfidence });
+  }
+
+  if (threatGroup) {
+    nodes.push({
+      id: threatGroup.id,
+      label: threatGroup.canonicalName,
+      kind: "threat_group",
+      meta: threatGroup.motivation,
+    });
+    edges.push({ from: threatGroup.id, to: cluster.id, kind: "attribution", confidence: 0.6 });
+  }
+
+  return { nodes, edges };
+}
+
+/** Positions for a cluster star: hub dead-center, members evenly on a ring, an
+ *  attributed actor pinned to the top. The ring grows with membership (bounded
+ *  to the canvas) and the start angle is offset off the pure horizontal/vertical
+ *  axes so member labels never collide with the hub label. Kept separate from
+ *  the threat-group layouts, which are tuned for a different topology. */
+export function clusterStarPositions(
+  hubId: string,
+  memberIds: string[],
+  actorId?: string
+): Record<string, { x: number; y: number }> {
+  const cx = INTELLIGENCE_GRAPH_CANVAS_W / 2;
+  const cy = INTELLIGENCE_GRAPH_CANVAS_H / 2;
+  const positions: Record<string, { x: number; y: number }> = { [hubId]: { x: cx, y: cy } };
+  const n = memberIds.length;
+  const r = Math.min(200, 130 + n * 5);
+  // Start near the top and tilt by a fixed angle so members never land on the
+  // horizontal axis through the hub (where their labels would run into the hub
+  // label). The tilt is small enough to still read as a balanced ring.
+  const step = (Math.PI * 2) / Math.max(1, n);
+  const start = -Math.PI / 2 + 0.4;
+  memberIds.forEach((id, idx) => {
+    const angle = start + idx * step;
+    positions[id] = { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r };
+  });
+  if (actorId) positions[actorId] = { x: cx, y: 34 };
+  return positions;
+}
+
 export function intelligenceGraphLayoutPositions(
   kind: IntelligenceGraphLayoutKind,
   focalId: string,

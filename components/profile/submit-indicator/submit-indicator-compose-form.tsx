@@ -48,7 +48,7 @@ export function SubmitIndicatorComposeForm({
       </div>
 
       {enrichError && (
-        <div className="mt-4 rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-3 py-2.5 text-[13px] text-amber-200/90">
+        <div className="mt-4 rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-3 py-2.5 text-[13px] text-amber-900 dark:text-amber-200/90">
           {enrichError}
         </div>
       )}

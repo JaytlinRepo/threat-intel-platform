@@ -31,7 +31,7 @@ export function AccountUsageSection({
       )}
       {usage.kind === "error" && (
         <div className="rounded-xl border border-red-400/20 bg-red-500/[0.06] p-4 lg:col-span-2">
-          <h2 className="text-[13px] uppercase tracking-[0.14em] text-red-100/80">
+          <h2 className="text-[13px] uppercase tracking-[0.14em] text-red-800 dark:text-red-100/80">
             {t("account.usageUnavailableTitle")}
           </h2>
           <p className="mt-2 text-[14px] text-foreground/70">

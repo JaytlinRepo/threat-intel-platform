@@ -30,7 +30,6 @@ import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import {
   LIVE_LAST_LOOK_KEY,
   computeLiveDashboardActiveGroups,
-  computeLiveDashboardIRCoverage,
 } from "@/lib/live-dashboard";
 import { collectWatchlistQueueHits } from "@/lib/watchlist-alerts";
 import { countKevVulnerabilities } from "@/lib/platform-feeds/kev-display";
@@ -151,11 +150,6 @@ export function LiveView() {
   const activity = useMemo(
     () => computeIndicatorActivity(indicators, evidence),
     [indicators, evidence]
-  );
-
-  const irCoverage = useMemo(
-    () => computeLiveDashboardIRCoverage(indicators, irs, groups),
-    [indicators, irs, groups]
   );
 
   const activeGroups = useMemo(
@@ -320,8 +314,6 @@ export function LiveView() {
         />
 
         <LiveViewRightRail
-          irs={irs}
-          irCoverage={irCoverage}
           modelCalibration={modelCalibration}
           scoreDisagreements={scoreDisagreements}
           onOpenIndicator={openIndicator}

@@ -28,7 +28,7 @@ export function SourceAgreementBar({ agreement }: SourceAgreementBarProps) {
           {formatSourceAgreementHeadline(agreement)}
         </div>
         {contradiction && (
-          <span className="text-[11px] uppercase tracking-widest text-amber-300">
+          <span className="text-[11px] uppercase tracking-widest text-amber-800 dark:text-amber-300">
             Contradiction
           </span>
         )}
@@ -72,7 +72,7 @@ function NameRow({
 }) {
   const labelColour =
     tone === "malicious"
-      ? "text-rose-300/85"
+      ? "text-rose-700 dark:text-rose-300/85"
       : tone === "clean"
         ? "text-emerald-300/85"
         : "text-foreground/65";

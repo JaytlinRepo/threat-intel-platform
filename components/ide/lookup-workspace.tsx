@@ -127,7 +127,7 @@ export function LookupWorkspace() {
                       onClick={() => void removeFromHistory(row.id)}
                       aria-label={`Remove ${row.label} from history`}
                       title="Remove from history"
-                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -137,7 +137,7 @@ export function LookupWorkspace() {
               {historyLines.length === 0 && (
                 <li className="px-2 py-1.5 text-[12px] text-foreground/45">
                   {ctx.historyError ? (
-                    <span className="text-red-300/80">Couldn't load history.</span>
+                    <span className="text-red-700 dark:text-red-300/80">Couldn't load history.</span>
                   ) : (
                     "No lookups yet."
                   )}
@@ -178,7 +178,7 @@ export function LookupWorkspace() {
                       onClick={() => removeCollection(row.id)}
                       aria-label={`Remove ${row.title} from collections`}
                       title="Remove from collections"
-                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-300/80 group-hover:opacity-100"
+                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -199,7 +199,7 @@ export function LookupWorkspace() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {error && (
             <div className="shrink-0 px-4 pt-4 md:px-6">
-              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-100/90">
+              <p className="msg-error-box text-[13px]">
                 {error}
               </p>
             </div>

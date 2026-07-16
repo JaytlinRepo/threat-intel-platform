@@ -166,7 +166,7 @@ export function PlatformIntegrationVendorCard({
         <p
           className={cn(
             "mt-3 flex items-start gap-2 text-[13px]",
-            testResult.ok ? "text-emerald-300/90" : "text-red-300/90"
+            testResult.ok ? "text-emerald-300/90" : "text-red-700 dark:text-red-300/90"
           )}
         >
           {testResult.ok ? (
@@ -178,7 +178,7 @@ export function PlatformIntegrationVendorCard({
         </p>
       )}
       {saveError && (
-        <p className="mt-3 text-[13px] text-red-300/90">{saveError}</p>
+        <p className="mt-3 text-[13px] text-red-700 dark:text-red-300/90">{saveError}</p>
       )}
     </article>
   );

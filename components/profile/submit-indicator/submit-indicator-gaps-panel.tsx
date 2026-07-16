@@ -97,7 +97,7 @@ export function SubmitIndicatorGapsPanel({
                 type="button"
                 className={cn(
                   "mt-3 text-[13px] underline-offset-2 hover:underline",
-                  g.markedUnknown ? "font-medium text-amber-300" : "text-foreground/70"
+                  g.markedUnknown ? "font-medium text-amber-800 dark:text-amber-300" : "text-foreground/70"
                 )}
                 onClick={() =>
                   onGapsChange(

@@ -238,12 +238,12 @@ function PrincipalRow({
               {sp.role}
             </span>
             {sp.status === "revoked" && (
-              <span className="rounded-full border border-red-400/30 bg-red-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-red-300">
+              <span className="rounded-full border border-red-400/30 bg-red-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-red-700 dark:text-red-300">
                 Revoked
               </span>
             )}
             {isStale && (
-              <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-300">
+              <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-amber-800 dark:text-amber-300">
                 Stale
               </span>
             )}
@@ -285,14 +285,14 @@ function PrincipalRow({
           {sp.status === "active" && onRevoke && (
             <button
               onClick={onRevoke}
-              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 text-[13px] text-foreground hover:border-red-400/30 hover:text-red-300"
+              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 text-[13px] text-foreground hover:border-red-400/30 hover:text-red-700 dark:hover:text-red-300"
             >
               <ShieldOff className="h-3 w-3" />
               Revoke
             </button>
           )}
           {sp.status === "revoked" && (
-            <XCircle className="h-4 w-4 text-red-300/75" />
+            <XCircle className="h-4 w-4 text-red-700 dark:text-red-300/75" />
           )}
         </div>
       </div>

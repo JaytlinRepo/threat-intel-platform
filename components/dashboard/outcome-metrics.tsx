@@ -60,7 +60,7 @@ function MetricCard({
                 <p
                   className={cn(
                     "mt-1 text-[12px]",
-                    deltaIsGood ? "text-emerald-300/85" : "text-amber-200/85"
+                    deltaIsGood ? "text-emerald-300/85" : "text-amber-900 dark:text-amber-200/85"
                   )}
                 >
                   {deltaLabel}

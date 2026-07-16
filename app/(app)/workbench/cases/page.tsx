@@ -188,7 +188,7 @@ function StatusBadge({ status }: { status: CaseStatus }) {
     open: { cls: "border-sky-400/30 bg-sky-400/10 text-sky-300", label: "Open" },
     in_progress: { cls: "border-sky-400/30 bg-sky-400/10 text-sky-300", label: "In progress" },
     suspended: {
-      cls: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+      cls: "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-300",
       label: "Suspended",
     },
     resolved_true_positive: {
@@ -237,8 +237,8 @@ function StatusBadge({ status }: { status: CaseStatus }) {
 function SeverityChip({ sev }: { sev: Case["severity"] }) {
   const map: Record<Case["severity"], { cls: string; label: string }> = {
     routine: { cls: "text-foreground/70", label: "routine" },
-    elevated: { cls: "text-amber-300", label: "elevated" },
-    critical: { cls: "text-red-300", label: "critical" },
+    elevated: { cls: "text-amber-800 dark:text-amber-300", label: "elevated" },
+    critical: { cls: "text-red-700 dark:text-red-300", label: "critical" },
   };
   const m = map[sev];
   return (

@@ -12,9 +12,7 @@ import { EntityLink } from "@/components/shell/entity-overlay";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { computeIRMatches } from "@/components/triage/triage-row";
-import { computeIRCoverage } from "@/lib/ir-coverage";
-import { ScoreChip, Sparkline } from "@/components/design-system";
-import { CoverageBadge } from "@/components/intelligence/coverage-badge";
+import { ScoreChip } from "@/components/design-system";
 import { MatchRuleDisplay } from "@/components/intelligence/match-rule-display";
 import { MatchRuleEditor } from "@/components/intelligence/match-rule-editor";
 import {
@@ -48,11 +46,6 @@ export default function RequirementRecord() {
     if (!ir) return [];
     return indicators.filter((i) => computeIRMatches(i, [ir], groups).includes(ir.id));
   }, [ir, indicators, groups]);
-
-  const coverage = useMemo(
-    () => (ir ? computeIRCoverage(ir, indicators, evidence, groups, sources) : null),
-    [ir, indicators, evidence, groups, sources]
-  );
 
   if (!ir) {
     return (
@@ -128,12 +121,11 @@ export default function RequirementRecord() {
 
         {!isEditingDetails && (
         <div className="flex flex-wrap items-center gap-3">
-          {coverage && <CoverageBadge status={coverage.status} variant="full" />}
           <span
             className={cn(
               "text-[12px] font-medium uppercase tracking-widest",
               ir.priority === "p0"
-                ? "text-red-300"
+                ? "text-red-700 dark:text-red-300"
                 : ir.priority === "p1"
                   ? "text-foreground"
                   : "text-foreground/65"
@@ -155,55 +147,6 @@ export default function RequirementRecord() {
         </div>
         )}
       </header>
-
-      {coverage && (
-        <section className="rounded-xl border border-foreground/10 bg-card p-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <SummaryCell
-              label="Total matching"
-              value={String(coverage.totalMatches)}
-            />
-            <SummaryCell
-              label="New this week"
-              value={String(coverage.newThisWeek)}
-              tone={coverage.newThisWeek > 0 ? "emerald" : "muted"}
-            />
-            <SummaryCell
-              label="Most recent"
-              value={coverage.mostRecent ? relativeTime(coverage.mostRecent) : "—"}
-              tone={coverage.mostRecent ? "default" : "muted"}
-            />
-            <SummaryCell
-              label="Top contributor"
-              value={
-                coverage.topContributor
-                  ? `${coverage.topContributor.sourceName} · ${Math.round(
-                      coverage.topContributor.share * 100
-                    )}%`
-                  : "—"
-              }
-              tone={coverage.topContributor ? "default" : "muted"}
-            />
-          </div>
-          {coverage.totalMatches > 0 && (
-            <div className="mt-4 border-t border-foreground/10 pt-3">
-              <div className="mb-1.5 flex items-center justify-between text-[12px] uppercase tracking-[0.18em] text-foreground/70">
-                <span>Matches per day · 30 days</span>
-                <span className="font-mono text-foreground/55">
-                  {coverage.dailySeries.reduce((a, b) => a + b, 0)} total
-                </span>
-              </div>
-              <Sparkline
-                values={coverage.dailySeries}
-                width={720}
-                height={36}
-                color="rgb(125 211 252)"
-                fill
-              />
-            </div>
-          )}
-        </section>
-      )}
 
       <section>
         <div className="mb-3 flex items-start justify-between gap-3">
@@ -239,7 +182,7 @@ export default function RequirementRecord() {
         ) : ir.matchRule ? (
           <MatchRuleDisplay rule={ir.matchRule} threatGroups={groups} />
         ) : (
-          <div className="rounded-md border border-amber-300/30 bg-amber-300/5 p-3 text-[13px] text-amber-200/85">
+          <div className="rounded-md border border-amber-300/30 bg-amber-300/5 p-3 text-[13px] text-amber-900 dark:text-amber-200/85">
             No rule configured. This requirement currently falls back to a legacy hardcoded
             heuristic — an admin should author a rule so the match logic is editable.
           </div>
@@ -258,8 +201,7 @@ export default function RequirementRecord() {
 
         {matchingIndicators.length === 0 ? (
           <div className="rounded-xl border border-foreground/10 bg-card p-6 text-[14px] text-foreground/70">
-            No indicators matching this requirement yet. Coverage gap — analysts may need to seed
-            collection.
+            No indicators matching this requirement yet.
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
@@ -307,31 +249,6 @@ export default function RequirementRecord() {
           </div>
         )}
       </section>
-    </div>
-  );
-}
-
-function SummaryCell({
-  label,
-  value,
-  tone = "default",
-}: {
-  label: string;
-  value: string;
-  tone?: "default" | "muted" | "emerald";
-}) {
-  const cls =
-    tone === "emerald"
-      ? "text-emerald-300"
-      : tone === "muted"
-      ? "text-foreground/55"
-      : "text-foreground";
-  return (
-    <div>
-      <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</div>
-      <div className={`mt-1 font-mono text-[18px] font-semibold tabular-nums ${cls}`}>
-        {value}
-      </div>
     </div>
   );
 }
