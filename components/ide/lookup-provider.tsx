@@ -7,6 +7,8 @@ import {
   ideBulkLookupAction,
   ideCompareAction,
   ideCveDossierAction,
+  ideMalwareDossierAction,
+  ideGetMalwareSessionAction,
   ideGetCveSessionAction,
   ideGetSessionAction,
   ideHistoryAction,
@@ -37,6 +39,7 @@ import {
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IdeHistoryEntry } from "@/lib/ide/history-entry";
 import type { CveDossier } from "@/lib/ide/cve-dossier";
+import type { MalwareDossier } from "@/lib/ide/malware-dossier";
 import {
   IdeLookupContextProvider,
   type BulkCollectionMutationResult,
@@ -240,6 +243,74 @@ export function LookupProvider({
     [upsertCveHistoryEntry]
   );
 
+  const upsertMalwareHistoryEntry = useCallback(
+    (row: {
+      id: string;
+      familyId: string;
+      familyName: string;
+      createdAt: string;
+      lastViewedAt: string;
+    }) => {
+      const entry: IdeHistoryEntry = {
+        kind: "malware",
+        id: row.id,
+        familyId: row.familyId,
+        familyName: row.familyName,
+        createdAt: row.createdAt,
+        lastViewedAt: row.lastViewedAt,
+      };
+      setHistory((previous) => [
+        entry,
+        ...previous.filter((item) => !(item.kind === "malware" && item.id === entry.id)),
+      ]);
+    },
+    []
+  );
+
+  const openMalwareTab = useCallback(
+    (input: {
+      sessionId: string | null;
+      dossier: MalwareDossier;
+      createdAt?: string;
+      lastViewedAt?: string;
+    }) => {
+      const title = input.dossier.family?.printable ?? input.dossier.query;
+      const existingTab = input.sessionId
+        ? tabsRef.current.find(
+            (tab) => tab.kind === "malware" && tab.sessionId === input.sessionId
+          )
+        : undefined;
+      if (existingTab) {
+        setTabs((prev) =>
+          prev.map((tab) =>
+            tab.id === existingTab.id && tab.kind === "malware"
+              ? { ...tab, dossier: input.dossier, title }
+              : tab
+          )
+        );
+        setActiveId(existingTab.id);
+      } else {
+        const id = newId();
+        setTabs((prev) => [
+          ...prev,
+          { id, kind: "malware", sessionId: input.sessionId, title, dossier: input.dossier },
+        ]);
+        setActiveId(id);
+      }
+      if (input.sessionId && input.dossier.family) {
+        const now = new Date().toISOString();
+        upsertMalwareHistoryEntry({
+          id: input.sessionId,
+          familyId: input.dossier.family.id,
+          familyName: input.dossier.family.printable,
+          createdAt: input.createdAt ?? now,
+          lastViewedAt: input.lastViewedAt ?? now,
+        });
+      }
+    },
+    [upsertMalwareHistoryEntry]
+  );
+
   const authUserId = authSession?.userId;
   useEffect(() => {
     // Server actions resolve the user from the session cookie — do not gate on
@@ -422,6 +493,28 @@ export function LookupProvider({
       }
     },
     [openCveTab, refreshMeta, refreshUsage, resetBulkDraft]
+  );
+
+  const openMalwareDossier = useCallback(
+    async (query: string) => {
+      resetBulkDraft();
+      setBusy(true);
+      setBusyKind("lookup");
+      setPendingLookupValue(query);
+      setError(null);
+      try {
+        const { dossier, sessionId } = await ideMalwareDossierAction({ query });
+        openMalwareTab({ sessionId, dossier });
+        await refreshMeta();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setBusy(false);
+        setBusyKind(null);
+        setPendingLookupValue(null);
+      }
+    },
+    [openMalwareTab, refreshMeta, resetBulkDraft]
   );
 
   const runBulkLookup = useCallback(
@@ -628,6 +721,29 @@ export function LookupProvider({
         return;
       }
 
+      if (entry.kind === "malware") {
+        setBusy(true);
+        setBusyKind("lookup");
+        setError(null);
+        try {
+          const row = await ideGetMalwareSessionAction(entry.id);
+          if (row?.dossier) {
+            openMalwareTab({
+              sessionId: row.id,
+              dossier: row.dossier,
+              createdAt: row.createdAt,
+              lastViewedAt: row.lastViewedAt,
+            });
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+        } finally {
+          setBusy(false);
+          setBusyKind(null);
+        }
+        return;
+      }
+
       setBusy(true);
       setError(null);
       try {
@@ -642,7 +758,7 @@ export function LookupProvider({
         setBusy(false);
       }
     },
-    [openCveTab, openLookupTab, upsertHistoryEntry]
+    [openCveTab, openMalwareTab, openLookupTab, upsertHistoryEntry]
   );
 
   const runLookup = useCallback(
@@ -659,12 +775,17 @@ export function LookupProvider({
         return;
       }
 
-      const { cveIds, indicatorValues } = partitionLookupSegments(values);
+      const { cveIds, malwareQueries, indicatorValues } = partitionLookupSegments(values);
 
       // CVE dossiers are metered server-side (reopen is free), so don't gate them
       // on the client Usage exhaustion check used for new IOC lookups.
       for (const cveId of cveIds) {
         await openCveDossier(cveId);
+      }
+
+      // Malware-family dossiers (server confirms against the ThreatFox catalog).
+      for (const query of malwareQueries) {
+        await openMalwareDossier(query);
       }
 
       if (indicatorValues.length === 0) return;
@@ -704,6 +825,7 @@ export function LookupProvider({
     },
     [
       openCveDossier,
+      openMalwareDossier,
       openLookupTab,
       refreshMeta,
       refreshUsage,

@@ -80,6 +80,7 @@ export function buildAgentLookupResearchContext(input: {
       }
     // CVE dossier tab — not an IOC session; the agent research context ignores it.
     | { id: string; kind: "cve"; title: string }
+    | { id: string; kind: "malware"; title: string }
   >;
   activeId: string | null;
 }): AgentLookupResearchContext | null {
@@ -158,7 +159,7 @@ export function buildAgentLookupResearchContext(input: {
   }
 
   // CVE dossier tab — a reference view, not an IOC session for the agent.
-  if (activeTab.kind === "cve") {
+  if (activeTab.kind === "cve" || activeTab.kind === "malware") {
     return { activeTabKind: null, bulkValues: [], recentHistory };
   }
 

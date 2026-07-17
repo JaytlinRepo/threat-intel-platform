@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo } from "react";
-import { Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
+import { Bug, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import {
@@ -11,6 +11,7 @@ import {
 import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
 import { LookupDetail } from "@/components/ide/lookup-detail";
 import { CveDossierPanel } from "@/components/ide/cve-dossier-panel";
+import { MalwareDossierPanel } from "@/components/ide/malware-dossier-panel";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
 import { LookupBulkResults } from "@/components/ide/lookup-bulk-results";
@@ -25,6 +26,7 @@ const TAB_ICONS = {
   compare: Columns2,
   bulk: ListChecks,
   cve: ShieldAlert,
+  malware: Bug,
 } as const;
 
 export function LookupWorkspace() {
@@ -38,24 +40,34 @@ export function LookupWorkspace() {
   const historyLines = useMemo(
     () =>
       [...history]
-        .map((row) =>
-          row.kind === "cve"
-            ? {
-                kind: "cve" as const,
-                id: row.id,
-                at: row.lastViewedAt,
-                label: row.cveId,
-                entry: row,
-              }
-            : {
-                kind: "indicator" as const,
-                id: row.id,
-                at: row.lastViewedAt,
-                label: row.normalizedValue || row.value,
-                verdictChip: row.verdictChip,
-                entry: row,
-              }
-        )
+        .map((row) => {
+          if (row.kind === "cve") {
+            return {
+              kind: "cve" as const,
+              id: row.id,
+              at: row.lastViewedAt,
+              label: row.cveId,
+              entry: row,
+            };
+          }
+          if (row.kind === "malware") {
+            return {
+              kind: "malware" as const,
+              id: row.id,
+              at: row.lastViewedAt,
+              label: row.familyName,
+              entry: row,
+            };
+          }
+          return {
+            kind: "indicator" as const,
+            id: row.id,
+            at: row.lastViewedAt,
+            label: row.normalizedValue || row.value,
+            verdictChip: row.verdictChip,
+            entry: row,
+          };
+        })
         .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()),
     [history]
   );
@@ -110,8 +122,11 @@ export function LookupWorkspace() {
                 const isOpen =
                   row.kind === "cve"
                     ? tabs.some((tab) => tab.kind === "cve" && tab.sessionId === row.id)
-                    : tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
-                const RowIcon = row.kind === "cve" ? ShieldAlert : Search;
+                    : row.kind === "malware"
+                      ? tabs.some((tab) => tab.kind === "malware" && tab.sessionId === row.id)
+                      : tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
+                const RowIcon =
+                  row.kind === "cve" ? ShieldAlert : row.kind === "malware" ? Bug : Search;
 
                 return (
                   <li key={`${row.kind}:${row.id}`} className="group flex items-center gap-1">
@@ -142,6 +157,11 @@ export function LookupWorkspace() {
                       {row.kind === "cve" && (
                         <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-foreground/50">
                           CVE
+                        </span>
+                      )}
+                      {row.kind === "malware" && (
+                        <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-foreground/50">
+                          Malware
                         </span>
                       )}
                     </button>
@@ -301,6 +321,7 @@ export function LookupWorkspace() {
               >
                 {activeTab.kind === "lookup" && <LookupDetail session={activeTab.session} />}
                 {activeTab.kind === "cve" && <CveDossierPanel dossier={activeTab.dossier} />}
+                {activeTab.kind === "malware" && <MalwareDossierPanel dossier={activeTab.dossier} />}
                 {activeTab.kind === "compare" && <IdeCompareResults result={activeTab.result} />}
                 {activeTab.kind === "bulk" && (
                   <LookupBulkResults

@@ -34,6 +34,7 @@ model Tenant {
   users        User[]
   lookupSessions LookupSession[]
   cveLookupSessions CveLookupSession[]
+  malwareLookupSessions MalwareLookupSession[]
   usageEvents  UsageEvent[]
   lookupAnalyticsSessions LookupAnalyticsSession[]
   lookupAnalyticsEvents   LookupAnalyticsEvent[]
@@ -117,6 +118,7 @@ model User {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   lookupSessions LookupSession[]
   cveLookupSessions CveLookupSession[]
+  malwareLookupSessions MalwareLookupSession[]
   usageEvents    UsageEvent[]
   lookupAnalyticsSessions LookupAnalyticsSession[]
   lookupAnalyticsEvents   LookupAnalyticsEvent[]
@@ -167,6 +169,23 @@ model CveLookupSession {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, userId, cveId])
+  @@index([tenantId, userId, lastViewedAt])
+}
+
+model MalwareLookupSession {
+  id           String   @id @default(cuid())
+  tenantId     String
+  userId       String
+  familyId     String
+  familyName   String
+  dossierJson  Json?
+  createdAt    DateTime @default(now())
+  lastViewedAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, familyId])
   @@index([tenantId, userId, lastViewedAt])
 }
 

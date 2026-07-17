@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { ideCompareAction } from "@/lib/ide/actions";
 import type { CveDossier } from "@/lib/ide/cve-dossier";
+import type { MalwareDossier } from "@/lib/ide/malware-dossier";
 import type { IdeBulkLookupRow } from "@/lib/ide/bulk-lookup";
 import type { IdeHistoryEntry } from "@/lib/ide/history-entry";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
@@ -36,6 +37,13 @@ export type WorkspaceTab =
       sessionId: string;
       title: string;
       dossier: CveDossier;
+    }
+  | {
+      id: string;
+      kind: "malware";
+      sessionId: string | null;
+      title: string;
+      dossier: MalwareDossier;
     };
 
 export type BulkCollectionMutationResult =

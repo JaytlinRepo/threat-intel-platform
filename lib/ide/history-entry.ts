@@ -1,9 +1,11 @@
 /**
- * Unified Lookup history rows — indicators and CVEs share one sidebar list.
+ * Unified Lookup history rows — indicators, CVEs, and malware families share
+ * one sidebar list.
  */
 
 import type { LookupHistoryEntry } from "./lookup-repository";
 import type { CveLookupHistoryEntry } from "./cve-lookup-repository";
+import type { MalwareLookupHistoryEntry } from "./malware-lookup-repository";
 
 export type IdeIndicatorHistoryEntry = LookupHistoryEntry & {
   kind: "indicator";
@@ -13,16 +15,25 @@ export type IdeCveHistoryEntry = CveLookupHistoryEntry & {
   kind: "cve";
 };
 
-export type IdeHistoryEntry = IdeIndicatorHistoryEntry | IdeCveHistoryEntry;
+export type IdeMalwareHistoryEntry = MalwareLookupHistoryEntry & {
+  kind: "malware";
+};
+
+export type IdeHistoryEntry =
+  | IdeIndicatorHistoryEntry
+  | IdeCveHistoryEntry
+  | IdeMalwareHistoryEntry;
 
 export function mergeIdeHistory(
   indicators: LookupHistoryEntry[],
   cves: CveLookupHistoryEntry[],
+  malware: MalwareLookupHistoryEntry[] = [],
   limit = 50
 ): IdeHistoryEntry[] {
   const rows: IdeHistoryEntry[] = [
     ...indicators.map((row) => ({ ...row, kind: "indicator" as const })),
     ...cves.map((row) => ({ ...row, kind: "cve" as const })),
+    ...malware.map((row) => ({ ...row, kind: "malware" as const })),
   ];
   rows.sort(
     (left, right) =>

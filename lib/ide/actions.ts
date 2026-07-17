@@ -54,6 +54,8 @@ import {
 import { buildLookupIntel } from "./intel";
 import { buildCveDossier, loadLinkedIndicatorsFromDb, type CveDossier } from "./cve-dossier";
 import { generateCveAssessment, type CveAssessment } from "./cve-assessment";
+import { buildMalwareDossier, type MalwareDossier } from "./malware-dossier";
+import { generateMalwareAssessment } from "./malware-assessment";
 import {
   deleteCveLookupSession,
   getCveLookupSession,
@@ -62,6 +64,13 @@ import {
   upsertCveLookupSession,
   type CveLookupSessionRecord,
 } from "./cve-lookup-repository";
+import {
+  deleteMalwareLookupSession,
+  getMalwareLookupSessionById,
+  listMalwareLookupHistory,
+  upsertMalwareLookupSession,
+  type MalwareLookupSessionRecord,
+} from "./malware-lookup-repository";
 import { mergeIdeHistory, type IdeHistoryEntry } from "./history-entry";
 import {
   getIdeCveAssessmentCache,
@@ -614,7 +623,7 @@ export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<IdeHistoryEntry[]> {
   const { ctx } = await requireIdeSession();
-  const [indicators, cves] = await Promise.all([
+  const [indicators, cves, malware] = await Promise.all([
     performLookupHistory({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
@@ -623,27 +632,30 @@ export async function ideHistoryAction(): Promise<IdeHistoryEntry[]> {
       tenantId: ctx.tenantId,
       userId: ctx.userId,
     }),
+    listMalwareLookupHistory({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+    }),
   ]);
-  return mergeIdeHistory(indicators, cves);
+  return mergeIdeHistory(indicators, cves, malware);
 }
 
 export async function ideRemoveHistoryAction(input: {
-  kind: "indicator" | "cve";
+  kind: "indicator" | "cve" | "malware";
   sessionId: string;
 }): Promise<void> {
   const { session, ctx } = await requireIdeSession();
+  const args = {
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    sessionId: input.sessionId,
+  };
   const removed =
     input.kind === "cve"
-      ? await deleteCveLookupSession({
-          tenantId: ctx.tenantId,
-          userId: session.userId,
-          sessionId: input.sessionId,
-        })
-      : await deleteLookupSession({
-          tenantId: ctx.tenantId,
-          userId: session.userId,
-          sessionId: input.sessionId,
-        });
+      ? await deleteCveLookupSession(args)
+      : input.kind === "malware"
+        ? await deleteMalwareLookupSession(args)
+        : await deleteLookupSession(args);
   if (!removed) throw new Error("Lookup session not found");
 }
 
@@ -794,6 +806,53 @@ export async function ideCveAssessmentAction(input: {
     assessment,
   });
   return assessment;
+}
+
+/** Resolve the abuse.ch Auth-Key (used by ThreatFox + MalwareBazaar). */
+async function resolveAbuseChKey(tenantId: string): Promise<string | undefined> {
+  return withTenantContext(tenantId, () =>
+    resolveServerCredentialsForKind(tenantId, "abuse_ch", []).then((c) => c.apiKey)
+  );
+}
+
+/** Search by malware family — ThreatFox catalog resolution → live IOCs + samples.
+ *  Found families persist as a session so they appear in history and can reopen. */
+export async function ideMalwareDossierAction(input: {
+  query: string;
+}): Promise<{ dossier: MalwareDossier; sessionId: string | null }> {
+  const { session, ctx } = await requireIdeSession();
+  const apiKey = await resolveAbuseChKey(ctx.tenantId);
+  const dossier = await buildMalwareDossier(input.query, { apiKey });
+  if (!dossier.found || !dossier.family) {
+    return { dossier, sessionId: null };
+  }
+  const record = await upsertMalwareLookupSession({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    familyId: dossier.family.id,
+    familyName: dossier.family.printable,
+    dossier,
+  });
+  return { dossier, sessionId: record.id };
+}
+
+/** Reopen a malware history row — free (session already exists). */
+export async function ideGetMalwareSessionAction(
+  sessionId: string
+): Promise<MalwareLookupSessionRecord | null> {
+  const { session, ctx } = await requireIdeSession();
+  return getMalwareLookupSessionById(ctx.tenantId, session.userId, sessionId);
+}
+
+/** On-demand AI assessment for a malware family — web-search grounded synthesis. */
+export async function ideMalwareAssessmentAction(input: {
+  query: string;
+}): Promise<CveAssessment | null> {
+  const { ctx } = await requireIdeSession();
+  const apiKey = await resolveAbuseChKey(ctx.tenantId);
+  const dossier = await buildMalwareDossier(input.query, { apiKey });
+  if (!dossier.found) return null;
+  return generateMalwareAssessment(dossier);
 }
 
 export async function ideRefreshEnrichmentAction(

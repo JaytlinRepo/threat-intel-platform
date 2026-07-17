@@ -3,6 +3,7 @@
 import { parseLookupInput } from "@/lib/ide/lookup-quota";
 import { refangIndicatorValue } from "@/lib/indicator-normalize";
 import { isValidCveId, normalizeCveId } from "@/lib/platform-feeds/cve-id";
+import { isMalwareQueryCandidate } from "@/lib/ide/malware-detect";
 
 export function splitLookupSearchInput(raw: string): {
   completedSegments: string[];
@@ -33,12 +34,14 @@ export function collectLookupSegments(raw: string): string[] {
   return [...completedSegments, ...(active ? [active] : [])];
 }
 
-/** Split mixed paste input into CVE dossier ids vs IOC values. */
+/** Split mixed input into CVE dossier ids, malware-family queries, and IOC values. */
 export function partitionLookupSegments(segments: string[]): {
   cveIds: string[];
+  malwareQueries: string[];
   indicatorValues: string[];
 } {
   const cveIds: string[] = [];
+  const malwareQueries: string[] = [];
   const indicatorValues: string[] = [];
   const seenCves = new Set<string>();
   for (const segment of segments) {
@@ -51,9 +54,15 @@ export function partitionLookupSegments(segments: string[]): {
       cveIds.push(cveId);
       continue;
     }
+    // Freeform name (no dot / multi-word, not an IOC) → candidate malware family;
+    // the server confirms it against the ThreatFox catalog.
+    if (isMalwareQueryCandidate(trimmed)) {
+      malwareQueries.push(trimmed);
+      continue;
+    }
     indicatorValues.push(trimmed);
   }
-  return { cveIds, indicatorValues };
+  return { cveIds, malwareQueries, indicatorValues };
 }
 
 export function lookupSegmentKey(raw: string): string | null {

@@ -42,6 +42,7 @@ describe("prisma migrations", () => {
       "20260715180000_user_preferred_theme",
       "20260716214045_verdict_ledger",
       "20260717120000_cve_assessment_cache",
+      "20260717170000_malware_lookup_session",
     ]);
   });
 
