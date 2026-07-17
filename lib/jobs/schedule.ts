@@ -14,13 +14,19 @@ export type ScheduledCronJob =
   | "platform-feeds-sync"
   | "vendor-cache-flush"
   | "openai-ping"
-  | "weekly-digest";
+  | "weekly-digest"
+  | "verdict-ledger-snapshot"
+  | "oracle-join"
+  | "calibration-proposal";
 
 const CRON_TO_JOB: Record<string, ScheduledCronJob> = {
   "0 * * * *": "connector-sync",
   "0 6 * * *": "platform-feeds-sync",
   "0 3 * * 0": "vendor-cache-flush",
   "0 8 * * 1": "weekly-digest",
+  "30 2 * * *": "verdict-ledger-snapshot", // nightly — accumulate real verdicts
+  "30 4 * * *": "oracle-join", // nightly, after snapshot — grade matured verdicts
+  "0 9 * * 1": "calibration-proposal", // weekly — human-gated calibration proposal
 };
 
 export function cronJobForSchedule(cron: string): ScheduledCronJob | null {

@@ -61,6 +61,7 @@ model Tenant {
   campaigns Campaign[]
   vulnerabilities Vulnerability[]
   indicatorCveLinks IndicatorCveLink[]
+  verdictLedgerEntries VerdictLedgerEntry[]
 }
 
 model TenantAsset {
@@ -487,6 +488,64 @@ model IdeBriefCache {
 
   @@id([indicatorType, indicatorValue])
   @@index([expiresAt])
+}
+
+/// Tenant-scoped raw verdict ledger — spine of self-supervised calibration.
+/// Each row is a verdict at scoring time T (params + evidence snapshot pinned
+/// for replay). The nightly oracle-join later fills outcome* from held-out
+/// public authority feeds. RLS-isolated (FORCE + tenant_isolation policy)
+/// because it holds tenant indicator values + evidence. Access via getDb()
+/// inside withTenantContext so app.tenant_id applies. Cross-tenant model
+/// calibration uses ModelCalibrationSample only (anonymized, no values).
+model VerdictLedgerEntry {
+  id             String   @id @default(cuid())
+  tenantId       String
+  indicatorId    String
+  indicatorType  String
+  value          String
+  scoredAt       DateTime
+  score          Float
+  bucket         String
+  confidence     Float
+  sourceCount    Int
+  /// Pinned scoring params for byte-identical replay.
+  pinnedParams   Json
+  /// Evidence summaries used at T (non-oracle sources only).
+  evidenceSnapshot Json
+  // --- filled later by the oracle-join job (null until matured + revealed) ---
+  outcomeDisposition String? // confirmed_malicious | confirmed_benign
+  outcomeRevealedAt  DateTime?
+  outcomeSources     String[]
+  leadTimeDays       Float?
+  createdAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Tenant-qualified so two tenants scoring the same indicator never collide.
+  @@unique([tenantId, indicatorId, scoredAt])
+  @@index([tenantId])
+  /// Drives the join job: unlabeled + matured lookups (within a tenant).
+  @@index([outcomeDisposition, scoredAt])
+}
+
+/// Anonymized, cross-tenant model-calibration samples. Emitted only when an
+/// outcome is revealed; carries NO tenantId, indicator value, id, or evidence —
+/// nothing tenant-identifying. This is the single legitimate cross-tenant surface
+/// for deriving global model calibration, so it deliberately has no RLS.
+model ModelCalibrationSample {
+  id            String   @id @default(cuid())
+  indicatorType String
+  scoredAt      DateTime
+  score         Float
+  bucket        String
+  confidence    Float
+  disposition   String // confirmed_malicious | confirmed_benign
+  leadTimeDays  Float?
+  revealedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([bucket])
+  @@index([disposition])
 }
 
 /// Cross-tenant community remarks on Lookup indicators (VirusTotal-style comments).

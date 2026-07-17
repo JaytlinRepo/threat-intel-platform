@@ -40,6 +40,7 @@ describe("prisma migrations", () => {
       "20260713230000_user_can_access_demo_login",
       "20260715120000_evidence_immutability_source_history",
       "20260715180000_user_preferred_theme",
+      "20260716214045_verdict_ledger",
     ]);
   });
 
@@ -73,5 +74,15 @@ describe("prisma migrations", () => {
     expect(sql).toContain('CREATE TABLE "WorkspaceObservation"');
     expect(sql).toContain('CREATE TABLE "Vulnerability"');
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+  });
+
+  it("verdict ledger is tenant-scoped with RLS and anonymized calibration samples", () => {
+    const sql = readFileSync(join(dir, "20260716214045_verdict_ledger/migration.sql"), "utf8");
+    expect(sql).toContain('"tenantId" TEXT NOT NULL');
+    expect(sql).toContain('VerdictLedgerEntry_tenantId_indicatorId_scoredAt_key');
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).toContain("tenant_isolation");
+    expect(sql).toContain('CREATE TABLE "ModelCalibrationSample"');
+    expect(sql).not.toMatch(/ModelCalibrationSample[\s\S]*ROW LEVEL SECURITY/);
   });
 });

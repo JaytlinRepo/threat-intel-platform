@@ -3,6 +3,9 @@ import { runPlatformFeedsSyncJob } from "./run-platform-feeds-sync";
 import { flushVendorEnrichmentCacheJob } from "./flush-vendor-enrichment-cache";
 import { runOpenAiPingJob } from "./openai-ping";
 import { runWeeklyDigestJob } from "./run-weekly-digest";
+import { runVerdictLedgerSnapshotJob } from "./run-verdict-ledger-snapshot";
+import { runOracleJoinJob } from "./run-oracle-join";
+import { runCalibrationProposalJob } from "./run-calibration-proposal";
 import type { ScheduledCronJob } from "./schedule";
 
 export type ScheduledJobOutcome =
@@ -25,6 +28,18 @@ export type ScheduledJobOutcome =
   | {
       job: "weekly-digest";
       result: Awaited<ReturnType<typeof runWeeklyDigestJob>>;
+    }
+  | {
+      job: "verdict-ledger-snapshot";
+      result: Awaited<ReturnType<typeof runVerdictLedgerSnapshotJob>>;
+    }
+  | {
+      job: "oracle-join";
+      result: Awaited<ReturnType<typeof runOracleJoinJob>>;
+    }
+  | {
+      job: "calibration-proposal";
+      result: Awaited<ReturnType<typeof runCalibrationProposalJob>>;
     };
 
 async function runJobOnPersistenceApi(job: ScheduledCronJob): Promise<ScheduledJobOutcome> {
@@ -68,6 +83,15 @@ export async function runScheduledJob(job: ScheduledCronJob): Promise<ScheduledJ
   }
   if (job === "weekly-digest") {
     return { job, result: await runWeeklyDigestJob() };
+  }
+  if (job === "verdict-ledger-snapshot") {
+    return { job, result: await runVerdictLedgerSnapshotJob() };
+  }
+  if (job === "oracle-join") {
+    return { job, result: await runOracleJoinJob() };
+  }
+  if (job === "calibration-proposal") {
+    return { job, result: await runCalibrationProposalJob() };
   }
   return { job, result: await runScheduledConnectorSyncsJob() };
 }
