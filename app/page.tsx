@@ -8,13 +8,12 @@ import {
   CheckCircle2,
   Workflow,
   ScrollText,
-  Plug,
-  Sparkles,
   Radar,
   Download,
   Monitor,
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
+import { CoreProducts } from "@/components/landing/core-products";
 import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
 import { WalkthroughVideoCard } from "@/components/landing/walkthrough-video-card";
 import { ParticleGlobe } from "@/components/design-system";
@@ -48,7 +47,7 @@ export default async function LandingPage() {
       <main>
         <Hero />
         <WalkthroughSection />
-        <CoreServices />
+        <CoreProducts />
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
         <ProofSection />
@@ -160,120 +159,6 @@ function WalkthroughSection() {
   );
 }
 
-function CoreServices() {
-  const pillars = [
-    {
-      id: "integrations",
-      icon: Plug,
-      title: "Connect once. No glue code.",
-      body:
-        "Your SIEM, EDR, firewalls, email gateways, and feeds connect through one hub. Pull encounters in, push indicators out, and see which controls caught a threat and which missed it — with monitored health and no bespoke script per vendor.",
-      bullets: [
-        "Connector catalog for SIEM, EDR, NGFW, feeds, and ISACs",
-        "Closed-loop disposition with categorized bypass causes",
-        "TAXII 2.1, webhooks, and service principals",
-      ],
-      href: "/profile/integrations",
-      cta: "See connectors",
-    },
-    {
-      id: "threat-intel-pillar",
-      icon: Radar,
-      title: "Threat intelligence",
-      body:
-        "Feeds, enrichment, and your own telemetry land as typed evidence, not flat IOC lists. Every verdict decomposes to the sources behind it and scores the same way every time, so what rises to the top is defensible and tuned to each analyst's requirements.",
-      bullets: [
-        "GreyNoise, VirusTotal, Mandiant, abuse.ch, MISP, and more",
-        "Evidence-first scoring with source agreement and completeness",
-        "Threat groups, campaigns, and infrastructure clusters",
-      ],
-      href: "/intelligence/threat-groups",
-      cta: "Browse intelligence",
-    },
-    {
-      id: "ai-integrations",
-      icon: Sparkles,
-      title: "AI that assists, never decides",
-      body:
-        "Bounded AI, with analysts in control. A submission coach, natural-language search, and an in-app agent that researches and navigates for you. The agent gathers and drafts; it never auto-publishes a conclusion or pulls the trigger.",
-      bullets: [
-        "Coach assesses narrative quality at submit time",
-        "NL search binds to structured facets you can edit",
-        "Agent rail for platform help and investigation tasks",
-      ],
-      href: "/submit",
-      cta: "Try submit + coach",
-    },
-  ] as const;
-
-  return (
-    <section id="services" className="scroll-mt-24 border-b border-foreground/10">
-      <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-        <div className="max-w-2xl">
-          <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
-            Core product
-          </div>
-          <h2 className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
-            Three services. One operational layer.
-          </h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-foreground/70">
-            Integration, intelligence, and AI are not add-ons — they are how indicators enter,
-            get scored, and get worked. Each pillar is tenant-scoped and audit-logged.
-          </p>
-        </div>
-
-        <div id="services-pillars" className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {pillars.map((pillar) => (
-            <ServicePillarCard key={pillar.id} pillar={pillar} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ServicePillarCard({
-  pillar,
-}: {
-  pillar: {
-    id: string;
-    icon: typeof Plug;
-    title: string;
-    body: string;
-    bullets: readonly string[];
-    href: string;
-    cta: string;
-  };
-}) {
-  const Icon = pillar.icon;
-  return (
-    <article
-      id={pillar.id}
-      className="flex scroll-mt-24 flex-col rounded-xl border border-foreground/10 bg-foreground/[0.02] p-6"
-    >
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-foreground/10 bg-foreground/[0.04]">
-        <Icon className="h-5 w-5 text-foreground" />
-      </div>
-      <h3 className="mt-5 text-xl font-medium tracking-tight text-foreground">{pillar.title}</h3>
-      <p className="mt-3 flex-1 text-[14px] leading-relaxed text-foreground/70">{pillar.body}</p>
-      <ul className="mt-5 space-y-2 text-[13px] text-foreground/80">
-        {pillar.bullets.map((bullet) => (
-          <li key={bullet} className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
-            <span>{bullet}</span>
-          </li>
-        ))}
-      </ul>
-      <Link
-        href={pillar.href}
-        className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-foreground hover:underline"
-      >
-        {pillar.cta} <ArrowRight className="h-3.5 w-3.5" />
-      </Link>
-    </article>
-  );
-}
-
 function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
     <section id="threat-intel" className="scroll-mt-24 border-b border-foreground/10">
@@ -315,7 +200,7 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-sm">
             <LiveVerdictCard verdict={verdict} />
           </div>
         </div>
@@ -369,7 +254,7 @@ function ProofSection() {
             return (
               <article
                 key={point.title}
-                className="flex flex-col rounded-xl border border-foreground/10 bg-foreground/[0.02] p-6"
+                className="flex flex-col rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-6 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)]"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-foreground/10 bg-foreground/[0.04]">
                   <Icon className="h-5 w-5 text-foreground" />
@@ -518,7 +403,7 @@ function DesktopDownload() {
             <a
               href={macHref}
               download
-              className="flex items-center gap-4 rounded-xl border border-foreground/12 bg-foreground/[0.03] px-5 py-4 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
+              className="flex items-center gap-4 rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-5 py-4 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)] transition-colors hover:border-foreground/25"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-foreground/10 bg-black/30">
                 <Monitor className="h-5 w-5 text-foreground" />
@@ -532,7 +417,7 @@ function DesktopDownload() {
             <a
               href={windowsHref}
               download
-              className="flex items-center gap-4 rounded-xl border border-foreground/12 bg-foreground/[0.03] px-5 py-4 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
+              className="flex items-center gap-4 rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-5 py-4 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)] transition-colors hover:border-foreground/25"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-foreground/10 bg-black/30">
                 <Monitor className="h-5 w-5 text-foreground" />
@@ -615,8 +500,8 @@ function Footer({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-5">
-          <a href="#services" className="hover:text-foreground">
-            Product
+          <a href="#products" className="hover:text-foreground">
+            Products
           </a>
           <a href="#developers" className="hover:text-foreground">
             Developers

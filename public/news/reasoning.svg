@@ -1,0 +1,50 @@
+<svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evidence of different credibility, weighed into a single reasoned score">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1018"/>
+      <stop offset="1" stop-color="#0E1522"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C66EE0"/>
+      <stop offset="1" stop-color="#7DD3E0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7DD3E0" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#7DD3E0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#bg)"/>
+
+  <!-- evidence, weighted: bigger dot = more credible, thicker line = more trust -->
+  <g stroke="url(#brand)" fill="none" opacity="0.45">
+    <path d="M180 150 L860 430" stroke-width="2.6"/>
+    <path d="M150 300 L860 430" stroke-width="1.2"/>
+    <path d="M210 450 L860 430" stroke-width="1.8"/>
+    <path d="M320 110 L860 430" stroke-width="1"/>
+    <path d="M290 520 L860 430" stroke-width="1.4"/>
+    <path d="M400 300 L860 430" stroke-width="0.8"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="180" cy="150" r="12" fill="url(#brand)"/>
+    <circle cx="150" cy="300" r="5" opacity="0.6"/>
+    <circle cx="210" cy="450" r="8" opacity="0.75"/>
+    <circle cx="320" cy="110" r="4" opacity="0.5"/>
+    <circle cx="290" cy="520" r="6" opacity="0.6"/>
+    <circle cx="400" cy="300" r="3.5" opacity="0.4"/>
+  </g>
+
+  <!-- the reasoned score: a gauge, not a tally -->
+  <circle cx="860" cy="430" r="210" fill="url(#glow)"/>
+  <path d="M690 430 A170 170 0 0 1 1030 430" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="10" stroke-linecap="round"/>
+  <path d="M690 430 A170 170 0 0 1 937 279" fill="none" stroke="url(#brand)" stroke-width="10" stroke-linecap="round"/>
+  <g stroke="#ffffff" stroke-opacity="0.18" stroke-width="2">
+    <line x1="690" y1="430" x2="712" y2="430"/>
+    <line x1="742" y1="317" x2="758" y2="328"/>
+    <line x1="860" y1="260" x2="860" y2="282"/>
+    <line x1="978" y1="317" x2="962" y2="328"/>
+    <line x1="1030" y1="430" x2="1008" y2="430"/>
+  </g>
+  <line x1="860" y1="430" x2="924" y2="305" stroke="url(#brand)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="860" cy="430" r="12" fill="#ffffff"/>
+  <circle cx="860" cy="430" r="12" fill="none" stroke="url(#brand)" stroke-width="3"/>
+</svg>
