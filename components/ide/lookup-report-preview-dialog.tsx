@@ -141,7 +141,10 @@ export function LookupReportPreviewDialog({
                 ATT&amp;CK
               </button>
             )}
-            <LookupShareButton sessionId={sessionId} sensitivity={reportSensitivity} />
+            <LookupShareButton
+              sessionId={sessionId}
+              sensitivity={reportSensitivity}
+            />
             <button
               type="button"
               onClick={onClose}

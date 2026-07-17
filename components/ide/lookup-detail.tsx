@@ -8,6 +8,7 @@ import { MitrePanel } from "@/components/ide/mitre-panel";
 import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
 import { LookupRelatedCves } from "@/components/ide/lookup-related-cves";
 import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-preview-dialog";
+import { LookupShareButton } from "@/components/ide/lookup-share-button";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
@@ -137,6 +138,13 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 className="mt-0.5"
               />
             </div>
+            <LookupShareButton
+              sessionId={session.id}
+              sensitivity={reportSensitivity}
+              disabled={Boolean(lookup?.reportExhausted)}
+              onCreated={() => void lookup?.refreshUsage()}
+              className="max-w-xl"
+            />
             {(session.traits.length > 0 || session.tags.length > 0) && (
               <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
                 {session.traits.length > 0 && (
@@ -299,24 +307,41 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         )}
 
         {activeTab === "reports" && (
-          <section>
-            <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Reports</h3>
-            <p className="mt-2 text-[14px] text-foreground/70">
-              Generate a shareable report from this lookup&apos;s vendor findings.
-            </p>
-            <div className="mt-4">
-              <IndicatorReportButton
-                defaultSensitivity={reportSensitivity}
-                disabled={reportBusy || Boolean(lookup?.reportExhausted)}
-                onGenerate={(sensitivity) => void runReport(sensitivity)}
-              />
-              {reportBusy && (
-                <p className="mt-2 text-[13px] text-foreground/55">Generating…</p>
+          <section className="space-y-8">
+            <div>
+              <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
+                Shareable link
+              </h3>
+              <p className="mt-2 text-[14px] text-foreground/70">
+                Use <span className="text-foreground/90">Share link</span> under the indicator
+                value to create a public, read-only permalink anyone can open without signing in.
+                The snapshot uses this lookup&apos;s vendor findings and counts as a report toward
+                your daily limit. TLP:RED cannot be shared. Links expire in 90 days and can be
+                revoked anytime.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
+                Downloadable report
+              </h3>
+              <p className="mt-2 text-[14px] text-foreground/70">
+                Generate a full report preview, then download PDF, Word, STIX, or ATT&amp;CK
+                Navigator — or create a share link from the preview.
+              </p>
+              <div className="mt-4">
+                <IndicatorReportButton
+                  defaultSensitivity={reportSensitivity}
+                  disabled={reportBusy || Boolean(lookup?.reportExhausted)}
+                  onGenerate={(sensitivity) => void runReport(sensitivity)}
+                />
+                {reportBusy && (
+                  <p className="mt-2 text-[13px] text-foreground/55">Generating…</p>
+                )}
+              </div>
+              {reportError && (
+                <p className="mt-2 text-[13px] text-red-700 dark:text-red-200/80">{reportError}</p>
               )}
             </div>
-            {reportError && (
-              <p className="mt-2 text-[13px] text-red-700 dark:text-red-200/80">{reportError}</p>
-            )}
           </section>
         )}
       </div>

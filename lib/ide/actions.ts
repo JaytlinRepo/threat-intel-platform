@@ -26,6 +26,7 @@ import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
 import { isShareableTlp } from "./lookup-share";
 import {
   createLookupShare,
+  findActiveShareForSession,
   listLookupShares,
   revokeLookupShare,
 } from "./lookup-share-repository";
@@ -1091,12 +1092,24 @@ export async function ideGenerateReportAction(
   );
 }
 
-/** Create a public read-only share link for a lookup report. */
+/** Return the owner's active share for a session, if one exists. */
+export async function ideGetActiveShareLinkAction(sessionId: string) {
+  const { session, ctx } = await requireIdeSession();
+  return findActiveShareForSession(ctx.tenantId, session.userId, sessionId);
+}
+
+/**
+ * Create a public read-only share link for a lookup report.
+ * Reuses an existing active link for the same session (no extra report quota).
+ */
 export async function ideCreateShareLinkAction(
   sessionId: string,
   reportSensitivity?: import("@/lib/types").Sensitivity
 ) {
-  const { session } = await requireIdeSession();
+  const { session, ctx } = await requireIdeSession();
+  const existing = await findActiveShareForSession(ctx.tenantId, session.userId, sessionId);
+  if (existing) return existing;
+
   const { tenantId } = await assertUsageAllowed(session.userId, "report");
   const { record, report } = await buildReportForSession(
     tenantId,
