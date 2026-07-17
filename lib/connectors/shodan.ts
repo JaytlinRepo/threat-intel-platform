@@ -189,6 +189,17 @@ function hostToClaim(ip: string, body: ShodanHostResponse): NormalizedClaim {
     signal: vulns.length > 0 ? "supporting" : "neutral",
     hints: {
       tags: [...(body.tags ?? []), ...(vulns.length > 0 ? ["shodan-vuln"] : ["shodan"])],
+      // Surface CVEs structurally so the CVE reference layer (NVD/KEV/EPSS) can
+      // resolve them — see lib/enrichment/cve-references.ts.
+      ...(vulns.length > 0
+        ? {
+            cveLinks: vulns.map((cveId) => ({
+              cveId,
+              relationshipType: "vendor_attributed" as const,
+              context: "Shodan host banner",
+            })),
+          }
+        : {}),
     },
   };
 }

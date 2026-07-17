@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ideSuggestLookupAction } from "@/lib/ide/actions";
+import { isValidCveId } from "@/lib/platform-feeds/cve-id";
 import {
   activeSuggestPrefix,
   applySuggestionToLookupInput,
@@ -20,6 +21,7 @@ import {
   LOOKUP_SUGGEST_LIMIT,
   type LookupSuggestion,
 } from "@/lib/ide/lookup-suggest";
+import { indicatorHistoryForSuggest } from "@/lib/ide/history-entry";
 import { cn } from "@/lib/utils";
 
 /**
@@ -53,7 +55,11 @@ export function IdeTopNavSearch() {
   const localSuggestions = useMemo(() => {
     if (!ctx || !canSuggestLookupPrefix(typedQuery)) return [];
     return excludeSelectedLookupSuggestions(
-      filterHistoryForSuggest(ctx.history, suggestPrefix, LOOKUP_SUGGEST_LIMIT),
+      filterHistoryForSuggest(
+        indicatorHistoryForSuggest(ctx.history),
+        suggestPrefix,
+        LOOKUP_SUGGEST_LIMIT
+      ),
       completedSegments
     );
   }, [ctx, typedQuery, suggestPrefix, completedSegments]);
@@ -124,6 +130,17 @@ export function IdeTopNavSearch() {
   }
 
   function submitLookup(value: string) {
+    // A CVE id is a reference search, not an IOC — route it straight through
+    // (collectLookupSegments would otherwise drop it as an invalid indicator).
+    const trimmed = value.trim();
+    if (isValidCveId(trimmed)) {
+      clearSuggestUi();
+      setTypedQuery("");
+      clearError();
+      void runLookup(trimmed);
+      return;
+    }
+
     const segments = collectLookupSegments(value);
     if (segments.length === 0) return;
 

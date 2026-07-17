@@ -6,6 +6,7 @@ import { SourceResourcesView } from "@/components/enrichment/source-resources-vi
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
+import { LookupRelatedCves } from "@/components/ide/lookup-related-cves";
 import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-preview-dialog";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
@@ -268,6 +269,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             {session.enrichment && (
               <LookupRelatedIndicators enrichment={session.enrichment} />
             )}
+            {session.enrichment && <LookupRelatedCves enrichment={session.enrichment} />}
             <div>
               <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 Source resources

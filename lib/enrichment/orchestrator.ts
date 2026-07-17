@@ -8,6 +8,11 @@ import type { ClaimType, IndicatorType, IntegrationKind } from "../types";
 import { applicableEnrichmentKinds } from "./applicable-kinds";
 import { enrichmentConfigForKind, hasAdapterCredentials } from "./credentials";
 import { buildEnrichmentPullConfig } from "./pull-config";
+import {
+  cachedCveReferences,
+  collectCveIdsFromClaims,
+  resolveCveReferences,
+} from "./cve-references";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
 import type { Integration } from "../types";
 import {
@@ -79,6 +84,9 @@ async function enrichFromSourceWithTimeout(
   }
 }
 
+/** Cap CVE reference resolution so a slow NVD/EPSS feed never stalls a lookup. */
+const CVE_RESOLVE_TIMEOUT_MS = 8000;
+
 export async function enrichIndicator(input: EnrichIndicatorInput): Promise<EnrichmentResult> {
   const startedAt = Date.now();
   const value = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
@@ -105,12 +113,26 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
   const claims = sources.flatMap((s) => s.claims);
   const filledClaimTypes = claimTypesFromClaims(claims, input.indicatorType);
 
+  // Resolve any vendor-surfaced CVEs (e.g. Shodan) against NVD / CISA KEV / EPSS.
+  // Bounded so a slow feed never blocks the lookup — fall back to cached refs.
+  let cveReferences: EnrichmentResult["cveReferences"];
+  const cveIds = collectCveIdsFromClaims(claims);
+  if (cveIds.length > 0) {
+    cveReferences = await Promise.race([
+      resolveCveReferences(cveIds),
+      new Promise<ReturnType<typeof cachedCveReferences>>((resolve) =>
+        setTimeout(() => resolve(cachedCveReferences(cveIds)), CVE_RESOLVE_TIMEOUT_MS)
+      ),
+    ]);
+  }
+
   return {
     indicatorType: input.indicatorType,
     indicatorValue: value,
     sources,
     claims,
     filledClaimTypes,
+    ...(cveReferences && cveReferences.length > 0 ? { cveReferences } : {}),
     durationMs: Date.now() - startedAt,
     toolPlan,
   };

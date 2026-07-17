@@ -2,11 +2,10 @@
 
 import { createContext, useContext } from "react";
 import type { ideCompareAction } from "@/lib/ide/actions";
+import type { CveDossier } from "@/lib/ide/cve-dossier";
 import type { IdeBulkLookupRow } from "@/lib/ide/bulk-lookup";
-import type {
-  LookupHistoryEntry,
-  LookupSessionWithVerdict,
-} from "@/lib/ide/lookup-repository";
+import type { IdeHistoryEntry } from "@/lib/ide/history-entry";
+import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 
 export type CompareResult = Awaited<ReturnType<typeof ideCompareAction>>;
 export type BulkResult = IdeBulkLookupRow;
@@ -30,7 +29,14 @@ export type WorkspaceTab =
       session: LookupSessionWithVerdict;
     }
   | { id: string; kind: "compare"; title: string; result: CompareResult }
-  | { id: string; kind: "bulk"; title: string; customTitle?: string; results: BulkResult[] };
+  | { id: string; kind: "bulk"; title: string; customTitle?: string; results: BulkResult[] }
+  | {
+      id: string;
+      kind: "cve";
+      sessionId: string;
+      title: string;
+      dossier: CveDossier;
+    };
 
 export type BulkCollectionMutationResult =
   | { ok: true }
@@ -62,7 +68,7 @@ export interface IdeLookupContextValue {
   /** Reload usage meters after a billable action. */
   refreshUsage: () => Promise<void>;
   initialCompareOpen: boolean;
-  history: LookupHistoryEntry[];
+  history: IdeHistoryEntry[];
   /** Saved bulk indicator collections (persisted per user). */
   collections: BulkHistoryEntry[];
   tabs: WorkspaceTab[];
@@ -71,10 +77,12 @@ export interface IdeLookupContextValue {
   hydrating: boolean;
   activateTab: (id: string) => void;
   closeTab: (id: string) => void;
-  openSession: (sessionId: string) => Promise<void>;
+  openHistoryEntry: (entry: IdeHistoryEntry) => Promise<void>;
+  /** Open a CVE dossier tab from search, history, or an indicator pivot. */
+  openCveDossier: (cveId: string) => Promise<void>;
   refreshSessionEnrichment: (sessionId: string) => Promise<void>;
   openBulkHistory: (entryId: string) => void;
-  removeFromHistory: (sessionId: string) => Promise<void>;
+  removeFromHistory: (entry: IdeHistoryEntry) => Promise<void>;
   removeCollection: (entryId: string) => void;
   addToBulkCollection: (tabId: string, raw: string) => Promise<BulkCollectionMutationResult>;
   renameBulkCollection: (tabId: string, title: string) => void;

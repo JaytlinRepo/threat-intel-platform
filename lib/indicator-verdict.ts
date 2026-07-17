@@ -2,6 +2,7 @@
 // with enforcement posture (mass scanner cap, recommendation action).
 
 import { applyEnrichmentToIndicator } from "@/lib/enrichment/apply";
+import { cveEvidenceForIndicator } from "@/lib/enrichment/cve-references";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { IndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import {
@@ -28,17 +29,21 @@ export function mergeEnrichmentForScoring(
   evidence: Evidence[],
   enrichment?: EnrichmentResult | null
 ): { indicator: Indicator; evidence: Evidence[] } {
+  // NVD / CISA KEV / EPSS evidence for vendor-surfaced CVEs (scored via the
+  // vulnerability_metadata / known_exploited / exploit_probability claim weights).
+  const cveEvidence = cveEvidenceForIndicator(indicator.id, enrichment?.cveReferences);
+
   const hasEnrichmentClaims =
     enrichment != null &&
     (enrichment.claims.length > 0 ||
       enrichment.sources.some((source) => source.claims.length > 0));
   if (!hasEnrichmentClaims) {
-    return { indicator, evidence };
+    return { indicator, evidence: [...evidence, ...cveEvidence] };
   }
   const applied = applyEnrichmentToIndicator(indicator, evidence, enrichment);
   return {
     indicator: applied.indicator,
-    evidence: [...evidence, ...applied.newEvidence],
+    evidence: [...evidence, ...applied.newEvidence, ...cveEvidence],
   };
 }
 

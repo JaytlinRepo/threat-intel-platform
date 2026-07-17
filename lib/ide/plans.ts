@@ -1,10 +1,10 @@
 /**
  * Lookup subscription tiers and quotas.
  *
- * Lookups, agent turns, and bulk rows share one per-day pool (`lookups`,
- * 00:00 UTC). Briefs, reports, and manual enrichment refresh are separate
- * daily budgets. Lookup history is kept indefinitely on every tier and
- * survives plan changes.
+ * Lookups, CVE searches, agent turns, and bulk rows share one per-day pool
+ * (`lookups`, 00:00 UTC). Briefs, reports, and manual enrichment refresh are
+ * separate daily budgets. Lookup history is kept indefinitely on every tier
+ * and survives plan changes.
  */
 
 export type IdePlan = "free" | "pro" | "max";
@@ -19,7 +19,7 @@ export type UsageKind =
   | "plan_change";
 
 export interface IdePlanLimits {
-  /** Per-day shared pool (lookups + bulk rows + agent turns). */
+  /** Per-day shared pool (lookups + CVE searches + bulk rows + agent turns). */
   lookups: number;
   /** Per-day brief allowance. */
   briefs: number;

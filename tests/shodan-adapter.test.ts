@@ -28,6 +28,10 @@ describe("shodanAdapter", () => {
     expect(result.claims[0]?.claimType).toBe("network_telemetry");
     expect(result.claims[0]?.claimSummary).toContain("open ports 443, 22");
     expect(result.claims[0]?.claimSummary).toContain("CVE-2024-1234");
+    // CVEs are also surfaced structurally for the NVD/KEV/EPSS reference layer.
+    expect(result.claims[0]?.hints?.cveLinks).toEqual([
+      { cveId: "CVE-2024-1234", relationshipType: "vendor_attributed", context: "Shodan host banner" },
+    ]);
   });
 
   it("explains membership requirement when host lookup returns 403", async () => {

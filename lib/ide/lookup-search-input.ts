@@ -2,6 +2,7 @@
 
 import { parseLookupInput } from "@/lib/ide/lookup-quota";
 import { refangIndicatorValue } from "@/lib/indicator-normalize";
+import { isValidCveId, normalizeCveId } from "@/lib/platform-feeds/cve-id";
 
 export function splitLookupSearchInput(raw: string): {
   completedSegments: string[];
@@ -30,6 +31,29 @@ export function collectLookupSegments(raw: string): string[] {
   const { completedSegments, activeSegment } = splitLookupSearchInput(raw);
   const active = activeSegment.trim();
   return [...completedSegments, ...(active ? [active] : [])];
+}
+
+/** Split mixed paste input into CVE dossier ids vs IOC values. */
+export function partitionLookupSegments(segments: string[]): {
+  cveIds: string[];
+  indicatorValues: string[];
+} {
+  const cveIds: string[] = [];
+  const indicatorValues: string[] = [];
+  const seenCves = new Set<string>();
+  for (const segment of segments) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    if (isValidCveId(trimmed)) {
+      const cveId = normalizeCveId(trimmed);
+      if (seenCves.has(cveId)) continue;
+      seenCves.add(cveId);
+      cveIds.push(cveId);
+      continue;
+    }
+    indicatorValues.push(trimmed);
+  }
+  return { cveIds, indicatorValues };
 }
 
 export function lookupSegmentKey(raw: string): string | null {

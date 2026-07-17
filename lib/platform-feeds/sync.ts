@@ -47,6 +47,54 @@ function parseKevFeed(json: CisaKevFeed): CisaKevEntry[] {
     }));
 }
 
+// --- In-process KEV catalog freshness (LOOKUP path) ---------------------------
+// Scheduled syncs run in the worker process, but the platform-feeds registry is
+// per-process in-memory. So the API/lookup process keeps its own KEV catalog
+// fresh here, TTL-gated + deduped, so live lookups get full KEV coverage.
+const KEV_CATALOG_TTL_MS = 24 * 60 * 60 * 1000; // CISA updates ~daily
+const KEV_RETRY_BACKOFF_MS = 5 * 60 * 1000; // don't hammer CISA on failure
+let kevLastSyncAt = 0; // last SUCCESSFUL live sync
+let kevLastAttemptAt = 0; // last attempt (success or failure)
+let kevRefreshInFlight: Promise<boolean> | null = null;
+
+/** Fetch the live CISA KEV catalog into the in-process registry. Returns whether
+ *  the live fetch succeeded; on failure the existing/seed catalog is retained. */
+export async function refreshKevCatalog(): Promise<boolean> {
+  try {
+    const kev = await fetchKevCatalog();
+    replaceKevCatalog(kev);
+    kevLastSyncAt = Date.now();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ensure the in-process KEV catalog is fresh. TTL-gated (returns immediately when
+ * fresh), deduped (concurrent callers share one fetch), and backoff-limited on
+ * failure. Awaitable (bounded by the caller's timeout) or fire-and-forget.
+ */
+export function ensureKevCatalogFresh(ttlMs = KEV_CATALOG_TTL_MS): Promise<boolean> {
+  const now = Date.now();
+  if (now - kevLastSyncAt < ttlMs) return Promise.resolve(true);
+  if (now - kevLastAttemptAt < KEV_RETRY_BACKOFF_MS) return Promise.resolve(false);
+  if (!kevRefreshInFlight) {
+    kevLastAttemptAt = now;
+    kevRefreshInFlight = refreshKevCatalog().finally(() => {
+      kevRefreshInFlight = null;
+    });
+  }
+  return kevRefreshInFlight;
+}
+
+/** Test hook — clear the in-process KEV freshness state. */
+export function resetKevCatalogFreshness(): void {
+  kevLastSyncAt = 0;
+  kevLastAttemptAt = 0;
+  kevRefreshInFlight = null;
+}
+
 async function fetchKevCatalog(): Promise<CisaKevEntry[]> {
   const response = await fetch(CISA_KEV_URL, {
     headers: { Accept: "application/json" },
@@ -78,6 +126,7 @@ export async function syncPlatformFeeds(trackedCveIds: string[] = []): Promise<P
     const kev = await fetchKevCatalog();
     replaceKevCatalog(kev);
     kevFetched = true;
+    kevLastSyncAt = Date.now();
   } catch (err) {
     errors.push(err instanceof Error ? err.message : "KEV sync failed");
     replaceKevCatalog(SEED_KEV_ENTRIES);

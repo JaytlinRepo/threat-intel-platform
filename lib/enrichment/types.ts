@@ -27,6 +27,10 @@ export interface EnrichmentResult {
   /** Claim types satisfied by enrichment (for gap detection). */
   filledClaimTypes: ClaimType[];
   durationMs: number;
+  /** NVD / CISA KEV / EPSS reference snapshots for CVEs surfaced by vendors
+   *  (e.g. Shodan host banners). Materialized into indicator evidence at scoring
+   *  time — see lib/enrichment/cve-references.ts. */
+  cveReferences?: import("../platform-feeds/types").CvePlatformSnapshot[];
   /** Served from the platform-wide vendor library (no live API call). */
   fromVendorLibrary?: boolean;
   /** Which vendor tools were selected for this run (MCP-style plan). */

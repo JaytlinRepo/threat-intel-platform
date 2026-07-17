@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import {
   ideBulkLookupAction,
   ideCompareAction,
+  ideCveDossierAction,
+  ideGetCveSessionAction,
   ideGetSessionAction,
   ideHistoryAction,
   ideLookupAction,
@@ -13,6 +15,7 @@ import {
   ideRemoveHistoryAction,
   ideUsageSummaryAction,
 } from "@/lib/ide/actions";
+import { isValidCveId } from "@/lib/platform-feeds/cve-id";
 import {
   bulkCollectionNeedsSessionHydration,
   hydrateBulkCollectionRows,
@@ -23,6 +26,7 @@ import {
 import {
   collectLookupSegments,
   hasDuplicateLookupSegments,
+  partitionLookupSegments,
 } from "@/lib/ide/lookup-search-input";
 import { IDE_PLAN_LIMITS, normalizeIdePlan } from "@/lib/ide/plans";
 import {
@@ -30,10 +34,9 @@ import {
   isSharedUsageExhausted,
   type UsageSummary,
 } from "@/lib/ide/usage-math";
-import type {
-  LookupHistoryEntry,
-  LookupSessionWithVerdict,
-} from "@/lib/ide/lookup-repository";
+import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import type { IdeHistoryEntry } from "@/lib/ide/history-entry";
+import type { CveDossier } from "@/lib/ide/cve-dossier";
 import {
   IdeLookupContextProvider,
   type BulkCollectionMutationResult,
@@ -55,10 +58,12 @@ import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
 export function LookupProvider({
   initialSessionId,
+  initialCveSessionId,
   initialCompareOpen = false,
   children,
 }: {
   initialSessionId?: string;
+  initialCveSessionId?: string;
   initialCompareOpen?: boolean;
   children: React.ReactNode;
 }) {
@@ -72,12 +77,14 @@ export function LookupProvider({
   const [busyKind, setBusyKind] = useState<"lookup" | "bulk" | null>(null);
   const [pendingLookupValue, setPendingLookupValue] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<LookupHistoryEntry[]>([]);
+  const [history, setHistory] = useState<IdeHistoryEntry[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [collections, setCollections] = useState<SavedBulkCollection[]>([]);
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [hydrating, setHydrating] = useState(Boolean(initialSessionId));
+  const [hydrating, setHydrating] = useState(
+    Boolean(initialSessionId || initialCveSessionId)
+  );
   const [usageSummary, setUsageSummary] = useState<UsageSummary | null>(null);
 
   const tabsRef = useRef<WorkspaceTab[]>([]);
@@ -156,7 +163,8 @@ export function LookupProvider({
     : false;
 
   const upsertHistoryEntry = useCallback((session: LookupSessionWithVerdict) => {
-    const entry: LookupHistoryEntry = {
+    const entry: IdeHistoryEntry = {
+      kind: "indicator",
       id: session.id,
       indicatorType: session.indicatorType,
       value: session.value,
@@ -167,9 +175,70 @@ export function LookupProvider({
     };
     setHistory((previous) => [
       entry,
-      ...previous.filter((row) => row.id !== entry.id),
+      ...previous.filter((row) => !(row.kind === "indicator" && row.id === entry.id)),
     ]);
   }, []);
+
+  const upsertCveHistoryEntry = useCallback(
+    (row: { id: string; cveId: string; createdAt: string; lastViewedAt: string }) => {
+      const entry: IdeHistoryEntry = {
+        kind: "cve",
+        id: row.id,
+        cveId: row.cveId,
+        createdAt: row.createdAt,
+        lastViewedAt: row.lastViewedAt,
+      };
+      setHistory((previous) => [
+        entry,
+        ...previous.filter((item) => !(item.kind === "cve" && item.id === entry.id)),
+      ]);
+    },
+    []
+  );
+
+  const openCveTab = useCallback(
+    (input: {
+      sessionId: string;
+      dossier: CveDossier;
+      createdAt?: string;
+      lastViewedAt?: string;
+    }) => {
+      const existingTab = tabsRef.current.find(
+        (tab) => tab.kind === "cve" && tab.sessionId === input.sessionId
+      );
+      if (existingTab) {
+        setTabs((prev) =>
+          prev.map((tab) =>
+            tab.id === existingTab.id && tab.kind === "cve"
+              ? { ...tab, dossier: input.dossier, title: input.dossier.cveId }
+              : tab
+          )
+        );
+        setActiveId(existingTab.id);
+      } else {
+        const id = newId();
+        setTabs((prev) => [
+          ...prev,
+          {
+            id,
+            kind: "cve",
+            sessionId: input.sessionId,
+            title: input.dossier.cveId,
+            dossier: input.dossier,
+          },
+        ]);
+        setActiveId(id);
+      }
+      const now = new Date().toISOString();
+      upsertCveHistoryEntry({
+        id: input.sessionId,
+        cveId: input.dossier.cveId,
+        createdAt: input.createdAt ?? now,
+        lastViewedAt: input.lastViewedAt ?? now,
+      });
+    },
+    [upsertCveHistoryEntry]
+  );
 
   const authUserId = authSession?.userId;
   useEffect(() => {
@@ -258,25 +327,33 @@ export function LookupProvider({
     setError(null);
   }, []);
 
-  const activeLookupSessionId = useMemo(() => {
+  const activeDeepLink = useMemo(() => {
     const active = tabs.find((tab) => tab.id === activeId);
-    return active?.kind === "lookup" ? active.sessionId : null;
+    if (active?.kind === "lookup") {
+      return { kind: "session" as const, id: active.sessionId };
+    }
+    if (active?.kind === "cve") {
+      return { kind: "cve" as const, id: active.sessionId };
+    }
+    return null;
   }, [tabs, activeId]);
 
-  // Reflect the active lookup in the URL so a browser refresh rehydrates it via
-  // `initialSessionId` instead of dropping back to the idle view. Skip the first
-  // run while a deep-linked session is still loading, so we don't strip its param.
+  // Reflect the active lookup/CVE in the URL so a browser refresh rehydrates it
+  // instead of dropping back to the idle view. Skip the first run while a
+  // deep-linked session is still loading, so we don't strip its param.
   const urlHydratedRef = useRef(false);
   useEffect(() => {
     if (!urlHydratedRef.current) {
       urlHydratedRef.current = true;
-      if (initialSessionId && !activeLookupSessionId) return;
+      if ((initialSessionId || initialCveSessionId) && !activeDeepLink) return;
     }
-    const target = activeLookupSessionId
-      ? `${LOOKUP_HOME_PATH}?session=${encodeURIComponent(activeLookupSessionId)}`
+    const target = activeDeepLink
+      ? activeDeepLink.kind === "cve"
+        ? `${LOOKUP_HOME_PATH}?cve=${encodeURIComponent(activeDeepLink.id)}`
+        : `${LOOKUP_HOME_PATH}?session=${encodeURIComponent(activeDeepLink.id)}`
       : LOOKUP_HOME_PATH;
     router.replace(target);
-  }, [activeLookupSessionId, initialSessionId, router]);
+  }, [activeDeepLink, initialCveSessionId, initialSessionId, router]);
 
   const activateTab = useCallback(
     (tabId: string) => {
@@ -288,25 +365,6 @@ export function LookupProvider({
       });
     },
     [openLookupTab]
-  );
-
-  const openSession = useCallback(
-    async (sessionId: string) => {
-      setBusy(true);
-      setError(null);
-      try {
-        const row = await ideGetSessionAction(sessionId);
-        if (row) {
-          openLookupTab(row);
-          upsertHistoryEntry(row);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [openLookupTab, upsertHistoryEntry]
   );
 
   const refreshSessionEnrichment = useCallback(
@@ -338,6 +396,32 @@ export function LookupProvider({
       }
     },
     [openLookupTab, refreshExhausted, refreshMeta, refreshUsage]
+  );
+
+  const openCveDossier = useCallback(
+    async (cveId: string) => {
+      // Quota is enforced server-side so reopening an existing CVE still works
+      // when the shared Usage pool is exhausted.
+      resetBulkDraft();
+      setBusy(true);
+      setBusyKind("lookup");
+      setPendingLookupValue(cveId);
+      setError(null);
+      try {
+        const { dossier, sessionId } = await ideCveDossierAction({ cveId });
+        openCveTab({ sessionId, dossier });
+        await refreshMeta();
+        await refreshUsage();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        await refreshUsage();
+      } finally {
+        setBusy(false);
+        setBusyKind(null);
+        setPendingLookupValue(null);
+      }
+    },
+    [openCveTab, refreshMeta, refreshUsage, resetBulkDraft]
   );
 
   const runBulkLookup = useCallback(
@@ -409,6 +493,19 @@ export function LookupProvider({
     async (rawSegment: string) => {
       const segment = rawSegment.trim();
       if (!segment) return;
+
+      const segmentKey = segment.toLowerCase();
+      if (submittedSegmentsRef.current.has(segmentKey)) return;
+
+      // CVE segments open a dossier tab — never go through IOC parse / bulk rows.
+      // Quota is enforced server-side so reopening an existing CVE still works
+      // when the shared Usage pool is exhausted.
+      if (isValidCveId(segment)) {
+        submittedSegmentsRef.current.add(segmentKey);
+        await openCveDossier(segment);
+        return;
+      }
+
       if (usageExhausted) {
         setError(
           "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
@@ -416,8 +513,6 @@ export function LookupProvider({
         return;
       }
 
-      const segmentKey = segment.toLowerCase();
-      if (submittedSegmentsRef.current.has(segmentKey)) return;
       submittedSegmentsRef.current.add(segmentKey);
 
       if (!bulkAllowed) {
@@ -505,19 +600,56 @@ export function LookupProvider({
         setBusyKind(null);
       }
     },
-    [bulkAllowed, openLookupTab, refreshMeta, refreshUsage, syncCollectionEntry, usageExhausted]
+    [bulkAllowed, openCveDossier, openLookupTab, refreshMeta, refreshUsage, syncCollectionEntry, usageExhausted]
+  );
+
+  const openHistoryEntry = useCallback(
+    async (entry: IdeHistoryEntry) => {
+      if (entry.kind === "cve") {
+        setBusy(true);
+        setBusyKind("lookup");
+        setError(null);
+        try {
+          const row = await ideGetCveSessionAction(entry.id);
+          if (row?.dossier) {
+            openCveTab({
+              sessionId: row.id,
+              dossier: row.dossier,
+              createdAt: row.createdAt,
+              lastViewedAt: row.lastViewedAt,
+            });
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+        } finally {
+          setBusy(false);
+          setBusyKind(null);
+        }
+        return;
+      }
+
+      setBusy(true);
+      setError(null);
+      try {
+        const row = await ideGetSessionAction(entry.id);
+        if (row) {
+          openLookupTab(row);
+          upsertHistoryEntry(row);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [openCveTab, openLookupTab, upsertHistoryEntry]
   );
 
   const runLookup = useCallback(
     async (raw: string) => {
       const target = raw.trim();
       if (!target) return;
-      if (usageExhausted) {
-        setError(
-          "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
-        );
-        return;
-      }
+
       const values = target
         .split(",")
         .map((part) => part.trim())
@@ -526,17 +658,37 @@ export function LookupProvider({
         setError("Each indicator can only appear once.");
         return;
       }
-      if (values.length > 1) {
-        await runBulkLookup(values);
+
+      const { cveIds, indicatorValues } = partitionLookupSegments(values);
+
+      // CVE dossiers are metered server-side (reopen is free), so don't gate them
+      // on the client Usage exhaustion check used for new IOC lookups.
+      for (const cveId of cveIds) {
+        await openCveDossier(cveId);
+      }
+
+      if (indicatorValues.length === 0) return;
+
+      if (usageExhausted) {
+        setError(
+          "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
+        );
         return;
       }
+
+      if (indicatorValues.length > 1) {
+        await runBulkLookup(indicatorValues);
+        return;
+      }
+
+      const indicatorValue = indicatorValues[0]!;
       resetBulkDraft();
       setBusy(true);
       setBusyKind("lookup");
-      setPendingLookupValue(target);
+      setPendingLookupValue(indicatorValue);
       setError(null);
       try {
-        const record = await ideLookupAction({ value: target });
+        const record = await ideLookupAction({ value: indicatorValue });
         openLookupTab(record);
         upsertHistoryEntry(record);
         await refreshMeta();
@@ -551,6 +703,7 @@ export function LookupProvider({
       }
     },
     [
+      openCveDossier,
       openLookupTab,
       refreshMeta,
       refreshUsage,
@@ -800,12 +953,14 @@ export function LookupProvider({
   );
 
   const removeFromHistory = useCallback(
-    async (sessionId: string) => {
+    async (entry: IdeHistoryEntry) => {
       setError(null);
       try {
-        await ideRemoveHistoryAction(sessionId);
-        const tab = tabsRef.current.find(
-          (candidate) => candidate.kind === "lookup" && candidate.sessionId === sessionId
+        await ideRemoveHistoryAction({ kind: entry.kind, sessionId: entry.id });
+        const tab = tabsRef.current.find((candidate) =>
+          entry.kind === "cve"
+            ? candidate.kind === "cve" && candidate.sessionId === entry.id
+            : candidate.kind === "lookup" && candidate.sessionId === entry.id
         );
         if (tab) closeTab(tab.id);
         await refreshMeta();
@@ -817,19 +972,35 @@ export function LookupProvider({
   );
 
   useEffect(() => {
-    if (!initialSessionId) return;
+    if (!initialSessionId && !initialCveSessionId) return;
     let cancelled = false;
-    void ideGetSessionAction(initialSessionId)
-      .then((row) => {
-        if (row && !cancelled) openLookupTab(row);
-      })
-      .finally(() => {
+    const hydrate = async () => {
+      try {
+        if (initialCveSessionId) {
+          const row = await ideGetCveSessionAction(initialCveSessionId);
+          if (row?.dossier && !cancelled) {
+            openCveTab({
+              sessionId: row.id,
+              dossier: row.dossier,
+              createdAt: row.createdAt,
+              lastViewedAt: row.lastViewedAt,
+            });
+          }
+          return;
+        }
+        if (initialSessionId) {
+          const row = await ideGetSessionAction(initialSessionId);
+          if (row && !cancelled) openLookupTab(row);
+        }
+      } finally {
         if (!cancelled) setHydrating(false);
-      });
+      }
+    };
+    void hydrate();
     return () => {
       cancelled = true;
     };
-  }, [initialSessionId, openLookupTab]);
+  }, [initialCveSessionId, initialSessionId, openCveTab, openLookupTab]);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -859,7 +1030,8 @@ export function LookupProvider({
         hydrating,
         activateTab,
         closeTab,
-        openSession,
+        openHistoryEntry,
+        openCveDossier,
         refreshSessionEnrichment,
         openBulkHistory,
         removeFromHistory,

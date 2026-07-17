@@ -35,7 +35,7 @@
     "title": "Compte",
     "backToLookup": "Retour à Lookup",
     "pageIntro": "Gérez votre forfait, vos préférences et les options d'assistance.",
-    "usageIntro": "Recherches, tours d'agent et lignes en masse partagent un usage quotidien qui se réinitialise à 00h00 UTC. Les actualisations manuelles et les rapports ont des budgets quotidiens séparés. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
+    "usageIntro": "Recherches (indicateurs et CVE), tours d'agent et lignes en masse partagent un usage quotidien qui se réinitialise à 00h00 UTC. Les actualisations manuelles et les rapports ont des budgets quotidiens séparés. Tous les forfaits incluent l'enrichissement complet des fournisseurs.",
     "sections": {
       "planUsage": "Forfait et utilisation",
       "settings": "Paramètres",

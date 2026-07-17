@@ -35,7 +35,7 @@
     "title": "Account",
     "backToLookup": "Back to lookup",
     "pageIntro": "Manage your plan, preferences, and support options.",
-    "usageIntro": "Lookups, agent turns, and bulk rows share one daily Usage pool that resets at 00:00 UTC. Manual refreshes and reports have separate daily budgets. All plans include full vendor enrichment.",
+    "usageIntro": "Lookups (indicators and CVEs), agent turns, and bulk rows share one daily Usage pool that resets at 00:00 UTC. Manual refreshes and reports have separate daily budgets. All plans include full vendor enrichment.",
     "sections": {
       "planUsage": "Plan & usage",
       "settings": "Settings",

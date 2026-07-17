@@ -11,7 +11,10 @@ import {
   sendPhoneOtpWithEmailBackup,
 } from "@/lib/auth/send-verification-with-backup";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
-import { isServerConfiguredForKind } from "@/lib/server/tenant-credentials";
+import {
+  isServerConfiguredForKind,
+  resolveServerCredentialsForKind,
+} from "@/lib/server/tenant-credentials";
 import { withTenantContext, withAuthLookupContext } from "@/lib/db/tenant-context";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
@@ -47,9 +50,24 @@ import {
   updateLookupSession,
   type LookupSessionRecord,
   type LookupSessionWithVerdict,
-  type LookupHistoryEntry,
 } from "./lookup-repository";
 import { buildLookupIntel } from "./intel";
+import { buildCveDossier, loadLinkedIndicatorsFromDb, type CveDossier } from "./cve-dossier";
+import { generateCveAssessment, type CveAssessment } from "./cve-assessment";
+import {
+  deleteCveLookupSession,
+  getCveLookupSession,
+  getCveLookupSessionById,
+  listCveLookupHistory,
+  upsertCveLookupSession,
+  type CveLookupSessionRecord,
+} from "./cve-lookup-repository";
+import { mergeIdeHistory, type IdeHistoryEntry } from "./history-entry";
+import {
+  getIdeCveAssessmentCache,
+  upsertIdeCveAssessmentCache,
+} from "@/lib/persistence/repositories/ide-cve-assessment-cache";
+import { normalizeCveId } from "@/lib/platform-feeds/cve-id";
 import type { IdeBulkLookupRow } from "./bulk-lookup";
 import {
   bulkLookupRowFromSession,
@@ -594,22 +612,61 @@ export async function ideBillingPortalAction(): Promise<{ url: string }> {
 /** @deprecated Use ideChangePlanAction */
 export const ideUpgradePlanAction = ideChangePlanAction;
 
-export async function ideHistoryAction(): Promise<LookupHistoryEntry[]> {
+export async function ideHistoryAction(): Promise<IdeHistoryEntry[]> {
   const { ctx } = await requireIdeSession();
-  return performLookupHistory({
-    tenantId: ctx.tenantId,
-    userId: ctx.userId,
-  });
+  const [indicators, cves] = await Promise.all([
+    performLookupHistory({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+    }),
+    listCveLookupHistory({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+    }),
+  ]);
+  return mergeIdeHistory(indicators, cves);
 }
 
-export async function ideRemoveHistoryAction(sessionId: string): Promise<void> {
+export async function ideRemoveHistoryAction(input: {
+  kind: "indicator" | "cve";
+  sessionId: string;
+}): Promise<void> {
   const { session, ctx } = await requireIdeSession();
-  const removed = await deleteLookupSession({
+  const removed =
+    input.kind === "cve"
+      ? await deleteCveLookupSession({
+          tenantId: ctx.tenantId,
+          userId: session.userId,
+          sessionId: input.sessionId,
+        })
+      : await deleteLookupSession({
+          tenantId: ctx.tenantId,
+          userId: session.userId,
+          sessionId: input.sessionId,
+        });
+  if (!removed) throw new Error("Lookup session not found");
+}
+
+/** Reopen a CVE history row — free (session already exists). */
+export async function ideGetCveSessionAction(
+  sessionId: string
+): Promise<CveLookupSessionRecord | null> {
+  const { session, ctx } = await requireIdeSession();
+  const existing = await getCveLookupSessionById(
+    ctx.tenantId,
+    session.userId,
+    sessionId
+  );
+  if (!existing) return null;
+  if (existing.dossier?.found) return existing;
+
+  const dossier = await loadCveDossierForAction(existing.cveId, ctx.tenantId);
+  return upsertCveLookupSession({
     tenantId: ctx.tenantId,
     userId: session.userId,
-    sessionId,
+    cveId: existing.cveId,
+    dossier,
   });
-  if (!removed) throw new Error("Lookup session not found");
 }
 
 /** Typeahead over user history and the shared vendor enrichment cache — no billing. */
@@ -640,6 +697,103 @@ export async function ideLookupAction(input: {
     { tenantId: ctx.tenantId, userId: session.userId },
     input
   );
+}
+
+/** Search by CVE — returns a reference dossier (NVD / KEV / EPSS + linked IOCs)
+ *  instead of an IOC verdict. Tenant-scoped so linked-indicator lookup is RLS-safe. */
+/**
+ * Build a CVE dossier for an action. The vendor-key read + linked-indicator DB
+ * read each run in their own short tenant-context transaction; the NVD/KEV/EPSS/
+ * OTX network I/O runs OUTSIDE any transaction (they'd blow the 5s interactive-
+ * transaction budget — see withTenantContext).
+ */
+async function loadCveDossierForAction(cveId: string, tenantId: string): Promise<CveDossier> {
+  const otxApiKey = await withTenantContext(tenantId, () =>
+    resolveServerCredentialsForKind(tenantId, "alienvault_otx", []).then((c) => c.apiKey)
+  );
+  return buildCveDossier(cveId, {
+    otxApiKey,
+    loadLinks: (id) => withTenantContext(tenantId, () => loadLinkedIndicatorsFromDb(id)),
+  });
+}
+
+export async function ideCveDossierAction(input: {
+  cveId: string;
+}): Promise<{ dossier: CveDossier; sessionId: string }> {
+  const { session, ctx } = await requireIdeSession();
+  const cveId = normalizeCveId(input.cveId);
+  const existing = await getCveLookupSession(ctx.tenantId, session.userId, cveId);
+  // First search burns one shared Usage unit (same pool as IOC lookups).
+  // Reopening an existing CVE session is free, matching indicator history.
+  if (!existing) {
+    await assertUsageAllowed(session.userId, "lookup");
+  }
+
+  const dossier = await loadCveDossierForAction(cveId, ctx.tenantId);
+  const record = await upsertCveLookupSession({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    cveId: dossier.cveId,
+    dossier,
+  });
+
+  if (!existing) {
+    await recordUsageEvent({
+      tenantId: ctx.tenantId,
+      userId: session.userId,
+      kind: "lookup",
+      metadata: { cveId: dossier.cveId, kind: "cve" },
+    });
+  }
+  return { dossier, sessionId: record.id };
+}
+
+/**
+ * On-demand AI assessment for a CVE — cache-first (session → shared cache →
+ * LLM). Bundled with the CVE lookup (already metered), like indicator briefs.
+ */
+export async function ideCveAssessmentAction(input: {
+  cveId: string;
+}): Promise<CveAssessment | null> {
+  const { session, ctx } = await requireIdeSession();
+  const cveId = normalizeCveId(input.cveId);
+
+  const existing = await getCveLookupSession(ctx.tenantId, session.userId, cveId);
+  if (existing?.assessment) return existing.assessment;
+
+  const cached = await getIdeCveAssessmentCache(cveId);
+  if (cached) {
+    await upsertCveLookupSession({
+      tenantId: ctx.tenantId,
+      userId: session.userId,
+      cveId,
+      assessment: cached,
+    });
+    return cached;
+  }
+
+  const dossier =
+    existing?.dossier?.found
+      ? existing.dossier
+      : await loadCveDossierForAction(cveId, ctx.tenantId);
+  if (!dossier.found) return null;
+
+  const assessment = await generateCveAssessment(dossier);
+  if (!assessment) return null;
+
+  await upsertIdeCveAssessmentCache({
+    cveId,
+    assessment,
+    lastFetchedByTenantId: ctx.tenantId,
+  });
+  await upsertCveLookupSession({
+    tenantId: ctx.tenantId,
+    userId: session.userId,
+    cveId,
+    dossier,
+    assessment,
+  });
+  return assessment;
 }
 
 export async function ideRefreshEnrichmentAction(

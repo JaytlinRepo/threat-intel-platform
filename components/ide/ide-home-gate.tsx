@@ -14,9 +14,11 @@ import { LOOKUP_VERIFY_ACCOUNT_PATH, buildLookupLoginUrl } from "@/lib/lookup-pr
  */
 export function IdeHomeGate({
   initialSessionId,
+  initialCveSessionId,
   initialMode = "lookup",
 }: {
   initialSessionId?: string;
+  initialCveSessionId?: string;
   initialMode?: "lookup" | "compare";
 }) {
   const { data: session, status } = useSession();
@@ -116,6 +118,7 @@ export function IdeHomeGate({
   return (
     <LookupProvider
       initialSessionId={initialSessionId}
+      initialCveSessionId={initialCveSessionId}
       initialCompareOpen={initialMode === "compare"}
     >
       <IdeAppShell>

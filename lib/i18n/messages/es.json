@@ -35,7 +35,7 @@
     "title": "Cuenta",
     "backToLookup": "Volver a Lookup",
     "pageIntro": "Administre su plan, preferencias y opciones de soporte.",
-    "usageIntro": "Consultas, turnos del agente y filas masivas comparten un uso diario que se restablece a las 00:00 UTC. Las actualizaciones manuales y los informes tienen presupuestos diarios aparte. Todos los planes incluyen enriquecimiento completo de proveedores.",
+    "usageIntro": "Consultas (indicadores y CVE), turnos del agente y filas masivas comparten un uso diario que se restablece a las 00:00 UTC. Las actualizaciones manuales y los informes tienen presupuestos diarios aparte. Todos los planes incluyen enriquecimiento completo de proveedores.",
     "sections": {
       "planUsage": "Plan y uso",
       "settings": "Configuración",

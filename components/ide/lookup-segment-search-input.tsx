@@ -19,6 +19,7 @@ import {
   LOOKUP_SUGGEST_LIMIT,
   type LookupSuggestion,
 } from "@/lib/ide/lookup-suggest";
+import { indicatorHistoryForSuggest } from "@/lib/ide/history-entry";
 import { cn } from "@/lib/utils";
 
 export function LookupSegmentSearchInput({
@@ -72,7 +73,11 @@ export function LookupSegmentSearchInput({
   const localSuggestions = useMemo(() => {
     if (!ctx || !canSuggestLookupPrefix(value)) return [];
     return excludeSelectedLookupSuggestions(
-      filterHistoryForSuggest(ctx.history, suggestPrefix, LOOKUP_SUGGEST_LIMIT),
+      filterHistoryForSuggest(
+        indicatorHistoryForSuggest(ctx.history),
+        suggestPrefix,
+        LOOKUP_SUGGEST_LIMIT
+      ),
       blockedSegments
     );
   }, [ctx, value, suggestPrefix, blockedSegments]);

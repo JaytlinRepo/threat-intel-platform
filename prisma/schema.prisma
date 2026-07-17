@@ -33,6 +33,7 @@ model Tenant {
 
   users        User[]
   lookupSessions LookupSession[]
+  cveLookupSessions CveLookupSession[]
   usageEvents  UsageEvent[]
   lookupAnalyticsSessions LookupAnalyticsSession[]
   lookupAnalyticsEvents   LookupAnalyticsEvent[]
@@ -115,6 +116,7 @@ model User {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   lookupSessions LookupSession[]
+  cveLookupSessions CveLookupSession[]
   usageEvents    UsageEvent[]
   lookupAnalyticsSessions LookupAnalyticsSession[]
   lookupAnalyticsEvents   LookupAnalyticsEvent[]
@@ -148,6 +150,24 @@ model LookupSession {
 
   @@index([tenantId, userId, lastViewedAt])
   @@index([tenantId, normalizedValue])
+}
+
+/// Analyst IDE — ad-hoc CVE dossier session (reference search, not an IOC).
+model CveLookupSession {
+  id             String   @id @default(cuid())
+  tenantId       String
+  userId         String
+  cveId          String
+  dossierJson    Json?
+  assessmentJson Json?
+  createdAt      DateTime @default(now())
+  lastViewedAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, cveId])
+  @@index([tenantId, userId, lastViewedAt])
 }
 
 /// Billable IDE actions for plan quotas.
@@ -487,6 +507,20 @@ model IdeBriefCache {
   lastFetchedByTenantId String?
 
   @@id([indicatorType, indicatorValue])
+  @@index([expiresAt])
+}
+
+/// Shared Lookup CVE assessment cache — cross-tenant like IdeBriefCache.
+/// Assessments are synthesized from public NVD/KEV/EPSS + web snippets only.
+model IdeCveAssessmentCache {
+  cveId                 String   @id
+  payload               Json
+  expiresAt             DateTime
+  fetchedAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  /// Tenant that last generated this entry (audit only — not tenant-scoped).
+  lastFetchedByTenantId String?
+
   @@index([expiresAt])
 }
 

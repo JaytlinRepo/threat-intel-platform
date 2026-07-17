@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo } from "react";
-import { Columns2, ListChecks, Search, X } from "lucide-react";
+import { Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/components/ide/history-feed-library-menu";
 import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
 import { LookupDetail } from "@/components/ide/lookup-detail";
+import { CveDossierPanel } from "@/components/ide/cve-dossier-panel";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
 import { LookupBulkResults } from "@/components/ide/lookup-bulk-results";
@@ -23,6 +24,7 @@ const TAB_ICONS = {
   lookup: Search,
   compare: Columns2,
   bulk: ListChecks,
+  cve: ShieldAlert,
 } as const;
 
 export function LookupWorkspace() {
@@ -36,12 +38,24 @@ export function LookupWorkspace() {
   const historyLines = useMemo(
     () =>
       [...history]
-        .map((row) => ({
-          id: row.id,
-          at: row.lastViewedAt,
-          label: row.normalizedValue || row.value,
-          verdictChip: row.verdictChip,
-        }))
+        .map((row) =>
+          row.kind === "cve"
+            ? {
+                kind: "cve" as const,
+                id: row.id,
+                at: row.lastViewedAt,
+                label: row.cveId,
+                entry: row,
+              }
+            : {
+                kind: "indicator" as const,
+                id: row.id,
+                at: row.lastViewedAt,
+                label: row.normalizedValue || row.value,
+                verdictChip: row.verdictChip,
+                entry: row,
+              }
+        )
         .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()),
     [history]
   );
@@ -62,7 +76,7 @@ export function LookupWorkspace() {
     hydrating,
     activateTab,
     closeTab,
-    openSession,
+    openHistoryEntry,
     openBulkHistory,
     removeFromHistory,
     removeCollection,
@@ -93,23 +107,27 @@ export function LookupWorkspace() {
               <>
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {historyLines.map((row) => {
-                const isOpen = tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
+                const isOpen =
+                  row.kind === "cve"
+                    ? tabs.some((tab) => tab.kind === "cve" && tab.sessionId === row.id)
+                    : tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
+                const RowIcon = row.kind === "cve" ? ShieldAlert : Search;
 
                 return (
-                  <li key={row.id} className="group flex items-center gap-1">
+                  <li key={`${row.kind}:${row.id}`} className="group flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => void openSession(row.id)}
+                      onClick={() => void openHistoryEntry(row.entry)}
                       className={cn(
                         "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-foreground/[0.06]",
                         isOpen ? "text-foreground" : "text-foreground/75"
                       )}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <Search className="h-3 w-3 shrink-0 opacity-60" />
+                        <RowIcon className="h-3 w-3 shrink-0 opacity-60" />
                         <span className="min-w-0 truncate font-mono">{row.label}</span>
                       </span>
-                      {row.verdictChip && (
+                      {row.kind === "indicator" && row.verdictChip && (
                         <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-foreground/50">
                           {Math.round(row.verdictChip.score)}
                           <span className="ml-1.5 uppercase tracking-wider">
@@ -121,10 +139,15 @@ export function LookupWorkspace() {
                           </span>
                         </span>
                       )}
+                      {row.kind === "cve" && (
+                        <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-foreground/50">
+                          CVE
+                        </span>
+                      )}
                     </button>
                     <button
                       type="button"
-                      onClick={() => void removeFromHistory(row.id)}
+                      onClick={() => void removeFromHistory(row.entry)}
                       aria-label={`Remove ${row.label} from history`}
                       title="Remove from history"
                       className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
@@ -277,6 +300,7 @@ export function LookupWorkspace() {
                 )}
               >
                 {activeTab.kind === "lookup" && <LookupDetail session={activeTab.session} />}
+                {activeTab.kind === "cve" && <CveDossierPanel dossier={activeTab.dossier} />}
                 {activeTab.kind === "compare" && <IdeCompareResults result={activeTab.result} />}
                 {activeTab.kind === "bulk" && (
                   <LookupBulkResults

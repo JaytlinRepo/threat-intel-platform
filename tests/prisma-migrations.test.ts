@@ -41,6 +41,7 @@ describe("prisma migrations", () => {
       "20260715120000_evidence_immutability_source_history",
       "20260715180000_user_preferred_theme",
       "20260716214045_verdict_ledger",
+      "20260717120000_cve_assessment_cache",
     ]);
   });
 
@@ -84,5 +85,17 @@ describe("prisma migrations", () => {
     expect(sql).toContain("tenant_isolation");
     expect(sql).toContain('CREATE TABLE "ModelCalibrationSample"');
     expect(sql).not.toMatch(/ModelCalibrationSample[\s\S]*ROW LEVEL SECURITY/);
+  });
+
+  it("CVE assessment cache is shared; CVE lookup sessions are tenant-scoped with RLS", () => {
+    const sql = readFileSync(
+      join(dir, "20260717120000_cve_assessment_cache/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('CREATE TABLE "CveLookupSession"');
+    expect(sql).toContain('CREATE TABLE "IdeCveAssessmentCache"');
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).toContain("tenant_isolation");
+    expect(sql).not.toMatch(/IdeCveAssessmentCache[\s\S]*ROW LEVEL SECURITY/);
   });
 });
