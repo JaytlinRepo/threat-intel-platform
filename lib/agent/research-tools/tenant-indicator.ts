@@ -7,6 +7,7 @@ import { resolveIndicatorFromText } from "../indicator-resolve";
 import { isIndicatorScopedQuestion } from "../session-memory";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { SCORE_MAX, bucketFromScore } from "@/lib/scoring";
+import { describeVerdictConfidence } from "@/lib/verdict-confidence-explain";
 import { formatRoundedScore } from "../reply-presentation";
 import type { AgentResearchRunContext } from "./context";
 import type { AgentResearchToolResult } from "./types";
@@ -74,6 +75,11 @@ export function runTenantIndicatorGetTool(
       id: `ind_${indicator.id}_score`,
       source: "tenant_verdict",
       fact: `Computed score **${rounded} / ${SCORE_MAX}** (${bucket}) from ${indicatorEvidence.length} evidence factor${indicatorEvidence.length === 1 ? "" : "s"}.`,
+    },
+    {
+      id: `ind_${indicator.id}_confidence`,
+      source: "tenant_verdict",
+      fact: describeVerdictConfidence(verdict),
     },
   ];
 

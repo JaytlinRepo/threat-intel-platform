@@ -94,7 +94,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_013",
     type: "domain",
-    value: "wikipedia.org",
+    value: "secure-docs-share.net",
     state: "published",
     createdAt: daysAgo(2),
     submittedBy: "u_priya",
@@ -113,7 +113,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_014",
     type: "domain",
-    value: "google.com",
+    value: "signin-alerts-verify.com",
     state: "published",
     createdAt: daysAgo(18),
     submittedBy: "u_priya",
@@ -166,7 +166,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_017",
     type: "url",
-    value: "https://www.wikipedia.org/",
+    value: "https://secure-docs-share.net/login",
     state: "published",
     createdAt: daysAgo(6),
     submittedBy: "u_priya",
@@ -254,7 +254,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_022",
     type: "domain",
-    value: "microsoft.com",
+    value: "hr-benefits-portal.net",
     state: "provisional",
     createdAt: hoursAgo(18),
     submittedBy: "u_priya",
@@ -286,7 +286,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_024",
     type: "domain",
-    value: "github.com",
+    value: "repo-stage-cdn.net",
     state: "published",
     createdAt: daysAgo(8),
     submittedBy: "u_priya",
@@ -322,7 +322,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_026",
     type: "url",
-    value: "https://github.com/",
+    value: "https://repo-stage-cdn.net/raw",
     state: "published",
     createdAt: daysAgo(14),
     submittedBy: "u_priya",
@@ -373,7 +373,7 @@ export const SEED_EXPANDED_INDICATORS: Indicator[] = [
   {
     id: "ind_029",
     type: "domain",
-    value: "cloudflare.com",
+    value: "edge-sync-relay.net",
     state: "published",
     createdAt: daysAgo(10),
     submittedBy: "u_priya",

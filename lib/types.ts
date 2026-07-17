@@ -236,6 +236,12 @@ export interface AssemblyBreakdown {
   sourceConsensusMultiplier: number;
   /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */
   massScannerCeiling: number | null;
+  /** Benign-consensus ceiling — pre-clamp score reduced to a benign floor when
+   *  detection-grade sources say clean and the malicious pull is all soft noise. */
+  benignConsensusCeiling: number | null;
+  /** Malware-dropper URL floor — pre-floor score raised to the high band for a
+   *  raw-IP host serving an arch-named binary / dropper script (structural). */
+  dropperUrlFloor: number | null;
   /** Final score after clamp to [0, 1000]. */
   finalScore: number;
 }

@@ -44,6 +44,29 @@ describe("explainLookupScore", () => {
     expect(text).toContain("doesn't have a computed score");
     expect(text).toContain("refresh enrichment");
   });
+
+  it("leads with the noise-suppression reason for a benign-consensus score", () => {
+    const text = explainLookupScore({
+      ...session,
+      value: "example.com",
+      normalizedValue: "example.com",
+      indicatorType: "domain",
+      score: 5,
+      severity: "benign",
+      evidenceCount: 9,
+      noiseSuppressed: true,
+      suppressedFromScore: 57,
+    });
+    // Verdict-first: why it's low, not the mechanics.
+    expect(text).toContain("held it there deliberately");
+    expect(text).toContain("detection-grade sources");
+    expect(text).toMatch(/clean/i);
+    expect(text).toContain("unverified");
+    // Names the pre-suppression score.
+    expect(text).toContain("**57**");
+    // Does NOT fall through to the generic evidence-count template.
+    expect(text).not.toContain("9 evidence factors contributed");
+  });
 });
 
 describe("formatLookupActionReply", () => {

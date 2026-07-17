@@ -156,7 +156,7 @@ function formatVerdictJudgmentLead(session: AgentLookupActiveSession): string {
   const rounded = score !== undefined ? formatRoundedScore(score) : null;
   const scorePhrase = rounded ? ` (**${rounded} / ${SCORE_MAX}, ${bucket}**)` : "";
 
-  if (bucket === "benign" || bucket === "low") {
+  if (bucket === "low") {
     return joinAgentSections(
       `Based on **vendor evidence in this lookup only**, I would **not** treat **${value}** as confirmed malicious${scorePhrase}.`,
       session.activityClass === "scanning"
@@ -348,7 +348,7 @@ function formatScoreReflection(session: AgentLookupActiveSession): string | unde
   const bucket = session.severity ?? bucketFromScore(session.score);
   const activity = session.activityClass?.replace(/_/g, " ");
 
-  if (bucket === "low" || bucket === "benign") {
+  if (bucket === "low") {
     return `At **${rounded} / ${SCORE_MAX} (${bucket})**, the evidence bundle reads as **lower concern**${activity && activity !== "unknown" ? ` — classified here as **${activity}**` : ""}. That usually means benign or internet-noise context dominated vendor claims, not that the asset is trusted forever.`;
   }
 

@@ -6,13 +6,12 @@ import { SCORE_MAX, bucketFromScore } from "@/lib/scoring";
 import type { AgentLookupActiveSession } from "./lookup-research-context";
 import type { AgentProposedAction } from "./types";
 
+// Only the four score buckets are surfaced as verdict labels.
 const SEVERITY_PLAIN: Record<string, string> = {
   critical: "critical priority",
   high: "elevated concern",
   medium: "moderate concern",
   low: "lower concern",
-  benign: "likely benign",
-  unknown: "insufficient evidence",
 };
 
 export function joinAgentSections(...sections: Array<string | undefined | null>): string {
@@ -46,6 +45,21 @@ export function explainLookupScore(session: AgentLookupActiveSession): string {
   const rounded = formatRoundedScore(score);
   const bucket = session.severity ?? bucketFromScore(score);
   const severityPlain = SEVERITY_PLAIN[bucket] ?? bucket.replace(/_/g, " ");
+
+  // Verdict-first when the score was suppressed as noise: lead with WHY it's low,
+  // not with the mechanics. Detection-grade consensus said clean; the malicious
+  // pull was all soft attribution/community reports.
+  if (session.noiseSuppressed) {
+    const wouldHaveRead =
+      session.suppressedFromScore !== undefined
+        ? ` Left unadjusted it would have read about **${formatRoundedScore(session.suppressedFromScore)}**, but that's accumulated noise, not a detection.`
+        : "";
+    return joinAgentSections(
+      `**${session.normalizedValue}** scores **${rounded}** / ${SCORE_MAX} — **${severityPlain}**, and I've held it there deliberately.`,
+      `Your **detection-grade sources** (AV-engine consensus, GreyNoise) classify it **clean**. The only malicious signals are **soft** — open-source pulses, community votes, and low-confidence feed tags — so the score is discounted as noise rather than treated as attribution.${wouldHaveRead}`,
+      "Treat the community-sourced malware/campaign labels here as **unverified**: they're crowd-contributed, not first-party detections. Want me to break the evidence down by source tier, refresh vendors, or compare a cleaner IOC from your history?"
+    );
+  }
   const evidenceLine =
     session.evidenceCount > 0
       ? `${session.evidenceCount} evidence factor${session.evidenceCount === 1 ? "" : "s"} contributed`
@@ -56,11 +70,9 @@ export function explainLookupScore(session: AgentLookupActiveSession): string {
       : "no vendor enrichment loaded yet";
 
   const interpretation =
-    bucket === "benign" || bucket === "low"
+    bucket === "low"
       ? "The balance of evidence leans toward lower malicious confidence — still review contradictions and your own context before closing out."
-      : bucket === "unknown"
-        ? "Evidence is thin or conflicting — treat the score as directional, not a verdict."
-        : "Corroborating malicious-oriented signals outweigh benign ones in the current bundle — want me to walk through where vendors disagree?";
+      : "Corroborating malicious-oriented signals outweigh benign ones in the current bundle — want me to walk through where vendors disagree?";
 
   return joinAgentSections(
     `The threat score for **${session.normalizedValue}** is **${rounded}** / ${SCORE_MAX} — **${severityPlain}**.`,

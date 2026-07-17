@@ -18,6 +18,9 @@ import { ipEvidenceCoefficient, ipReputationWeightMultiplier } from "./scoring-i
 import { domainReputationWeightMultiplier } from "./scoring-domain";
 import { applySourceConsensusToEvidenceDelta } from "./scoring-consensus";
 import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvidence } from "./scoring-signals";
+import { assessBenignConsensus, BENIGN_CONSENSUS_CEILING } from "./scoring-benign-consensus";
+import { isMalwareDropperUrl, MALWARE_DROPPER_URL_FLOOR } from "./scoring-url-heuristics";
+import { isPrivateOrReservedIp } from "./ip-classification";
 import { refreshVtReputationEvidence } from "./vt-reputation";
 import { describeEvidenceContribution } from "./verdict-display";
 import type {
@@ -429,7 +432,7 @@ function assembleVerdict(
   const factors = scoringEvidence.map((ev) =>
     computeContribution(ev, sources[ev.sourceId], now, scope, indicator.type)
   );
-  const completeness = computeCompleteness(indicator, scoringEvidence, scope);
+  let completeness = computeCompleteness(indicator, scoringEvidence, scope);
   const { uncertainty: baseUncertainty, breakdown } = aggregate(factors, sources);
 
   const params = getScoringParams();
@@ -463,6 +466,37 @@ function assembleVerdict(
     raw = params.massScannerCeiling;
   }
 
+  // Benign-consensus ceiling — when detection-grade sources say clean and the
+  // only malicious pull is soft attribution/community noise, the score collapses
+  // to a benign floor. Determined from evidence (not an allowlist); tenant
+  // telemetry overrides it via `tenantThreat`, same as the mass-scanner ceiling.
+  let benignConsensusCeiling: number | null = null;
+  const benignConsensus = assessBenignConsensus(scoringEvidence, sources, { tenantThreat });
+  if (benignConsensus.noiseDominated) {
+    // A clean detection-grade consensus is a CONFIDENT benign verdict, not thin
+    // data — the decisive evidence is present. Treat completeness as full so
+    // confidence reads high (like a private/reserved IP), even though the soft
+    // noise is sparse. Score still collapses to the benign floor.
+    completeness = 1;
+    if (raw > BENIGN_CONSENSUS_CEILING) {
+      benignConsensusCeiling = raw;
+      raw = BENIGN_CONSENSUS_CEILING;
+    }
+  }
+
+  // Structural malware-dropper URL floor — a raw-IP host serving an arch-named
+  // binary / dropper script is unambiguous malware distribution, so it lands in
+  // "high" even before vendor corroboration (catches VT-lagging fresh droppers).
+  let dropperUrlFloor: number | null = null;
+  if (
+    indicator.type === "url" &&
+    isMalwareDropperUrl(indicator.value) &&
+    raw < MALWARE_DROPPER_URL_FLOOR
+  ) {
+    dropperUrlFloor = raw;
+    raw = MALWARE_DROPPER_URL_FLOOR;
+  }
+
   const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, raw));
   const uncertainty = uncertaintyWithCompleteness(baseUncertainty, completeness, score);
   const low = Math.max(SCORE_MIN, score - uncertainty / 2);
@@ -479,6 +513,8 @@ function assembleVerdict(
     hashVendorConsensusBonus: hashConsensusBonus,
     sourceConsensusMultiplier,
     massScannerCeiling,
+    benignConsensusCeiling,
+    dropperUrlFloor,
     finalScore: score,
   };
 
@@ -504,6 +540,14 @@ export function computeCompleteness(
   evidence: Evidence[],
   scope: ScoringScope = "full"
 ): number {
+  // A private/reserved IP (RFC 1918, loopback, link-local, CGNAT) is not
+  // externally observable — vendors structurally can't report on it. In external
+  // scope the expected evidence set is therefore effectively empty: having no
+  // external signal is COMPLETE knowledge, not a coverage gap. Return full
+  // completeness so confidence in the (correctly low) score reads HIGH, not low.
+  if (scope === "external" && indicator.type === "ip" && isPrivateOrReservedIp(indicator.value)) {
+    return 1;
+  }
   const expected =
     scope === "external" ? EXTERNAL_EXPECTED_EVIDENCE[indicator.type] : EXPECTED_EVIDENCE[indicator.type];
   if (!expected || expected.length === 0) return 1;
@@ -530,7 +574,27 @@ export function bucketLabel(b: Bucket): string {
   }[b];
 }
 
-/** 0..1 — how well the score reflects the evidence (not source agreement). */
+/**
+ * Per-bucket MODEL reliability — of the verdicts the model scores into each
+ * bucket, the fraction confirmed against the calibration corpus (§4.4). Source:
+ * confusion matrix from `evaluateCalibrationCorpus` (predicted-bucket precision;
+ * "benign" folded into "low"). Confidence is multiplied by this so it can never
+ * exceed how accurate the model actually is at that bucket — the model over-calls
+ * "low" (≈0.72), so a low verdict is discounted more than a high/critical one.
+ * Tunable; refresh from the corpus as the model improves.
+ */
+export const MODEL_BUCKET_CALIBRATION: Record<Bucket, number> = {
+  // Refreshed after the 2026-07-16 retune (corpus per-predicted-bucket precision).
+  low: 0.9,
+  medium: 0.95,
+  high: 0.95,
+  critical: 0.95,
+  // Never surfaced as score buckets (see project_verdict_buckets); no discount.
+  benign: 1,
+  unknown: 1,
+};
+
+/** 0..1 — how well the score reflects the evidence, capped by model reliability. */
 export function computeScoreConfidence(verdict: Verdict): number {
   if (verdict.decomposition.length === 0) return 0;
 
@@ -562,6 +626,17 @@ export function computeScoreConfidence(verdict: Verdict): number {
   if (flaggedLowConfidence) {
     confidence *= 0.75;
   }
+
+  // Cap by how accurate the model actually is at this bucket — you can't be more
+  // confident in the verdict than the model's demonstrated reliability there.
+  // Benign-consensus is exempt: it's a distinct high-reliability determination
+  // (detection-grade sources clean), not the generic over-called-"low" failure
+  // mode the per-bucket factor corrects for.
+  const modelReliability =
+    verdict.assembly.benignConsensusCeiling != null
+      ? 1
+      : (MODEL_BUCKET_CALIBRATION[bucketFromScore(score)] ?? 1);
+  confidence *= modelReliability;
 
   return Math.max(0, Math.min(1, confidence));
 }

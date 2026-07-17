@@ -76,23 +76,12 @@ function buildLookupIndicator(session: LookupSessionRecord): Indicator {
   });
 }
 
-function lookupVerdictChip(
-  verdict: Verdict,
-  indicatorId: string,
-  evidence: Evidence[]
-): ReturnType<typeof verdictChipProps> {
-  const chip = verdictChipProps(verdict);
-  if (verdict.decomposition.length === 0) {
-    chip.severity = "unknown";
-    return chip;
-  }
-
-  const agreement = computeSourceAgreement(indicatorId, evidence, SOURCES_BY_ID);
-  if (verdict.score === 0 && agreement.supporting === 0 && agreement.contradicting > 0) {
-    chip.severity = "benign";
-  }
-
-  return chip;
+function lookupVerdictChip(verdict: Verdict): ReturnType<typeof verdictChipProps> {
+  // Severity is always one of the four score buckets (low / medium / high /
+  // critical) via bucketFromScore. We deliberately do NOT emit "benign" or
+  // "unknown" — a clean or evidence-thin lookup reads "Low" with its own
+  // (low) confidence carrying the "how sure" signal separately.
+  return verdictChipProps(verdict);
 }
 
 /** External-enrichment-only scoring — no tenant telemetry, analyst assertions, or internal bonuses. */
@@ -111,7 +100,7 @@ export function buildLookupVerdict(session: LookupSessionRecord): LookupVerdictB
   );
   const referencedSourceIds = new Set(verdict.decomposition.map((factor) => factor.sourceId));
   const sources = seedSources.filter((source) => referencedSourceIds.has(source.id));
-  const chip = lookupVerdictChip(verdict, merged.indicator.id, merged.evidence);
+  const chip = lookupVerdictChip(verdict);
   return { verdict, evidence: merged.evidence, sources, chip };
 }
 

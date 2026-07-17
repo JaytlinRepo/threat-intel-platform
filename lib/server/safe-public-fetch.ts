@@ -9,32 +9,10 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { isUnsafeArticleUrl } from "@/lib/agent/article-link";
+import { isPrivateOrReservedIp } from "@/lib/ip-classification";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 3;
-
-function isPrivateOrReservedIp(ip: string): boolean {
-  const normalized = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  if (normalized === "::1" || normalized === "0.0.0.0") return true;
-  if (normalized.includes(":")) {
-    // IPv6 unique-local / link-local
-    if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
-    if (normalized.startsWith("fe80")) return true;
-    return false;
-  }
-  if (
-    /^127\./.test(normalized) ||
-    /^10\./.test(normalized) ||
-    /^192\.168\./.test(normalized) ||
-    /^169\.254\./.test(normalized) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(normalized) ||
-    /^0\./.test(normalized) ||
-    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(normalized)
-  ) {
-    return true;
-  }
-  return false;
-}
 
 async function assertHostnameResolvesPublic(hostname: string): Promise<void> {
   const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();

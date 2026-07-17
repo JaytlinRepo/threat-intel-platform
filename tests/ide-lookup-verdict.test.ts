@@ -121,7 +121,7 @@ describe("buildLookupVerdict", () => {
     expect(bundle!.verdict.score).toBeGreaterThan(60);
   });
 
-  it("labels clean vendor consensus as benign, not low", () => {
+  it("labels a clean vendor consensus (score 0) as low, never a separate benign bucket", () => {
     const enrichment: EnrichmentResult = {
       indicatorType: "ip",
       indicatorValue: "61.110.31.24",
@@ -166,7 +166,9 @@ describe("buildLookupVerdict", () => {
       brief: null,
     } as LookupSessionRecord);
 
+    // Verdict severity is always one of the four score buckets — a clean
+    // consensus reads "low" (score 0), never a separate "benign" label.
     expect(bundle?.verdict.score).toBe(0);
-    expect(bundle?.chip.severity).toBe("benign");
+    expect(bundle?.chip.severity).toBe("low");
   });
 });

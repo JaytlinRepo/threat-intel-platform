@@ -58,7 +58,7 @@ describe("ipReputationWeightMultiplier", () => {
       signal: "supporting",
       claimValue: "AbuseIPDB: 100% abuse confidence · 182 reports (90d)",
     });
-    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(5);
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(7); // retuned from 5
   });
 
   it("boosts supporting AbuseIPDB high-confidence reputation below certainty", () => {
@@ -67,7 +67,7 @@ describe("ipReputationWeightMultiplier", () => {
       signal: "supporting",
       claimValue: "AbuseIPDB: 87% abuse confidence · 42 reports (90d)",
     });
-    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(3.75);
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(5); // retuned from 3.75
   });
 });
 

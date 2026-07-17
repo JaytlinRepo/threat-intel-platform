@@ -69,13 +69,20 @@ describe("fetchVirusTotalEnrichment — full depth", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][0]).toContain("/resolutions?limit=5");
+    // Second reputation_assertion is the soft community-sentiment claim —
+    // 8 malicious vs 2 harmless votes clears the net-malicious bar.
     expect(bundle.claims.map((c) => c.claimType)).toEqual([
+      "reputation_assertion",
       "reputation_assertion",
       "network_telemetry",
       "passive_dns",
     ]);
-    expect(bundle.claims[1].claimSummary).toContain("DE");
-    expect(bundle.claims[1].claimSummary).toContain("AS60729");
+    const community = bundle.claims[1];
+    expect(community.claimSummary).toContain("community sentiment");
+    expect(community.signal).toBe("supporting");
+    expect(community.sourceConfidence).toBeLessThan(0.5);
+    expect(bundle.claims[2].claimSummary).toContain("DE");
+    expect(bundle.claims[2].claimSummary).toContain("AS60729");
     expect(bundle.associatedIndicators).toEqual([
       expect.objectContaining({ type: "domain", value: "relay.tor.example" }),
     ]);
@@ -106,6 +113,65 @@ describe("fetchVirusTotalEnrichment — full depth", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(bundle.claims).toHaveLength(1);
     expect(bundle.claims[0].claimType).toBe("reputation_assertion");
+  });
+
+  it("never emits a benign community claim (community can flag, not vouch)", async () => {
+    // example.com-like: clean engines + strongly POSITIVE community reputation.
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: "example.com",
+            type: "domain",
+            attributes: {
+              last_analysis_date: 1715774400,
+              last_analysis_stats: { malicious: 0, suspicious: 0, harmless: 70, undetected: 2 },
+              reputation: 120,
+              total_votes: { harmless: 40, malicious: 1 },
+            },
+          },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const bundle = await fetchVirusTotalEnrichment("example.com", {
+      apiKey: "test-key",
+      fetch: fetchMock,
+    });
+
+    // Only the engine reputation claim — no community claim, no contradicting vote.
+    expect(bundle.claims).toHaveLength(1);
+    expect(bundle.claims.every((c) => !c.claimSummary.includes("community sentiment"))).toBe(true);
+  });
+
+  it("emits a soft community claim on strongly negative reputation alone", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: "bad.example",
+            type: "domain",
+            attributes: {
+              last_analysis_date: 1715774400,
+              last_analysis_stats: { malicious: 1, suspicious: 0, harmless: 40, undetected: 10 },
+              reputation: -60,
+              total_votes: { harmless: 5, malicious: 2 },
+            },
+          },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const bundle = await fetchVirusTotalEnrichment("bad.example", {
+      apiKey: "test-key",
+      fetch: fetchMock,
+    });
+
+    const community = bundle.claims.find((c) => c.claimSummary.includes("community sentiment"));
+    expect(community?.signal).toBe("supporting");
+    expect(community?.claimSummary).toContain("reputation -60");
   });
 });
 

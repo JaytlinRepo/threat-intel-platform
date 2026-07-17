@@ -154,6 +154,11 @@ export async function fetchVirusTotalEnrichment(
   if (reputation) claims.push(reputation);
 
   const metadata = extractMetadata(body);
+  if (metadata) {
+    // Community sentiment (both depths) — soft, malicious-direction only.
+    const community = communityReputationClaim(body, metadata, normalized, options.lastPullAt);
+    if (community) claims.push(community);
+  }
   if (options.enrichmentDepth === "full" && metadata) {
     const networkClaim = networkTelemetryClaim(body, normalized, metadata);
     if (networkClaim) claims.push(networkClaim);
@@ -228,6 +233,59 @@ function reputationClaim(
     assertedAt: observedAt,
     signal: reputation.signal,
     hints: { tags: attrs.tags ?? [] },
+  };
+}
+
+/**
+ * VirusTotal community reputation/votes as a SOFT, malicious-direction-only
+ * signal. Community sentiment may raise suspicion but must never vouch benign:
+ * benign is reserved for detection-grade engine consensus (`reputationClaim`),
+ * because a contradicting community claim would be indistinguishable from the
+ * engine verdict downstream (both resolve to the VirusTotal source) and could
+ * wrongly trigger benign-consensus suppression. Emitted only when community
+ * sentiment is clearly net-malicious; otherwise null.
+ */
+const VT_COMMUNITY_NEGATIVE_REPUTATION = -25;
+const VT_COMMUNITY_MIN_MALICIOUS_VOTES = 3;
+
+function communityReputationClaim(
+  body: VTEntityResponse,
+  metadata: VirusTotalEntityMetadata,
+  value: string,
+  lastPullAt: string | undefined
+): NormalizedClaim | null {
+  const rep = metadata.communityReputation;
+  const votes = metadata.communityVotes;
+  const repNegative = rep != null && rep <= VT_COMMUNITY_NEGATIVE_REPUTATION;
+  const votesNegative =
+    votes != null &&
+    votes.malicious >= VT_COMMUNITY_MIN_MALICIOUS_VOTES &&
+    votes.malicious > votes.harmless;
+  if (!repNegative && !votesNegative) return null;
+
+  const observedAt = metadata.lastAnalysisDate ?? new Date().toISOString();
+  if (lastPullAt && new Date(observedAt).getTime() <= new Date(lastPullAt).getTime()) {
+    return null;
+  }
+
+  const indicatorType = indicatorTypeForValue(value);
+  const indicatorValue = normalizeIndicatorValue(indicatorType, value);
+  const parts = [
+    rep != null ? `reputation ${rep}` : null,
+    votes ? `${votes.malicious} malicious / ${votes.harmless} harmless votes` : null,
+  ].filter(Boolean);
+
+  return {
+    externalId: `virustotal:${body.data.type}:${body.data.id}:community:${observedAt}`,
+    indicatorType,
+    indicatorValue,
+    claimType: "reputation_assertion",
+    claimSummary: `VirusTotal community sentiment: ${parts.join(" · ")}`,
+    // Soft — community crowd sentiment, below the authoritative-detection bar.
+    sourceConfidence: 0.35,
+    observedAt,
+    assertedAt: observedAt,
+    signal: "supporting",
   };
 }
 

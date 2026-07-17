@@ -18,22 +18,28 @@ export interface ScoringParams {
   abuseipdb50Multiplier: number;
 }
 
+// Retuned 2026-07-16 via scripts/calibrate-scoring.ts (per-bucket-targeted search)
+// to correct systematic under-scoring of strong single-vendor signals — a maxed
+// AbuseIPDB / strong VT report now clears the medium floor instead of reading
+// "low". Corpus bucket accuracy 76.2% → 91.2% (per-bucket: low 0.90, medium 0.95,
+// high 0.97, critical 1.0; 0 hard-constraint violations). Changed lines carry the
+// prior value in-comment.
 export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   evidenceCoefficient: 12,
   internalObservationBonus: 520,
   massScannerCeiling: 350,
   ipExternalCoefficient: 16,
-  ipStrongVtMultiplier: 4.6,
+  ipStrongVtMultiplier: 6, // was 4.6
   hashExternalCoefficient: 9,
   hashReputationMultiplier: 2,
-  domainWeakBaseMultiplier: 2,
+  domainWeakBaseMultiplier: 3.5, // was 2
   domainWeakRatioScale: 6,
-  domainStrongVtMultiplier: 6.2,
+  domainStrongVtMultiplier: 8, // was 6.2
   neutralSourceOpposeWeight: 0.35,
   vtStrongMaliciousRatio: 0.15,
-  abuseipdb100Multiplier: 5,
-  abuseipdb75Multiplier: 3.75,
-  abuseipdb50Multiplier: 1.8,
+  abuseipdb100Multiplier: 7, // was 5
+  abuseipdb75Multiplier: 5, // was 3.75
+  abuseipdb50Multiplier: 2.4, // was 1.8
 };
 
 let activeParams: ScoringParams = { ...DEFAULT_SCORING_PARAMS };

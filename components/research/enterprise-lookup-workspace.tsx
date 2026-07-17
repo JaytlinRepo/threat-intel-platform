@@ -110,11 +110,7 @@ export function EnterpriseLookupWorkspace() {
                       <div className="mt-0.5 font-mono text-[10px] tabular-nums text-foreground/50">
                         {Math.round(row.verdictChip.score)}
                         <span className="ml-1.5 uppercase tracking-wider">
-                          {row.verdictChip.severity === "benign"
-                            ? "Benign"
-                            : row.verdictChip.severity === "unknown"
-                              ? "—"
-                              : row.verdictChip.severity}
+                          {row.verdictChip.severity}
                         </span>
                       </div>
                     ) : null}

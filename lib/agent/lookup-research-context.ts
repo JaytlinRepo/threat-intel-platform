@@ -36,6 +36,11 @@ export type AgentLookupActiveSession = {
   tags?: string[];
   assessment?: AgentLookupAssessment;
   sourceAgreement?: AgentLookupSourceAgreementSummary;
+  /** Score was collapsed to a benign floor because detection-grade sources say
+   *  clean and the malicious pull was all soft attribution/community noise. */
+  noiseSuppressed?: boolean;
+  /** Pre-suppression score, when noise-suppressed. */
+  suppressedFromScore?: number;
   /** Vendor enrichment snapshot — used by associated_ioc_lookup (not persisted as a graph). */
   enrichment?: EnrichmentResult | null;
 };
@@ -110,6 +115,8 @@ export function buildAgentLookupResearchContext(input: {
         hasEnrichment: Boolean(session.enrichment),
         score: session.verdictChip?.score,
         severity: session.verdictChip?.severity,
+        noiseSuppressed: session.verdict?.assembly.benignConsensusCeiling != null,
+        suppressedFromScore: session.verdict?.assembly.benignConsensusCeiling ?? undefined,
         vendorSourceCount,
         evidenceCount: session.verdictEvidence?.length ?? 0,
         activityClass: session.inferredActivityClass ?? undefined,
@@ -201,6 +208,8 @@ export function buildAgentLookupResearchFromEnterpriseSession(input: {
       hasEnrichment: Boolean(session.enrichment),
       score: session.verdictChip?.score,
       severity: session.verdictChip?.severity,
+      noiseSuppressed: session.verdict?.assembly.benignConsensusCeiling != null,
+      suppressedFromScore: session.verdict?.assembly.benignConsensusCeiling ?? undefined,
       vendorSourceCount,
       evidenceCount: session.verdictEvidence?.length ?? 0,
       activityClass: session.inferredActivityClass ?? undefined,
