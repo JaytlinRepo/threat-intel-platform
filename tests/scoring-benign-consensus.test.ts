@@ -32,6 +32,14 @@ const sources: Record<string, Source> = {
   // Credible commercial feed above the authoritative bar (0.75) — its malicious
   // reputation is a real detection, not a crowd vote.
   src_mand: makeSource({ id: "src_mand", name: "Mandiant", category: "feed", reliability: 0.86 }),
+  // Curated malware feed (abuse.ch / ThreatFox): 0.72 — below the reputation bar
+  // but above the curated-feed bar (0.7), so its named-family attribution counts.
+  src_abuse_ch: makeSource({
+    id: "src_abuse_ch",
+    name: "URLhaus (abuse.ch)",
+    category: "open_source",
+    reliability: 0.72,
+  }),
   src_internal: makeSource({ id: "src_internal", category: "internal", reliability: 0.9 }),
 };
 
@@ -99,6 +107,37 @@ describe("assessBenignConsensus", () => {
     const assessment = assessBenignConsensus([vtMalicious, otxAttribution("ev1")], sources);
     expect(assessment.authoritativeMalicious).toBe(true);
     expect(assessment.noiseDominated).toBe(false);
+  });
+
+  it("does NOT suppress when a curated feed attributes a named family / active C2", () => {
+    // ThreatFox botnet_cc attribution from abuse.ch (0.72) — a real C2, not an
+    // OTX pulse. Even with VT clean + soft OTX pulses it must not be suppressed.
+    const threatFoxC2 = makeEvidence({
+      id: "ev_tf_c2",
+      sourceId: "src_abuse_ch",
+      claimType: "malware_association",
+      claimValue: "ThreatFox: botnet_cc · Cobalt Strike (confidence 75%)",
+      signal: "supporting",
+      sourceConfidence: 0.75,
+      observedAt: RECENT,
+      assertedAt: RECENT,
+    });
+    const assessment = assessBenignConsensus(
+      [vtClean, otxAttribution("ev1"), threatFoxC2],
+      sources
+    );
+    expect(assessment.authoritativeMalicious).toBe(true);
+    expect(assessment.noiseDominated).toBe(false);
+  });
+
+  it("still suppresses when the only attribution is a soft OTX pulse (crowd, 0.55)", () => {
+    // Guards the boundary: OTX (0.55) stays below the curated-feed bar (0.7).
+    const assessment = assessBenignConsensus(
+      [vtClean, otxAttribution("ev1"), otxAttribution("ev2")],
+      sources
+    );
+    expect(assessment.authoritativeMalicious).toBe(false);
+    expect(assessment.noiseDominated).toBe(true);
   });
 
   it("does NOT suppress when there is no authoritative benign signal", () => {

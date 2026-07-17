@@ -1,0 +1,2592 @@
+{
+  "generatedAt": "2026-07-17T18:05:42.751Z",
+  "cases": [
+    {
+      "id": "oracle_ip_162.243.103.246",
+      "indicator": {
+        "id": "oracle_ip_162.243.103.246",
+        "type": "ip",
+        "value": "162.243.103.246",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "data-center-web-hosting-transit",
+          "port-scan",
+          "botnet_c2",
+          "Scanner",
+          "Malicious-IP",
+          "Threat-Intel",
+          "Blocklist",
+          "Nextray",
+          "cyber security",
+          "ioc",
+          "emotet",
+          "threatfox",
+          "botnet_cc",
+          "c2",
+          "erebus-v14",
+          "nation-state-hunter",
+          "t1059_003",
+          "t1105"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_ip_address_162_243_103_246_2026_07_15T11_02_36_000Z",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 19 malicious · 0 suspicious · 42 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.95,
+          "observedAt": "2026-07-15T11:02:36.000Z",
+          "assertedAt": "2026-07-15T11:02:36.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_ip_address_162_243_103_246_1784153019",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: US (NA) · AS14061 DigitalOcean, LLC · 162.243.0.0/17 · community score -11 · 1 malicious / 0 harmless votes · last scanned 2026-07-15",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-15T22:03:39.000Z",
+          "assertedAt": "2026-07-15T22:03:39.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_ap_malicious_site_162_243_103_246_1727271926",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: ap-malicious.site ↔ 162.243.103.246",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-09-25T13:45:26.000Z",
+          "assertedAt": "2024-09-25T13:45:26.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_notice_docusign_ap_malicious_site_162_243_103_246_1727271920",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: notice-docusign.ap-malicious.site ↔ 162.243.103.246",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-09-25T13:45:20.000Z",
+          "assertedAt": "2024-09-25T13:45:20.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_bad4_yourironcore_com_162_243_103_246_1659991724",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: bad4.yourironcore.com ↔ 162.243.103.246",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2022-08-08T20:48:44.000Z",
+          "assertedAt": "2022-08-08T20:48:44.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_emac_devinhalladay_com_162_243_103_246_1620378925",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: emac.devinhalladay.com ↔ 162.243.103.246",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2021-05-07T09:15:25.000Z",
+          "assertedAt": "2021-05-07T09:15:25.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_v4_devinhalladay_com_162_243_103_246_1610625409",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: v4.devinhalladay.com ↔ 162.243.103.246",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2021-01-14T11:56:49.000Z",
+          "assertedAt": "2021-01-14T11:56:49.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_162_243_103_246_reputation_2026_06_18",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "AbuseIPDB: 0% abuse confidence · 1 report (90d) · US · Data Center/Web Hosting/Transit · DigitalOcean, LLC",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0,
+          "observedAt": "2026-06-18T19:18:43.000Z",
+          "assertedAt": "2026-07-17T18:05:42.911Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_162_243_103_246_network_2026_06_18",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "AbuseIPDB network: United States of America US · Data Center/Web Hosting/Transit · DigitalOcean, LLC · PTR digitalocean.com · 1 distinct reporter · categories: Port Scan (1)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.85,
+          "observedAt": "2026-06-18T19:18:43.000Z",
+          "assertedAt": "2026-07-17T18:05:42.911Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_162_243_103_246_report_2026_06_18_0",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan · reporter TR — Detected by SiberKapan threat intelligence platform (siberkapan.org). Attack types: threat_intel, botnet_c2. Sources: external. First seen: 2026-06-09. Risk score: 80/100.",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-06-18T19:18:43.000Z",
+          "assertedAt": "2026-07-17T18:05:42.911Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_otx_lookup_IPv4_162_243_103_246",
+          "subjectId": "oracle_ip_162.243.103.246",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · Botnet_C2 | Jun 18, 2026; Gifted1 Live Perimeter Threat Intelligence Feed; IOC Records Provided by @NextRayAI · United States of America · New York · AS14061 digitalocean  llc",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:05:43.566Z",
+          "assertedAt": "2026-07-17T18:05:43.566Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:43.567Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_abuseipdb": {
+          "id": "src_abuseipdb",
+          "name": "AbuseIPDB",
+          "category": "vendor",
+          "reliability": 0.78,
+          "independentDimension": "community_reports",
+          "agreementWith": {},
+          "description": "Community-reported IP abuse confidence scores."
+        },
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_malicious",
+      "revealingSources": [
+        "src_abuse_ch"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_ip_50.16.16.211",
+      "indicator": {
+        "id": "oracle_ip_50.16.16.211",
+        "type": "ip",
+        "value": "50.16.16.211",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "data-center-web-hosting-transit",
+          "web-app-attack",
+          "port-scan",
+          "hacking",
+          "brute-force",
+          "ssh",
+          "botnet_c2",
+          "Scanner",
+          "Malicious-IP",
+          "Threat-Intel",
+          "Blocklist"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_ip_address_50_16_16_211_2026_07_17T10_27_35_000Z",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 4 malicious · 1 suspicious · 53 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.43,
+          "observedAt": "2026-07-17T10:27:35.000Z",
+          "assertedAt": "2026-07-17T10:27:35.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_ip_address_50_16_16_211_1784284402",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: US (NA) · AS14618 Amazon.com, Inc. · 50.16.0.0/15 · community score -1 · 1 malicious / 0 harmless votes · last scanned 2026-07-17",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T10:33:22.000Z",
+          "assertedAt": "2026-07-17T10:33:22.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_ec2_50_16_16_211_compute_1_amazonaws_com_50_16_16_211_1767104058",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: ec2-50-16-16-211.compute-1.amazonaws.com ↔ 50.16.16.211",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2025-12-30T14:14:18.000Z",
+          "assertedAt": "2025-12-30T14:14:18.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_new_linamar_bwired_support_50_16_16_211_1617822366",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: new.linamar.bwired.support ↔ 50.16.16.211",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2021-04-07T19:06:06.000Z",
+          "assertedAt": "2021-04-07T19:06:06.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_linamar_bwired_support_50_16_16_211_1615401084",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: linamar.bwired.support ↔ 50.16.16.211",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2021-03-10T18:31:24.000Z",
+          "assertedAt": "2021-03-10T18:31:24.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_www_montupet_group_com_50_16_16_211_1607844838",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: www.montupet-group.com ↔ 50.16.16.211",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2020-12-13T07:33:58.000Z",
+          "assertedAt": "2020-12-13T07:33:58.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_www_montupet_fr_50_16_16_211_1593063518",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: www.montupet.fr ↔ 50.16.16.211",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2020-06-25T05:38:38.000Z",
+          "assertedAt": "2020-06-25T05:38:38.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_reputation_2026_07_17",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "AbuseIPDB: 20% abuse confidence · 33 reports (90d) · US · Data Center/Web Hosting/Transit · Amazon Data Services Northern Virginia",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.2,
+          "observedAt": "2026-07-17T10:00:03.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_network_2026_07_17",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "AbuseIPDB network: United States of America US · Data Center/Web Hosting/Transit · Amazon Data Services Northern Virginia · PTR amazon.com · hostnames: ec2-50-16-16-211.compute-1.amazonaws.com · 5 distinct reporters · categories: Web App Attack (32), Port Scan (29), Hacking (1), Brute-Force (1), SSH (1)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.85,
+          "observedAt": "2026-07-17T10:00:03.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_17_0",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T10:00:02.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_15_1",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-15T16:00:02.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_14_2",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-14T10:00:03.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_12_3",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-12T04:00:03.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_10_4",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-10T16:00:04.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_09_5",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-09T16:00:03.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_09_6",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter ID — Active botnet",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-09T08:27:00.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_07_7",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-07T22:00:05.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_07_8",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Web App Attack · reporter CN — Auto-report: firehol:level1 | sources=[\"firehol\"] | Fox honeypot cluster",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-07T04:56:56.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_50_16_16_211_report_2026_07_04_9",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan, Web App Attack · reporter BE — Jarvis auto-ban: blocklist:firehol-l1",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-04T22:00:02.000Z",
+          "assertedAt": "2026-07-17T18:05:43.674Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_otx_lookup_IPv4_50_16_16_211",
+          "subjectId": "oracle_ip_50.16.16.211",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · Botnet_C2 | Jun 18, 2026; Gifted1 Live Perimeter Threat Intelligence Feed; Botnet_C2 | Jun 17, 2026 · United States of America · Ashburn · AS14618 amazon.com  inc.",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:05:44.230Z",
+          "assertedAt": "2026-07-17T18:05:44.230Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:45.135Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_abuseipdb": {
+          "id": "src_abuseipdb",
+          "name": "AbuseIPDB",
+          "category": "vendor",
+          "reliability": 0.78,
+          "independentDimension": "community_reports",
+          "agreementWith": {},
+          "description": "Community-reported IP abuse confidence scores."
+        },
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_malicious",
+      "revealingSources": [
+        "src_abuse_ch"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_ip_34.204.119.63",
+      "indicator": {
+        "id": "oracle_ip_34.204.119.63",
+        "type": "ip",
+        "value": "34.204.119.63",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "self-signed",
+          "data-center-web-hosting-transit",
+          "hacking",
+          "brute-force",
+          "ssh",
+          "port-scan",
+          "botnet_c2",
+          "Scanner",
+          "Malicious-IP",
+          "Threat-Intel",
+          "Blocklist"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_ip_address_34_204_119_63_2026_07_16T14_38_13_000Z",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 2 malicious · 1 suspicious · 54 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.38,
+          "observedAt": "2026-07-16T14:38:13.000Z",
+          "assertedAt": "2026-07-16T14:38:13.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_ip_address_34_204_119_63_1784300055",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: US (NA) · AS14618 Amazon.com, Inc. · 34.192.0.0/12 · community score 0 · 0 malicious / 0 harmless votes · last scanned 2026-07-16",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T14:54:15.000Z",
+          "assertedAt": "2026-07-17T14:54:15.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_ec2_34_204_119_63_compute_1_amazonaws_com_34_204_119_63_1768341338",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: ec2-34-204-119-63.compute-1.amazonaws.com ↔ 34.204.119.63",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-01-13T21:55:38.000Z",
+          "assertedAt": "2026-01-13T21:55:38.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_techpublegal_skyjack_com_34_204_119_63_1756237197",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: techpublegal.skyjack.com ↔ 34.204.119.63",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2025-08-26T19:39:57.000Z",
+          "assertedAt": "2025-08-26T19:39:57.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_techpub_qa_bwired_support_34_204_119_63_1719468236",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: techpub-qa.bwired.support ↔ 34.204.119.63",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-06-27T06:03:56.000Z",
+          "assertedAt": "2024-06-27T06:03:56.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_shop_skyjack_bwired_support_34_204_119_63_1656456795",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: shop-skyjack.bwired.support ↔ 34.204.119.63",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2022-06-28T22:53:15.000Z",
+          "assertedAt": "2022-06-28T22:53:15.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_techpub_bwired_support_34_204_119_63_1623250400",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: techpub.bwired.support ↔ 34.204.119.63",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2021-06-09T14:53:20.000Z",
+          "assertedAt": "2021-06-09T14:53:20.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_34_204_119_63_reputation_2026_07_14",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "AbuseIPDB: 11% abuse confidence · 3 reports (90d) · US · Data Center/Web Hosting/Transit · Amazon Technologies Inc.",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.11,
+          "observedAt": "2026-07-14T10:21:14.000Z",
+          "assertedAt": "2026-07-17T18:05:45.226Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_34_204_119_63_network_2026_07_14",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "AbuseIPDB network: United States of America US · Data Center/Web Hosting/Transit · Amazon Technologies Inc. · PTR amazon.com · hostnames: ec2-34-204-119-63.compute-1.amazonaws.com · 2 distinct reporters · categories: Hacking (2), Brute-Force (2), SSH (2), Port Scan (1)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.85,
+          "observedAt": "2026-07-14T10:21:14.000Z",
+          "assertedAt": "2026-07-17T18:05:45.226Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_34_204_119_63_report_2026_07_14_0",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Hacking, Brute-Force, SSH · reporter IN — Confirmed malicious by STILWaters CTI platform (score=100, sources=3)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-14T10:21:11.000Z",
+          "assertedAt": "2026-07-17T18:05:45.226Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_34_204_119_63_report_2026_07_09_1",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Hacking, Brute-Force, SSH · reporter IN — Confirmed malicious by STILWaters CTI platform (score=100, sources=3)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-09T06:00:00.000Z",
+          "assertedAt": "2026-07-17T18:05:45.226Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_abuseipdb_34_204_119_63_report_2026_06_18_2",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan · reporter TR — Detected by SiberKapan threat intelligence platform (siberkapan.org). Attack types: threat_intel, botnet_c2. Sources: external. First seen: 2026-06-09. Risk score: 80/100.",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-06-18T19:18:45.000Z",
+          "assertedAt": "2026-07-17T18:05:45.226Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_otx_lookup_IPv4_34_204_119_63",
+          "subjectId": "oracle_ip_34.204.119.63",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · Botnet_C2 | Jun 18, 2026; Gifted1 Live Perimeter Threat Intelligence Feed; Botnet_C2 | Jun 17, 2026 · United States of America · Ashburn · AS14618 amazon.com  inc.",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:05:56.015Z",
+          "assertedAt": "2026-07-17T18:05:56.015Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:56.015Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_abuseipdb": {
+          "id": "src_abuseipdb",
+          "name": "AbuseIPDB",
+          "category": "vendor",
+          "reliability": 0.78,
+          "independentDimension": "community_reports",
+          "agreementWith": {},
+          "description": "Community-reported IP abuse confidence scores."
+        },
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_malicious",
+      "revealingSources": [
+        "src_abuse_ch"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_ip_178.62.3.223",
+      "indicator": {
+        "id": "oracle_ip_178.62.3.223",
+        "type": "ip",
+        "value": "178.62.3.223",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "data-center-web-hosting-transit",
+          "port-scan",
+          "botnet_c2",
+          "Scanner",
+          "Malicious-IP",
+          "Threat-Intel",
+          "Blocklist",
+          "c2",
+          "erebus-v14",
+          "nation-state-hunter",
+          "t1055",
+          "t1059_003",
+          "threatfox",
+          "botnet_cc"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_ip_address_178_62_3_223_2026_07_06T20_19_55_000Z",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 4 malicious · 2 suspicious · 52 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.45,
+          "observedAt": "2026-07-06T20:19:55.000Z",
+          "assertedAt": "2026-07-06T20:19:55.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_ip_address_178_62_3_223_1783759885",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: GB (EU) · AS14061 DigitalOcean, LLC · 178.62.0.0/16 · community score -11 · 1 malicious / 0 harmless votes · last scanned 2026-07-06",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-11T08:51:25.000Z",
+          "assertedAt": "2026-07-11T08:51:25.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_www_nautacapital_email_178_62_3_223_1679818828",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: www.nautacapital.email ↔ 178.62.3.223",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2023-03-26T08:20:28.000Z",
+          "assertedAt": "2023-03-26T08:20:28.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_autodiscover_nautacapital_email_178_62_3_223_1679818779",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: autodiscover.nautacapital.email ↔ 178.62.3.223",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2023-03-26T08:19:39.000Z",
+          "assertedAt": "2023-03-26T08:19:39.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_autoconfig_nautacapital_email_178_62_3_223_1679818714",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: autoconfig.nautacapital.email ↔ 178.62.3.223",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2023-03-26T08:18:34.000Z",
+          "assertedAt": "2023-03-26T08:18:34.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_nautacapital_email_178_62_3_223_1679818543",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: nautacapital.email ↔ 178.62.3.223",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2023-03-26T08:15:43.000Z",
+          "assertedAt": "2023-03-26T08:15:43.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_autodiscover_vcrm_vc_178_62_3_223_1670200934",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: autodiscover.vcrm.vc ↔ 178.62.3.223",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2022-12-05T00:42:14.000Z",
+          "assertedAt": "2022-12-05T00:42:14.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_178_62_3_223_reputation_2026_06_18",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "AbuseIPDB: 0% abuse confidence · 1 report (90d) · GB · Data Center/Web Hosting/Transit · DigitalOcean London",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0,
+          "observedAt": "2026-06-18T19:18:47.000Z",
+          "assertedAt": "2026-07-17T18:05:56.137Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_178_62_3_223_network_2026_06_18",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "AbuseIPDB network: United Kingdom of Great Britain and Northern Ireland GB · Data Center/Web Hosting/Transit · DigitalOcean London · PTR digitalocean.com · 1 distinct reporter · categories: Port Scan (1)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.85,
+          "observedAt": "2026-06-18T19:18:47.000Z",
+          "assertedAt": "2026-07-17T18:05:56.137Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_178_62_3_223_report_2026_06_18_0",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan · reporter TR — Detected by SiberKapan threat intelligence platform (siberkapan.org). Attack types: threat_intel, botnet_c2. Sources: external. First seen: 2026-06-09. Risk score: 80/100.",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-06-18T19:18:47.000Z",
+          "assertedAt": "2026-07-17T18:05:56.137Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_otx_lookup_IPv4_178_62_3_223",
+          "subjectId": "oracle_ip_178.62.3.223",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · Botnet_C2 | Jun 18, 2026; Gifted1 Live Perimeter Threat Intelligence Feed; Botnet_C2 | Jun 17, 2026 · United Kingdom of Great Britain and Northern Ireland · London · AS14061 digitalocean  llc",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:05:56.274Z",
+          "assertedAt": "2026-07-17T18:05:56.274Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:57.368Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_abuseipdb": {
+          "id": "src_abuseipdb",
+          "name": "AbuseIPDB",
+          "category": "vendor",
+          "reliability": 0.78,
+          "independentDimension": "community_reports",
+          "agreementWith": {},
+          "description": "Community-reported IP abuse confidence scores."
+        },
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_malicious",
+      "revealingSources": [
+        "src_abuse_ch"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_ip_27.133.154.218",
+      "indicator": {
+        "id": "oracle_ip_27.133.154.218",
+        "type": "ip",
+        "value": "27.133.154.218",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "data-center-web-hosting-transit",
+          "port-scan",
+          "botnet_c2",
+          "Scanner",
+          "Malicious-IP",
+          "Threat-Intel",
+          "Blocklist",
+          "c2",
+          "erebus-v14",
+          "nation-state-hunter",
+          "t1055",
+          "t1071_001",
+          "threatfox",
+          "botnet_cc"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_ip_address_27_133_154_218_2026_07_09T23_11_16_000Z",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 6 malicious · 1 suspicious · 50 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.47,
+          "observedAt": "2026-07-09T23:11:16.000Z",
+          "assertedAt": "2026-07-09T23:11:16.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_ip_address_27_133_154_218_1783760020",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: JP (AS) · AS9370 SAKURA Internet Inc. · 27.133.128.0/19 · community score -11 · 1 malicious / 0 harmless votes · last scanned 2026-07-09",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-11T08:53:40.000Z",
+          "assertedAt": "2026-07-11T08:53:40.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_fukuyama_c_skyjet_live_27_133_154_218_1732385322",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: fukuyama.c.skyjet.live ↔ 27.133.154.218",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-11-23T18:08:42.000Z",
+          "assertedAt": "2024-11-23T18:08:42.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_skj_c_skyjet_live_27_133_154_218_1732384438",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: skj.c.skyjet.live ↔ 27.133.154.218",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-11-23T17:53:58.000Z",
+          "assertedAt": "2024-11-23T17:53:58.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_urasoe_c_skyjet_live_27_133_154_218_1732384313",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: urasoe.c.skyjet.live ↔ 27.133.154.218",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-11-23T17:51:53.000Z",
+          "assertedAt": "2024-11-23T17:51:53.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_sky_c_skyjet_live_27_133_154_218_1607457911",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: sky.c.skyjet.live ↔ 27.133.154.218",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2020-12-08T20:05:11.000Z",
+          "assertedAt": "2020-12-08T20:05:11.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_s_c_skyjet_live_27_133_154_218_1607342362",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: s.c.skyjet.live ↔ 27.133.154.218",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2020-12-07T11:59:22.000Z",
+          "assertedAt": "2020-12-07T11:59:22.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_27_133_154_218_reputation_2026_06_18",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "AbuseIPDB: 0% abuse confidence · 1 report (90d) · JP · Data Center/Web Hosting/Transit · SAKURA Internet Inc.",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0,
+          "observedAt": "2026-06-18T19:18:49.000Z",
+          "assertedAt": "2026-07-17T18:05:57.463Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_27_133_154_218_network_2026_06_18",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "AbuseIPDB network: Japan JP · Data Center/Web Hosting/Transit · SAKURA Internet Inc. · PTR sakura.ad.jp · 1 distinct reporter · categories: Port Scan (1)",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.85,
+          "observedAt": "2026-06-18T19:18:49.000Z",
+          "assertedAt": "2026-07-17T18:05:57.463Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_abuseipdb_27_133_154_218_report_2026_06_18_0",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "human_analyst_assertion",
+          "claimValue": "AbuseIPDB report: Port Scan · reporter TR — Detected by SiberKapan threat intelligence platform (siberkapan.org). Attack types: threat_intel, botnet_c2. Sources: external. First seen: 2026-06-09. Risk score: 80/100.",
+          "sourceId": "src_abuseipdb",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-06-18T19:18:48.000Z",
+          "assertedAt": "2026-07-17T18:05:57.463Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_abuseipdb",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        },
+        {
+          "id": "ev_ext_otx_lookup_IPv4_27_133_154_218",
+          "subjectId": "oracle_ip_27.133.154.218",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · Botnet_C2 | Jun 18, 2026; Gifted1 Live Perimeter Threat Intelligence Feed; Botnet_C2 | Jun 17, 2026 · Japan · AS9370 sakura internet inc.",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:05:57.597Z",
+          "assertedAt": "2026-07-17T18:05:57.597Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:05:58.164Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_abuseipdb": {
+          "id": "src_abuseipdb",
+          "name": "AbuseIPDB",
+          "category": "vendor",
+          "reliability": 0.78,
+          "independentDimension": "community_reports",
+          "agreementWith": {},
+          "description": "Community-reported IP abuse confidence scores."
+        },
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_malicious",
+      "revealingSources": [
+        "src_abuse_ch"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_domain_google.com",
+      "indicator": {
+        "id": "oracle_domain_google.com",
+        "type": "domain",
+        "value": "google.com",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "ClickFix",
+          "threatfox",
+          "payload_delivery",
+          "c2",
+          "DGA",
+          "MintsLoader",
+          "botnet_cc",
+          "SmartApeSG",
+          "guloader",
+          "GDrive",
+          "grpc",
+          "msi",
+          "NodeJS",
+          "TOR",
+          "InstallFix",
+          "campaign",
+          "Google-Sites",
+          "Homebrew",
+          "malvertising",
+          "macOS",
+          "claude",
+          "Claude",
+          "dentons-impersonation",
+          "google-drive-abuse",
+          "homoglyph",
+          "phishing",
+          "payload",
+          "AlexMods",
+          "Android",
+          "GBWhatsApp"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_domain_google_com_2026_07_17T17_34_14_000Z",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 0 malicious · 0 suspicious · 56 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.95,
+          "observedAt": "2026-07-17T17:34:14.000Z",
+          "assertedAt": "2026-07-17T17:34:14.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "contradicting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_domain_google_com_1784311527",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: registrar MarkMonitor Inc. · community score 713 · 82 malicious / 526 harmless votes · last scanned 2026-07-17",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T18:05:27.000Z",
+          "assertedAt": "2026-07-17T18:05:27.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_google_com_142_251_219_142_1784282599",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: google.com ↔ 142.251.219.142",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-17T10:03:19.000Z",
+          "assertedAt": "2026-07-17T10:03:19.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_google_com_142_251_133_206_1784282599",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: google.com ↔ 142.251.133.206",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-17T10:03:19.000Z",
+          "assertedAt": "2026-07-17T10:03:19.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_google_com_2607_f8b0_4002_c0c_8a_1784107892",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: google.com ↔ 2607:f8b0:4002:c0c::8a",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-15T09:31:32.000Z",
+          "assertedAt": "2026-07-15T09:31:32.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_google_com_2607_f8b0_4001_c76_65_1784107552",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: google.com ↔ 2607:f8b0:4001:c76::65",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-15T09:25:52.000Z",
+          "assertedAt": "2026-07-15T09:25:52.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_google_com_2607_f8b0_4001_c76_8b_1784107552",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: google.com ↔ 2607:f8b0:4001:c76::8b",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-15T09:25:52.000Z",
+          "assertedAt": "2026-07-15T09:25:52.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_otx_lookup_domain_google_com",
+          "subjectId": "oracle_domain_google.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 0 community pulses · community false-positive flags",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.5,
+          "observedAt": "2026-07-17T18:06:00.634Z",
+          "assertedAt": "2026-07-17T18:06:00.634Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:00.635Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "contradicting"
+        }
+      ],
+      "sources": {
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_benign",
+      "revealingSources": [
+        "src_toplist"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_domain_cloudflare.com",
+      "indicator": {
+        "id": "oracle_domain_cloudflare.com",
+        "type": "domain",
+        "value": "cloudflare.com",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "rar archive",
+          "historical ssl",
+          "referrer",
+          "fancy bear",
+          "scan endpoints",
+          "all search",
+          "trojan.agent.fryx",
+          "win32:acecrypter-b [cryp]",
+          "mal_tofsee",
+          "ransom.stopcryptpmf.",
+          "c2",
+          "fickle",
+          "URLscan",
+          "threatfox",
+          "botnet_cc",
+          "ClickFix",
+          "finger",
+          "payload_delivery"
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": [
+          "T1560",
+          "T1547",
+          "T1566",
+          "T1071",
+          "T1105",
+          "T1553"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_domain_cloudflare_com_2026_07_17T17_12_35_000Z",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 0 malicious · 0 suspicious · 59 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.95,
+          "observedAt": "2026-07-17T17:12:35.000Z",
+          "assertedAt": "2026-07-17T17:12:35.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "contradicting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_domain_cloudflare_com_1784311239",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: registrar Cloudflare, Inc. · community score 17 · 12 malicious / 13 harmless votes · last scanned 2026-07-17",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T18:00:39.000Z",
+          "assertedAt": "2026-07-17T18:00:39.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_cloudflare_com_136_243_210_60_1732425452",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: cloudflare.com ↔ 136.243.210.60",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-11-24T05:17:32.000Z",
+          "assertedAt": "2024-11-24T05:17:32.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_cloudflare_com_144_76_135_61_1732421538",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: cloudflare.com ↔ 144.76.135.61",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-11-24T04:12:18.000Z",
+          "assertedAt": "2024-11-24T04:12:18.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_cloudflare_com_2606_4700_6810_85e5_1711363310",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: cloudflare.com ↔ 2606:4700::6810:85e5",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-03-25T10:41:50.000Z",
+          "assertedAt": "2024-03-25T10:41:50.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_cloudflare_com_2606_4700_6810_84e5_1711363310",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: cloudflare.com ↔ 2606:4700::6810:84e5",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2024-03-25T10:41:50.000Z",
+          "assertedAt": "2024-03-25T10:41:50.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_cloudflare_com_172_65_237_73_1662700434",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: cloudflare.com ↔ 172.65.237.73",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2022-09-09T05:13:54.000Z",
+          "assertedAt": "2022-09-09T05:13:54.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_otx_lookup_domain_cloudflare_com",
+          "subjectId": "oracle_domain_cloudflare.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · malware: Trojan.Agent.FRYX, Win32:AceCrypter-B [Cryp], Mal_Tofsee, Ransom.StopcryptPMF. · adversary: NSO, Artificial Intelligence · ATT&CK: T1560, T1547, T1566, T1071, T1105, T1553 · The LEGION Anti-Ban. VenusEye Sandbox - e62f13dd61d8c200bbd02206b97a76e5; The LEGION Anti-Ban. VenusEye Sandbox - e62f13dd61d8c200bbd02206b97a76e5; The LEGION Anti-Ban. VenusEye Sandbox - e62f13dd61d8c200bbd02206b97a76e5",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:06:01.193Z",
+          "assertedAt": "2026-07-17T18:06:01.193Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:01.585Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_benign",
+      "revealingSources": [
+        "src_toplist"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_domain_microsoft.com",
+      "indicator": {
+        "id": "oracle_domain_microsoft.com",
+        "type": "domain",
+        "value": "microsoft.com",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": []
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_domain_microsoft_com_2026_07_17T17_28_16_000Z",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 0 malicious · 0 suspicious · 58 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.95,
+          "observedAt": "2026-07-17T17:28:16.000Z",
+          "assertedAt": "2026-07-17T17:28:16.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "contradicting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_domain_microsoft_com_1784311543",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: community score 48 · 21 malicious / 87 harmless votes · last scanned 2026-07-17",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T18:05:43.000Z",
+          "assertedAt": "2026-07-17T18:05:43.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_microsoft_com_150_171_110_103_1784139912",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: microsoft.com ↔ 150.171.110.103",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-15T18:25:12.000Z",
+          "assertedAt": "2026-07-15T18:25:12.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_microsoft_com_150_171_110_104_1784138665",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: microsoft.com ↔ 150.171.110.104",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-15T18:04:25.000Z",
+          "assertedAt": "2026-07-15T18:04:25.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_microsoft_com_13_107_253_41_1783298076",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: microsoft.com ↔ 13.107.253.41",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-06T00:34:36.000Z",
+          "assertedAt": "2026-07-06T00:34:36.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_microsoft_com_13_107_226_41_1783298076",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: microsoft.com ↔ 13.107.226.41",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-06T00:34:36.000Z",
+          "assertedAt": "2026-07-06T00:34:36.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_microsoft_com_150_171_109_214_1783027824",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: microsoft.com ↔ 150.171.109.214",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2026-07-02T21:30:24.000Z",
+          "assertedAt": "2026-07-02T21:30:24.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_otx_lookup_domain_microsoft_com",
+          "subjectId": "oracle_domain_microsoft.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 0 community pulses · community false-positive flags",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.5,
+          "observedAt": "2026-07-17T18:06:01.744Z",
+          "assertedAt": "2026-07-17T18:06:01.744Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.252Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "contradicting"
+        }
+      ],
+      "sources": {
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_benign",
+      "revealingSources": [
+        "src_toplist"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    },
+    {
+      "id": "oracle_domain_amazon.com",
+      "indicator": {
+        "id": "oracle_domain_amazon.com",
+        "type": "domain",
+        "value": "amazon.com",
+        "state": "provisional",
+        "createdAt": "2026-07-17T18:05:42.751Z",
+        "submittedBy": "oracle-anchored-snapshot",
+        "sensitivity": "TLP:CLEAR",
+        "activityClass": "unknown",
+        "tags": [
+          "historical ssl",
+          "referrer",
+          "fancy bear",
+          "scan endpoints",
+          "all search",
+          "otx scoreblue",
+          "ipv4",
+          "pulse submit",
+          "trojan.agent.fryx",
+          "win32:acecrypter-b [cryp]",
+          "mal_tofsee",
+          "ransom.stopcryptpmf."
+        ],
+        "threatGroupIds": [],
+        "campaignIds": [],
+        "internalObservation": false,
+        "isMassScanner": false,
+        "mitreTechniques": [
+          "T1547",
+          "T1566",
+          "T1071",
+          "T1105",
+          "T1553",
+          "T1568"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "ev_ext_virustotal_domain_amazon_com_2026_07_17T09_13_55_000Z",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "VirusTotal: 0 malicious · 0 suspicious · 60 harmless (91 engines)",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.95,
+          "observedAt": "2026-07-17T09:13:55.000Z",
+          "assertedAt": "2026-07-17T09:13:55.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "contradicting"
+        },
+        {
+          "id": "ev_ext_virustotal_network_domain_amazon_com_1784311528",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "network_telemetry",
+          "claimValue": "VirusTotal network: registrar MarkMonitor Inc. · community score 106 · 7 malicious / 36 harmless votes · last scanned 2026-07-17",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.7,
+          "observedAt": "2026-07-17T18:05:28.000Z",
+          "assertedAt": "2026-07-17T18:05:28.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_amazon_com_98_82_161_185_1760617206",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: amazon.com ↔ 98.82.161.185",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2025-10-16T12:20:06.000Z",
+          "assertedAt": "2025-10-16T12:20:06.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_amazon_com_98_87_170_74_1760610968",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: amazon.com ↔ 98.87.170.74",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2025-10-16T10:36:08.000Z",
+          "assertedAt": "2025-10-16T10:36:08.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_amazon_com_98_87_170_71_1760604974",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: amazon.com ↔ 98.87.170.71",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2025-10-16T08:56:14.000Z",
+          "assertedAt": "2025-10-16T08:56:14.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_amazon_com_52_94_236_248_1663694314",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: amazon.com ↔ 52.94.236.248",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2022-09-20T17:18:34.000Z",
+          "assertedAt": "2022-09-20T17:18:34.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_virustotal_passive_dns_amazon_com_99_78_197_216_1649129133",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "passive_dns",
+          "claimValue": "VirusTotal resolution: amazon.com ↔ 99.78.197.216",
+          "sourceId": "src_vt",
+          "sourceConfidence": 0.65,
+          "observedAt": "2022-04-05T03:25:33.000Z",
+          "assertedAt": "2022-04-05T03:25:33.000Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_vt",
+              "action": "enriched"
+            }
+          ],
+          "signal": "neutral"
+        },
+        {
+          "id": "ev_ext_otx_lookup_domain_amazon_com",
+          "subjectId": "oracle_domain_amazon.com",
+          "subjectKind": "indicator",
+          "claimType": "reputation_assertion",
+          "claimValue": "OTX: 50 community pulses · malware: Trojan.Agent.FRYX, Win32:AceCrypter-B [Cryp], Mal_Tofsee, Ransom.StopcryptPMF. · adversary: NSO, Artificial Intelligence · ATT&CK: T1547, T1566, T1071, T1105, T1553, T1568 · Sauron - Malware Domain Feed V2; Malware - Malware Domain Feed V2 - November 03 2020; Clone-Credit ScoreBlue [very good researcher] | Worm:Win32/Ganelp.A - Malicious IP: 148.163.152.21",
+          "sourceId": "src_alienvault_otx",
+          "sourceConfidence": 0.9,
+          "observedAt": "2026-07-17T18:06:03.995Z",
+          "assertedAt": "2026-07-17T18:06:03.995Z",
+          "isTransitive": false,
+          "chainOfCustody": [
+            {
+              "at": "2026-07-17T18:06:03.995Z",
+              "by": "src_alienvault_otx",
+              "action": "enriched"
+            }
+          ],
+          "signal": "supporting"
+        }
+      ],
+      "sources": {
+        "src_alienvault_otx": {
+          "id": "src_alienvault_otx",
+          "name": "AlienVault OTX",
+          "category": "open_source",
+          "reliability": 0.55,
+          "independentDimension": "open_community",
+          "agreementWith": {
+            "src_misp_partner": 0.6
+          },
+          "description": "Open community threat intel."
+        },
+        "src_vt": {
+          "id": "src_vt",
+          "name": "VirusTotal",
+          "category": "vendor",
+          "reliability": 0.7,
+          "independentDimension": "av_aggregator",
+          "agreementWith": {},
+          "description": "AV aggregator and community comments."
+        }
+      },
+      "oracleDisposition": "confirmed_benign",
+      "revealingSources": [
+        "src_toplist"
+      ],
+      "capturedAt": "2026-07-17T18:05:42.751Z"
+    }
+  ]
+}

@@ -69,6 +69,29 @@ describe("ipReputationWeightMultiplier", () => {
     });
     expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(5); // retuned from 3.75
   });
+
+  it("leaves weak-band minority VT unboosted when uncorroborated", () => {
+    // 10/91 malicious → ratio 0.13 < 0.15 (weak band). Alone this could be noise/FP.
+    const ev = makeEvidence({
+      claimType: "reputation_assertion",
+      signal: "supporting",
+      claimValue: "VirusTotal: 10 malicious · 2 suspicious · 45 harmless (91 engines)",
+    });
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(1);
+  });
+
+  it("promotes weak-band minority VT to strong when a curated feed corroborates", () => {
+    // Same 10/91 VT, but an independent curated feed (ThreatFox botnet_cc) names
+    // this IP an active C2 → the minority detection is corroborated, not noise.
+    const ev = makeEvidence({
+      claimType: "reputation_assertion",
+      signal: "supporting",
+      claimValue: "VirusTotal: 10 malicious · 2 suspicious · 45 harmless (91 engines)",
+    });
+    expect(
+      ipReputationWeightMultiplier("ip", ev, "external", { curatedMalwareAttribution: true })
+    ).toBe(6); // ipStrongVtMultiplier
+  });
 });
 
 describe("ipEvidenceCoefficient", () => {
@@ -117,6 +140,46 @@ describe("clean multi-vendor IP scoring", () => {
     expect(verdict.assembly.evidenceDelta).toBe(0);
     expect(verdict.assembly.hashVendorConsensusBonus).toBe(0);
     expect(verdict.decomposition.every((factor) => factor.contribution < 0)).toBe(true);
+  });
+
+  it("lifts a minority-VT IP when a curated feed corroborates it as an active C2", () => {
+    const abuseCh = makeSource({
+      id: "src_abuse_ch",
+      name: "URLhaus (abuse.ch)",
+      category: "open_source",
+      reliability: 0.72,
+      independentDimension: "urlhaus",
+    });
+    const indicator = makeIndicator({ type: "ip", value: "203.91.75.89" });
+    const vtEv = makeEvidence({
+      id: "ev_vt",
+      claimType: "reputation_assertion",
+      signal: "supporting",
+      sourceId: vt.id,
+      claimValue: "VirusTotal: 10 malicious · 2 suspicious · 45 harmless (91 engines)",
+      chainOfCustody: vendorChain(vt.id),
+    });
+    const sources = { [vt.id]: vt, [abuseCh.id]: abuseCh };
+
+    // VT minority alone (weak band).
+    const withoutAttribution = computeVerdict(indicator, [vtEv], sources, NOW, {
+      scoringScope: "external",
+    });
+    // Same VT + a curated ThreatFox C2 attribution corroborating it.
+    const malwareEv = makeEvidence({
+      id: "ev_tf",
+      claimType: "malware_association",
+      signal: "supporting",
+      sourceId: abuseCh.id,
+      sourceConfidence: 0.75,
+      claimValue: "ThreatFox: botnet_cc · Cobalt Strike (confidence 75%)",
+      chainOfCustody: vendorChain(abuseCh.id),
+    });
+    const withAttribution = computeVerdict(indicator, [vtEv, malwareEv], sources, NOW, {
+      scoringScope: "external",
+    });
+
+    expect(withAttribution.score).toBeGreaterThan(withoutAttribution.score * 1.5);
   });
 
   it("scores 100% AbuseIPDB consensus in the medium band", () => {

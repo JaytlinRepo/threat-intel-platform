@@ -56,6 +56,12 @@ export const SCORE_FLOOR_MEDIUM = 200;
 export const SCORE_FLOOR_HIGH = 500;
 export const SCORE_FLOOR_CRITICAL = 800;
 
+/** A supporting `malware_association` from a source at least this reliable is a
+ *  curated threat-feed attribution (abuse.ch/ThreatFox 0.72, Mandiant, MISP, RF),
+ *  not a crowd pulse — credible enough to corroborate a weak-band minority VT
+ *  detection. Mirrors CURATED_FEED_RELIABILITY in scoring-benign-consensus.ts. */
+const CURATED_MALWARE_ATTRIBUTION_RELIABILITY = 0.7;
+
 // Inherent claim weight — different evidence types carry different weight.
 const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   human_analyst_assertion: 18,
@@ -167,13 +173,22 @@ function recencyMultiplier(observedAt: string, claimType: ClaimType, now: Date):
   return Math.max(0.1, Math.pow(0.5, days / halfLife));
 }
 
+/** Cross-claim context for a single contribution — signals about the rest of the
+ *  indicator's evidence that legitimately change how one claim is weighted. */
+export interface ContributionContext {
+  /** A supporting `malware_association` from a curated feed (reliability ≥ 0.7)
+   *  corroborates an otherwise weak-band minority VT detection. */
+  curatedMalwareAttribution?: boolean;
+}
+
 // Layer 1: signed contribution for one evidence record.
 export function computeContribution(
   ev: Evidence,
   source: Source,
   now: Date = new Date(),
   scope: ScoringScope = "full",
-  indicatorType?: IndicatorType
+  indicatorType?: IndicatorType,
+  context?: ContributionContext
 ): VerdictFactor {
   const baseWeight = CLAIM_WEIGHTS[ev.claimType] ?? 5;
   const recency = recencyMultiplier(ev.observedAt, ev.claimType, now);
@@ -188,7 +203,9 @@ export function computeContribution(
       : 1;
   const ipWeightMultiplier =
     indicatorType != null
-      ? ipReputationWeightMultiplier(indicatorType, ev, scope)
+      ? ipReputationWeightMultiplier(indicatorType, ev, scope, {
+          curatedMalwareAttribution: context?.curatedMalwareAttribution ?? false,
+        })
       : 1;
   const domainWeightMultiplier =
     indicatorType != null
@@ -429,8 +446,20 @@ function assembleVerdict(
       ? filterExternalScoringEvidence(normalizedEvidence, sources)
       : normalizedEvidence;
   const scoringEvidence = selectScoringEvidence(indicator.id, scopedEvidence, now);
+  // Corroboration: an independent curated feed (reliability ≥ 0.7 — abuse.ch /
+  // ThreatFox, Mandiant, MISP) naming this indicator to a malware family / active
+  // C2. It lifts an otherwise weak-band minority VT detection out of "noise"
+  // (the weak band discounts UNcorroborated minority VT, which can be FPs).
+  const curatedMalwareAttribution = scoringEvidence.some(
+    (ev) =>
+      ev.claimType === "malware_association" &&
+      ev.signal === "supporting" &&
+      (sources[ev.sourceId]?.reliability ?? 0) >= CURATED_MALWARE_ATTRIBUTION_RELIABILITY
+  );
   const factors = scoringEvidence.map((ev) =>
-    computeContribution(ev, sources[ev.sourceId], now, scope, indicator.type)
+    computeContribution(ev, sources[ev.sourceId], now, scope, indicator.type, {
+      curatedMalwareAttribution,
+    })
   );
   let completeness = computeCompleteness(indicator, scoringEvidence, scope);
   const { uncertainty: baseUncertainty, breakdown } = aggregate(factors, sources);

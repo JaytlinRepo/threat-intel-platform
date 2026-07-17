@@ -15,39 +15,56 @@ const SOURCES_BY_ID: Record<string, Source> = Object.fromEntries(
   seedSources.map((source) => [source.id, source])
 );
 
-/** Score vendor enrichment as-of reputation pull time — passive DNS timestamps must not age-decay AV verdicts. */
+/**
+ * Contextual claim types that carry their OWN historical observation cadence
+ * (a passive-DNS resolution's last-seen date, a WHOIS record date, etc.) rather
+ * than the enrichment pull time. They must NOT anchor the scoring as-of: a
+ * resolution observed a month after the reputation pull would otherwise push
+ * as-of forward and age-decay the (fresh) AV verdict. Everything else is
+ * verdict-bearing and anchors as-of, so same-pull detection siblings survive.
+ */
+const CONTEXTUAL_CLAIM_TYPES = new Set([
+  "resolution",
+  "passive_dns",
+  "whois_record",
+  "tls_observation",
+  "network_telemetry",
+]);
+
+/**
+ * As-of instant for scoring an ad-hoc lookup: the max `assertedAt` across every
+ * verdict-bearing enrichment claim — i.e. the moment the enrichment pull
+ * asserted its decisive signals.
+ *
+ * Why max `assertedAt` over ALL verdict-bearing claims (not just reputation /
+ * GreyNoise): `selectScoringEvidence` drops any claim asserted AFTER the as-of
+ * instant (it treats later assertions as future/replay). Claims from one enrich
+ * pull are asserted milliseconds apart, so anchoring as-of to only reputation
+ * claims silently dropped siblings asserted a few ms later — e.g. a ThreatFox
+ * `malware_association` (active-C2 attribution) vanished, letting benign
+ * consensus falsely floor a real C2 to the benign ceiling. Anchoring on every
+ * verdict-bearing claim keeps those siblings in scope, while CONTEXTUAL claim
+ * types stay excluded so a later passive-DNS observation can't age the AV
+ * verdict (see CONTEXTUAL_CLAIM_TYPES). Biasing toward the exclude-list means an
+ * unrecognized new claim type is kept, not silently dropped — the safe default
+ * for detection signal.
+ */
 function enrichmentReferenceTime(enrichment: EnrichmentResult): Date {
-  const decisiveClaimTypes = new Set(["reputation_assertion", "greynoise_classification"]);
-  const timestamps: string[] = [];
-
-  const considerClaim = (claim: {
-    claimType: string;
-    assertedAt: string;
-    observedAt: string;
-  }) => {
-    if (!decisiveClaimTypes.has(claim.claimType)) return;
-    timestamps.push(claim.assertedAt, claim.observedAt);
+  const anchors: string[] = [];
+  const all: string[] = [];
+  const consider = (claim: { claimType: string; assertedAt: string }) => {
+    all.push(claim.assertedAt);
+    if (!CONTEXTUAL_CLAIM_TYPES.has(claim.claimType)) anchors.push(claim.assertedAt);
   };
-
-  for (const claim of enrichment.claims) considerClaim(claim);
+  for (const claim of enrichment.claims) consider(claim);
   for (const source of enrichment.sources) {
-    for (const claim of source.claims) considerClaim(claim);
+    for (const claim of source.claims) consider(claim);
   }
 
-  if (timestamps.length === 0) {
-    for (const claim of enrichment.claims) {
-      timestamps.push(claim.assertedAt, claim.observedAt);
-    }
-    for (const source of enrichment.sources) {
-      for (const claim of source.claims) {
-        timestamps.push(claim.assertedAt, claim.observedAt);
-      }
-    }
-  }
-
-  if (timestamps.length === 0) return new Date();
-  const latestMs = Math.max(...timestamps.map((at) => new Date(at).getTime()));
-  return new Date(latestMs);
+  // Prefer verdict-bearing anchors; fall back to all claims, then wall clock.
+  const pool = anchors.length > 0 ? anchors : all;
+  if (pool.length === 0) return new Date();
+  return new Date(Math.max(...pool.map((at) => new Date(at).getTime())));
 }
 
 export interface LookupVerdictBundle {

@@ -38,6 +38,13 @@ const DETECTION_MALICIOUS_CLAIMS = new Set<ClaimType>([
  *  not a crowd vote. Below this, it's soft. */
 const AUTHORITATIVE_SOURCE_RELIABILITY = 0.75;
 
+/** A supporting `malware_association` from a source at least this reliable is a
+ *  curated threat-feed attribution to a named family / active C2 (e.g. ThreatFox
+ *  "botnet_cc · Cobalt Strike") — authoritative. Below this (OTX pulses ~0.55) it
+ *  is a scattershot crowd tag and stays soft. Sits below the reputation bar so
+ *  curated feeds like abuse.ch (0.72) count while crowd sources do not. */
+const CURATED_FEED_RELIABILITY = 0.7;
+
 export interface BenignConsensusAssessment {
   /** Detection-grade consensus says benign AND the only malicious pull is soft. */
   noiseDominated: boolean;
@@ -63,6 +70,14 @@ function isAuthoritativeMalicious(ev: Evidence, source: Source | undefined): boo
   if (
     ev.claimType === "reputation_assertion" &&
     (source?.reliability ?? 0) >= AUTHORITATIVE_SOURCE_RELIABILITY
+  ) {
+    return true;
+  }
+  // Named-family / active-C2 attribution from a curated threat feed (abuse.ch /
+  // ThreatFox, Mandiant, MISP, Recorded Future) — not a scattershot OTX pulse.
+  if (
+    ev.claimType === "malware_association" &&
+    (source?.reliability ?? 0) >= CURATED_FEED_RELIABILITY
   ) {
     return true;
   }

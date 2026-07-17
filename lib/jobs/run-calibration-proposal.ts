@@ -16,6 +16,7 @@
 import { getDb } from "@/lib/db/transaction-context";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { proposeCalibrationUpdate } from "@/lib/outcome-ledger/calibrate-from-ledger";
+import { proposeScoreCalibration } from "@/lib/outcome-ledger/score-calibration";
 import { selectBlindSpotSample } from "@/lib/outcome-ledger/blind-spot-sampler";
 import { summarizeLedger } from "@/lib/outcome-ledger/metrics";
 import { loadCalibrationSamplesAsLabeled } from "@/lib/outcome-ledger/calibration-samples";
@@ -26,6 +27,8 @@ export async function runCalibrationProposalJob() {
   const labeled = await loadCalibrationSamplesAsLabeled();
   const summary = summarizeLedger(labeled);
   const proposal = proposeCalibrationUpdate(labeled);
+  // Score arm: which indicator classes systematically under/over-score vs oracle.
+  const scoreProposal = proposeScoreCalibration(labeled);
 
   // Anti-selection-bias: per-tenant, sample low-scored matured-unrevealed verdicts
   // to re-check against the oracle. Aggregate the count only — indicator ids stay
@@ -53,6 +56,9 @@ export async function runCalibrationProposalJob() {
     },
     // Human-gated — review and approve before applying to MODEL_BUCKET_CALIBRATION.
     proposal,
+    // Human-gated — directional score-bias findings per indicator class; drives
+    // a targeted, corpus-validated weight retune (never auto-applied).
+    scoreProposal,
     blindSpotReCheckCount,
   };
 }

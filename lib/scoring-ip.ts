@@ -56,7 +56,8 @@ function abuseipdbMaliciousStrength(claimValue: string): number {
 export function ipReputationWeightMultiplier(
   indicatorType: IndicatorType,
   ev: Evidence,
-  scope: ScoringScope
+  scope: ScoringScope,
+  context?: { curatedMalwareAttribution?: boolean }
 ): number {
   if (scope !== "external" || indicatorType !== "ip") return 1;
 
@@ -68,6 +69,13 @@ export function ipReputationWeightMultiplier(
       const flagged = stats.malicious + stats.suspicious;
       const ratio = flagged / stats.total;
       if (ratio >= getVtStrongMaliciousRatio()) {
+        return getScoringParams().ipStrongVtMultiplier;
+      }
+      // Corroborated minority VT: an independent curated feed names this IP an
+      // active C2 / malware family, so the weak-band detection is a true positive,
+      // not noise. Real VT rarely nears full-panel consensus, so 10-13/91 malicious
+      // WITH corroboration warrants the strong multiplier.
+      if (context?.curatedMalwareAttribution && stats.malicious > 0) {
         return getScoringParams().ipStrongVtMultiplier;
       }
     }

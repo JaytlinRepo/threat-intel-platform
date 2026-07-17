@@ -11,7 +11,14 @@ export interface CalibrationCase {
   expectedScoreRange?: [number, number];
   rationale: string;
   /** Hard constraints checked even when bucket matches. */
-  hardConstraints?: Array<"no_high_external" | "must_high_full" | "must_benign_external">;
+  hardConstraints?: Array<
+    | "no_high_external"
+    | "must_high_full"
+    | "must_benign_external"
+    // Oracle-truth direction (binary), used by the oracle-anchored real-data track:
+    | "must_not_low_external" // oracle-confirmed-malicious → must be flagged (medium+)
+    | "must_low_external" // oracle-confirmed-benign → must NOT be flagged (< medium)
+  >;
 }
 
 export interface CalibrationEvaluationResult {

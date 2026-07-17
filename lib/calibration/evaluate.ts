@@ -40,6 +40,19 @@ function checkHardConstraints(
         violations.push("must_benign_external");
       }
     }
+    // Oracle-truth direction: an oracle-confirmed-malicious IOC must be flagged
+    // (medium+); a confirmed-benign one must not be. Softer than must_benign
+    // (which demands score 0) — the oracle asserts direction, not exact severity.
+    if (constraint === "must_not_low_external" && calibrationCase.scope === "external") {
+      if (score < SCORE_FLOOR_MEDIUM) {
+        violations.push("must_not_low_external");
+      }
+    }
+    if (constraint === "must_low_external" && calibrationCase.scope === "external") {
+      if (score >= SCORE_FLOOR_MEDIUM) {
+        violations.push("must_low_external");
+      }
+    }
   }
   return violations;
 }
