@@ -164,7 +164,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 severity={session.verdictChip.severity}
                 variant="full"
                 label="Threat Score"
-                className="border-0 bg-transparent p-0"
+                className="rounded-2xl border-foreground/[0.08] bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.06)] to-transparent shadow-[0_14px_40px_-22px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-[2px]"
               />
             </div>
           )}
@@ -182,7 +182,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors duration-150",
               activeTab === tab.id
-                ? "bg-foreground/[0.06] dark:bg-black/40 text-foreground"
+                ? "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] text-foreground ring-1 ring-inset ring-foreground/[0.06]"
                 : "text-foreground/60 hover:text-foreground"
             )}
           >

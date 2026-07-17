@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
-import { Bug, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { Bug, ChevronDown, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import {
@@ -36,6 +36,25 @@ export function LookupWorkspace() {
   const collections = ctx?.collections ?? [];
   const showFeedLibrary = sidebarView === "feed_library";
   const showSkills = sidebarView === "skills";
+
+  const [collectionsCollapsed, setCollectionsCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollectionsCollapsed(localStorage.getItem("vx-collections-collapsed") === "1");
+    } catch {
+      /* localStorage unavailable — default expanded */
+    }
+  }, []);
+  const toggleCollections = () =>
+    setCollectionsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("vx-collections-collapsed", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
 
   const historyLines = useMemo(
     () =>
@@ -190,9 +209,21 @@ export function LookupWorkspace() {
 
             <div className="my-3 shrink-0 border-t border-white/[0.06]" />
 
-            <div className="mb-2 shrink-0 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
+            <button
+              type="button"
+              onClick={toggleCollections}
+              aria-expanded={!collectionsCollapsed}
+              className="mb-2 flex shrink-0 items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-foreground/50 transition-colors hover:text-foreground/75"
+            >
+              <ChevronDown
+                className={cn(
+                  "h-3 w-3 transition-transform duration-150",
+                  collectionsCollapsed && "-rotate-90"
+                )}
+              />
               Collections
-            </div>
+            </button>
+            {!collectionsCollapsed && (
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {collectionLines.map((row) => {
                 const isOpen = tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
@@ -234,12 +265,23 @@ export function LookupWorkspace() {
                 </li>
               )}
             </ul>
+            )}
               </>
             )}
           </aside>
         ) : null}
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
+          {/* Ambient brand wash — the landing's identity, dialed way down for a
+             work surface. Fixed at the top so it sits behind the verdict header. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]"
+            style={{
+              background:
+                "radial-gradient(72% 100% at 50% 0%, hsl(var(--brand-magenta) / 0.10), hsl(var(--brand-cyan) / 0.06) 45%, transparent 74%)",
+            }}
+          />
           {error && (
             <div className="shrink-0 px-4 pt-4 md:px-6">
               <p className="msg-error-box text-[13px]">

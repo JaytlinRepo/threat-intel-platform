@@ -19,6 +19,15 @@ export function AuthPageShell({
 }) {
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-transparent text-foreground">
+      {/* Ambient brand wash — the same identity as the landing & lookup surfaces. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[560px]"
+        style={{
+          background:
+            "radial-gradient(58% 100% at 50% 0%, hsl(var(--brand-magenta) / 0.14), hsl(var(--brand-cyan) / 0.07) 46%, transparent 72%)",
+        }}
+      />
       <header className="relative z-10 border-b border-foreground/10">
         <div className="flex h-16 w-full items-center justify-between gap-4 px-6 md:h-20 md:px-10">
           <BrandMarkLink href={homeHref} />
@@ -27,7 +36,9 @@ export function AuthPageShell({
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col items-center px-6 pb-16 pt-6 md:pt-10">
-        <div className="w-full max-w-md space-y-8">{children}</div>
+        <div className="w-full max-w-md space-y-8 rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-6 shadow-[0_28px_80px_-36px_hsl(var(--brand-magenta)/0.5)] backdrop-blur-[2px] md:p-8">
+          {children}
+        </div>
         {footerNote ? (
           <div className="mt-10 w-full max-w-md text-center text-[13px] leading-relaxed text-foreground/55">
             {footerNote}

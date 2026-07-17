@@ -9,7 +9,7 @@ export default function AccountSettingsPage() {
     <div className="space-y-4">
       <AccountProfileSection />
       <AccountNotificationsSection />
-      <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+      <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 shadow-[0_10px_30px_-20px_hsl(var(--brand-magenta)/0.3)]">
         <LanguageSetting />
       </div>
     </div>

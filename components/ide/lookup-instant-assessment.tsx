@@ -6,7 +6,7 @@ export function LookupInstantAssessment({ profile }: { profile: IndicatorIntelPr
   const bullets = profile.unifiedBullets.slice(0, 5);
 
   return (
-    <section className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4 md:p-5">
+    <section className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 shadow-[0_10px_30px_-20px_hsl(var(--brand-magenta)/0.3)] md:p-5">
       <h3 className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
         Assessment
       </h3>

@@ -121,7 +121,7 @@ export function AccountProfileSection() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5 text-[14px] text-foreground/65">
+      <div className="flex items-center gap-2 rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_10px_30px_-20px_hsl(var(--brand-magenta)/0.3)] text-[14px] text-foreground/65">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t("account.profile.loading")}
       </div>
@@ -138,7 +138,7 @@ export function AccountProfileSection() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+      <section className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_10px_30px_-20px_hsl(var(--brand-magenta)/0.3)]">
         <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           {t("account.profile.title")}
         </h2>
@@ -205,7 +205,7 @@ export function AccountProfileSection() {
       </section>
 
       {showPasswordForm ? (
-        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+        <section className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_10px_30px_-20px_hsl(var(--brand-magenta)/0.3)]">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("account.profile.passwordTitle")}
           </h2>
@@ -265,7 +265,7 @@ export function AccountProfileSection() {
           </form>
         </section>
       ) : session?.user?.email ? (
-        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5 text-[14px] text-foreground/70">
+        <section className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_10px_30px_-20px_hsl(var(--brand-magenta)/0.3)] text-[14px] text-foreground/70">
           <Lock className="mb-2 h-4 w-4 text-foreground/55" />
           {t("account.profile.passwordUnavailable")}
         </section>

@@ -168,7 +168,7 @@ export function IdeAvatarMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-64 border-foreground/10 bg-popover"
+        className="w-64 rounded-xl border-foreground/[0.08] bg-popover shadow-[0_20px_50px_-24px_hsl(var(--brand-magenta)/0.5)]"
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
       >
