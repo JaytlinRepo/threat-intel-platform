@@ -55,6 +55,12 @@ describe("buildIndicatorIntelProfile", () => {
         supportingNames: [],
         contradictingNames: [],
         neutralNames: [],
+        stances: [],
+        maliciousWeight: 0,
+        benignWeight: 0,
+        strongMalicious: 0,
+        strongBenign: 0,
+        lean: "inconclusive",
       },
     });
 

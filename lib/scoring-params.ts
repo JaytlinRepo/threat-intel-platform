@@ -13,6 +13,10 @@ export interface ScoringParams {
   domainStrongVtMultiplier: number;
   neutralSourceOpposeWeight: number;
   vtStrongMaliciousRatio: number;
+  /** Slight additive boost when every directional source agrees the indicator is
+   *  malicious (≥2 malicious stances, none contradicting; no-signal sources are
+   *  ignored). Unanimous agreement is a real confidence signal. */
+  unanimousMaliciousAgreementBoost: number;
   abuseipdb100Multiplier: number;
   abuseipdb75Multiplier: number;
   abuseipdb50Multiplier: number;
@@ -37,6 +41,7 @@ export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   domainStrongVtMultiplier: 8, // was 6.2
   neutralSourceOpposeWeight: 0.35,
   vtStrongMaliciousRatio: 0.15,
+  unanimousMaliciousAgreementBoost: 30,
   abuseipdb100Multiplier: 7, // was 5
   abuseipdb75Multiplier: 5, // was 3.75
   abuseipdb50Multiplier: 2.4, // was 1.8

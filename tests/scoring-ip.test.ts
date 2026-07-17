@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeVerdict } from "@/lib/scoring";
+import { withScoringParams } from "@/lib/scoring-params";
 import {
   ipEvidenceCoefficient,
   ipReputationWeightMultiplier,
@@ -91,6 +92,74 @@ describe("ipReputationWeightMultiplier", () => {
     expect(
       ipReputationWeightMultiplier("ip", ev, "external", { curatedMalwareAttribution: true })
     ).toBe(6); // ipStrongVtMultiplier
+  });
+});
+
+describe("unanimous malicious agreement boost", () => {
+  const abuseCh = makeSource({
+    id: "src_abuse_ch",
+    name: "URLhaus (abuse.ch)",
+    category: "open_source",
+    reliability: 0.72,
+  });
+  const indicator = makeIndicator({ type: "ip", value: "203.0.113.77" });
+  const twoMalicious = [
+    makeEvidence({
+      id: "m1",
+      sourceId: abuseCh.id,
+      claimType: "malware_association",
+      signal: "supporting",
+      sourceConfidence: 0.75,
+      claimValue: "ThreatFox: botnet_cc · Cobalt Strike (confidence 75%)",
+      chainOfCustody: vendorChain(abuseCh.id),
+    }),
+    makeEvidence({
+      id: "m2",
+      sourceId: vt.id,
+      claimType: "reputation_assertion",
+      signal: "supporting",
+      sourceConfidence: 0.53,
+      claimValue: "VirusTotal: 10 malicious · 2 suspicious · 45 harmless (91 engines)",
+      chainOfCustody: vendorChain(vt.id),
+    }),
+  ];
+  const sources = { [abuseCh.id]: abuseCh, [vt.id]: vt, [greynoise.id]: greynoise };
+
+  it("boosts when ≥2 sources agree malicious and none contradict", () => {
+    const boosted = withScoringParams({ unanimousMaliciousAgreementBoost: 30 }, () =>
+      computeVerdict(indicator, twoMalicious, sources, NOW, { scoringScope: "external" })
+    );
+    const off = withScoringParams({ unanimousMaliciousAgreementBoost: 0 }, () =>
+      computeVerdict(indicator, twoMalicious, sources, NOW, { scoringScope: "external" })
+    );
+    expect(boosted.assembly.unanimousMaliciousBonus).toBe(30);
+    expect(boosted.score - off.score).toBe(30);
+  });
+
+  it("does not boost when any source contradicts", () => {
+    const withContradiction = [
+      ...twoMalicious,
+      makeEvidence({
+        id: "c1",
+        sourceId: greynoise.id,
+        claimType: "greynoise_classification",
+        signal: "contradicting",
+        sourceConfidence: 0.9,
+        claimValue: "GreyNoise: benign",
+        chainOfCustody: vendorChain(greynoise.id),
+      }),
+    ];
+    const verdict = withScoringParams({ unanimousMaliciousAgreementBoost: 30 }, () =>
+      computeVerdict(indicator, withContradiction, sources, NOW, { scoringScope: "external" })
+    );
+    expect(verdict.assembly.unanimousMaliciousBonus).toBe(0);
+  });
+
+  it("does not boost a single malicious source (one source is not agreement)", () => {
+    const verdict = withScoringParams({ unanimousMaliciousAgreementBoost: 30 }, () =>
+      computeVerdict(indicator, [twoMalicious[0]], sources, NOW, { scoringScope: "external" })
+    );
+    expect(verdict.assembly.unanimousMaliciousBonus).toBe(0);
   });
 });
 

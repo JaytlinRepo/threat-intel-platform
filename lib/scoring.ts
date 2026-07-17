@@ -471,7 +471,11 @@ function assembleVerdict(
     scope,
     hashEvidenceCoefficient(indicator.type, scope, params.evidenceCoefficient)
   );
-  const { evidenceDelta, multiplier: sourceConsensusMultiplier } = applySourceConsensusToEvidenceDelta({
+  const {
+    evidenceDelta,
+    multiplier: sourceConsensusMultiplier,
+    agreement,
+  } = applySourceConsensusToEvidenceDelta({
     indicatorId: indicator.id,
     evidence: scoringEvidence,
     sources,
@@ -483,7 +487,24 @@ function assembleVerdict(
   const internalObservationBonus =
     scope === "external" ? 0 : indicator.internalObservation ? params.internalObservationBonus : 0;
   const cveLinkBonus = Math.max(0, Math.min(80, options?.cveScoreBonus ?? 0));
-  let raw = base + evidenceDelta + hashConsensusBonus + internalObservationBonus + cveLinkBonus;
+  // Unanimous-agreement boost: every directional source (no-signal ignored) calls
+  // it malicious, and at least two do so. A small confidence bump — never a
+  // verdict on its own, and gated to ≥2 so a lone source isn't "agreement".
+  const maliciousStances = agreement.stances.filter((s) => s.direction === "malicious").length;
+  const contradictingStances = agreement.stances.filter(
+    (s) => s.direction === "not_malicious"
+  ).length;
+  const unanimousMaliciousBonus =
+    maliciousStances >= 2 && contradictingStances === 0
+      ? params.unanimousMaliciousAgreementBoost
+      : 0;
+  let raw =
+    base +
+    evidenceDelta +
+    hashConsensusBonus +
+    internalObservationBonus +
+    cveLinkBonus +
+    unanimousMaliciousBonus;
   // Mass-scanner ceiling is a community-relevance signal, so it applies in both
   // scopes. The tenant override (internal telemetry can lift the cap) only makes
   // sense in "full" scope — community scoring never sees tenant signal.
@@ -540,6 +561,7 @@ function assembleVerdict(
     internalObservationBonus,
     cveLinkBonus,
     hashVendorConsensusBonus: hashConsensusBonus,
+    unanimousMaliciousBonus,
     sourceConsensusMultiplier,
     massScannerCeiling,
     benignConsensusCeiling,

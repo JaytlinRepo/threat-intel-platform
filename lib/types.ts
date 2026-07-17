@@ -232,6 +232,8 @@ export interface AssemblyBreakdown {
   cveLinkBonus: number;
   /** Hash AV-consensus bonus when vendor engines strongly flag the file. */
   hashVendorConsensusBonus: number;
+  /** Slight boost when every directional source agrees malicious (≥2, none oppose). */
+  unanimousMaliciousBonus: number;
   /** Layer-3 dampening when sources split on malicious vs clean (1.0 = unanimous). */
   sourceConsensusMultiplier: number;
   /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */

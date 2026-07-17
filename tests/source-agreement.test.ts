@@ -14,6 +14,9 @@ const sources = {
   greynoise: makeSource({ id: "greynoise", name: "GreyNoise", reliability: 0.94 }),
   mandiant: makeSource({ id: "mandiant", name: "Mandiant", reliability: 0.81 }),
   alienvault: makeSource({ id: "alienvault", name: "AlienVault OTX", reliability: 0.6 }),
+  vt: makeSource({ id: "vt", name: "VirusTotal", reliability: 0.7 }),
+  abuseipdb: makeSource({ id: "abuseipdb", name: "AbuseIPDB", reliability: 0.78 }),
+  abusech: makeSource({ id: "abusech", name: "URLhaus (abuse.ch)", reliability: 0.72 }),
 };
 
 describe("computeSourceAgreement", () => {
@@ -133,43 +136,108 @@ describe("computeSourceAgreement", () => {
   });
 });
 
-describe("formatSourceAgreementHeadline", () => {
-  it("describes clean consensus without saying sources disagree", () => {
-    expect(
-      formatSourceAgreementHeadline({
-        total: 2,
-        supporting: 0,
-        contradicting: 2,
-        neutral: 0,
-        supportingNames: [],
-        contradictingNames: ["AbuseIPDB", "VirusTotal"],
-        neutralNames: [],
-      })
-    ).toBe("2 of 2 sources say not malicious");
-    expect(
-      sourceAgreementHasContradiction({
-        total: 2,
-        supporting: 0,
-        contradicting: 2,
-        neutral: 0,
-        supportingNames: [],
-        contradictingNames: ["AbuseIPDB", "VirusTotal"],
-        neutralNames: [],
-      })
-    ).toBe(false);
+describe("strength-aware source agreement", () => {
+  it("reads a lone strong feed + weak minority VT as 'leaning', not consensus (the C2 case)", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "ind_1",
+        sourceId: "abusech",
+        signal: "supporting",
+        claimType: "malware_association",
+        sourceConfidence: 0.75,
+        claimValue: "ThreatFox: botnet_cc · Cobalt Strike (confidence 75%)",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "ind_1",
+        sourceId: "vt",
+        signal: "supporting",
+        claimType: "reputation_assertion",
+        sourceConfidence: 0.53,
+        claimValue: "VirusTotal: 10 malicious · 2 suspicious · 45 harmless (91 engines)",
+      }),
+      makeEvidence({
+        id: "e3",
+        subjectId: "ind_1",
+        sourceId: "abuseipdb",
+        signal: "contradicting",
+        claimType: "reputation_assertion",
+        sourceConfidence: 0.82,
+        claimValue: "AbuseIPDB: 0% abuse confidence · no reports · HK",
+      }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+
+    // AbuseIPDB "0% / no reports" is absence-of-data → neutral in the strength view.
+    expect(a.stances.find((s) => s.sourceId === "abuseipdb")?.direction).toBe("neutral");
+    expect(a.benignWeight).toBe(0);
+    // ThreatFox (0.72×0.75=0.54) is strong; VT minority (0.7×0.53=0.37) is weak.
+    expect(a.strongMalicious).toBe(1);
+    expect(a.lean).toBe("malicious");
+    const headline = formatSourceAgreementHeadline(a);
+    expect(headline).toMatch(/Leaning malicious/);
+    expect(headline).toMatch(/Limited corroboration/);
+    // No fake contradiction: nothing STRONG pushes back.
+    expect(sourceAgreementHasContradiction(a)).toBe(false);
+    // Legacy head-count is untouched — scoring-consensus still sees AbuseIPDB contradicting.
+    expect(a.contradicting).toBe(1);
+    expect(a.supporting).toBe(2);
   });
 
-  it("names a true malicious vs clean split as contradiction-ready copy", () => {
-    expect(
-      formatSourceAgreementHeadline({
-        total: 3,
-        supporting: 2,
-        contradicting: 1,
-        neutral: 0,
-        supportingNames: ["Mandiant", "VirusTotal"],
-        contradictingNames: ["GreyNoise"],
-        neutralNames: [],
-      })
-    ).toBe("2 of 3 sources flag malicious · 1 say not malicious");
+  it("calls out a strong two-source clean consensus", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "ind_1",
+        sourceId: "greynoise",
+        signal: "contradicting",
+        claimType: "greynoise_classification",
+        sourceConfidence: 0.9,
+        claimValue: "GreyNoise: benign",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "ind_1",
+        sourceId: "vt",
+        signal: "contradicting",
+        claimType: "reputation_assertion",
+        sourceConfidence: 0.9,
+        claimValue: "VirusTotal: 0 malicious · 0 suspicious · 91 harmless (91 engines)",
+      }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.lean).toBe("benign");
+    expect(a.strongBenign).toBe(2);
+    expect(formatSourceAgreementHeadline(a)).toMatch(/Strong clean consensus/);
+  });
+
+  it("flags a genuine contradiction only when strong sources oppose", () => {
+    const evidence = [
+      makeEvidence({
+        id: "e1",
+        subjectId: "ind_1",
+        sourceId: "mandiant",
+        signal: "supporting",
+        claimType: "malware_association",
+        sourceConfidence: 0.85,
+        claimValue: "Mandiant: APT actor infrastructure",
+      }),
+      makeEvidence({
+        id: "e2",
+        subjectId: "ind_1",
+        sourceId: "greynoise",
+        signal: "contradicting",
+        claimType: "greynoise_classification",
+        sourceConfidence: 0.9,
+        claimValue: "GreyNoise: benign",
+      }),
+    ];
+    const a = computeSourceAgreement("ind_1", evidence, sources);
+    expect(a.strongMalicious).toBe(1);
+    expect(a.strongBenign).toBe(1);
+    expect(a.lean).toBe("contested");
+    expect(sourceAgreementHasContradiction(a)).toBe(true);
+    expect(formatSourceAgreementHeadline(a)).toMatch(/Mixed signals/);
   });
 });
