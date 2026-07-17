@@ -623,21 +623,28 @@ export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<IdeHistoryEntry[]> {
   const { ctx } = await requireIdeSession();
-  const [indicators, cves, malware] = await Promise.all([
-    performLookupHistory({
+  // Share ONE tenant transaction across all three reads. Each list* helper is
+  // re-entrant on withTenantContext (reuses the active tx), so this collapses
+  // three concurrent interactive transactions — which intermittently exhausted
+  // the pool / hit the acquisition timeout ("Couldn't load history") — into a
+  // single connection. Queries run sequentially: a Prisma interactive tx does
+  // not allow concurrent queries on the same client. All three are fast indexed
+  // reads (take 50, ordered by lastViewedAt), well within the 5s window.
+  return withTenantContext(ctx.tenantId, async () => {
+    const indicators = await performLookupHistory({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
-    }),
-    listCveLookupHistory({
+    });
+    const cves = await listCveLookupHistory({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
-    }),
-    listMalwareLookupHistory({
+    });
+    const malware = await listMalwareLookupHistory({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
-    }),
-  ]);
-  return mergeIdeHistory(indicators, cves, malware);
+    });
+    return mergeIdeHistory(indicators, cves, malware);
+  });
 }
 
 export async function ideRemoveHistoryAction(input: {
