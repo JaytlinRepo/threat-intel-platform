@@ -7,10 +7,13 @@ export function BillingIntervalToggle({
   value,
   onChange,
   className,
+  annualBadge,
 }: {
   value: BillingInterval;
   onChange: (interval: BillingInterval) => void;
   className?: string;
+  /** Optional label on the Annual option (e.g. "Save 58%"). */
+  annualBadge?: string;
 }) {
   return (
     <div
@@ -27,13 +30,25 @@ export function BillingIntervalToggle({
           type="button"
           onClick={() => onChange(interval)}
           className={cn(
-            "rounded-md px-3 py-1.5 text-[13px] transition-colors",
+            "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition-colors",
             value === interval
               ? "bg-primary text-primary-foreground font-medium"
               : "text-foreground/70 hover:text-foreground"
           )}
         >
           {BILLING_INTERVAL_LABEL[interval]}
+          {interval === "annual" && annualBadge ? (
+            <span
+              className={cn(
+                "rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+                value === interval
+                  ? "bg-primary-foreground/15 text-primary-foreground"
+                  : "bg-foreground/10 text-foreground/65"
+              )}
+            >
+              {annualBadge}
+            </span>
+          ) : null}
         </button>
       ))}
     </div>

@@ -39,7 +39,12 @@ export function LandingNav() {
         <BrandMarkLink href="/" />
         <nav className="ml-auto hidden items-center gap-9 text-[15px] text-foreground/75 md:flex">
           <NavItem label="Threat Intel" href="/#threat-intel" />
-          <NavItem label="AI Integrations" href="/#products" />
+          <Link
+            href="/pricing"
+            className="inline-flex items-center text-foreground/75 transition-colors hover:text-foreground"
+          >
+            Pricing
+          </Link>
           <Link
             href="/docs"
             className="inline-flex items-center text-foreground/75 transition-colors hover:text-foreground"

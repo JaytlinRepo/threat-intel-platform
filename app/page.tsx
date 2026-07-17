@@ -503,6 +503,9 @@ function Footer({
           <a href="#products" className="hover:text-foreground">
             Products
           </a>
+          <Link href="/pricing" className="hover:text-foreground">
+            Pricing
+          </Link>
           <a href="#developers" className="hover:text-foreground">
             Developers
           </a>
