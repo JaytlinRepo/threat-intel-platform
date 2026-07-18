@@ -468,17 +468,14 @@ export function LookupProvider({
     window.history.replaceState(window.history.state, "", target);
   }, [deepLinkKind, deepLinkId, initialCveSessionId, initialSessionId]);
 
-  const activateTab = useCallback(
-    (tabId: string) => {
-      setActiveId(tabId);
-      const tab = tabsRef.current.find((candidate) => candidate.id === tabId);
-      if (tab?.kind !== "lookup") return;
-      void ideGetSessionAction(tab.sessionId).then((row) => {
-        if (row) openLookupTab(row);
-      });
-    },
-    [openLookupTab]
-  );
+  const activateTab = useCallback((tabId: string) => {
+    // Switching to an already-open tab must be instant: the tab already holds
+    // its full session/dossier/results. Re-fetching here re-ran a DB read +
+    // performGetLookupSession (incl. the needsRecovery re-enrichment) and
+    // remounted the detail panel on every click. Freshness is handled at open
+    // time and by the explicit "Refresh enrichment" action.
+    setActiveId(tabId);
+  }, []);
 
   const refreshSessionEnrichment = useCallback(
     async (sessionId: string) => {

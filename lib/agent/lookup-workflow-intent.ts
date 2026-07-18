@@ -3,11 +3,14 @@ import { resolveLookupValueFromText } from "./lookup-research-context";
 import type { AgentProposedAction } from "./types";
 import { refangIndicatorValue, normalizeIndicatorValue } from "@/lib/indicator-normalize";
 
-const IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
+// Octet-validated IPv4 — rejects out-of-range junk like 999.999.999.999 so the
+// agent never proposes an enrichment lookup on a value that can't be an IP.
+const OCTET = "(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)";
+const IP_RE = new RegExp(`\\b(?:${OCTET}\\.){3}${OCTET}\\b`);
 const HASH_RE = /\b[a-fA-F0-9]{32,64}\b/;
 const DOMAIN_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/i;
 
-const IP_G = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+const IP_G = new RegExp(`\\b(?:${OCTET}\\.){3}${OCTET}\\b`, "g");
 const HASH_G = /\b[a-fA-F0-9]{32,64}\b/g;
 const DOMAIN_G = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/gi;
 

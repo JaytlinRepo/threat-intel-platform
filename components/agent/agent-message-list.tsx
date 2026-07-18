@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAgent } from "@/components/agent/agent-provider";
 import { AgentCitationBubbles } from "@/components/agent/agent-citation-bubbles";
 import { AgentSuggestionChips } from "@/components/agent/agent-suggestion-chips";
@@ -11,6 +11,8 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { translatedLookupSuggestionHeadline } from "@/lib/i18n/lookup-headlines";
 import type { AgentMessage } from "@/lib/agent/types";
 import { AgentMessageAttachments } from "@/components/agent/agent-attachments";
+import { AgentInlineCard } from "@/components/agent/agent-inline-card";
+import { isVxCardBlock, parseVxCardBlock } from "@/lib/agent/inline-card";
 import {
   extractLegacyWebCitations,
   stripLegacyWebDumpFromContent,
@@ -57,50 +59,147 @@ function sanitizePartialMarkdown(text: string): string {
   return text.slice(0, last) + text.slice(last + 2);
 }
 
-function renderInlineMarkdown(text: string, keyPrefix: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return (
-        <strong key={`${keyPrefix}-b-${index}`} className="font-medium text-foreground">
-          {part.slice(2, -2)}
+// Inline: ![img](https://…), `code`, **bold**, *italic*/_italic_, [links](https://…).
+// Renders the real elements so markers never show raw. Image/link URLs are
+// restricted to http(s); stray markers fall back to plain text.
+const INLINE_RE =
+  /(!\[[^\]]*\]\(https?:\/\/[^)\s]+\))|(`[^`]+`)|(\[[^\]]+\]\(https?:\/\/[^)\s]+\))|(\*\*[^*]+\*\*|__[^_]+__)|(\*(?!\s)[^*]+\*|_(?!\s)[^_]+_)/g;
+
+function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let last = 0;
+  let i = 0;
+  let match: RegExpExecArray | null;
+  INLINE_RE.lastIndex = 0;
+  while ((match = INLINE_RE.exec(text)) !== null) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    const tok = match[0];
+    const key = `${keyPrefix}-${i++}`;
+    if (match[1]) {
+      const m = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/.exec(tok);
+      if (m) {
+        nodes.push(
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={key}
+            src={m[2]}
+            alt={m[1] || ""}
+            loading="lazy"
+            className="my-2 block max-h-72 max-w-full rounded-lg border border-foreground/10"
+          />
+        );
+      }
+    } else if (match[2]) {
+      nodes.push(
+        <code
+          key={key}
+          className="rounded bg-foreground/[0.07] px-1 py-0.5 font-mono text-[12px] text-foreground/90"
+        >
+          {tok.slice(1, -1)}
+        </code>
+      );
+    } else if (match[3]) {
+      const m = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/.exec(tok);
+      if (m) {
+        nodes.push(
+          <a
+            key={key}
+            href={m[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sky-400 underline underline-offset-2 hover:text-sky-300"
+          >
+            {m[1]}
+          </a>
+        );
+      }
+    } else if (match[4]) {
+      nodes.push(
+        <strong key={key} className="font-medium text-foreground">
+          {tok.replace(/^\*\*|\*\*$|^__|__$/g, "")}
         </strong>
       );
+    } else if (match[5]) {
+      nodes.push(<em key={key}>{tok.replace(/^[*_]|[*_]$/g, "")}</em>);
     }
-    return <span key={`${keyPrefix}-t-${index}`}>{part}</span>;
-  });
+    last = INLINE_RE.lastIndex;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
+const LIST_ITEM_RE = /^([•\-*]|\d+\.)\s+(.*)$/;
+const ORDERED_ITEM_RE = /^\d+\.\s/;
+
+/** One markdown block → runs of paragraphs and (ordered/unordered) lists, so a
+ *  lead-in line followed by bullets renders as text + a real list, not raw dashes. */
+function renderMarkdownBlock(block: string, keyBase: string): ReactNode[] {
+  const lines = block.split("\n");
+  const out: ReactNode[] = [];
+  let i = 0;
+  let seg = 0;
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (LIST_ITEM_RE.test(trimmed)) {
+      const ordered = ORDERED_ITEM_RE.test(trimmed);
+      const items: string[] = [];
+      while (
+        i < lines.length &&
+        LIST_ITEM_RE.test(lines[i].trim()) &&
+        ORDERED_ITEM_RE.test(lines[i].trim()) === ordered
+      ) {
+        items.push(lines[i].trim().replace(LIST_ITEM_RE, "$2"));
+        i++;
+      }
+      const ListTag = ordered ? "ol" : "ul";
+      out.push(
+        <ListTag
+          key={`${keyBase}-${seg++}`}
+          className={cn(
+            "my-1 space-y-1 pl-5 marker:text-foreground/40",
+            ordered ? "list-decimal" : "list-disc"
+          )}
+        >
+          {items.map((it, idx) => (
+            <li key={idx} className="pl-0.5">
+              {renderInlineMarkdown(it, `${keyBase}-${seg}-${idx}`)}
+            </li>
+          ))}
+        </ListTag>
+      );
+    } else {
+      const para: string[] = [];
+      while (i < lines.length && !LIST_ITEM_RE.test(lines[i].trim())) {
+        para.push(lines[i]);
+        i++;
+      }
+      const txt = para.join("\n").trim();
+      if (txt) {
+        out.push(
+          <p key={`${keyBase}-${seg++}`} className="whitespace-pre-wrap">
+            {renderInlineMarkdown(txt, `${keyBase}-${seg}`)}
+          </p>
+        );
+      }
+    }
+  }
+  return out;
 }
 
 function SimpleMarkdown({ text }: { text: string }) {
   const blocks = text.split(/\n\n+/);
-
   return (
     <div className="min-w-0 space-y-2.5 break-words [overflow-wrap:anywhere] text-[13px] leading-relaxed text-foreground/88">
       {blocks.map((block, blockIndex) => {
-        const lines = block.split("\n");
-        const isBulletList = lines.every(
-          (line) => line.trim() === "" || /^[•\-]\s/.test(line.trim())
-        );
-
-        if (isBulletList && lines.some((line) => /^[•\-]\s/.test(line.trim()))) {
-          return (
-            <ul key={`block-${blockIndex}`} className="space-y-1.5 pl-0.5">
-              {lines
-                .filter((line) => /^[•\-]\s/.test(line.trim()))
-                .map((line, lineIndex) => (
-                  <li key={`line-${blockIndex}-${lineIndex}`} className="flex gap-2">
-                    <span className="shrink-0 text-foreground/40">·</span>
-                    <span>{renderInlineMarkdown(line.replace(/^[•\-]\s*/, ""), `li-${blockIndex}-${lineIndex}`)}</span>
-                  </li>
-                ))}
-            </ul>
-          );
+        if (isVxCardBlock(block)) {
+          const card = parseVxCardBlock(block);
+          // Render a real card; a malformed fence is dropped rather than shown raw.
+          return card ? <AgentInlineCard key={`block-${blockIndex}`} card={card} /> : null;
         }
-
         return (
-          <p key={`block-${blockIndex}`} className="whitespace-pre-wrap">
-            {renderInlineMarkdown(block, `p-${blockIndex}`)}
-          </p>
+          <div key={`block-${blockIndex}`} className="space-y-2">
+            {renderMarkdownBlock(block, `b${blockIndex}`)}
+          </div>
         );
       })}
     </div>

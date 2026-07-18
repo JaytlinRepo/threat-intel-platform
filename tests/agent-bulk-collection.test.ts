@@ -54,6 +54,16 @@ describe("bulk-collection intent → create action", () => {
     );
     expect(actions.every((a) => !/collection/i.test(a.label ?? ""))).toBe(true);
   });
+
+  it("proposes a lookup for a valid IP but not for out-of-range octets", () => {
+    const valid = parseLookupWorkflowIntent("look up 8.8.8.8", research);
+    expect(valid[0]?.kind).toBe("lookup_open_session");
+    expect(valid[0]?.payload.value).toBe("8.8.8.8");
+
+    // 999.999.999.999 cannot be an IPv4 — the agent must not offer to enrich it.
+    const invalid = parseLookupWorkflowIntent("look up 999.999.999.999", research);
+    expect(invalid).toHaveLength(0);
+  });
 });
 
 describe("bulk-collection how-to help", () => {

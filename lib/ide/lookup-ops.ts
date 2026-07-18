@@ -220,11 +220,14 @@ export async function performGetLookupSession(
   );
 
   if (needsRecovery) {
+    // Recovery only needs to backfill the vendor(s) that were credential-skipped
+    // and are now configured. Use the vendor cache (default) so already-successful
+    // vendors are served from the 7-day cache instantly; the skipped vendor was
+    // never cached, so it's the only one that actually hits the network.
     const enrichment = await runLookupEnrichment(
       tenantId,
       existing.indicatorType,
-      existing.normalizedValue,
-      { bypassCache: true }
+      existing.normalizedValue
     );
     const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
     const record = await updateLookupSession({

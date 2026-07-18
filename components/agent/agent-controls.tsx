@@ -39,10 +39,10 @@ function ComposerDropdown<T extends string>({
         <button
           type="button"
           aria-label={ariaLabel}
-          className="inline-flex items-center gap-1 rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-1 text-[11px] text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-0.5 text-[10px] text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground"
         >
           <span>{selected?.label ?? value}</span>
-          <ChevronDown className="h-3 w-3 opacity-60" />
+          <ChevronDown className="h-2.5 w-2.5 opacity-60" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

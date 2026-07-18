@@ -475,21 +475,67 @@ async function runTavilySearch(query: string, apiKey: string): Promise<WebSearch
     }));
 }
 
+interface RunWebSearchOptions {
+  /**
+   * User's green-checked Feed library feeds.
+   * When `rssSource` is `user_library`, only these are searched (not built-ins).
+   */
+  extraRssFeeds?: readonly ThreatIntelRssFeed[];
+  /**
+   * `user_library` — Lookup with Feed library connected: search only the
+   * analyst's included feeds (never the platform built-in catalog / FreshRSS).
+   * `platform` (default) — built-in threat-intel RSS + optional extras.
+   */
+  rssSource?: "platform" | "user_library";
+}
+
+// Short-TTL result cache. The same query recurs constantly — re-asking about an
+// indicator builds the same auto-search query, and the deterministic waterfall
+// re-runs it. RSS feeds are already cached (20 min); this dedupes the provider
+// call + merge for identical queries. Capped so unbounded queries can't leak.
+const WEB_SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const WEB_SEARCH_CACHE_MAX = 200;
+type WebSearchCacheEntry = { at: number; response: WebSearchResponse };
+const webSearchCache = new Map<string, WebSearchCacheEntry>();
+
+/** Test / ops — clear the in-memory web-search result cache. */
+export function clearWebSearchCache(): void {
+  webSearchCache.clear();
+}
+
+function webSearchCacheKey(query: string, options?: RunWebSearchOptions): string {
+  const feeds = (options?.extraRssFeeds ?? [])
+    .map((feed) => feed.id)
+    .sort()
+    .join(",");
+  return `${options?.rssSource ?? "platform"}|${feeds}|${query.trim().toLowerCase()}`;
+}
+
 export async function runWebSearch(
   query: string,
-  options?: {
-    /**
-     * User's green-checked Feed library feeds.
-     * When `rssSource` is `user_library`, only these are searched (not built-ins).
-     */
-    extraRssFeeds?: readonly ThreatIntelRssFeed[];
-    /**
-     * `user_library` — Lookup with Feed library connected: search only the
-     * analyst's included feeds (never the platform built-in catalog / FreshRSS).
-     * `platform` (default) — built-in threat-intel RSS + optional extras.
-     */
-    rssSource?: "platform" | "user_library";
+  options?: RunWebSearchOptions
+): Promise<WebSearchResponse> {
+  const trimmed = query.trim();
+  if (!trimmed) return runWebSearchUncached(query, options);
+
+  const key = webSearchCacheKey(trimmed, options);
+  const cached = webSearchCache.get(key);
+  if (cached && Date.now() - cached.at < WEB_SEARCH_CACHE_TTL_MS) {
+    return cached.response;
   }
+
+  const response = await runWebSearchUncached(query, options);
+  webSearchCache.set(key, { at: Date.now(), response });
+  if (webSearchCache.size > WEB_SEARCH_CACHE_MAX) {
+    const oldest = webSearchCache.keys().next().value;
+    if (oldest !== undefined) webSearchCache.delete(oldest);
+  }
+  return response;
+}
+
+async function runWebSearchUncached(
+  query: string,
+  options?: RunWebSearchOptions
 ): Promise<WebSearchResponse> {
   const trimmed = query.trim();
   if (!trimmed) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { Bug, ChevronDown, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
@@ -9,14 +10,30 @@ import {
   HistoryFeedLibraryPanel,
   HistorySidebarHeader,
 } from "@/components/ide/history-feed-library-menu";
-import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
 import { LookupDetail } from "@/components/ide/lookup-detail";
-import { CveDossierPanel } from "@/components/ide/cve-dossier-panel";
-import { MalwareDossierPanel } from "@/components/ide/malware-dossier-panel";
 import { LookupDetailSkeleton } from "@/components/ide/lookup-detail-skeleton";
 import { IdeCompareResults } from "@/components/ide/ide-compare-results";
-import { LookupBulkResults } from "@/components/ide/lookup-bulk-results";
 import { LookupBulkSkeleton } from "@/components/ide/lookup-bulk-skeleton";
+
+// Code-split the heavy, conditionally-rendered panels out of the initial
+// /lookup bundle — they only render once the analyst opens that kind of tab
+// (or sidebar view), so their JS shouldn't load up front.
+const CveDossierPanel = dynamic(
+  () => import("@/components/ide/cve-dossier-panel").then((m) => m.CveDossierPanel),
+  { loading: () => <LookupDetailSkeleton />, ssr: false }
+);
+const MalwareDossierPanel = dynamic(
+  () => import("@/components/ide/malware-dossier-panel").then((m) => m.MalwareDossierPanel),
+  { loading: () => <LookupDetailSkeleton />, ssr: false }
+);
+const LookupBulkResults = dynamic(
+  () => import("@/components/ide/lookup-bulk-results").then((m) => m.LookupBulkResults),
+  { loading: () => <LookupBulkSkeleton />, ssr: false }
+);
+const HistorySkillsPanel = dynamic(
+  () => import("@/components/ide/history-skills-panel").then((m) => m.HistorySkillsPanel),
+  { ssr: false }
+);
 import { LookupIdleView } from "@/components/ide/lookup-idle-view";
 import { LookupWelcomePanel } from "@/components/ide/lookup-welcome-panel";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";

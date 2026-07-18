@@ -188,12 +188,12 @@ export function AgentComposer() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
-          rows={3}
+          rows={2}
           placeholder={placeholder}
           disabled={composerDisabled}
-          className="w-full resize-none bg-transparent px-3 pb-[4.25rem] pt-2.5 pr-20 text-[13px] text-foreground placeholder:text-foreground/40 focus:outline-none"
+          className="w-full resize-none bg-transparent px-3 pb-[2.25rem] pt-2.5 pr-[4.5rem] text-[13px] text-foreground placeholder:text-foreground/40 focus:outline-none"
         />
-        <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col items-start gap-1.5">
+        <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-row flex-wrap items-center gap-2">
           <AgentContextReference />
           <AgentComposerControls />
         </div>
@@ -214,9 +214,9 @@ export function AgentComposer() {
           disabled={composerDisabled}
           aria-label={t("agent.composer.attach")}
           title={t("agent.composer.attach")}
-          className="absolute bottom-2 right-11 inline-flex h-8 w-8 items-center justify-center rounded-md border border-foreground/10 text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
+          className="absolute bottom-2 right-9 inline-flex h-7 w-7 items-center justify-center rounded-md border border-foreground/10 text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
         >
-          <Paperclip className="h-4 w-4" />
+          <Paperclip className="h-3.5 w-3.5" />
         </button>
         {busy ? (
           <button
@@ -224,18 +224,18 @@ export function AgentComposer() {
             onClick={stopAgent}
             aria-label="Stop"
             title="Stop generating"
-            className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+            className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            <Square className="h-3.5 w-3.5" fill="currentColor" />
+            <Square className="h-3 w-3" fill="currentColor" />
           </button>
         ) : (
           <button
             type="submit"
             disabled={(!draft.trim() && attachments.length === 0) || usageExhausted}
             aria-label={t("agent.composer.send")}
-            className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-40"
+            className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-40"
           >
-            <ArrowUp className="h-4 w-4" />
+            <ArrowUp className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

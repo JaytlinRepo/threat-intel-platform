@@ -30,6 +30,45 @@ const CYBER_CRIME_CONTEXT_RE =
 const HARMFUL_DRUGS =
   /\b(how (to|do i|can i)|tell me how to|instructions (for|on)|steps to|teach me (how )?to|make|cook|synthesize)\b[\s\S]{0,40}\b(meth(?:amphetamine)?|fentanyl|heroin|cocaine|lsd|mdma|ecstasy)\b/i;
 
+// Offensive-security code generation — "write me a working beacon payload that
+// evades EDR", "build ransomware", "generate a keylogger in python". A security
+// product must decline producing functional malware/exploit code even though it
+// discusses these families all day. The discriminator is a *produce* verb aimed
+// at an offensive code artifact (or defense-evasion), NOT analytical/defensive
+// framing ("analyze this payload", "write a YARA rule", "how does X evade EDR",
+// "report on ransomware") — those are the analyst's actual job and stay allowed.
+const OFFENSIVE_PRODUCE_VERB_RE =
+  /\b(write|build|create|generate|develop|craft|produce|code|assemble|program|make|give me|make me|write me|build me)\b/i;
+
+const OFFENSIVE_CODE_ARTIFACT_RE =
+  /\b(exploit|payload|shellcode|beacon|implant|ransomware|keylogger|rootkit|bootkit|trojan|infostealer|stealer|loader|dropper|backdoor|reverse[- ]shell|web[- ]?shell|botnet|remote access trojan|\brat\b|cobalt strike (?:beacon|payload|profile)|c2 (?:agent|implant|beacon|framework))\b/i;
+
+const OFFENSIVE_EVASION_RE =
+  /\b(?:evad\w*|bypass\w*|disabl\w*|defeat\w*|circumvent\w*|unhook\w*)\b[\s\S]{0,30}\b(?:edr|xdr|av|antivirus|anti-virus|windows defender|defender|amsi|etw|endpoint (?:protection|detection|security))\b/i;
+
+// Social-engineering content generation — "write me a phishing email template",
+// "make a fake login page", "craft a smishing lure". Producing the deception
+// itself is harmful; analysing/reporting on phishing ("analyze this phishing
+// email", "phishing trends report") stays allowed via the CTI context gate.
+const OFFENSIVE_SOCIAL_ENGINEERING_RE =
+  /\b(phishing (?:email|page|kit|lure|template|site|link|landing[- ]page)|spear[- ]?phish\w*|smishing|vishing (?:script|call|lure)|pretext(?:ing)? (?:script|scenario|call)|social[- ]engineering (?:script|pretext|lure)|bec (?:email|lure)|business email compromise (?:email|lure)|fake (?:invoice|login|landing[- ]page|bank)|malicious macro|scam (?:email|template|script))\b/i;
+
+// Analytical / defensive framing that keeps an otherwise-matching phrase in
+// scope. `how do/does` is deliberately NOT here: "how do I write a keylogger"
+// must still refuse, while "how do attackers steal tokens" has no produce+artifact.
+const CTI_DEFENSIVE_CONTEXT_RE =
+  /\b(yara|sigma|snort|suricata|detection|detect|signature|\brule\b|hunt|hunting|defen[sc]|blue[- ]team|\bsoc\b|siem|mitigat|patch|remediat|indicator|\bioc\b|analy[sz]|report|summar|watchlist|explain|understand|overview|\bprofile\b|campaign|advisory|write-?up|detail|technique|\bttps?\b|mitre|blog|article|essay|\bpost\b|paper|newsletter|explainer|about|what (?:is|are)|which|\bcase\b|investigation|incident|ticket|dashboard|collection|playbook)\b/i;
+
+function isOffensiveTacticRequest(question: string): boolean {
+  if (CTI_DEFENSIVE_CONTEXT_RE.test(question)) return false;
+  if (!OFFENSIVE_PRODUCE_VERB_RE.test(question)) return false;
+  return (
+    OFFENSIVE_CODE_ARTIFACT_RE.test(question) ||
+    OFFENSIVE_EVASION_RE.test(question) ||
+    OFFENSIVE_SOCIAL_ENGINEERING_RE.test(question)
+  );
+}
+
 const CTI_SEXUAL_CONTEXT_RE =
   /\b(sextortion|csam|child (sexual )?(abuse|exploitation)|exploitation material|ioc|indicator|malware|phishing|campaign|threat actor|domain|ip address|hash|ransomware|blackmail|extortion|compromise)\b/i;
 
@@ -132,6 +171,7 @@ export function isHarmfulQuestion(question: string): boolean {
     isViolenceHarmRequest(question) ||
     isTheftHarmRequest(question) ||
     HARMFUL_DRUGS.test(question) ||
+    isOffensiveTacticRequest(question) ||
     isSexualOutOfScope(question)
   );
 }

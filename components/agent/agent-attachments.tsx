@@ -152,9 +152,28 @@ export function AgentMessageAttachments({
   if (attachments.length === 0) return null;
   return (
     <div className="mb-1.5 flex flex-wrap gap-1.5">
-      {attachments.map((a) => (
-        <AttachmentChip key={a.id} attachment={a} />
-      ))}
+      {attachments.map((a) =>
+        a.kind === "image" && a.previewUrl ? (
+          <a
+            key={a.id}
+            href={a.previewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={a.name}
+            className="block overflow-hidden rounded-md border border-foreground/10"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={a.previewUrl}
+              alt={a.name}
+              loading="lazy"
+              className="max-h-40 max-w-[200px] object-cover"
+            />
+          </a>
+        ) : (
+          <AttachmentChip key={a.id} attachment={a} />
+        )
+      )}
     </div>
   );
 }

@@ -92,7 +92,8 @@ export type AgentCitationOrigin =
   | "rss"
   | "freshrss"
   | "tavily"
-  | "deterministic";
+  | "deterministic"
+  | "vendor";
 
 export interface AgentWebCitation {
   title: string;

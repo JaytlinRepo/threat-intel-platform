@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { runWebSearch, withWebSearchOrigin } from "@/lib/server/web-search";
+import { clearWebSearchCache, runWebSearch, withWebSearchOrigin } from "@/lib/server/web-search";
 
 describe("runWebSearch deterministic intent", () => {
   beforeEach(() => {
@@ -7,6 +7,19 @@ describe("runWebSearch deterministic intent", () => {
     process.env.THREAT_INTEL_RSS_ENABLED = "0";
     delete process.env.TAVILY_API_KEY;
   });
+  it("serves a repeated query from the result cache (same response object)", async () => {
+    clearWebSearchCache();
+    const query = "203.91.75.89 related IP addresses IOC threat intelligence";
+    const first = await runWebSearch(query);
+    const second = await runWebSearch(query);
+    expect(second).toBe(first); // cache hit returns the stored object
+
+    clearWebSearchCache();
+    const third = await runWebSearch(query);
+    expect(third).not.toBe(first); // recomputed after clear
+    expect(third.results).toEqual(first.results); // same deterministic content
+  });
+
   it("returns relation pivots for related-indicator queries", async () => {
     const response = await runWebSearch("61.62.156.169 related IP addresses IOC threat intelligence");
     expect(response.results.some((hit) => hit.url.includes("/relations"))).toBe(true);

@@ -68,13 +68,16 @@ export interface AgentAttachment {
   dataUrl?: string;
 }
 
-/** Transcript-only descriptor (no payload) for rendering a sent message. */
+/** Transcript descriptor for rendering a sent message. Text payload is dropped;
+ *  images keep the downscaled preview so the bubble shows a thumbnail. */
 export interface AgentAttachmentMeta {
   id: string;
   name: string;
   mimeType: string;
   size: number;
   kind: AgentAttachmentKind;
+  /** Image kind only: `data:image/jpeg;base64,…` downscaled preview for the thumbnail. */
+  previewUrl?: string;
 }
 
 export interface ExtractedIoc {
@@ -139,6 +142,9 @@ export function attachmentToMeta(attachment: AgentAttachment): AgentAttachmentMe
     mimeType: attachment.mimeType,
     size: attachment.size,
     kind: attachment.kind,
+    // Keep the already-downscaled image for the transcript thumbnail; text
+    // payloads are never carried into the transcript.
+    previewUrl: attachment.kind === "image" ? attachment.dataUrl : undefined,
   };
 }
 

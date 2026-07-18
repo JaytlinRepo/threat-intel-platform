@@ -139,7 +139,14 @@ function read(tenantId: string): StoredAgentSession {
 function write(tenantId: string, session: StoredAgentSession): void {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(agentSessionStorageKey(tenantId), JSON.stringify(session));
+    // Drop image `previewUrl` (base64 thumbnails) from the persisted copy — they
+    // live only on the in-memory transcript. A few 1568px previews would blow the
+    // ~5MB sessionStorage quota; the live session still shows them, reloads fall
+    // back to the filename chip.
+    sessionStorage.setItem(
+      agentSessionStorageKey(tenantId),
+      JSON.stringify(session, (key, value) => (key === "previewUrl" ? undefined : value))
+    );
   } catch {
     // ignore quota
   }

@@ -45,6 +45,7 @@ import {
   buildMalwareRecencyAnswer,
   isMalwareRecencyQuestion,
 } from "./research-tools/malware-recency";
+import { enrichmentVendorCitations, threatFoxFamilyCitation } from "./vendor-citations";
 import { formatAssociationDeliverReply } from "./research-tools/associated-ioc-lookup";
 import { shouldRunAgentResearchTools } from "./research-tools/run-research-tools";
 import type { AgentResearchBundle } from "./research-tools/types";
@@ -561,13 +562,20 @@ async function deliverLookupAgentReply(input: {
     }
 
     const researchCitations = assocTool?.citations ?? [];
+    // Vendors that actually returned data for this indicator (VT, ThreatFox, OTX…)
+    // become source links too, alongside the web citations.
+    const vendorCitations = enrichmentVendorCitations(
+      session.enrichment,
+      session.indicatorType,
+      session.normalizedValue
+    );
     return {
       content: formatAssociationDeliverReply({
         value: session.normalizedValue,
         tool: assocTool,
         webCitationCount: webCitations.length,
       }),
-      citations: mergeCitations(researchCitations, webCitations),
+      citations: mergeCitations(researchCitations, [...webCitations, ...vendorCitations]),
       toolSteps: toolSteps.length ? toolSteps : undefined,
     };
   };
@@ -585,7 +593,11 @@ async function deliverLookupAgentReply(input: {
   // from its timestamped IOCs (no LLM, no fetch). e.g. "Cobalt Strike last 24h".
   if (malwareRecency && input.research?.activeMalware) {
     const answer = buildMalwareRecencyAnswer(input.research.activeMalware, input.question);
-    if (answer) return { content: answer.content };
+    if (answer) {
+      const { familyId, printable } = input.research.activeMalware;
+      const citations = familyId ? [threatFoxFamilyCitation(familyId, printable)] : undefined;
+      return { content: answer.content, citations };
+    }
   }
 
   if (session && isLookupAssociationQuestion(input.question)) {

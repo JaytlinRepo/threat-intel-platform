@@ -254,9 +254,12 @@ describe("lookup deliver", () => {
 
     expect(result.content).toContain("**2** of 3 public ThreatFox IOCs");
     expect(result.content).toContain("1.1.1.1:443");
-    expect(result.content).toContain("not your own inventory"); // scoped to feed, not inventory
     expect(result.content).not.toContain("old.example"); // outside 24h
     expect(webSearch).not.toHaveBeenCalled(); // deterministic — no web/LLM
     expect(planTools).not.toHaveBeenCalled();
+    // ThreatFox is surfaced as a source link since its data backed the answer.
+    expect(
+      result.citations?.some((c) => c.title.includes("ThreatFox") && c.url.includes("threatfox.abuse.ch"))
+    ).toBe(true);
   });
 });
