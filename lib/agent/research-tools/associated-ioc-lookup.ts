@@ -11,6 +11,11 @@ import { enrichmentResultFromStoredEvidence } from "@/lib/enrichment/stored-vend
 import { computeRelatedIndicators } from "@/lib/indicator-relations";
 import type { Indicator } from "@/lib/types";
 import { isLookupAssociationQuestion } from "../lookup-indicator-analysis";
+import {
+  extractIndicatorAssociations,
+  hasIndicatorAssociations,
+  type IndicatorAssociations,
+} from "./indicator-associations";
 import type { AgentLookupActiveSession } from "../lookup-research-context";
 import { extractResearchPivotHints, formatResearchPivotOffer } from "../research-pivot-offer";
 import { resolveSessionIndicator } from "../session-memory";
@@ -44,7 +49,9 @@ function buildPeerClaims(input: {
   peers: Array<{ value: string; type: string; observedAt?: string; source: string }>;
   summaryFact: string;
   vtUrl?: string;
+  associations?: IndicatorAssociations;
 }): AgentResearchToolResult {
+  const associations = input.associations ?? { malwareFamilies: [], cves: [] };
   const claims: AgentResearchToolResult["claims"] = [
     {
       id: "associated_ioc_summary",
@@ -52,6 +59,22 @@ function buildPeerClaims(input: {
       fact: input.summaryFact,
     },
   ];
+
+  // Named-family and CVE associations lead — they're the strongest attribution.
+  associations.malwareFamilies.forEach((malware, index) => {
+    claims.push({
+      id: `assoc_malware_${index}`,
+      source: "threat_feed",
+      fact: `**Malware family:** ${malware.family} — ${malware.detail}`,
+    });
+  });
+  associations.cves.forEach((cve, index) => {
+    claims.push({
+      id: `assoc_cve_${index}`,
+      source: "platform_feeds",
+      fact: `**Linked CVE:** ${cve.detail}`,
+    });
+  });
 
   for (const [index, peer] of input.peers.slice(0, MAX_ASSOCIATED_IOCS).entries()) {
     const observed = peer.observedAt ? ` · ${peer.observedAt.slice(0, 10)}` : "";
@@ -104,9 +127,10 @@ function runLookupAssociatedIoc(
   }
 
   const peers = collectRelatedIndicators(enrichment);
+  const associations = extractIndicatorAssociations(enrichment);
   const vtUrl = virustotalRelationsUrl(session.indicatorType, session.normalizedValue);
 
-  if (peers.length === 0) {
+  if (peers.length === 0 && !hasIndicatorAssociations(associations)) {
     return {
       toolId: "associated_ioc_lookup",
       label: "Associated IOC lookup",
@@ -115,7 +139,7 @@ function runLookupAssociatedIoc(
         {
           id: "associated_ioc_none",
           source: "vendor_enrichment",
-          fact: `No passive-DNS or vendor co-occurrence peers in the current enrichment for **${value}**. Want me to **refresh enrichment** with VirusTotal configured, or search public reporting?`,
+          fact: `No malware-family, CVE, or passive-DNS associations in the current enrichment for **${value}**. Want me to **refresh enrichment** with VirusTotal configured, or search public reporting?`,
         },
       ],
       citations: vtUrl ? [{ title: `${value} · VT relations`, url: vtUrl }] : undefined,
@@ -125,9 +149,33 @@ function runLookupAssociatedIoc(
   return buildPeerClaims({
     value,
     peers,
+    associations,
     vtUrl,
-    summaryFact: `**${peers.length}** associated IOC${peers.length === 1 ? "" : "s"} from vendor passive DNS / co-occurrence on **${value}** (enrichment snapshot — not stored in Lookup).`,
+    summaryFact: summarizeAssociations(value, associations, peers.length),
   });
+}
+
+/** One-line summary spanning malware families, CVEs, and passive-DNS peers. */
+function summarizeAssociations(
+  value: string,
+  associations: IndicatorAssociations,
+  peerCount: number
+): string {
+  const bits: string[] = [];
+  if (associations.malwareFamilies.length > 0) {
+    bits.push(
+      `**${associations.malwareFamilies.length}** malware ${
+        associations.malwareFamilies.length === 1 ? "family" : "families"
+      }`
+    );
+  }
+  if (associations.cves.length > 0) {
+    bits.push(`**${associations.cves.length}** linked CVE${associations.cves.length === 1 ? "" : "s"}`);
+  }
+  if (peerCount > 0) {
+    bits.push(`**${peerCount}** passive-DNS/co-occurrence peer${peerCount === 1 ? "" : "s"}`);
+  }
+  return `Associations for **${value}**: ${bits.join(", ")} (enrichment snapshot — not stored in Lookup).`;
 }
 
 function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchToolResult | null {
@@ -141,6 +189,7 @@ function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchTo
     ctx.tenant.sources
   );
   const vendorPeers = enrichment ? collectRelatedIndicators(enrichment) : [];
+  const associations = extractIndicatorAssociations(enrichment);
   const vtUrl = virustotalRelationsUrl(indicator.type, indicator.value);
 
   const related = computeRelatedIndicators(
@@ -182,7 +231,7 @@ function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchTo
     ),
   ];
 
-  if (!enrichment && peers.length === 0) {
+  if (!enrichment && peers.length === 0 && !hasIndicatorAssociations(associations)) {
     return {
       toolId: "associated_ioc_lookup",
       label: "Associated IOC lookup",
@@ -197,7 +246,7 @@ function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchTo
     };
   }
 
-  if (peers.length === 0) {
+  if (peers.length === 0 && !hasIndicatorAssociations(associations)) {
     return {
       toolId: "associated_ioc_lookup",
       label: "Associated IOC lookup",
@@ -206,7 +255,7 @@ function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchTo
         {
           id: "associated_ioc_none",
           source: "vendor_enrichment",
-          fact: `No passive-DNS or tenant-related peers found for **${value}**. Want me to **enrich** again or search public reporting?`,
+          fact: `No malware-family, CVE, passive-DNS, or tenant-related associations found for **${value}**. Want me to **enrich** again or search public reporting?`,
         },
       ],
       citations: vtUrl ? [{ title: `${value} · VT relations`, url: vtUrl }] : undefined,
@@ -216,6 +265,12 @@ function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchTo
   const vendorCount = vendorPeers.length;
   const tenantCount = peers.length - vendorCount;
   const parts = [
+    associations.malwareFamilies.length > 0
+      ? `${associations.malwareFamilies.length} malware ${associations.malwareFamilies.length === 1 ? "family" : "families"}`
+      : null,
+    associations.cves.length > 0
+      ? `${associations.cves.length} linked CVE${associations.cves.length === 1 ? "" : "s"}`
+      : null,
     vendorCount > 0 ? `${vendorCount} from vendor enrichment` : null,
     tenantCount > 0 ? `${tenantCount} from tenant attribution/clusters` : null,
   ].filter(Boolean);
@@ -223,8 +278,9 @@ function runPlatformAssociatedIoc(ctx: AgentResearchRunContext): AgentResearchTo
   return buildPeerClaims({
     value,
     peers,
+    associations,
     vtUrl,
-    summaryFact: `**${peers.length}** associated IOC${peers.length === 1 ? "" : "s"} for **${value}** (${parts.join("; ")}).`,
+    summaryFact: `Associations for **${value}**: ${parts.join("; ")}.`,
   });
 }
 
@@ -264,28 +320,40 @@ export function formatAssociationDeliverReply(input: {
       : `No vendor enrichment on **${value}** yet — want me to **refresh enrichment** (VirusTotal recommended) and check passive-DNS peers?`;
   }
 
+  const malwareFacts = input.tool.claims
+    .filter((claim) => /^assoc_malware_\d+$/.test(claim.id))
+    .map((claim) => claim.fact);
+  const cveFacts = input.tool.claims
+    .filter((claim) => /^assoc_cve_\d+$/.test(claim.id))
+    .map((claim) => claim.fact);
   const peerFacts = input.tool.claims
     .filter((claim) => /^associated_ioc_\d+$/.test(claim.id))
     .map((claim) => claim.fact);
 
-  if (peerFacts.length === 0) {
+  if (peerFacts.length === 0 && malwareFacts.length === 0 && cveFacts.length === 0) {
     const support =
       input.webCitationCount > 0
         ? ` I also pulled **${input.webCitationCount}** public reference${input.webCitationCount === 1 ? "" : "s"} below — co-mentioned IOCs may appear there.`
         : "";
-    return `No associated peers in current data for **${value}**.${support}`;
+    return `No malware, CVE, or IOC associations in current data for **${value}**.${support}`;
   }
 
-  const shown = peerFacts.slice(0, MAX_PEERS_IN_REPLY);
-  const extra = peerFacts.length - shown.length;
-  const opener =
-    peerFacts.length === 1
-      ? `One IOC is associated with **${value}** (not a confirmed campaign link):`
-      : `**${peerFacts.length}** IOCs are associated with **${value}** (not confirmed campaign links):`;
+  const sections: string[] = [
+    `Associations for **${value}** (attribution, not confirmed campaign links):`,
+  ];
 
-  const bullets = shown.map((fact) => `• ${fact}`);
-  if (extra > 0) {
-    bullets.push(`• _…${extra} more in current data_`);
+  // Named-family / CVE attribution leads.
+  if (malwareFacts.length > 0 || cveFacts.length > 0) {
+    const attribution = [...malwareFacts, ...cveFacts].map((fact) => `• ${fact}`);
+    sections.push(attribution.join("\n"));
+  }
+
+  if (peerFacts.length > 0) {
+    const shown = peerFacts.slice(0, MAX_PEERS_IN_REPLY);
+    const extra = peerFacts.length - shown.length;
+    const peerBullets = shown.map((fact) => `• ${fact}`);
+    if (extra > 0) peerBullets.push(`• _…${extra} more in current data_`);
+    sections.push(`**Related IOCs (passive DNS / co-occurrence):**\n${peerBullets.join("\n")}`);
   }
 
   const support =
@@ -293,7 +361,7 @@ export function formatAssociationDeliverReply(input: {
       ? undefined
       : input.platform
         ? "I can open any peer already in your inventory, or submit one that isn't."
-        : "I can compare any peer you reopen side-by-side.";
+        : "I can compare any peer you reopen side-by-side, or open the malware/CVE dossier.";
 
   const pivotOffer = formatResearchPivotOffer(
     extractResearchPivotHints({
@@ -303,5 +371,5 @@ export function formatAssociationDeliverReply(input: {
     })
   );
 
-  return [opener, bullets.join("\n"), support, pivotOffer].filter(Boolean).join("\n\n");
+  return [...sections, support, pivotOffer].filter(Boolean).join("\n\n");
 }

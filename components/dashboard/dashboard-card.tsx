@@ -1,8 +1,11 @@
+import { BRAND_PANEL_SOFT_CLASS } from "@/components/design-system/brand-surface";
 import { cn } from "@/lib/utils";
 
-/** Shared transparent surface for dashboard charts, tiles, and panels. */
-export const DASHBOARD_CARD_CLASS =
-  "overflow-hidden rounded-xl border border-foreground/12 bg-transparent";
+/** Shared branded surface for dashboard charts, tiles, and panels. */
+export const DASHBOARD_CARD_CLASS = cn(
+  "overflow-hidden",
+  BRAND_PANEL_SOFT_CLASS
+);
 
 const PADDING = {
   none: "",

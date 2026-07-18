@@ -64,7 +64,7 @@ describe("runAssociatedIocLookupTool", () => {
 
     expect(result?.toolId).toBe("associated_ioc_lookup");
     expect(result?.claims.some((claim) => claim.fact.includes("relay.tor.example"))).toBe(true);
-    expect(result?.claims.some((claim) => claim.fact.includes("associated IOC"))).toBe(true);
+    expect(result?.claims.some((claim) => claim.fact.includes("passive-DNS"))).toBe(true);
     expect(result?.citations?.[0]?.url).toContain("virustotal.com");
   });
 
@@ -174,7 +174,7 @@ describe("formatAssociationDeliverReply", () => {
       tool: tool ?? undefined,
       webCitationCount: 2,
     });
-    expect(text).toContain("associated");
+    expect(text).toContain("Associations for");
     expect(text).toContain("relay.tor.example");
     expect(text).toMatch(/Want me to look up \*\*relay\.tor\.example\*\*/);
     expect(text).not.toContain("From the open web");

@@ -220,4 +220,43 @@ describe("lookup deliver", () => {
     expect(result.content).toContain("can't help");
     expect(result.toolSteps).toBeUndefined();
   });
+
+  it("answers a malware time-window question from the open dossier's IOCs, no LLM/web", async () => {
+    const now = Date.now();
+    const iso = (h: number) => new Date(now - h * 3_600_000).toISOString();
+    const malwareResearch: AgentLookupResearchContext = {
+      activeTabKind: null,
+      activeReference: { kind: "malware", label: "Cobalt Strike" },
+      activeMalware: {
+        printable: "Cobalt Strike",
+        familyId: "win.cobalt_strike",
+        totalIocs: 3,
+        iocs: [
+          { ioc: "1.1.1.1:443", iocType: "ip:port", firstSeen: iso(3) },
+          { ioc: "2.2.2.2:443", iocType: "ip:port", firstSeen: iso(9) },
+          { ioc: "old.example", iocType: "domain", firstSeen: iso(200) },
+        ],
+      },
+      bulkValues: [],
+      recentHistory: [],
+    };
+    const webSearch = vi.fn(async () => ({ ok: false }));
+    const planTools = vi.fn(async () => null);
+
+    const result = await enrichLookupAgentDeliverReply({
+      question: "any Cobalt Strike in the last 24 hours?",
+      baseContent: "placeholder",
+      research: malwareResearch,
+      newToolStepId: () => "tool_1",
+      webSearch,
+      planTools,
+    });
+
+    expect(result.content).toContain("**2** of 3 public ThreatFox IOCs");
+    expect(result.content).toContain("1.1.1.1:443");
+    expect(result.content).toContain("not your own inventory"); // scoped to feed, not inventory
+    expect(result.content).not.toContain("old.example"); // outside 24h
+    expect(webSearch).not.toHaveBeenCalled(); // deterministic — no web/LLM
+    expect(planTools).not.toHaveBeenCalled();
+  });
 });

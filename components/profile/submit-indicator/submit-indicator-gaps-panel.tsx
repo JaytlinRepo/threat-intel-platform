@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import type { GapQuestion } from "@/lib/types";
 import { ArrowRight } from "lucide-react";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
 import { cn } from "@/lib/utils";
 
 export function SubmitIndicatorGapsPanel({
@@ -20,7 +21,7 @@ export function SubmitIndicatorGapsPanel({
   const openCount = gaps.filter((g) => !g.markedUnknown && !(g.answer ?? "").trim()).length;
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8">
+    <div className={cn(BRAND_PANEL_CLASS, "p-6 md:p-8")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">

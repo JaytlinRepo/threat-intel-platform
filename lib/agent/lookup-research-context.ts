@@ -7,6 +7,17 @@ import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { ActivityClass, IndicatorType } from "@/lib/types";
 import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
+import type { MalwareDossier } from "@/lib/ide/malware-dossier";
+
+/** Timestamped IOCs from the open malware-family dossier — lets the agent answer
+ *  recency questions ("Cobalt Strike in the last 24 hours") from real data. */
+export type AgentLookupMalwareReference = {
+  printable: string;
+  familyId?: string;
+  /** IOC count before any time filter. */
+  totalIocs: number;
+  iocs: Array<{ ioc: string; iocType: string; threatType?: string; firstSeen?: string }>;
+};
 
 export type AgentLookupAssessment = {
   headline: string;
@@ -57,6 +68,11 @@ export type AgentLookupResearchContext = {
   compare?: { left: string; right: string };
   bulkValues: string[];
   recentHistory: AgentLookupHistoryRow[];
+  /** A CVE or malware-family dossier the analyst is viewing (not an IOC session).
+   *  Lets the agent acknowledge the open reference and offer to relate it. */
+  activeReference?: { kind: "cve" | "malware"; label: string };
+  /** Timestamped IOCs for an open malware dossier — powers time-window answers. */
+  activeMalware?: AgentLookupMalwareReference;
 };
 
 export function buildAgentLookupResearchContext(input: {
@@ -80,7 +96,7 @@ export function buildAgentLookupResearchContext(input: {
       }
     // CVE dossier tab — not an IOC session; the agent research context ignores it.
     | { id: string; kind: "cve"; title: string }
-    | { id: string; kind: "malware"; title: string }
+    | { id: string; kind: "malware"; title: string; dossier?: MalwareDossier | null }
   >;
   activeId: string | null;
 }): AgentLookupResearchContext | null {
@@ -158,9 +174,32 @@ export function buildAgentLookupResearchContext(input: {
     };
   }
 
-  // CVE dossier tab — a reference view, not an IOC session for the agent.
+  // CVE / malware dossier tab — a reference view, not an IOC session. Surface it
+  // as `activeReference` so the agent is aware of the open dossier, and — for
+  // malware — attach its timestamped IOCs so time-window questions can be answered.
   if (activeTab.kind === "cve" || activeTab.kind === "malware") {
-    return { activeTabKind: null, bulkValues: [], recentHistory };
+    const dossier = activeTab.kind === "malware" ? activeTab.dossier : null;
+    const activeMalware: AgentLookupMalwareReference | undefined =
+      dossier && dossier.found
+        ? {
+            printable: dossier.family?.printable ?? activeTab.title,
+            familyId: dossier.family?.id,
+            totalIocs: dossier.totalIocs ?? dossier.iocs.length,
+            iocs: dossier.iocs.map((i) => ({
+              ioc: i.ioc,
+              iocType: i.iocType,
+              threatType: i.threatType || undefined,
+              firstSeen: i.firstSeen,
+            })),
+          }
+        : undefined;
+    return {
+      activeTabKind: null,
+      activeReference: { kind: activeTab.kind, label: activeTab.title },
+      activeMalware,
+      bulkValues: [],
+      recentHistory,
+    };
   }
 
   const bulkValues = activeTab.results

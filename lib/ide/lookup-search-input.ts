@@ -1,9 +1,37 @@
 // Comma-aware lookup search — active segment drives typeahead; all segments submit on Enter.
 
 import { parseLookupInput } from "@/lib/ide/lookup-quota";
+import { extractIocsFromText } from "@/lib/agent/attachments";
 import { refangIndicatorValue } from "@/lib/indicator-normalize";
 import { isValidCveId, normalizeCveId } from "@/lib/platform-feeds/cve-id";
 import { isMalwareQueryCandidate } from "@/lib/ide/malware-detect";
+
+/**
+ * Turn pasted clipboard text into a lookup-ready value, or `null` to let the
+ * browser paste it verbatim. Two wins for analysts:
+ *  - a single defanged token (`hxxp://evil[.]com`, `1[.]2[.]3[.]4`) is refanged
+ *    in place;
+ *  - a messy/multi-line paste (a report paragraph) is run through the IOC
+ *    extractor and collapsed to a comma-separated, de-duplicated indicator list.
+ * A clean single indicator returns `null` so normal typing/typeahead is intact.
+ */
+export function pastedLookupValue(pasted: string): string | null {
+  const trimmed = pasted.trim();
+  if (!trimmed) return null;
+
+  const looksFreeform = /\s/.test(trimmed) || trimmed.length > 160;
+  if (looksFreeform) {
+    const iocs = extractIocsFromText(pasted);
+    if (iocs.length === 0) return null; // maybe a CVE id or malware name — paste as-is
+    return iocs.map((ioc) => ioc.value).join(", ");
+  }
+
+  if (!trimmed.includes(",")) {
+    const refanged = refangIndicatorValue(trimmed);
+    if (refanged && refanged !== trimmed) return refanged;
+  }
+  return null;
+}
 
 export function splitLookupSearchInput(raw: string): {
   completedSegments: string[];

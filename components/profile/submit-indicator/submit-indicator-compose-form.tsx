@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import type { IndicatorType, SubmissionDraft, ValidationFinding } from "@/lib/types";
 import { ArrowRight, Loader2 } from "lucide-react";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
 import { cn } from "@/lib/utils";
 
 export function SubmitIndicatorComposeForm({
@@ -39,7 +40,7 @@ export function SubmitIndicatorComposeForm({
   findings: ValidationFinding[];
 }) {
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8">
+    <div className={cn(BRAND_PANEL_CLASS, "p-6 md:p-8")}>
       <div>
         <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">Compose</div>
         <p className="mt-1 text-[14px] text-foreground/65">

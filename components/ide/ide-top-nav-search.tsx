@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ClipboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ideSuggestLookupAction } from "@/lib/ide/actions";
@@ -11,6 +11,7 @@ import {
   collectLookupSegments,
   hasDuplicateLookupSegments,
   lookupSegmentAlreadyPresent,
+  pastedLookupValue,
   splitLookupSearchInput,
 } from "@/lib/ide/lookup-search-input";
 import {
@@ -22,6 +23,7 @@ import {
   type LookupSuggestion,
 } from "@/lib/ide/lookup-suggest";
 import { indicatorHistoryForSuggest } from "@/lib/ide/history-entry";
+import { openLookupPalette } from "@/lib/ide/lookup-hotkeys";
 import { cn } from "@/lib/utils";
 
 /**
@@ -194,6 +196,15 @@ export function IdeTopNavSearch() {
     clearError();
   }
 
+  // Paste a defanged indicator (hxxp://, 1[.]2[.]3[.]4) or a whole report
+  // paragraph and get clean, ready-to-look-up values — see pastedLookupValue.
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    const next = pastedLookupValue(event.clipboardData.getData("text"));
+    if (next == null) return; // clean single token — let the browser paste it
+    event.preventDefault();
+    handleQueryChange(next);
+  }
+
   function resolveSubmitValue(): string {
     if (previewIndex != null && suggestions[previewIndex]) {
       return applySuggestionToLookupInput(typedQuery, suggestions[previewIndex].value);
@@ -214,10 +225,18 @@ export function IdeTopNavSearch() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/45" />
           <input
             value={inputValue}
+            readOnly
             onChange={(event) => handleQueryChange(event.target.value)}
-            onFocus={() => {
-              typedQueryBeforeSuggestRef.current = typedQuery;
-              setSuggestOpen(true);
+            onPaste={handlePaste}
+            onMouseDown={(event) => {
+              // The top-nav field is a trigger: clicking pops out the search palette.
+              event.preventDefault();
+              if (!busy && !usageExhausted) openLookupPalette();
+            }}
+            onFocus={(event) => {
+              if (busy || usageExhausted) return;
+              openLookupPalette();
+              event.currentTarget.blur();
             }}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown" && (showSuggestions || suggestions.length > 0)) {
@@ -265,14 +284,10 @@ export function IdeTopNavSearch() {
                   ? "IP, domain, URL, or hash — separate with commas for bulk"
                   : "IP, domain, URL, or hash"
             }
-            className="w-full rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 py-2 pl-10 pr-9 text-[14px] outline-none transition-[border-color,background-color] duration-150 focus:border-foreground/25 focus:bg-foreground/[0.05] dark:bg-black/30 disabled:opacity-60"
+            className="w-full cursor-pointer rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 py-2 pl-10 pr-9 text-[14px] outline-none transition-[border-color,background-color] duration-150 hover:border-foreground/20 hover:bg-foreground/[0.06] focus:border-foreground/25 focus:bg-foreground/[0.05] dark:bg-black/30 disabled:opacity-60"
             disabled={busy || usageExhausted}
-            role="combobox"
-            aria-expanded={showSuggestions}
-            aria-autocomplete="list"
-            aria-activedescendant={
-              highlightIndex >= 0 ? `lookup-suggest-${highlightIndex}` : undefined
-            }
+            aria-label="Open search"
+            aria-keyshortcuts="/"
           />
           {suggestLoading && !busy && (
             <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">

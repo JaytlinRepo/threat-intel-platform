@@ -13,6 +13,7 @@ import {
 import { EnterpriseLookupWorkspace } from "@/components/research/enterprise-lookup-workspace";
 import { AgentEnterpriseLookupResearchBridge } from "@/components/agent/agent-enterprise-lookup-research-bridge";
 import { enterpriseLookupHref } from "@/lib/enterprise-lookup/paths";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
 
 function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -43,7 +44,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="rounded-xl border border-foreground/12 bg-card p-2.5 shadow-sm ring-1 ring-white/[0.03]">
+      <div className={cn(BRAND_PANEL_CLASS, "p-2.5")}>
         <div className="flex items-center gap-2">
           <Input
             value={draft}

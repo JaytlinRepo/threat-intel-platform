@@ -10,6 +10,8 @@ import {
   APP_PAGE_TITLE,
   APP_SUBNAV,
   APP_SUBNAV_TAB,
+  APP_SUBNAV_TAB_ACTIVE,
+  APP_SUBNAV_TAB_IDLE,
   DASHBOARD_EYEBROW,
 } from "@/components/dashboard/dashboard-typography";
 import {
@@ -18,6 +20,7 @@ import {
   workbenchTabHref,
   workbenchTabPath,
 } from "@/lib/workbench-tabs";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
 import { Input } from "@/components/ui/input";
 import { CornerDownLeft, X } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
@@ -66,7 +69,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
         <h1 className={APP_PAGE_TITLE}>Search and investigate</h1>
       </header>
 
-      <div className="rounded-2xl border border-foreground/15 bg-card p-3 shadow-sm ring-1 ring-white/[0.04]">
+      <div className={cn(BRAND_PANEL_CLASS, "p-3")}>
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -119,9 +122,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               aria-selected={active}
               className={cn(
                 APP_SUBNAV_TAB,
-                active
-                  ? "border-foreground text-foreground font-medium"
-                  : "border-transparent text-foreground/70 hover:text-foreground"
+                active ? APP_SUBNAV_TAB_ACTIVE : APP_SUBNAV_TAB_IDLE
               )}
             >
               {t.label}

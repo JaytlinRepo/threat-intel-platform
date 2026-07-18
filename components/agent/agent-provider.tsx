@@ -36,6 +36,7 @@ import type {
   AgentThread,
 } from "@/lib/agent/types";
 import { buildThinkingSteps } from "@/lib/agent/thinking";
+import { isAgentAbort, raceAbort } from "@/lib/agent/abort";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
 import { useDesktopResearchContext } from "@/lib/desktop/use-desktop-research-context";
@@ -97,6 +98,9 @@ interface AgentContextValue {
   setPermission: (permission: AgentPermissionMode) => void;
   setSelectedModel: (modelId: string) => void;
   sendMessage: (text: string, attachments?: AgentAttachment[]) => void;
+  /** Cancel the in-flight agent turn — discards the pending reply and re-enables
+   *  the composer (the user submitted, then changed their mind). */
+  stopAgent: () => void;
   approveAction: (messageId: string, actionId: string) => void;
   rejectAction: (messageId: string, actionId: string) => void;
   clearThread: () => void;
@@ -161,6 +165,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const thinkingTimerRef = useRef<number | null>(null);
+  /** Aborts the in-flight turn's remaining server-action steps (web search /
+   *  LLM synthesis) so cancelling doesn't burn compute on a discarded reply. */
+  const inflightAbortRef = useRef<AbortController | null>(null);
   const lookupExecutorRef = useRef<LookupAgentExecutor | null>(null);
   const [lookupResearch, setLookupResearch] = useState<AgentLookupResearchContext | null>(null);
   const activeThreadIdRef = useRef(activeThreadId);
@@ -213,6 +220,10 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(thinkingTimerRef.current);
       thinkingTimerRef.current = null;
     }
+    // Abort the turn's remaining server-action steps (skips the LLM synthesis
+    // if it hasn't fired yet) and stop the client waiting on any in-flight call.
+    inflightAbortRef.current?.abort();
+    inflightAbortRef.current = null;
     setInflight(null);
   }, []);
 
@@ -701,7 +712,10 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   );
 
   const deliverReply = useCallback(
-    async (trimmed: string, threadId: string) => {
+    async (trimmed: string, threadId: string, signal: AbortSignal) => {
+      // Skip firing (and stop waiting on) a server-action step once the user
+      // cancels — so the LLM synthesis never runs on a reply we'll discard.
+      const guard = <T,>(run: () => Promise<T>): Promise<T> => raceAbort(run, signal);
       try {
         const thread = threads.find((t) => t.id === threadId);
         const reply = buildAgentReply({
@@ -734,22 +748,22 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           messages: thread?.messages ?? [],
           webSearch: async (query) => {
             reportMilestone(threadId, "searching", query);
-            return agentWebSearchAction({ query });
+            return guard(() => agentWebSearchAction({ query }));
           },
           synthesizeResearch: async (args) => {
             reportMilestone(threadId, "writing");
-            return agentSynthesizeResearchAction(args);
+            return guard(() => agentSynthesizeResearchAction(args));
           },
           synthesizeWebArticles: async (args) => {
             reportMilestone(threadId, "writing");
-            return agentSynthesizeWebArticleAction(args);
+            return guard(() => agentSynthesizeWebArticleAction(args));
           },
           planTools: async (msgs) => {
             reportMilestone(threadId, "planning");
-            return agentPlanToolsAction(msgs);
+            return guard(() => agentPlanToolsAction(msgs));
           },
           mcpTools: mcpToolsRef.current,
-          runMcpTool: (args) => agentRunMcpToolAction(args),
+          runMcpTool: (args) => guard(() => agentRunMcpToolAction(args)),
           newToolStepId: newMessageId,
           skillGuidance: matchedSkill?.guidance,
           skillName: matchedSkill?.skillName,
@@ -808,19 +822,19 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             },
             webSearch: async (query) => {
               reportMilestone(threadId, "searching", query);
-              return agentWebSearchAction({ query });
+              return guard(() => agentWebSearchAction({ query }));
             },
             synthesizeResearch: async (args) => {
               reportMilestone(threadId, "writing");
-              return agentSynthesizeResearchAction(args);
+              return guard(() => agentSynthesizeResearchAction(args));
             },
             synthesizeWebArticles: async (args) => {
               reportMilestone(threadId, "writing");
-              return agentSynthesizeWebArticleAction(args);
+              return guard(() => agentSynthesizeWebArticleAction(args));
             },
             planTools: async (msgs) => {
               reportMilestone(threadId, "planning");
-              return agentPlanToolsAction(msgs);
+              return guard(() => agentPlanToolsAction(msgs));
             },
             newToolStepId: newMessageId,
           });
@@ -829,6 +843,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           toolSteps = enriched.toolSteps ?? toolSteps;
         }
       }
+
+      // User cancelled while the reply was being assembled — don't show it.
+      if (signal.aborted) return;
 
       const assistantMessage: AgentMessage = {
         id: newMessageId(),
@@ -883,6 +900,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           );
         })();
       }
+      } catch (err) {
+        // A user-initiated cancel is not an error — swallow it silently.
+        if (!isAgentAbort(err)) throw err;
       } finally {
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
@@ -1028,6 +1048,11 @@ export function AgentProvider({ children }: { children: ReactNode }) {
 
       cancelInflight();
 
+      // New abort scope for this turn — Stop aborts it to skip the remaining
+      // server-action steps (notably the LLM synthesis).
+      const abort = new AbortController();
+      inflightAbortRef.current = abort;
+
       const userMessage: AgentMessage = {
         id: newMessageId(),
         role: "user",
@@ -1075,7 +1100,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       // Start the real work immediately — it drives the thinking trace forward
       // through actual milestones (planning → searching → writing) as the
       // server actions fire, holding the live spinner until the reply lands.
-      void deliverReply(trimmed, threadId);
+      void deliverReply(trimmed, threadId, abort.signal);
 
       // The autonomous timer only animates the early "warm-up" steps (reading
       // the question, reviewing the session) up to the first milestone-driven
@@ -1201,6 +1226,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       setPermission,
       setSelectedModel,
       sendMessage,
+      stopAgent: cancelInflight,
       approveAction,
       rejectAction,
       clearThread,
@@ -1232,6 +1258,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       setPermission,
       setSelectedModel,
       sendMessage,
+      cancelInflight,
       approveAction,
       rejectAction,
       clearThread,

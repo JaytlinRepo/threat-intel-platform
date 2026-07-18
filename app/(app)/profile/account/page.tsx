@@ -25,6 +25,8 @@ import {
   ShieldCheck,
   User as UserIcon,
 } from "lucide-react";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
+import { cn } from "@/lib/utils";
 
 export default function AccountPage() {
   const user = useCurrentUser();
@@ -74,7 +76,7 @@ export default function AccountPage() {
   return (
     <div className="space-y-6">
       {/* Identity card — read-only summary at the top */}
-      <section className="rounded-xl border border-foreground/10 bg-card p-5">
+      <section className={cn(BRAND_PANEL_CLASS, "p-5")}>
         <div className="flex items-start gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-[16px] font-semibold text-primary-foreground">
             {initials(user.fullName)}
@@ -95,7 +97,7 @@ export default function AccountPage() {
       </section>
 
       {/* Editable section */}
-      <section className="rounded-xl border border-foreground/10 bg-card p-5 space-y-5">
+      <section className={cn(BRAND_PANEL_CLASS, "space-y-5 p-5")}>
         <h2 className="text-[15px] font-medium text-foreground">Name & title</h2>
 
         <Field
@@ -145,7 +147,7 @@ export default function AccountPage() {
       </section>
 
       {/* Read-only · IdP-managed */}
-      <section className="rounded-xl border border-foreground/10 bg-card p-5 space-y-5">
+      <section className={cn(BRAND_PANEL_CLASS, "space-y-5 p-5")}>
         <div className="flex items-center justify-between">
           <h3 className="text-[15px] font-medium text-foreground">Identity provider</h3>
           <Link
@@ -167,7 +169,7 @@ export default function AccountPage() {
         <ReadOnlyField icon={Briefcase} label="Team" value={user.team} subtle="From IdP group membership." />
       </section>
 
-      <section className="rounded-xl border border-foreground/10 bg-card p-5 space-y-3">
+      <section className={cn(BRAND_PANEL_CLASS, "space-y-3 p-5")}>
         <h3 className="text-[15px] font-medium text-foreground">Privacy & agreements</h3>
         <p className="text-[14px] text-foreground/70">
           Review platform legal documents or export your personal data (GDPR Art. 15).
@@ -198,7 +200,7 @@ export default function AccountPage() {
 
       {/* Submission quality — only when present */}
       {user.qualityScore !== undefined && (
-        <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <section className={cn(BRAND_PANEL_CLASS, "p-5")}>
           <div className="flex items-center gap-2">
             <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
               Submission quality (§6.6)

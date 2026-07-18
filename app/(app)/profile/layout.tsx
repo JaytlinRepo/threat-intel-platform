@@ -144,9 +144,9 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                       key={s.href}
                       href={s.href}
                       className={cn(
-                        "block rounded-md px-3 py-1.5 text-[15px] transition-colors",
+                        "block rounded-lg px-3 py-1.5 text-[15px] transition-colors",
                         active
-                          ? "bg-foreground/[0.06] dark:bg-black/40 text-foreground font-medium"
+                          ? "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] font-medium text-foreground ring-1 ring-inset ring-foreground/[0.06]"
                           : "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground"
                       )}
                     >

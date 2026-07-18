@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
@@ -9,6 +9,8 @@ import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicat
 import { LookupRelatedCves } from "@/components/ide/lookup-related-cves";
 import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-preview-dialog";
 import { LookupShareButton } from "@/components/ide/lookup-share-button";
+import { LookupCopyAsButton } from "@/components/ide/lookup-copy-as-button";
+import { LookupChangeStrip } from "@/components/ide/lookup-change-strip";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
@@ -22,6 +24,7 @@ import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
+import { LOOKUP_COPY_INDICATOR_EVENT, LOOKUP_TAB_EVENT } from "@/lib/ide/lookup-hotkeys";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
 import { withReportSensitivity } from "@/lib/indicator-report";
@@ -67,6 +70,25 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
     : null;
 
   const sourceAgreement = useMemo(() => buildLookupSourceAgreement(session), [session]);
+
+  // Keyboard shortcuts (see useLookupHotkeys): 1-4 switch tabs, c copies the value.
+  useEffect(() => {
+    function onTab(event: Event) {
+      const index = (event as CustomEvent<{ index: number }>).detail?.index;
+      if (typeof index === "number" && index >= 0 && index < DETAIL_TABS.length) {
+        setActiveTab(DETAIL_TABS[index].id);
+      }
+    }
+    function onCopy() {
+      void navigator.clipboard.writeText(session.normalizedValue).catch(() => {});
+    }
+    window.addEventListener(LOOKUP_TAB_EVENT, onTab);
+    window.addEventListener(LOOKUP_COPY_INDICATOR_EVENT, onCopy);
+    return () => {
+      window.removeEventListener(LOOKUP_TAB_EVENT, onTab);
+      window.removeEventListener(LOOKUP_COPY_INDICATOR_EVENT, onCopy);
+    };
+  }, [session.normalizedValue]);
 
   async function saveNotes() {
     try {
@@ -138,13 +160,18 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 className="mt-0.5"
               />
             </div>
-            <LookupShareButton
-              sessionId={session.id}
-              sensitivity={reportSensitivity}
-              disabled={Boolean(lookup?.reportExhausted)}
-              onCreated={() => void lookup?.refreshUsage()}
-              className="max-w-xl"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <LookupShareButton
+                sessionId={session.id}
+                sensitivity={reportSensitivity}
+                disabled={Boolean(lookup?.reportExhausted)}
+                onCreated={() => void lookup?.refreshUsage()}
+                className="max-w-xl"
+              />
+              {(session.verdictChip || session.verdictEvidence.length > 0) && (
+                <LookupCopyAsButton session={session} />
+              )}
+            </div>
             {(session.traits.length > 0 || session.tags.length > 0) && (
               <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
                 {session.traits.length > 0 && (
@@ -178,6 +205,12 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
           )}
         </div>
       </header>
+
+      {session.verdictChip && (
+        <div className="mt-4">
+          <LookupChangeStrip session={session} />
+        </div>
+      )}
 
       <nav role="tablist" className="mt-5 flex items-center gap-1 overflow-x-auto">
         {DETAIL_TABS.map((tab) => (

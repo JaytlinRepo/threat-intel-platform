@@ -4,6 +4,7 @@
  */
 
 import type { BypassCause, Disposition, DispositionOutcome } from "@/lib/types";
+import { parseTimeWindow } from "@/lib/time-window";
 import type { AgentResearchRunContext } from "./context";
 import type { AgentResearchToolResult } from "./types";
 
@@ -40,13 +41,10 @@ function wantsDispositionSearch(question: string): boolean {
 }
 
 function parseRecencyDays(question: string): number | null {
-  const week = /\b(last|past)\s+(7|seven)\s+days?\b|\blast week\b/i.test(question);
-  if (week) return 7;
-  const day = /\b(last|past)\s+24\s*h(ours?)?\b|\btoday\b|\blast day\b/i.test(question);
-  if (day) return 1;
-  const thirty = /\b(last|past)\s+30\s+days?\b|\blast month\b/i.test(question);
-  if (thirty) return 30;
-  return null;
+  const window = parseTimeWindow(question);
+  if (!window) return null;
+  // Dispositions are day-grained; round a sub-day window up to a full day.
+  return Math.max(1, Math.ceil(window.sinceHours / 24));
 }
 
 function parseOutcomeFilter(question: string): DispositionOutcome | null {

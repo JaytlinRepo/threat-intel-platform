@@ -1,11 +1,13 @@
 "use client";
 
 import type { SubmissionDraft } from "@/lib/types";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
+import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 export function SubmitIndicatorDraftSummary({ draft }: { draft: SubmissionDraft }) {
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-5">
+    <div className={cn(BRAND_PANEL_CLASS, "p-5")}>
       <div className="flex items-center gap-2 text-[13px] text-foreground/70">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         Running vendor enrichment…

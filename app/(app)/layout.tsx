@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
+import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { AgentProvider } from "@/components/agent/agent-provider";
 import { AgentRail } from "@/components/agent/agent-rail";
 import { TopNav } from "@/components/shell/top-nav";
@@ -39,9 +40,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <LocaleProvider>
         <EntityOverlayProvider>
           <AgentProvider>
-            <div className="flex h-screen flex-col overflow-hidden bg-transparent">
+            <div className="relative flex h-screen flex-col overflow-hidden bg-transparent">
+              <BrandAmbientWash heightClassName="h-[420px]" />
               <TopNav />
-              <div className="flex min-h-0 min-w-0 flex-1">
+              <div className="relative z-0 flex min-h-0 min-w-0 flex-1">
                 <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-10 md:px-10 md:py-12">
                   <div className="flex min-h-full min-w-0 flex-col">
                     <div className="min-w-0 flex-1">

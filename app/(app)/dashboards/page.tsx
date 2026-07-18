@@ -78,7 +78,7 @@ function DashboardsBody() {
         </div>
 
         <nav
-          className="flex flex-wrap items-stretch gap-0.5 border-b border-foreground/15"
+          className="flex flex-wrap items-stretch gap-0.5"
           aria-label="Dashboard views"
         >
           {TABS.map((tab) => {
@@ -88,10 +88,10 @@ function DashboardsBody() {
                 key={tab.value}
                 onClick={() => setView(tab.value)}
                 className={cn(
-                  "relative -mb-px flex min-h-[2.75rem] items-baseline gap-2.5 border-b-2 px-4 py-3 transition-colors",
+                  "relative flex min-h-[2.75rem] items-baseline gap-2.5 rounded-lg px-4 py-3 transition-colors",
                   active
-                    ? "border-[hsl(var(--brand-cyan))] text-foreground"
-                    : "border-transparent text-foreground/82 hover:border-foreground/25 hover:text-foreground"
+                    ? "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] text-foreground ring-1 ring-inset ring-foreground/[0.06]"
+                    : "text-foreground/82 hover:bg-foreground/[0.04] hover:text-foreground"
                 )}
                 aria-current={active ? "page" : undefined}
               >
@@ -101,7 +101,7 @@ function DashboardsBody() {
                 <span
                   className={cn(
                     DASHBOARD_TAB_SUB,
-                    active ? "text-[hsl(var(--brand-cyan))]" : "text-foreground/72"
+                    active ? "text-foreground/70" : "text-foreground/72"
                   )}
                 >
                   {tab.sublabel}

@@ -41,6 +41,10 @@ import {
 } from "./loop/research-loop";
 import { augmentResearchBundle, hasPlatformResearchAnswer } from "./research-tools/augment-research-bundle";
 import { runAgentResearchTools } from "./research-tools/run-research-tools";
+import {
+  buildMalwareRecencyAnswer,
+  isMalwareRecencyQuestion,
+} from "./research-tools/malware-recency";
 import { formatAssociationDeliverReply } from "./research-tools/associated-ioc-lookup";
 import { shouldRunAgentResearchTools } from "./research-tools/run-research-tools";
 import type { AgentResearchBundle } from "./research-tools/types";
@@ -49,7 +53,7 @@ import { joinAgentSections } from "./reply-presentation";
 import { appendResearchPivotOffer } from "./research-pivot-offer";
 import { sanitizeAgentReplyProse } from "./agent-reply-sanitize";
 import { detectSmallTalk } from "./conversational";
-import { isBulkCollectionHelpQuestion } from "./lookup-agent-rubric";
+import { isBulkCollectionHelpQuestion, lookupEnvironmentRedirect } from "./lookup-agent-rubric";
 import { matchLookupAccountNav } from "./lookup-account-nav";
 import { evaluateAgentChatGuardrails } from "./chat-guardrails";
 import { parseLookupWorkflowIntent } from "./lookup-workflow-intent";
@@ -317,13 +321,24 @@ async function deliverLookupAgentReply(input: {
   // answered in kind. Never let the research waterfall overwrite it with a
   // session dump or run web search for out-of-scope requests.
   const guardrails = evaluateAgentChatGuardrails(input.question, { surface: "analyst_ide" });
+  // A time-window question about an OPEN malware dossier is answerable from its
+  // timestamped IOCs — don't let the generic "time-windowed inventory" refusal
+  // swallow it. Safety refusals (harmful/implementation/admin) are checked first
+  // inside the guardrail, so only the environment-scope refusal is bypassed here.
+  const malwareRecency = isMalwareRecencyQuestion(
+    input.question,
+    input.research?.activeMalware
+  );
+  const isEnvironmentRefusalOnly =
+    guardrails.kind === "refusal" && guardrails.content === lookupEnvironmentRedirect();
   if (
-    guardrails.kind !== "allow" ||
-    detectSmallTalk(input.question) ||
-    isBulkCollectionHelpQuestion(input.question) ||
-    // Account operations are answered + navigated by the sync builder; don't
-    // let the research waterfall run a web search or overwrite the reply.
-    matchLookupAccountNav(input.question)
+    !(malwareRecency && isEnvironmentRefusalOnly) &&
+    (guardrails.kind !== "allow" ||
+      detectSmallTalk(input.question) ||
+      isBulkCollectionHelpQuestion(input.question) ||
+      // Account operations are answered + navigated by the sync builder; don't
+      // let the research waterfall run a web search or overwrite the reply.
+      matchLookupAccountNav(input.question))
   ) {
     return { content: guardrails.kind !== "allow" ? guardrails.content : content };
   }
@@ -565,6 +580,13 @@ async function deliverLookupAgentReply(input: {
   // commands (compare / reopen / refresh) stay on their own fast paths.
   const isWorkflowCommand =
     parseLookupWorkflowIntent(input.question, input.research).length > 0;
+
+  // Time-window question over an open malware dossier — answer deterministically
+  // from its timestamped IOCs (no LLM, no fetch). e.g. "Cobalt Strike last 24h".
+  if (malwareRecency && input.research?.activeMalware) {
+    const answer = buildMalwareRecencyAnswer(input.research.activeMalware, input.question);
+    if (answer) return { content: answer.content };
+  }
 
   if (session && isLookupAssociationQuestion(input.question)) {
     const query = buildLookupAutoWebSearchQuery(session, input.question);

@@ -11,6 +11,8 @@ import {
   APP_PAGE_TITLE,
   APP_SUBNAV,
   APP_SUBNAV_TAB,
+  APP_SUBNAV_TAB_ACTIVE,
+  APP_SUBNAV_TAB_IDLE,
   DASHBOARD_EYEBROW,
 } from "@/components/dashboard/dashboard-typography";
 import { IntelligencePreviewHydrator } from "@/components/intelligence/intelligence-preview-hydrator";
@@ -53,9 +55,7 @@ export default function IntelligenceLayout({ children }: { children: React.React
               aria-selected={active}
               className={cn(
                 APP_SUBNAV_TAB,
-                active
-                  ? "border-foreground text-foreground font-medium"
-                  : "border-transparent text-foreground/70 hover:text-foreground"
+                active ? APP_SUBNAV_TAB_ACTIVE : APP_SUBNAV_TAB_IDLE
               )}
             >
               {t.label}

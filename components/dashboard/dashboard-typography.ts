@@ -11,12 +11,18 @@ export const APP_PAGE_TITLE =
 /** Standard vertical rhythm for top-level app areas */
 export const APP_AREA_SHELL = "w-full min-w-0 space-y-8";
 
-/** Sub-nav tab strip shared by Dashboards, Workbench, Intelligence */
-export const APP_SUBNAV =
-  "flex flex-wrap items-stretch gap-0.5 border-b border-white/[0.12] -mb-px";
+/** Sub-nav tab strip shared by Workbench, Intelligence */
+export const APP_SUBNAV = "flex flex-wrap items-stretch gap-0.5";
 
 export const APP_SUBNAV_TAB =
-  "relative -mb-px flex min-h-[2.75rem] items-center border-b-2 px-4 py-3 text-[15px] transition-colors";
+  "relative flex min-h-[2.75rem] items-center rounded-lg px-4 py-3 text-[15px] transition-colors";
+
+/** Active tab — Landing/Lookup magenta→cyan wash, dialed for work chrome */
+export const APP_SUBNAV_TAB_ACTIVE =
+  "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] text-foreground font-medium ring-1 ring-inset ring-foreground/[0.06]";
+
+export const APP_SUBNAV_TAB_IDLE =
+  "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground";
 
 /** Supporting sentences under section titles */
 export const DASHBOARD_LEAD = "text-[14px] leading-relaxed text-foreground/82";

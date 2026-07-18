@@ -20,3 +20,12 @@ export type {
 export { ParticleGlobe } from "./particle-globe";
 
 export { Sparkline } from "./sparkline";
+
+export {
+  BrandAmbientWash,
+  BRAND_AMBIENT_WASH_STYLE,
+  BRAND_PANEL_CLASS,
+  BRAND_PANEL_SOFT_CLASS,
+  brandPanelClass,
+  brandPanelSoftClass,
+} from "./brand-surface";

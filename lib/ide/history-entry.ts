@@ -24,6 +24,13 @@ export type IdeHistoryEntry =
   | IdeCveHistoryEntry
   | IdeMalwareHistoryEntry;
 
+/** Canonical display label for a history row (indicator value / CVE id / family). */
+export function ideHistoryEntryLabel(entry: IdeHistoryEntry): string {
+  if (entry.kind === "cve") return entry.cveId;
+  if (entry.kind === "malware") return entry.familyName;
+  return entry.normalizedValue || entry.value;
+}
+
 export function mergeIdeHistory(
   indicators: LookupHistoryEntry[],
   cves: CveLookupHistoryEntry[],

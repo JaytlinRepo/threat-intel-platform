@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Bug, ChevronDown, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
+import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import {
@@ -19,6 +20,9 @@ import { LookupBulkSkeleton } from "@/components/ide/lookup-bulk-skeleton";
 import { LookupIdleView } from "@/components/ide/lookup-idle-view";
 import { LookupWelcomePanel } from "@/components/ide/lookup-welcome-panel";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
+import { LookupCommandPalette } from "@/components/ide/lookup-command-palette";
+import { ideHistoryEntryLabel } from "@/lib/ide/history-entry";
+import { useLookupHotkeys } from "@/lib/ide/lookup-hotkeys";
 import { cn } from "@/lib/utils";
 
 const TAB_ICONS = {
@@ -56,6 +60,10 @@ export function LookupWorkspace() {
       return next;
     });
 
+  const [historyQuery, setHistoryQuery] = useState("");
+
+  useLookupHotkeys();
+
   const historyLines = useMemo(
     () =>
       [...history]
@@ -65,7 +73,7 @@ export function LookupWorkspace() {
               kind: "cve" as const,
               id: row.id,
               at: row.lastViewedAt,
-              label: row.cveId,
+              label: ideHistoryEntryLabel(row),
               entry: row,
             };
           }
@@ -74,7 +82,7 @@ export function LookupWorkspace() {
               kind: "malware" as const,
               id: row.id,
               at: row.lastViewedAt,
-              label: row.familyName,
+              label: ideHistoryEntryLabel(row),
               entry: row,
             };
           }
@@ -82,7 +90,7 @@ export function LookupWorkspace() {
             kind: "indicator" as const,
             id: row.id,
             at: row.lastViewedAt,
-            label: row.normalizedValue || row.value,
+            label: ideHistoryEntryLabel(row),
             verdictChip: row.verdictChip,
             entry: row,
           };
@@ -90,6 +98,12 @@ export function LookupWorkspace() {
         .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime()),
     [history]
   );
+
+  const filteredHistoryLines = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    if (!q) return historyLines;
+    return historyLines.filter((row) => row.label.toLowerCase().includes(q));
+  }, [historyLines, historyQuery]);
 
   const collectionLines = useMemo(
     () =>
@@ -124,6 +138,7 @@ export function LookupWorkspace() {
   return (
     <div className="relative flex min-h-0 flex-1">
       <AgentLookupResearchBridge />
+      <LookupCommandPalette />
       <Suspense fallback={null}>
         <LookupWelcomePanel />
       </Suspense>
@@ -136,8 +151,35 @@ export function LookupWorkspace() {
               <HistorySkillsPanel />
             ) : (
               <>
+            {historyLines.length > 6 && (
+              <div className="relative mb-2 shrink-0">
+                <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-foreground/40" />
+                <input
+                  value={historyQuery}
+                  onChange={(e) => setHistoryQuery(e.target.value)}
+                  placeholder="Filter history…"
+                  aria-label="Filter history"
+                  className="w-full rounded-md bg-foreground/[0.04] py-1.5 pl-7 pr-6 text-[12px] text-foreground outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.06]"
+                />
+                {historyQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryQuery("")}
+                    aria-label="Clear filter"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-foreground/40 hover:text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            )}
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-              {historyLines.map((row) => {
+              {filteredHistoryLines.length === 0 && historyQuery && (
+                <li className="px-2 py-1.5 text-[12px] text-foreground/45">
+                  No history matches “{historyQuery}”.
+                </li>
+              )}
+              {filteredHistoryLines.map((row) => {
                 const isOpen =
                   row.kind === "cve"
                     ? tabs.some((tab) => tab.kind === "cve" && tab.sessionId === row.id)
@@ -272,16 +314,7 @@ export function LookupWorkspace() {
         ) : null}
 
         <div className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
-          {/* Ambient brand wash — the landing's identity, dialed way down for a
-             work surface. Fixed at the top so it sits behind the verdict header. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]"
-            style={{
-              background:
-                "radial-gradient(72% 100% at 50% 0%, hsl(var(--brand-magenta) / 0.10), hsl(var(--brand-cyan) / 0.06) 45%, transparent 74%)",
-            }}
-          />
+          <BrandAmbientWash />
           {error && (
             <div className="shrink-0 px-4 pt-4 md:px-6">
               <p className="msg-error-box text-[13px]">

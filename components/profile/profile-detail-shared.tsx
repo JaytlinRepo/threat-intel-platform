@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 
@@ -11,7 +12,7 @@ export function ProfileAdminDenied({
   message?: string;
 }) {
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-8">
+    <div className={cn(BRAND_PANEL_CLASS, "p-8")}>
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06] dark:bg-black/40">
           <Lock className="h-4 w-4 text-foreground/80" />
@@ -41,7 +42,7 @@ export function ProfileAdminGate({
 
 export function ProfilePermissionDenied({ message }: { message: string }) {
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-10">
+    <div className={cn(BRAND_PANEL_CLASS, "p-10")}>
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 items-center justify-center rounded-md bg-foreground/[0.06] dark:bg-black/40">
           <Lock className="h-4 w-4 text-foreground/80" />

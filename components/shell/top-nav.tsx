@@ -65,7 +65,7 @@ export function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-background">
+      <header className="sticky top-0 z-40 border-b border-foreground/[0.08] bg-background/70 backdrop-blur-md">
         <div className="grid h-[72px] w-full grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-4 px-6 md:px-10">
           <div className="flex items-center gap-3 justify-self-start">
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -120,7 +120,7 @@ export function TopNav() {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Search the workbench"
-              className="flex w-full items-center gap-2.5 rounded-lg border border-foreground/10 bg-card px-3.5 py-2 text-[14px] text-foreground/55 transition-colors hover:border-foreground/20 hover:text-foreground/70"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-3.5 py-2 text-[14px] text-foreground/55 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.25)] transition-colors hover:border-foreground/20 hover:text-foreground/70"
             >
               <Search className="h-4 w-4 shrink-0 text-foreground/45" />
               <span className="flex-1 truncate text-left">
