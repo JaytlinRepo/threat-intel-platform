@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
+import { LookupGraphMiniCard } from "@/components/ide/lookup-graph-mini-card";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
@@ -201,6 +202,13 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 label="Threat Score"
                 className="rounded-2xl border-foreground/[0.08] bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.06)] to-transparent shadow-[0_14px_40px_-22px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-[2px]"
               />
+              {session.enrichment && (
+                <LookupGraphMiniCard
+                  enrichment={session.enrichment}
+                  severity={session.verdictChip?.severity ?? null}
+                  className="mt-2"
+                />
+              )}
             </div>
           )}
         </div>
@@ -308,7 +316,10 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               </div>
             )}
             {session.enrichment && (
-              <LookupRelatedIndicators enrichment={session.enrichment} />
+              <LookupRelatedIndicators
+                enrichment={session.enrichment}
+                severity={session.verdictChip?.severity ?? null}
+              />
             )}
             {session.enrichment && <LookupRelatedCves enrichment={session.enrichment} />}
             <div>

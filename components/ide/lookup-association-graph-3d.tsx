@@ -1,0 +1,210 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import SpriteText from "three-spritetext";
+import { ideExpandRelatedAction } from "@/lib/ide/actions";
+import {
+  mergePeersIntoGraph,
+  MAX_GRAPH_NODES,
+  type AssocGraph,
+  type AssocGraphNode,
+} from "@/lib/ide/lookup-association-graph";
+import { paletteNodeColor } from "@/lib/ide/assoc-graph-theme";
+import { useAssocPalette } from "@/components/ide/use-assoc-palette";
+import type { IndicatorType } from "@/lib/types";
+
+// three.js + the force-graph engine are heavy and browser-only — load them lazily
+// so nothing ships until the graph modal is actually opened.
+const ForceGraph3D = dynamic(() => import("@/components/ide/force-graph-3d-loader"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center text-[13px] text-muted-foreground">
+      Preparing 3D graph…
+    </div>
+  ),
+});
+
+type SizedNode = AssocGraphNode & { val: number };
+
+function nodeLabelText(node: AssocGraphNode): string {
+  if (/^hash_/.test(node.type)) return `${node.value.slice(0, 12)}…`;
+  return node.value.length > 30 ? `${node.value.slice(0, 29)}…` : node.value;
+}
+
+/**
+ * Force-directed 3D view of the current indicator and its peers, rendered as
+ * shaded spheres — the indicator sits at the nucleus with peers orbiting like
+ * electrons. Click a node to expand its own connections into the graph (growing
+ * it into a wider infrastructure map); right-click to pivot the Lookup onto it.
+ */
+export function LookupAssociationGraph3D({
+  graph,
+  onPivot,
+  preview = false,
+  onPreviewClick,
+}: {
+  graph: AssocGraph;
+  onPivot: (value: string, type: IndicatorType) => void;
+  /** Compact, non-expanding, auto-rotating thumbnail — clicking opens the full graph. */
+  preview?: boolean;
+  onPreviewClick?: () => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fgRef = useRef<any>(null);
+  const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const palette = useAssocPalette();
+
+  // Accumulated graph — starts from the base and grows as nodes are expanded.
+  const [current, setCurrent] = useState<AssocGraph>(graph);
+  const expandedRef = useRef<Set<string>>(new Set());
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Reset when the underlying indicator (base graph) changes.
+  useEffect(() => {
+    setCurrent(graph);
+    expandedRef.current = new Set();
+    setBusyId(null);
+    setNotice(null);
+  }, [graph]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const expand = useCallback(
+    async (node: AssocGraphNode) => {
+      if (busyId || expandedRef.current.has(node.id)) return;
+      if (current.nodes.length >= MAX_GRAPH_NODES) {
+        setNotice("Graph is at its size limit — right-click a node to look it up instead.");
+        return;
+      }
+      setBusyId(node.id);
+      setNotice(null);
+      try {
+        const { related } = await ideExpandRelatedAction({ value: node.value, type: node.type });
+        expandedRef.current.add(node.id);
+        if (related.length === 0) {
+          setNotice(`No further peers for ${node.value}.`);
+        } else {
+          setCurrent((g) => mergePeersIntoGraph(g, { value: node.value, type: node.type }, related));
+        }
+      } catch (err) {
+        setNotice(err instanceof Error ? err.message : "Couldn't expand that node.");
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [busyId, current.nodes.length]
+  );
+
+  // ForceGraph3D mutates node/link objects — hand it a copy. Sphere volume scales
+  // with connections so hubs read larger; the center stays the nucleus.
+  const data = useMemo(() => {
+    const degree = new Map<string, number>();
+    for (const link of current.links) {
+      degree.set(link.source, (degree.get(link.source) ?? 0) + 1);
+      degree.set(link.target, (degree.get(link.target) ?? 0) + 1);
+    }
+    const nodes: SizedNode[] = current.nodes.map((n) => {
+      const d = degree.get(n.id) ?? 0;
+      const val = n.kind === "center" ? Math.min(48, 10 + d * 2.5) : 1.5 + Math.min(8, d);
+      return { ...n, val };
+    });
+    return { nodes, links: current.links.map((l) => ({ ...l })) };
+  }, [current]);
+
+  const graphProps = {
+    graphData: data,
+    width: size.w || undefined,
+    height: size.h || undefined,
+    backgroundColor: "rgba(0,0,0,0)",
+    showNavInfo: false,
+    // OrbitControls (unlike the default trackball) supports autoRotate — used to
+    // spin the thumbnail. The full graph keeps trackball for free rotation.
+    controlType: preview ? "orbit" : "trackball",
+    nodeRelSize: 5,
+    nodeResolution: 20,
+    nodeOpacity: 0.92,
+    enableNodeDrag: !preview,
+    nodeVal: (node: SizedNode) => node.val,
+    nodeColor: (node: SizedNode) => paletteNodeColor(node, palette),
+    nodeLabel: preview
+      ? undefined
+      : (node: AssocGraphNode) =>
+          `${node.value} · ${node.type}${node.relation ? ` · ${node.relation}` : ""}`,
+    // Expanded graph: float an always-on text label above each sphere. The mini
+    // preview stays label-free for the clean atom look.
+    nodeThreeObjectExtend: !preview,
+    nodeThreeObject: preview
+      ? undefined
+      : (node: SizedNode) => {
+          const sprite = new SpriteText(nodeLabelText(node));
+          sprite.color = palette.text;
+          sprite.textHeight = node.kind === "center" ? 5 : 3.5;
+          sprite.fontWeight = node.kind === "center" ? "600" : "400";
+          // three's Sprite.position isn't surfaced on SpriteText's types.
+          (sprite as unknown as { position: { y: number } }).position.y =
+            5 * Math.cbrt(node.val || 1) + 5;
+          // @ts-expect-error material exists on the sprite at runtime
+          if (sprite.material) sprite.material.depthWrite = false;
+          return sprite;
+        },
+    linkColor: () => palette.link,
+    linkWidth: 0.5,
+    linkOpacity: 0.35,
+    linkLabel: (link: { label?: string }) => link.label ?? "",
+    linkDirectionalParticles: 2,
+    linkDirectionalParticleWidth: 1.6,
+    linkDirectionalParticleSpeed: 0.006,
+    // Settle → frame the graph; auto-spin the thumbnail so it reads as live.
+    onEngineStop: () => {
+      const fg = fgRef.current;
+      if (!fg) return;
+      fg.zoomToFit?.(400, preview ? 8 : 60);
+      if (preview) {
+        const controls = fg.controls?.();
+        if (controls) {
+          controls.autoRotate = true;
+          controls.autoRotateSpeed = 1.6;
+        }
+      }
+    },
+    onNodeClick: preview
+      ? () => onPreviewClick?.()
+      : (node: AssocGraphNode) => void expand(node),
+    onBackgroundClick: preview ? () => onPreviewClick?.() : undefined,
+    onNodeRightClick: preview
+      ? undefined
+      : (node: AssocGraphNode) => {
+          if (node.kind === "peer") onPivot(node.value, node.type);
+        },
+  };
+
+  return (
+    <div ref={containerRef} className="relative h-full w-full">
+      {size.w > 0 ? (
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        <ForceGraph3D graphRef={fgRef} {...(graphProps as any)} />
+      ) : null}
+      {!preview && busyId && (
+        <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-md border border-border bg-card/85 px-3 py-1.5 text-[12px] text-muted-foreground shadow-sm backdrop-blur-sm">
+          Expanding…
+        </div>
+      )}
+      {!preview && notice && (
+        <div className="absolute left-1/2 top-3 -translate-x-1/2 rounded-md border border-border bg-card/90 px-3 py-1.5 text-[12px] text-muted-foreground shadow-sm backdrop-blur-sm">
+          {notice}
+        </div>
+      )}
+    </div>
+  );
+}

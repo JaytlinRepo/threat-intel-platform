@@ -1,15 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpRight, ExternalLink } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Share2 } from "lucide-react";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
+import { LookupAssociationGraphModal } from "@/components/ide/lookup-association-graph-modal";
+import { buildLookupAssociationGraph } from "@/lib/ide/lookup-association-graph";
 import {
   collectRelatedIndicators,
   virustotalRelationsUrl,
   MAX_RELATED_INDICATORS,
 } from "@/lib/enrichment/related-indicators";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
-import type { IndicatorType } from "@/lib/types";
+import type { Bucket, IndicatorType } from "@/lib/types";
 
 const TYPE_LABEL: Record<string, string> = {
   ip: "IP",
@@ -27,13 +29,26 @@ const TYPE_LABEL: Record<string, string> = {
  */
 export function LookupRelatedIndicators({
   enrichment,
+  severity = null,
 }: {
   enrichment: EnrichmentResult;
+  severity?: Bucket | null;
 }) {
   const ctx = useIdeLookup();
   const [pivoting, setPivoting] = useState<string | null>(null);
+  const [graphOpen, setGraphOpen] = useState(false);
 
   const related = useMemo(() => collectRelatedIndicators(enrichment), [enrichment]);
+  const graph = useMemo(
+    () =>
+      buildLookupAssociationGraph({
+        value: enrichment.indicatorValue,
+        indicatorType: enrichment.indicatorType as IndicatorType,
+        severity,
+        enrichment,
+      }),
+    [enrichment, severity]
+  );
   const vtUrl = virustotalRelationsUrl(
     enrichment.indicatorType as IndicatorType,
     enrichment.indicatorValue
@@ -79,18 +94,40 @@ export function LookupRelatedIndicators({
         <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
           Related indicators · {related.length}
         </h3>
-        {vtUrl && (
-          <a
-            href={vtUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] text-foreground/55 hover:text-foreground/85"
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setGraphOpen(true)}
+            className="inline-flex items-center gap-1 text-[11px] text-foreground/60 hover:text-foreground/90"
           >
-            VirusTotal graph
-            <ExternalLink className="h-3 w-3" aria-hidden />
-          </a>
-        )}
+            <Share2 className="h-3 w-3" aria-hidden />
+            3D graph
+          </button>
+          {vtUrl && (
+            <a
+              href={vtUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] text-foreground/55 hover:text-foreground/85"
+            >
+              VirusTotal graph
+              <ExternalLink className="h-3 w-3" aria-hidden />
+            </a>
+          )}
+        </div>
       </div>
+      {graphOpen && (
+        <LookupAssociationGraphModal
+          graph={graph}
+          title={enrichment.indicatorValue}
+          peerCount={related.length}
+          onClose={() => setGraphOpen(false)}
+          onPivot={(value) => {
+            setGraphOpen(false);
+            pivot(value);
+          }}
+        />
+      )}
       <p className="mb-2.5 text-[12px] text-foreground/50">
         Passive-DNS and co-occurrence peers from vendor data — click to look one up.
       </p>

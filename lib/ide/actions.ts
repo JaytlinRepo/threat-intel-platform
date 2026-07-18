@@ -12,6 +12,10 @@ import {
 } from "@/lib/auth/send-verification-with-backup";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
 import {
+  collectRelatedIndicators,
+  type RelatedIndicator,
+} from "@/lib/enrichment/related-indicators";
+import {
   isServerConfiguredForKind,
   resolveServerCredentialsForKind,
 } from "@/lib/server/tenant-credentials";
@@ -195,6 +199,22 @@ async function runEnrichment(
   options?: { bypassCache?: boolean }
 ) {
   return runLookupEnrichment(tenantId, type, value, options);
+}
+
+/**
+ * Expand a node in the relationship graph: enrich the given indicator (cache-first
+ * — no vendor call when it was pulled in the last 7 days) and return its related
+ * peers. Gated by the daily lookup cap so graph exploration can't run unbounded,
+ * but not itself billed as a lookup.
+ */
+export async function ideExpandRelatedAction(input: {
+  value: string;
+  type: IndicatorType;
+}): Promise<{ related: RelatedIndicator[] }> {
+  const { session, ctx } = await requireIdeSession();
+  await assertUsageAllowed(session.userId, "lookup");
+  const enrichment = await runLookupEnrichment(ctx.tenantId, input.type, input.value);
+  return { related: collectRelatedIndicators(enrichment) };
 }
 
 export async function ideSignUpAction(input: IdeSignupInput) {
