@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import type { ForceGraphMethods, ForceGraphProps } from "react-force-graph-3d";
 import SpriteText from "three-spritetext";
 import { ideExpandRelatedAction } from "@/lib/ide/actions";
 import {
@@ -51,8 +52,7 @@ export function LookupAssociationGraph3D({
   onPreviewClick?: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const fgRef = useRef<any>(null);
+  const fgRef = useRef<ForceGraphMethods | undefined>(undefined);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const palette = useAssocPalette();
 
@@ -171,7 +171,9 @@ export function LookupAssociationGraph3D({
       if (!fg) return;
       fg.zoomToFit?.(400, preview ? 8 : 60);
       if (preview) {
-        const controls = fg.controls?.();
+        const controls = fg.controls?.() as
+          | { autoRotate?: boolean; autoRotateSpeed?: number }
+          | undefined;
         if (controls) {
           controls.autoRotate = true;
           controls.autoRotateSpeed = 1.6;
@@ -192,8 +194,7 @@ export function LookupAssociationGraph3D({
   return (
     <div ref={containerRef} className="relative h-full w-full">
       {size.w > 0 ? (
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        <ForceGraph3D graphRef={fgRef} {...(graphProps as any)} />
+        <ForceGraph3D graphRef={fgRef} {...(graphProps as ForceGraphProps)} />
       ) : null}
       {!preview && busyId && (
         <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-md border border-border bg-card/85 px-3 py-1.5 text-[12px] text-muted-foreground shadow-sm backdrop-blur-sm">
