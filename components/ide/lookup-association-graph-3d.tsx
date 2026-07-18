@@ -194,7 +194,7 @@ export function LookupAssociationGraph3D({
   return (
     <div ref={containerRef} className="relative h-full w-full">
       {size.w > 0 ? (
-        <ForceGraph3D graphRef={fgRef} {...(graphProps as ForceGraphProps)} />
+        <ForceGraph3D graphRef={fgRef} {...(graphProps as unknown as ForceGraphProps)} />
       ) : null}
       {!preview && busyId && (
         <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-md border border-border bg-card/85 px-3 py-1.5 text-[12px] text-muted-foreground shadow-sm backdrop-blur-sm">
