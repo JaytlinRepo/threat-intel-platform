@@ -142,9 +142,9 @@ export const LOOKUP_RESEARCH_ASSIST: AgentAbility[] = [
   },
 ];
 
-const LOOKUP_ENVIRONMENT =
-  /\b(last|past)\s+\d+\s*(day|days|hour|hours|week|weeks|month|months)\b/i;
-
+// "all/every indicators", "any indicators" — a whole-set request over inventory
+// nouns. Adjacency matters: "any indicators" is inventory, but "any documents …
+// related to this indicator" is not.
 const LOOKUP_INVENTORY =
   /\b(all|every)\s+(indicator|indicators|domain|domains|ip|ips|case|cases)\b/i;
 
@@ -154,8 +154,21 @@ const LOOKUP_ANY_INVENTORY =
 const LOOKUP_ENTERPRISE_SURFACE =
   /\b(workbench|dashboard|patterns this week|triage|disposition|threat actor record|intelligence tab|submit indicator|create case)\b/i;
 
-const LOOKUP_TIME_WINDOW =
-  /\b(high severity|critical|elevated).*(last|24\s*h|7\s*d|30\s*d)\b/i;
+// An inventory noun refers to records the user holds — the thing Lookup does NOT
+// have (it only has IOCs you researched).
+const LOOKUP_INVENTORY_NOUN =
+  /\b(indicator|indicators|ioc|iocs|domain|domains|ip|ips|hash|hashes|case|cases|detection|detections|alert|alerts)\b/i;
+
+// First-person / "show me" framing — the user is asking about *their* environment.
+const LOOKUP_OWNERSHIP =
+  /\b(my|our|mine|we|we've|weve)\b|\bshow me\b|\bdo i have\b|\bi\s+(have|got|own|logged)\b/i;
+
+// A scoping filter — time window or severity band. On its own, with no inventory
+// noun or ownership cue, a time window is just a general threat-landscape question
+// ("what campaigns were active in the last 30 days?") and must be researched, not
+// refused.
+const LOOKUP_TIME_OR_SEVERITY =
+  /\b(last|past)\s+\d+\s*(day|days|hour|hours|week|weeks|month|months)\b|\b(24\s*h|7\s*d|30\s*d)\b|\b(high severity|critical|elevated)\b/i;
 
 export function isLookupEnvironmentQuestion(question: string): boolean {
   if (isLookupAssociationQuestion(question)) {
@@ -171,12 +184,16 @@ export function isLookupEnvironmentQuestion(question: string): boolean {
     return false;
   }
 
+  const namesInventory = LOOKUP_INVENTORY_NOUN.test(lower);
+  const ownsScope = LOOKUP_OWNERSHIP.test(lower);
+  const hasFilter = LOOKUP_TIME_OR_SEVERITY.test(lower);
+
   return (
-    LOOKUP_ENVIRONMENT.test(lower) ||
     LOOKUP_INVENTORY.test(lower) ||
     LOOKUP_ANY_INVENTORY.test(lower) ||
     LOOKUP_ENTERPRISE_SURFACE.test(lower) ||
-    LOOKUP_TIME_WINDOW.test(lower) ||
+    (ownsScope && (namesInventory || hasFilter)) ||
+    (namesInventory && hasFilter) ||
     /\bshow me indicators\b/.test(lower)
   );
 }

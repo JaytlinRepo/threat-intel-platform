@@ -60,6 +60,29 @@ describe("lookup agent rubric", () => {
     expect(isLookupEnvironmentQuestion("refresh enrichment on this lookup")).toBe(false);
   });
 
+  it("redirects questions about the user's own inventory", () => {
+    expect(isLookupEnvironmentQuestion("what did we see in the last 7 days")).toBe(true);
+    expect(isLookupEnvironmentQuestion("my indicators from the last 30 days")).toBe(true);
+    expect(isLookupEnvironmentQuestion("show me our critical alerts")).toBe(true);
+    expect(isLookupEnvironmentQuestion("do I have any malicious domains")).toBe(true);
+  });
+
+  it("answers general threat-landscape questions instead of refusing", () => {
+    // A time window alone is a landscape question, not an inventory query.
+    expect(
+      isLookupEnvironmentQuestion("what ransomware campaigns have been most active in the last 30 days?")
+    ).toBe(false);
+    expect(isLookupEnvironmentQuestion("which APT groups were active last month?")).toBe(false);
+    expect(isLookupEnvironmentQuestion("what were the most critical CVEs in the past week?")).toBe(false);
+    expect(isLookupEnvironmentQuestion("what malware families are trending right now?")).toBe(false);
+
+    const landscape = evaluateAgentChatGuardrails(
+      "what ransomware campaigns have been most active in the last 30 days?",
+      { surface: "analyst_ide" }
+    );
+    expect(landscape).toEqual({ kind: "allow" });
+  });
+
   it("does not treat association questions as enterprise inventory", () => {
     expect(
       isLookupEnvironmentQuestion("have there been any indicators associated with this one?")
