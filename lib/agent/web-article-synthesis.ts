@@ -40,6 +40,62 @@ function trimSnippet(snippet: string | undefined, max = 220): string {
   return `${cleaned.slice(0, max - 1)}…`;
 }
 
+// A single hit here is enough to call a snippet marketing copy — CTAs and
+// site-chrome that never appear in substantive threat reporting.
+const MARKETING_STRONG = [
+  /\b(request|book|schedule|get) a demo\b/i,
+  /\bfree trial\b/i,
+  /\bget started\b/i,
+  /\b(contact|talk to) (us|sales)\b/i,
+  /\bsign up\b/i,
+  /\bsubscribe\b/i,
+  /\ball rights reserved\b/i,
+  /\bprivacy policy\b/i,
+  /\bcookie(s| policy| preferences)\b/i,
+  /\bthe trusted[\w\s]{0,30}platform\b/i,
+  /\baudit-ready\b/i,
+];
+
+// Softer marketing tells — one can appear in a real article, so require two.
+const MARKETING_SOFT = [
+  /\bindustry-leading\b/i,
+  /\bleading provider\b/i,
+  /\btrusted by\b/i,
+  /\bworld-class\b/i,
+  /\bbest-in-class\b/i,
+  /\bcutting-edge\b/i,
+  /\bnext-gen(eration)?\b/i,
+  /\bsingle pane of glass\b/i,
+  /\bseamless(ly)?\b/i,
+  /\bempower(s|ing)?\b/i,
+  /\bintelligent automation\b/i,
+  /\bexpert insight\b/i,
+  /\bend-to-end\b/i,
+  /\breal[- ]time\b/i,
+  /\bremoving the risk\b/i,
+  /\bkeeping you aligned\b/i,
+  /\byour central\b/i,
+];
+
+/**
+ * True when a snippet reads as vendor landing-page / marketing copy rather than
+ * substantive reporting — so we never echo it back as if it answered the query.
+ */
+export function looksLikeMarketingBoilerplate(text: string): boolean {
+  if (!text) return false;
+  if (MARKETING_STRONG.some((re) => re.test(text))) return true;
+  return MARKETING_SOFT.reduce((n, re) => n + (re.test(text) ? 1 : 0), 0) >= 2;
+}
+
+/** First substantive (non-boilerplate) snippet across the citations, if any. */
+function pickInformativeSnippet(citations: AgentWebCitation[]): string | undefined {
+  for (const citation of citations) {
+    const snippet = trimSnippet(citation.snippet, 200);
+    if (snippet && !looksLikeMarketingBoilerplate(snippet)) return snippet;
+  }
+  return undefined;
+}
+
 export function formatWebArticlesDeterministic(input: {
   question: string;
   citations: AgentWebCitation[];
@@ -75,13 +131,25 @@ export function formatWebArticlesDeterministic(input: {
     ].join("\n\n");
   }
 
+  const detail = pickInformativeSnippet(substantive);
+
+  // Results exist but every excerpt is vendor/marketing copy — don't pass it off
+  // as reporting. Say so, and keep the links available.
+  if (!detail) {
+    const count =
+      substantive.length === 1
+        ? `one public reference`
+        : `${substantive.length} public references`;
+    return [
+      `I found ${count} on${subjectPhrase}, but they read as vendor or marketing pages rather than substantive reporting.`,
+      "The citation links below open the sources directly — want me to try a more targeted search or dig into a specific one?",
+    ].join("\n\n");
+  }
+
   const lead =
     substantive.length === 1
       ? `I found one public reference on${subjectPhrase}.`
       : `I found ${substantive.length} public references on${subjectPhrase}.`;
-
-  const topSnippet = trimSnippet(substantive[0]?.snippet, 200);
-  const detail = topSnippet || undefined;
 
   return [lead, detail, "_Citation links below open the primary sources._"].filter(Boolean).join("\n\n");
 }
@@ -89,12 +157,17 @@ export function formatWebArticlesDeterministic(input: {
 export function buildWebArticleSynthesisInput(citations: AgentWebCitation[]): string {
   const { substantive } = partitionArticleWebCitations(citations);
   return JSON.stringify(
-    substantive.map((citation, index) => ({
-      id: `web_article_${index}`,
-      title: citation.title.replace(/\*\*/g, ""),
-      url: citation.url,
-      excerpt: trimSnippet(citation.snippet, 400),
-    })),
+    substantive.map((citation, index) => {
+      const excerpt = trimSnippet(citation.snippet, 400);
+      return {
+        id: `web_article_${index}`,
+        title: citation.title.replace(/\*\*/g, ""),
+        url: citation.url,
+        // Drop vendor/marketing excerpts so the model can't be seduced into
+        // summarizing landing-page copy as if it were reporting.
+        excerpt: looksLikeMarketingBoilerplate(excerpt) ? "" : excerpt,
+      };
+    }),
     null,
     2
   );

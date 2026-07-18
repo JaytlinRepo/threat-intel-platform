@@ -46,6 +46,7 @@ import {
   isMalwareRecencyQuestion,
 } from "./research-tools/malware-recency";
 import { enrichmentVendorCitations, threatFoxFamilyCitation } from "./vendor-citations";
+import { describeInvalidIndicatorAttempt } from "./invalid-indicator";
 import { formatAssociationDeliverReply } from "./research-tools/associated-ioc-lookup";
 import { shouldRunAgentResearchTools } from "./research-tools/run-research-tools";
 import type { AgentResearchBundle } from "./research-tools/types";
@@ -342,6 +343,13 @@ async function deliverLookupAgentReply(input: {
       matchLookupAccountNav(input.question))
   ) {
     return { content: guardrails.kind !== "allow" ? guardrails.content : content };
+  }
+
+  // A lookup attempt on a syntactically-invalid indicator (e.g. "999.999.999.999")
+  // can never enrich — answer directly instead of web-searching a dead value.
+  const invalidIndicator = describeInvalidIndicatorAttempt(input.question);
+  if (invalidIndicator) {
+    return { content: invalidIndicator };
   }
 
   const runLookupWebBranch = async (
