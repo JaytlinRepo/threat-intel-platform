@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   ideBulkLookupAction,
@@ -59,6 +58,9 @@ import {
 } from "@/lib/ide/bulk-lookup";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 
+/** Survives LookupProvider remounts so a soft-nav can't re-issue the same replace. */
+let lastWrittenLookupDeepLinkUrl: string | null = null;
+
 export function LookupProvider({
   initialSessionId,
   initialCveSessionId,
@@ -71,7 +73,6 @@ export function LookupProvider({
   children: React.ReactNode;
 }) {
   const { data: authSession, status: authStatus } = useSession();
-  const router = useRouter();
   const plan = normalizeIdePlan(authSession?.idePlan);
   const bulkAllowed = IDE_PLAN_LIMITS[plan].bulkLookup;
   const compareAllowed = IDE_PLAN_LIMITS[plan].compare;
@@ -94,6 +95,13 @@ export function LookupProvider({
   tabsRef.current = tabs;
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
+  const openCveTabRef = useRef<(input: {
+    sessionId: string;
+    dossier: CveDossier;
+    createdAt?: string;
+    lastViewedAt?: string;
+  }) => void>(() => {});
+  const openLookupTabRef = useRef<(session: LookupSessionWithVerdict) => void>(() => {});
   const idRef = useRef(0);
   const newId = () => `tab-${(idRef.current += 1)}`;
   const bulkDraftTabIdRef = useRef<string | null>(null);
@@ -191,10 +199,19 @@ export function LookupProvider({
         createdAt: row.createdAt,
         lastViewedAt: row.lastViewedAt,
       };
-      setHistory((previous) => [
-        entry,
-        ...previous.filter((item) => !(item.kind === "cve" && item.id === entry.id)),
-      ]);
+      setHistory((previous) => {
+        const existing = previous.find((item) => item.kind === "cve" && item.id === entry.id);
+        if (
+          existing &&
+          existing.kind === "cve" &&
+          existing.cveId === entry.cveId &&
+          previous[0]?.kind === "cve" &&
+          previous[0]?.id === entry.id
+        ) {
+          return previous;
+        }
+        return [entry, ...previous.filter((item) => !(item.kind === "cve" && item.id === entry.id))];
+      });
     },
     []
   );
@@ -210,14 +227,24 @@ export function LookupProvider({
         (tab) => tab.kind === "cve" && tab.sessionId === input.sessionId
       );
       if (existingTab) {
-        setTabs((prev) =>
-          prev.map((tab) =>
-            tab.id === existingTab.id && tab.kind === "cve"
-              ? { ...tab, dossier: input.dossier, title: input.dossier.cveId }
-              : tab
-          )
-        );
-        setActiveId(existingTab.id);
+        // Avoid rewriting the tab (and remounting the assessment panel) when the
+        // same CVE session is already open — hydrate / history clicks hit this path.
+        const dossierUnchanged =
+          existingTab.kind === "cve" &&
+          existingTab.dossier.cveId === input.dossier.cveId &&
+          existingTab.dossier.found === input.dossier.found;
+        const alreadyActive = activeIdRef.current === existingTab.id;
+        if (!dossierUnchanged) {
+          setTabs((prev) =>
+            prev.map((tab) =>
+              tab.id === existingTab.id && tab.kind === "cve"
+                ? { ...tab, dossier: input.dossier, title: input.dossier.cveId }
+                : tab
+            )
+          );
+        }
+        if (!alreadyActive) setActiveId(existingTab.id);
+        if (dossierUnchanged && alreadyActive) return;
       } else {
         const id = newId();
         setTabs((prev) => [
@@ -242,6 +269,7 @@ export function LookupProvider({
     },
     [upsertCveHistoryEntry]
   );
+  openCveTabRef.current = openCveTab;
 
   const upsertMalwareHistoryEntry = useCallback(
     (row: {
@@ -381,6 +409,7 @@ export function LookupProvider({
     ]);
     setActiveId(id);
   }, []);
+  openLookupTabRef.current = openLookupTab;
 
   const closeTab = useCallback((id: string) => {
     const index = tabsRef.current.findIndex((tab) => tab.id === id);
@@ -409,22 +438,35 @@ export function LookupProvider({
     return null;
   }, [tabs, activeId]);
 
-  // Reflect the active lookup/CVE in the URL so a browser refresh rehydrates it
-  // instead of dropping back to the idle view. Skip the first run while a
-  // deep-linked session is still loading, so we don't strip its param.
+  // Mirror the active lookup/CVE into the address bar with history.replaceState —
+  // NOT router.replace. Soft-nav replace re-renders the force-dynamic /lookup RSC
+  // tree, remounts this provider, re-hydrates the tab, and aborts CVE assessment
+  // in a loop. replaceState updates the URL for refresh/share without Next navigation.
   const urlHydratedRef = useRef(false);
+  const deepLinkKind = activeDeepLink?.kind ?? null;
+  const deepLinkId = activeDeepLink?.id ?? null;
   useEffect(() => {
+    if (typeof window === "undefined") return;
     if (!urlHydratedRef.current) {
       urlHydratedRef.current = true;
-      if ((initialSessionId || initialCveSessionId) && !activeDeepLink) return;
+      if ((initialSessionId || initialCveSessionId) && !deepLinkKind) return;
     }
-    const target = activeDeepLink
-      ? activeDeepLink.kind === "cve"
-        ? `${LOOKUP_HOME_PATH}?cve=${encodeURIComponent(activeDeepLink.id)}`
-        : `${LOOKUP_HOME_PATH}?session=${encodeURIComponent(activeDeepLink.id)}`
-      : LOOKUP_HOME_PATH;
-    router.replace(target);
-  }, [activeDeepLink, initialCveSessionId, initialSessionId, router]);
+    const target =
+      deepLinkKind && deepLinkId
+        ? deepLinkKind === "cve"
+          ? `${LOOKUP_HOME_PATH}?cve=${encodeURIComponent(deepLinkId)}`
+          : `${LOOKUP_HOME_PATH}?session=${encodeURIComponent(deepLinkId)}`
+        : LOOKUP_HOME_PATH;
+
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current === target || lastWrittenLookupDeepLinkUrl === target) {
+      lastWrittenLookupDeepLinkUrl = target;
+      return;
+    }
+
+    lastWrittenLookupDeepLinkUrl = target;
+    window.history.replaceState(window.history.state, "", target);
+  }, [deepLinkKind, deepLinkId, initialCveSessionId, initialSessionId]);
 
   const activateTab = useCallback(
     (tabId: string) => {
@@ -1093,15 +1135,20 @@ export function LookupProvider({
     [closeTab, refreshMeta]
   );
 
+  // One-shot deep-link hydrate. openCveTab/openLookupTab are read from refs so
+  // this effect does not re-run when those callbacks are recreated.
   useEffect(() => {
-    if (!initialSessionId && !initialCveSessionId) return;
+    if (!initialSessionId && !initialCveSessionId) {
+      setHydrating(false);
+      return;
+    }
     let cancelled = false;
     const hydrate = async () => {
       try {
         if (initialCveSessionId) {
           const row = await ideGetCveSessionAction(initialCveSessionId);
           if (row?.dossier && !cancelled) {
-            openCveTab({
+            openCveTabRef.current({
               sessionId: row.id,
               dossier: row.dossier,
               createdAt: row.createdAt,
@@ -1112,7 +1159,7 @@ export function LookupProvider({
         }
         if (initialSessionId) {
           const row = await ideGetSessionAction(initialSessionId);
-          if (row && !cancelled) openLookupTab(row);
+          if (row && !cancelled) openLookupTabRef.current(row);
         }
       } finally {
         if (!cancelled) setHydrating(false);
@@ -1122,47 +1169,83 @@ export function LookupProvider({
     return () => {
       cancelled = true;
     };
-  }, [initialCveSessionId, initialSessionId, openCveTab, openLookupTab]);
+  }, [initialCveSessionId, initialSessionId]);
 
   const clearError = useCallback(() => setError(null), []);
 
+  const contextValue = useMemo(
+    () => ({
+      runLookup,
+      appendLookupSegment,
+      runCompare,
+      busy,
+      busyKind,
+      pendingLookupValue,
+      error,
+      historyError,
+      clearError,
+      bulkAllowed,
+      compareAllowed,
+      usageExhausted,
+      refreshExhausted,
+      reportExhausted,
+      refreshUsage,
+      initialCompareOpen,
+      history,
+      collections,
+      tabs,
+      activeId,
+      hydrating,
+      activateTab,
+      closeTab,
+      openHistoryEntry,
+      openCveDossier,
+      refreshSessionEnrichment,
+      openBulkHistory,
+      removeFromHistory,
+      removeCollection,
+      addToBulkCollection,
+      renameBulkCollection,
+      showHome,
+    }),
+    [
+      runLookup,
+      appendLookupSegment,
+      runCompare,
+      busy,
+      busyKind,
+      pendingLookupValue,
+      error,
+      historyError,
+      clearError,
+      bulkAllowed,
+      compareAllowed,
+      usageExhausted,
+      refreshExhausted,
+      reportExhausted,
+      refreshUsage,
+      initialCompareOpen,
+      history,
+      collections,
+      tabs,
+      activeId,
+      hydrating,
+      activateTab,
+      closeTab,
+      openHistoryEntry,
+      openCveDossier,
+      refreshSessionEnrichment,
+      openBulkHistory,
+      removeFromHistory,
+      removeCollection,
+      addToBulkCollection,
+      renameBulkCollection,
+      showHome,
+    ]
+  );
+
   return (
-    <IdeLookupContextProvider
-      value={{
-        runLookup,
-        appendLookupSegment,
-        runCompare,
-        busy,
-        busyKind,
-        pendingLookupValue,
-        error,
-        historyError,
-        clearError,
-        bulkAllowed,
-        compareAllowed,
-        usageExhausted,
-        refreshExhausted,
-        reportExhausted,
-        refreshUsage,
-        initialCompareOpen,
-        history,
-        collections,
-        tabs,
-        activeId,
-        hydrating,
-        activateTab,
-        closeTab,
-        openHistoryEntry,
-        openCveDossier,
-        refreshSessionEnrichment,
-        openBulkHistory,
-        removeFromHistory,
-        removeCollection,
-        addToBulkCollection,
-        renameBulkCollection,
-        showHome,
-      }}
-    >
+    <IdeLookupContextProvider value={contextValue}>
       {children}
     </IdeLookupContextProvider>
   );

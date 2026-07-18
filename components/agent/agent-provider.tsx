@@ -329,11 +329,20 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       const nextEnrich = research?.activeSession?.hasEnrichment ?? false;
       const prevTab = previous?.activeTabKind ?? null;
       const nextTab = research?.activeTabKind ?? null;
+      // Reference tabs (CVE / malware dossier) carry activeTabKind=null and differ
+      // only in activeReference / activeMalware — include them or switching between
+      // two reference tabs is dropped and the agent keeps stale context.
+      const refSig = (r: AgentLookupResearchContext | null) =>
+        r?.activeReference ? `${r.activeReference.kind}:${r.activeReference.label}` : null;
+      const malSig = (r: AgentLookupResearchContext | null) =>
+        r?.activeMalware ? `${r.activeMalware.printable}:${r.activeMalware.iocs.length}` : null;
       if (
         prevId === nextId &&
         prevHistory === nextHistory &&
         prevEnrich === nextEnrich &&
         prevTab === nextTab &&
+        refSig(previous) === refSig(research) &&
+        malSig(previous) === malSig(research) &&
         Boolean(previous) === Boolean(research)
       ) {
         return previous;

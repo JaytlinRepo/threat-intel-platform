@@ -11,8 +11,16 @@ export function AgentLookupResearchBridge() {
   const lookup = useIdeLookup();
   const { registerLookupResearch, registerLookupExecutor } = useAgent();
 
+  const history = lookup?.history;
+  const tabs = lookup?.tabs;
+  const activeId = lookup?.activeId;
+  const runLookup = lookup?.runLookup;
+  const openHistoryEntry = lookup?.openHistoryEntry;
+  const runCompare = lookup?.runCompare;
+  const refreshSessionEnrichment = lookup?.refreshSessionEnrichment;
+
   useEffect(() => {
-    if (!lookup) {
+    if (!runLookup || !openHistoryEntry || !runCompare || !refreshSessionEnrichment) {
       registerLookupResearch(null);
       registerLookupExecutor(null);
       return;
@@ -20,16 +28,16 @@ export function AgentLookupResearchBridge() {
 
     registerLookupResearch(
       buildAgentLookupResearchContext({
-        history: indicatorHistoryForSuggest(lookup.history),
-        tabs: lookup.tabs,
-        activeId: lookup.activeId,
+        history: indicatorHistoryForSuggest(history ?? []),
+        tabs: tabs ?? [],
+        activeId: activeId ?? null,
       })
     );
 
     registerLookupExecutor({
-      runLookup: (value) => lookup.runLookup(value),
+      runLookup: (value) => runLookup(value),
       openSession: async (sessionId) => {
-        await lookup.openHistoryEntry({
+        await openHistoryEntry({
           kind: "indicator",
           id: sessionId,
           indicatorType: "ip",
@@ -40,15 +48,27 @@ export function AgentLookupResearchBridge() {
           verdictChip: null,
         });
       },
-      runCompare: (left, right) => lookup.runCompare(left, right),
-      refreshSession: (sessionId) => lookup.refreshSessionEnrichment(sessionId),
+      runCompare: (left, right) => runCompare(left, right),
+      refreshSession: (sessionId) => refreshSessionEnrichment(sessionId),
     });
+  }, [
+    history,
+    tabs,
+    activeId,
+    runLookup,
+    openHistoryEntry,
+    runCompare,
+    refreshSessionEnrichment,
+    registerLookupResearch,
+    registerLookupExecutor,
+  ]);
 
+  useEffect(() => {
     return () => {
       registerLookupResearch(null);
       registerLookupExecutor(null);
     };
-  }, [lookup, registerLookupResearch, registerLookupExecutor]);
+  }, [registerLookupResearch, registerLookupExecutor]);
 
   return null;
 }

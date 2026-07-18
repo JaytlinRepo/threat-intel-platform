@@ -386,7 +386,15 @@ export function LookupWorkspace() {
             {!activeId && !hydrating && !busy && <LookupIdleView />}
             {activeTab && (
               <div
-                key={activeTab.id}
+                key={
+                  activeTab.kind === "cve"
+                    ? `cve-${activeTab.sessionId}`
+                    : activeTab.kind === "malware"
+                      ? `malware-${activeTab.sessionId ?? activeTab.title}`
+                      : activeTab.kind === "lookup"
+                        ? `lookup-${activeTab.sessionId}`
+                        : activeTab.id
+                }
                 className={cn(
                   "absolute inset-0",
                   activeTab.kind === "bulk"
