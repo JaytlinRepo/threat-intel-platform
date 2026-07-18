@@ -3,6 +3,8 @@ import {
   isAzureSonnetConfigured,
   readAzureSonnetDeployment,
   resolveAzureResponsesUrl,
+  toResponsesInputItems,
+  unwrapModelText,
   usesAzureResponsesApi,
 } from "@/lib/server/azure-openai";
 
@@ -49,5 +51,57 @@ describe("Azure Sonnet deployment", () => {
     expect(isAzureSonnetConfigured()).toBe(true);
 
     vi.unstubAllEnvs();
+  });
+});
+
+describe("toResponsesInputItems", () => {
+  it("sets type:message and wraps string content as input_text parts", () => {
+    expect(
+      toResponsesInputItems([
+        { role: "system", content: "Be concise." },
+        { role: "user", content: "Assess cohesrc.cyou" },
+      ])
+    ).toEqual([
+      {
+        type: "message",
+        role: "system",
+        content: [{ type: "input_text", text: "Be concise." }],
+      },
+      {
+        type: "message",
+        role: "user",
+        content: [{ type: "input_text", text: "Assess cohesrc.cyou" }],
+      },
+    ]);
+  });
+
+  it("maps multimodal parts to Responses content types", () => {
+    expect(
+      toResponsesInputItems([
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "look" },
+            { type: "image", dataUrl: "data:image/png;base64,abc" },
+          ],
+        },
+      ])
+    ).toEqual([
+      {
+        type: "message",
+        role: "user",
+        content: [
+          { type: "input_text", text: "look" },
+          { type: "input_image", image_url: "data:image/png;base64,abc" },
+        ],
+      },
+    ]);
+  });
+});
+
+describe("unwrapModelText", () => {
+  it("strips markdown json fences Claude returns under json_object", () => {
+    expect(unwrapModelText('```json\n{"ok":true}\n```')).toBe('{"ok":true}');
+    expect(unwrapModelText('{"ok":true}')).toBe('{"ok":true}');
   });
 });

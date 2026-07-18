@@ -28,16 +28,32 @@ export function chatMessageText(content: string | ChatContentPart[]): string {
     .join("\n");
 }
 
-/** Serialize content for the Foundry v1 Responses API. */
+/** Serialize content for the Foundry v1 Responses API (always typed parts). */
 function toResponsesContent(
   content: string | ChatContentPart[]
-): string | Array<Record<string, unknown>> {
-  if (typeof content === "string") return content;
+): Array<Record<string, unknown>> {
+  if (typeof content === "string") {
+    return [{ type: "input_text", text: content }];
+  }
   return content.map((part) =>
     part.type === "text"
       ? { type: "input_text", text: part.text }
       : { type: "input_image", image_url: part.dataUrl }
   );
+}
+
+/**
+ * Foundry `/openai/v1/responses` requires an explicit `type: "message"` on every
+ * input item. OpenAI's direct API infers it; Azure rejects a missing type as `''`.
+ */
+export function toResponsesInputItems(
+  messages: ChatMessage[]
+): Array<{ type: "message"; role: ChatMessage["role"]; content: Array<Record<string, unknown>> }> {
+  return messages.map((message) => ({
+    type: "message" as const,
+    role: message.role,
+    content: toResponsesContent(message.content),
+  }));
 }
 
 /** Serialize content for the classic Chat Completions API. */
@@ -116,17 +132,24 @@ function extractResponsesText(data: {
   output?: { type?: string; content?: { type?: string; text?: string }[] }[];
 }): string | null {
   const direct = data.output_text?.trim();
-  if (direct) return direct;
+  if (direct) return unwrapModelText(direct);
 
   for (const item of data.output ?? []) {
     if (item.type !== "message") continue;
     for (const part of item.content ?? []) {
       if (part.type === "output_text" && part.text?.trim()) {
-        return part.text.trim();
+        return unwrapModelText(part.text);
       }
     }
   }
   return null;
+}
+
+/** Claude (and some other models) wrap JSON in ``` fences despite json_object format. */
+export function unwrapModelText(content: string): string {
+  const trimmed = content.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  return fenced ? fenced[1]!.trim() : trimmed;
 }
 
 /** Rough fallback when the provider omits usage (~4 chars per token). */
@@ -222,7 +245,7 @@ async function azureResponsesCompletion(
     },
     body: JSON.stringify({
       model,
-      input: messages.map((m) => ({ role: m.role, content: toResponsesContent(m.content) })),
+      input: toResponsesInputItems(messages),
       temperature: opts?.temperature ?? 0,
       max_output_tokens: opts?.maxTokens ?? 600,
       ...(opts?.jsonObject ? { text: { format: { type: "json_object" } } } : {}),
@@ -302,7 +325,7 @@ async function azureClassicChatCompletion(
   if (!content) throw new Error("Azure OpenAI returned an empty response");
   const inputFallback = messages.map((m) => chatMessageText(m.content)).join("\n");
   return {
-    content,
+    content: unwrapModelText(content),
     usage: parseClassicChatUsage(data, `${inputFallback}\n${content}`),
   };
 }
