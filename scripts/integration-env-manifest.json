@@ -64,6 +64,12 @@
       "envVar": "MISP_API_KEY",
       "azureSecret": "misp-api-key",
       "kinds": ["misp"]
+    },
+    {
+      "envVar": "GOOGLE_SAFE_BROWSING_API_KEY",
+      "azureSecret": "google-safe-browsing-api-key",
+      "kinds": ["google_safe_browsing"],
+      "signupUrl": "https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com"
     }
   ]
 }

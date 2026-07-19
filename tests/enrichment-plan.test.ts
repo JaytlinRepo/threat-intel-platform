@@ -29,9 +29,16 @@ describe("planVendorEnrichmentTools", () => {
     expect(plan.selectedKinds).toEqual(["virustotal", "alienvault_otx", "abuse_ch"]);
   });
 
-  it("standard URL plan includes OTX alongside VT and abuse.ch", () => {
+  it("standard URL plan includes OTX + OpenPhish + Safe Browsing alongside VT and abuse.ch", () => {
     const plan = planVendorEnrichmentTools({ indicatorType: "url", mode: "standard" });
-    expect(plan.selectedKinds).toEqual(["virustotal", "alienvault_otx", "abuse_ch"]);
+    // OpenPhish and Google Safe Browsing are keyless/reputation verdict tools, so they run in standard plans.
+    expect(plan.selectedKinds).toEqual([
+      "virustotal",
+      "alienvault_otx",
+      "abuse_ch",
+      "openphish",
+      "google_safe_browsing",
+    ]);
   });
 
   it("standard email plan selects no vendors while Lookup email is disabled", () => {

@@ -80,7 +80,9 @@ export function collectRelatedIndicators(enrichment: EnrichmentResult): RelatedI
   for (const source of enrichment.sources) {
     if (source.status !== "success") continue;
     for (const claim of source.claims) {
-      if (claim.claimType !== "passive_dns") continue;
+      // passive_dns (co-resolution) and tls_observation (shared certificate) both
+      // surface sibling infrastructure worth pivoting to.
+      if (claim.claimType !== "passive_dns" && claim.claimType !== "tls_observation") continue;
 
       for (const linked of claim.hints?.associatedIndicators ?? []) {
         push({

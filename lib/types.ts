@@ -244,6 +244,11 @@ export interface AssemblyBreakdown {
   /** Malware-dropper URL floor — pre-floor score raised to the high band for a
    *  raw-IP host serving an arch-named binary / dropper script (structural). */
   dropperUrlFloor: number | null;
+  /** Authoritative-verdict floor — pre-floor score raised because a hard verdict
+   *  source (curated malware/C2 attribution, Google Safe Browsing, OpenPhish)
+   *  named this indicator. A single authoritative determination shouldn't sit
+   *  below its band just because it lacks a second corroborating stance. */
+  authoritativeVerdictFloor: number | null;
   /** Final score after clamp to [0, 1000]. */
   finalScore: number;
 }
@@ -826,6 +831,10 @@ export type IntegrationKind =
   | "sector_isac"
   | "abuse_ch"
   | "misp"
+  | "rdap"
+  | "crt_sh"
+  | "openphish"
+  | "google_safe_browsing"
   // identity
   | "entra_id"
   | "okta"

@@ -6,7 +6,6 @@ import type { ContextLink } from "@/lib/indicator-open-context";
 import { nonAssociationPlatformLinks } from "@/lib/indicator-association-links";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import type { IndicatorAgentBrief } from "@/lib/indicator-brief-types";
-import { mergeBulletLists } from "@/lib/vendor-intel-snapshot";
 import type { EntityKind } from "@/lib/entity-overlay-paths";
 import {
   ArrowRight,
@@ -14,6 +13,35 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
+
+// Enumeration segments the assessment shouldn't re-list — malware families,
+// adversaries, and ATT&CK techniques already surface as tags / in the ATT&CK tab.
+// Keep the signal ("50 community pulses"), drop the label dumps.
+const TAG_SEGMENT_RE =
+  /^(malware(?: families?)?|adversar(?:y|ies)|actors?|threat actors?|att&ck|techniques?|ttps?|campaigns?|famil(?:y|ies))\s*:/i;
+
+function stripTagSegments(bullet: string): string {
+  const parts = bullet.split(" · ");
+  if (parts.length <= 1) return bullet;
+  // Keep the lead signal; drop tag-label dumps and semicolon-list enumerations
+  // (pulse / sandbox / graph names) — those live in the tags and Intelligence tab.
+  return parts
+    .filter((p, i) => i === 0 || (!TAG_SEGMENT_RE.test(p.trim()) && !p.includes("; ")))
+    .join(" · ");
+}
+
+/** Collapse repeat source citations (e.g. two "AlienVault OTX" links) to one per name. */
+function dedupeByName<T extends { name: string }>(links: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const link of links) {
+    const key = link.name.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(link);
+  }
+  return out;
+}
 
 function linkEntityKind(kind: ContextLink["kind"]): EntityKind | null {
   switch (kind) {
@@ -104,9 +132,19 @@ export function IndicatorIntelBrief({
   if (!brief) return null;
 
   const externalBullets = profile.external.bullets;
-  const externalLinks = profile.external.sourceLinks.length > 0 ? profile.external.sourceLinks : brief.sourceLinks;
+  const rawExternalLinks =
+    profile.external.sourceLinks.length > 0 ? profile.external.sourceLinks : brief.sourceLinks;
+  // One row per distinct source — the assessment cites them once, at the bottom.
+  const externalLinks = dedupeByName(rawExternalLinks);
   const platformLinks = nonAssociationPlatformLinks(profile.platform.links);
-  const bullets = mergeBulletLists(brief.bullets, externalBullets);
+  // The AI summary already narrates + attributes the sources (that's the explainable
+  // verdict). Bullets should be the terse, scannable facts — not a second, per-source
+  // prose restatement of the same information. Prefer the deterministic vendor facts;
+  // fall back to the brief's bullets only when there are no vendor facts (e.g. a
+  // web-research-only brief).
+  const bullets = (externalBullets.length > 0 ? externalBullets : brief.bullets).map(
+    stripTagSegments
+  );
 
   const Wrapper = embedded ? "div" : "section";
 

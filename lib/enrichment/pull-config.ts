@@ -65,6 +65,11 @@ export function buildEnrichmentPullConfig(
         lookupType: type,
         lookupValue: value,
       };
+    case "rdap":
+    case "crt_sh":
+    case "openphish":
+    case "google_safe_browsing":
+      return { ...base, lookupType: type, lookupValue: value };
     default:
       return { ...base };
   }

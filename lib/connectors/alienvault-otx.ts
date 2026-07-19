@@ -194,6 +194,104 @@ interface OtxGeneralResponse {
   city?: string;
 }
 
+// --- Pulse reading -----------------------------------------------------------
+// OTX has NO maliciousness verdict; a "pulse" is an analyst-curated collection
+// that *references* an IOC. Popular legitimate infrastructure (CAs, CDNs, cloud,
+// resolvers) accumulates the MOST pulses precisely because it's ubiquitous — so
+// pulse COUNT is a prevalence signal, not a verdict. Instead of counting, we read
+// each pulse to see whether it actually attributes malicious activity to THIS
+// indicator, and we honour OTX's own known-good `validation` flags.
+
+const THREAT_PULSE_RE =
+  /\b(c2|command[- ]and[- ]control|malware|botnet|ransomware|phishing|apt\d*|trojan|stealer|infostealer|backdoor|\brat\b|exploit|cobalt|beacon|loader|dropper|worm|spyware|keylogger|credential[- ]?(harvest|theft)|exfil|malicious)\b/i;
+
+const BENIGN_PULSE_RE =
+  /\b(whitelist|allowlist|legitimate|benign|false[- ]positive|\bcdn\b|sinkhole|scanner|research|top[- ]?(sites?|domains?)|alexa|tranco|majestic|popular)\b/i;
+
+const KNOWN_GOOD_VALIDATION_RE =
+  /\b(whitelist|false[- ]positive|known[- ]good|legitimate|alexa|tranco|majestic|cisco umbrella|top[- ]?(sites?|domains?|1m))\b/i;
+
+function pulseText(p: OtxPulseSummary): string {
+  return `${p.name ?? ""} ${(p.tags ?? []).join(" ")}`;
+}
+
+/** A pulse that actually attributes malicious activity to the indicator — a named
+ *  malware family, a named adversary, an ATT&CK technique, or a malicious tag. */
+function isThreatAttributionPulse(p: OtxPulseSummary): boolean {
+  if ((p.malware_families?.length ?? 0) > 0) return true;
+  if (p.adversary && p.adversary.trim().length > 0) return true;
+  if ((p.attack_ids?.length ?? 0) > 0) return true;
+  return THREAT_PULSE_RE.test(pulseText(p));
+}
+
+export interface OtxPulseAssessment {
+  signal: NormalizedClaim["signal"];
+  confidence: number;
+  /** Short human note describing WHY, for the claim summary. */
+  note: string | null;
+}
+
+/**
+ * Read the pulses (+ OTX validation / reputation / FP flags) into an honest
+ * signal. OTX is community context, not a detection-grade verdict, so "supporting"
+ * requires real threat attribution and is capped low — the scoring layer's
+ * detection-grade anchoring and consensus adjudicate the final verdict.
+ */
+export function assessOtxPulses(input: {
+  pulses: OtxPulseSummary[];
+  pulseCount: number;
+  reputation: number;
+  falsePositive: boolean;
+  validation: Array<{ source: string; message: string }>;
+}): OtxPulseAssessment {
+  // 1. OTX's own known-good flag wins — this is the signal that fixes CAs / CDNs /
+  //    top domains being mislabelled by mere mentions.
+  const knownGood = input.validation.some((v) =>
+    KNOWN_GOOD_VALIDATION_RE.test(`${v.source} ${v.message}`)
+  );
+  if (knownGood) {
+    return {
+      signal: "contradicting",
+      confidence: 0.6,
+      note: "OTX lists this as a known-good / whitelisted indicator",
+    };
+  }
+
+  const threatPulses = input.pulses.filter(isThreatAttributionPulse).length;
+  const benignPulses = input.pulses.filter((p) => BENIGN_PULSE_RE.test(pulseText(p))).length;
+
+  // 2. Community FP flags → argues benign.
+  if (input.falsePositive && threatPulses === 0) {
+    return { signal: "contradicting", confidence: 0.4, note: "community false-positive flags" };
+  }
+
+  // 3. OTX's `reputation` score is its ONLY actual determination, and the only path
+  //    that may argue malicious. It's sparse — usually 0/absent.
+  if (input.reputation < 0) {
+    return { signal: "supporting", confidence: 0.5, note: "negative OTX reputation" };
+  }
+
+  // 4. Everything from pulses is ASSOCIATION, not a verdict. A threat-themed pulse
+  //    tells us WHAT an IOC is linked to (→ tags + narrative), never WHETHER it is
+  //    malicious — the same ambiguity that lists legitimate CAs / CDNs in malware
+  //    pulses. So pulses are context (neutral); the maliciousness call belongs to
+  //    sources that actually render one (VirusTotal, AbuseIPDB, ThreatFox) + consensus.
+  if (threatPulses > 0) {
+    return {
+      signal: "neutral",
+      confidence: 0.3,
+      note: `linked to threat activity in ${threatPulses} community pulse${threatPulses === 1 ? "" : "s"} (context)`,
+    };
+  }
+  if (benignPulses > 0) {
+    return { signal: "neutral", confidence: 0.2, note: "referenced as context / benign infrastructure" };
+  }
+  if (input.pulseCount > 0) {
+    return { signal: "neutral", confidence: 0.25, note: "mentioned in community pulses (context)" };
+  }
+  return { signal: "neutral", confidence: 0.15, note: null };
+}
+
 async function pullIndicatorGeneral(
   cfg: OtxConfig,
   ctx: AdapterContext
@@ -258,14 +356,16 @@ async function pullIndicatorGeneral(
   const reputation = body.reputation ?? 0;
   const now = new Date().toISOString();
 
-  // Strong malicious attestation: multiple independent community pulses, a named
-  // malware family, or a named adversary. When present, a handful of community
-  // false-positive flags are noise to note (kept in the summary), not grounds to
-  // flip the whole claim to "argues against malicious". Without it, WannaCry
-  // (50 pulses + Lazarus Group) was scored as exculpatory because a few FP flags
-  // existed — halving its verdict via source-consensus dampening.
-  const hasStrongMaliciousPulses =
-    pulseCount >= 3 || malwareFamilies.length > 0 || adversaries.length > 0;
+  // Read the pulses (not just count them) + OTX's own validation/reputation/FP
+  // flags into an honest signal. OTX has no verdict; pulse membership is
+  // prevalence, so "supporting" requires real threat attribution and is capped low.
+  const assessment = assessOtxPulses({
+    pulses,
+    pulseCount,
+    reputation,
+    falsePositive,
+    validation: body.validation ?? [],
+  });
 
   const geoParts = [body.country_name, body.city, body.asn].filter(Boolean);
   const summaryParts = [
@@ -276,7 +376,7 @@ async function pullIndicatorGeneral(
     mitreTechniques.length > 0 ? `ATT&CK: ${mitreTechniques.join(", ")}` : undefined,
     pulseNames.length > 0 ? pulseNames.join("; ") : undefined,
     geoParts.length > 0 ? geoParts.join(" · ") : undefined,
-    falsePositive ? "community false-positive flags" : undefined,
+    assessment.note ?? undefined,
   ].filter(Boolean);
 
   const claim: NormalizedClaim = {
@@ -285,16 +385,10 @@ async function pullIndicatorGeneral(
     indicatorValue: value,
     claimType: "reputation_assertion",
     claimSummary: `OTX: ${summaryParts.join(" · ")}`,
-    sourceConfidence: Math.min(0.9, 0.5 + pulseCount * 0.05),
+    sourceConfidence: assessment.confidence,
     observedAt: now,
     assertedAt: now,
-    signal: hasStrongMaliciousPulses
-      ? "supporting"
-      : falsePositive
-        ? "contradicting"
-        : pulseCount > 0 || reputation > 0
-          ? "supporting"
-          : "neutral",
+    signal: assessment.signal,
     hints: {
       tags: [...new Set([...tags, ...malwareFamilies.map((name) => name.toLowerCase())])],
       mitreTechniques,

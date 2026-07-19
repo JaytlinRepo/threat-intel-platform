@@ -71,6 +71,10 @@ describe("applicableEnrichmentKinds", () => {
       "mandiant",
       "recorded_future",
       "misp",
+      "rdap",
+      "crt_sh",
+      "openphish",
+      "google_safe_browsing",
     ]);
     expect(applicableEnrichmentKinds("url")).toEqual([
       "virustotal",
@@ -79,6 +83,8 @@ describe("applicableEnrichmentKinds", () => {
       "mandiant",
       "recorded_future",
       "misp",
+      "openphish",
+      "google_safe_browsing",
     ]);
     expect(applicableEnrichmentKinds("hash_sha256")).toEqual([
       "virustotal",
@@ -195,6 +201,13 @@ describe("claimsToEvidence", () => {
     expect(ev).toHaveLength(1);
     expect(ev[0].sourceId).toBe("src_misp");
   });
+
+  it("maps new keyless / Safe Browsing claim prefixes to evidence kinds", () => {
+    expect(kindFromClaimExternalId("rdap:evil.example:registration")).toBe("rdap");
+    expect(kindFromClaimExternalId("crtsh:evil.example:certificates")).toBe("crt_sh");
+    expect(kindFromClaimExternalId("openphish:domain:evil.example")).toBe("openphish");
+    expect(kindFromClaimExternalId("gsb:url:http://evil.example/")).toBe("google_safe_browsing");
+  });
 });
 
 describe("enrichIndicator — vendor HTTP (mocked)", () => {
@@ -243,6 +256,39 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
     expect(gn.claims[0].claimType).toBe("greynoise_classification");
     expect(gn.claims[0].claimSummary).toContain("malicious");
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("greynoise.io"))).toBe(true);
+  });
+
+  it("enriches a domain with keyless RDAP domain age", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const registered = new Date(Date.now() - 4 * 86_400_000).toISOString();
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("rdap.org")) {
+        return new Response(
+          JSON.stringify({
+            ldhName: "brand-new.example",
+            events: [{ eventAction: "registration", eventDate: registered }],
+          }),
+          { status: 200, headers: { "content-type": "application/rdap+json" } }
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    const result = await enrichIndicator({
+      tenantId: "t1",
+      indicatorType: "domain",
+      indicatorValue: "brand-new.example",
+      integrations: [],
+    });
+
+    const rdap = result.sources.find((s) => s.kind === "rdap")!;
+    expect(rdap).toBeDefined();
+    expect(rdap.status).toBe("success");
+    expect(rdap.claims).toHaveLength(1);
+    expect(rdap.claims[0].claimType).toBe("whois_record");
+    expect(rdap.claims[0].signal).toBe("supporting");
+    expect(rdap.claims[0].claimSummary).toMatch(/4 days old/);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("rdap.org/domain"))).toBe(true);
   });
 
   it("calls VirusTotal ip_addresses endpoint with x-apikey header", async () => {

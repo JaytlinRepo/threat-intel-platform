@@ -107,6 +107,42 @@ export const VENDOR_ENRICHMENT_TOOLS: readonly VendorEnrichmentToolDef[] = [
     provides: ["reputation_assertion", "malware_association"],
     comprehensiveOnly: true,
   },
+  {
+    kind: "rdap",
+    toolName: "rdap_domain_age",
+    description:
+      "Keyless domain registration lookup (RDAP) — surfaces domain age, a high-signal phishing tell (newly-registered domains).",
+    indicatorTypes: ["domain"],
+    roles: ["infrastructure"],
+    provides: ["whois_record"],
+  },
+  {
+    kind: "crt_sh",
+    toolName: "crtsh_certificate_transparency",
+    description:
+      "Keyless Certificate Transparency lookup (crt.sh) — CT footprint and sibling hostnames sharing the domain's certificates.",
+    indicatorTypes: ["domain"],
+    roles: ["infrastructure"],
+    provides: ["tls_observation"],
+  },
+  {
+    kind: "openphish",
+    toolName: "openphish_phishing_feed",
+    description:
+      "Keyless phishing verdict (OpenPhish) — checks a domain/URL against OpenPhish's feed of active phishing sites. A hit is a determination, not an association.",
+    indicatorTypes: ["domain", "url"],
+    roles: ["reputation"],
+    provides: ["reputation_assertion"],
+  },
+  {
+    kind: "google_safe_browsing",
+    toolName: "google_safe_browsing_lookup",
+    description:
+      "Google Safe Browsing verdict — the list browsers block on. Flags a domain/URL as malware, phishing (social engineering), or unwanted software. A match is an authoritative determination.",
+    indicatorTypes: ["domain", "url"],
+    roles: ["reputation"],
+    provides: ["reputation_assertion"],
+  },
 ] as const;
 
 const TOOL_BY_KIND = new Map(VENDOR_ENRICHMENT_TOOLS.map((tool) => [tool.kind, tool]));

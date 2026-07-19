@@ -70,6 +70,10 @@ describe("integration catalog", () => {
       "mandiant",
       "recorded_future",
       "misp",
+      "rdap",
+      "crt_sh",
+      "openphish",
+      "google_safe_browsing",
     ]);
   });
 });

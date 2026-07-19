@@ -4,12 +4,19 @@ import {
   PLATFORM_ENRICHMENT_SECRET_DEFS,
   integrationSecretDefsForKind,
 } from "@/lib/integration-secrets-manifest";
-import { PLATFORM_ENRICHMENT_KINDS } from "@/lib/integration-catalog";
+import { INTEGRATION_CATALOG, PLATFORM_ENRICHMENT_KINDS } from "@/lib/integration-catalog";
 
 describe("integration-secrets-manifest", () => {
-  it("lists every platform enrichment kind", () => {
+  it("lists secrets for every credentialed platform enrichment kind", () => {
+    const envVarsByKind = new Map(INTEGRATION_CATALOG.map((e) => [e.kind, e.envVars]));
     for (const kind of PLATFORM_ENRICHMENT_KINDS) {
-      expect(integrationSecretDefsForKind(kind).length).toBeGreaterThan(0);
+      const keyless = (envVarsByKind.get(kind) ?? []).length === 0;
+      if (keyless) {
+        // e.g. RDAP — no credentials, so no secret defs.
+        expect(integrationSecretDefsForKind(kind)).toHaveLength(0);
+      } else {
+        expect(integrationSecretDefsForKind(kind).length).toBeGreaterThan(0);
+      }
     }
   });
 

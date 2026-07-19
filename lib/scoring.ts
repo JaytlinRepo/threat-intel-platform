@@ -62,6 +62,66 @@ export const SCORE_FLOOR_CRITICAL = 800;
  *  detection. Mirrors CURATED_FEED_RELIABILITY in scoring-benign-consensus.ts. */
 const CURATED_MALWARE_ATTRIBUTION_RELIABILITY = 0.7;
 
+/** Confidence a curated malware/C2 attribution must carry to floor the verdict
+ *  (not merely corroborate). Deliberately high — a single imperfect feed
+ *  (reliability ~0.72) is wrong often enough that only a near-certain attribution
+ *  should force a band. ThreatFox "confidence 100%" → 1.0; a 75% guess stays
+ *  corroboration only. */
+const AUTHORITATIVE_ATTRIBUTION_CONFIDENCE = 0.9;
+/** Source ids whose supporting claim is a hard, single-source malicious verdict
+ *  (not crowd reputation) — the list browsers block on / a curated phishing feed. */
+const HARD_VERDICT_SOURCE_IDS = new Set(["src_google_safe_browsing", "src_openphish"]);
+
+/** Reserved / documentation / test hostnames (RFC 2606 & 6761) are non-routable
+ *  and can't be real infrastructure, so an authoritative-verdict floor must never
+ *  apply to them (e.g. Google's malware.testing.google.test probe URL). */
+function isReservedOrTestHost(indicator: Indicator): boolean {
+  if (indicator.type !== "domain" && indicator.type !== "url") return false;
+  let host = indicator.value.toLowerCase();
+  if (indicator.type === "url") {
+    try {
+      host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(host) ? host : `http://${host}`).hostname;
+    } catch {
+      return false;
+    }
+  }
+  if (/\.(test|example|invalid|localhost)$/.test(host) || host === "localhost") return true;
+  return /(^|\.)example\.(com|net|org)$/.test(host);
+}
+
+/** The highest band an authoritative single-source verdict should floor the score
+ *  to, or null if no such verdict is present. Curated malware/C2 attribution and
+ *  Google Safe Browsing → high; a phishing verdict (OpenPhish / GSB social
+ *  engineering) → medium. */
+function authoritativeVerdictFloorLevel(
+  evidence: Evidence[],
+  sources: Record<string, Source>
+): number | null {
+  let floor = 0;
+  for (const ev of evidence) {
+    if (ev.signal !== "supporting") continue;
+    const summary = ev.claimValue.toLowerCase();
+
+    // Curated, high-confidence malware / active-C2 attribution (ThreatFox, MISP…).
+    if (
+      ev.claimType === "malware_association" &&
+      (sources[ev.sourceId]?.reliability ?? 0) >= CURATED_MALWARE_ATTRIBUTION_RELIABILITY &&
+      ev.sourceConfidence >= AUTHORITATIVE_ATTRIBUTION_CONFIDENCE
+    ) {
+      floor = Math.max(floor, SCORE_FLOOR_HIGH);
+      continue;
+    }
+
+    if (HARD_VERDICT_SOURCE_IDS.has(ev.sourceId)) {
+      // GSB malware / unwanted software → high; phishing (either source) → medium.
+      const phishingOnly =
+        /phish|social engineering/.test(summary) && !/malware|unwanted/.test(summary);
+      floor = Math.max(floor, phishingOnly ? SCORE_FLOOR_MEDIUM : SCORE_FLOOR_HIGH);
+    }
+  }
+  return floor > 0 ? floor : null;
+}
+
 // Inherent claim weight — different evidence types carry different weight.
 const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   human_analyst_assertion: 18,
@@ -547,6 +607,29 @@ function assembleVerdict(
     raw = MALWARE_DROPPER_URL_FLOOR;
   }
 
+  // Authoritative-verdict floor — a hard malicious determination (near-certain
+  // curated malware/C2 attribution, Google Safe Browsing, OpenPhish) that is
+  // CORROBORATED (≥2 independent malicious stances) shouldn't sit below its band
+  // just because the consensus math stopped short of the floor. Corroboration is
+  // required because a lone imperfect feed produces false positives (see the
+  // synthetic-outcomes calibration corpus). Gated further so benign wins where it
+  // should: skip when a benign ceiling already applied (benign-consensus OR a
+  // confirmed mass scanner), on a reserved/test host, and on any contradiction.
+  let authoritativeVerdictFloor: number | null = null;
+  if (
+    maliciousStances >= 2 &&
+    benignConsensusCeiling === null &&
+    massScannerCeiling === null &&
+    contradictingStances === 0 &&
+    !isReservedOrTestHost(indicator)
+  ) {
+    const floorLevel = authoritativeVerdictFloorLevel(scoringEvidence, sources);
+    if (floorLevel !== null && raw < floorLevel) {
+      authoritativeVerdictFloor = raw;
+      raw = floorLevel;
+    }
+  }
+
   const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, raw));
   const uncertainty = uncertaintyWithCompleteness(baseUncertainty, completeness, score);
   const low = Math.max(SCORE_MIN, score - uncertainty / 2);
@@ -566,6 +649,7 @@ function assembleVerdict(
     massScannerCeiling,
     benignConsensusCeiling,
     dropperUrlFloor,
+    authoritativeVerdictFloor,
     finalScore: score,
   };
 

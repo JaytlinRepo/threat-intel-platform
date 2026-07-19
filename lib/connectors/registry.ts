@@ -18,6 +18,10 @@ import { splunkEsAdapter } from "./splunk-es";
 import { servicenowCmdbAdapter } from "./servicenow-cmdb";
 import { microsoftSentinelAdapter } from "./microsoft-sentinel";
 import { shodanAdapter } from "./shodan";
+import { rdapAdapter } from "./rdap";
+import { crtShAdapter } from "./crt-sh";
+import { openphishAdapter } from "./openphish";
+import { googleSafeBrowsingAdapter } from "./google-safe-browsing";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -30,6 +34,10 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   virustotal: virustotalAdapter,
   recorded_future: recordedFutureAdapter,
   abuse_ch: abuseChAdapter,
+  rdap: rdapAdapter,
+  crt_sh: crtShAdapter,
+  openphish: openphishAdapter,
+  google_safe_browsing: googleSafeBrowsingAdapter,
   // D&R — outbound push + partner observation pull
   splunk_es: splunkEsAdapter,
   defender_xdr: defenderAdapter,

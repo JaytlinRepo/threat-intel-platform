@@ -10,7 +10,32 @@ import { buildIndicatorTraits, type IndicatorTrait } from "@/lib/indicator-trait
 import { enrichmentTagsFromResult } from "@/lib/enrichment/format";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
 import { abuseipdbContextFromEnrichment } from "@/lib/enrichment/abuseipdb-display";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { LookupSessionRecord } from "./lookup-repository";
+
+/** Domain age from the RDAP whois_record claim — the highest-signal, always-shown
+ *  registration tell (alarming when young, reassuring when old). */
+export function domainAgeTrait(enrichment: EnrichmentResult): IndicatorTrait | null {
+  const claim = enrichment.claims.find(
+    (c) => c.claimType === "whois_record" && c.externalId.startsWith("rdap:")
+  );
+  if (!claim) return null;
+  const ageMatch = claim.claimSummary.match(/(\d+)\s+days?\s+old/);
+  if (!ageMatch) return null;
+  const days = Number(ageMatch[1]);
+  const tag = claim.hints?.tags?.[0];
+  const emphasis =
+    tag === "newly-registered"
+      ? " · newly registered"
+      : tag === "recently-registered"
+        ? " · recently registered"
+        : "";
+  return {
+    id: "domain-age",
+    label: "Domain age",
+    value: `${days} day${days === 1 ? "" : "s"}${emphasis}`,
+  };
+}
 
 export interface LookupIntelBundle {
   traits: IndicatorTrait[];
@@ -30,6 +55,12 @@ export function buildLookupIntel(session: LookupSessionRecord): LookupIntelBundl
     virustotalContext,
     abuseipdbContext,
   });
+
+  // Surface domain age (RDAP) as an always-visible header trait.
+  if (session.indicatorType === "domain") {
+    const ageTrait = domainAgeTrait(session.enrichment);
+    if (ageTrait) traits.push(ageTrait);
+  }
 
   const openContext = buildIdeOpenContext({
     indicatorType: session.indicatorType,

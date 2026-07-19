@@ -51,6 +51,10 @@ export function kindFromClaimExternalId(externalId: string): IntegrationKind | n
     otx: "alienvault_otx",
     abusech: "abuse_ch",
     misp: "misp",
+    rdap: "rdap",
+    crtsh: "crt_sh",
+    openphish: "openphish",
+    gsb: "google_safe_browsing",
   };
   return map[prefix] ?? null;
 }
