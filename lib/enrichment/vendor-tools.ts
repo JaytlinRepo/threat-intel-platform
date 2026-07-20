@@ -143,6 +143,15 @@ export const VENDOR_ENRICHMENT_TOOLS: readonly VendorEnrichmentToolDef[] = [
     roles: ["reputation"],
     provides: ["reputation_assertion"],
   },
+  {
+    kind: "circl_hashlookup",
+    toolName: "circl_hashlookup",
+    description:
+      "Keyless known-good file-hash reference (CIRCL hashlookup) — checks a SHA256/MD5 against NIST NSRL and distro hash sets. A hit is a known-good software reference (argues against malicious), not a benign verdict on its own; never a code-signing assertion.",
+    indicatorTypes: ["hash_sha256", "hash_md5"],
+    roles: ["reputation"],
+    provides: ["reputation_assertion"],
+  },
 ] as const;
 
 const TOOL_BY_KIND = new Map(VENDOR_ENRICHMENT_TOOLS.map((tool) => [tool.kind, tool]));

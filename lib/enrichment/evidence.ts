@@ -55,6 +55,7 @@ export function kindFromClaimExternalId(externalId: string): IntegrationKind | n
     crtsh: "crt_sh",
     openphish: "openphish",
     gsb: "google_safe_browsing",
+    circlhashlookup: "circl_hashlookup",
   };
   return map[prefix] ?? null;
 }

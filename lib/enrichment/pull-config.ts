@@ -69,6 +69,7 @@ export function buildEnrichmentPullConfig(
     case "crt_sh":
     case "openphish":
     case "google_safe_browsing":
+    case "circl_hashlookup":
       return { ...base, lookupType: type, lookupValue: value };
     default:
       return { ...base };

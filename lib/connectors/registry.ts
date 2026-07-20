@@ -22,6 +22,7 @@ import { rdapAdapter } from "./rdap";
 import { crtShAdapter } from "./crt-sh";
 import { openphishAdapter } from "./openphish";
 import { googleSafeBrowsingAdapter } from "./google-safe-browsing";
+import { circlHashlookupAdapter } from "./circl-hashlookup";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -38,6 +39,7 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   crt_sh: crtShAdapter,
   openphish: openphishAdapter,
   google_safe_browsing: googleSafeBrowsingAdapter,
+  circl_hashlookup: circlHashlookupAdapter,
   // D&R — outbound push + partner observation pull
   splunk_es: splunkEsAdapter,
   defender_xdr: defenderAdapter,

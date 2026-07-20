@@ -43,8 +43,9 @@ const ENRICHMENT_BY_TYPE: Partial<Record<IndicatorType, IntegrationKind[]>> = {
     "mandiant",
     "recorded_future",
     "misp",
+    "circl_hashlookup",
   ],
-  hash_md5: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "misp"],
+  hash_md5: ["virustotal", "alienvault_otx", "abuse_ch", "mandiant", "misp", "circl_hashlookup"],
   // Email deferred in Lookup until we have non-MISP coverage for self-serve tenants.
   email: [],
 };

@@ -262,6 +262,14 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     blurb: "Open-source threat sharing platform; STIX/MISP attribute pull.",
     envVars: ["MISP_BASE_URL", "MISP_API_KEY"],
   },
+  {
+    kind: "circl_hashlookup",
+    category: "threat_intel",
+    displayName: "CIRCL hashlookup (NSRL known-good)",
+    vendor: "CIRCL",
+    blurb: "Keyless known-good file-hash reference — flags SHA256/MD5 hashes present in NIST NSRL and distro hash sets as recognized software, not a benign verdict on its own.",
+    envVars: [],
+  },
 ];
 
 /** External vendor feeds enriched by the platform — not customer self-serve connectors. */
@@ -279,6 +287,7 @@ export const PLATFORM_ENRICHMENT_KINDS: readonly IntegrationKind[] = [
   "crt_sh",
   "openphish",
   "google_safe_browsing",
+  "circl_hashlookup",
 ];
 
 export function isPlatformEnrichmentKind(kind: IntegrationKind): boolean {

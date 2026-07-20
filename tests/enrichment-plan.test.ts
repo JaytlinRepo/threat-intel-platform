@@ -26,7 +26,13 @@ describe("planVendorEnrichmentTools", () => {
 
   it("standard hash plan skips shodan and premium vendors", () => {
     const plan = planVendorEnrichmentTools({ indicatorType: "hash_sha256", mode: "standard" });
-    expect(plan.selectedKinds).toEqual(["virustotal", "alienvault_otx", "abuse_ch"]);
+    // CIRCL hashlookup is a keyless known-good reference tool, so it runs in standard plans.
+    expect(plan.selectedKinds).toEqual([
+      "virustotal",
+      "alienvault_otx",
+      "abuse_ch",
+      "circl_hashlookup",
+    ]);
   });
 
   it("standard URL plan includes OTX + OpenPhish + Safe Browsing alongside VT and abuse.ch", () => {
