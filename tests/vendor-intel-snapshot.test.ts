@@ -6,6 +6,12 @@ import {
   platformBriefBullets,
   virustotalGuiUrl,
 } from "@/lib/vendor-intel-snapshot";
+import { classifyAbuseIPDBActivity } from "@/lib/connectors/abuseipdb-activity";
+import type { AbuseIPDBReportRow } from "@/lib/connectors/abuseipdb-types";
+
+function report(comment: string, categoryNames: string[] = []): AbuseIPDBReportRow {
+  return { reportedAt: new Date().toISOString(), comment, categoryIds: [], categoryNames };
+}
 
 describe("buildExternalIntelSummary", () => {
   it("builds GUI URLs for supported indicator types", () => {
@@ -81,6 +87,51 @@ describe("buildExternalIntelSummary", () => {
     expect(summary.bullets[0]).toContain("87% AbuseIPDB confidence");
     expect(summary.bullets.some((b) => b.includes("Brute-Force"))).toBe(true);
     expect(summary.sourceLinks[0]?.href).toContain("203.0.113.7");
+  });
+
+  it("qualifies a high report count with a failed/blocked disposition", () => {
+    const activityProfile = classifyAbuseIPDBActivity([
+      report("Failed password for root port 52344 ssh2", ["Brute-Force", "SSH"]),
+      report("Invalid user admin, sshd preauth disconnect", ["Brute-Force", "SSH"]),
+      report("Port scan detected across 40 ports", ["Port Scan"]),
+    ])!;
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "45.148.10.141",
+      abuseipdbContext: {
+        abuseConfidenceScore: 100,
+        totalReports: 210000,
+        categorySummary: [],
+        reports: [],
+        activityProfile,
+      },
+    });
+
+    const abuseBullet = summary.bullets.find((b) => b.includes("AbuseIPDB confidence"));
+    expect(abuseBullet).toContain("100% AbuseIPDB confidence from 210000 reports");
+    expect(abuseBullet).toContain("failed or was blocked");
+    expect(abuseBullet).toContain("not a confirmed compromise");
+  });
+
+  it("flags a succeeded disposition as a possible compromise", () => {
+    const activityProfile = classifyAbuseIPDBActivity([
+      report("Accepted password for oracle, session opened, host compromised", ["Brute-Force"]),
+    ])!;
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "203.0.113.9",
+      abuseipdbContext: {
+        abuseConfidenceScore: 92,
+        totalReports: 40,
+        categorySummary: [],
+        reports: [],
+        activityProfile,
+      },
+    });
+
+    const abuseBullet = summary.bullets.find((b) => b.includes("AbuseIPDB confidence"));
+    expect(abuseBullet).toContain("succeeded");
+    expect(abuseBullet).toContain("possible compromise");
   });
 
   it("deduplicates merged bullet lists", () => {

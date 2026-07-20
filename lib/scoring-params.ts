@@ -4,6 +4,13 @@ export interface ScoringParams {
   evidenceCoefficient: number;
   internalObservationBonus: number;
   massScannerCeiling: number;
+  /** Ceiling for known critical infrastructure (public resolvers, DNS root/NTP,
+   *  captive-portal check hosts) when the only malicious pull is SOFT external
+   *  chatter — reputation noise / community pulses that sweep shared infra in.
+   *  Like the mass-scanner ceiling: a relevance/noise cap, not a benign verdict.
+   *  Lifted by tenant telemetry or a hard curated malware/C2 attribution. Kept in
+   *  the low band because external chatter on shared infra is usually misattribution. */
+  knownInfraCeiling: number;
   ipExternalCoefficient: number;
   ipStrongVtMultiplier: number;
   hashExternalCoefficient: number;
@@ -20,6 +27,15 @@ export interface ScoringParams {
   abuseipdb100Multiplier: number;
   abuseipdb75Multiplier: number;
   abuseipdb50Multiplier: number;
+  /** Multiplier applied to the evidence-driven raw score when the AbuseIPDB
+   *  report comments identify the activity as brute-force/scanning that is
+   *  FAILING/BLOCKED (no success markers, no C2/malware/exploit attribution).
+   *  Dampens — never caps — severity: the IP stays malicious infra but blocked
+   *  low-impact activity shouldn't read as critical. 1 = disabled. */
+  dispositionFailedMultiplier: number;
+  /** Lower bound the disposition dampener may not push a verdict below — a
+   *  genuinely flagged IP stays at least medium, never collapses to benign. */
+  dispositionFailedFloor: number;
 }
 
 // Retuned 2026-07-16 via scripts/calibrate-scoring.ts (per-bucket-targeted search)
@@ -32,6 +48,7 @@ export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   evidenceCoefficient: 12,
   internalObservationBonus: 520,
   massScannerCeiling: 350,
+  knownInfraCeiling: 150,
   ipExternalCoefficient: 16,
   ipStrongVtMultiplier: 6, // was 4.6
   hashExternalCoefficient: 9,
@@ -45,6 +62,8 @@ export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   abuseipdb100Multiplier: 7, // was 5
   abuseipdb75Multiplier: 5, // was 3.75
   abuseipdb50Multiplier: 2.4, // was 1.8
+  dispositionFailedMultiplier: 0.5,
+  dispositionFailedFloor: 200,
 };
 
 let activeParams: ScoringParams = { ...DEFAULT_SCORING_PARAMS };

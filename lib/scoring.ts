@@ -12,15 +12,25 @@ import {
   hashEvidenceCoefficient,
   hashReputationWeightMultiplier,
   hashVendorConsensusBonus,
+  hasHashCriticalConsensus,
   HASH_EXTERNAL_EXPECTED_EVIDENCE,
 } from "./scoring-hash";
-import { ipEvidenceCoefficient, ipReputationWeightMultiplier } from "./scoring-ip";
+import {
+  ipEvidenceCoefficient,
+  ipReputationWeightMultiplier,
+  abuseipdbFailedBlockedBruteforce,
+} from "./scoring-ip";
 import { domainReputationWeightMultiplier } from "./scoring-domain";
+import {
+  classifyAbuseIPDBActivityFromReportClaims,
+  isFailedLowImpactActivity,
+} from "./connectors/abuseipdb-activity";
 import { applySourceConsensusToEvidenceDelta } from "./scoring-consensus";
 import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvidence } from "./scoring-signals";
 import { assessBenignConsensus, BENIGN_CONSENSUS_CEILING } from "./scoring-benign-consensus";
 import { isMalwareDropperUrl, MALWARE_DROPPER_URL_FLOOR } from "./scoring-url-heuristics";
-import { isPrivateOrReservedIp } from "./ip-classification";
+import { isExternallyUnobservableForScoring } from "./ip-classification";
+import { knownInfrastructure, specialUseName } from "./special-use-classification";
 import { refreshVtReputationEvidence } from "./vt-reputation";
 import { describeEvidenceContribution } from "./verdict-display";
 import type {
@@ -62,6 +72,52 @@ export const SCORE_FLOOR_CRITICAL = 800;
  *  detection. Mirrors CURATED_FEED_RELIABILITY in scoring-benign-consensus.ts. */
 const CURATED_MALWARE_ATTRIBUTION_RELIABILITY = 0.7;
 
+/** Structured-attribution claim types — a named-family / campaign / technique link
+ *  is a real threat attribute regardless of the source's detection grade. */
+const STRUCTURED_ATTRIBUTION_CLAIMS = new Set<ClaimType>([
+  "malware_association",
+  "campaign_association",
+  "ttp_observation",
+]);
+
+/** Explicit structured-attribution markers the OTX connector packs into a
+ *  reputation summary — a NAMED adversary, an ATT&CK technique, or a malware
+ *  family (see alienvault-otx.ts). These ride on `neutral` OTX rows, so they are
+ *  invisible to the raw score; matched here so attribute presence can corroborate
+ *  a vendor detection. Deliberately specific (a value must follow the marker) so a
+ *  bare keyword never trips it. */
+const OTX_ATTRIBUTION_MARKER_RE = /\badversary:\s*\S|ATT&CK:\s*T\d|\bmalware:\s*\S/i;
+
+/** An OTX row that carries a community false-positive flag (stamped by the OTX
+ *  connector as OTX_FALSE_POSITIVE_MARKER). Such a pulse's threat markers must NOT
+ *  corroborate a weak vendor detection — the community explicitly pushed back. */
+const OTX_FALSE_POSITIVE_MARKER_RE = /community false-positive flags/i;
+
+/**
+ * True when the evidence set carries structured threat attribution — a named
+ * malware family, adversary, campaign, or ATT&CK technique — from ANY source,
+ * including a community OTX pulse.
+ *
+ * Presence of such an attribute is CORROBORATION: it lifts a weak vendor
+ * detection out of noise (ip/domain/url), and for file hashes it is a modest
+ * standalone signal (a hash is the artifact — a benign file's digest does not
+ * appear in a campaign's attribution). It is NEVER a standalone verdict for
+ * shared-infrastructure types: an IP/domain/url with attribution but no vendor
+ * detection stays low, because a busy VPN swept into a C2 pulse must not be
+ * convicted on prevalence alone.
+ */
+export function hasStructuredThreatAttribution(evidence: Evidence[]): boolean {
+  return evidence.some((ev) => {
+    if (ev.signal === "contradicting") return false;
+    if (STRUCTURED_ATTRIBUTION_CLAIMS.has(ev.claimType)) return true;
+    // Marker-based (OTX) attribution rides on neutral rows. An explicit community
+    // false-positive flag on the same pulse is real pushback — never let its threat
+    // markers corroborate a weak vendor detection.
+    if (OTX_FALSE_POSITIVE_MARKER_RE.test(ev.claimValue)) return false;
+    return OTX_ATTRIBUTION_MARKER_RE.test(ev.claimValue);
+  });
+}
+
 /** Confidence a curated malware/C2 attribution must carry to floor the verdict
  *  (not merely corroborate). Deliberately high — a single imperfect feed
  *  (reliability ~0.72) is wrong often enough that only a near-certain attribution
@@ -85,8 +141,9 @@ function isReservedOrTestHost(indicator: Indicator): boolean {
       return false;
     }
   }
-  if (/\.(test|example|invalid|localhost)$/.test(host) || host === "localhost") return true;
-  return /(^|\.)example\.(com|net|org)$/.test(host);
+  // Single source of truth for reserved/test/infra-only names (RFC 2606/6761,
+  // incl. .local / .arpa) — the Role 1 classifier predicate.
+  return specialUseName(host);
 }
 
 /** The highest band an authoritative single-source verdict should floor the score
@@ -239,6 +296,11 @@ export interface ContributionContext {
   /** A supporting `malware_association` from a curated feed (reliability ≥ 0.7)
    *  corroborates an otherwise weak-band minority VT detection. */
   curatedMalwareAttribution?: boolean;
+  /** Broader attribute corroboration — structured threat attribution (named
+   *  family / adversary / campaign / ATT&CK) is present in the evidence set, from
+   *  ANY source including a community OTX pulse. Like `curatedMalwareAttribution`
+   *  it only lifts an EXISTING weak vendor detection, never a bare attribute. */
+  attributeCorroboration?: boolean;
 }
 
 // Layer 1: signed contribution for one evidence record.
@@ -265,11 +327,14 @@ export function computeContribution(
     indicatorType != null
       ? ipReputationWeightMultiplier(indicatorType, ev, scope, {
           curatedMalwareAttribution: context?.curatedMalwareAttribution ?? false,
+          attributeCorroboration: context?.attributeCorroboration ?? false,
         })
       : 1;
   const domainWeightMultiplier =
     indicatorType != null
-      ? domainReputationWeightMultiplier(indicatorType, ev, scope)
+      ? domainReputationWeightMultiplier(indicatorType, ev, scope, {
+          attributeCorroboration: context?.attributeCorroboration ?? false,
+        })
       : 1;
 
   const contribution =
@@ -309,6 +374,37 @@ export function selectScoringEvidence(
   evidence: Evidence[],
   now: Date = new Date()
 ): Evidence[] {
+  const active = selectActiveEvidence(indicatorId, evidence, now);
+
+  const latestBySourceClaim = new Map<string, Evidence>();
+  for (const ev of active) {
+    const key = `${ev.sourceId}::${ev.claimType}`;
+    const prev = latestBySourceClaim.get(key);
+    if (!prev || new Date(ev.assertedAt).getTime() > new Date(prev.assertedAt).getTime()) {
+      latestBySourceClaim.set(key, ev);
+    }
+  }
+
+  return [...latestBySourceClaim.values()];
+}
+
+/**
+ * Active evidence at `now` — as-of replay filter WITHOUT the latest-per-(source,
+ * claimType) collapse: drop future assertions, non-indicator subjects, other
+ * indicators, expired (`validUntil`), retracted (`retractedAt`), and superseded
+ * claims. Multiple rows of the same claim type from one source are all kept.
+ *
+ * Callers that need the decisive one-row-per-signal set use selectScoringEvidence
+ * (which collapses on top of this). Callers that legitimately need EVERY active row
+ * of a repeating claim type — e.g. the AbuseIPDB report-row disposition fallback,
+ * which reads many `human_analyst_assertion` rows the collapse would drop to one —
+ * use this directly, and still get supersession/retraction honored.
+ */
+export function selectActiveEvidence(
+  indicatorId: string,
+  evidence: Evidence[],
+  now: Date = new Date()
+): Evidence[] {
   // `now` is the as-of instant for replay: ignore later assertions/retractions,
   // and only honor supersession edges from claims that are still active at
   // this time (expired/retracted superseders revive their predecessors).
@@ -328,18 +424,7 @@ export function selectScoringEvidence(
     if (ev.supersedes) superseded.add(ev.supersedes);
   }
 
-  const active = candidates.filter((ev) => !superseded.has(ev.id));
-
-  const latestBySourceClaim = new Map<string, Evidence>();
-  for (const ev of active) {
-    const key = `${ev.sourceId}::${ev.claimType}`;
-    const prev = latestBySourceClaim.get(key);
-    if (!prev || new Date(ev.assertedAt).getTime() > new Date(prev.assertedAt).getTime()) {
-      latestBySourceClaim.set(key, ev);
-    }
-  }
-
-  return [...latestBySourceClaim.values()];
+  return candidates.filter((ev) => !superseded.has(ev.id));
 }
 
 function uncertaintyWithCompleteness(
@@ -516,9 +601,16 @@ function assembleVerdict(
       ev.signal === "supporting" &&
       (sources[ev.sourceId]?.reliability ?? 0) >= CURATED_MALWARE_ATTRIBUTION_RELIABILITY
   );
+  // Broader attribute corroboration: any structured threat attribution present —
+  // named family / adversary / campaign / ATT&CK — including a community OTX pulse
+  // that packs it into a neutral reputation row. Corroboration-only: it lifts an
+  // existing weak vendor detection, never a bare attribute (see the multipliers).
+  const attributeCorroboration =
+    curatedMalwareAttribution || hasStructuredThreatAttribution(scoringEvidence);
   const factors = scoringEvidence.map((ev) =>
     computeContribution(ev, sources[ev.sourceId], now, scope, indicator.type, {
       curatedMalwareAttribution,
+      attributeCorroboration,
     })
   );
   let completeness = computeCompleteness(indicator, scoringEvidence, scope);
@@ -576,12 +668,42 @@ function assembleVerdict(
     raw = params.massScannerCeiling;
   }
 
+  // Role 2 — known-infrastructure ceiling. Public resolvers (1.1.1.1, dns.google),
+  // DNS root / NTP time hosts, and OS captive-portal check hosts are shared critical
+  // infra: external "malicious" pulls on them are almost always reputation noise /
+  // community chatter that swept the shared address in, not a real verdict on the
+  // infra. Mirror the mass-scanner ceiling: cap the score into the low band and treat
+  // completeness as full (the identity of the infra IS the decisive fact, so confidence
+  // reads high — a resolver shouldn't show a scary score with a shrug). NOT a benign
+  // verdict: a HARD curated malware/C2 attribution (sourceConfidence ≥ 0.9) or an
+  // authoritative verdict (GSB/OpenPhish) lifts the cap via
+  // authoritativeVerdictFloorLevel — soft curated malware_association (reliability
+  // ≥ 0.7, any confidence) must NOT lift, or a weak ThreatFox FP on 1.1.1.1 would
+  // bypass the ceiling. Tenant telemetry overrides it — same as the mass-scanner
+  // ceiling. Only SOFT external chatter is capped.
+  const isKnownInfrastructure = knownInfrastructure(indicator.type, indicator.value) !== null;
+  let knownInfraCeiling: number | null = null;
+  if (
+    isKnownInfrastructure &&
+    !tenantThreat &&
+    authoritativeVerdictFloorLevel(scoringEvidence, sources) === null &&
+    raw > params.knownInfraCeiling
+  ) {
+    knownInfraCeiling = raw;
+    raw = params.knownInfraCeiling;
+    completeness = 1;
+  }
+
   // Benign-consensus ceiling — when detection-grade sources say clean and the
   // only malicious pull is soft attribution/community noise, the score collapses
   // to a benign floor. Determined from evidence (not an allowlist); tenant
   // telemetry overrides it via `tenantThreat`, same as the mass-scanner ceiling.
   let benignConsensusCeiling: number | null = null;
-  const benignConsensus = assessBenignConsensus(scoringEvidence, sources, { tenantThreat });
+  let cleanConsensusCertainty = false;
+  const benignConsensus = assessBenignConsensus(scoringEvidence, sources, {
+    tenantThreat,
+    indicatorType: indicator.type,
+  });
   if (benignConsensus.noiseDominated) {
     // A clean detection-grade consensus is a CONFIDENT benign verdict, not thin
     // data — the decisive evidence is present. Treat completeness as full so
@@ -592,6 +714,14 @@ function assembleVerdict(
       benignConsensusCeiling = raw;
       raw = BENIGN_CONSENSUS_CEILING;
     }
+  } else if (benignConsensus.dominantCleanConsensus) {
+    // Overwhelming clean AV majority (e.g. 89-of-91 vendors "not bad") with only a
+    // sub-threshold minority flag. Those 89 vendors are decisive about the true
+    // state, so confidence should read high — but a real minority still flags it,
+    // so we do NOT floor the score. Confidence only: full completeness + exempt the
+    // per-bucket model cap (see computeScoreConfidence). Score is left untouched.
+    cleanConsensusCertainty = true;
+    completeness = 1;
   }
 
   // Structural malware-dropper URL floor — a raw-IP host serving an arch-named
@@ -621,12 +751,97 @@ function assembleVerdict(
     benignConsensusCeiling === null &&
     massScannerCeiling === null &&
     contradictingStances === 0 &&
-    !isReservedOrTestHost(indicator)
+    !isReservedOrTestHost(indicator) &&
+    // Role 1: a non-routable / reserved IP can't be real external infra, so an
+    // authoritative external verdict on it is misattribution — never floor it.
+    !(indicator.type === "ip" && isExternallyUnobservableForScoring(indicator.value))
   ) {
     const floorLevel = authoritativeVerdictFloorLevel(scoringEvidence, sources);
     if (floorLevel !== null && raw < floorLevel) {
       authoritativeVerdictFloor = raw;
       raw = floorLevel;
+    }
+  }
+
+  // Hash critical floor — a file hash with a MEANINGFUL malicious AV consensus
+  // (≥3 flagging engines AND ≥8% of the panel — see meaningfulHashDetection) is the
+  // malicious artifact itself, not shared infra: there's no benign explanation the
+  // way a busy IP/domain has. So it should land in "critical", never merely "high",
+  // regardless of how the consensus math lands. The bar is "meaningful" (a benign
+  // file rarely clears both), not a full-panel majority. Gated like the
+  // authoritative floor: skip when a benign ceiling applied or any source
+  // contradicts (e.g. an NSRL known-good row), so benign still wins.
+  let hashCriticalFloor: number | null = null;
+  if (
+    benignConsensusCeiling === null &&
+    contradictingStances === 0 &&
+    raw < SCORE_FLOOR_CRITICAL &&
+    hasHashCriticalConsensus(indicator.type, scoringEvidence, scope)
+  ) {
+    hashCriticalFloor = raw;
+    raw = SCORE_FLOOR_CRITICAL;
+  }
+
+  // Failed-disposition dampener — the AbuseIPDB report comments identify the
+  // reported activity as brute-force / scanning that is being blocked/failing
+  // (no success markers), and no worse activity class is present (a failed
+  // exploit / C2 / web-app attempt is excluded by abuseipdbFailedBlockedBruteforce).
+  // Such an IP is still malicious infra, but blocked low-impact activity should
+  // not read as critical, so we SCALE the severity down (never a hard cap).
+  // Gated hard: skip when any malicious floor fired (authoritative/hash-critical),
+  // when a CURATED malware/C2 attribution names this IP as real malware infra, when
+  // a benign/mass-scanner ceiling already applied, or under internal tenant threat.
+  // Gate on curatedMalwareAttribution (not the broader attributeCorroboration):
+  // an OTX honeypot brute-force pulse names the SAME low-impact activity (ATT&CK
+  // T1110/T1595, "#LowFi:BRUTE") and must not veto the dampener — only a trusted-
+  // feed malware_association should. abuseipdbFailedBlockedBruteforce already
+  // excludes any high-impact activity label in the AbuseIPDB claim itself.
+  //
+  // The primary trigger reads the disposition phrase the connector stamps into the
+  // AbuseIPDB reputation claim. Legacy enrichments whose reputation claim predates
+  // phrase-stamping still show "failed brute-force" in the UI panel (which re-derives
+  // from report rows) while the stamped-phrase path never fires — a scorer/display
+  // drift. The fallback re-derives the same profile from the persisted "AbuseIPDB
+  // report:" claims (human_analyst_assertion evidence) exactly as the panel does, so
+  // both agree. Only fires when no floor/ceiling/curated attribution intervenes (same
+  // hard gate as the stamped-phrase path).
+  const stampedFailedDisposition = scoringEvidence.some(
+    (ev) =>
+      ev.signal === "supporting" &&
+      ev.claimType === "reputation_assertion" &&
+      abuseipdbFailedBlockedBruteforce(ev.claimValue)
+  );
+  const derivedFailedDisposition =
+    !stampedFailedDisposition &&
+    (() => {
+      // Read EVERY active AbuseIPDB report row (selectScoringEvidence would collapse
+      // the repeating human_analyst_assertion rows to one), but from the active set
+      // so superseded / retracted / expired report claims can't dampen.
+      const reportClaims = selectActiveEvidence(indicator.id, scopedEvidence, now)
+        .filter((ev) => ev.claimType === "human_analyst_assertion")
+        .map((ev) => ev.claimValue);
+      const profile = classifyAbuseIPDBActivityFromReportClaims(reportClaims);
+      return profile !== null && isFailedLowImpactActivity(profile);
+    })();
+  let dispositionDampener: number | null = null;
+  if (
+    indicator.type === "ip" &&
+    scope === "external" &&
+    !tenantThreat &&
+    !curatedMalwareAttribution &&
+    authoritativeVerdictFloor === null &&
+    hashCriticalFloor === null &&
+    benignConsensusCeiling === null &&
+    massScannerCeiling === null &&
+    (stampedFailedDisposition || derivedFailedDisposition)
+  ) {
+    const damped = Math.max(
+      params.dispositionFailedFloor,
+      raw * params.dispositionFailedMultiplier
+    );
+    if (damped < raw) {
+      dispositionDampener = raw;
+      raw = damped;
     }
   }
 
@@ -647,9 +862,13 @@ function assembleVerdict(
     unanimousMaliciousBonus,
     sourceConsensusMultiplier,
     massScannerCeiling,
+    knownInfraCeiling,
     benignConsensusCeiling,
     dropperUrlFloor,
     authoritativeVerdictFloor,
+    hashCriticalFloor,
+    cleanConsensusCertainty,
+    dispositionDampener,
     finalScore: score,
   };
 
@@ -680,7 +899,11 @@ export function computeCompleteness(
   // scope the expected evidence set is therefore effectively empty: having no
   // external signal is COMPLETE knowledge, not a coverage gap. Return full
   // completeness so confidence in the (correctly low) score reads HIGH, not low.
-  if (scope === "external" && indicator.type === "ip" && isPrivateOrReservedIp(indicator.value)) {
+  if (
+    scope === "external" &&
+    indicator.type === "ip" &&
+    isExternallyUnobservableForScoring(indicator.value)
+  ) {
     return 1;
   }
   const expected =
@@ -766,9 +989,16 @@ export function computeScoreConfidence(verdict: Verdict): number {
   // confident in the verdict than the model's demonstrated reliability there.
   // Benign-consensus is exempt: it's a distinct high-reliability determination
   // (detection-grade sources clean), not the generic over-called-"low" failure
-  // mode the per-bucket factor corrects for.
+  // mode the per-bucket factor corrects for. A dominant clean AV majority
+  // (cleanConsensusCertainty) is exempt for the same reason — 89-of-91 vendors
+  // agreeing is a high-certainty read, not the over-called-"low" failure mode.
+  // A known-infrastructure ceiling (Role 2) is exempt too: the identity of the
+  // infra IS the decisive fact, so the low score is a confident relevance call,
+  // not a thin-data guess.
   const modelReliability =
-    verdict.assembly.benignConsensusCeiling != null
+    verdict.assembly.benignConsensusCeiling != null ||
+    verdict.assembly.cleanConsensusCertainty ||
+    verdict.assembly.knownInfraCeiling != null
       ? 1
       : (MODEL_BUCKET_CALIBRATION[bucketFromScore(score)] ?? 1);
   confidence *= modelReliability;

@@ -238,6 +238,11 @@ export interface AssemblyBreakdown {
   sourceConsensusMultiplier: number;
   /** Mass-scanner ceiling applied (§4.6) — pre-clamp score that was reduced. */
   massScannerCeiling: number | null;
+  /** Known-infrastructure ceiling — pre-clamp score reduced because the indicator
+   *  is known shared infra (public resolver, DNS root/NTP, captive-portal host) and
+   *  the only malicious pull is soft external chatter. A relevance/noise cap like
+   *  the mass-scanner ceiling; lifted by tenant threat or hard curated malware/C2. */
+  knownInfraCeiling: number | null;
   /** Benign-consensus ceiling — pre-clamp score reduced to a benign floor when
    *  detection-grade sources say clean and the malicious pull is all soft noise. */
   benignConsensusCeiling: number | null;
@@ -249,6 +254,21 @@ export interface AssemblyBreakdown {
    *  named this indicator. A single authoritative determination shouldn't sit
    *  below its band just because it lacks a second corroborating stance. */
   authoritativeVerdictFloor: number | null;
+  /** Hash critical floor — pre-floor score raised to the critical band because a
+   *  file hash carried a MEANINGFUL AV consensus (≥3 flagging engines AND ≥8% of a
+   *  real panel — see meaningfulHashDetection). The hash is the malicious artifact
+   *  itself, so it should never read below critical when the engines meaningfully
+   *  agree. */
+  hashCriticalFloor: number | null;
+  /** True when an overwhelming clean AV majority (e.g. 89-of-91 vendors "not bad")
+   *  established high certainty about the true state. Does NOT change the score —
+   *  a real minority flag keeps it — but lifts confidence (full completeness +
+   *  exemption from the per-bucket model-reliability cap). */
+  cleanConsensusCertainty: boolean;
+  /** Pre-dampener score when the failed-disposition dampener fired — AbuseIPDB
+   *  report comments identified the activity as brute-force/scanning that is
+   *  blocked/failing, so severity was scaled down (not capped). null otherwise. */
+  dispositionDampener: number | null;
   /** Final score after clamp to [0, 1000]. */
   finalScore: number;
 }
@@ -835,6 +855,7 @@ export type IntegrationKind =
   | "crt_sh"
   | "openphish"
   | "google_safe_browsing"
+  | "circl_hashlookup"
   // identity
   | "entra_id"
   | "okta"

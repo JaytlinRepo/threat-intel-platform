@@ -75,6 +75,24 @@ export function parseVtDetectionFromClaim(claimValue: string): VtDetectionStats 
   return null;
 }
 
+/** The bar at which a VirusTotal hash detection is a real malicious consensus
+ *  rather than one or two aggressive/heuristic false positives. Shared by the
+ *  consensus bonus and the hash critical floor so they always agree on what
+ *  counts as "flagged." A benign file rarely clears both a ≥3-engine count and
+ *  an ≥8% ratio; a genuinely malicious sample clears them trivially. */
+const HASH_MEANINGFUL_MIN_ENGINES = 3;
+const HASH_MEANINGFUL_MIN_RATIO = 0.08;
+
+/** True when this evidence row is a meaningful malicious VT hash detection. */
+export function meaningfulHashDetection(ev: Evidence): boolean {
+  if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") return false;
+  const stats = parseVtDetectionFromClaim(ev.claimValue);
+  if (!stats || stats.total === 0) return false;
+  const flagged = stats.malicious + stats.suspicious;
+  const ratio = flagged / stats.total;
+  return flagged >= HASH_MEANINGFUL_MIN_ENGINES && ratio >= HASH_MEANINGFUL_MIN_RATIO;
+}
+
 /**
  * Assembly bonus when a hash has strong vendor AV consensus — hashes are treated
  * as high-stakes IOCs and a lone VirusTotal pull should move the needle.
@@ -88,17 +106,34 @@ export function hashVendorConsensusBonus(
 
   let bestBonus = 0;
   for (const ev of scoringEvidence) {
-    if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") continue;
-    const stats = parseVtDetectionFromClaim(ev.claimValue);
-    if (!stats || stats.total === 0) continue;
-
+    if (!meaningfulHashDetection(ev)) continue;
+    const stats = parseVtDetectionFromClaim(ev.claimValue)!;
     const flagged = stats.malicious + stats.suspicious;
     const ratio = flagged / stats.total;
-    if (flagged < 3 || ratio < 0.08) continue;
-
     const bonus = Math.min(750, Math.round(450 + flagged * 4 + ratio * 200));
     bestBonus = Math.max(bestBonus, bonus);
   }
 
   return bestBonus;
+}
+
+/**
+ * True when a file hash carries a MEANINGFUL malicious AV detection (≥3 flagging
+ * engines AND ≥8% of the panel, per meaningfulHashDetection) that should floor the
+ * verdict to CRITICAL. Note this is the "meaningful" bar, not a full-panel
+ * majority — a benign file rarely clears both thresholds, while real malware clears
+ * them trivially. A hash is the malicious artifact itself — unlike an IP/domain
+ * there's no shared-infrastructure ambiguity — so a genuine detection is a
+ * near-certain verdict. The caller must still gate on the absence of a benign
+ * ceiling and of any contradicting stance (e.g. an NSRL known-good row) — this only
+ * reports the presence of a malicious detection, not the net verdict, so clean
+ * files and known-good stay safe.
+ */
+export function hasHashCriticalConsensus(
+  indicatorType: IndicatorType,
+  scoringEvidence: Evidence[],
+  scope: ScoringScope
+): boolean {
+  if (scope !== "external" || !isHashIndicatorType(indicatorType)) return false;
+  return scoringEvidence.some(meaningfulHashDetection);
 }

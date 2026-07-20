@@ -224,6 +224,13 @@ function isThreatAttributionPulse(p: OtxPulseSummary): boolean {
   return THREAT_PULSE_RE.test(pulseText(p));
 }
 
+/** CONTRACT: stamped into the OTX claim summary whenever OTX carries a community
+ *  false-positive flag (any pulse count), and matched back by the scoring layer
+ *  (`hasStructuredThreatAttribution` in lib/scoring.ts) so an FP-flagged pulse's
+ *  threat markers do NOT corroborate a weak vendor detection. Change the wording
+ *  here → update that matcher in the same commit or FP suppression stops firing. */
+export const OTX_FALSE_POSITIVE_MARKER = "community false-positive flags";
+
 export interface OtxPulseAssessment {
   signal: NormalizedClaim["signal"];
   confidence: number;
@@ -243,6 +250,10 @@ export function assessOtxPulses(input: {
   reputation: number;
   falsePositive: boolean;
   validation: Array<{ source: string; message: string }>;
+  /** IOC type of the indicator being assessed. Threat attribution is a weak
+   *  verdict ONLY for file hashes (see step 3b) — for shared-infrastructure
+   *  types (ip/domain/url) pulse membership stays prevalence, not guilt. */
+  indicatorType?: IndicatorType;
 }): OtxPulseAssessment {
   // 1. OTX's own known-good flag wins — this is the signal that fixes CAs / CDNs /
   //    top domains being mislabelled by mere mentions.
@@ -262,13 +273,37 @@ export function assessOtxPulses(input: {
 
   // 2. Community FP flags → argues benign.
   if (input.falsePositive && threatPulses === 0) {
-    return { signal: "contradicting", confidence: 0.4, note: "community false-positive flags" };
+    return { signal: "contradicting", confidence: 0.4, note: OTX_FALSE_POSITIVE_MARKER };
   }
 
   // 3. OTX's `reputation` score is its ONLY actual determination, and the only path
   //    that may argue malicious. It's sparse — usually 0/absent.
   if (input.reputation < 0) {
     return { signal: "supporting", confidence: 0.5, note: "negative OTX reputation" };
+  }
+
+  // 3b. FILE HASHES are the exception to "pulses are prevalence, not guilt". The
+  //    shared-infrastructure trap (step 4) is an ip/domain/url problem: legit
+  //    CAs/CDNs/resolvers get swept into malware pulses because malware *abuses*
+  //    them. A file hash IS the artifact — a benign file's SHA256 is not listed
+  //    in a campaign pulse. So for a hash, a pulse carrying STRUCTURED attribution
+  //    (named malware family / adversary / ATT&CK technique — not a bare keyword)
+  //    is a weak-but-real supporting signal. Capped low; VT/ThreatFox + consensus
+  //    still render the actual verdict. An explicit community FP flag still wins.
+  const isHash =
+    input.indicatorType === "hash_sha256" || input.indicatorType === "hash_md5";
+  const structuredThreatPulses = input.pulses.filter(
+    (p) =>
+      (p.malware_families?.length ?? 0) > 0 ||
+      (p.attack_ids?.length ?? 0) > 0 ||
+      (p.adversary != null && p.adversary.trim().length > 0)
+  ).length;
+  if (isHash && structuredThreatPulses > 0 && !input.falsePositive) {
+    return {
+      signal: "supporting",
+      confidence: 0.5,
+      note: `attributed to named threat activity in ${structuredThreatPulses} analyst pulse${structuredThreatPulses === 1 ? "" : "s"}`,
+    };
   }
 
   // 4. Everything from pulses is ASSOCIATION, not a verdict. A threat-themed pulse
@@ -365,6 +400,7 @@ async function pullIndicatorGeneral(
     reputation,
     falsePositive,
     validation: body.validation ?? [],
+    indicatorType: cfg.lookupType,
   });
 
   const geoParts = [body.country_name, body.city, body.asn].filter(Boolean);
@@ -377,6 +413,13 @@ async function pullIndicatorGeneral(
     pulseNames.length > 0 ? pulseNames.join("; ") : undefined,
     geoParts.length > 0 ? geoParts.join(" · ") : undefined,
     assessment.note ?? undefined,
+    // Always surface a community FP flag, even on a neutral threat-linked row where
+    // the assessment note describes the threat pulses instead. Without this the
+    // scoring layer can't tell an FP-flagged pulse from a plain one and its markers
+    // would wrongly corroborate a weak vendor detection. (OTX_FALSE_POSITIVE_MARKER)
+    falsePositive && !(assessment.note === OTX_FALSE_POSITIVE_MARKER)
+      ? OTX_FALSE_POSITIVE_MARKER
+      : undefined,
   ].filter(Boolean);
 
   const claim: NormalizedClaim = {

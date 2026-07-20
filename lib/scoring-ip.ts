@@ -3,6 +3,12 @@
 import { getScoringParams } from "./scoring-params";
 import { parseVtDetectionFromClaim } from "./scoring-hash";
 import { getVtStrongMaliciousRatio } from "./vt-reputation";
+import {
+  ACTIVITY_LABELS,
+  FAILED_DISPOSITION_PHRASE,
+  LOW_IMPACT_WHEN_BLOCKED_TYPES,
+  type AbuseIPDBActivityType,
+} from "./connectors/abuseipdb-activity";
 import type { Evidence, IndicatorType } from "./types";
 import type { ScoringScope } from "./scoring";
 
@@ -38,6 +44,30 @@ function greynoiseLowRiskStrength(claimValue: string): number {
   return 0;
 }
 
+// Activity labels that must NOT appear for the failed-disposition dampener to
+// fire — a failed exploit / web-app / C2 / DoS attempt is a different severity
+// class than blocked brute-force or scanning.
+const DISALLOWED_DAMPENER_LABELS: readonly string[] = (
+  Object.keys(ACTIVITY_LABELS) as AbuseIPDBActivityType[]
+)
+  .filter((type) => !LOW_IMPACT_WHEN_BLOCKED_TYPES.has(type))
+  .map((type) => ACTIVITY_LABELS[type].toLowerCase());
+
+/**
+ * True when an AbuseIPDB reputation claim's identified activity is DOMINATED by
+ * brute-force / scanning that is being blocked/failing (per the report-comment
+ * classifier). Reads the disposition phrase the connector stamps into the claim
+ * summary (see CONTRACT in connectors/abuseipdb-activity.ts). Used by the verdict
+ * assembler to dampen — not cap — the score: the IP is still malicious infra, but
+ * failed low-impact activity shouldn't read as critical.
+ */
+export function abuseipdbFailedBlockedBruteforce(claimValue: string): boolean {
+  if (!/AbuseIPDB:\s*\d+% abuse confidence/i.test(claimValue)) return false;
+  const text = claimValue.toLowerCase();
+  if (!text.includes(FAILED_DISPOSITION_PHRASE.toLowerCase())) return false;
+  return !DISALLOWED_DAMPENER_LABELS.some((label) => text.includes(label));
+}
+
 function abuseipdbMaliciousStrength(claimValue: string): number {
   const params = getScoringParams();
   const match = claimValue.match(/AbuseIPDB:\s*(\d+)% abuse confidence/i);
@@ -57,7 +87,7 @@ export function ipReputationWeightMultiplier(
   indicatorType: IndicatorType,
   ev: Evidence,
   scope: ScoringScope,
-  context?: { curatedMalwareAttribution?: boolean }
+  context?: { curatedMalwareAttribution?: boolean; attributeCorroboration?: boolean }
 ): number {
   if (scope !== "external" || indicatorType !== "ip") return 1;
 
@@ -71,11 +101,16 @@ export function ipReputationWeightMultiplier(
       if (ratio >= getVtStrongMaliciousRatio()) {
         return getScoringParams().ipStrongVtMultiplier;
       }
-      // Corroborated minority VT: an independent curated feed names this IP an
-      // active C2 / malware family, so the weak-band detection is a true positive,
-      // not noise. Real VT rarely nears full-panel consensus, so 10-13/91 malicious
-      // WITH corroboration warrants the strong multiplier.
-      if (context?.curatedMalwareAttribution && stats.malicious > 0) {
+      // Corroborated minority VT: structured threat attribution (named active C2 /
+      // malware family / adversary / ATT&CK) names this IP — from a curated feed or
+      // a community OTX pulse — so the weak-band detection is a true positive, not
+      // noise. Real VT rarely nears full-panel consensus, so 7-13/91 malicious WITH
+      // corroboration warrants the strong multiplier. Requires an existing vendor
+      // flag (malicious > 0): attribution never lifts a zero-detection IP, so a busy
+      // VPN swept into a C2 pulse stays low.
+      // attributeCorroboration already subsumes curatedMalwareAttribution
+      // (see scoring.ts: attributeCorroboration = curated || hasStructured…).
+      if (context?.attributeCorroboration && stats.malicious > 0) {
         return getScoringParams().ipStrongVtMultiplier;
       }
     }

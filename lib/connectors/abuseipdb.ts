@@ -14,6 +14,7 @@ import {
   abuseipdbCategoryNames,
 } from "./abuseipdb-categories";
 import type { AbuseIPDBCheckData } from "./abuseipdb-types";
+import { classifyAbuseIPDBActivity } from "./abuseipdb-activity";
 
 const ABUSEIPDB_BASE = "https://api.abuseipdb.com/api/v2";
 const MAX_REPORT_CLAIMS = 10;
@@ -168,6 +169,8 @@ function buildAbuseIPDBContext(
     reporterCountryCode: r.reporterCountryCode,
   }));
 
+  const categorySummary = aggregateCategories(data.reports ?? []);
+
   return {
     abuseConfidenceScore: data.abuseConfidenceScore ?? 0,
     totalReports: data.totalReports ?? 0,
@@ -183,8 +186,9 @@ function buildAbuseIPDBContext(
     isWhitelisted: data.isWhitelisted,
     isTor: data.isTor,
     hostnames: data.hostnames?.length ? data.hostnames : undefined,
-    categorySummary: aggregateCategories(data.reports ?? []),
+    categorySummary,
     reports,
+    activityProfile: classifyAbuseIPDBActivity(reports, categorySummary) ?? undefined,
   };
 }
 
@@ -206,6 +210,7 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
   if (data.countryCode) summaryParts.push(data.countryCode);
   if (data.usageType) summaryParts.push(data.usageType);
   if (data.isp) summaryParts.push(data.isp);
+  if (context.activityProfile) summaryParts.push(context.activityProfile.summary);
 
   const tags: string[] = [];
   if (data.usageType) tags.push(data.usageType.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
@@ -213,6 +218,15 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
   if (data.isTor) tags.push("tor-exit");
   for (const row of context.categorySummary.slice(0, 5)) {
     tags.push(row.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+  }
+  const activityProfile = context.activityProfile;
+  if (activityProfile) {
+    for (const activity of activityProfile.activities.slice(0, 3)) {
+      tags.push(activity.type.replace(/_/g, "-"));
+    }
+    if (activityProfile.disposition !== "unknown") {
+      tags.push(`attempts-${activityProfile.disposition}`);
+    }
   }
 
   let signal: NormalizedClaim["signal"] = "neutral";

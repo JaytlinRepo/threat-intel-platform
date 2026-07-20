@@ -2,13 +2,16 @@
 
 import type { AbuseIPDBIndicatorContext, AbuseIPDBReportRow } from "../connectors/abuseipdb-types";
 import { ABUSEIPDB_CATEGORIES, abuseipdbCategoryName } from "../connectors/abuseipdb-categories";
+import {
+  classifyAbuseIPDBActivity,
+  parseReportClaimToRow,
+} from "../connectors/abuseipdb-activity";
 import { sourceIdForKind } from "../integration-catalog";
 import type { EnrichmentResult } from "./types";
 import type { Evidence } from "../types";
 
 const ABUSEIPDB_SOURCE_ID = sourceIdForKind("abuseipdb");
 
-const REPORT_PREFIX = /^AbuseIPDB report:\s*/i;
 const NETWORK_PREFIX = /^AbuseIPDB network:\s*/i;
 
 function mergeContext(
@@ -30,7 +33,17 @@ function mergeContext(
     hostnames: patch.hostnames ?? base?.hostnames,
     categorySummary: patch.categorySummary ?? base?.categorySummary ?? [],
     reports: patch.reports ?? base?.reports ?? [],
+    activityProfile: patch.activityProfile ?? base?.activityProfile,
   };
+}
+
+/** Re-derive the activity profile when it wasn't carried in from hints. */
+function withDerivedActivityProfile(
+  context: AbuseIPDBIndicatorContext
+): AbuseIPDBIndicatorContext {
+  if (context.activityProfile) return context;
+  const profile = classifyAbuseIPDBActivity(context.reports, context.categorySummary);
+  return profile ? { ...context, activityProfile: profile } : context;
 }
 
 function parseReputationSummary(summary: string): Partial<AbuseIPDBIndicatorContext> {
@@ -80,29 +93,10 @@ function parseNetworkSummary(summary: string): Partial<AbuseIPDBIndicatorContext
   };
 }
 
+// Single canonical parser lives in the connector layer (parseReportClaimToRow);
+// here we just supply the observedAt as the reportedAt.
 function parseReportSummary(summary: string, observedAt: string): AbuseIPDBReportRow | null {
-  const body = summary.replace(REPORT_PREFIX, "");
-  const dash = body.indexOf(" — ");
-  const head = dash >= 0 ? body.slice(0, dash) : body;
-  const comment = dash >= 0 ? body.slice(dash + 3).trim() : "";
-
-  const reporterMatch = head.match(/ · reporter ([A-Z]{2})$/i);
-  const categoryPart = reporterMatch ? head.replace(/ · reporter [A-Z]{2}$/i, "") : head;
-  const categoryNames = categoryPart
-    .split(",")
-    .map((c) => c.trim())
-    .filter(Boolean);
-
-  if (categoryNames.length === 0 && !comment) return null;
-
-  return {
-    reportedAt: observedAt,
-    comment,
-    categoryIds: [],
-    categoryNames:
-      categoryNames.length > 0 ? categoryNames : ["uncategorized"],
-    reporterCountryCode: reporterMatch?.[1],
-  };
+  return parseReportClaimToRow(summary, observedAt);
 }
 
 export function abuseipdbContextFromEvidence(
@@ -143,7 +137,7 @@ export function abuseipdbContextFromEvidence(
     return null;
   }
 
-  return merged;
+  return withDerivedActivityProfile(merged);
 }
 
 export function abuseipdbContextFromEnrichment(
@@ -174,7 +168,7 @@ export function abuseipdbContextFromEnrichment(
   }
 
   if (!context && reports.length === 0) return null;
-  return mergeContext(context, { reports });
+  return withDerivedActivityProfile(mergeContext(context, { reports }));
 }
 
 export function abuseipdbMetadataSummary(context: AbuseIPDBIndicatorContext): string | undefined {
@@ -193,6 +187,7 @@ export function abuseipdbMetadataSummary(context: AbuseIPDBIndicatorContext): st
   }
   if (context.isTor) parts.push("Tor exit");
   if (context.isWhitelisted) parts.push("whitelisted");
+  if (context.activityProfile) parts.push(context.activityProfile.summary);
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 

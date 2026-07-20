@@ -1,5 +1,7 @@
 /** Structured AbuseIPDB check payload for UI and claim hints. */
 
+import type { AbuseIPDBActivityProfile } from "./abuseipdb-activity";
+
 export interface AbuseIPDBReportRow {
   reportedAt: string;
   comment: string;
@@ -47,4 +49,6 @@ export interface AbuseIPDBIndicatorContext {
   hostnames?: string[];
   categorySummary: Array<{ id: number; name: string; count: number }>;
   reports: AbuseIPDBReportRow[];
+  /** Identified activity type + disposition derived from report comments. */
+  activityProfile?: AbuseIPDBActivityProfile;
 }

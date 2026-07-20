@@ -17,7 +17,8 @@ function isDomainLikeIndicatorType(type: IndicatorType): boolean {
 export function domainReputationWeightMultiplier(
   indicatorType: IndicatorType,
   ev: Evidence,
-  scope: ScoringScope
+  scope: ScoringScope,
+  context?: { attributeCorroboration?: boolean }
 ): number {
   if (scope !== "external" || !isDomainLikeIndicatorType(indicatorType)) return 1;
   if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") return 1;
@@ -29,6 +30,14 @@ export function domainReputationWeightMultiplier(
   const ratio = flagged / stats.total;
   if (flagged < 1) return 1;
   if (ratio >= getVtStrongMaliciousRatio()) {
+    return getScoringParams().domainStrongVtMultiplier;
+  }
+
+  // Corroborated minority VT: structured threat attribution (named family /
+  // adversary / campaign / ATT&CK, curated or OTX) names this domain, so the
+  // weak-band detection is a true positive, not noise. Requires an existing vendor
+  // flag — attribution never lifts a zero-detection domain on its own.
+  if (context?.attributeCorroboration && stats.malicious > 0) {
     return getScoringParams().domainStrongVtMultiplier;
   }
 

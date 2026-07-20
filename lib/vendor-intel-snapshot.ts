@@ -188,10 +188,41 @@ function abuseReputationFacts(ctx: AbuseIPDBIndicatorContext): {
   if (ctx.abuseConfidenceScore === 0 && ctx.totalReports === 0) {
     return { clean: true };
   }
+  const base = `${ctx.abuseConfidenceScore}% AbuseIPDB confidence from ${ctx.totalReports} report${ctx.totalReports === 1 ? "" : "s"}`;
   return {
     clean: false,
-    text: `${ctx.abuseConfidenceScore}% AbuseIPDB confidence from ${ctx.totalReports} report${ctx.totalReports === 1 ? "" : "s"}.`,
+    text: `${base}${abuseDispositionClause(ctx.activityProfile)}.`,
   };
+}
+
+/**
+ * Turn the classified activity profile into an agent-facing clause that qualifies a
+ * high report count with WHAT the reports describe and whether the attempts landed.
+ * The nuance the report count alone hides: a maxed-confidence IP with 200k reports
+ * can be blocked/failing brute-force (lower real-world impact) rather than a
+ * confirmed compromise. Empty when there's no usable disposition to add.
+ */
+function abuseDispositionClause(
+  profile: AbuseIPDBIndicatorContext["activityProfile"]
+): string {
+  if (!profile) return "";
+  const activityLabels = profile.activities.slice(0, 2).map((a) => a.label);
+  const activityPhrase = activityLabels.length > 0 ? activityLabels.join(" + ") : "";
+
+  if (profile.disposition === "failed") {
+    return activityPhrase
+      ? `, but the reported activity (${activityPhrase}) failed or was blocked — not a confirmed compromise`
+      : `, but the reported attempts failed or were blocked — not a confirmed compromise`;
+  }
+  if (profile.disposition === "succeeded") {
+    return activityPhrase
+      ? `, and reports describe ${activityPhrase} that succeeded (possible compromise)`
+      : `, and reports describe attempts that succeeded (possible compromise)`;
+  }
+  if (profile.disposition === "mixed" && activityPhrase) {
+    return `, reported as ${activityPhrase} with mixed success`;
+  }
+  return activityPhrase ? `, reported as ${activityPhrase}` : "";
 }
 
 function collectHostingBullet(

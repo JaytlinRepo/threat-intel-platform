@@ -59,6 +59,34 @@ describe("describeVerdictConfidence", () => {
     expect(text).not.toMatch(/unknown activity/i);
   });
 
+  it("explains a dominant-clean-majority certainty without claiming literal 100% source coverage", () => {
+    const ind = makeIndicator({ type: "ip", value: "203.0.113.42" });
+    const verdict = computeVerdictAsOf(
+      ind,
+      [
+        makeEvidence({
+          id: "vt_minority",
+          sourceId: "src_vt",
+          claimType: "reputation_assertion",
+          claimValue: "VirusTotal: 2/91 malicious",
+          signal: "supporting",
+          observedAt: RECENT,
+          assertedAt: RECENT,
+        }),
+      ],
+      sources,
+      NOW,
+      { scoringScope: "external" }
+    );
+    expect(verdict.assembly.cleanConsensusCertainty).toBe(true);
+    expect(verdict.assembly.benignConsensusCeiling).toBeNull();
+    const text = describeVerdictConfidence(verdict);
+    expect(text).toMatch(/overwhelming clean AV majority/i);
+    // Certainty-driven completeness must NOT be reported as literal source coverage.
+    expect(text).not.toMatch(/100% of expected sources present/i);
+    expect(text).toMatch(/treated as complete/i);
+  });
+
   it("explains a flagged low-confidence score as partial coverage, not activity type", () => {
     const ind = makeIndicator({ id: "ind_sparse", type: "ip", value: "185.186.205.123" });
     // Sparse, non-suppressing evidence → partial coverage → flagged low-confidence.
