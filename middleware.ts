@@ -8,7 +8,6 @@ import { checkLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import {
   LOOKUP_HOME_PATH,
   LOOKUP_VERIFY_ACCOUNT_PATH,
-  LOOKUP_VERIFY_EMAIL_PATH,
   isLookupPath,
   isLookupPublicPath,
   legacyIdeRedirectPath,
@@ -197,7 +196,7 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith(LOOKUP_VERIFY_ACCOUNT_PATH) &&
     !pathname.startsWith("/lookup/verify-email")
   ) {
-    const verify = new URL(LOOKUP_VERIFY_EMAIL_PATH, request.url);
+    const verify = new URL(LOOKUP_VERIFY_ACCOUNT_PATH, request.url);
     return withSecurityHeaders(request, NextResponse.redirect(verify));
   }
 

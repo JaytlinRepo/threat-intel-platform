@@ -2,6 +2,7 @@
 
 import type { EnrichmentResult } from "./enrichment/types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
+import { isHashIndicatorType } from "./scoring-hash";
 import type { IndicatorType, IntegrationKind } from "./types";
 
 export interface VendorEnrichmentBriefFact {
@@ -56,7 +57,7 @@ export function vendorSourceHref(
       if (indicatorType === "url") {
         return `https://urlhaus.abuse.ch/url/${encodeURIComponent(indicatorValue)}/`;
       }
-      if (indicatorType === "hash_sha256" || indicatorType === "hash_md5") {
+      if (isHashIndicatorType(indicatorType)) {
         return `https://bazaar.abuse.ch/browse.php?search=hash%3A${encodeURIComponent(indicatorValue)}`;
       }
       return "https://threatfox.abuse.ch/";

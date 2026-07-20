@@ -99,7 +99,6 @@ import { IDE_PLAN_LIMITS } from "./plans";
 import type { IdePlan } from "./plans";
 import { changeIdeTenantPlan } from "./plan-upgrade-service";
 import { isIdePlanUpgrade } from "./plan-upgrade";
-import { createPlanCheckoutSession } from "@/lib/stripe/checkout";
 import { createPlanSubscriptionPayment } from "@/lib/stripe/embedded-subscription";
 import { createBillingPortalSession } from "@/lib/stripe/portal";
 import { isStripeConfigured, requiresStripeCheckout } from "@/lib/stripe/config";
@@ -594,42 +593,6 @@ export async function ideConfirmSubscriptionPaymentAction(
   return { plan: result.plan, billingStatus: result.billingStatus };
 }
 
-/** @deprecated Prefer on-site Payment Element via ideStartEmbeddedCheckoutAction. */
-export async function ideStartHostedCheckoutAction(
-  targetPlan: IdePlan,
-  billingInterval?: BillingInterval
-): Promise<{ url: string }> {
-  const { session, ctx } = await requireIdeSession();
-  if (!ctx.accountVerified) {
-    throw new Error("Verify your email or phone before upgrading");
-  }
-  if (!requiresStripeCheckout(targetPlan)) {
-    throw new Error("Checkout is only required for paid plans");
-  }
-  if (!isIdePlanUpgrade(ctx.plan, targetPlan)) {
-    throw new Error("Checkout is only available for plan upgrades");
-  }
-
-  const { getDb } = await import("@/lib/db/transaction-context");
-  const { withAuthLookupContext } = await import("@/lib/db/tenant-context");
-  const user = await withAuthLookupContext(session.userId, async () =>
-    getDb().user.findFirst({
-      where: { id: session.userId },
-      select: { email: true, fullName: true },
-    })
-  );
-  if (!user) throw new Error("Account not found");
-
-  return createPlanCheckoutSession({
-    tenantId: ctx.tenantId,
-    userId: session.userId,
-    email: user.email,
-    name: user.fullName,
-    targetPlan,
-    billingInterval,
-  });
-}
-
 export async function ideBillingPortalAction(): Promise<{ url: string }> {
   const { ctx } = await requireIdeSession();
   const billing = await getTenantBillingState(ctx.tenantId);
@@ -638,9 +601,6 @@ export async function ideBillingPortalAction(): Promise<{ url: string }> {
   }
   return createBillingPortalSession({ stripeCustomerId: billing.stripeCustomerId });
 }
-
-/** @deprecated Use ideChangePlanAction */
-export const ideUpgradePlanAction = ideChangePlanAction;
 
 export async function ideHistoryAction(): Promise<IdeHistoryEntry[]> {
   const { ctx } = await requireIdeSession();
@@ -1393,5 +1353,3 @@ export async function ideBeginAgentMessageAction(): Promise<void> {
   });
 }
 
-/** @deprecated Use ideBeginAgentMessageAction — kept for older callers. */
-export const ideRecordAgentMessageAction = ideBeginAgentMessageAction;

@@ -7,7 +7,7 @@ import {
 import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
 import { BRAND_APP_URL } from "@/lib/brand-constants";
 import { sendVerificationEmailMessage } from "@/lib/email/transactional";
-import { LOOKUP_VERIFY_EMAIL_PATH } from "@/lib/lookup-product";
+import { LOOKUP_VERIFY_ACCOUNT_PATH } from "@/lib/lookup-product";
 
 const TOKEN_TTL_MINUTES = 10;
 
@@ -50,7 +50,7 @@ export async function verifyEmailToken(token: string): Promise<{ userId: string;
 
 export function verificationLink(token: string): string {
   const base = BRAND_APP_URL.replace(/\/$/, "");
-  return `${base}${LOOKUP_VERIFY_EMAIL_PATH}?token=${encodeURIComponent(token)}`;
+  return `${base}${LOOKUP_VERIFY_ACCOUNT_PATH}?token=${encodeURIComponent(token)}`;
 }
 
 export async function sendVerificationEmail(input: {

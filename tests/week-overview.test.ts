@@ -3,7 +3,7 @@
 // patterns lists.
 
 import { describe, it, expect } from "vitest";
-import { computeWeekOverview } from "@/lib/week-overview";
+import { computeWindowOverview } from "@/lib/week-overview";
 import { makeIndicator, makeThreatGroup } from "./fixtures";
 
 const NOW = new Date("2026-05-15T12:00:00.000Z").getTime();
@@ -13,9 +13,9 @@ const daysAgo = (d: number) => new Date(NOW - d * day).toISOString();
 const apt29 = makeThreatGroup({ id: "tg_apt29", canonicalName: "APT29" });
 const fin7 = makeThreatGroup({ id: "tg_fin7", canonicalName: "FIN7" });
 
-describe("computeWeekOverview — counts", () => {
+describe("computeWindowOverview — counts", () => {
   it("returns zero counts for an empty inventory", () => {
-    const r = computeWeekOverview([], [], NOW);
+    const r = computeWindowOverview([], [], 7, NOW);
     expect(r.newCount.value).toBe(0);
     expect(r.internallyObserved.value).toBe(0);
     expect(r.attributed.value).toBe(0);
@@ -31,7 +31,7 @@ describe("computeWeekOverview — counts", () => {
       makeIndicator({ id: "b", createdAt: daysAgo(6) }),
       makeIndicator({ id: "c", createdAt: daysAgo(10) }), // outside window
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.newCount.value).toBe(2);
   });
 
@@ -44,7 +44,7 @@ describe("computeWeekOverview — counts", () => {
       // 1 prior week
       makeIndicator({ id: "d", createdAt: daysAgo(9) }),
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.newCount.deltaVsPrior).toBe(2);
   });
 
@@ -54,7 +54,7 @@ describe("computeWeekOverview — counts", () => {
       makeIndicator({ id: "b", createdAt: daysAgo(2), internalObservation: false }),
       makeIndicator({ id: "c", createdAt: daysAgo(10), internalObservation: true }), // outside
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.internallyObserved.value).toBe(1);
   });
 
@@ -63,7 +63,7 @@ describe("computeWeekOverview — counts", () => {
       makeIndicator({ id: "a", createdAt: daysAgo(1), threatGroupIds: ["tg_apt29"] }),
       makeIndicator({ id: "b", createdAt: daysAgo(2), threatGroupIds: [] }),
     ];
-    const r = computeWeekOverview(indicators, [apt29], NOW);
+    const r = computeWindowOverview(indicators, [apt29], 7, NOW);
     expect(r.attributed.value).toBe(1);
   });
 
@@ -73,32 +73,32 @@ describe("computeWeekOverview — counts", () => {
       makeIndicator({ id: "b", createdAt: daysAgo(2), mitreTechniques: [] }),
       makeIndicator({ id: "c", createdAt: daysAgo(2), mitreTechniques: undefined }),
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.techniqueTagged.value).toBe(1);
   });
 });
 
-describe("computeWeekOverview — sparklines", () => {
+describe("computeWindowOverview — sparklines", () => {
   it("each sparkline is 7 days long, oldest → newest", () => {
     const indicators = [
       makeIndicator({ id: "a", createdAt: daysAgo(0) }),
       makeIndicator({ id: "b", createdAt: daysAgo(6) }),
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.newCount.series).toHaveLength(7);
     expect(r.newCount.series[6]).toBe(1); // today
     expect(r.newCount.series[0]).toBe(1); // 6 days ago
   });
 });
 
-describe("computeWeekOverview — patterns ranking", () => {
+describe("computeWindowOverview — patterns ranking", () => {
   it("ranks threat groups by new-indicator count descending", () => {
     const indicators = [
       makeIndicator({ id: "a", createdAt: daysAgo(1), threatGroupIds: ["tg_apt29"] }),
       makeIndicator({ id: "b", createdAt: daysAgo(2), threatGroupIds: ["tg_apt29"] }),
       makeIndicator({ id: "c", createdAt: daysAgo(3), threatGroupIds: ["tg_fin7"] }),
     ];
-    const r = computeWeekOverview(indicators, [apt29, fin7], NOW);
+    const r = computeWindowOverview(indicators, [apt29, fin7], 7, NOW);
     expect(r.topGroups[0]).toMatchObject({ id: "tg_apt29", label: "APT29", count: 2 });
     expect(r.topGroups[1]).toMatchObject({ id: "tg_fin7", label: "FIN7", count: 1 });
   });
@@ -112,7 +112,7 @@ describe("computeWeekOverview — patterns ranking", () => {
       }),
       makeIndicator({ id: "b", createdAt: daysAgo(2), mitreTechniques: ["T1566.001"] }),
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.topTechniques[0]).toMatchObject({ count: 2 });
     expect(r.topTechniques[0].id).toBe("T1566.001");
   });
@@ -123,7 +123,7 @@ describe("computeWeekOverview — patterns ranking", () => {
       makeIndicator({ id: "b", createdAt: daysAgo(2), activityClass: "c2" }),
       makeIndicator({ id: "c", createdAt: daysAgo(3), activityClass: "scanning" }),
     ];
-    const r = computeWeekOverview(indicators, [], NOW);
+    const r = computeWindowOverview(indicators, [], 7, NOW);
     expect(r.topActivities[0]).toMatchObject({ id: "c2", count: 2 });
     expect(r.topActivities[1]).toMatchObject({ id: "scanning", count: 1 });
   });
@@ -132,7 +132,7 @@ describe("computeWeekOverview — patterns ranking", () => {
     const indicators = [
       makeIndicator({ id: "a", createdAt: daysAgo(10), threatGroupIds: ["tg_apt29"] }),
     ];
-    const r = computeWeekOverview(indicators, [apt29], NOW);
+    const r = computeWindowOverview(indicators, [apt29], 7, NOW);
     expect(r.topGroups).toEqual([]);
   });
 });

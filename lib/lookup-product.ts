@@ -21,9 +21,6 @@ export const LOOKUP_LOGIN_PATH = "/login";
 
 export const LOOKUP_VERIFY_ACCOUNT_PATH = "/lookup/verify-account";
 
-/** @deprecated Use LOOKUP_VERIFY_ACCOUNT_PATH */
-export const LOOKUP_VERIFY_EMAIL_PATH = LOOKUP_VERIFY_ACCOUNT_PATH;
-
 export const LOOKUP_ACCOUNT_PATH = "/lookup/account";
 export const LOOKUP_ACCOUNT_USAGE_PATH = "/lookup/account/usage";
 export const LOOKUP_ACCOUNT_SETTINGS_PATH = "/lookup/account/settings";

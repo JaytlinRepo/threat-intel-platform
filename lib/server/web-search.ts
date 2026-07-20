@@ -646,8 +646,3 @@ export function formatWebSearchNarrative(response: WebSearchResponse): string {
     "These are external citations — verify against your tenant evidence before action.",
   ].join("\n\n");
 }
-
-/** @deprecated Prefer structured hits + `formatWebSearchNarrative` for chat rendering. */
-export function formatWebSearchCitations(response: WebSearchResponse): string {
-  return formatWebSearchNarrative(response);
-}

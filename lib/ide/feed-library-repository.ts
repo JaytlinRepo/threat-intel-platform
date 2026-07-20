@@ -176,18 +176,6 @@ export async function setFeedLibraryState(
   }));
 }
 
-/** @deprecated Prefer setFeedLibraryState when custom feeds matter. */
-export async function setFeedLibraryIncludedIds(
-  tenantId: string,
-  userId: string,
-  includedFeedIds: string[]
-): Promise<FeedLibraryState> {
-  return mutateFeedLibrary(tenantId, userId, (current) => ({
-    includedFeedIds,
-    customFeeds: current.customFeeds,
-  }));
-}
-
 export async function toggleFeedLibraryInclusion(
   tenantId: string,
   userId: string,

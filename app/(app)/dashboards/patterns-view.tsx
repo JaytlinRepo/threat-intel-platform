@@ -7,7 +7,7 @@ import { useStore, useSourcesMap } from "@/lib/store";
 import { StatTile, DailyVolumeChart, RankedBarChart, TypeMixChart, StackedDailyChart, dashboardCardClass } from "@/components/dashboard";
 import { TopScoredIndicators } from "@/components/dashboard/top-scored-indicators";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
-import { computeWeekOverview, computeTopScoredInWindow } from "@/lib/week-overview";
+import { computeWindowOverview, computeTopScoredInWindow } from "@/lib/week-overview";
 import { computeIRMatches } from "@/lib/ir-match";
 import { computeDailyActivityStacks } from "@/lib/dashboard-charts";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export function PatternsView() {
   const cutoff = Date.now() - WINDOW_DAYS * DAY_MS;
 
   const overview = useMemo(
-    () => computeWeekOverview(indicators, groups),
+    () => computeWindowOverview(indicators, groups, WINDOW_DAYS),
     [indicators, groups]
   );
 

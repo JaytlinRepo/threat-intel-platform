@@ -3,6 +3,7 @@ import {
   normalizeIndicatorValue,
   refangIndicatorValue,
 } from "@/lib/indicator-normalize";
+import { isHashIndicatorType } from "@/lib/scoring-hash";
 import type { Indicator } from "@/lib/types";
 
 const INDICATOR_ID_RE = /\bind_[a-z0-9_]+\b/i;
@@ -39,7 +40,7 @@ export function resolveIndicatorFromText(
     const hash = hashMatch[0].toLowerCase();
     const found = indicators.find(
       (i) =>
-        (i.type === "hash_sha256" || i.type === "hash_md5") &&
+        isHashIndicatorType(i.type) &&
         normalizeIndicatorValue(i.type, i.value).toLowerCase() === hash
     );
     if (found) return found;

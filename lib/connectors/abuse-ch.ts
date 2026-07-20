@@ -5,6 +5,7 @@
 // Enrichment: ThreatFox search_ioc, MalwareBazaar get_info, URLhaus url lookup
 
 import { REF } from "../reference-iocs";
+import { isHashIndicatorType } from "../scoring-hash";
 import type { IndicatorType } from "../types";
 import type {
   Adapter,
@@ -195,7 +196,7 @@ async function pullIndicatorLookup(
     return { claims: claim ? [claim] : [], newestObservedAt: claim?.observedAt };
   }
 
-  if (type === "hash_sha256" || type === "hash_md5") {
+  if (isHashIndicatorType(type)) {
     const res = await http(`${MALWAREBAZAAR_BASE}/`, {
       method: "POST",
       headers: abuseHeaders(cfg.apiKey!),
@@ -386,7 +387,7 @@ function fixtureResult(): AdapterResult {
 
 function lookupFixture(type: IndicatorType, value: string): AdapterResult {
   const now = new Date().toISOString();
-  if (type === "hash_sha256" || type === "hash_md5") {
+  if (isHashIndicatorType(type)) {
     return {
       claims: [
         {

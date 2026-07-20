@@ -19,6 +19,7 @@ import type {
 } from "./types";
 import { AdapterError } from "./types";
 import { REF } from "../reference-iocs";
+import { isHashIndicatorType } from "../scoring-hash";
 
 const OTX_BASE = "https://otx.alienvault.com/api/v1";
 
@@ -290,8 +291,7 @@ export function assessOtxPulses(input: {
   //    (named malware family / adversary / ATT&CK technique — not a bare keyword)
   //    is a weak-but-real supporting signal. Capped low; VT/ThreatFox + consensus
   //    still render the actual verdict. An explicit community FP flag still wins.
-  const isHash =
-    input.indicatorType === "hash_sha256" || input.indicatorType === "hash_md5";
+  const isHash = input.indicatorType != null && isHashIndicatorType(input.indicatorType);
   const structuredThreatPulses = input.pulses.filter(
     (p) =>
       (p.malware_families?.length ?? 0) > 0 ||

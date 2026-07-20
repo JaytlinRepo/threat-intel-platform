@@ -26,10 +26,6 @@ import { isHashIndicatorType, meaningfulHashDetection } from "@/lib/scoring-hash
 import { getVtStrongMaliciousRatio, parseVtAnalysisStatsFromClaim } from "@/lib/vt-reputation";
 import type { ClaimType, Evidence, IndicatorType, Source } from "@/lib/types";
 
-function isHashType(type: IndicatorType | undefined): boolean {
-  return type != null && isHashIndicatorType(type);
-}
-
 /** Minimum engine panel size for a VT result to count as a benign consensus —
  *  a handful of engines is too thin to exonerate; a full panel is a real poll. */
 const VT_BENIGN_MIN_PANEL = 10;
@@ -54,7 +50,7 @@ const VT_BENIGN_MIN_CLEAN_SHARE = 0.95;
  */
 function isDominantCleanVt(ev: Evidence, indicatorType: IndicatorType | undefined): boolean {
   if (ev.claimType !== "reputation_assertion") return false;
-  if (isHashType(indicatorType)) return false;
+  if (indicatorType != null && isHashIndicatorType(indicatorType)) return false;
   const stats = parseVtAnalysisStatsFromClaim(ev.claimValue);
   if (!stats) return false;
   const flagged = stats.malicious + stats.suspicious;
@@ -127,7 +123,13 @@ function isAuthoritativeMalicious(
   // below the reputation bar (VT ~0.7 < 0.75). Without this, a CIRCL/NSRL known-good
   // `contradicting` row would make the verdict noise-dominated and collapse a hash
   // that carries real malicious AV consensus to the benign floor.
-  if (isHashType(indicatorType) && meaningfulHashDetection(ev)) return true;
+  if (
+    indicatorType != null &&
+    isHashIndicatorType(indicatorType) &&
+    meaningfulHashDetection(ev)
+  ) {
+    return true;
+  }
   // AV/vendor reputation consensus from a credible source (not a community vote) —
   // UNLESS the row's own engine panel is overwhelmingly clean. A 2-of-91 "flag"
   // is a minority dissent, not an authoritative malicious detection, so it must

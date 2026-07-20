@@ -21,11 +21,6 @@ export {
   stripeMode,
 };
 
-/** @deprecated Use priceIdForPlanInterval(plan, interval) */
-export function priceIdForPlan(plan: IdePlan, interval: BillingInterval = "monthly"): string | null {
-  return priceIdForPlanInterval(plan, interval);
-}
-
 export function isStripeConfigured(): boolean {
   return Boolean(
     stripeEnv("STRIPE_SECRET_KEY") &&

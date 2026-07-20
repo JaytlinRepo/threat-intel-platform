@@ -36,9 +36,6 @@ export interface WindowMetric {
   deltaVsPrior: number;
 }
 
-/** @deprecated Use WindowMetric. Kept for callers that still import the old name. */
-export type WeeklyMetric = WindowMetric;
-
 export interface RankedRow {
   /** Stable id for the row (group id, technique id, activity class). */
   id: string;
@@ -71,9 +68,6 @@ export interface WindowOverview {
   /** Top MITRE tactics by technique occurrence in the window's arrivals. */
   topTactics: RankedRow[];
 }
-
-/** @deprecated Renamed. Use WindowOverview. */
-export type WeekOverview = WindowOverview;
 
 export function computeWindowOverview(
   indicators: Indicator[],
@@ -245,19 +239,6 @@ function bucketsByDay(timestamps: number[], windowDays: number, now: number): nu
     buckets[windowDays - 1 - daysAgo] += 1;
   }
   return buckets;
-}
-
-/**
- * Convenience wrapper for the 7-day case. Patterns dashboard uses this; new
- * callers should call computeWindowOverview directly with their desired
- * window.
- */
-export function computeWeekOverview(
-  indicators: Indicator[],
-  threatGroups: ThreatGroup[],
-  now: number = Date.now()
-): WindowOverview {
-  return computeWindowOverview(indicators, threatGroups, 7, now);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

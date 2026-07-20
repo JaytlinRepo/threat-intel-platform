@@ -4,6 +4,7 @@
 // (our other sources are malware/C2-focused). The community feed is a rolling
 // window of currently-active phishing — sparse but high-precision when it hits.
 
+import { indicatorHost } from "../special-use-classification";
 import type { IndicatorType } from "../types";
 import type { Adapter, AdapterContext, AdapterResult, NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
@@ -28,14 +29,6 @@ interface FeedSnapshot {
 let feedCache: FeedSnapshot | null = null;
 let inflight: Promise<FeedSnapshot> | null = null;
 
-function hostOf(rawUrl: string): string | null {
-  try {
-    return new URL(rawUrl).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
 function parseFeed(text: string): FeedSnapshot {
   const urls = new Set<string>();
   const hosts = new Set<string>();
@@ -43,7 +36,7 @@ function parseFeed(text: string): FeedSnapshot {
     const url = line.trim();
     if (!url || url.startsWith("#")) continue;
     urls.add(url.toLowerCase());
-    const host = hostOf(url);
+    const host = indicatorHost("url", url);
     if (host) hosts.add(host);
   }
   return { fetchedAt: Date.now(), urls, hosts };
@@ -98,9 +91,10 @@ export const openphishAdapter: Adapter = {
         : new AdapterError("transient", "OpenPhish feed unavailable");
     }
 
+    const host = indicatorHost(config.lookupType, value);
     const listed =
       config.lookupType === "url"
-        ? feed.urls.has(value) || (hostOf(value) ? feed.hosts.has(hostOf(value)!) : false)
+        ? feed.urls.has(value) || (host ? feed.hosts.has(host) : false)
         : feed.hosts.has(value);
 
     // Absence is NOT a benign verdict — the feed only covers currently-active

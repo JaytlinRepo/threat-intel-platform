@@ -5,6 +5,9 @@
  * side via Tavily extract (see lib/server/article-extract.ts).
  */
 
+import { isPrivateOrReservedIp, normalizeIpLiteral } from "@/lib/ip-classification";
+import { indicatorHost } from "@/lib/special-use-classification";
+
 const URL_IN_TEXT_RE = /https?:\/\/[^\s"'<>)\]}]+/i;
 
 /** Explicit "score / look up this URL as an indicator" — keep the IOC path. */
@@ -38,7 +41,7 @@ export function isUnsafeArticleUrl(value: string): boolean {
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return true;
 
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = normalizeIpLiteral(u.hostname);
   if (
     host === "localhost" ||
     host.endsWith(".local") ||
@@ -47,16 +50,7 @@ export function isUnsafeArticleUrl(value: string): boolean {
   ) {
     return true;
   }
-  if (host === "::1" || host === "0.0.0.0") return true;
-  if (
-    /^127\./.test(host) ||
-    /^10\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^169\.254\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-  ) {
-    return true;
-  }
+  if (isPrivateOrReservedIp(host)) return true;
   // Bare hostname with no dot (e.g. an intranet name) — not a public article.
   if (!host.includes(".")) return true;
   return false;
@@ -96,9 +90,7 @@ export function detectArticleLinkRequest(question: string): ArticleLinkRequest |
 
 /** Short host label for action buttons ("look up example.com"). */
 export function articleUrlHost(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+  const host = indicatorHost("url", url);
+  if (!host) return url;
+  return host.replace(/^www\./, "");
 }

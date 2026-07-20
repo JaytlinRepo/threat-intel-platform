@@ -16,9 +16,6 @@ export function getIpExternalEvidenceCoefficient(): number {
   return getScoringParams().ipExternalCoefficient;
 }
 
-/** @deprecated Use getIpExternalEvidenceCoefficient */
-export const IP_EXTERNAL_EVIDENCE_COEFFICIENT = getScoringParams().ipExternalCoefficient;
-
 const REPUTATION_CONSENSUS_DECAY = 0.75;
 
 export function ipEvidenceCoefficient(

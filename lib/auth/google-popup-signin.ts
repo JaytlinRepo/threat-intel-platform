@@ -47,13 +47,3 @@ export async function signInWithOAuthRedirect(
   window.location.assign(authorizeUrl);
   return "redirect";
 }
-
-/** @deprecated Prefer signInWithOAuthRedirect("google", …) */
-export async function signInWithGoogleRedirect(
-  callbackUrl: string,
-  options?: {
-    beforeNavigate?: () => Promise<boolean>;
-  }
-): Promise<OAuthRedirectResult> {
-  return signInWithOAuthRedirect("google", callbackUrl, options);
-}

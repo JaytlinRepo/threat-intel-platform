@@ -3,9 +3,9 @@ import { computeVerdict } from "@/lib/scoring";
 import { withScoringParams } from "@/lib/scoring-params";
 import {
   abuseipdbFailedBlockedBruteforce,
+  getIpExternalEvidenceCoefficient,
   ipEvidenceCoefficient,
   ipReputationWeightMultiplier,
-  IP_EXTERNAL_EVIDENCE_COEFFICIENT,
 } from "@/lib/scoring-ip";
 import { makeEvidence, makeIndicator, makeSource, NOW } from "./fixtures";
 
@@ -168,7 +168,7 @@ describe("unanimous malicious agreement boost", () => {
 
 describe("ipEvidenceCoefficient", () => {
   it("uses a reputation-first coefficient for external IP scoring", () => {
-    expect(ipEvidenceCoefficient("ip", "external", 6)).toBe(IP_EXTERNAL_EVIDENCE_COEFFICIENT);
+    expect(ipEvidenceCoefficient("ip", "external", 6)).toBe(getIpExternalEvidenceCoefficient());
     expect(ipEvidenceCoefficient("domain", "external", 6)).toBe(6);
   });
 });

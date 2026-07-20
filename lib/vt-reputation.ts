@@ -26,9 +26,6 @@ export function getVtStrongMaliciousRatio(): number {
   return getScoringParams().vtStrongMaliciousRatio;
 }
 
-/** @deprecated Use getVtStrongMaliciousRatio */
-export const VT_STRONG_MALICIOUS_RATIO = getScoringParams().vtStrongMaliciousRatio;
-
 const REPUTATION_CONSENSUS_DECAY = 0.75;
 
 function reputationConfidence(

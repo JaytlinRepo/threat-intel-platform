@@ -343,19 +343,6 @@ export function customerConnectorCatalogEntries(): CatalogEntry[] {
   );
 }
 
-/** @deprecated Use isPlatformEnrichmentKind — enrichment orchestrator filter only. */
-export const OFFERED_INTEGRATION_KINDS = PLATFORM_ENRICHMENT_KINDS;
-
-/** @deprecated Use isPlatformEnrichmentKind */
-export function isKindOfferedInUi(kind: IntegrationKind): boolean {
-  return isPlatformEnrichmentKind(kind);
-}
-
-/** @deprecated Use customerConnectorCatalogEntries for connector UI. */
-export function offeredCatalogEntries(): CatalogEntry[] {
-  return INTEGRATION_CATALOG.filter((e) => isPlatformEnrichmentKind(e.kind));
-}
-
 export function getCatalogEntry(kind: IntegrationKind): CatalogEntry | undefined {
   return INTEGRATION_CATALOG.find((e) => e.kind === kind);
 }

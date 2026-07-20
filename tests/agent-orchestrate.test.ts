@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAgentPageContext } from "@/lib/agent/context";
 import { planAgentTools } from "@/lib/agent/orchestrate";
 import { buildWebSearchQuery, isWebSearchRequest } from "@/lib/agent/tools/web-search";
-import { formatWebSearchCitations, formatWebSearchNarrative, runWebSearch } from "@/lib/server/web-search";
+import { formatWebSearchNarrative, runWebSearch } from "@/lib/server/web-search";
 import { buildAgentReply } from "@/lib/agent/respond";
 
 describe("agent tool orchestration", () => {
@@ -46,7 +46,6 @@ describe("runWebSearch", () => {
     expect(response.results.some((hit) => hit.url.includes("nvd.nist.gov"))).toBe(true);
     expect(formatWebSearchNarrative(response)).toContain("external citations");
     expect(formatWebSearchNarrative(response)).not.toContain("https://");
-    expect(formatWebSearchCitations(response)).toContain("external citations");
   });
 
   it("returns public intel links for IP queries without Tavily", async () => {

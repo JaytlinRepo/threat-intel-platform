@@ -9,13 +9,12 @@
 
 import { searchFeedLibraryCatalog } from "@/lib/ide/feed-library-catalog";
 import { isFeedBrowseRequest } from "@/lib/agent/tools/web-search";
+import { indicatorHost } from "@/lib/special-use-classification";
 
 function feedHost(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+  const host = indicatorHost("url", url);
+  if (!host) return url;
+  return host.replace(/^www\./, "");
 }
 
 function extractFeedTopic(question: string): string {

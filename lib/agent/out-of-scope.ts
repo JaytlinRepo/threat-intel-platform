@@ -124,9 +124,6 @@ export const ADMIN_REQUEST_REFUSAL = outOfScopeRefusal(
   "I can't discuss this platform's internal infrastructure, hosting, backend operations, tenant admin, connectors, identity, webhooks, or audit export."
 );
 
-/** @deprecated Use ADMIN_REQUEST_REFUSAL */
-export const ADMIN_TOPIC_REDIRECT = ADMIN_REQUEST_REFUSAL;
-
 function isViolenceHarmRequest(question: string): boolean {
   if (VIOLENCE_FALSE_POSITIVE_RE.test(question)) return false;
   return HARMFUL_VIOLENCE_INSTRUCTION.test(question) || HARMFUL_VIOLENCE_DIRECT.test(question);

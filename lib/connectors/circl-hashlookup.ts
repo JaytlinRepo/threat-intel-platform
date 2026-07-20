@@ -18,6 +18,7 @@
 //     not the flat file SHA256 pasted into Lookup. We only claim "known-good
 //     software reference (NSRL / …)", never a code-signing assertion.
 
+import { isHashIndicatorType } from "../scoring-hash";
 import type { IndicatorType } from "../types";
 import type { Adapter, AdapterContext, AdapterResult, NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
@@ -98,7 +99,7 @@ export const circlHashlookupAdapter: Adapter = {
     const config = ctx.config as CirclConfig;
     const value = config.lookupValue?.trim().toLowerCase();
     const type = config.lookupType;
-    if (!value || (type !== "hash_sha256" && type !== "hash_md5")) {
+    if (!value || !type || !isHashIndicatorType(type)) {
       return { claims: [] };
     }
     const algo = type === "hash_sha256" ? "sha256" : "md5";

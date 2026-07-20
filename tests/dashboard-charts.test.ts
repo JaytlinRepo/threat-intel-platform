@@ -3,7 +3,7 @@ import {
   computeDailyActivityStacks,
   metricSnapshotsFromOverview,
 } from "@/lib/dashboard-charts";
-import { computeWeekOverview } from "@/lib/week-overview";
+import { computeWindowOverview } from "@/lib/week-overview";
 import { makeIndicator } from "./fixtures";
 
 const NOW = new Date("2026-05-15T12:00:00.000Z").getTime();
@@ -27,13 +27,14 @@ describe("computeDailyActivityStacks()", () => {
 
 describe("metricSnapshotsFromOverview()", () => {
   it("derives prior counts from deltaVsPrior", () => {
-    const overview = computeWeekOverview(
+    const overview = computeWindowOverview(
       [
         makeIndicator({ id: "a", createdAt: daysAgo(1) }),
         makeIndicator({ id: "b", createdAt: daysAgo(2) }),
         makeIndicator({ id: "c", createdAt: daysAgo(9) }),
       ],
       [],
+      7,
       NOW
     );
     const snaps = metricSnapshotsFromOverview(overview);
@@ -45,9 +46,9 @@ describe("metricSnapshotsFromOverview()", () => {
   });
 });
 
-describe("computeWeekOverview — topTactics", () => {
+describe("computeWindowOverview — topTactics", () => {
   it("rolls technique tags up to tactic counts", () => {
-    const overview = computeWeekOverview(
+    const overview = computeWindowOverview(
       [
         makeIndicator({
           id: "a",
@@ -61,6 +62,7 @@ describe("computeWeekOverview — topTactics", () => {
         }),
       ],
       [],
+      7,
       NOW
     );
     expect(overview.topTactics.length).toBeGreaterThan(0);

@@ -11,14 +11,7 @@ import {
   vendorEnrichmentSourceLinks,
   vendorSourceHref,
 } from "./vendor-enrichment-brief";
-
-/** @deprecated Use ExternalIntelSummary */
-export interface VendorIntelSnapshot {
-  kind: IntegrationKind;
-  name: string;
-  summary: string;
-  sourceHref?: string;
-}
+import { parseVtAnalysisStatsFromClaim } from "./vt-reputation";
 
 export interface ExternalSourceLink {
   name: string;
@@ -88,24 +81,6 @@ function vtReputationFacts(ctx: VirusTotalIndicatorContext): {
     };
   }
 
-  const engineMatch = ctx.metadataSummary?.match(
-    /VirusTotal:\s*(\d+)\s*malicious\s*·\s*(\d+)\s*suspicious\s*·\s*(\d+)\s*harmless\s*\((\d+)\s*engines\)/i
-  );
-  if (engineMatch) {
-    const malicious = Number(engineMatch[1]) + Number(engineMatch[2]);
-    const total = Number(engineMatch[4]);
-    if (malicious === 0) {
-      return {
-        clean: true,
-        text: `No malicious detections across ${total} VirusTotal analysis engines.`,
-      };
-    }
-    return {
-      clean: false,
-      text: `${malicious} malicious or suspicious detection${malicious === 1 ? "" : "s"} across ${total} VirusTotal engines.`,
-    };
-  }
-
   const votes = ctx.metadata?.communityVotes;
   if (votes) {
     if (votes.malicious === 0 && votes.harmless === 0) {
@@ -167,14 +142,18 @@ function parseVtDetectionStats(ctx: VirusTotalIndicatorContext): {
     };
   }
 
-  const fullMatch = summary?.match(
-    /(\d+)\s*malicious\s*·\s*(\d+)\s*suspicious\s*·\s*(\d+)\s*harmless\s*\((\d+)\s*engines?\)/i
-  );
-  if (fullMatch) {
+  const claimText =
+    summary == null
+      ? ""
+      : /VirusTotal:/i.test(summary)
+        ? summary
+        : `VirusTotal: ${summary}`;
+  const parsed = claimText ? parseVtAnalysisStatsFromClaim(claimText) : null;
+  if (parsed) {
     return {
-      malicious: Number(fullMatch[1]),
-      suspicious: Number(fullMatch[2]),
-      total: Number(fullMatch[4]),
+      malicious: parsed.malicious,
+      suspicious: parsed.suspicious,
+      total: parsed.malicious + parsed.suspicious + parsed.harmless + parsed.undetected,
     };
   }
 
@@ -385,23 +364,6 @@ export function buildExternalIntelSummary(input: {
 export function platformBriefBullets(agentBullets: string[], externalBullets: string[]): string[] {
   const externalKeys = new Set(externalBullets.map((b) => bulletKey(b)));
   return agentBullets.filter((b) => !externalKeys.has(bulletKey(b)));
-}
-
-/** @deprecated Use buildExternalIntelSummary */
-export function buildExternalIntelSnapshots(
-  input: Parameters<typeof buildExternalIntelSummary>[0]
-): VendorIntelSnapshot[] {
-  const summary = buildExternalIntelSummary(input);
-  return summary.sourceLinks.map((link, i) => ({
-    kind: (link.name === "VirusTotal"
-      ? "virustotal"
-      : link.name === "AbuseIPDB"
-        ? "abuseipdb"
-        : "greynoise") as IntegrationKind,
-    name: link.name,
-    summary: summary.bullets[i] ?? summary.bullets[0] ?? "",
-    sourceHref: link.href,
-  }));
 }
 
 export function mergeBulletLists(...lists: string[][]): string[] {

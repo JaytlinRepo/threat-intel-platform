@@ -13,8 +13,6 @@ export const REF = {
   censysScanner: "104.131.10.5",
   /** EICAR test file SHA-256 — safe AV test artifact; use for hash enrichment demos. */
   eicarSha256: "edb6991d68ba5c7ed43f198c3d2593c770f2634beeb8c83afe3138279e5e81f3",
-  /** @deprecated alias — prefer eicarSha256 */
-  icedIdLoaderSha256: "edb6991d68ba5c7ed43f198c3d2593c770f2634beeb8c83afe3138279e5e81f3",
   /** Smishing / abuse-reported IP — AbuseIPDB + VT. */
   fin7SmishGateway: "178.128.228.93",
   /** Provisional partner submission — reserved example domain (VT). */
