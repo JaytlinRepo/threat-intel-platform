@@ -10,9 +10,6 @@ export function getNeutralSourceOpposeWeight(): number {
   return getScoringParams().neutralSourceOpposeWeight;
 }
 
-/** @deprecated Use getNeutralSourceOpposeWeight */
-export const NEUTRAL_SOURCE_OPPOSE_WEIGHT = getScoringParams().neutralSourceOpposeWeight;
-
 export function directionalWeightedTotals(breakdown: AggregationBreakdown): {
   positiveTotal: number;
   negativeTotal: number;

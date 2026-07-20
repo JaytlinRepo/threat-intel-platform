@@ -45,7 +45,6 @@ interface CirclHashRecord {
   KnownMalicious?: unknown;
   source?: unknown;
   ["hashlookup:trust"]?: unknown;
-  ["hashlookup:parent-total"]?: unknown;
   [key: string]: unknown;
 }
 

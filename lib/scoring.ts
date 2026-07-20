@@ -27,10 +27,18 @@ import {
 } from "./connectors/abuseipdb-activity";
 import { applySourceConsensusToEvidenceDelta } from "./scoring-consensus";
 import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvidence } from "./scoring-signals";
-import { assessBenignConsensus, BENIGN_CONSENSUS_CEILING } from "./scoring-benign-consensus";
+import {
+  assessBenignConsensus,
+  BENIGN_CONSENSUS_CEILING,
+  CURATED_FEED_RELIABILITY,
+} from "./scoring-benign-consensus";
 import { isMalwareDropperUrl, MALWARE_DROPPER_URL_FLOOR } from "./scoring-url-heuristics";
 import { isExternallyUnobservableForScoring } from "./ip-classification";
-import { knownInfrastructure, specialUseName } from "./special-use-classification";
+import {
+  indicatorHost,
+  knownInfrastructure,
+  specialUseName,
+} from "./special-use-classification";
 import { refreshVtReputationEvidence } from "./vt-reputation";
 import { describeEvidenceContribution } from "./verdict-display";
 import type {
@@ -53,10 +61,6 @@ import type {
 export const SCORE_MIN = 0;
 export const SCORE_MAX = 1000;
 export const SCORE_BASE = 0;
-/** Maps aggregated evidence contribution onto the 0..1000 scale. */
-export const SCORE_EVIDENCE_COEFFICIENT = DEFAULT_SCORING_PARAMS.evidenceCoefficient;
-/** Tenant internal observation elevates into High when no other telemetry is present. */
-export const SCORE_INTERNAL_OBSERVATION_BONUS = DEFAULT_SCORING_PARAMS.internalObservationBonus;
 export const SCORE_MASS_SCANNER_CEILING = DEFAULT_SCORING_PARAMS.massScannerCeiling;
 
 /** Widens the uncertainty band when expected evidence types are missing. */
@@ -69,8 +73,8 @@ export const SCORE_FLOOR_CRITICAL = 800;
 /** A supporting `malware_association` from a source at least this reliable is a
  *  curated threat-feed attribution (abuse.ch/ThreatFox 0.72, Mandiant, MISP, RF),
  *  not a crowd pulse — credible enough to corroborate a weak-band minority VT
- *  detection. Mirrors CURATED_FEED_RELIABILITY in scoring-benign-consensus.ts. */
-const CURATED_MALWARE_ATTRIBUTION_RELIABILITY = 0.7;
+ *  detection. */
+const CURATED_MALWARE_ATTRIBUTION_RELIABILITY = CURATED_FEED_RELIABILITY;
 
 /** Structured-attribution claim types — a named-family / campaign / technique link
  *  is a real threat attribute regardless of the source's detection grade. */
@@ -133,17 +137,8 @@ const HARD_VERDICT_SOURCE_IDS = new Set(["src_google_safe_browsing", "src_openph
  *  apply to them (e.g. Google's malware.testing.google.test probe URL). */
 function isReservedOrTestHost(indicator: Indicator): boolean {
   if (indicator.type !== "domain" && indicator.type !== "url") return false;
-  let host = indicator.value.toLowerCase();
-  if (indicator.type === "url") {
-    try {
-      host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(host) ? host : `http://${host}`).hostname;
-    } catch {
-      return false;
-    }
-  }
-  // Single source of truth for reserved/test/infra-only names (RFC 2606/6761,
-  // incl. .local / .arpa) — the Role 1 classifier predicate.
-  return specialUseName(host);
+  const host = indicatorHost(indicator.type, indicator.value);
+  return host != null && specialUseName(host);
 }
 
 /** The highest band an authoritative single-source verdict should floor the score
@@ -326,7 +321,6 @@ export function computeContribution(
   const ipWeightMultiplier =
     indicatorType != null
       ? ipReputationWeightMultiplier(indicatorType, ev, scope, {
-          curatedMalwareAttribution: context?.curatedMalwareAttribution ?? false,
           attributeCorroboration: context?.attributeCorroboration ?? false,
         })
       : 1;

@@ -27,7 +27,10 @@
  *                            "Never block the apex" is a recommendation, not math.
  */
 
-import { isPrivateOrReservedIp } from "./ip-classification";
+import {
+  isExternallyUnobservableForScoring,
+  normalizeIpLiteral,
+} from "./ip-classification";
 
 export type SpecialUseRole =
   | "special_use"
@@ -47,32 +50,27 @@ export interface SpecialUseClassification {
 // ---------------------------------------------------------------------------
 
 /**
- * True for the FULL special-use IPv4/IPv6 set: everything isPrivateOrReservedIp
- * covers PLUS RFC 5737 documentation (192.0.2/24, 198.51.100/24, 203.0.113/24),
- * RFC 2544 benchmarking (198.18/15), multicast (224/4), reserved (240/4), limited
- * broadcast, and IPv6 documentation (2001:db8::/32) / multicast (ff00::/8).
+ * True for the FULL special-use IPv4/IPv6 set: the scoring-unobservable set
+ * (private/reserved + multicast/broadcast/…) PLUS RFC 5737 documentation
+ * (192.0.2/24, 198.51.100/24, 203.0.113/24), RFC 2544 benchmarking (198.18/15),
+ * and IPv6 documentation (2001:db8::/32).
  *
  * NOTE: this is the CLASSIFIER predicate. Do NOT use it for scoring completeness /
  * floor-skip — use isExternallyUnobservableForScoring, which excludes the
  * documentation/benchmarking blocks the corpus reuses as real-IP stand-ins.
  */
 export function specialUseIp(ip: string): boolean {
-  if (isPrivateOrReservedIp(ip)) return true;
-  const n = ip.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  // Corpus-safe non-routable ranges live in one place (ip-classification).
+  if (isExternallyUnobservableForScoring(ip)) return true;
+  const n = normalizeIpLiteral(ip);
   if (n.includes(":")) {
-    if (n.startsWith("ff")) return true; // IPv6 multicast ff00::/8
-    if (/^fe[89ab]/.test(n)) return true; // link-local fe80::/10
-    if (n.startsWith("2001:db8")) return true; // IPv6 documentation
-    return false;
+    return n.startsWith("2001:db8"); // IPv6 documentation
   }
   return (
     /^192\.0\.2\./.test(n) || // TEST-NET-1 (docs)
     /^198\.51\.100\./.test(n) || // TEST-NET-2 (docs)
     /^203\.0\.113\./.test(n) || // TEST-NET-3 (docs)
-    /^198\.1[89]\./.test(n) || // benchmarking 198.18/15
-    /^(22[4-9]|23\d)\./.test(n) || // multicast 224/4
-    /^(24\d|25[0-5])\./.test(n) || // reserved 240/4 (incl. 255/8)
-    n === "255.255.255.255" // limited broadcast
+    /^198\.1[89]\./.test(n) // benchmarking 198.18/15
   );
 }
 
@@ -145,12 +143,6 @@ const CAPTIVE_PORTAL_HOSTS = new Set([
   "nmcheck.gnome.org",
 ]);
 
-/** Host suffixes for root DNS servers and NTP pools. */
-const KNOWN_INFRA_SUFFIXES = [
-  ".root-servers.net", // a.root-servers.net … m.root-servers.net
-  ".pool.ntp.org", // 0.pool.ntp.org, <cc>.pool.ntp.org
-];
-
 /**
  * Recognizes an IP or hostname as known critical infrastructure (Role 2).
  * Returns a label when matched, else null.
@@ -166,7 +158,7 @@ export function knownInfrastructure(
     return null;
   }
   if (type !== "domain" && type !== "url") return null;
-  const host = hostOf(type, value);
+  const host = indicatorHost(type, value);
   if (!host) return null;
   if (RESOLVER_HOSTS.has(host)) {
     return { label: "Public DNS resolver", kind: "resolver" };
@@ -250,7 +242,7 @@ export function sharedHostingApex(
   value: string
 ): { label: string; kind: "cdn_shared" | "update_ca_root"; apexOnly: boolean } | null {
   if (type !== "domain" && type !== "url") return null;
-  const host = hostOf(type, value);
+  const host = indicatorHost(type, value);
   if (!host) return null;
 
   for (const suffix of SHARED_HOSTING_SUFFIXES) {
@@ -304,7 +296,7 @@ export function classifySpecialUse(
   }
 
   if (type === "domain" || type === "url") {
-    const host = hostOf(type, value);
+    const host = indicatorHost(type, value);
     if (host && specialUseName(host)) {
       return {
         role: "special_use",
@@ -340,7 +332,8 @@ export function classifySpecialUse(
 // helpers
 // ---------------------------------------------------------------------------
 
-function hostOf(type: string, value: string): string | null {
+/** Extract a normalized hostname from a domain or URL indicator value. */
+export function indicatorHost(type: string, value: string): string | null {
   const raw = value.trim().toLowerCase();
   if (type === "domain") return raw.replace(/\.$/, "") || null;
   try {

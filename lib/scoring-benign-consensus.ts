@@ -22,12 +22,12 @@
  */
 
 import { hasVendorBenignSignal } from "@/lib/scoring-signals";
-import { meaningfulHashDetection } from "@/lib/scoring-hash";
+import { isHashIndicatorType, meaningfulHashDetection } from "@/lib/scoring-hash";
 import { getVtStrongMaliciousRatio, parseVtAnalysisStatsFromClaim } from "@/lib/vt-reputation";
 import type { ClaimType, Evidence, IndicatorType, Source } from "@/lib/types";
 
 function isHashType(type: IndicatorType | undefined): boolean {
-  return type === "hash_sha256" || type === "hash_md5";
+  return type != null && isHashIndicatorType(type);
 }
 
 /** Minimum engine panel size for a VT result to count as a benign consensus —
@@ -85,7 +85,9 @@ const AUTHORITATIVE_SOURCE_RELIABILITY = 0.75;
  *  "botnet_cc · Cobalt Strike") — authoritative. Below this (OTX pulses ~0.55) it
  *  is a scattershot crowd tag and stays soft. Sits below the reputation bar so
  *  curated feeds like abuse.ch (0.72) count while crowd sources do not. */
-const CURATED_FEED_RELIABILITY = 0.7;
+/** Curated threat-feed reliability floor — abuse.ch/ThreatFox (~0.72), Mandiant,
+ *  MISP, Recorded Future. Below this, attribution is treated as soft community noise. */
+export const CURATED_FEED_RELIABILITY = 0.7;
 
 export interface BenignConsensusAssessment {
   /** Detection-grade consensus says benign AND the only malicious pull is soft. */

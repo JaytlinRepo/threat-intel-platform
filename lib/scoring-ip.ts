@@ -87,7 +87,7 @@ export function ipReputationWeightMultiplier(
   indicatorType: IndicatorType,
   ev: Evidence,
   scope: ScoringScope,
-  context?: { curatedMalwareAttribution?: boolean; attributeCorroboration?: boolean }
+  context?: { attributeCorroboration?: boolean }
 ): number {
   if (scope !== "external" || indicatorType !== "ip") return 1;
 
@@ -101,15 +101,8 @@ export function ipReputationWeightMultiplier(
       if (ratio >= getVtStrongMaliciousRatio()) {
         return getScoringParams().ipStrongVtMultiplier;
       }
-      // Corroborated minority VT: structured threat attribution (named active C2 /
-      // malware family / adversary / ATT&CK) names this IP — from a curated feed or
-      // a community OTX pulse — so the weak-band detection is a true positive, not
-      // noise. Real VT rarely nears full-panel consensus, so 7-13/91 malicious WITH
-      // corroboration warrants the strong multiplier. Requires an existing vendor
-      // flag (malicious > 0): attribution never lifts a zero-detection IP, so a busy
-      // VPN swept into a C2 pulse stays low.
-      // attributeCorroboration already subsumes curatedMalwareAttribution
-      // (see scoring.ts: attributeCorroboration = curated || hasStructured…).
+      // Corroborated minority VT: structured threat attribution names this IP so
+      // the weak-band detection is a true positive. Requires malicious > 0.
       if (context?.attributeCorroboration && stats.malicious > 0) {
         return getScoringParams().ipStrongVtMultiplier;
       }

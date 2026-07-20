@@ -41,10 +41,11 @@ export interface AbuseIPDBActivityProfile {
 }
 
 // CONTRACT: these disposition phrases are emitted into the AbuseIPDB reputation
-// claim summary and parsed back by the scoring layer
-// (`abuseipdbFailedBlockedBruteforce` in lib/scoring-ip.ts) to apply the failed-
-// disposition score dampener. If you change the wording here, update that parser
-// in the same commit or the dampener silently stops firing.
+// claim summary and parsed back by the scoring layer. The stamped-phrase path is
+// `abuseipdbFailedBlockedBruteforce` in lib/scoring-ip.ts; the legacy report-row
+// fallback (`classifyAbuseIPDBActivityFromReportClaims` + `isFailedLowImpactActivity`)
+// lives in assembleVerdict in lib/scoring.ts. If you change the wording here,
+// update those parsers in the same commit or the dampener silently stops firing.
 export const FAILED_DISPOSITION_PHRASE = "reported attempts failed/blocked";
 export const SUCCEEDED_DISPOSITION_PHRASE = "reported attempts succeeded";
 export const MIXED_DISPOSITION_PHRASE = "mixed success in reports";

@@ -8,9 +8,14 @@
  * knowledge (high confidence in a low score) rather than a coverage gap.
  */
 
+/** Normalize an IP literal for classification (trim, lower, strip IPv6 brackets). */
+export function normalizeIpLiteral(ip: string): string {
+  return ip.trim().toLowerCase().replace(/^\[|\]$/g, "");
+}
+
 /** True for RFC 1918 private, loopback, link-local, CGNAT, and IPv6 ULA/link-local. */
 export function isPrivateOrReservedIp(ip: string): boolean {
-  const normalized = ip.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  const normalized = normalizeIpLiteral(ip);
   if (normalized === "::1" || normalized === "0.0.0.0") return true;
   if (normalized.includes(":")) {
     // IPv6 unique-local (fc00::/7) / link-local (fe80::/10)
@@ -56,7 +61,7 @@ export function isPrivateOrReservedIp(ip: string): boolean {
  */
 export function isExternallyUnobservableForScoring(ip: string): boolean {
   if (isPrivateOrReservedIp(ip)) return true;
-  const normalized = ip.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  const normalized = normalizeIpLiteral(ip);
   if (normalized.includes(":")) {
     // IPv6 multicast ff00::/8 and the full link-local block fe80::/10 (fe80–febf).
     if (normalized.startsWith("ff")) return true;

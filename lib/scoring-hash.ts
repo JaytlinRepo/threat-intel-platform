@@ -2,6 +2,7 @@
 // for file hashes; sandbox/yara expectations apply to full tenant scoring only.
 
 import { getScoringParams } from "./scoring-params";
+import { parseVtAnalysisStatsFromClaim } from "./vt-reputation";
 import type { ClaimType, Evidence, IndicatorType } from "./types";
 import type { ScoringScope } from "./scoring";
 
@@ -12,11 +13,6 @@ export function getHashExternalEvidenceCoefficient(): number {
 export function getHashReputationWeightMultiplier(): number {
   return getScoringParams().hashReputationMultiplier;
 }
-
-/** @deprecated Use getHashExternalEvidenceCoefficient — kept for test imports. */
-export const HASH_EXTERNAL_EVIDENCE_COEFFICIENT = getScoringParams().hashExternalCoefficient;
-/** @deprecated Use getHashReputationWeightMultiplier — kept for test imports. */
-export const HASH_REPUTATION_WEIGHT_MULTIPLIER = getScoringParams().hashReputationMultiplier;
 
 export function isHashIndicatorType(type: IndicatorType): boolean {
   return type === "hash_sha256" || type === "hash_md5";
@@ -54,25 +50,13 @@ export interface VtDetectionStats {
 
 /** Parse engine counts from VirusTotal reputation claim summaries. */
 export function parseVtDetectionFromClaim(claimValue: string): VtDetectionStats | null {
-  const engineMatch = claimValue.match(
-    /VirusTotal:\s*(\d+)\s*malicious\s*·\s*(\d+)\s*suspicious\s*·\s*(\d+)\s*harmless\s*\((\d+)\s*engines\)/i
-  );
-  if (engineMatch) {
-    return {
-      malicious: Number(engineMatch[1]),
-      suspicious: Number(engineMatch[2]),
-      total: Number(engineMatch[4]),
-    };
-  }
-
-  const slashMatch = claimValue.match(/VirusTotal:\s*(\d+)\/(\d+)\s*malicious/i);
-  if (slashMatch) {
-    const malicious = Number(slashMatch[1]);
-    const total = Number(slashMatch[2]);
-    return { malicious, suspicious: 0, total };
-  }
-
-  return null;
+  const stats = parseVtAnalysisStatsFromClaim(claimValue);
+  if (!stats) return null;
+  return {
+    malicious: stats.malicious,
+    suspicious: stats.suspicious,
+    total: stats.malicious + stats.suspicious + stats.harmless + stats.undetected,
+  };
 }
 
 /** The bar at which a VirusTotal hash detection is a real malicious consensus
