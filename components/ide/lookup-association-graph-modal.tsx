@@ -31,7 +31,7 @@ export function LookupAssociationGraphModal({
     ...(centerNode
       ? [
           {
-            label: "This indicator (severity)",
+            label: "This indicator",
             color: palette.severity[centerNode.severity ?? "unknown"] ?? palette.severity.unknown,
           },
         ]

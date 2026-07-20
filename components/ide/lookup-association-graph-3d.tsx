@@ -55,6 +55,8 @@ export function LookupAssociationGraph3D({
   const fgRef = useRef<ForceGraphMethods | undefined>(undefined);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const palette = useAssocPalette();
+  /** Preview only — tick counter so we can keep the camera framed while forces settle. */
+  const previewTickRef = useRef(0);
 
   // Accumulated graph — starts from the base and grows as nodes are expanded.
   const [current, setCurrent] = useState<AssocGraph>(graph);
@@ -68,7 +70,22 @@ export function LookupAssociationGraph3D({
     expandedRef.current = new Set();
     setBusyId(null);
     setNotice(null);
+    previewTickRef.current = 0;
   }, [graph]);
+
+  function framePreviewCamera() {
+    const fg = fgRef.current;
+    if (!fg) return;
+    // 0ms snap + tight padding so the thumbnail fills the card from the first frame.
+    fg.zoomToFit?.(0, 4);
+    const controls = fg.controls?.() as
+      | { autoRotate?: boolean; autoRotateSpeed?: number }
+      | undefined;
+    if (controls) {
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.6;
+    }
+  }
 
   useEffect(() => {
     const el = containerRef.current;
@@ -116,11 +133,17 @@ export function LookupAssociationGraph3D({
     }
     const nodes: SizedNode[] = current.nodes.map((n) => {
       const d = degree.get(n.id) ?? 0;
-      const val = n.kind === "center" ? Math.min(48, 10 + d * 2.5) : 1.5 + Math.min(8, d);
+      // Preview cards are small — bump base sizes so the atom reads large immediately.
+      const centerBase = preview ? 22 : 10;
+      const peerBase = preview ? 3.5 : 1.5;
+      const val =
+        n.kind === "center"
+          ? Math.min(preview ? 56 : 48, centerBase + d * 2.5)
+          : peerBase + Math.min(8, d);
       return { ...n, val };
     });
     return { nodes, links: current.links.map((l) => ({ ...l })) };
-  }, [current]);
+  }, [current, preview]);
 
   const graphProps = {
     graphData: data,
@@ -131,7 +154,7 @@ export function LookupAssociationGraph3D({
     // OrbitControls (unlike the default trackball) supports autoRotate — used to
     // spin the thumbnail. The full graph keeps trackball for free rotation.
     controlType: preview ? "orbit" : "trackball",
-    nodeRelSize: 5,
+    nodeRelSize: preview ? 9 : 5,
     nodeResolution: 20,
     nodeOpacity: 0.92,
     enableNodeDrag: !preview,
@@ -165,20 +188,23 @@ export function LookupAssociationGraph3D({
     linkDirectionalParticles: 2,
     linkDirectionalParticleWidth: 1.6,
     linkDirectionalParticleSpeed: 0.006,
+    // Preview: re-frame while settling so it never starts tiny then pops large.
+    onEngineTick: preview
+      ? () => {
+          previewTickRef.current += 1;
+          const tick = previewTickRef.current;
+          if (tick === 1 || tick % 8 === 0) framePreviewCamera();
+        }
+      : undefined,
     // Settle → frame the graph; auto-spin the thumbnail so it reads as live.
     onEngineStop: () => {
       const fg = fgRef.current;
       if (!fg) return;
-      fg.zoomToFit?.(400, preview ? 8 : 60);
       if (preview) {
-        const controls = fg.controls?.() as
-          | { autoRotate?: boolean; autoRotateSpeed?: number }
-          | undefined;
-        if (controls) {
-          controls.autoRotate = true;
-          controls.autoRotateSpeed = 1.6;
-        }
+        framePreviewCamera();
+        return;
       }
+      fg.zoomToFit?.(400, 60);
     },
     onNodeClick: preview
       ? () => onPreviewClick?.()
