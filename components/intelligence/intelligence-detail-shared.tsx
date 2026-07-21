@@ -44,14 +44,19 @@ export function ScoredIndicatorEntityLink({
   indicator,
   evidence,
   sources,
+  evidenceAlreadyScoped = false,
 }: {
   indicator: Indicator;
   evidence: Evidence[];
   sources: Record<string, Source>;
+  /** When true, `evidence` is already filtered to this indicator. */
+  evidenceAlreadyScoped?: boolean;
 }) {
-  const indicatorEvidence = evidence.filter(
-    (e) => e.subjectKind === "indicator" && e.subjectId === indicator.id
-  );
+  const indicatorEvidence = evidenceAlreadyScoped
+    ? evidence
+    : evidence.filter(
+        (e) => e.subjectKind === "indicator" && e.subjectId === indicator.id
+      );
   const verdict = computeIndicatorVerdict(indicator, indicatorEvidence, sources);
 
   return (

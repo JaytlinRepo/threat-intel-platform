@@ -1,7 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useStore, useSourcesMap, useEvidenceFor } from "@/lib/store";
 import type { Indicator, Verdict } from "@/lib/types";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeRelevance } from "@/lib/relevance";
@@ -24,6 +23,7 @@ import {
 } from "@/lib/consortium-hub";
 import { cn, relativeTime } from "@/lib/utils";
 import { ChevronDown, FlaskConical, TerminalSquare } from "lucide-react";
+import { useTriageShared } from "@/components/triage/triage-shared-context";
 
 // §2.7 — default row carries the minimum signal needed to triage:
 //   relevance · value · verdict · activity · age · IR match / scanner badge.
@@ -38,18 +38,24 @@ export function TriageRow({
    *  list, marked so it doesn't read as a blind repeat. */
   featured?: boolean;
 }) {
-  const evidence = useEvidenceFor(indicator.id);
-  const sources = useSourcesMap();
-  const irs = useStore((s) => s.intelligenceRequirements);
-  const groups = useStore((s) => s.threatGroups);
-  const features = useStore((s) => s.tenantFeatures);
-  const workspaces = useStore((s) => s.workspaces);
-  const integrations = useStore((s) => s.integrations);
-  const workspaceObservations = useStore((s) => s.workspaceObservations);
-  const tenantAssets = useStore((s) => s.tenantAssets);
-  const indicatorCveLinks = useStore((s) => s.indicatorCveLinks ?? []);
-  const vulnerabilities = useStore((s) => s.vulnerabilities);
-  const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
+  const {
+    evidenceByIndicatorId,
+    sources,
+    irs,
+    groups,
+    features,
+    workspaces,
+    integrations,
+    workspaceObservations,
+    tenantAssets,
+    indicatorCveLinks,
+    vulnerabilities,
+    user,
+  } = useTriageShared();
+  const evidence = useMemo(
+    () => evidenceByIndicatorId.get(indicator.id) ?? [],
+    [evidenceByIndicatorId, indicator.id]
+  );
   const [expanded, setExpanded] = useState(false);
 
   const cveContext = {

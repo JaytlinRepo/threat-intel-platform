@@ -939,6 +939,10 @@ export interface Integration {
 
   lastPushAt?: string;
   lastPullAt?: string;
+  /** Circuit-breaker-lite: set when a pull hits a vendor rate limit, from the
+   *  outcome's `retryAfterSeconds`. The scheduler skips this integration until
+   *  this time passes instead of retrying every cron tick. */
+  rateLimitedUntil?: string;
 
   // 24h counters
   pushCount24h: number;

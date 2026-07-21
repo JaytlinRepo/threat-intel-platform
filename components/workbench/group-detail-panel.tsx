@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { FileText, Layers } from "lucide-react";
 import { ScoredIndicatorEntityLink } from "@/components/intelligence/intelligence-detail-shared";
-import { useStore, useSourcesMap } from "@/lib/store";
+import { useStore, useSourcesMap, useEvidenceByIndicatorId } from "@/lib/store";
 import {
   ARRIVAL_KIND_LABEL,
   sourceDocumentArrivalKind,
@@ -21,20 +21,27 @@ const SOURCE_OF_OBSERVATION_LABEL: Record<string, string> = {
   manual_research: "Manual research",
 };
 
+const GROUP_MEMBER_DISPLAY_LIMIT = 50;
+
 export function GroupDetailPanel({ id }: { id: string }) {
   const sourceDocuments = useStore((s) => s.sourceDocuments);
   const indicators = useStore((s) => s.indicators);
   const users = useStore((s) => s.users);
-  const evidence = useStore((s) => s.evidence);
+  const evidenceByIndicatorId = useEvidenceByIndicatorId();
   const sources = useSourcesMap();
 
   const doc = sourceDocuments.find((d) => d.id === id);
+  const indicatorsById = useMemo(
+    () => new Map(indicators.map((indicator) => [indicator.id, indicator])),
+    [indicators]
+  );
   const members = useMemo(() => {
     if (!doc) return [] as Indicator[];
     return doc.indicatorIds
-      .map((indicatorId) => indicators.find((indicator) => indicator.id === indicatorId))
+      .map((indicatorId) => indicatorsById.get(indicatorId))
       .filter((indicator): indicator is Indicator => Boolean(indicator));
-  }, [doc, indicators]);
+  }, [doc, indicatorsById]);
+  const visibleMembers = members.slice(0, GROUP_MEMBER_DISPLAY_LIMIT);
 
   if (!doc) {
     return <p className="text-[15px] text-foreground/70">Group not found.</p>;
@@ -88,17 +95,25 @@ export function GroupDetailPanel({ id }: { id: string }) {
         {members.length === 0 ? (
           <p className="text-[13px] text-foreground/70">No indicators linked to this group.</p>
         ) : (
-          <ul className="divide-y divide-foreground/[0.06] rounded-md border border-foreground/10">
-            {members.map((indicator) => (
-              <li key={indicator.id} className="px-2.5 py-2">
-                <ScoredIndicatorEntityLink
-                  indicator={indicator}
-                  evidence={evidence}
-                  sources={sources}
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="divide-y divide-foreground/[0.06] rounded-md border border-foreground/10">
+              {visibleMembers.map((indicator) => (
+                <li key={indicator.id} className="px-2.5 py-2">
+                  <ScoredIndicatorEntityLink
+                    indicator={indicator}
+                    evidence={evidenceByIndicatorId.get(indicator.id) ?? []}
+                    sources={sources}
+                    evidenceAlreadyScoped
+                  />
+                </li>
+              ))}
+            </ul>
+            {members.length > visibleMembers.length ? (
+              <p className="text-[12px] text-foreground/70">
+                Showing {visibleMembers.length} of {members.length}
+              </p>
+            ) : null}
+          </>
         )}
       </section>
 

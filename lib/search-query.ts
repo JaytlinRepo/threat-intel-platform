@@ -882,15 +882,11 @@ export function executeQuery(
     if (q.internalOnly && !i.internalObservation) return false;
     if (q.massScanner !== undefined && i.isMassScanner !== q.massScanner) return false;
     if (q.states.length > 0 && !q.states.includes(i.state)) return false;
-    if (q.scoreMin !== undefined) {
+    if (q.scoreMin !== undefined || q.scoreMax !== undefined) {
       const ev = evidenceByIndicator.get(i.id) ?? [];
       const verdict = computeIndicatorVerdict(i, ev, sources);
-      if (verdict.score < q.scoreMin) return false;
-    }
-    if (q.scoreMax !== undefined) {
-      const ev = evidenceByIndicator.get(i.id) ?? [];
-      const verdict = computeIndicatorVerdict(i, ev, sources);
-      if (verdict.score > q.scoreMax) return false;
+      if (q.scoreMin !== undefined && verdict.score < q.scoreMin) return false;
+      if (q.scoreMax !== undefined && verdict.score > q.scoreMax) return false;
     }
     if (q.observedWithinDays !== undefined) {
       const cutoff = Date.now() - q.observedWithinDays * 24 * 3600 * 1000;

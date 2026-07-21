@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Building2, Clock, Inbox, ShieldAlert } from "lucide-react";
 import { TriageRow } from "@/components/triage/triage-row";
+import { TriageSharedProvider } from "@/components/triage/triage-shared-context";
 import { EmptyState } from "@/components/onboarding/empty-state";
 import {
   WorkbenchListPagination,
@@ -271,9 +272,11 @@ export function LiveViewActiveQueue({
           }
         >
           <div>
-            {pageRows.map(({ i }) => (
-              <TriageRow key={i.id} indicator={i} featured={featuredIndicatorIds?.has(i.id)} />
-            ))}
+            <TriageSharedProvider>
+              {pageRows.map(({ i }) => (
+                <TriageRow key={i.id} indicator={i} featured={featuredIndicatorIds?.has(i.id)} />
+              ))}
+            </TriageSharedProvider>
           </div>
         </WorkbenchScrollTable>
       )}

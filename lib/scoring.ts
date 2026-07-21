@@ -315,8 +315,11 @@ export function selectScoringEvidence(
   evidence: Evidence[],
   now: Date = new Date()
 ): Evidence[] {
-  const active = selectActiveEvidence(indicatorId, evidence, now);
+  return collapseActiveEvidenceForScoring(selectActiveEvidence(indicatorId, evidence, now));
+}
 
+/** Latest-per-(source, claimType) collapse over an already-active evidence set. */
+export function collapseActiveEvidenceForScoring(active: Evidence[]): Evidence[] {
   const latestBySourceClaim = new Map<string, Evidence>();
   for (const ev of active) {
     const key = `${ev.sourceId}::${ev.claimType}`;
@@ -545,7 +548,9 @@ function assembleVerdict(
     scope === "external"
       ? filterExternalScoringEvidence(normalizedEvidence, sources)
       : normalizedEvidence;
-  const scoringEvidence = selectScoringEvidence(indicator.id, scopedEvidence, now);
+  // One active pass — scoring collapses it; AbuseIPDB dampener needs the full set.
+  const activeEvidence = selectActiveEvidence(indicator.id, scopedEvidence, now);
+  const scoringEvidence = collapseActiveEvidenceForScoring(activeEvidence);
   // Corroboration: an independent curated feed (reliability ≥ 0.7 — abuse.ch /
   // ThreatFox, Mandiant, MISP) naming this indicator to a malware family / active
   // C2. It lifts an otherwise weak-band minority VT detection out of "noise"
@@ -677,10 +682,9 @@ function assembleVerdict(
   raw = hashCriticalFloorResult.raw;
   const hashCriticalFloor = hashCriticalFloorResult.hashCriticalFloor;
 
-  // Read EVERY active AbuseIPDB report row (selectScoringEvidence would collapse
-  // the repeating human_analyst_assertion rows to one), but from the active set
-  // so superseded / retracted / expired report claims can't dampen.
-  const abuseipdbReportClaims = selectActiveEvidence(indicator.id, scopedEvidence, now)
+  // Read EVERY active AbuseIPDB report row (collapse would keep only one),
+  // reusing the active set already computed for scoring.
+  const abuseipdbReportClaims = activeEvidence
     .filter((ev) => ev.claimType === "human_analyst_assertion")
     .map((ev) => ev.claimValue);
   const dispositionDampenerResult = applyFailedDispositionDampener({

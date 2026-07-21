@@ -13,6 +13,7 @@ import type {
   IndicatorCveLink,
   Source,
   ThreatGroup,
+  Verdict,
   Vulnerability,
 } from "./types";
 import { computeIndicatorVerdict } from "./indicator-verdict";
@@ -161,6 +162,18 @@ export function indicatorColumns(
     evidenceByIndicator.set(ev.subjectId, arr);
   }
   const tgById = new Map(threatGroups.map((g) => [g.id, g]));
+  const verdictByIndicatorId = new Map<string, Verdict>();
+  function verdictFor(indicator: Indicator): Verdict {
+    const cached = verdictByIndicatorId.get(indicator.id);
+    if (cached) return cached;
+    const verdict = computeIndicatorVerdict(
+      indicator,
+      evidenceByIndicator.get(indicator.id) ?? [],
+      sources
+    );
+    verdictByIndicatorId.set(indicator.id, verdict);
+    return verdict;
+  }
 
   return [
     { key: "id", label: "ID", value: (i) => i.id },
@@ -175,38 +188,22 @@ export function indicatorColumns(
     {
       key: "score",
       label: "Verdict score",
-      value: (i) => {
-        const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeIndicatorVerdict(i, ev, sources);
-        return Math.round(v.score);
-      },
+      value: (i) => Math.round(verdictFor(i).score),
     },
     {
       key: "score_low",
       label: "Score · low",
-      value: (i) => {
-        const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeIndicatorVerdict(i, ev, sources);
-        return Math.round(v.uncertaintyLow);
-      },
+      value: (i) => Math.round(verdictFor(i).uncertaintyLow),
     },
     {
       key: "score_high",
       label: "Score · high",
-      value: (i) => {
-        const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeIndicatorVerdict(i, ev, sources);
-        return Math.round(v.uncertaintyHigh);
-      },
+      value: (i) => Math.round(verdictFor(i).uncertaintyHigh),
     },
     {
       key: "completeness",
       label: "Completeness · %",
-      value: (i) => {
-        const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeIndicatorVerdict(i, ev, sources);
-        return Math.round(v.completeness * 100);
-      },
+      value: (i) => Math.round(verdictFor(i).completeness * 100),
     },
     {
       key: "internal",

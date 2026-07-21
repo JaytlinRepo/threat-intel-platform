@@ -8,14 +8,13 @@ import { extractIocsFromText } from "@/lib/agent/attachments";
 import {
   inferIndicatorType,
   parseBulkInput,
+  BULK_ROW_LIMIT,
   type BulkParsedRow,
 } from "@/lib/bulk-submit";
 import { INDICATOR_REPORT_ACCEPT } from "@/lib/extract-report-text";
 import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import type { IndicatorType } from "@/lib/types";
 import { matchesType } from "@/lib/validation";
-
-const REPORT_EXTRACT_LIMIT = 500;
 
 export { INDICATOR_REPORT_ACCEPT };
 
@@ -24,7 +23,7 @@ export function parseIndicatorReport(text: string): BulkParsedRow[] {
   if (!trimmed) return [];
 
   const fromJson = tryParseJsonReport(trimmed);
-  if (fromJson && fromJson.length > 0) return dedupeRows(fromJson);
+  if (fromJson && fromJson.length > 0) return dedupeRows(fromJson).slice(0, BULK_ROW_LIMIT);
 
   const lineRows = parseBulkInput(trimmed);
   const validLineCount = lineRows.filter(
@@ -33,11 +32,11 @@ export function parseIndicatorReport(text: string): BulkParsedRow[] {
 
   // Dense IOC list / CSV — prefer explicit line parse over free-text scrape.
   if (lineRows.length > 0 && validLineCount >= Math.max(1, lineRows.length * 0.4)) {
-    return lineRows;
+    return lineRows.slice(0, BULK_ROW_LIMIT);
   }
 
-  const extracted = extractIocsFromText(trimmed, REPORT_EXTRACT_LIMIT);
-  if (extracted.length === 0) return lineRows;
+  const extracted = extractIocsFromText(trimmed, BULK_ROW_LIMIT);
+  if (extracted.length === 0) return lineRows.slice(0, BULK_ROW_LIMIT);
 
   return extracted.map((ioc, index) => ({
     lineNumber: index + 1,

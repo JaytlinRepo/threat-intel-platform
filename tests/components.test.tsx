@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { ScoreChip } from "@/components/design-system/score-chip";
 import { TeachingCard } from "@/components/teaching/teaching-card";
 import { TriageRow } from "@/components/triage/triage-row";
+import { TriageSharedProvider } from "@/components/triage/triage-shared-context";
 import { TEACHING_KEYS, resetTeaching } from "@/lib/teaching-state";
 import { seedIndicators } from "@/lib/seed";
 import { withProviders } from "./test-utils";
@@ -40,7 +41,13 @@ describe("TeachingCard", () => {
 describe("TriageRow", () => {
   it("renders indicator value and relevance", () => {
     const indicator = seedIndicators.find((i) => i.value === "185.220.101.42")!;
-    render(withProviders(<TriageRow indicator={indicator} />));
+    render(
+      withProviders(
+        <TriageSharedProvider>
+          <TriageRow indicator={indicator} />
+        </TriageSharedProvider>
+      )
+    );
     expect(screen.getByText("185.220.101.42")).toBeInTheDocument();
     expect(screen.getByText("Rel")).toBeInTheDocument();
   });

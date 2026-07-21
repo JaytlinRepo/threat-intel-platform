@@ -45,6 +45,8 @@ const WINDOW_OPTIONS: { value: string; label: string; hours: number | null }[] =
   { value: "all", label: "All time", hours: null },
 ];
 
+const ACTIVITY_DISPLAY_LIMIT = 100;
+
 export default function ActivityPage() {
   return (
     <Suspense fallback={<ActivityFallback />}>
@@ -94,13 +96,16 @@ function ActivityBody() {
 
   const filtered = useMemo(() => {
     if (!currentUser) return [];
+    const submittedByByIndicatorId = new Map(
+      indicators.map((indicator) => [indicator.id, indicator.submittedBy] as const)
+    );
     let base = showAll
       ? events
       : eventsRelevantToUser(
           events,
           currentUser,
           cases,
-          (id) => indicators.find((i) => i.id === id)?.submittedBy
+          (id) => submittedByByIndicatorId.get(id)
         );
 
     if (scopeKind === "indicator" && scopeId) {
@@ -120,6 +125,10 @@ function ActivityBody() {
     return eventsFor(base, filter);
   }, [events, currentUser, cases, indicators, scopeKind, scopeId, windowKey, selectedKinds, showAll]);
 
+  const displayed = useMemo(
+    () => filtered.slice(0, ACTIVITY_DISPLAY_LIMIT),
+    [filtered]
+  );
   function updateParam(name: string, value: string | undefined) {
     const next = new URLSearchParams(params.toString());
     if (value === undefined || value === "") next.delete(name);
@@ -153,7 +162,14 @@ function ActivityBody() {
           </div>
         </div>
         <div className="text-[12px] text-foreground/70">
-          <span className="font-mono tabular-nums text-foreground">{filtered.length}</span> event
+          <span className="font-mono tabular-nums text-foreground">{displayed.length}</span>
+          {filtered.length > displayed.length ? (
+            <>
+              {" "}
+              of <span className="font-mono tabular-nums text-foreground">{filtered.length}</span>
+            </>
+          ) : null}{" "}
+          event
           {filtered.length === 1 ? "" : "s"}
         </div>
       </header>
@@ -250,13 +266,12 @@ function ActivityBody() {
         </div>
       ) : (
         <ul className="space-y-2">
-          {filtered.map((event) => (
+          {displayed.map((event) => (
             <li key={event.id}>
               <ActivityRow event={event} users={users} />
             </li>
           ))}
         </ul>
-      )}
-    </div>
+      )}    </div>
   );
 }

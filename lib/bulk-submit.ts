@@ -32,6 +32,9 @@ export interface BulkValidatedRow {
   canSubmit: boolean;
 }
 
+/** Hard cap for paste / CSV / report parses — keeps preview + submit bounded. */
+export const BULK_ROW_LIMIT = 500;
+
 /** Infer indicator type from a bare value. Checks most-specific shapes first. */
 export function inferIndicatorType(value: string): IndicatorType | null {
   const trimmed = refangIndicatorValue(value).trim();
@@ -58,6 +61,7 @@ export function parseBulkInput(text: string): BulkParsedRow[] {
   const rows: BulkParsedRow[] = [];
 
   for (let index = 0; index < lines.length; index++) {
+    if (rows.length >= BULK_ROW_LIMIT) break;
     const raw = lines[index].trim();
     if (!raw || raw.startsWith("#")) continue;
 
@@ -114,7 +118,7 @@ export function parseBulkInput(text: string): BulkParsedRow[] {
     });
   }
 
-  return rows;
+  return rows.slice(0, BULK_ROW_LIMIT);
 }
 
 export function validateBulkRows(

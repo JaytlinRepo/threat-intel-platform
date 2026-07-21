@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
@@ -7,10 +8,14 @@ import { useIsAdmin } from "@/components/profile/use-current-user";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import { Lock } from "lucide-react";
 
+const AUDIT_DISPLAY_LIMIT = 100;
+
 export default function ProfileAudit() {
   const isAdmin = useIsAdmin();
   const audit = useStore((s) => s.audit);
   const users = useStore((s) => s.users);
+  const usersById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+  const visibleAudit = useMemo(() => audit.slice(0, AUDIT_DISPLAY_LIMIT), [audit]);
 
   if (!isAdmin) {
     return <ProfileAdminDenied message={PROFILE_ADMIN_ONLY_MESSAGE} />;
@@ -27,7 +32,12 @@ export default function ProfileAudit() {
         </div>
       </header>
 
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {audit.length > AUDIT_DISPLAY_LIMIT ? (
+          <span className="text-[13px] text-foreground/70">
+            Showing {visibleAudit.length} of {audit.length}
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1 text-[13px] text-emerald-700">
           <Lock className="h-3 w-3" /> Customer-owned · tamper-evident
         </span>
@@ -42,8 +52,8 @@ export default function ProfileAudit() {
           <div>Justification</div>
         </div>
         <ul className="divide-y divide-foreground/[0.06]">
-          {audit.map((a) => {
-            const u = users.find((x) => x.id === a.actorId);
+          {visibleAudit.map((a) => {
+            const u = usersById.get(a.actorId);
             return (
               <li
                 key={a.id}
