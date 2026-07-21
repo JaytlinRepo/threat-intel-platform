@@ -80,10 +80,13 @@ export const azureKeyVault: SecretVault = {
     const manifest = await getSecretValue(manifestName);
     if (!manifest) return {};
     const keys = manifest.split(",").map((k) => k.trim()).filter(Boolean);
+    const values = await Promise.all(
+      keys.map((fieldKey) => getSecretValue(secretName(tenantId, scope, fieldKey)))
+    );
     const out: Record<string, string> = {};
-    for (const fieldKey of keys) {
-      const value = await getSecretValue(secretName(tenantId, scope, fieldKey));
-      if (value) out[fieldKey] = value;
+    for (let i = 0; i < keys.length; i += 1) {
+      const value = values[i];
+      if (value) out[keys[i]!] = value;
     }
     return out;
   },

@@ -14,6 +14,7 @@ import type {
   NormalizedClaim,
 } from "./types";
 import { AdapterError } from "./types";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 
 const URLHAUS_BASE = "https://urlhaus-api.abuse.ch/v1";
 const THREATFOX_BASE = "https://threatfox-api.abuse.ch/api/v1";
@@ -176,24 +177,48 @@ async function pullIndicatorLookup(
   const value = cfg.lookupValue!.trim();
   const type = cfg.lookupType!;
 
+  const cached = await withVendorEnrichmentCache({
+    lastFetchedByTenantId: ctx.tenantId,
+    kind: "abuse_ch",
+    indicatorType: type,
+    indicatorValue: value,
+    pullConfig: {},
+    bypassCache: ctx.bypassVendorCache,
+    fetch: async () => ({ claims: await fetchAbuseChLookupClaims(cfg, type, value, http, ctx.signal) }),
+  });
+
+  return {
+    claims: cached.claims,
+    newestObservedAt: cached.claims[0]?.observedAt,
+    ...(cached.fromCache ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() } : {}),
+  };
+}
+
+async function fetchAbuseChLookupClaims(
+  cfg: AbuseChConfig,
+  type: IndicatorType,
+  value: string,
+  http: typeof fetch,
+  signal: AbortSignal | undefined
+): Promise<NormalizedClaim[]> {
   if (type === "url") {
     const res = await http(`${URLHAUS_BASE}/url/`, {
       method: "POST",
       headers: abuseHeaders(cfg.apiKey!),
       body: JSON.stringify({ url: value }),
-      signal: ctx.signal,
+      signal,
     });
     await assertAbuseOk(res, "URLhaus");
     const raw = await res.text();
     if (!raw.trim()) {
-      return { claims: [], newestObservedAt: undefined };
+      return [];
     }
     const body = JSON.parse(raw) as UrlhausUrlResponse;
     if (body.query_status !== "ok" || !body.url) {
-      return { claims: [], newestObservedAt: undefined };
+      return [];
     }
     const claim = urlhausLookupToClaim(body);
-    return { claims: claim ? [claim] : [], newestObservedAt: claim?.observedAt };
+    return claim ? [claim] : [];
   }
 
   if (isHashIndicatorType(type)) {
@@ -201,18 +226,14 @@ async function pullIndicatorLookup(
       method: "POST",
       headers: abuseHeaders(cfg.apiKey!),
       body: JSON.stringify({ query: "get_info", hash: value }),
-      signal: ctx.signal,
+      signal,
     });
     await assertAbuseOk(res, "MalwareBazaar");
     const body = (await res.json()) as MalwareBazaarResponse;
     if (body.query_status !== "ok" || !body.data?.length) {
-      return { claims: [], newestObservedAt: undefined };
+      return [];
     }
-    const claims = body.data.map((row) => malwareBazaarToClaim(type, value, row));
-    return {
-      claims,
-      newestObservedAt: claims[0]?.observedAt,
-    };
+    return body.data.map((row) => malwareBazaarToClaim(type, value, row));
   }
 
   if (type === "ip" || type === "domain") {
@@ -220,23 +241,19 @@ async function pullIndicatorLookup(
       method: "POST",
       headers: abuseHeaders(cfg.apiKey!),
       body: JSON.stringify({ query: "search_ioc", search_term: value }),
-      signal: ctx.signal,
+      signal,
     });
     await assertAbuseOk(res, "ThreatFox");
     const body = (await res.json()) as ThreatFoxResponse;
     if (body.query_status !== "ok" || !body.data?.length) {
-      return { claims: [], newestObservedAt: undefined };
+      return [];
     }
-    const claims = body.data
+    return body.data
       .map((row) => threatFoxToClaim(type, value, row))
       .filter((c): c is NormalizedClaim => c !== null);
-    return {
-      claims,
-      newestObservedAt: claims[0]?.observedAt,
-    };
   }
 
-  return { claims: [], newestObservedAt: undefined };
+  return [];
 }
 
 function abuseHeaders(apiKey: string): Record<string, string> {

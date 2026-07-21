@@ -3,7 +3,7 @@
 
 import type { Adapter, AdapterContext, AdapterResult, NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
-import { withVendorEnrichmentCache } from "../enrichment/cache";
+import { createVendorCacheStatusTracker, withVendorEnrichmentCache } from "../enrichment/cache";
 
 const SHODAN_BASE = "https://api.shodan.io";
 
@@ -55,6 +55,7 @@ export const shodanAdapter: Adapter = {
     const http = ctx.fetch ?? fetch;
     const claims: NormalizedClaim[] = [];
     let newest = 0;
+    const cacheStatus = createVendorCacheStatusTracker();
 
     for (const ip of ips) {
       if (ctx.signal?.aborted) {
@@ -74,6 +75,7 @@ export const shodanAdapter: Adapter = {
         },
       });
 
+      cacheStatus.record(cached);
       for (const claim of cached.claims) {
         claims.push(claim);
         const t = new Date(claim.observedAt).getTime();
@@ -84,6 +86,7 @@ export const shodanAdapter: Adapter = {
     return {
       claims,
       newestObservedAt: newest ? new Date(newest).toISOString() : undefined,
+      ...cacheStatus.result(),
     };
   },
 };
@@ -123,7 +126,7 @@ async function pullHost(
   signal: AbortSignal | undefined
 ): Promise<NormalizedClaim | null> {
   const res = await http(
-    `${SHODAN_BASE}/shodan/host/${encodeURIComponent(ip)}?key=${encodeURIComponent(apiKey)}`,
+    `${SHODAN_BASE}/shodan/host/${encodeURIComponent(ip)}?key=${encodeURIComponent(apiKey)}&minify=true`,
     { headers: { accept: "application/json" }, signal }
   );
 

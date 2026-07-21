@@ -20,8 +20,25 @@ export interface StagingVendorCacheEntry {
   writeGeneration: number;
 }
 
+// Hard cap on in-memory staged entries between weekly flushes. Each entry holds
+// full vendor claims JSON; without a ceiling a burst of live pulls (e.g. a large
+// feed ingest) can grow this map unbounded until the next flush. Insertion-order
+// (FIFO) eviction — Map preserves insertion order, and a write that updates an
+// existing key re-inserts it at the end, so eviction naturally drops the entries
+// least recently written.
+const MAX_STAGING_ENTRIES = 2000;
+
 const staging = new Map<string, StagingVendorCacheEntry>();
 const writeGenerationByKey = new Map<string, number>();
+
+function evictOldestStagingEntries(): void {
+  while (staging.size > MAX_STAGING_ENTRIES) {
+    const oldestKey = staging.keys().next().value;
+    if (oldestKey === undefined) break;
+    staging.delete(oldestKey);
+    writeGenerationByKey.delete(oldestKey);
+  }
+}
 
 export function stagingVendorCacheKey(input: {
   kind: IntegrationKind;
@@ -66,6 +83,9 @@ export function writeStagingVendorCache(input: {
   const key = stagingVendorCacheKey(input);
   const writeGeneration = (writeGenerationByKey.get(key) ?? 0) + 1;
   writeGenerationByKey.set(key, writeGeneration);
+  // Delete-then-set moves an already-staged key to the end of Map insertion
+  // order, so FIFO eviction below drops the least-recently-written entries.
+  staging.delete(key);
   staging.set(key, {
     kind: input.kind,
     indicatorType: input.indicatorType,
@@ -78,6 +98,7 @@ export function writeStagingVendorCache(input: {
     lastFetchedByTenantId: input.lastFetchedByTenantId,
     writeGeneration,
   });
+  evictOldestStagingEntries();
 }
 
 export function listStagingVendorCacheEntries(): StagingVendorCacheEntry[] {

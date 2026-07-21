@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { cache as reactCache } from "react";
 import { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db/transaction-context";
 import { withAuthLookupContext, withTenantContext } from "@/lib/db/tenant-context";
@@ -44,7 +45,13 @@ export function isUsageLimitError(error: unknown): error is UsageLimitError {
   return error instanceof UsageLimitError;
 }
 
-export async function getIdeTenantContext(userId: string): Promise<{
+/** React.cache under Next; identity in vitest (stock React 18 has no cache). */
+function requestCache<T extends (...args: never[]) => Promise<unknown>>(fn: T): T {
+  if (typeof reactCache === "function") return reactCache(fn) as T;
+  return fn;
+}
+
+type IdeTenantContext = {
   tenantId: string;
   userId: string;
   plan: IdePlan;
@@ -56,7 +63,12 @@ export async function getIdeTenantContext(userId: string): Promise<{
   stripeCustomerId: string | null;
   enterpriseTier: EnterpriseTier | null;
   enterpriseSeats: number | null;
-} | null> {
+};
+
+/** Per-request memo — lookup actions call this repeatedly for one immutable fact. */
+export const getIdeTenantContext = requestCache(async function getIdeTenantContext(
+  userId: string
+): Promise<IdeTenantContext | null> {
   return withAuthLookupContext(userId, async () => {
     const user = await getDb().user.findFirst({
       where: { id: userId },
@@ -95,7 +107,7 @@ export async function getIdeTenantContext(userId: string): Promise<{
       enterpriseSeats: billing?.seats ?? null,
     };
   });
-}
+});
 
 function rowsToUsage(
   rows: Array<{ kind: string; _sum: { quantity: number | null } }>

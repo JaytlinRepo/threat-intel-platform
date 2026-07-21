@@ -22,6 +22,7 @@ import { isHashIndicatorType } from "../scoring-hash";
 import type { IndicatorType } from "../types";
 import type { Adapter, AdapterContext, AdapterResult, NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 
 const CIRCL_BASE = "https://hashlookup.circl.lu";
 
@@ -105,70 +106,94 @@ export const circlHashlookupAdapter: Adapter = {
     const algo = type === "hash_sha256" ? "sha256" : "md5";
 
     const doFetch = ctx.fetch ?? fetch;
-    let res: Response;
-    try {
-      res = await doFetch(`${CIRCL_BASE}/lookup/${algo}/${encodeURIComponent(value)}`, {
-        headers: { Accept: "application/json" },
-        signal: ctx.signal,
-      });
-    } catch (err) {
-      throw new AdapterError(
-        "transient",
-        `CIRCL hashlookup request failed: ${err instanceof Error ? err.message : "network error"}`
-      );
-    }
-
-    // 404 = hash not in any known-good set. That's a miss, not a benign verdict.
-    if (res.status === 404) return { claims: [] };
-    if (res.status === 429) {
-      const retry = Number(res.headers.get("retry-after") ?? "60");
-      throw new AdapterError("rate_limit", "CIRCL hashlookup rate limit hit", retry);
-    }
-    if (res.status >= 500) {
-      throw new AdapterError("transient", `CIRCL hashlookup returned ${res.status}`);
-    }
-    if (!res.ok) return { claims: [] };
-
-    let body: CirclHashRecord;
-    try {
-      const parsed = await res.json();
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { claims: [] };
-      body = parsed as CirclHashRecord;
-    } catch {
-      return { claims: [] };
-    }
-
-    const trust = toFiniteNumber(body["hashlookup:trust"]);
-    // Never assert "known good" over CIRCL's own malicious verdict, and stay
-    // silent for low-trust records rather than weakly cancel a malicious floor.
-    if (isKnownMaliciousFlag(body.KnownMalicious)) return { claims: [] };
-    if (trust !== null && trust < CIRCL_TRUST_FLOOR) return { claims: [] };
-
-    const now = new Date().toISOString();
-    const label = sourcesLabel(body);
-    const fileName = typeof body.FileName === "string" ? body.FileName.trim() : "";
-    const summary = [
-      `CIRCL hashlookup: ${CIRCL_KNOWN_GOOD_MARKER}`,
-      label ? `(${label})` : null,
-      fileName ? `— ${fileName}` : null,
-      trust !== null ? `· trust ${trust}` : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
-
-    const claim: NormalizedClaim = {
-      externalId: `circlhashlookup:${algo}:${value}`,
+    const cached = await withVendorEnrichmentCache({
+      lastFetchedByTenantId: ctx.tenantId,
+      kind: "circl_hashlookup",
       indicatorType: type,
       indicatorValue: value,
-      claimType: "reputation_assertion",
-      claimSummary: summary,
-      sourceConfidence: trust !== null ? Math.max(0.5, Math.min(1, trust / 100)) : 0.9,
-      observedAt: now,
-      assertedAt: now,
-      signal: "contradicting", // known-good reference argues AGAINST malicious
-      hints: { tags: ["known-good", "nsrl"] },
-    };
+      pullConfig: {},
+      bypassCache: ctx.bypassVendorCache,
+      fetch: async () => ({ claims: await fetchCirclClaim(value, type, algo, doFetch, ctx.signal) }),
+    });
 
-    return { claims: [claim], newestObservedAt: now };
+    return {
+      claims: cached.claims,
+      newestObservedAt: cached.claims[0]?.observedAt,
+      ...(cached.fromCache ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() } : {}),
+    };
   },
 };
+
+async function fetchCirclClaim(
+  value: string,
+  type: IndicatorType,
+  algo: "sha256" | "md5",
+  doFetch: typeof fetch,
+  signal: AbortSignal | undefined
+): Promise<NormalizedClaim[]> {
+  let res: Response;
+  try {
+    res = await doFetch(`${CIRCL_BASE}/lookup/${algo}/${encodeURIComponent(value)}`, {
+      headers: { Accept: "application/json" },
+      signal,
+    });
+  } catch (err) {
+    throw new AdapterError(
+      "transient",
+      `CIRCL hashlookup request failed: ${err instanceof Error ? err.message : "network error"}`
+    );
+  }
+
+  // 404 = hash not in any known-good set. That's a miss, not a benign verdict.
+  if (res.status === 404) return [];
+  if (res.status === 429) {
+    const retry = Number(res.headers.get("retry-after") ?? "60");
+    throw new AdapterError("rate_limit", "CIRCL hashlookup rate limit hit", retry);
+  }
+  if (res.status >= 500) {
+    throw new AdapterError("transient", `CIRCL hashlookup returned ${res.status}`);
+  }
+  if (!res.ok) return [];
+
+  let body: CirclHashRecord;
+  try {
+    const parsed = await res.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [];
+    body = parsed as CirclHashRecord;
+  } catch {
+    return [];
+  }
+
+  const trust = toFiniteNumber(body["hashlookup:trust"]);
+  // Never assert "known good" over CIRCL's own malicious verdict, and stay
+  // silent for low-trust records rather than weakly cancel a malicious floor.
+  if (isKnownMaliciousFlag(body.KnownMalicious)) return [];
+  if (trust !== null && trust < CIRCL_TRUST_FLOOR) return [];
+
+  const now = new Date().toISOString();
+  const label = sourcesLabel(body);
+  const fileName = typeof body.FileName === "string" ? body.FileName.trim() : "";
+  const summary = [
+    `CIRCL hashlookup: ${CIRCL_KNOWN_GOOD_MARKER}`,
+    label ? `(${label})` : null,
+    fileName ? `— ${fileName}` : null,
+    trust !== null ? `· trust ${trust}` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const claim: NormalizedClaim = {
+    externalId: `circlhashlookup:${algo}:${value}`,
+    indicatorType: type,
+    indicatorValue: value,
+    claimType: "reputation_assertion",
+    claimSummary: summary,
+    sourceConfidence: trust !== null ? Math.max(0.5, Math.min(1, trust / 100)) : 0.9,
+    observedAt: now,
+    assertedAt: now,
+    signal: "contradicting", // known-good reference argues AGAINST malicious
+    hints: { tags: ["known-good", "nsrl"] },
+  };
+
+  return [claim];
+}

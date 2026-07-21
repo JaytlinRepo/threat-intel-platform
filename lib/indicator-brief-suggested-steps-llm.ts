@@ -3,6 +3,7 @@
 import { BRIEF_STEPS_SYSTEM_PROMPT } from "@/lib/ai/prompts/brief-steps";
 import { completeForTask } from "@/lib/ai/model-gateway";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
+import { toolContextForLlm } from "./indicator-brief-types";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import { isBriefGenerationAborted } from "./indicator-brief-abort";
 import { isAzureOpenAiConfigured } from "./server/azure-openai";
@@ -62,7 +63,7 @@ export async function refineSuggestedStepsWithAzure(
         { role: "system", content: BRIEF_STEPS_SYSTEM_PROMPT },
         {
           role: "user",
-          content: `Refine these suggested steps:\n\nContext:\n${JSON.stringify(ctx, null, 2)}\n\nDraft:\n${JSON.stringify(draft, null, 2)}`,
+          content: `Refine these suggested steps:\n\nContext:\n${JSON.stringify(toolContextForLlm(ctx))}\n\nDraft:\n${JSON.stringify(draft)}`,
         },
       ],
       signal,

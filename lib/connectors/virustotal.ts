@@ -14,7 +14,7 @@ import type {
   AdapterResult,
 } from "./types";
 import { AdapterError } from "./types";
-import { withVendorEnrichmentCache } from "../enrichment/cache";
+import { createVendorCacheStatusTracker, withVendorEnrichmentCache } from "../enrichment/cache";
 import {
   entityRoute,
   fetchVirusTotalEnrichment,
@@ -61,6 +61,7 @@ export const virustotalAdapter: Adapter = {
     const claims: import("./types").NormalizedClaim[] = [];
     let quotaUsedPct: number | undefined;
     let newest = 0;
+    const cacheStatus = createVendorCacheStatusTracker();
 
     for (const value of values) {
       if (ctx.signal?.aborted) {
@@ -92,6 +93,7 @@ export const virustotalAdapter: Adapter = {
           },
         });
 
+        cacheStatus.record(cached);
         if (cached.quotaUsedPct != null) quotaUsedPct = cached.quotaUsedPct;
 
         for (const claim of cached.claims) {
@@ -112,6 +114,7 @@ export const virustotalAdapter: Adapter = {
       claims,
       newestObservedAt: newest ? new Date(newest).toISOString() : undefined,
       quotaUsedPct,
+      ...cacheStatus.result(),
     };
   },
 };

@@ -70,6 +70,7 @@ import {
 import { normalizeCveId } from "@/lib/platform-feeds/cve-id";
 import type { IdeBulkLookupRow } from "./bulk-lookup";
 import {
+  bulkLookupRowFromError,
   bulkLookupRowFromSession,
   BULK_LOOKUP_CONCURRENCY,
   mapWithConcurrency,
@@ -786,21 +787,57 @@ export async function ideBulkLookupAction(lines: string[]): Promise<{
     });
   }
 
-  const results = await mapWithConcurrency(values, BULK_LOOKUP_CONCURRENCY, async (row) => {
-    try {
-      const record = await performLookup(
-        { tenantId: ctx.tenantId, userId: session.userId },
-        { value: row.raw, prepaid: true }
-      );
-      return bulkLookupRowFromSession(row.line, row.raw, record);
-    } catch (error) {
-      return {
-        line: row.line,
-        value: row.raw,
-        error: error instanceof Error ? error.message : String(error),
-      };
+  // Group by normalized value so duplicate indicators pasted into the same
+  // batch (e.g. the same IP repeated across lines) run the enrichment pull +
+  // session write ONCE and reuse that result for every duplicate line — usage
+  // billing already dedupes (countChargeableLookups above), but execution
+  // didn't. Two lines racing on the same not-yet-created session would each
+  // enrich and create their own duplicate lookup session.
+  const groupByNormalizedValue = new Map<string, typeof values>();
+  for (const row of values) {
+    const { value } = parseLookupInput(row.raw);
+    const group = groupByNormalizedValue.get(value);
+    if (group) group.push(row);
+    else groupByNormalizedValue.set(value, [row]);
+  }
+
+  type LookupGroup = (typeof values)[number][];
+  type GroupOutcome =
+    | { ok: true; group: LookupGroup; record: LookupSessionWithVerdict }
+    | { ok: false; group: LookupGroup; error: string };
+
+  const groupOutcomes: GroupOutcome[] = await mapWithConcurrency(
+    [...groupByNormalizedValue.values()],
+    BULK_LOOKUP_CONCURRENCY,
+    async (group): Promise<GroupOutcome> => {
+      const leader = group[0]!;
+      try {
+        const record = await performLookup(
+          { tenantId: ctx.tenantId, userId: session.userId },
+          { value: leader.raw, prepaid: true }
+        );
+        return { ok: true, group, record };
+      } catch (error) {
+        return {
+          ok: false,
+          group,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
     }
-  });
+  );
+
+  const results: IdeBulkLookupRow[] = [];
+  for (const outcome of groupOutcomes) {
+    for (const row of outcome.group) {
+      results.push(
+        outcome.ok
+          ? bulkLookupRowFromSession(row.line, row.raw, outcome.record)
+          : bulkLookupRowFromError(row.line, row.raw, outcome.error)
+      );
+    }
+  }
+  results.sort((a, b) => a.line - b.line);
 
   return { results };
 }

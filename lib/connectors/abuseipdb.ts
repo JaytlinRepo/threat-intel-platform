@@ -8,7 +8,7 @@ import type {
   NormalizedClaim,
 } from "./types";
 import { AdapterError } from "./types";
-import { withVendorEnrichmentCache } from "../enrichment/cache";
+import { createVendorCacheStatusTracker, withVendorEnrichmentCache } from "../enrichment/cache";
 import {
   abuseipdbCategoryName,
   abuseipdbCategoryNames,
@@ -63,6 +63,7 @@ export const abuseipdbAdapter: Adapter = {
     const maxAgeInDays = config.maxAgeInDays ?? 90;
     const claims: NormalizedClaim[] = [];
     let newest = 0;
+    const cacheStatus = createVendorCacheStatusTracker();
 
     for (const ip of ips) {
       if (ctx.signal?.aborted) {
@@ -84,6 +85,7 @@ export const abuseipdbAdapter: Adapter = {
         },
       });
 
+      cacheStatus.record(cached);
       for (const claim of cached.claims) {
         claims.push(claim);
         const t = new Date(claim.observedAt).getTime();
@@ -94,6 +96,7 @@ export const abuseipdbAdapter: Adapter = {
     return {
       claims,
       newestObservedAt: newest ? new Date(newest).toISOString() : undefined,
+      ...cacheStatus.result(),
     };
   },
 };

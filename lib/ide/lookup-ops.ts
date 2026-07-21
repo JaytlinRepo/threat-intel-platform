@@ -7,7 +7,7 @@ import { enrichIndicator } from "@/lib/enrichment/orchestrator";
 import {
   resolveServerCredentialsForKind,
 } from "@/lib/server/tenant-credentials";
-import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
+import { planVendorEnrichmentTools } from "@/lib/enrichment/vendor-tools";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
@@ -60,9 +60,13 @@ export async function runLookupEnrichment(
   await withTenantContext(tenantId, async () => {
     await ensureTenant(tenantMetaForId(tenantId));
   });
-  const kinds = applicableEnrichmentKinds(type);
+  // Resolve credentials only for the tools the standard plan will actually
+  // invoke — comprehensive-only vendors (Shodan, Mandiant, Recorded Future,
+  // MISP) are skipped by enrichIndicator's standard mode anyway, so resolving
+  // their credentials here was a wasted Key Vault / DB round trip per lookup.
+  const toolPlan = planVendorEnrichmentTools({ indicatorType: type, mode: "standard" });
   const credentialEntries = await Promise.all(
-    kinds.map(
+    toolPlan.selectedKinds.map(
       async (kind) =>
         [kind, await resolveServerCredentialsForKind(tenantId, kind, [])] as const
     )

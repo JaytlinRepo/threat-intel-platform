@@ -6,6 +6,7 @@
 import type { IndicatorType } from "../types";
 import type { Adapter, AdapterContext, AdapterResult, NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 
 const RDAP_BASE = "https://rdap.org/domain";
 
@@ -70,55 +71,78 @@ export const rdapAdapter: Adapter = {
     }
 
     const doFetch = ctx.fetch ?? fetch;
-    let res: Response;
-    try {
-      res = await doFetch(`${RDAP_BASE}/${encodeURIComponent(value)}`, {
-        headers: { Accept: "application/rdap+json" },
-        signal: ctx.signal,
-      });
-    } catch (err) {
-      throw new AdapterError(
-        "transient",
-        `RDAP request failed: ${err instanceof Error ? err.message : "network error"}`
-      );
-    }
-
-    // 404 = domain not found in RDAP (unsupported TLD / unregistered) — no data,
-    // not an error.
-    if (res.status === 404) return { claims: [] };
-    if (!res.ok) throw new AdapterError("transient", `RDAP returned ${res.status}`);
-
-    const body = (await res.json()) as RdapResponse;
-    const registered = registrationDate(body.events);
-    if (!registered) return { claims: [] };
-
-    const registeredMs = Date.parse(registered);
-    if (Number.isNaN(registeredMs)) return { claims: [] };
-
-    const now = Date.now();
-    const ageDays = Math.max(0, Math.floor((now - registeredMs) / DAY_MS));
-    const { signal, confidence, tag, descriptor } = ageAssessment(ageDays);
-    const registeredIso = new Date(registeredMs).toISOString();
-    const registeredDay = registeredIso.slice(0, 10);
-
-    const summary =
-      signal === "supporting"
-        ? `Domain registered ${registeredDay} — ${descriptor} ${ageDays} day${ageDays === 1 ? "" : "s"} old`
-        : `Domain registered ${registeredDay} (${ageDays} days old)`;
-
-    const claim: NormalizedClaim = {
-      externalId: `rdap:${value}:registration`,
+    const cached = await withVendorEnrichmentCache({
+      lastFetchedByTenantId: ctx.tenantId,
+      kind: "rdap",
       indicatorType: "domain",
       indicatorValue: value,
-      claimType: "whois_record",
-      claimSummary: summary,
-      sourceConfidence: confidence,
-      observedAt: new Date(now).toISOString(),
-      assertedAt: new Date(now).toISOString(),
-      signal,
-      ...(tag ? { hints: { tags: [tag] } } : {}),
-    };
+      pullConfig: {},
+      bypassCache: ctx.bypassVendorCache,
+      fetch: async () => ({ claims: await fetchRdapClaim(value, doFetch, ctx.signal) }),
+    });
 
-    return { claims: [claim], newestObservedAt: new Date(now).toISOString() };
+    const newest = cached.claims[0]?.observedAt;
+    return {
+      claims: cached.claims,
+      newestObservedAt: newest,
+      ...(cached.fromCache ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() } : {}),
+    };
   },
 };
+
+async function fetchRdapClaim(
+  value: string,
+  doFetch: typeof fetch,
+  signal: AbortSignal | undefined
+): Promise<NormalizedClaim[]> {
+  let res: Response;
+  try {
+    res = await doFetch(`${RDAP_BASE}/${encodeURIComponent(value)}`, {
+      headers: { Accept: "application/rdap+json" },
+      signal,
+    });
+  } catch (err) {
+    throw new AdapterError(
+      "transient",
+      `RDAP request failed: ${err instanceof Error ? err.message : "network error"}`
+    );
+  }
+
+  // 404 = domain not found in RDAP (unsupported TLD / unregistered) — no data,
+  // not an error.
+  if (res.status === 404) return [];
+  if (!res.ok) throw new AdapterError("transient", `RDAP returned ${res.status}`);
+
+  const body = (await res.json()) as RdapResponse;
+  const registered = registrationDate(body.events);
+  if (!registered) return [];
+
+  const registeredMs = Date.parse(registered);
+  if (Number.isNaN(registeredMs)) return [];
+
+  const now = Date.now();
+  const ageDays = Math.max(0, Math.floor((now - registeredMs) / DAY_MS));
+  const { signal: claimSignal, confidence, tag, descriptor } = ageAssessment(ageDays);
+  const registeredIso = new Date(registeredMs).toISOString();
+  const registeredDay = registeredIso.slice(0, 10);
+
+  const summary =
+    claimSignal === "supporting"
+      ? `Domain registered ${registeredDay} — ${descriptor} ${ageDays} day${ageDays === 1 ? "" : "s"} old`
+      : `Domain registered ${registeredDay} (${ageDays} days old)`;
+
+  const claim: NormalizedClaim = {
+    externalId: `rdap:${value}:registration`,
+    indicatorType: "domain",
+    indicatorValue: value,
+    claimType: "whois_record",
+    claimSummary: summary,
+    sourceConfidence: confidence,
+    observedAt: new Date(now).toISOString(),
+    assertedAt: new Date(now).toISOString(),
+    signal: claimSignal,
+    ...(tag ? { hints: { tags: [tag] } } : {}),
+  };
+
+  return [claim];
+}

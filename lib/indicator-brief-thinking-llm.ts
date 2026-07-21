@@ -3,6 +3,7 @@
 import { BRIEF_THINKING_SYSTEM_PROMPT } from "@/lib/ai/prompts/brief-thinking";
 import { completeForTask } from "@/lib/ai/model-gateway";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
+import { toolContextForLlm } from "./indicator-brief-types";
 import { isBriefGenerationAborted } from "./indicator-brief-abort";
 import { isAzureOpenAiConfigured } from "./server/azure-openai";
 
@@ -19,7 +20,7 @@ export async function generateThinkingTraceWithAzure(
         { role: "system", content: BRIEF_THINKING_SYSTEM_PROMPT },
         {
           role: "user",
-          content: `Write your reasoning trace for this indicator:\n\n${JSON.stringify(ctx, null, 2)}`,
+          content: `Write your reasoning trace for this indicator:\n\n${JSON.stringify(toolContextForLlm(ctx))}`,
         },
       ],
       signal,

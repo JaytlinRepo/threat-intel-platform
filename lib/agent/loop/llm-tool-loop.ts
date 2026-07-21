@@ -66,6 +66,16 @@ export type RunMcpToolFn = (input: {
 const MAX_ROUNDS = 2;
 const MAX_TOTAL_CALLS = 5;
 const MAX_CALLS_PER_ROUND = 4;
+// Caps citations fed back into the planner's next round and returned to the
+// caller — an unbounded citation list bloats both the follow-up round's
+// prompt and any downstream brief/attachment context built from the result.
+const MAX_WEB_CITATIONS = 10;
+
+function pushCitation(webCitations: AgentWebCitation[], citation: AgentWebCitation): void {
+  if (webCitations.length >= MAX_WEB_CITATIONS) return;
+  if (webCitations.some((row) => row.url === citation.url)) return;
+  webCitations.push(citation);
+}
 
 export interface LlmToolLoopInput {
   question: string;
@@ -385,9 +395,7 @@ export async function runLlmToolLoop(
             const result = await input.webSearch(query);
             if (result.ok && result.citations) {
               for (const citation of result.citations) {
-                if (!webCitations.some((row) => row.url === citation.url)) {
-                  webCitations.push(citation);
-                }
+                pushCitation(webCitations, citation);
               }
             }
           } catch {
@@ -424,9 +432,7 @@ export async function runLlmToolLoop(
                 citations: res.citations,
               });
               for (const citation of res.citations ?? []) {
-                if (!webCitations.some((row) => row.url === citation.url)) {
-                  webCitations.push(citation);
-                }
+                pushCitation(webCitations, citation);
               }
             }
           } catch {

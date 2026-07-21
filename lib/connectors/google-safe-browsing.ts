@@ -7,6 +7,7 @@
 import type { IndicatorType } from "../types";
 import type { Adapter, AdapterContext, AdapterResult, NormalizedClaim } from "./types";
 import { AdapterError } from "./types";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 
 const GSB_ENDPOINT = "https://safebrowsing.googleapis.com/v4/threatMatches:find";
 const CLIENT_ID = "intellescope";
@@ -80,64 +81,89 @@ export const googleSafeBrowsingAdapter: Adapter = {
     }
 
     const http = ctx.fetch ?? fetch;
-    let res: Response;
-    try {
-      res = await http(`${GSB_ENDPOINT}?key=${encodeURIComponent(config.apiKey.trim())}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          client: { clientId: CLIENT_ID, clientVersion: CLIENT_VERSION },
-          threatInfo: {
-            threatTypes: THREAT_TYPES,
-            platformTypes: ["ANY_PLATFORM"],
-            threatEntryTypes: ["URL"],
-            threatEntries: threatEntries(type, value),
-          },
-        }),
-        signal: ctx.signal,
-      });
-    } catch {
-      throw new AdapterError("transient", "Safe Browsing request failed");
-    }
-
-    if (res.status === 400 || res.status === 403) {
-      throw new AdapterError("auth", `Safe Browsing rejected the request (${res.status})`);
-    }
-    if (res.status === 429) {
-      throw new AdapterError("rate_limit", "Safe Browsing rate limit exceeded");
-    }
-    if (!res.ok) {
-      throw new AdapterError("transient", `Safe Browsing returned ${res.status}`);
-    }
-
-    const body = (await res.json()) as { matches?: GsbMatch[] };
-    const matches = body.matches ?? [];
-    // Empty is NOT a benign verdict — Safe Browsing only lists known-bad — so a
-    // clean response emits no claim.
-    if (matches.length === 0) return { claims: [] };
-
-    const types = [...new Set(matches.map((m) => m.threatType).filter((t): t is string => !!t))];
-    const known = types.filter((t) => THREAT_META[t]);
-    const meta = (known.length > 0 ? known : types).map(
-      (t) => THREAT_META[t] ?? { confidence: 0.8, label: t.toLowerCase().replace(/_/g, " "), tag: t.toLowerCase() }
-    );
-    const confidence = Math.max(...meta.map((m) => m.confidence));
-    const labels = meta.map((m) => m.label);
-    const tags = [...new Set(meta.map((m) => m.tag))];
-
-    const now = new Date().toISOString();
-    const claim: NormalizedClaim = {
-      externalId: `gsb:${type}:${value.toLowerCase()}`,
+    const apiKey = config.apiKey.trim();
+    const cached = await withVendorEnrichmentCache({
+      lastFetchedByTenantId: ctx.tenantId,
+      kind: "google_safe_browsing",
       indicatorType: type,
       indicatorValue: value,
-      claimType: "reputation_assertion",
-      claimSummary: `Google Safe Browsing flags this as ${labels.join(" + ")}`,
-      sourceConfidence: confidence,
-      observedAt: now,
-      assertedAt: now,
-      signal: "supporting",
-      hints: { tags },
+      pullConfig: {},
+      bypassCache: ctx.bypassVendorCache,
+      fetch: async () => ({ claims: await fetchGsbClaim(type, value, apiKey, http, ctx.signal) }),
+    });
+
+    return {
+      claims: cached.claims,
+      newestObservedAt: cached.claims[0]?.observedAt,
+      ...(cached.fromCache ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() } : {}),
     };
-    return { claims: [claim], newestObservedAt: now };
   },
 };
+
+async function fetchGsbClaim(
+  type: IndicatorType,
+  value: string,
+  apiKey: string,
+  http: typeof fetch,
+  signal: AbortSignal | undefined
+): Promise<NormalizedClaim[]> {
+  let res: Response;
+  try {
+    res = await http(`${GSB_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client: { clientId: CLIENT_ID, clientVersion: CLIENT_VERSION },
+        threatInfo: {
+          threatTypes: THREAT_TYPES,
+          platformTypes: ["ANY_PLATFORM"],
+          threatEntryTypes: ["URL"],
+          threatEntries: threatEntries(type, value),
+        },
+      }),
+      signal,
+    });
+  } catch {
+    throw new AdapterError("transient", "Safe Browsing request failed");
+  }
+
+  if (res.status === 400 || res.status === 403) {
+    throw new AdapterError("auth", `Safe Browsing rejected the request (${res.status})`);
+  }
+  if (res.status === 429) {
+    throw new AdapterError("rate_limit", "Safe Browsing rate limit exceeded");
+  }
+  if (!res.ok) {
+    throw new AdapterError("transient", `Safe Browsing returned ${res.status}`);
+  }
+
+  const body = (await res.json()) as { matches?: GsbMatch[] };
+  const matches = body.matches ?? [];
+  // Empty is NOT a benign verdict — Safe Browsing only lists known-bad — so a
+  // clean response emits no claim.
+  if (matches.length === 0) return [];
+
+  const types = [...new Set(matches.map((m) => m.threatType).filter((t): t is string => !!t))];
+  const known = types.filter((t) => THREAT_META[t]);
+  const meta = (known.length > 0 ? known : types).map(
+    (t) => THREAT_META[t] ?? { confidence: 0.8, label: t.toLowerCase().replace(/_/g, " "), tag: t.toLowerCase() }
+  );
+  const confidence = Math.max(...meta.map((m) => m.confidence));
+  const labels = meta.map((m) => m.label);
+  const tags = [...new Set(meta.map((m) => m.tag))];
+
+  const now = new Date().toISOString();
+  const claim: NormalizedClaim = {
+    externalId: `gsb:${type}:${value.toLowerCase()}`,
+    indicatorType: type,
+    indicatorValue: value,
+    claimType: "reputation_assertion",
+    claimSummary: `Google Safe Browsing flags this as ${labels.join(" + ")}`,
+    sourceConfidence: confidence,
+    observedAt: now,
+    assertedAt: now,
+    signal: "supporting",
+    hints: { tags },
+  };
+  return [claim];
+}

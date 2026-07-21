@@ -12,11 +12,48 @@ import {
 import { hasAdapterCredentials } from "@/lib/enrichment/credentials";
 import type { IntegrationKind } from "@/lib/types";
 
-const vendorByKind = new Map<string, Record<string, string>>();
-const authByIntegration = new Map<string, Record<string, string>>();
+interface CredentialCacheEntry {
+  value: Record<string, string>;
+  /** null = cached indefinitely (invalidated only by an explicit save). Empty
+   *  results get a short TTL instead, so a credential configured out-of-band
+   *  (another process, or a save that raced this read) is picked up again
+   *  soon rather than being memoized as "no creds" for the process lifetime. */
+  expiresAt: number | null;
+}
+
+/** How long an empty credential lookup stays memoized before re-reading the vault. */
+const EMPTY_CREDENTIAL_MEMO_TTL_MS = 30_000;
+
+const vendorByKind = new Map<string, CredentialCacheEntry>();
+const authByIntegration = new Map<string, CredentialCacheEntry>();
 
 function tenantKey(tenantId: string, suffix: string): string {
   return `${tenantId}:${suffix}`;
+}
+
+function readMemo(
+  cache: Map<string, CredentialCacheEntry>,
+  key: string
+): Record<string, string> | undefined {
+  const entry = cache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
+function writeMemo(
+  cache: Map<string, CredentialCacheEntry>,
+  key: string,
+  value: Record<string, string>
+): void {
+  const hasCredentials = Object.keys(value).length > 0;
+  cache.set(key, {
+    value,
+    expiresAt: hasCredentials ? null : Date.now() + EMPTY_CREDENTIAL_MEMO_TTL_MS,
+  });
 }
 
 function readAuthFromConfig(config: unknown): Record<string, string> | undefined {
@@ -82,7 +119,8 @@ export async function loadVendorCredentials(
   tenantId: string,
   kind: IntegrationKind
 ): Promise<Record<string, string>> {
-  const mem = vendorByKind.get(tenantKey(tenantId, kind));
+  const key = tenantKey(tenantId, kind);
+  const mem = readMemo(vendorByKind, key);
   if (mem) return { ...mem };
 
   if (!isPersistenceEnabled()) return {};
@@ -102,9 +140,7 @@ export async function loadVendorCredentials(
     }
   }
   const merged = await readVaultScope(vault, tenantId, scope, legacy);
-  if (Object.keys(merged).length > 0) {
-    vendorByKind.set(tenantKey(tenantId, kind), merged);
-  }
+  writeMemo(vendorByKind, key, merged);
   return { ...merged };
 }
 
@@ -114,11 +150,12 @@ export async function saveVendorCredentials(
   config: Record<string, string>,
   integrationIds: string[]
 ): Promise<void> {
+  const key = tenantKey(tenantId, kind);
   const existing = isPersistenceEnabled()
     ? await loadVendorCredentials(tenantId, kind)
-    : vendorByKind.get(tenantKey(tenantId, kind)) ?? {};
+    : readMemo(vendorByKind, key) ?? {};
   const merged = mergeAuthConfig(existing, config);
-  vendorByKind.set(tenantKey(tenantId, kind), merged);
+  writeMemo(vendorByKind, key, merged);
 
   if (!isPersistenceEnabled()) return;
 
@@ -139,7 +176,8 @@ export async function loadIntegrationAuth(
   tenantId: string,
   integrationId: string
 ): Promise<Record<string, string>> {
-  const mem = authByIntegration.get(tenantKey(tenantId, integrationId));
+  const key = tenantKey(tenantId, integrationId);
+  const mem = readMemo(authByIntegration, key);
   if (mem) return { ...mem };
 
   if (!isPersistenceEnabled()) return {};
@@ -157,13 +195,16 @@ export async function loadIntegrationAuth(
     legacy
   );
   if (Object.keys(fromIntegration).length > 0) {
-    authByIntegration.set(tenantKey(tenantId, integrationId), fromIntegration);
+    writeMemo(authByIntegration, key, fromIntegration);
     return { ...fromIntegration };
   }
 
   if (row?.kind) {
-    return loadVendorCredentials(tenantId, row.kind as IntegrationKind);
+    const fromVendor = await loadVendorCredentials(tenantId, row.kind as IntegrationKind);
+    writeMemo(authByIntegration, key, fromVendor);
+    return fromVendor;
   }
+  writeMemo(authByIntegration, key, {});
   return {};
 }
 
@@ -174,7 +215,7 @@ export async function saveIntegrationAuth(
 ): Promise<void> {
   const existing = await loadIntegrationAuth(tenantId, integrationId);
   const merged = mergeAuthConfig(existing, config);
-  authByIntegration.set(tenantKey(tenantId, integrationId), merged);
+  writeMemo(authByIntegration, tenantKey(tenantId, integrationId), merged);
 
   if (!isPersistenceEnabled()) return;
 
@@ -256,5 +297,5 @@ export function seedVendorCredentialsForTests(
   kind: IntegrationKind,
   config: Record<string, string>
 ): void {
-  vendorByKind.set(tenantKey(tenantId, kind), { ...config });
+  writeMemo(vendorByKind, tenantKey(tenantId, kind), { ...config });
 }

@@ -1,12 +1,11 @@
-export const BRIEF_STEPS_SYSTEM_PROMPT = `You refine analyst next-step recommendations for a threat-intelligence platform.
+import { BRIEF_AGENT_SHARED_CONTEXT } from "./brief-shared-context";
 
-You receive structured tool context and a draft list of suggested steps (already factually correct).
+export const BRIEF_STEPS_SYSTEM_PROMPT = `${BRIEF_AGENT_SHARED_CONTEXT}
 
-The tool context includes agentTools.mitre (ATT&CK techniques) and agentTools.documents (analyst notes, sandbox/YARA evidence).
+Task: refine analyst next-step recommendations, from the tool context JSON and a draft list of suggested steps (already factually correct) in the next message.
 
-Rules:
-- Use ONLY facts from the tool context and draft steps — do NOT invent IOCs, assets, cases, or scores
-- Do NOT change the platform recommendation action (block/monitor/allow)
+Additional rules for this task:
+- Use ONLY facts from the tool context and draft steps — do NOT invent IOCs, assets, cases, or scores beyond what the draft already asserts
 - Improve clarity and actionability — short imperative titles, one-line details when helpful
 - Preserve step kind (enforce, govern, investigate, validate, correlate)
 - Return 2-5 steps max, ordered by urgency

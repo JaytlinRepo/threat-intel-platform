@@ -20,8 +20,12 @@ import type {
 import { AdapterError } from "./types";
 import { REF } from "../reference-iocs";
 import { isHashIndicatorType } from "../scoring-hash";
+import { withVendorEnrichmentCache } from "../enrichment/cache";
 
 const OTX_BASE = "https://otx.alienvault.com/api/v1";
+// A subscribed pulse can carry thousands of indicators (e.g. a large IOC-sharing
+// feed); cap per-pulse processing so one oversized pulse can't blow up pull time.
+const MAX_INDICATORS_PER_PULSE = 500;
 
 interface OtxConfig {
   apiKey?: string;
@@ -135,7 +139,7 @@ async function pullSubscribedPulses(cfg: OtxConfig, ctx: AdapterContext): Promis
 
   for (const pulse of body.results ?? []) {
     const pulseAttack = (pulse.attack_ids ?? []).map((a) => a.id);
-    for (const ind of pulse.indicators) {
+    for (const ind of pulse.indicators.slice(0, MAX_INDICATORS_PER_PULSE)) {
       const indicatorType = OTX_TYPE_MAP[ind.type];
       if (!indicatorType) continue;
       const observedAt = ind.created || pulse.modified;
@@ -338,6 +342,32 @@ async function pullIndicatorGeneral(
 
   const value = cfg.lookupValue!.trim();
   const http = ctx.fetch ?? fetch;
+  const cached = await withVendorEnrichmentCache({
+    lastFetchedByTenantId: ctx.tenantId,
+    kind: "alienvault_otx",
+    indicatorType: cfg.lookupType!,
+    indicatorValue: value,
+    pullConfig: {},
+    bypassCache: ctx.bypassVendorCache,
+    fetch: async () => ({
+      claims: await fetchOtxIndicatorClaim(otxType, value, cfg, http, ctx.signal),
+    }),
+  });
+
+  return {
+    claims: cached.claims,
+    newestObservedAt: cached.claims[0]?.observedAt,
+    ...(cached.fromCache ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() } : {}),
+  };
+}
+
+async function fetchOtxIndicatorClaim(
+  otxType: string,
+  value: string,
+  cfg: OtxConfig,
+  http: typeof fetch,
+  signal: AbortSignal | undefined
+): Promise<NormalizedClaim[]> {
   const res = await http(
     `${OTX_BASE}/indicators/${otxType}/${encodeURIComponent(value)}/general`,
     {
@@ -345,7 +375,7 @@ async function pullIndicatorGeneral(
         "X-OTX-API-KEY": cfg.apiKey!,
         accept: "application/json",
       },
-      signal: ctx.signal,
+      signal,
     }
   );
 
@@ -353,7 +383,7 @@ async function pullIndicatorGeneral(
     throw new AdapterError("auth", "OTX rejected the API key");
   }
   if (res.status === 404) {
-    return { claims: [], newestObservedAt: undefined };
+    return [];
   }
   if (res.status === 429) {
     const retry = Number(res.headers.get("retry-after") ?? "60");
@@ -370,7 +400,7 @@ async function pullIndicatorGeneral(
   const pulseCount = body.pulse_info?.count ?? 0;
   const falsePositive = (body.false_positive?.length ?? 0) > 0;
   if (pulseCount === 0 && (body.reputation ?? 0) === 0 && !falsePositive) {
-    return { claims: [], newestObservedAt: undefined };
+    return [];
   }
 
   const pulses = body.pulse_info?.pulses ?? [];
@@ -438,7 +468,7 @@ async function pullIndicatorGeneral(
     },
   };
 
-  return { claims: [claim], newestObservedAt: now };
+  return [claim];
 }
 
 function otxMalwareFamilyNames(

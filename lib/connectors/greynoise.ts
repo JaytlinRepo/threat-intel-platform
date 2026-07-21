@@ -13,7 +13,7 @@ import type {
   NormalizedClaim,
 } from "./types";
 import { AdapterError } from "./types";
-import { withVendorEnrichmentCache } from "../enrichment/cache";
+import { createVendorCacheStatusTracker, withVendorEnrichmentCache } from "../enrichment/cache";
 
 const GREYNOISE_BASE = "https://api.greynoise.io";
 const QUOTA_HEADER = "x-quota-used-pct";
@@ -90,6 +90,7 @@ export const greynoiseAdapter: Adapter = {
     const claims: NormalizedClaim[] = [];
     let quotaUsedPct: number | undefined;
     let newest = 0;
+    const cacheStatus = createVendorCacheStatusTracker();
 
     for (const ip of ips) {
       if (ctx.signal?.aborted) {
@@ -119,6 +120,7 @@ export const greynoiseAdapter: Adapter = {
         },
       });
 
+      cacheStatus.record(cached);
       if (cached.quotaUsedPct != null) quotaUsedPct = cached.quotaUsedPct;
       for (const claim of cached.claims) {
         claims.push(claim);
@@ -131,6 +133,7 @@ export const greynoiseAdapter: Adapter = {
       claims,
       newestObservedAt: newest ? new Date(newest).toISOString() : undefined,
       quotaUsedPct,
+      ...cacheStatus.result(),
     };
   },
 };

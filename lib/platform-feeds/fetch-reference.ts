@@ -1,9 +1,40 @@
 import { normalizeCveId } from "./cve-id";
-import { mergeEpssScores, mergeNvdRecords } from "./registry";
+import {
+  isNvdKnownMiss,
+  mergeEpssScores,
+  mergeNvdRecords,
+  recordNvdMiss,
+} from "./registry";
 import type { CveRecord, EpssScore } from "./types";
 
 const NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0";
 const EPSS_API = "https://api.first.org/data/v1/epss";
+const NVD_FETCH_TIMEOUT_MS = 20_000;
+
+function nvdHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const apiKey = process.env.NVD_API_KEY?.trim();
+  if (apiKey) headers.apiKey = apiKey;
+  return headers;
+}
+
+/** Combine an optional caller-provided cancellation signal with a hard
+ *  per-request timeout — a caller aborting (e.g. the orchestrator's 8s race
+ *  losing) stops the in-flight fetch instead of leaving it to run to
+ *  completion against NVD's rate limit for no one. */
+function withTimeout(signal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  if (!signal) return timeoutSignal;
+  if (typeof AbortSignal.any === "function") {
+    return AbortSignal.any([signal, timeoutSignal]);
+  }
+  if (signal.aborted) return signal;
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal.addEventListener("abort", onAbort, { once: true });
+  timeoutSignal.addEventListener("abort", onAbort, { once: true });
+  return controller.signal;
+}
 
 interface NvdApiResponse {
   vulnerabilities?: Array<{
@@ -59,27 +90,39 @@ function parseEpssScore(row: NonNullable<EpssApiResponse["data"]>[number]): Epss
   };
 }
 
-export async function fetchNvdRecordsForCves(cveIds: string[]): Promise<CveRecord[]> {
-  const unique = [...new Set(cveIds.map(normalizeCveId))];
+export async function fetchNvdRecordsForCves(
+  cveIds: string[],
+  signal?: AbortSignal
+): Promise<CveRecord[]> {
+  const unique = [...new Set(cveIds.map(normalizeCveId))].filter((id) => !isNvdKnownMiss(id));
   const records: CveRecord[] = [];
   for (const cveId of unique.slice(0, 40)) {
+    if (signal?.aborted) break;
     try {
       const response = await fetch(`${NVD_API}?cveId=${encodeURIComponent(cveId)}`, {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(20_000),
+        headers: nvdHeaders(),
+        signal: withTimeout(signal, NVD_FETCH_TIMEOUT_MS),
       });
       if (!response.ok) continue;
       const json = (await response.json()) as NvdApiResponse;
       const record = parseNvdRecord(json);
-      if (record) records.push(record);
+      if (record) {
+        records.push(record);
+      } else {
+        recordNvdMiss(cveId);
+      }
     } catch {
-      // Best-effort
+      // Best-effort — leave uncached so a transient failure (not a confirmed
+      // miss) retries next time rather than being suppressed for the TTL.
     }
   }
   return records;
 }
 
-export async function fetchEpssScoresForCves(cveIds: string[]): Promise<EpssScore[]> {
+export async function fetchEpssScoresForCves(
+  cveIds: string[],
+  signal?: AbortSignal
+): Promise<EpssScore[]> {
   const unique = [...new Set(cveIds.map(normalizeCveId))];
   if (unique.length === 0) return [];
   try {
@@ -87,7 +130,7 @@ export async function fetchEpssScoresForCves(cveIds: string[]): Promise<EpssScor
     for (const id of unique.slice(0, 100)) params.append("cve", id);
     const response = await fetch(`${EPSS_API}?${params}`, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(20_000),
+      signal: withTimeout(signal, NVD_FETCH_TIMEOUT_MS),
     });
     if (!response.ok) return [];
     const json = (await response.json()) as EpssApiResponse;
@@ -99,13 +142,16 @@ export async function fetchEpssScoresForCves(cveIds: string[]): Promise<EpssScor
   }
 }
 
-export async function refreshPlatformReferenceForCves(cveIds: string[]): Promise<{
+export async function refreshPlatformReferenceForCves(
+  cveIds: string[],
+  signal?: AbortSignal
+): Promise<{
   nvdCount: number;
   epssCount: number;
 }> {
   const [nvd, epss] = await Promise.all([
-    fetchNvdRecordsForCves(cveIds),
-    fetchEpssScoresForCves(cveIds),
+    fetchNvdRecordsForCves(cveIds, signal),
+    fetchEpssScoresForCves(cveIds, signal),
   ]);
   if (nvd.length) mergeNvdRecords(nvd);
   if (epss.length) mergeEpssScores(epss);

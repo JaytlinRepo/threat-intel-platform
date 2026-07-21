@@ -3,6 +3,7 @@
 import { BRIEF_SYNTHESIZE_SYSTEM_PROMPT } from "@/lib/ai/prompts/brief-synthesize";
 import { completeForTask } from "@/lib/ai/model-gateway";
 import type { IndicatorAgentBrief, IndicatorBriefToolContext } from "./indicator-brief-types";
+import { toolContextForLlm } from "./indicator-brief-types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
 import { isBriefGenerationAborted } from "./indicator-brief-abort";
 import { isAzureOpenAiConfigured } from "./server/azure-openai";
@@ -54,7 +55,9 @@ export function parseAgentBriefPayload(
 }
 
 function formatToolContext(ctx: IndicatorBriefToolContext): string {
-  return JSON.stringify(ctx, null, 2);
+  // Compact (no pretty-print indentation) — the model reads JSON structure
+  // fine either way, and indentation whitespace is pure token cost.
+  return JSON.stringify(toolContextForLlm(ctx));
 }
 
 export async function generateIndicatorBriefWithAzure(

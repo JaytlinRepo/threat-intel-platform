@@ -119,6 +119,45 @@ export interface VendorCacheFetchResult {
   fetchedAt?: Date;
 }
 
+/**
+ * Rolls up one or more `withVendorEnrichmentCache` calls within a single
+ * adapter `pull()` into the `fromCache` / `libraryFetchedAt` fields on
+ * `AdapterResult` — true only when every call in the pull was a cache hit, so
+ * a mixed pull (one target cached, another live) is correctly reported as a
+ * live call for budget-accounting purposes.
+ */
+export function createVendorCacheStatusTracker(): {
+  record: (hit: Pick<VendorCacheFetchResult, "fromCache" | "fetchedAt">) => void;
+  result: () => { fromCache?: boolean; libraryFetchedAt?: string };
+} {
+  let sawAny = false;
+  let allFromCache = true;
+  let latestFetchedAtMs: number | undefined;
+
+  return {
+    record(hit) {
+      sawAny = true;
+      if (!hit.fromCache) {
+        allFromCache = false;
+        return;
+      }
+      if (hit.fetchedAt) {
+        const t = hit.fetchedAt.getTime();
+        if (latestFetchedAtMs === undefined || t > latestFetchedAtMs) latestFetchedAtMs = t;
+      }
+    },
+    result() {
+      if (!sawAny || !allFromCache) return {};
+      return {
+        fromCache: true,
+        ...(latestFetchedAtMs !== undefined
+          ? { libraryFetchedAt: new Date(latestFetchedAtMs).toISOString() }
+          : {}),
+      };
+    },
+  };
+}
+
 /** Read shared cache before calling a vendor; write back after a live pull. */
 export async function withVendorEnrichmentCache(input: {
   lastFetchedByTenantId?: string;

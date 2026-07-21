@@ -60,3 +60,19 @@ export interface IndicatorBriefToolContext {
   /** Pre-run agent tools — MITRE lookups and document/evidence review */
   agentTools: IndicatorBriefAgentTools;
 }
+
+/**
+ * Strips the platform-internal indicator id before the tool context is
+ * serialized into an LLM prompt — the model never needs to echo it (prompts
+ * already forbid inventing/citing internal identifiers), so it's pure token
+ * cost on every brief/thinking/steps call.
+ */
+export function toolContextForLlm(
+  ctx: IndicatorBriefToolContext
+): Omit<IndicatorBriefToolContext, "indicator"> & {
+  indicator: Omit<IndicatorBriefToolContext["indicator"], "id">;
+} {
+  const { indicator, ...rest } = ctx;
+  const { id: _id, ...indicatorWithoutId } = indicator;
+  return { ...rest, indicator: indicatorWithoutId };
+}
