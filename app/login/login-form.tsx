@@ -227,20 +227,24 @@ export function LoginForm({
     if (busy) return;
     clearLoginUrlError();
     startBusy("password");
-    const result = await signIn("credentials", {
-      email: email.trim(),
-      password,
-      redirect: false,
-    });
-    if (result?.ok) {
-      await goAfterSignIn();
-      return;
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim(),
+        password,
+        redirect: false,
+      });
+      if (result?.ok) {
+        await goAfterSignIn();
+        return;
+      }
+      setPasswordError(
+        result?.error && /too many sign-in attempts/i.test(result.error)
+          ? result.error
+          : "Incorrect email or password."
+      );
+    } catch {
+      setPasswordError("Sign-in failed. Check your connection and try again.");
     }
-    setPasswordError(
-      result?.error && /too many sign-in attempts/i.test(result.error)
-        ? result.error
-        : "Incorrect email or password."
-    );
     stopBusy();
   }
 

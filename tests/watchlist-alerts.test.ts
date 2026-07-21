@@ -14,7 +14,7 @@ const SOURCES: Record<string, Source> = {
     name: "Feed",
     category: "feed",
     reliability: 0.8,
-    agreementWith: [],
+    agreementWith: {},
     independentDimension: "vendor",
     description: "",
   },

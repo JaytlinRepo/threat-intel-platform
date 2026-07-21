@@ -65,6 +65,7 @@ function makeSession(overrides: Partial<LookupSessionWithVerdict> = {}): LookupS
     mitreTechniqueIds: [],
     inferredActivityClass: "scanning",
     notes: null,
+    lastManualEnrichmentAt: null,
     createdAt: "2026-07-01T00:00:00Z",
     lastViewedAt: "2026-07-01T00:00:00Z",
     verdict: null,
@@ -72,6 +73,7 @@ function makeSession(overrides: Partial<LookupSessionWithVerdict> = {}): LookupS
     verdictSources: [],
     verdictChip: null,
     traits: [],
+    tags: [],
     intelProfile,
     ...overrides,
   };

@@ -215,6 +215,20 @@ describe("aggregateBypassPatterns", () => {
     expect(rows[1]).toEqual({ cause: "coverage_gap", count: 1 });
   });
 
+  it("counts unmapped bypasses as uncategorized and sorts them last", () => {
+    const dispositions: Disposition[] = [
+      disposition({ id: "1", outcome: "bypassed", bypassCause: "timing_gap", deployedAt: isoNDaysAgo(1) }),
+      disposition({ id: "2", outcome: "bypassed", deployedAt: isoNDaysAgo(1) }),
+      disposition({ id: "3", outcome: "bypassed", deployedAt: isoNDaysAgo(2) }),
+      disposition({ id: "4", outcome: "bypassed", deployedAt: isoNDaysAgo(3) }),
+    ];
+    const rows = aggregateBypassPatterns(dispositions, 7, NOW);
+    expect(rows).toEqual([
+      { cause: "timing_gap", count: 1 },
+      { cause: "uncategorized", count: 3 },
+    ]);
+  });
+
   it("returns an empty array when no bypasses fired", () => {
     const dispositions: Disposition[] = [
       disposition({ id: "1", outcome: "blocked" }),

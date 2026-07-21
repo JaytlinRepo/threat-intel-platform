@@ -22,6 +22,8 @@ describe("formatAgentContextReference", () => {
             tags: [],
           },
         ],
+        vulnerabilities: [],
+        indicatorCveLinks: [],
         cases: [],
         threatGroups: [],
         clusterDefinitions: [],

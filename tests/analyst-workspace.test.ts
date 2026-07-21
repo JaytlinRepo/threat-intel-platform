@@ -4,9 +4,11 @@ import {
   closeAnalystTab,
   createFolderNode,
   defaultAnalystWorkspace,
+  loadAnalystWorkspace,
   normalizeAnalystWorkspace,
   openAnalystTab,
   renameAnalystNode,
+  saveAnalystWorkspace,
 } from "@/lib/analyst-workspace";
 
 describe("analyst workspace directory", () => {
@@ -78,5 +80,55 @@ describe("analyst workspace directory", () => {
     workspace = closeAnalystTab(workspace, folder.node.id);
     expect(workspace.openTabIds).not.toContain(folder.node.id);
     expect(workspace.selectedId).toBe(noteId);
+  });
+});
+
+describe("analyst workspace persistence", () => {
+  const tenantId = "tenant_test";
+  const userId = "user_test";
+
+  function installLocalStorage() {
+    const store = new Map<string, string>();
+    const localStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => store.clear(),
+      get length() {
+        return store.size;
+      },
+      key: (index: number) => [...store.keys()][index] ?? null,
+    };
+    Object.defineProperty(globalThis, "window", {
+      value: { localStorage },
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "localStorage", {
+      value: localStorage,
+      configurable: true,
+    });
+    return store;
+  }
+
+  it("refuses to overwrite a newer blob from another tab", () => {
+    installLocalStorage();
+    const older = defaultAnalystWorkspace();
+    older.updatedAt = "2026-01-01T00:00:00.000Z";
+    const newer = {
+      ...defaultAnalystWorkspace(),
+      updatedAt: "2026-06-01T00:00:00.000Z",
+      title: "From other tab",
+    };
+    const first = saveAnalystWorkspace(tenantId, userId, newer);
+    expect(first.ok).toBe(true);
+    const second = saveAnalystWorkspace(tenantId, userId, older);
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.reason).toBe("stale");
+    const loaded = loadAnalystWorkspace(tenantId, userId);
+    expect(loaded.title).toBe("From other tab");
   });
 });

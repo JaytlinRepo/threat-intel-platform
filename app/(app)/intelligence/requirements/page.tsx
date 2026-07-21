@@ -141,7 +141,7 @@ export default function RequirementsTab() {
                       {ir.priority}
                     </span>
                     {!ir.active && (
-                      <span className="text-[11px] uppercase tracking-widest text-foreground/45">
+                      <span className="text-[11px] uppercase tracking-widest text-foreground/65">
                         Inactive
                       </span>
                     )}

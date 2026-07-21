@@ -74,6 +74,7 @@ describe("integration catalog", () => {
       "crt_sh",
       "openphish",
       "google_safe_browsing",
+      "circl_hashlookup",
     ]);
   });
 });

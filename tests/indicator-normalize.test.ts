@@ -83,7 +83,7 @@ describe("canonicalizeNormalizedClaim", () => {
       externalId: "vt:1",
       indicatorType: "domain",
       indicatorValue: "Example.COM",
-      claimType: "reputation",
+      claimType: "reputation_assertion",
       claimSummary: "test",
       sourceConfidence: 0.9,
       observedAt: "2026-01-01T00:00:00.000Z",

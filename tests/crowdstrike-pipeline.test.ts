@@ -111,6 +111,10 @@ describe("CrowdStrike Falcon detections → detect-and-alert pipeline", () => {
     const created = indicatorByValue(UNTRACKED);
     expect(created?.state).toBe("provisional");
     expect(created?.internalBypassed).toBe(true);
+    const disposition = useStore
+      .getState()
+      .dispositions.find((d) => d.indicatorId === created?.id && d.outcome === "bypassed");
+    expect(disposition?.bypassCause).toBe("coverage_gap");
     const alert = alertFor(alerts, UNTRACKED)!;
     expect(alert).toBeDefined();
     expect(alert.severity).toBe("critical");

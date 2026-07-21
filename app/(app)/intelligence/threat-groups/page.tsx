@@ -80,7 +80,7 @@ export default function ThreatGroupsTab() {
                     <span
                       className={cn(
                         "text-[11px] uppercase tracking-widest",
-                        g.active ? "text-emerald-300/85" : "text-foreground/45"
+                        g.active ? "text-emerald-300/85" : "text-foreground/65"
                       )}
                     >
                       {g.active ? "Active" : "Dormant"}

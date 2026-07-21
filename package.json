@@ -12,7 +12,7 @@
     "build": "node scripts/guard-dev-cache.mjs && next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "rm -f tsconfig.tsbuildinfo && tsc --noEmit --incremental false",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",

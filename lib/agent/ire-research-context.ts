@@ -124,7 +124,7 @@ export function findIreNodeByName(
 ): AgentIreNodeSummary | undefined {
   const needle = name.trim().toLowerCase();
   if (!needle) return undefined;
-  const exact = ire.nodes.find((node) => node.name.toLowerCase() === needle);
-  if (exact) return exact;
-  return ire.nodes.find((node) => node.name.toLowerCase().includes(needle));
+  // Exact match only — substring matching ("Notes" → "Investigation Notes") made
+  // agent deletes dangerously broad with no undo.
+  return ire.nodes.find((node) => node.name.toLowerCase() === needle);
 }

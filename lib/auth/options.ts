@@ -230,7 +230,7 @@ export const authOptions: NextAuthOptions = {
   secret: getAuthSecret(),
   useSecureCookies: secureSessionCookiesEnabled(),
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider === "azure-ad") {
         if (!isDatabaseConfigured()) {
           return "/login?error=DatabaseRequired";
@@ -250,6 +250,17 @@ export const authOptions: NextAuthOptions = {
       }
 
       if (isLookupSocialProvider(account?.provider)) {
+        if (account.provider === "google") {
+          // Google OAuth redirect path — same bar as google-id-token authorize.
+          const emailVerified =
+            typeof profile === "object" &&
+            profile !== null &&
+            "email_verified" in profile &&
+            (profile as { email_verified?: boolean }).email_verified === true;
+          if (!emailVerified) {
+            return "/login?error=AccessDenied";
+          }
+        }
         return lookupSocialSignInGate({
           provider: account.provider,
           email: user.email,

@@ -10,8 +10,6 @@ import type { AgentLookupResearchContext } from "@/lib/agent/lookup-research-con
 
 const research: AgentLookupResearchContext = {
   activeTabKind: "lookup",
-  activeSession: null,
-  compare: null,
   bulkValues: [],
   recentHistory: [],
 };

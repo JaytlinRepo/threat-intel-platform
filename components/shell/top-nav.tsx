@@ -123,7 +123,7 @@ export function TopNav() {
               aria-label="Search the workbench"
               className="flex w-full items-center gap-2.5 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-3.5 py-2 text-[14px] text-foreground/55 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.25)] transition-colors hover:border-foreground/20 hover:text-foreground/70"
             >
-              <Search className="h-4 w-4 shrink-0 text-foreground/45" />
+              <Search className="h-4 w-4 shrink-0 text-foreground/65" />
               <span className="flex-1 truncate text-left">
                 Search indicators, actors, clusters…
               </span>

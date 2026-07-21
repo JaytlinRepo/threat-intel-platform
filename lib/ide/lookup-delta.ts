@@ -92,9 +92,27 @@ export function describeLookupDelta(delta: LookupDelta): string[] {
 }
 
 const SNAPSHOT_KEY_PREFIX = "vx-lookup-snap:";
+/** Cap uncapped snapshot growth so IRE / other localStorage writers keep quota. */
+const MAX_LOOKUP_SNAPSHOTS = 40;
 
 export function lookupSnapshotStorageKey(indicatorValue: string): string {
   return `${SNAPSHOT_KEY_PREFIX}${indicatorValue.toLowerCase()}`;
+}
+
+function pruneLookupSnapshots(keepKey: string): void {
+  if (typeof window === "undefined") return;
+  const keys: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const key = window.localStorage.key(i);
+    if (key?.startsWith(SNAPSHOT_KEY_PREFIX)) keys.push(key);
+  }
+  if (keys.length <= MAX_LOOKUP_SNAPSHOTS) return;
+  // localStorage has no mtime — drop arbitrary excess keys except the one we just wrote.
+  const removable = keys.filter((key) => key !== keepKey);
+  const overflow = keys.length - MAX_LOOKUP_SNAPSHOTS;
+  for (let i = 0; i < overflow && i < removable.length; i++) {
+    window.localStorage.removeItem(removable[i]!);
+  }
 }
 
 /** Read a prior snapshot from localStorage (safe on server / private mode). */
@@ -113,12 +131,17 @@ export function readLookupSnapshot(indicatorValue: string): LookupSnapshot | nul
 
 export function writeLookupSnapshot(indicatorValue: string, snapshot: LookupSnapshot): void {
   if (typeof window === "undefined") return;
+  const key = lookupSnapshotStorageKey(indicatorValue);
   try {
-    window.localStorage.setItem(
-      lookupSnapshotStorageKey(indicatorValue),
-      JSON.stringify(snapshot)
-    );
+    window.localStorage.setItem(key, JSON.stringify(snapshot));
+    pruneLookupSnapshots(key);
   } catch {
-    /* storage full / unavailable — deltas are best-effort */
+    /* storage full / unavailable — try one prune pass then give up */
+    try {
+      pruneLookupSnapshots(key);
+      window.localStorage.setItem(key, JSON.stringify(snapshot));
+    } catch {
+      /* deltas are best-effort */
+    }
   }
 }

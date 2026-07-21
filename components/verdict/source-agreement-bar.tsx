@@ -94,7 +94,7 @@ function StanceRow({
             {i > 0 && ", "}
             {s.name}
             {tone !== "neutral" && !s.strong && (
-              <span className="text-foreground/45"> (weak)</span>
+              <span className="text-foreground/65"> (weak)</span>
             )}
           </span>
         ))}

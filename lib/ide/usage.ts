@@ -219,6 +219,90 @@ export async function assertUsageAllowed(
   return { tenantId: ctx.tenantId, plan: ctx.plan };
 }
 
+/**
+ * Groups the check and the record in one transaction; the bulk fan-out race is
+ * closed by prepaid consumption upfront. Not serializable — simultaneous single
+ * lookups can still overshoot by the concurrency count.
+ */
+export async function consumeUsageAllowance(
+  userId: string,
+  kind: UsageKind,
+  quantity = 1,
+  metadata?: Record<string, unknown>
+): Promise<{ tenantId: string; plan: IdePlan }> {
+  const ctx = await getIdeTenantContext(userId);
+  if (!ctx) throw new Error("Account not found");
+
+  if (enterpriseUsageIsSoftCapped(ctx.productKind)) {
+    const tier = ctx.enterpriseTier ?? (ctx.plan === "max" ? "max" : "pro");
+    await recordUsageEvent({
+      tenantId: ctx.tenantId,
+      userId,
+      kind,
+      quantity,
+      metadata,
+      plan: tier,
+    });
+    return { tenantId: ctx.tenantId, plan: tier };
+  }
+
+  if (ctx.productKind !== "analyst_ide") {
+    throw new Error("This action is only available on Lookup accounts");
+  }
+  if (!ctx.accountVerified) {
+    throw new Error("Verify your email or phone before running lookups");
+  }
+
+  const qty = Math.max(0, Math.floor(quantity));
+  if (qty === 0) {
+    return { tenantId: ctx.tenantId, plan: ctx.plan };
+  }
+
+  const label =
+    kind === "agent_message"
+      ? "agent token"
+      : kind === "manual_refresh"
+        ? "manual refresh"
+        : isSharedUsageKind(kind)
+          ? "usage"
+          : kind.replace(/_/g, " ");
+
+  const dayStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
+
+  await withTenantContext(ctx.tenantId, async () => {
+    const dayUsed = await countUsageInPeriod(ctx.tenantId, ctx.userId, dayStart);
+    if (quotaExceeded(ctx.plan, kind, dayUsed, qty)) {
+      throw new UsageLimitError(
+        `Daily ${label} limit reached on the ${ctx.plan} plan — resets tomorrow (UTC), or upgrade to continue.`,
+        kind
+      );
+    }
+    if (quotaIsMonthlyPaced(ctx.plan, kind)) {
+      const monthStart = monthlyUsagePeriodStart(ctx.usagePeriodStart);
+      const monthUsed = await countUsageInPeriod(ctx.tenantId, ctx.userId, monthStart);
+      if (monthlyQuotaExceeded(ctx.plan, kind, monthUsed, qty)) {
+        throw new UsageLimitError(
+          `Monthly ${label} limit reached on the ${ctx.plan} plan — resets next billing period, or upgrade to continue.`,
+          kind
+        );
+      }
+    }
+
+    const agentQuantity = kind === "agent_message" ? 1 : qty;
+    await getDb().usageEvent.create({
+      data: {
+        tenantId: ctx.tenantId,
+        userId: ctx.userId,
+        kind,
+        quantity: agentQuantity,
+        metadata: metadata ? (metadata as Prisma.InputJsonValue) : undefined,
+      },
+    });
+  });
+
+  return { tenantId: ctx.tenantId, plan: ctx.plan };
+}
+
 async function maybeReportEnterpriseOverage(input: {
   tenantId: string;
   userId: string;

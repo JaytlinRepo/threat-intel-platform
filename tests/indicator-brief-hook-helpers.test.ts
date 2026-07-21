@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   INDICATOR_BRIEF_GENERATION_TIMEOUT_MS,
   scheduleBriefSynthesisWithSoftTimeout,
+  type BriefSynthesisSource,
 } from "@/components/indicators/indicator-brief-hook-helpers";
 
-type BriefResult = { source: "azure" | "deterministic"; headline: string };
+type BriefResult = { source: BriefSynthesisSource; headline: string };
 
 describe("scheduleBriefSynthesisWithSoftTimeout", () => {
   afterEach(() => {
@@ -20,7 +21,7 @@ describe("scheduleBriefSynthesisWithSoftTimeout", () => {
       resolveGeneration = resolve;
     });
 
-    scheduleBriefSynthesisWithSoftTimeout({
+    scheduleBriefSynthesisWithSoftTimeout<BriefResult>({
       generationPromise: generation,
       timeoutMs: 1_000,
       interimFallback: () => ({ source: "deterministic", headline: "Interim" }),
@@ -45,7 +46,7 @@ describe("scheduleBriefSynthesisWithSoftTimeout", () => {
     vi.useFakeTimers();
     const reveals: BriefResult[] = [];
 
-    scheduleBriefSynthesisWithSoftTimeout({
+    scheduleBriefSynthesisWithSoftTimeout<BriefResult>({
       generationPromise: Promise.resolve({ source: "azure", headline: "Azure" }),
       timeoutMs: 1_000,
       interimFallback: () => ({ source: "deterministic", headline: "Interim" }),
@@ -70,7 +71,7 @@ describe("scheduleBriefSynthesisWithSoftTimeout", () => {
       resolveGeneration = resolve;
     });
 
-    scheduleBriefSynthesisWithSoftTimeout({
+    scheduleBriefSynthesisWithSoftTimeout<BriefResult>({
       generationPromise: generation,
       timeoutMs: 5_000,
       interimFallback: () => ({ source: "deterministic", headline: "Interim" }),
@@ -99,8 +100,8 @@ describe("scheduleBriefSynthesisWithSoftTimeout", () => {
     const reveals: BriefResult[] = [];
     let stale = false;
 
-    scheduleBriefSynthesisWithSoftTimeout({
-      generationPromise: new Promise(() => {}),
+    scheduleBriefSynthesisWithSoftTimeout<BriefResult>({
+      generationPromise: new Promise<BriefResult>(() => {}),
       timeoutMs: 1_000,
       interimFallback: () => ({ source: "deterministic", headline: "Interim" }),
       isStale: () => stale,

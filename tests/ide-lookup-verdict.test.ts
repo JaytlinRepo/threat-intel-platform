@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildLookupVerdict } from "@/lib/ide/verdict";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
-import type { LookupSessionRecord } from "@/lib/ide/lookup-repository";
-import { NOW } from "./fixtures";
+import { makeLookupSessionRecord, NOW } from "./fixtures";
 
-function makeStaleNeutralSolcoolSession(): LookupSessionRecord {
+function makeStaleNeutralSolcoolSession() {
   const enrichment: EnrichmentResult = {
     indicatorType: "domain",
     indicatorValue: "solcool.com",
@@ -46,18 +45,17 @@ function makeStaleNeutralSolcoolSession(): LookupSessionRecord {
     ],
   };
 
-  return {
+  return makeLookupSessionRecord({
     id: "lookup_solcool",
-    tenantId: "tenant_test",
-    userId: "user_test",
     normalizedValue: "solcool.com",
+    value: "solcool.com",
     indicatorType: "domain",
     createdAt: NOW.toISOString(),
     enrichment,
     mitreTechniqueIds: [],
     inferredActivityClass: "unknown",
     brief: null,
-  };
+  });
 }
 
 describe("buildLookupVerdict", () => {
@@ -104,18 +102,19 @@ describe("buildLookupVerdict", () => {
       sources: [],
     };
 
-    const bundle = buildLookupVerdict({
-      id: "lookup_so1cool",
-      tenantId: "tenant_test",
-      userId: "user_test",
-      normalizedValue: "so1cool.com",
-      indicatorType: "domain",
-      createdAt: reputationAt,
-      enrichment,
-      mitreTechniqueIds: [],
-      inferredActivityClass: "malware_distribution",
-      brief: null,
-    } as LookupSessionRecord);
+    const bundle = buildLookupVerdict(
+      makeLookupSessionRecord({
+        id: "lookup_so1cool",
+        normalizedValue: "so1cool.com",
+        value: "so1cool.com",
+        indicatorType: "domain",
+        createdAt: reputationAt,
+        enrichment,
+        mitreTechniqueIds: [],
+        inferredActivityClass: "malware_distribution",
+        brief: null,
+      })
+    );
 
     expect(bundle).not.toBeNull();
     expect(bundle!.verdict.score).toBeGreaterThan(60);
@@ -154,17 +153,19 @@ describe("buildLookupVerdict", () => {
       sources: [],
     };
 
-    const bundle = buildLookupVerdict({
-      id: "lookup_clean_ip",
-      normalizedValue: "61.110.31.24",
-      indicatorType: "ip",
-      value: "61.110.31.24",
-      createdAt: NOW.toISOString(),
-      enrichment,
-      mitreTechniqueIds: [],
-      inferredActivityClass: "unknown",
-      brief: null,
-    } as LookupSessionRecord);
+    const bundle = buildLookupVerdict(
+      makeLookupSessionRecord({
+        id: "lookup_clean_ip",
+        normalizedValue: "61.110.31.24",
+        indicatorType: "ip",
+        value: "61.110.31.24",
+        createdAt: NOW.toISOString(),
+        enrichment,
+        mitreTechniqueIds: [],
+        inferredActivityClass: "unknown",
+        brief: null,
+      })
+    );
 
     // Verdict severity is always one of the four score buckets — a clean
     // consensus reads "low" (score 0), never a separate "benign" label.

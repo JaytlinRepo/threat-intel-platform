@@ -3,7 +3,7 @@ import { withTenantContext } from "@/lib/db/tenant-context";
 import type { IdePlan } from "./plans";
 import { normalizeIdePlan } from "./plans";
 import { idePlanChangeDirection, isIdePlanDowngrade, validateIdePlanChange } from "./plan-upgrade";
-import { isStripeConfigured, requiresStripeCheckout } from "@/lib/stripe/config";
+import { isStripeConfigured } from "@/lib/stripe/config";
 import { recordUsageEvent } from "./usage";
 
 export type IdePlanChangeSource = "self_serve" | "stripe";
@@ -33,13 +33,19 @@ export async function changeIdeTenantPlan(input: {
   const direction = idePlanChangeDirection(currentPlan, targetPlan);
   const source = input.source ?? "self_serve";
 
-  if (isStripeConfigured() && source !== "stripe") {
-    // Downgrades first — a Max→Pro switch is not a checkout upgrade.
-    if (currentPlan !== "free" && isIdePlanDowngrade(currentPlan, targetPlan)) {
-      throw new Error("Downgrades and cancellations are managed in the billing portal.");
-    }
-    if (requiresStripeCheckout(targetPlan)) {
-      throw new Error("Paid plans require Stripe checkout.");
+  // Fail-closed: paid tiers and Stripe-managed downgrades require checkout /
+  // portal unless recorded by a verified Stripe webhook (`source: "stripe"`)
+  // or an explicit local escape hatch. Missing Stripe must not grant Max.
+  if (source !== "stripe" && process.env.ALLOW_SELF_SERVE_PAID_PLANS?.trim() !== "1") {
+    if (isStripeConfigured()) {
+      if (currentPlan !== "free" && isIdePlanDowngrade(currentPlan, targetPlan)) {
+        throw new Error("Downgrades and cancellations are managed in the billing portal.");
+      }
+      if (targetPlan !== "free") {
+        throw new Error("Paid plans require Stripe checkout.");
+      }
+    } else if (targetPlan !== "free") {
+      throw new Error("Paid plans require Stripe billing to be configured.");
     }
   }
 

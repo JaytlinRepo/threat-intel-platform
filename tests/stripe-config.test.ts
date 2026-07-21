@@ -94,8 +94,9 @@ describe("stripe config", () => {
     expect(priceIdForPlanInterval("free", "monthly")).toBeNull();
   });
 
-  it("defaults stripe mode to test when unset", () => {
-    expect(stripeMode()).toBe("test");
+  it("defaults stripe mode to live when only LIVE-suffixed secrets are present", () => {
+    process.env.STRIPE_SECRET_KEY_LIVE = "sk_live_only";
+    expect(stripeMode()).toBe("live");
   });
 
   it("defaults stripe mode to live when INTELLESCOPE_ENV=production", () => {

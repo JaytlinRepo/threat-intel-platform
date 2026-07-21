@@ -16,10 +16,13 @@ describe("abuseipdbContextFromEnrichment", () => {
       indicatorType: "ip",
       indicatorValue: "203.0.113.7",
       durationMs: 120,
+      filledClaimTypes: ["reputation_assertion"],
       claims: [],
       sources: [
         {
           kind: "abuseipdb",
+          displayName: "AbuseIPDB",
+          vendor: "AbuseIPDB",
           status: "success",
           claims: [
             {

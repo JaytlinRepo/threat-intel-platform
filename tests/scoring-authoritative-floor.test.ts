@@ -158,7 +158,66 @@ describe("authoritative-verdict floor", () => {
       }),
       weakVtSupport(),
     ];
-    const sources = { src_abuse_ch: makeSource({ id: "src_abuse_ch", reliability: 0.72, independentDimension: "dim_tf" }), src_vt: vtSource };
+    const sources = {
+      src_abuse_ch: makeSource({
+        id: "src_abuse_ch",
+        reliability: 0.72,
+        independentDimension: "dim_tf",
+      }),
+      src_vt: vtSource,
+    };
     expect(verdict(domain(), ev, sources).assembly.authoritativeVerdictFloor).toBeNull();
+  });
+
+  it("does NOT floor a confirmed mass scanner — ceiling stays the bound even when corroboration would otherwise floor high", () => {
+    const ev = [
+      makeEvidence({
+        id: "e_gsb",
+        sourceId: "src_google_safe_browsing",
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 0.95,
+        claimValue: "Google Safe Browsing flags this as malware",
+      }),
+      weakVtSupport(),
+    ];
+    const sources = {
+      src_google_safe_browsing: makeSource({
+        id: "src_google_safe_browsing",
+        reliability: 0.85,
+        independentDimension: "dim_gsb",
+      }),
+      src_vt: vtSource,
+    };
+    const massScanner = makeIndicator({ type: "domain", value: "evilhost.io", isMassScanner: true });
+    const withFloorCandidate = verdict(massScanner, ev, sources);
+    expect(withFloorCandidate.assembly.authoritativeVerdictFloor).toBeNull();
+    expect(withFloorCandidate.score).toBeLessThanOrEqual(350);
+
+    // Adding more malicious corroboration must not jump above the ceiling then
+    // drop — the old gate used “ceiling bound?” which skipped the floor when
+    // raw was low and applied it when raw was high (non-monotonic).
+    const stronger = [
+      ...ev,
+      makeEvidence({
+        id: "e_malware",
+        sourceId: "src_abuse_ch",
+        claimType: "malware_association",
+        signal: "supporting",
+        sourceConfidence: 1,
+        claimValue: "ThreatFox: botnet_cc · Lumma Stealer (confidence 100%)",
+      }),
+    ];
+    const sourcesStronger = {
+      ...sources,
+      src_abuse_ch: makeSource({
+        id: "src_abuse_ch",
+        reliability: 0.72,
+        independentDimension: "dim_tf",
+      }),
+    };
+    const withMoreEvidence = verdict(massScanner, stronger, sourcesStronger);
+    expect(withMoreEvidence.score).toBeLessThanOrEqual(350);
+    expect(withMoreEvidence.score).toBeGreaterThanOrEqual(withFloorCandidate.score);
   });
 });

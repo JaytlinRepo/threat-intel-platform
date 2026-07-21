@@ -21,8 +21,8 @@ import {
   type EntityKind,
 } from "@/lib/entity-overlay-paths";
 import {
-  canonicalIndicatorHref,
   indicatorIdFromSearchParams,
+  overlayIndicatorHref,
   stripIndicatorOverlayParams,
 } from "@/lib/entity-overlay-url";
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
@@ -95,21 +95,35 @@ export function EntityOverlayProvider({ children }: { children: ReactNode }) {
       if (typeof window === "undefined") return;
       const currentHref = window.location.pathname + window.location.search;
       if (indicatorId) {
-        // Key the URL by the indicator's human value (the IP/domain/hash), not
-        // its internal id. Fall back to the id if the store hasn't hydrated.
-        const value =
-          useStore.getState().indicators.find((i) => i.id === indicatorId)?.value ?? indicatorId;
-        const target = canonicalIndicatorHref(value, tab);
-        if (currentHref === target) return;
+        // Stay on the current path and only set overlay query params. Writing the
+        // indicator's canonical path via replaceState drops workbench filters and
+        // desyncs the App Router (usePathname still points at the page underneath).
         if (baseUrlRef.current === null) {
           baseUrlRef.current = stripIndicatorOverlayParams(currentHref);
         }
-        window.history.replaceState(window.history.state, "", target);
+        const base = baseUrlRef.current;
+        const [basePath, baseQuery = ""] = base.split("?");
+        const target = overlayIndicatorHref(
+          basePath,
+          new URLSearchParams(baseQuery),
+          indicatorId,
+          tab ? { tab } : undefined
+        );
+        if (currentHref === target) return;
+        window.history.replaceState(
+          { ...window.history.state, as: target, url: target },
+          "",
+          target
+        );
       } else if (baseUrlRef.current !== null) {
         const base = baseUrlRef.current;
         baseUrlRef.current = null;
         if (base !== currentHref) {
-          window.history.replaceState(window.history.state, "", base);
+          window.history.replaceState(
+            { ...window.history.state, as: base, url: base },
+            "",
+            base
+          );
         }
       }
     },

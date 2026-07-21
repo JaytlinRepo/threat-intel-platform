@@ -99,6 +99,15 @@ function storageKey(tenantId: string, userId: string): string {
   return `${BRAND_API_NAMESPACE}:analyst-workspace:${tenantId}:${userId}`;
 }
 
+/** localStorage key for this tenant/user IRE blob — used by cross-tab sync. */
+export function analystWorkspaceStorageKey(tenantId: string, userId: string): string {
+  return storageKey(tenantId, userId);
+}
+
+export type AnalystWorkspaceSaveResult =
+  | { ok: true; workspace: AnalystWorkspace }
+  | { ok: false; reason: "ssr" | "quota" | "stale" };
+
 export function newAnalystId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -273,17 +282,32 @@ export function saveAnalystWorkspace(
   tenantId: string,
   userId: string,
   workspace: AnalystWorkspace
-): void {
-  if (typeof window === "undefined") return;
+): AnalystWorkspaceSaveResult {
+  if (typeof window === "undefined") return { ok: false, reason: "ssr" };
+  const key = storageKey(tenantId, userId);
   try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const existing = normalizeAnalystWorkspace(JSON.parse(raw) as unknown);
+      const existingAt = Date.parse(existing.updatedAt);
+      const localAt = Date.parse(workspace.updatedAt);
+      if (
+        Number.isFinite(existingAt) &&
+        Number.isFinite(localAt) &&
+        existingAt > localAt
+      ) {
+        return { ok: false, reason: "stale" };
+      }
+    }
     const next: AnalystWorkspace = {
       ...workspace,
       version: 2,
       updatedAt: new Date().toISOString(),
     };
-    localStorage.setItem(storageKey(tenantId, userId), JSON.stringify(next));
+    localStorage.setItem(key, JSON.stringify(next));
+    return { ok: true, workspace: next };
   } catch {
-    // quota / private mode
+    return { ok: false, reason: "quota" };
   }
 }
 

@@ -4,6 +4,7 @@
 import { sourceIdForKind } from "@/lib/integration-catalog";
 import { indicatorLookupKey, normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { reconcileIndicatorTenantSignals } from "@/lib/connectors/ingest-scoring";
+import { stableHexDigest } from "@/lib/stable-digest";
 import type { NormalizedWorkspaceObservation } from "./types";
 import type {
   DispositionOutcome,
@@ -21,16 +22,19 @@ const THREAT_DISPOSITIONS = new Set<DispositionOutcome>([
 /** Synthesize a provisional Indicator from a control-bypass observation — a
  *  known-bad your controls let through that the tenant wasn't yet tracking.
  *  Marked internalObservation + internalBypassed so it lands in the act-now
- *  inbox immediately; state "provisional" so analysts can confirm/deprecate it. */
+ *  inbox immediately; state "provisional" so analysts can confirm/deprecate it.
+ *  Id is a stable digest of type+value (not a truncated slug) so distinct URLs
+ *  behind one CDN host never collapse onto one row. Browser-safe — this module
+ *  is imported by the client Zustand store. */
 export function makeProvisionalIndicatorFromObservation(
   obs: NormalizedWorkspaceObservation,
   submittedBy: string,
   now: string = new Date().toISOString()
 ): Indicator {
   const value = normalizeIndicatorValue(obs.indicatorType, obs.indicatorValue);
-  const slug = value.replace(/[^a-z0-9]+/gi, "_").slice(0, 48);
+  const digest = stableHexDigest(`${obs.indicatorType}:${value}`, 24);
   return {
-    id: `ind_auto_${obs.indicatorType}_${slug}`,
+    id: `ind_auto_${digest}`,
     type: obs.indicatorType,
     value,
     state: "provisional",

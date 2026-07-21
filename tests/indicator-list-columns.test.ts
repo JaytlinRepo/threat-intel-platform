@@ -41,8 +41,8 @@ describe("indicator list columns", () => {
       "observed",
       "score",
     ];
-    const moved = moveIndicatorListColumn(cols, "score", "up");
+    const moved = moveIndicatorListColumn([...cols], "score", "up");
     expect(moved).toEqual(["value", "type", "country", "source", "decision", "score", "observed"]);
-    expect(moveIndicatorListColumn(cols, "value", "up")).toEqual(cols);
+    expect(moveIndicatorListColumn([...cols], "value", "up")).toEqual([...cols]);
   });
 });

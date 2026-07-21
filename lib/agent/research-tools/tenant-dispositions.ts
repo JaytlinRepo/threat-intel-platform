@@ -122,17 +122,26 @@ export function runTenantDispositionSearchTool(
     byOutcome[row.outcome] = (byOutcome[row.outcome] ?? 0) + 1;
   }
   const byBypass: Partial<Record<BypassCause, number>> = {};
+  let uncategorizedBypass = 0;
   for (const row of filtered) {
-    if (!row.bypassCause) continue;
+    if (row.outcome !== "bypassed") continue;
+    if (!row.bypassCause) {
+      uncategorizedBypass += 1;
+      continue;
+    }
     byBypass[row.bypassCause] = (byBypass[row.bypassCause] ?? 0) + 1;
   }
 
   const outcomeRollup = Object.entries(byOutcome)
     .map(([outcome, count]) => `**${outcome.replace(/_/g, " ")}** × ${count}`)
     .join(", ");
-  const bypassRollup = Object.entries(byBypass)
-    .map(([cause, count]) => `**${cause.replace(/_/g, " ")}** × ${count}`)
-    .join(", ");
+  const bypassParts = Object.entries(byBypass).map(
+    ([cause, count]) => `**${cause.replace(/_/g, " ")}** × ${count}`
+  );
+  if (uncategorizedBypass > 0) {
+    bypassParts.push(`**uncategorized** × ${uncategorizedBypass}`);
+  }
+  const bypassRollup = bypassParts.join(", ");
 
   const claims: AgentResearchToolResult["claims"] = [
     {

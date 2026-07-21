@@ -90,7 +90,7 @@ export function IndicatorDetailHero({
               {hasTraits && <IndicatorTraitsStrip traits={traits!} bare />}
               {showTags && (
                 <div>
-                  <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/65">
+                  <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/65">
                     Tags
                   </div>
                   {onTagsSave ? (

@@ -51,7 +51,11 @@ function extractDeleteName(question: string): string | null {
     /\b(?:delete|remove)\s+(?:the\s+)?(?:note|folder|file|item|chart|attributes)?\s*["']?([^"'\n?]+?)["']?(?:\s+from\s+(?:my\s+)?ire)?\s*$/i
   );
   if (!match) return null;
-  return match[1]!.replace(/\s+from\s+(my\s+)?ire$/i, "").trim() || null;
+  const cleaned = match[1]!.replace(/\s+from\s+(my\s+)?ire$/i, "").trim();
+  if (!cleaned) return null;
+  // Bare type words ("delete note") are not a target name.
+  if (/^(notes?|folders?|files?|items?|charts?|attributes?)$/i.test(cleaned)) return null;
+  return cleaned;
 }
 
 function extractNoteBody(question: string): string | null {

@@ -11,7 +11,8 @@ import {
   withReportSensitivity,
 } from "@/lib/indicator-report";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
-import type { Indicator, Verdict } from "@/lib/types";
+import type { Indicator } from "@/lib/types";
+import { makeVerdict } from "./fixtures";
 
 const indicator: Indicator = {
   id: "ind_test",
@@ -31,7 +32,7 @@ const indicator: Indicator = {
   isMassScanner: false,
 };
 
-const verdict = {
+const verdict = makeVerdict({
   score: 720,
   uncertaintyLow: 680,
   uncertaintyHigh: 760,
@@ -43,7 +44,16 @@ const verdict = {
     internalObservationBonus: 40,
     cveLinkBonus: 0,
     hashVendorConsensusBonus: 0,
+    unanimousMaliciousBonus: 0,
+    sourceConsensusMultiplier: 1,
     massScannerCeiling: null,
+    knownInfraCeiling: null,
+    benignConsensusCeiling: null,
+    dropperUrlFloor: null,
+    authoritativeVerdictFloor: null,
+    hashCriticalFloor: null,
+    cleanConsensusCertainty: false,
+    dispositionDampener: null,
     finalScore: 720,
   },
   aggregation: {
@@ -58,7 +68,7 @@ const verdict = {
     {
       evidenceId: "ev_1",
       sourceId: "src_abuseipdb",
-      claimType: "reputation",
+      claimType: "reputation_assertion",
       contribution: 120,
       weight: 1,
       recencyMultiplier: 1,
@@ -68,7 +78,7 @@ const verdict = {
   indicatorId: "ind_test",
   computedAt: "2026-06-01T00:00:00.000Z",
   modelVersion: "1",
-} as Verdict;
+});
 
 const intelProfile: IndicatorIntelProfile = {
   assessment: {
@@ -79,7 +89,11 @@ const intelProfile: IndicatorIntelProfile = {
     reasoning: ["AbuseIPDB reports high confidence abuse."],
   },
   platform: { links: [], linkCount: 0 },
-  external: { bullets: ["VirusTotal: 8/90 engines flagged malicious."], vendors: [], loading: false },
+  external: {
+    bullets: ["VirusTotal: 8/90 engines flagged malicious."],
+    sourceLinks: [],
+    loading: false,
+  },
   unifiedBullets: ["Internal SIEM observed blocked connections."],
   suggestedSteps: [],
 };

@@ -23,6 +23,8 @@ const material = {
   ],
   threatGroups: [{ id: "tg_apt29", canonicalName: "APT29", aliases: ["NOBELIUM"] }],
   clusterDefinitions: [],
+  vulnerabilities: [],
+  indicatorCveLinks: [],
 };
 
 describe("buildAgentPageContext", () => {

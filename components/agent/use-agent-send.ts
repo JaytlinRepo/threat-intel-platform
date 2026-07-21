@@ -31,12 +31,18 @@ export interface UseAgentSendParams {
   refreshUsage?: () => Promise<void>;
   updateThreadMessages: (threadId: string, updater: (messages: AgentMessage[]) => AgentMessage[]) => void;
   deliverReply: (trimmed: string, threadId: string, signal: AbortSignal) => Promise<void>;
-  deliverAttachmentReply: (trimmed: string, attachments: AgentAttachment[], threadId: string) => Promise<void>;
+  deliverAttachmentReply: (
+    trimmed: string,
+    attachments: AgentAttachment[],
+    threadId: string,
+    signal: AbortSignal
+  ) => Promise<void>;
   deliverArticleReply: (
     question: string,
     url: string,
     iocLike: boolean,
-    threadId: string
+    threadId: string,
+    signal: AbortSignal
   ) => Promise<void>;
 }
 
@@ -123,7 +129,7 @@ export function useAgentSend({
       // Attachments take a dedicated multimodal analysis path (OCR / IOC
       // extraction) rather than the text research waterfall.
       if (hasAttachments) {
-        void deliverAttachmentReply(userMessage.content, attachments!, threadId);
+        void deliverAttachmentReply(userMessage.content, attachments!, threadId, abort.signal);
         return;
       }
 
@@ -136,7 +142,8 @@ export function useAgentSend({
             articleLink.instruction,
             articleLink.url,
             articleLink.iocLike,
-            threadId
+            threadId,
+            abort.signal
           );
           return;
         }

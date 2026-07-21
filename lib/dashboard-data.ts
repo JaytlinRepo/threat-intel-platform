@@ -32,7 +32,8 @@ export interface AnalystWorkloadRow {
 }
 
 export interface BypassPatternRow {
-  cause: BypassCause;
+  /** Platform taxonomy, or `uncategorized` when bypassed with no mapped cause. */
+  cause: BypassCause | "uncategorized";
   count: number;
 }
 
@@ -141,17 +142,24 @@ export function aggregateBypassPatterns(
   windowDays: number,
   now: number = Date.now()
 ): BypassPatternRow[] {
-  const counts = new Map<BypassCause, number>();
+  const counts = new Map<BypassCause | "uncategorized", number>();
   for (const disposition of dispositions) {
     if (disposition.outcome !== "bypassed") continue;
-    if (!disposition.bypassCause) continue;
     if (!isWithinDays(disposition.deployedAt, windowDays, now)) continue;
-    counts.set(disposition.bypassCause, (counts.get(disposition.bypassCause) ?? 0) + 1);
+    const cause: BypassCause | "uncategorized" =
+      disposition.bypassCause ?? "uncategorized";
+    counts.set(cause, (counts.get(cause) ?? 0) + 1);
   }
   return Array.from(counts.entries())
     .filter(([, count]) => count > 0)
     .map(([cause, count]) => ({ cause, count }))
-    .sort((a, b) => b.count - a.count);
+    .sort((a, b) => {
+      // Mapped causes by volume first; uncategorized last so the gap stays visible
+      // without competing for the "top cause" headline.
+      if (a.cause === "uncategorized") return 1;
+      if (b.cause === "uncategorized") return -1;
+      return b.count - a.count;
+    });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -5,11 +5,12 @@ import { buildIndicatorOpenContext } from "@/lib/indicator-open-context";
 import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
 import { correlateIndicatorToAssets } from "@/lib/org-context";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
-import type { Indicator, Verdict } from "@/lib/types";
+import type { Indicator } from "@/lib/types";
 import {
   buildVendorEnrichmentBriefFacts,
   shodanGuiUrl,
 } from "@/lib/vendor-enrichment-brief";
+import { makeVerdict } from "./fixtures";
 
 const indicator: Indicator = {
   id: "ind1",
@@ -27,19 +28,24 @@ const indicator: Indicator = {
   isMassScanner: false,
 };
 
-const verdict = {
+const verdict = makeVerdict({
   score: 80,
   uncertaintyLow: 70,
   uncertaintyHigh: 90,
   completeness: 0.85,
   flaggedLowConfidence: false,
-  assembly: { internalObservationBonus: 0, hashVendorConsensusBonus: 0, massScannerCeiling: null },
-  aggregation: { disagreement: 0.1, effectiveN: 2 },
-  decomposition: [],
+  aggregation: {
+    dimensions: [],
+    effectiveN: 2,
+    rawN: 2,
+    disagreement: 0.1,
+    weightedTotal: 0,
+    naiveTotal: 0,
+  },
   indicatorId: "ind1",
   computedAt: "2026-01-01T00:00:00.000Z",
   modelVersion: "1",
-} as Verdict;
+});
 
 describe("vendor enrichment brief", () => {
   it("builds Shodan GUI links", () => {

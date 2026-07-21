@@ -232,14 +232,15 @@ export function applyAuthoritativeFloors(input: {
   maliciousStances: number;
   contradictingStances: number;
   benignConsensusCeiling: number | null;
-  massScannerCeiling: number | null;
+  /** When true, mass-scanner classification applies — never raise via authoritative floor. */
+  isMassScannerNoise: boolean;
 }): { raw: number; authoritativeVerdictFloor: number | null } {
   let raw = input.raw;
   let authoritativeVerdictFloor: number | null = null;
   if (
     input.maliciousStances >= 2 &&
     input.benignConsensusCeiling === null &&
-    input.massScannerCeiling === null &&
+    !input.isMassScannerNoise &&
     input.contradictingStances === 0 &&
     !isReservedOrTestHost(input.indicator) &&
     // Role 1: a non-routable / reserved IP can't be real external infra, so an
@@ -322,7 +323,8 @@ export function applyFailedDispositionDampener(input: {
   authoritativeVerdictFloor: number | null;
   hashCriticalFloor: number | null;
   benignConsensusCeiling: number | null;
-  massScannerCeiling: number | null;
+  /** Mass-scanner noise — failed-disposition dampener must not fight the ceiling. */
+  isMassScannerNoise: boolean;
   params: ScoringParams;
 }): { raw: number; dispositionDampener: number | null } {
   let raw = input.raw;
@@ -347,7 +349,7 @@ export function applyFailedDispositionDampener(input: {
     input.authoritativeVerdictFloor === null &&
     input.hashCriticalFloor === null &&
     input.benignConsensusCeiling === null &&
-    input.massScannerCeiling === null &&
+    !input.isMassScannerNoise &&
     (stampedFailedDisposition || derivedFailedDisposition)
   ) {
     const damped = Math.max(

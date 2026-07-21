@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { computeVerdict } from "@/lib/scoring";
+import { computeVerdict, selectScoringEvidence } from "@/lib/scoring";
 import { buildCalibrationCorpus } from "@/lib/calibration/corpus";
 import { DEFAULT_SCORING_PARAMS, getScoringParams } from "@/lib/scoring-params";
 import type { CalibrationCase } from "@/lib/calibration/types";
+import { makeEvidence } from "./fixtures";
 
 const corpus = buildCalibrationCorpus();
 
@@ -93,5 +94,53 @@ describe("precision preserved", () => {
       if (bare.score !== viaParams.score) scoreMismatches++;
     }
     expect(scoreMismatches).toBe(0);
+  });
+});
+
+describe("evidence order independence", () => {
+  it("score is identical under evidence array permutations", () => {
+    // Prefer a case with ≥3 evidence rows so order can actually matter.
+    const c = corpus.find((case_) => case_.evidence.length >= 3) ?? corpus[0];
+    expect(c.evidence.length).toBeGreaterThanOrEqual(2);
+
+    const baseline = verdictFor(c);
+    const permutations = [
+      [...c.evidence].reverse(),
+      [...c.evidence].sort((a, b) => a.id.localeCompare(b.id)),
+      [...c.evidence].sort((a, b) => b.id.localeCompare(a.id)),
+      [...c.evidence].sort((a, b) => a.assertedAt.localeCompare(b.assertedAt)),
+    ];
+    for (const evidence of permutations) {
+      const v = computeVerdict(c.indicator, evidence, c.sources, NOW, {
+        scoringScope: c.scope,
+      });
+      expect(v.score).toBe(baseline.score);
+      expect(JSON.stringify(v.decomposition)).toBe(JSON.stringify(baseline.decomposition));
+    }
+  });
+
+  it("equal assertedAt ties prefer higher sourceConfidence, then lower id", () => {
+    const assertedAt = "2026-01-01T00:00:00.000Z";
+    const lowConf = makeEvidence({
+      id: "e_low",
+      sourceId: "src_vt",
+      claimType: "reputation_assertion",
+      sourceConfidence: 0.35,
+      assertedAt,
+      observedAt: assertedAt,
+    });
+    const highConf = makeEvidence({
+      id: "e_high",
+      sourceId: "src_vt",
+      claimType: "reputation_assertion",
+      sourceConfidence: 0.9,
+      assertedAt,
+      observedAt: assertedAt,
+    });
+    const a = selectScoringEvidence("ind_test", [lowConf, highConf], NOW);
+    const b = selectScoringEvidence("ind_test", [highConf, lowConf], NOW);
+    expect(a).toHaveLength(1);
+    expect(a[0].id).toBe("e_high");
+    expect(b[0].id).toBe("e_high");
   });
 });

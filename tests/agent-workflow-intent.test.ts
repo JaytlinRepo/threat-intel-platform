@@ -5,8 +5,17 @@ import { buildAgentReply } from "@/lib/agent/respond";
 import { resolveCaseTemplateFromText } from "@/lib/agent/case-workflow";
 import type { Indicator } from "@/lib/types";
 
-const indicators: Array<Pick<Indicator, "id" | "type" | "value">> = [
-  { id: "ind_test_ip", type: "ip", value: "203.0.113.50" },
+const indicators: Array<
+  Pick<Indicator, "id" | "type" | "value" | "state" | "activityClass" | "tags">
+> = [
+  {
+    id: "ind_test_ip",
+    type: "ip",
+    value: "203.0.113.50",
+    state: "published",
+    activityClass: "c2",
+    tags: [],
+  },
 ];
 
 const context = buildAgentPageContext({
@@ -60,6 +69,8 @@ describe("parseWorkflowIntent", () => {
       searchParams: new URLSearchParams(),
       material: {
         indicators,
+        vulnerabilities: [],
+        indicatorCveLinks: [],
         cases: [
           {
             id: "case_phish_1",

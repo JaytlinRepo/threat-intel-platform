@@ -74,7 +74,7 @@ import {
   BULK_LOOKUP_CONCURRENCY,
   mapWithConcurrency,
 } from "./bulk-lookup";
-import { assertUsageAllowed, recordUsageEvent } from "./usage";
+import { assertUsageAllowed, consumeUsageAllowance, recordUsageEvent } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
 import { IDE_PLAN_LIMITS } from "./plans";
 import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
@@ -775,11 +775,22 @@ export async function ideBulkLookupAction(lines: string[]): Promise<{
   if (values.length === 0) throw new Error("Paste at least one indicator");
   if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
 
-  await assertBulkLookupQuota(ctx.tenantId, session.userId, values.map((row) => row.raw));
+  const rawValues = values.map((row) => row.raw);
+  const chargeable = await countChargeableLookups(ctx.tenantId, session.userId, rawValues);
+  // Atomic prepaid consume — concurrent fan-out cannot race past check-then-act.
+  if (chargeable > 0) {
+    await consumeUsageAllowance(session.userId, "lookup", chargeable, {
+      bulk: true,
+      count: chargeable,
+    });
+  }
 
   const results = await mapWithConcurrency(values, BULK_LOOKUP_CONCURRENCY, async (row) => {
     try {
-      const record = await ideLookupAction({ value: row.raw });
+      const record = await performLookup(
+        { tenantId: ctx.tenantId, userId: session.userId },
+        { value: row.raw, prepaid: true }
+      );
       return bulkLookupRowFromSession(row.line, row.raw, record);
     } catch (error) {
       return {

@@ -8,7 +8,7 @@ import {
   APP_META_LABEL,
   DASHBOARD_LEAD,
 } from "@/components/dashboard/dashboard-typography";
-import { useAnalystDirectoryStore } from "@/lib/analyst-directory-store";
+import { useAnalystDirectoryStore, detachAnalystDirectoryCrossTabSync } from "@/lib/analyst-directory-store";
 import { findAnalystNode } from "@/lib/analyst-workspace";
 import { useStore } from "@/lib/store";
 import { relativeTime } from "@/lib/utils";
@@ -18,6 +18,8 @@ export function AnalystWorkspacePanel() {
   const userId = useStore((s) => s.currentUserId);
   const workspace = useAnalystDirectoryStore((s) => s.workspace);
   const hydrated = useAnalystDirectoryStore((s) => s.hydrated);
+  const persistError = useAnalystDirectoryStore((s) => s.persistError);
+  const clearPersistError = useAnalystDirectoryStore((s) => s.clearPersistError);
   const hydrate = useAnalystDirectoryStore((s) => s.hydrate);
   const setSelected = useAnalystDirectoryStore((s) => s.setSelected);
   const closeTab = useAnalystDirectoryStore((s) => s.closeTab);
@@ -31,6 +33,9 @@ export function AnalystWorkspacePanel() {
 
   useEffect(() => {
     hydrate(tenantId, userId);
+    return () => {
+      detachAnalystDirectoryCrossTabSync();
+    };
   }, [tenantId, userId, hydrate]);
 
   const selected = findAnalystNode(workspace, workspace.selectedId);
@@ -59,6 +64,18 @@ export function AnalystWorkspacePanel() {
         />
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {persistError ? (
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2">
+              <p className="text-[13px] text-foreground/80">{persistError}</p>
+              <button
+                type="button"
+                className="shrink-0 text-[12px] text-foreground/65 underline-offset-2 hover:underline"
+                onClick={clearPersistError}
+              >
+                Dismiss
+              </button>
+            </div>
+          ) : null}
           {!hydrated ? (
             <p className="px-4 py-6 text-[13px] text-foreground/65">Loading directory…</p>
           ) : !hasTabs || !selected ? (

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { seedTenantAssets } from "@/lib/seed-org-assets";
-import type { Evidence, Indicator, Source } from "@/lib/types";
+import { makeEvidence, makeIndicator, makeSource } from "./fixtures";
 
-const indicator: Indicator = {
+const indicator = makeIndicator({
   id: "ind_1",
   type: "ip",
   value: "203.0.113.50",
@@ -12,33 +12,31 @@ const indicator: Indicator = {
   threatGroupIds: ["tg_apt29"],
   tags: [],
   createdAt: "2026-06-01T12:00:00Z",
-  updatedAt: "2026-06-01T12:00:00Z",
   isMassScanner: false,
   internalObservation: true,
   internalObservationCount: 3,
-};
+});
 
-const sources: Record<string, Source> = {
-  src_1: {
+const sources = {
+  src_1: makeSource({
     id: "src_1",
     name: "Mandiant",
-    kind: "vendor",
+    category: "vendor",
     reliability: 0.9,
-    lastUpdated: "2026-06-01T00:00:00Z",
-  },
+  }),
 };
 
-const evidence: Evidence[] = [
-  {
+const evidence = [
+  makeEvidence({
     id: "ev_1",
     subjectId: "ind_1",
     sourceId: "src_1",
-    claimType: "malicious",
+    claimType: "reputation_assertion",
     claimValue: "C2 beaconing",
     signal: "supporting",
     observedAt: "2026-06-01T11:00:00Z",
-    confidence: 0.85,
-  },
+    sourceConfidence: 0.85,
+  }),
 ];
 
 describe("buildIndicatorDecisionRecord", () => {

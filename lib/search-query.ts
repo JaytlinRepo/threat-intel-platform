@@ -644,6 +644,17 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
     }
   }
   for (const tag of vocab.tags) {
+    // §12.4 fail-clearly: "tor" is intentionally ambiguous (tag vs exit-node vs
+    // campaign) — never silently bind it as a tag.
+    if (tag === "tor") {
+      if (!ambiguities.some((entry) => entry.token === "tor")) {
+        ambiguities.push({
+          token: "tor",
+          options: ["tag:tor", "exit-node classification", "campaign named TOR"],
+        });
+      }
+      continue;
+    }
     if (!query.tags.includes(tag)) {
       query.tags.push(tag);
       bindings.push({ token: tag, boundTo: `tag:${tag}` });

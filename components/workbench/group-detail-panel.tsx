@@ -66,7 +66,7 @@ export function GroupDetailPanel({ id }: { id: string }) {
 
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-md border border-foreground/10 px-3 py-2">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+          <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
             Indicators
           </div>
           <div className="mt-1 font-mono text-[16px] tabular-nums text-foreground">
@@ -74,7 +74,7 @@ export function GroupDetailPanel({ id }: { id: string }) {
           </div>
         </div>
         <div className="rounded-md border border-foreground/10 px-3 py-2">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+          <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
             Arrival
           </div>
           <div className="mt-1 text-[14px] text-foreground">{ARRIVAL_KIND_LABEL[kind]}</div>

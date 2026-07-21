@@ -13,6 +13,11 @@ export function stripeMode(): StripeMode {
   if (process.env.INTELLESCOPE_ENV?.trim().toLowerCase() === "production") {
     return "live";
   }
+  // Live-only deploys often set STRIPE_*_LIVE without STRIPE_MODE — don't
+  // default to test and resolve every credential lookup to null.
+  const hasLiveSecret = Boolean(process.env.STRIPE_SECRET_KEY_LIVE?.trim());
+  const hasTestSecret = Boolean(process.env.STRIPE_SECRET_KEY_TEST?.trim());
+  if (hasLiveSecret && !hasTestSecret) return "live";
   return "test";
 }
 

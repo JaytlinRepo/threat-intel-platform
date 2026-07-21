@@ -131,7 +131,7 @@ export function TriageRow({
         />
 
         <div className="relative z-10 flex flex-col items-center justify-center leading-none pointer-events-none">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">Rel</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">Rel</div>
           <div className="mt-0.5 font-mono text-[18px] font-semibold tabular-nums text-foreground">
             {(relevance.total * 100).toFixed(0)}
           </div>
@@ -145,7 +145,7 @@ export function TriageRow({
             {indicator.state !== "published" && (
               <Badge
                 variant="secondary"
-                className="shrink-0 text-[10px] uppercase tracking-widest"
+                className="shrink-0 text-[11px] uppercase tracking-widest"
               >
                 {indicator.state}
               </Badge>
@@ -154,7 +154,7 @@ export function TriageRow({
             {hubRollup && <PartnerObservationBadge rollup={hubRollup} />}
             {cveSignal && <IndicatorCveDecisionChip signal={cveSignal} />}
             {localObs?.observed && user.workspaceId && (
-              <span className="inline-flex shrink-0 items-center rounded border border-foreground/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-foreground/75">
+              <span className="inline-flex shrink-0 items-center rounded border border-foreground/15 px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-foreground/75">
                 Your network · {localObs.encounterCount}
               </span>
             )}
@@ -163,26 +163,26 @@ export function TriageRow({
             <span className="capitalize text-foreground/75">
               {indicator.activityClass.replace(/_/g, " ")}
             </span>
-            <span className="text-foreground/40" aria-hidden>
+            <span className="text-foreground/55" aria-hidden>
               ·
             </span>
             <span className="tabular-nums">{relativeTime(indicator.createdAt)}</span>
             {irMatches.length > 0 && (
               <>
-                <span className="text-foreground/40" aria-hidden>
+                <span className="text-foreground/55" aria-hidden>
                   ·
                 </span>
-                <span className="inline-flex h-4 items-center rounded border border-foreground/15 bg-foreground/[0.04] px-1.5 text-[10px] uppercase leading-none tracking-widest text-foreground dark:bg-black/20">
+                <span className="inline-flex h-4 items-center rounded border border-foreground/15 bg-foreground/[0.04] px-1.5 text-[11px] uppercase leading-none tracking-widest text-foreground dark:bg-black/20">
                   IR · {irMatches.length}
                 </span>
               </>
             )}
             {featured && (
               <>
-                <span className="text-foreground/40" aria-hidden>
+                <span className="text-foreground/55" aria-hidden>
                   ·
                 </span>
-                  <span className="text-[10px] uppercase tracking-widest text-foreground/60">
+                  <span className="text-[11px] uppercase tracking-widest text-foreground/60">
                     In inbox
                   </span>
               </>
@@ -232,11 +232,11 @@ export function TriageRow({
           </div>
           <div className="grid grid-cols-1 gap-x-5 gap-y-3 text-[13px] md:grid-cols-3">
             <div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+              <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                 Identity
               </div>
               <div className="mt-1 flex flex-wrap gap-1">
-                <Badge variant="outline" className="text-[10px] uppercase tracking-widest">
+                <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
                   {indicator.type}
                 </Badge>
               </div>
@@ -253,20 +253,20 @@ export function TriageRow({
             </div>
 
             <div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+              <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                 Evidence shape
               </div>
               <dl className="mt-1 space-y-0.5 text-foreground/70">
                 <div className="flex items-center gap-1.5">
                   <FlaskConical className="h-3 w-3" />
-                  <dt className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+                  <dt className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                     Records
                   </dt>
                   <dd className="font-mono tabular-nums text-foreground">{evidence.length}</dd>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <TerminalSquare className="h-3 w-3" />
-                  <dt className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+                  <dt className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                     Sources
                   </dt>
                   <dd className="font-mono tabular-nums text-foreground">
@@ -277,7 +277,7 @@ export function TriageRow({
             </div>
 
             <div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-foreground/50">
+              <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                 Why ranked here
               </div>
               <ul className="mt-1 space-y-0.5 font-mono text-[12px] tabular-nums text-foreground/65">

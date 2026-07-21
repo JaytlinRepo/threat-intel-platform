@@ -41,7 +41,7 @@ export function BrandMarkLink({
     <Link
       href={href}
       aria-label={BRAND_WORDMARK}
-      className={cn("flex shrink-0 items-center gap-1.25", className)}
+      className={cn("flex shrink-0 items-center gap-1.5", className)}
     >
       <BrandMarkGlyph className={markClassName} />
     </Link>
@@ -66,7 +66,7 @@ export function BrandMarkButton({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={cn("flex shrink-0 items-center gap-1.25 hover:opacity-90", className)}
+      className={cn("flex shrink-0 items-center gap-1.5 hover:opacity-90", className)}
     >
       <BrandMarkGlyph className={markClassName} />
     </button>

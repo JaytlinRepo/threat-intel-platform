@@ -4,7 +4,12 @@ import {
   agentSuggestionHeadline,
   buildAgentContextSuggestions,
 } from "@/lib/agent/context-suggestions";
-import { makeIndicator, makeThreatGroup } from "@/tests/fixtures";
+import {
+  makeAgentContextMaterial,
+  makeIndicator,
+  makeIndicatorCveLink,
+  makeThreatGroup,
+} from "@/tests/fixtures";
 
 describe("buildAgentContextSuggestions", () => {
   const indicators = [
@@ -22,32 +27,26 @@ describe("buildAgentContextSuggestions", () => {
     }),
   ];
 
-  const material = {
+  const material = makeAgentContextMaterial({
     indicators,
-    vulnerabilities: [],
     indicatorCveLinks: [
-      {
+      makeIndicatorCveLink({
         id: "link_1",
         indicatorId: "ind_focus",
         cveId: "CVE-2024-1234",
-        relationshipType: "indicates_exploitation",
-        source: "analyst",
-        linkedAt: "2026-05-01T00:00:00.000Z",
-        confidence: 0.9,
-      },
+      }),
     ],
     cases: [
       {
         id: "case_1",
         title: "Phishing wave",
-        status: "open" as const,
-        severity: "elevated" as const,
+        status: "open",
+        severity: "elevated",
         indicatorIds: ["ind_focus"],
       },
     ],
     threatGroups: [makeThreatGroup({ id: "tg_emotet", canonicalName: "Emotet" })],
-    clusterDefinitions: [],
-  };
+  });
 
   it("suggests enrich, report, and related pivots for an open indicator", () => {
     const context = buildAgentPageContext({
@@ -108,14 +107,9 @@ describe("agentSuggestionHeadline", () => {
       pathname: "/workbench/indicators/ind_test",
       searchParams: new URLSearchParams(),
       overlayStack: [{ kind: "indicator", id: "ind_test" }],
-      material: {
+      material: makeAgentContextMaterial({
         indicators: [makeIndicator({ id: "ind_test", value: "203.0.113.10" })],
-        vulnerabilities: [],
-        indicatorCveLinks: [],
-        cases: [],
-        threatGroups: [],
-        clusterDefinitions: [],
-      },
+      }),
     });
 
     expect(agentSuggestionHeadline(context)).toContain("203.0.113.10");

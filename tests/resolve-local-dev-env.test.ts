@@ -29,7 +29,7 @@ describe("assertLocalDevDatabaseRouting", () => {
       devEnvPresent: true,
       strayDatabaseUrls: [],
     });
-    expect(errors.some((error) => error.includes("production Postgres"))).toBe(true);
+    expect(errors.some((error: string) => error.includes("production Postgres"))).toBe(true);
   });
 
   it("rejects stray DATABASE_URL in .env.local", () => {
@@ -44,7 +44,7 @@ describe("assertLocalDevDatabaseRouting", () => {
         },
       ],
     });
-    expect(errors.some((error) => error.includes(".env.local"))).toBe(true);
+    expect(errors.some((error: string) => error.includes(".env.local"))).toBe(true);
   });
 
   it("allows Docker mode on localhost", () => {

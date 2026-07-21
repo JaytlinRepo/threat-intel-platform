@@ -169,12 +169,17 @@ export function parseWorkbenchListQuery(
     ...vocabularyToQuery(vocab),
   };
 
-  if (tab === "/workbench/campaigns" || tab === "/workbench/groups") {
-    // keep threat groups + tags
+  if (tab === "/workbench/campaigns") {
+    // Campaigns: keep threat groups + tags; drop case/event/cluster facets.
     delete query.caseStatuses;
     delete query.caseSeverities;
     delete query.eventKinds;
     delete query.clusterKinds;
+  } else if (tab === "/workbench/groups") {
+    // Groups: keep threat groups, tags, and cluster kinds (infrastructure / …).
+    delete query.caseStatuses;
+    delete query.caseSeverities;
+    delete query.eventKinds;
   } else if (tab === "/workbench/cases") {
     delete query.clusterKinds;
     delete query.eventKinds;

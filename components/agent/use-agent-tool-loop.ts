@@ -32,6 +32,7 @@ import type {
   AgentPermissionMode,
   AgentThread,
 } from "@/lib/agent/types";
+import { agentActionRequiresConfirm } from "@/lib/agent/types";
 import type {
   Case,
   ClusterDefinition,
@@ -78,12 +79,18 @@ export interface UseAgentToolLoopParams {
 
 export interface UseAgentToolLoopResult {
   deliverReply: (trimmed: string, threadId: string, signal: AbortSignal) => Promise<void>;
-  deliverAttachmentReply: (trimmed: string, attachments: AgentAttachment[], threadId: string) => Promise<void>;
+  deliverAttachmentReply: (
+    trimmed: string,
+    attachments: AgentAttachment[],
+    threadId: string,
+    signal: AbortSignal
+  ) => Promise<void>;
   deliverArticleReply: (
     question: string,
     url: string,
     iocLike: boolean,
-    threadId: string
+    threadId: string,
+    signal: AbortSignal
   ) => Promise<void>;
 }
 
@@ -303,10 +310,15 @@ export function useAgentToolLoop({
           const followUps: string[] = [];
           const followUpCitations: NonNullable<AgentMessage["citations"]> = [];
           for (const action of reply.proposedActions!) {
+            if (signal.aborted) break;
             if (action.kind === "web_search" && isLookupAutoWebSearchQuestion(trimmed)) {
               continue;
             }
+            if (agentActionRequiresConfirm(action.kind)) {
+              continue;
+            }
             const result = await runAction(action);
+            if (signal.aborted) break;
             if (!result.ok) {
               failures.push(result.message);
               continue;
@@ -320,6 +332,7 @@ export function useAgentToolLoop({
               continue;
             }
           }
+          if (signal.aborted) return;
           if (failures.length === 0 && followUps.length === 0 && followUpCitations.length === 0) {
             return;
           }
@@ -348,19 +361,29 @@ export function useAgentToolLoop({
   );
 
   const deliverAttachmentReply = useCallback(
-    async (trimmed: string, attachments: AgentAttachment[], threadId: string) => {
+    async (
+      trimmed: string,
+      attachments: AgentAttachment[],
+      threadId: string,
+      signal: AbortSignal
+    ) => {
+      const guard = <T,>(run: () => Promise<T>): Promise<T> => raceAbort(run, signal);
       try {
         reportMilestone(threadId, "writing");
-        const result = await agentAnalyzeAttachmentsAction({
-          question: trimmed,
-          attachments: attachments.map((a) => ({
-            name: a.name,
-            kind: a.kind,
-            mimeType: a.mimeType,
-            text: a.text,
-            dataUrl: a.dataUrl,
-          })),
-        });
+        const result = await guard(() =>
+          agentAnalyzeAttachmentsAction({
+            question: trimmed,
+            attachments: attachments.map((a) => ({
+              name: a.name,
+              kind: a.kind,
+              mimeType: a.mimeType,
+              text: a.text,
+              dataUrl: a.dataUrl,
+            })),
+          })
+        );
+
+        if (signal.aborted) return;
 
         const iocs = sortExtractedIocs(result.iocs);
         const proposedActions = proposedActionsFromExtractedIocs(context.surface, iocs, {
@@ -380,10 +403,13 @@ export function useAgentToolLoop({
 
         if (permission === "auto" && proposedActions.length) {
           for (const action of proposedActions) {
+            if (signal.aborted) break;
+            if (agentActionRequiresConfirm(action.kind)) continue;
             await runAction(action);
           }
         }
       } catch (err) {
+        if (isAgentAbort(err)) return;
         const systemMessage: AgentMessage = {
           id: newMessageId(),
           role: "system",
@@ -400,11 +426,20 @@ export function useAgentToolLoop({
   );
 
   const deliverArticleReply = useCallback(
-    async (question: string, url: string, iocLike: boolean, threadId: string) => {
+    async (
+      question: string,
+      url: string,
+      iocLike: boolean,
+      threadId: string,
+      signal: AbortSignal
+    ) => {
+      const guard = <T,>(run: () => Promise<T>): Promise<T> => raceAbort(run, signal);
       try {
         reportMilestone(threadId, "searching", articleUrlHost(url));
         reportMilestone(threadId, "writing");
-        const result = await agentAnalyzeArticleAction({ question, url });
+        const result = await guard(() => agentAnalyzeArticleAction({ question, url }));
+
+        if (signal.aborted) return;
 
         if (!result.ok) {
           updateThreadMessages(threadId, (prev) => [
@@ -438,9 +473,13 @@ export function useAgentToolLoop({
         updateThreadMessages(threadId, (prev) => [...prev, assistantMessage]);
 
         if (permission === "auto" && actions.length > 0) {
-          await runAction(actions[0]!);
+          const action = actions[0]!;
+          if (!signal.aborted && !agentActionRequiresConfirm(action.kind)) {
+            await runAction(action);
+          }
         }
       } catch (err) {
+        if (isAgentAbort(err)) return;
         updateThreadMessages(threadId, (prev) => [
           ...prev,
           {

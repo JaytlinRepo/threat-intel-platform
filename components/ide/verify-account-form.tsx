@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
@@ -32,6 +32,19 @@ export function VerifyAccountForm() {
   const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
   const [hasPhone, setHasPhone] = useState(false);
   const [statusLoaded, setStatusLoaded] = useState(false);
+  const finishingRef = useRef(false);
+
+  async function finishVerified() {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
+    try {
+      const checkout = await ideConsumeOauthCheckoutAction().catch(() => ({ path: null }));
+      await update();
+      router.replace(checkout.path ?? LOOKUP_HOME_PATH);
+    } catch {
+      finishingRef.current = false;
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -70,11 +83,11 @@ export function VerifyAccountForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- token-driven
   }, [searchParams, update]);
 
-  async function finishVerified() {
-    const checkout = await ideConsumeOauthCheckoutAction().catch(() => ({ path: null }));
-    await update();
-    router.replace(checkout.path ?? LOOKUP_HOME_PATH);
-  }
+  useEffect(() => {
+    if (!session?.emailVerified) return;
+    void finishVerified();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- session gate only
+  }, [session?.emailVerified]);
 
   async function resendEmail() {
     setBusy(true);
@@ -142,12 +155,6 @@ export function VerifyAccountForm() {
       setBusy(false);
     }
   }
-
-  useEffect(() => {
-    if (!session?.emailVerified) return;
-    void finishVerified();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- session gate only
-  }, [session?.emailVerified]);
 
   if (session?.emailVerified) {
     return (

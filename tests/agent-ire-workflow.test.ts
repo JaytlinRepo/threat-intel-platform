@@ -70,6 +70,23 @@ describe("parseIreWorkflowIntent", () => {
     expect(actions[0]?.payload.nodeId).toBe(created.node.id);
   });
 
+  it("does not delete via substring name match", () => {
+    let workspace = defaultAnalystWorkspace();
+    const created = createContentNode(
+      workspace,
+      "folder_inbox",
+      "note",
+      "Investigation Notes"
+    );
+    workspace = created.workspace;
+    const actions = parseIreWorkflowIntent(
+      "delete note Notes from IRE",
+      ireContext("/ire"),
+      buildAgentIreWorkspaceContext(workspace)
+    );
+    expect(actions.filter((action) => action.kind === "ire_delete")).toHaveLength(0);
+  });
+
   it("proposes adding the focused overlay entity", () => {
     const base = ireContext("/workbench/indicators");
     const ctx = {

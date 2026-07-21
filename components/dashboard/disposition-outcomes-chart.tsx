@@ -263,9 +263,21 @@ export function DispositionOutcomesChart({
             {bypassCauses.map((c) => (
               <span
                 key={c.cause}
-                className="inline-flex items-center gap-1.5 rounded border border-amber-400/20 bg-amber-400/[0.04] px-1.5 py-0.5"
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5",
+                  c.cause === "uncategorized"
+                    ? "border-foreground/20 bg-foreground/[0.03]"
+                    : "border-amber-400/20 bg-amber-400/[0.04]"
+                )}
               >
-                <span className="capitalize text-foreground/85">
+                <span
+                  className={cn(
+                    "capitalize",
+                    c.cause === "uncategorized"
+                      ? "text-foreground/70"
+                      : "text-foreground/85"
+                  )}
+                >
                   {c.cause.replace(/_/g, " ")}
                 </span>
                 <span className="font-mono tabular-nums text-foreground/70">×{c.count}</span>

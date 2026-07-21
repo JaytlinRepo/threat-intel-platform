@@ -760,3 +760,30 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Discipline tests:** Evidence remains append-only / typed; no AI summaries; no bare indicators (feeds still carry claim context).
 
 **What would flip this:** Hard budget caps, per-tenant budgets, priority queues (bypass-first), or enriching updated (not only created) indicators — each needs a separate plan.
+
+---
+
+## 33 · Control-bypass telemetry may auto-create provisional indicators (2026-07-21)
+
+**The call:** When D&R ingest records a **bypassed** observation for an IOC the tenant does **not** yet track, the platform may auto-create a **provisional** indicator (`makeProvisionalIndicatorFromObservation`) so the control gap surfaces in inventory and scoring. This is an intentional, narrow exception to “no bare indicators” at the **UI/API submit** boundary — not a general submit-without-context path.
+
+**Why it still satisfies the commitment:**
+
+- The observation is itself analytical context: typed indicator, disposition outcome, encounter counts, timestamps, integration source, and (when present) a mapped `BypassCause`.
+- Auto-created rows are **provisional**, tagged `auto-created` / `control-bypass`, with an explicit analyst-facing description — they require confirm/deprecate, not silent publish.
+- Ids are a stable hash of `type:normalizedValue` so distinct values never collapse behind a truncated slug.
+- Closed-loop still applies: mapped bypass causes materialize `Disposition` rows (`mapNativeBypassCause` + ingest), so the bypass chart is fed by connector telemetry, not seed data alone.
+
+**What would flip this:** Requiring a human submit (or case) before any inventory row exists — even for tenant control bypasses — or treating auto-create as published rather than provisional.
+
+---
+
+## 34 · Unmapped native bypass codes stay uncategorized (2026-07-21)
+
+**The call:** `mapNativeBypassCause` returns `undefined` when a vendor-native string is not in the integration's `bypassCauseMapping` and is not itself a platform taxonomy value. It does **not** invent `control_failure`.
+
+**Why:** "The control failed" and "someone disabled the policy" drive opposite remediations. Folding open-ended SIEM `failure_reason` strings into one taxonomy bucket inflates that bucket with unknowns and makes the closed-loop bypass chart (commitment #3) less trustworthy. An honest gap beats confident noise (§2.7 relevance over volume).
+
+**How it surfaces:** Bypassed dispositions without a mapped cause still materialize; `aggregateBypassPatterns` counts them as `uncategorized` (sorted last in the footer chips) so admins see which vendor codes still need mapping.
+
+**What would flip this:** A per-vendor "default cause" config, or treating unmapped as `not_applicable` when the native field is absent vs present-but-unknown (two different gaps).

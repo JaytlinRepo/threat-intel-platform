@@ -34,10 +34,11 @@ describe("parseLlmSearchPayload", () => {
   });
 
   it("parses states and scoreMax from Azure JSON", () => {
-    const q = parseLlmSearchPayload(
-      { states: ["provisional"], scoreMax: 350, activities: ["c2"] },
-      []
-    );
+    const q = parseLlmSearchPayload({
+      states: ["provisional"],
+      scoreMax: 350,
+      activities: ["c2"],
+    });
     expect(q).toMatchObject({
       states: ["provisional"],
       scoreMax: 350,

@@ -73,7 +73,7 @@ describe("fetchVirusTotalEnrichment — full depth", () => {
     // 8 malicious vs 2 harmless votes clears the net-malicious bar.
     expect(bundle.claims.map((c) => c.claimType)).toEqual([
       "reputation_assertion",
-      "reputation_assertion",
+      "community_reputation",
       "network_telemetry",
       "passive_dns",
     ]);
@@ -189,6 +189,8 @@ describe("virustotalContextFromEvidence", () => {
       tags: [],
       threatGroupIds: [],
       campaignIds: [],
+      internalObservation: false,
+      isMassScanner: false,
     },
   ];
 

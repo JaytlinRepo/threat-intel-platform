@@ -29,6 +29,8 @@ export type ClaimType =
   | "tls_observation"
   | "sandbox_detonation"
   | "reputation_assertion"
+  /** Soft crowd sentiment (e.g. VirusTotal community votes) — distinct from engine reputation_assertion. */
+  | "community_reputation"
   | "sigma_match"
   | "yara_match"
   | "network_telemetry"
@@ -582,6 +584,8 @@ export interface WorkspaceObservation {
   firstObservedAt?: string;
   lastObservedAt?: string;
   dispositionOutcome?: DispositionOutcome;
+  /** Mapped platform bypass taxonomy (from nativeBypassCause + integration mapping). */
+  bypassCause?: BypassCause;
   /** Connector that produced this encounter row. */
   integrationId?: string;
   /** Mapped platform source (e.g. src_internal_siem). */

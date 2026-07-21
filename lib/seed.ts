@@ -1013,6 +1013,11 @@ export const seedIntegrations: Integration[] = [
     pushSeverityThreshold: "high",
     pushTlpCeiling: "TLP:AMBER",
     pushAction: "block",
+    bypassCauseMapping: {
+      policy_disabled: "policy_override",
+      blocking_unsupported: "coverage_gap",
+      detect_only: "control_failure",
+    },
     createdAt: daysAgo(140),
     updatedAt: daysAgo(10),
     createdBy: "u_kira",

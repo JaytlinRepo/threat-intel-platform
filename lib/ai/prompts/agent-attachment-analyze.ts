@@ -30,6 +30,22 @@ export const AGENT_ATTACHMENT_ANALYZE_SYSTEM_PROMPT = [
   "and bullet lists. No preamble like \"Certainly\".",
 ].join("\n");
 
+/** Stable fence id — alphanumeric only so labels can't close/reopen delimiters. */
+export function sanitizeArtifactFenceId(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
+    .slice(0, 48);
+  return slug || "artifact";
+}
+
+/** Human label shown inside the fence as data, not as part of the delimiter. */
+export function sanitizeArtifactLabel(name: string): string {
+  return name.replace(/[\r\n<>]+/g, " ").trim().slice(0, 200);
+}
+
 export function buildAttachmentAnalyzeUserPrompt(input: {
   question: string;
   textArtifacts: Array<{ name: string; text: string }>;
@@ -60,9 +76,15 @@ export function buildAttachmentAnalyzeUserPrompt(input: {
 
   for (const artifact of input.textArtifacts) {
     lines.push("");
-    lines.push(`<<<BEGIN UNTRUSTED ARTIFACT: ${artifact.name}>>>`);
+    // Fence labels must be platform-controlled. Never interpolate untrusted
+    // titles/URLs into the delimiter — that lets an adversary close the fence.
+    const fenceId = sanitizeArtifactFenceId(artifact.name);
+    lines.push(`<<<BEGIN UNTRUSTED ARTIFACT id="${fenceId}">>>`);
+    if (artifact.name.trim()) {
+      lines.push(`artifact_label: ${sanitizeArtifactLabel(artifact.name)}`);
+    }
     lines.push(artifact.text);
-    lines.push(`<<<END UNTRUSTED ARTIFACT: ${artifact.name}>>>`);
+    lines.push(`<<<END UNTRUSTED ARTIFACT id="${fenceId}">>>`);
   }
 
   lines.push("");

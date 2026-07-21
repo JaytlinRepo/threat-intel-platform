@@ -93,6 +93,7 @@ describe("applicableEnrichmentKinds", () => {
       "mandiant",
       "recorded_future",
       "misp",
+      "circl_hashlookup",
     ]);
     expect(applicableEnrichmentKinds("email")).toEqual([]);
   });

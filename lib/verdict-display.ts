@@ -10,6 +10,7 @@ const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
   sandbox_detonation: "Malware sandbox analysis",
   yara_match: "YARA rule match",
   reputation_assertion: "Reputation feed assessment",
+  community_reputation: "Community reputation sentiment",
   greynoise_classification: "GreyNoise classification",
   passive_dns: "Passive DNS observation",
   whois_record: "WHOIS registration data",

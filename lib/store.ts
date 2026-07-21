@@ -116,6 +116,7 @@ import {
   makeProvisionalIndicatorFromObservation,
   workspaceObservationAffectsTenantScoring,
 } from "./connectors/apply-workspace-observation-scoring";
+import { mapNativeBypassCause } from "./connectors/bypass-cause-map";
 import { applyTenantAssets } from "./connectors/apply-tenant-assets";
 import { reconcileIndicatorTenantSignals } from "./connectors/ingest-scoring";
 import {
@@ -724,10 +725,15 @@ export const useStore = create<StoreState>((set, get) => ({
       const byExternalId = new Map<string, WorkspaceObservation>(
         next.map((o) => [o.id, o])
       );
+      const nextDispositions = [...s.dispositions];
 
       for (const obs of observations) {
         const extId = `wobs_ext_${obs.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
         const integrationId = input.integrationId;
+        const mappedBypass = mapNativeBypassCause(
+          obs.nativeBypassCause,
+          integration?.bypassCauseMapping
+        );
         const key = workspaceObservationLookupKey(
           obs.workspaceId,
           integrationId,
@@ -752,6 +758,7 @@ export const useStore = create<StoreState>((set, get) => ({
               ),
               lastObservedAt: maxIso(existing.lastObservedAt, obs.lastObservedAt),
               dispositionOutcome: obs.dispositionOutcome ?? existing.dispositionOutcome,
+              bypassCause: mappedBypass ?? existing.bypassCause,
             };
             byKey.set(key, next[idx]);
             observationsUpdated += 1;
@@ -769,6 +776,7 @@ export const useStore = create<StoreState>((set, get) => ({
             firstObservedAt: obs.firstObservedAt ?? obs.lastObservedAt,
             lastObservedAt: obs.lastObservedAt,
             dispositionOutcome: obs.dispositionOutcome,
+            bypassCause: mappedBypass,
           };
           next.push(row);
           byKey.set(key, row);
@@ -817,6 +825,54 @@ export const useStore = create<StoreState>((set, get) => ({
         : s.indicators;
       let nextIndicators = baseIndicators;
 
+      // Closed-loop: materialize Disposition rows for bypasses. Mapped causes
+      // populate taxonomy buckets; unmapped native codes leave bypassCause
+      // unset so the chart can show an honest "uncategorized" gap.
+      for (const obs of observations) {
+        if (obs.dispositionOutcome !== "bypassed") continue;
+        const mappedBypass = mapNativeBypassCause(
+          obs.nativeBypassCause,
+          integration?.bypassCauseMapping
+        );
+        const indicatorValue = normalizeIndicatorValue(obs.indicatorType, obs.indicatorValue);
+        const indicator = baseIndicators.find(
+          (i) =>
+            indicatorLookupKey(i.type, i.value) ===
+            indicatorLookupKey(obs.indicatorType, indicatorValue)
+        );
+        if (!indicator) continue;
+        const extId = `wobs_ext_${obs.externalId.replace(/[^a-z0-9]+/gi, "_")}`;
+        const dispId = `disp_auto_${extId}`;
+        const existingDispIdx = nextDispositions.findIndex((d) => d.id === dispId);
+        if (existingDispIdx >= 0) {
+          const existingDisp = nextDispositions[existingDispIdx];
+          nextDispositions[existingDispIdx] = {
+            ...existingDisp,
+            indicatorId: indicator.id,
+            bypassCause: mappedBypass,
+            encounterCount: Math.max(existingDisp.encounterCount, obs.encounterCount),
+            lastEncounterAt: maxIso(existingDisp.lastEncounterAt, obs.lastObservedAt),
+          };
+          continue;
+        }
+        nextDispositions.push({
+          id: dispId,
+          indicatorId: indicator.id,
+          controlId: `ctrl_${input.integrationId}`,
+          controlKind: "edr",
+          deployedAt: obs.firstObservedAt ?? obs.lastObservedAt ?? new Date().toISOString(),
+          outcome: "bypassed",
+          bypassCause: mappedBypass,
+          analystConfirmed: false,
+          encounterCount: obs.encounterCount,
+          blockCount: 0,
+          lastEncounterAt: obs.lastObservedAt,
+          notes: obs.nativeBypassCause
+            ? `Connector bypass: ${obs.nativeBypassCause}`
+            : undefined,
+        });
+      }
+
       if (integration) {
         const scoring = applyWorkspaceObservationScoring({
           integration,
@@ -848,6 +904,7 @@ export const useStore = create<StoreState>((set, get) => ({
         workspaces: mergeWorkspaces(s.workspaces, workspaceIds),
         evidence: nextEvidence,
         indicators: nextIndicators,
+        dispositions: nextDispositions,
       };
     });
 

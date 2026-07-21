@@ -29,7 +29,7 @@ export interface IndicatorListTableProps {
 
 function headerClass(id: IndicatorListColumnId): string {
   const base =
-    "bg-card px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-foreground/50 whitespace-nowrap";
+    "bg-card px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/50 whitespace-nowrap";
   if (id === "value") return `${base} w-full pl-3`;
   if (id === "score" || id === "decision") return `${base} pr-3 text-right`;
   return base;
@@ -81,7 +81,7 @@ function renderCell(
       );
     case "type":
       return (
-        <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[10px] uppercase tracking-widest">
+        <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[11px] uppercase tracking-widest">
           {indicator.type}
         </Badge>
       );

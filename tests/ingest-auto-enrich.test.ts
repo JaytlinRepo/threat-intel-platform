@@ -68,7 +68,7 @@ describe("ingest auto-enrich skip gates", () => {
       name: "VirusTotal",
       category: "vendor",
       reliability: 0.8,
-      agreementWith: [],
+      agreementWith: {},
       independentDimension: "commercial-feeds",
       description: "test",
     },

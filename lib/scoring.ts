@@ -126,6 +126,7 @@ const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   infrastructure_overlap: 8, // transitive-leaning
   victimology: 10,
   reputation_assertion: 9, // AV-aggregator consensus; vendor rows still discounted in Layer 1
+  community_reputation: 5, // soft crowd sentiment — never replaces engine reputation_assertion
   greynoise_classification: 12, // external context; tenant telemetry can outweigh
   passive_dns: 4,
   resolution: 3,
@@ -150,6 +151,7 @@ const RECENCY_HALF_LIFE: Record<ClaimType, number> = {
   infrastructure_overlap: 90,
   victimology: 365,
   reputation_assertion: 21,
+  community_reputation: 14,
   greynoise_classification: 30,
   passive_dns: 30,
   resolution: 30,
@@ -299,9 +301,13 @@ export function computeContribution(
  * drop superseded/expired claims, then keep each source's latest assertion
  * per claim type. Keying by (source, claimType) — not source alone — is
  * deliberate: multi-claim vendors like VirusTotal emit several claim types in
- * one pull (reputation_assertion + network_telemetry + passive_dns), and
- * collapsing to a single row per source would silently drop the decisive
- * reputation signal whenever a neutral record happened to be asserted later.
+ * one pull (reputation_assertion + community_reputation + network_telemetry +
+ * passive_dns), and collapsing to a single row per source would silently drop
+ * the decisive reputation signal whenever a neutral record happened to be
+ * asserted later.
+ *
+ * Equal `assertedAt` ties break by higher sourceConfidence, then lexicographic
+ * evidence id, so input order never changes which row wins.
  */
 export function selectScoringEvidence(
   indicatorId: string,
@@ -314,12 +320,23 @@ export function selectScoringEvidence(
   for (const ev of active) {
     const key = `${ev.sourceId}::${ev.claimType}`;
     const prev = latestBySourceClaim.get(key);
-    if (!prev || new Date(ev.assertedAt).getTime() > new Date(prev.assertedAt).getTime()) {
+    if (!prev || scoringEvidenceWinsTie(ev, prev)) {
       latestBySourceClaim.set(key, ev);
     }
   }
 
-  return [...latestBySourceClaim.values()];
+  return [...latestBySourceClaim.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** True when `candidate` should replace `incumbent` for the same (source, claimType). */
+function scoringEvidenceWinsTie(candidate: Evidence, incumbent: Evidence): boolean {
+  const candidateAt = new Date(candidate.assertedAt).getTime();
+  const incumbentAt = new Date(incumbent.assertedAt).getTime();
+  if (candidateAt !== incumbentAt) return candidateAt > incumbentAt;
+  if (candidate.sourceConfidence !== incumbent.sourceConfidence) {
+    return candidate.sourceConfidence > incumbent.sourceConfidence;
+  }
+  return candidate.id.localeCompare(incumbent.id) < 0;
 }
 
 /**
@@ -603,6 +620,7 @@ function assembleVerdict(
   const massScannerCeilingResult = applyMassScannerCeiling({ raw, indicator, tenantThreat, params });
   raw = massScannerCeilingResult.raw;
   const massScannerCeiling = massScannerCeilingResult.massScannerCeiling;
+  const isMassScannerNoise = Boolean(indicator.isMassScanner && !tenantThreat);
 
   const knownInfraCeilingResult = applyKnownInfraCeiling({
     raw,
@@ -642,7 +660,7 @@ function assembleVerdict(
     maliciousStances,
     contradictingStances,
     benignConsensusCeiling,
-    massScannerCeiling,
+    isMassScannerNoise,
   });
   raw = authoritativeFloorsResult.raw;
   const authoritativeVerdictFloor = authoritativeFloorsResult.authoritativeVerdictFloor;
@@ -675,7 +693,7 @@ function assembleVerdict(
     authoritativeVerdictFloor,
     hashCriticalFloor,
     benignConsensusCeiling,
-    massScannerCeiling,
+    isMassScannerNoise,
     params,
   });
   raw = dispositionDampenerResult.raw;

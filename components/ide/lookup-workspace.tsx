@@ -170,20 +170,20 @@ export function LookupWorkspace() {
               <>
             {historyLines.length > 6 && (
               <div className="relative mb-2 shrink-0">
-                <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-foreground/40" />
+                <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-foreground/65" />
                 <input
                   value={historyQuery}
                   onChange={(e) => setHistoryQuery(e.target.value)}
                   placeholder="Filter history…"
                   aria-label="Filter history"
-                  className="w-full rounded-md bg-foreground/[0.04] py-1.5 pl-7 pr-6 text-[12px] text-foreground outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.06]"
+                  className="w-full rounded-md bg-foreground/[0.04] py-1.5 pl-7 pr-6 text-[12px] text-foreground outline-none placeholder:text-foreground/65 focus:bg-foreground/[0.06]"
                 />
                 {historyQuery && (
                   <button
                     type="button"
                     onClick={() => setHistoryQuery("")}
                     aria-label="Clear filter"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-foreground/40 hover:text-foreground"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-foreground/65 hover:text-foreground"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -192,7 +192,7 @@ export function LookupWorkspace() {
             )}
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {filteredHistoryLines.length === 0 && historyQuery && (
-                <li className="px-2 py-1.5 text-[12px] text-foreground/45">
+                <li className="px-2 py-1.5 text-[12px] text-foreground/65">
                   No history matches “{historyQuery}”.
                 </li>
               )}
@@ -221,7 +221,7 @@ export function LookupWorkspace() {
                         <span className="min-w-0 truncate font-mono">{row.label}</span>
                       </span>
                       {row.kind === "indicator" && row.verdictChip && (
-                        <span className="mt-0.5 block font-mono text-[10px] tabular-nums text-foreground/50">
+                        <span className="mt-0.5 block font-mono text-[11px] tabular-nums text-foreground/50">
                           {Math.round(row.verdictChip.score)}
                           <span className="ml-1.5 uppercase tracking-wider">
                             {row.verdictChip.severity === "benign"
@@ -233,12 +233,12 @@ export function LookupWorkspace() {
                         </span>
                       )}
                       {row.kind === "cve" && (
-                        <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-foreground/50">
+                        <span className="mt-0.5 block text-[11px] uppercase tracking-wider text-foreground/50">
                           CVE
                         </span>
                       )}
                       {row.kind === "malware" && (
-                        <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-foreground/50">
+                        <span className="mt-0.5 block text-[11px] uppercase tracking-wider text-foreground/50">
                           Malware
                         </span>
                       )}
@@ -248,7 +248,7 @@ export function LookupWorkspace() {
                       onClick={() => void removeFromHistory(row.entry)}
                       aria-label={`Remove ${row.label} from history`}
                       title="Remove from history"
-                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
+                      className="shrink-0 rounded-md p-1 text-foreground/65 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -256,7 +256,7 @@ export function LookupWorkspace() {
                 );
               })}
               {historyLines.length === 0 && (
-                <li className="px-2 py-1.5 text-[12px] text-foreground/45">
+                <li className="px-2 py-1.5 text-[12px] text-foreground/65">
                   {ctx.historyError ? (
                     <span className="text-red-700 dark:text-red-300/80">Couldn't load history.</span>
                   ) : (
@@ -301,7 +301,7 @@ export function LookupWorkspace() {
                         <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
                         <span className="truncate">{row.title}</span>
                       </span>
-                      <span className="mt-0.5 block text-[10px] text-foreground/50">
+                      <span className="mt-0.5 block text-[11px] text-foreground/50">
                         {row.results.length} indicators
                         {row.failed > 0 ? ` · ${row.failed} failed` : ""}
                       </span>
@@ -311,7 +311,7 @@ export function LookupWorkspace() {
                       onClick={() => removeCollection(row.id)}
                       aria-label={`Remove ${row.title} from collections`}
                       title="Remove from collections"
-                      className="shrink-0 rounded-md p-1 text-foreground/45 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
+                      className="shrink-0 rounded-md p-1 text-foreground/65 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -367,7 +367,7 @@ export function LookupWorkspace() {
                       type="button"
                       onClick={() => closeTab(tab.id)}
                       aria-label={`Close ${tab.title}`}
-                      className="shrink-0 rounded p-0.5 text-foreground/40 opacity-0 hover:bg-foreground/[0.08] hover:text-foreground group-hover:opacity-100"
+                      className="shrink-0 rounded p-0.5 text-foreground/65 opacity-0 hover:bg-foreground/[0.08] hover:text-foreground group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
                     </button>

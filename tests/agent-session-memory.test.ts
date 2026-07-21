@@ -11,9 +11,25 @@ import { parseWorkflowIntent } from "@/lib/agent/workflow-intent";
 import type { AgentMessage } from "@/lib/agent/types";
 import type { Indicator } from "@/lib/types";
 
-const indicators: Array<Pick<Indicator, "id" | "type" | "value">> = [
-  { id: "ind_test_ip", type: "ip", value: "203.0.113.50" },
-  { id: "ind_test_domain", type: "domain", value: "evil.example.com" },
+const indicators: Array<
+  Pick<Indicator, "id" | "type" | "value" | "state" | "activityClass" | "tags">
+> = [
+  {
+    id: "ind_test_ip",
+    type: "ip",
+    value: "203.0.113.50",
+    state: "published",
+    activityClass: "c2",
+    tags: [],
+  },
+  {
+    id: "ind_test_domain",
+    type: "domain",
+    value: "evil.example.com",
+    state: "published",
+    activityClass: "c2",
+    tags: [],
+  },
 ];
 
 const dashboardsContext = buildAgentPageContext({

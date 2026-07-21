@@ -63,6 +63,7 @@ describe("workbench preview", () => {
           severity: "elevated",
           assignedTo: "u_priya",
           createdAt: new Date().toISOString(),
+          intelligenceRequirementIds: [],
           indicatorIds: [],
           summary: "",
           notes: [],

@@ -74,7 +74,7 @@ describe("scoring signals", () => {
 
   it("recommends monitor when tenant sightings conflict with vendor benign", () => {
     const greynoise = makeSource({ id: "src_greynoise", name: "GreyNoise", category: "vendor" });
-    const siem = makeSource({ id: "src_internal_siem", category: "detection_response" });
+    const siem = makeSource({ id: "src_internal_siem", category: "internal" });
     const indicator = makeIndicator({
       isMassScanner: true,
       internalObservation: true,

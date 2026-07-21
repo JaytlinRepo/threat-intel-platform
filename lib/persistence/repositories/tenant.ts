@@ -288,7 +288,7 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
   ] = await Promise.all([
     getDb().user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     getDb().indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    getDb().evidence.findMany({ where: { tenantId } }),
+    getDb().evidence.findMany({ where: { tenantId }, orderBy: [{ assertedAt: "desc" }, { id: "asc" }] }),
     getDb().case.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     getDb().integration.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     getDb().platformEvent.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),

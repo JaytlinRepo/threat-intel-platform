@@ -6,6 +6,7 @@
 import { create } from "zustand";
 import {
   addEntityToAnalystDirectory,
+  analystWorkspaceStorageKey,
   closeAnalystTab,
   closeOtherAnalystTabs,
   createContentNode,
@@ -14,6 +15,7 @@ import {
   deleteAnalystNode,
   loadAnalystWorkspace,
   moveAnalystNode,
+  normalizeAnalystWorkspace,
   openAnalystTab,
   renameAnalystNode,
   saveAnalystWorkspace,
@@ -29,7 +31,10 @@ interface AnalystDirectoryState {
   userId: string | null;
   workspace: AnalystWorkspace;
   hydrated: boolean;
+  /** Surfaced when localStorage write fails or a newer tab copy was reloaded. */
+  persistError: string | null;
   hydrate: (tenantId: string, userId: string) => void;
+  clearPersistError: () => void;
   setSelected: (id: string | null) => void;
   openTab: (id: string) => void;
   closeTab: (id: string) => void;
@@ -47,9 +52,53 @@ interface AnalystDirectoryState {
   addEntity: (input: AddToAnalystInput) => { created: boolean; nodeId: string };
 }
 
-function persist(get: () => AnalystDirectoryState, workspace: AnalystWorkspace) {
+let crossTabListener: ((event: StorageEvent) => void) | null = null;
+
+function detachCrossTabListener() {
+  if (typeof window === "undefined" || !crossTabListener) return;
+  window.removeEventListener("storage", crossTabListener);
+  crossTabListener = null;
+}
+
+/** Detach the IRE cross-tab storage listener (call on panel unmount). */
+export function detachAnalystDirectoryCrossTabSync(): void {
+  detachCrossTabListener();
+}
+
+function commit(
+  get: () => AnalystDirectoryState,
+  set: (
+    partial:
+      | Partial<AnalystDirectoryState>
+      | ((state: AnalystDirectoryState) => Partial<AnalystDirectoryState>)
+  ) => void,
+  workspace: AnalystWorkspace
+) {
   const { tenantId, userId } = get();
-  if (tenantId && userId) saveAnalystWorkspace(tenantId, userId, workspace);
+  if (!tenantId || !userId) {
+    set({ workspace, persistError: null });
+    return;
+  }
+  const result = saveAnalystWorkspace(tenantId, userId, workspace);
+  if (result.ok) {
+    set({ workspace: result.workspace, persistError: null });
+    return;
+  }
+  if (result.reason === "stale") {
+    set({
+      workspace: loadAnalystWorkspace(tenantId, userId),
+      persistError: "Another tab updated IRE — showing the latest saved copy.",
+    });
+    return;
+  }
+  if (result.reason === "quota") {
+    set({
+      workspace,
+      persistError: "Couldn’t save IRE — browser storage is full or unavailable.",
+    });
+    return;
+  }
+  set({ workspace });
 }
 
 export const useAnalystDirectoryStore = create<AnalystDirectoryState>((set, get) => ({
@@ -57,77 +106,85 @@ export const useAnalystDirectoryStore = create<AnalystDirectoryState>((set, get)
   userId: null,
   workspace: defaultAnalystWorkspace(),
   hydrated: false,
+  persistError: null,
+
+  clearPersistError: () => set({ persistError: null }),
 
   hydrate: (tenantId, userId) => {
     const workspace = loadAnalystWorkspace(tenantId, userId);
-    set({ tenantId, userId, workspace, hydrated: true });
+    detachCrossTabListener();
+    if (typeof window !== "undefined") {
+      const key = analystWorkspaceStorageKey(tenantId, userId);
+      crossTabListener = (event: StorageEvent) => {
+        if (event.storageArea && event.storageArea !== localStorage) return;
+        if (event.key !== key || event.newValue == null) return;
+        const state = get();
+        if (state.tenantId !== tenantId || state.userId !== userId) return;
+        try {
+          const incoming = normalizeAnalystWorkspace(JSON.parse(event.newValue) as unknown);
+          const currentAt = Date.parse(state.workspace.updatedAt);
+          const incomingAt = Date.parse(incoming.updatedAt);
+          if (Number.isFinite(incomingAt) && Number.isFinite(currentAt) && incomingAt <= currentAt) {
+            return;
+          }
+          set({
+            workspace: incoming,
+            persistError: null,
+          });
+        } catch {
+          /* ignore malformed cross-tab payloads */
+        }
+      };
+      window.addEventListener("storage", crossTabListener);
+    }
+    set({ tenantId, userId, workspace, hydrated: true, persistError: null });
   },
 
   setSelected: (id) => {
     if (!id) {
-      const workspace = { ...get().workspace, selectedId: null };
-      persist(get, workspace);
-      set({ workspace });
+      commit(get, set, { ...get().workspace, selectedId: null });
       return;
     }
-    const workspace = openAnalystTab(get().workspace, id);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, openAnalystTab(get().workspace, id));
   },
 
   openTab: (id) => {
-    const workspace = openAnalystTab(get().workspace, id);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, openAnalystTab(get().workspace, id));
   },
 
   closeTab: (id) => {
-    const workspace = closeAnalystTab(get().workspace, id);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, closeAnalystTab(get().workspace, id));
   },
 
   closeOtherTabs: (keepId) => {
-    const workspace = closeOtherAnalystTabs(get().workspace, keepId);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, closeOtherAnalystTabs(get().workspace, keepId));
   },
 
   rename: (nodeId, name) => {
-    const workspace = renameAnalystNode(get().workspace, nodeId, name);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, renameAnalystNode(get().workspace, nodeId, name));
   },
 
   updateNode: (nodeId, patch) => {
-    const workspace = updateAnalystNode(get().workspace, nodeId, patch);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, updateAnalystNode(get().workspace, nodeId, patch));
   },
 
   remove: (nodeId) => {
-    const workspace = deleteAnalystNode(get().workspace, nodeId);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, deleteAnalystNode(get().workspace, nodeId));
   },
 
   move: (nodeId, parentId) => {
-    const workspace = moveAnalystNode(get().workspace, nodeId, parentId);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, moveAnalystNode(get().workspace, nodeId, parentId));
   },
 
   createFolder: (parentId, name) => {
     const { workspace, node } = createFolderNode(get().workspace, parentId, name);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, workspace);
     return node.id;
   },
 
   createContent: (parentId, kind, name) => {
     const { workspace, node } = createContentNode(get().workspace, parentId, kind, name);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, workspace);
     return node.id;
   },
 
@@ -138,8 +195,7 @@ export const useAnalystDirectoryStore = create<AnalystDirectoryState>((set, get)
       state = get();
     }
     const { workspace, node, created } = addEntityToAnalystDirectory(state.workspace, input);
-    persist(get, workspace);
-    set({ workspace });
+    commit(get, set, workspace);
     return { created, nodeId: node.id };
   },
 }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import {
@@ -25,17 +25,19 @@ function relativeDay(iso: string): string {
  * "Since you last viewed this…" strip. Compares the current verdict against a
  * per-device snapshot captured on the previous view, then records the new
  * snapshot. Silent on first view or when nothing material changed.
+ *
+ * Snapshot write runs in an effect (not useMemo) so StrictMode remounts don't
+ * erase the baseline before the strip can render.
  */
 export function LookupChangeStrip({ session }: { session: LookupSessionWithVerdict }) {
-  // Capture the diff exactly once per session identity — before we overwrite the
-  // stored snapshot — so re-renders don't erase "last time".
-  const computedFor = useRef<string | null>(null);
-  const delta = useMemo<LookupDelta | null>(() => {
-    if (!session.verdictChip) return null;
-    const value = session.normalizedValue;
-    if (computedFor.current === value) return null;
-    computedFor.current = value;
+  const [delta, setDelta] = useState<LookupDelta | null>(null);
 
+  useEffect(() => {
+    if (!session.verdictChip) {
+      setDelta(null);
+      return;
+    }
+    const value = session.normalizedValue;
     const next = snapshotFromVerdict({
       score: session.verdictChip.score,
       severity: session.verdictChip.severity,
@@ -44,9 +46,15 @@ export function LookupChangeStrip({ session }: { session: LookupSessionWithVerdi
     });
     const prev = readLookupSnapshot(value);
     writeLookupSnapshot(value, next);
-    return prev ? diffSnapshots(prev, next) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.normalizedValue, session.verdictChip?.score]);
+    setDelta(prev ? diffSnapshots(prev, next) : null);
+  }, [
+    session.normalizedValue,
+    session.verdictChip,
+    session.verdictChip?.score,
+    session.verdictChip?.severity,
+    session.verdictSources,
+    session.verdictEvidence.length,
+  ]);
 
   if (!delta) return null;
   const phrases = describeLookupDelta(delta);
@@ -59,7 +67,7 @@ export function LookupChangeStrip({ session }: { session: LookupSessionWithVerdi
       className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-foreground/[0.08] bg-foreground/[0.03] px-3 py-2 text-[12px]"
       role="status"
     >
-      <span className="inline-flex items-center gap-1.5 text-foreground/55">
+      <span className="inline-flex items-center gap-1.5 text-foreground/65">
         <History className="h-3.5 w-3.5" />
         Since {relativeDay(delta.prevAt)}:
       </span>
@@ -73,7 +81,7 @@ export function LookupChangeStrip({ session }: { session: LookupSessionWithVerdi
           }
         >
           {phrase}
-          {index < phrases.length - 1 && <span className="ml-2 text-foreground/25">·</span>}
+          {index < phrases.length - 1 && <span className="ml-2 text-foreground/55">·</span>}
         </span>
       ))}
     </div>

@@ -36,8 +36,24 @@ describe("groupEvidenceForDisplay", () => {
     ];
 
     const groups = groupEvidenceForDisplay(evidence, {
-      src_analyst: { id: "src_analyst", name: "Analyst", category: "human", reliability: 0.8 },
-      src_abuseipdb: { id: "src_abuseipdb", name: "AbuseIPDB", category: "vendor", reliability: 0.7 },
+      src_analyst: {
+        id: "src_analyst",
+        name: "Analyst",
+        category: "human",
+        reliability: 0.8,
+        agreementWith: {},
+        independentDimension: "human",
+        description: "test",
+      },
+      src_abuseipdb: {
+        id: "src_abuseipdb",
+        name: "AbuseIPDB",
+        category: "vendor",
+        reliability: 0.7,
+        agreementWith: {},
+        independentDimension: "vendor",
+        description: "test",
+      },
     });
 
     expect(groups).toHaveLength(2);

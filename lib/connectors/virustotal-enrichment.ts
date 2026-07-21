@@ -238,12 +238,11 @@ function reputationClaim(
 
 /**
  * VirusTotal community reputation/votes as a SOFT, malicious-direction-only
- * signal. Community sentiment may raise suspicion but must never vouch benign:
- * benign is reserved for detection-grade engine consensus (`reputationClaim`),
- * because a contradicting community claim would be indistinguishable from the
- * engine verdict downstream (both resolve to the VirusTotal source) and could
- * wrongly trigger benign-consensus suppression. Emitted only when community
- * sentiment is clearly net-malicious; otherwise null.
+ * signal. Uses claimType `community_reputation` so it never collides with the
+ * engine `reputation_assertion` under selectScoringEvidence's (source, claimType)
+ * key. Community sentiment may raise suspicion but must never vouch benign:
+ * benign is reserved for detection-grade engine consensus (`reputationClaim`).
+ * Emitted only when community sentiment is clearly net-malicious; otherwise null.
  */
 const VT_COMMUNITY_NEGATIVE_REPUTATION = -25;
 const VT_COMMUNITY_MIN_MALICIOUS_VOTES = 3;
@@ -279,7 +278,7 @@ function communityReputationClaim(
     externalId: `virustotal:${body.data.type}:${body.data.id}:community:${observedAt}`,
     indicatorType,
     indicatorValue,
-    claimType: "reputation_assertion",
+    claimType: "community_reputation",
     claimSummary: `VirusTotal community sentiment: ${parts.join(" · ")}`,
     // Soft — community crowd sentiment, below the authoritative-detection bar.
     sourceConfidence: 0.35,

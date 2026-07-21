@@ -9,7 +9,11 @@ describe("isEmailDevLogMode", () => {
     delete process.env.RESEND_API_KEY;
     delete process.env.EMAIL_DEV_LOG_MODE;
     delete process.env.EMAIL_VERIFICATION_DEV_MODE;
-    process.env.NODE_ENV = "development";
+    Object.defineProperty(process.env, "NODE_ENV", {
+      value: "development",
+      writable: true,
+      configurable: true,
+    });
   });
 
   afterEach(() => {

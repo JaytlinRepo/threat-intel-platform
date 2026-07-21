@@ -40,7 +40,7 @@ const sources: Record<string, Source> = {
     name: "Sandbox triage",
     category: "vendor",
     reliability: 0.85,
-    agreementWith: [],
+    agreementWith: {},
     independentDimension: "sandbox",
     description: "",
   },
@@ -58,6 +58,8 @@ const evidence: Evidence[] = [
     observedAt: "2024-06-02T00:00:00Z",
     assertedAt: "2024-06-02T00:00:00Z",
     isTransitive: false,
+    chainOfCustody: [{ at: "2024-06-02T00:00:00Z", by: "test", action: "create" }],
+    signal: "supporting",
   },
 ];
 

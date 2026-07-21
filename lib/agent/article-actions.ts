@@ -36,13 +36,21 @@ export async function agentAnalyzeArticleAction(input: {
 
   const { article } = extracted;
   const result = await analyzeAgentAttachments({
-    question: `${input.question}\n\n(The text below is the article fetched from ${article.url}.)`,
+    question: `${input.question}\n\n(The text below is the article fetched from a user-supplied URL.)`,
     attachments: [
       {
-        name: article.title ? `${article.title} — ${article.url}` : article.url,
+        // Stable name — title/url go in the body via sanitizeArtifactLabel, not the fence.
+        name: "web_article",
         kind: "text",
         mimeType: "text/html",
-        text: article.text,
+        text: [
+          article.title ? `title: ${article.title}` : null,
+          `url: ${article.url}`,
+          "",
+          article.text,
+        ]
+          .filter(Boolean)
+          .join("\n"),
       },
     ],
   });

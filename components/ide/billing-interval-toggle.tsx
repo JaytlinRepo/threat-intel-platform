@@ -45,7 +45,7 @@ export function BillingIntervalToggle({
             {interval === "annual" && annualBadge ? (
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+                  "rounded-full px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide",
                   active
                     ? "bg-foreground/10 text-foreground"
                     : "bg-foreground/10 text-foreground/65"

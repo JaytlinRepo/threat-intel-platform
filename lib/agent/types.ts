@@ -70,6 +70,16 @@ export interface AgentProposedAction {
   payload: Record<string, string>;
 }
 
+/** Destructive / irreversible / billable — never auto-execute; wait for confirm. */
+export function agentActionRequiresConfirm(kind: AgentActionKind): boolean {
+  return (
+    kind === "ire_delete" ||
+    kind === "ire_update_note" ||
+    kind === "update_indicator_tags" ||
+    kind === "enrich_indicator"
+  );
+}
+
 export type AgentActionStatus = "pending" | "approved" | "rejected" | "executed" | "failed";
 
 export interface AgentToolStep {

@@ -58,6 +58,9 @@ describe("authenticateLookupApiRequest", () => {
       phoneVerifiedAt: null,
       accountVerified: true,
       usagePeriodStart: new Date(),
+      stripeCustomerId: null,
+      enterpriseTier: null,
+      enterpriseSeats: null,
     });
 
     const { authenticateLookupApiRequest } = await import("@/lib/lookup/mcp/auth");
@@ -98,6 +101,9 @@ describe("authenticateLookupApiRequest", () => {
       phoneVerifiedAt: null,
       accountVerified: true,
       usagePeriodStart: new Date(),
+      stripeCustomerId: null,
+      enterpriseTier: null,
+      enterpriseSeats: null,
     });
 
     const { authenticateLookupApiRequest } = await import("@/lib/lookup/mcp/auth");

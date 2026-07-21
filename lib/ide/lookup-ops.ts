@@ -110,6 +110,8 @@ export async function performLookup(
     indicatorType?: IndicatorType;
     sessionId?: string;
     refresh?: boolean;
+    /** Quota already consumed by the caller (e.g. bulk prepaid). Skip assert+record. */
+    prepaid?: boolean;
   }
 ): Promise<LookupSessionWithVerdict> {
   const { tenantId, userId } = actor;
@@ -142,12 +144,15 @@ export async function performLookup(
 
   const isCredentialRecovery = Boolean(existing && needsRecovery && !input.refresh);
   const isManualRefresh = Boolean(existing && input.refresh);
-  if (isManualRefresh) {
-    assertManualRefreshAllowed(existing!.lastManualEnrichmentAt);
-    await assertUsageAllowed(userId, "manual_refresh");
-  }
-  if (!isCredentialRecovery && !isManualRefresh) {
-    await assertUsageAllowed(userId, "lookup");
+  const prepaid = Boolean(input.prepaid);
+  if (!prepaid) {
+    if (isManualRefresh) {
+      assertManualRefreshAllowed(existing!.lastManualEnrichmentAt);
+      await assertUsageAllowed(userId, "manual_refresh");
+    }
+    if (!isCredentialRecovery && !isManualRefresh) {
+      await assertUsageAllowed(userId, "lookup");
+    }
   }
 
   const enrichment = await runLookupEnrichment(tenantId, type, value, {
@@ -181,20 +186,22 @@ export async function performLookup(
     });
   }
 
-  if (isManualRefresh) {
-    await recordUsageEvent({
-      tenantId,
-      userId,
-      kind: "manual_refresh",
-      metadata: { sessionId: record.id, value },
-    });
-  } else if (!isCredentialRecovery) {
-    await recordUsageEvent({
-      tenantId,
-      userId,
-      kind: "lookup",
-      metadata: { sessionId: record.id, value, refresh: false },
-    });
+  if (!prepaid) {
+    if (isManualRefresh) {
+      await recordUsageEvent({
+        tenantId,
+        userId,
+        kind: "manual_refresh",
+        metadata: { sessionId: record.id, value },
+      });
+    } else if (!isCredentialRecovery) {
+      await recordUsageEvent({
+        tenantId,
+        userId,
+        kind: "lookup",
+        metadata: { sessionId: record.id, value, refresh: false },
+      });
+    }
   }
 
   return withLookupDerivedView(record);

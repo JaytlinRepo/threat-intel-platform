@@ -11,13 +11,14 @@ describe("exportBulkLookupCsv", () => {
       sessionId: "session_1",
       indicatorType: "ip",
       normalizedValue: "1.2.3.4",
-      verdictChip: {
-        score: 640,
-        uncertaintyLow: 600,
-        uncertaintyHigh: 680,
-        completeness: 0.75,
-        severity: "high",
-      },
+    verdictChip: {
+      score: 640,
+      uncertaintyLow: 600,
+      uncertaintyHigh: 680,
+      completeness: 0.75,
+      confidence: 0.75,
+      severity: "high",
+    },
       headline: "Flagged by multiple sources",
     },
   ];

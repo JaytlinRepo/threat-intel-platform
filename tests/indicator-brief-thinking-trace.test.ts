@@ -66,6 +66,7 @@ describe("indicator brief thinking trace", () => {
           },
         },
         externalToolFacts: ["12 of 72 scanners flagged this"],
+        vendorEnrichmentFacts: [],
         sourceLinks: [],
         agentTools: {
           mitre: { techniques: [], byTactic: [] },

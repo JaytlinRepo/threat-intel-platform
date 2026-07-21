@@ -12,25 +12,25 @@ import {
 describe("indicator brief storage", () => {
   beforeEach(() => {
     clearIndicatorBriefCache();
+    const store: Record<string, string> = {};
     vi.stubGlobal("localStorage", {
-      store: {} as Record<string, string>,
       getItem(key: string) {
-        return this.store[key] ?? null;
+        return store[key] ?? null;
       },
       setItem(key: string, value: string) {
-        this.store[key] = value;
+        store[key] = value;
       },
       removeItem(key: string) {
-        delete this.store[key];
+        delete store[key];
       },
       key(i: number) {
-        return Object.keys(this.store)[i] ?? null;
+        return Object.keys(store)[i] ?? null;
       },
       get length() {
-        return Object.keys(this.store).length;
+        return Object.keys(store).length;
       },
       clear() {
-        this.store = {};
+        for (const key of Object.keys(store)) delete store[key];
       },
     });
   });

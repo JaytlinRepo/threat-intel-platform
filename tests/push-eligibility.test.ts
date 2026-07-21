@@ -7,35 +7,32 @@ import {
   PUSH_CAPABLE_KINDS,
 } from "@/lib/integrations/push-eligibility";
 import { applyIntegrationPush } from "@/lib/connectors/apply-integration-push";
-import type { Indicator, Integration } from "@/lib/types";
+import { makeIndicator, makeIntegration } from "./fixtures";
 
-function baseIntegration(overrides: Partial<Integration> = {}): Integration {
-  return {
+function baseIntegration(
+  overrides: Parameters<typeof makeIntegration>[0] = {}
+) {
+  return makeIntegration({
     id: "int_def",
     kind: "defender_xdr",
     displayName: "Defender",
     status: "healthy",
     authConfigured: true,
     pushAction: "block",
-    pushCount24h: 0,
-    errorCount24h: 0,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
     ...overrides,
-  };
+  });
 }
 
-function baseIndicator(overrides: Partial<Indicator> = {}): Indicator {
-  return {
+function baseIndicator(overrides: Parameters<typeof makeIndicator>[0] = {}) {
+  return makeIndicator({
     id: "ind_1",
     type: "ip",
     value: "203.0.113.50",
     state: "published",
     sensitivity: "TLP:AMBER",
-    submittedAt: "2026-01-01T00:00:00.000Z",
     submittedBy: "actor_1",
     ...overrides,
-  };
+  });
 }
 
 describe("PUSH_CAPABLE_KINDS", () => {
@@ -64,7 +61,11 @@ describe("integrationEligibleForIndicatorPush", () => {
 
     expect(integrationEligibleForIndicatorPush(integration, indicator, 600)).toBe(true);
     expect(
-      integrationEligibleForIndicatorPush(integration, baseIndicator({ state: "draft" }), 600)
+      integrationEligibleForIndicatorPush(
+        integration,
+        baseIndicator({ state: "provisional" }),
+        600
+      )
     ).toBe(false);
     expect(integrationEligibleForIndicatorPush(integration, indicator, 40)).toBe(false);
     expect(

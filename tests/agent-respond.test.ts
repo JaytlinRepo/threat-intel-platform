@@ -4,7 +4,14 @@ import { buildAgentReply } from "@/lib/agent/respond";
 
 describe("buildAgentReply", () => {
   const indicators = [
-    { id: "ind_test_ip", type: "ip" as const, value: "203.0.113.50" },
+    {
+      id: "ind_test_ip",
+      type: "ip" as const,
+      value: "203.0.113.50",
+      state: "published" as const,
+      activityClass: "c2" as const,
+      tags: [] as string[],
+    },
   ];
   const context = buildAgentPageContext({
     pathname: "/workbench/indicators/ind_test",
@@ -85,13 +92,21 @@ describe("buildAgentReply", () => {
         searchParams: new URLSearchParams(),
       }),
       indicators: [
-        { id: "ind_test_ip", type: "ip", value: "203.0.113.50" },
+        {
+          id: "ind_test_ip",
+          type: "ip",
+          value: "203.0.113.50",
+          state: "published",
+          activityClass: "c2",
+          tags: [],
+        },
       ],
       messages: [
         {
           id: "msg_1",
           role: "user",
           content: "Tell me about 203.0.113.50",
+          mode: "agent",
           at: "2026-01-01T00:00:00.000Z",
         },
       ],

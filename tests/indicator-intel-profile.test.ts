@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildIndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { buildIndicatorOpenContext } from "@/lib/indicator-open-context";
-import type { Indicator, Verdict } from "@/lib/types";
+import type { Indicator } from "@/lib/types";
+import { makeVerdict } from "./fixtures";
 
 const baseIndicator: Indicator = {
   id: "ind1",
@@ -19,19 +20,24 @@ const baseIndicator: Indicator = {
   isMassScanner: false,
 };
 
-const baseVerdict = {
+const baseVerdict = makeVerdict({
   score: 72,
   uncertaintyLow: 60,
   uncertaintyHigh: 84,
   completeness: 0.8,
   flaggedLowConfidence: false,
-  assembly: { internalObservationBonus: 0, hashVendorConsensusBonus: 0, massScannerCeiling: null },
-  aggregation: { disagreement: 0.1, effectiveN: 2 },
-  decomposition: [],
+  aggregation: {
+    dimensions: [],
+    effectiveN: 2,
+    rawN: 2,
+    disagreement: 0.1,
+    weightedTotal: 0,
+    naiveTotal: 0,
+  },
   indicatorId: "ind1",
   computedAt: "2026-01-01T00:00:00.000Z",
   modelVersion: "1",
-} as Verdict;
+});
 
 describe("buildIndicatorIntelProfile", () => {
   it("builds unified bullets with external source links", () => {

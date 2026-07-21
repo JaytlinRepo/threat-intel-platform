@@ -138,7 +138,7 @@ describe("buildLookupAgentSuggestions", () => {
             sessionId: "hash-session",
             normalizedValue: hash,
             value: hash,
-            indicatorType: "hash",
+            indicatorType: "hash_sha256",
           },
         ],
       },

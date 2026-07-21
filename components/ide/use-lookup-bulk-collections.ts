@@ -86,6 +86,7 @@ export function useLookupBulkCollections({
 
   const syncCollectionEntry = useCallback(
     (tabId: string, results: IdeBulkLookupRow[], customTitle?: string) => {
+      if (results.length === 0) return;
       if (results.some((row) => row.pending)) return;
 
       const { succeeded, failed } = summarizeBulkResults(results);
@@ -282,6 +283,37 @@ export function useLookupBulkCollections({
             };
           })
         );
+        // Tab closed mid-flight: map never ran, merged stays []. Don't wipe the
+        // saved collection with an empty blob — merge into the sidebar entry.
+        if (merged.length === 0) {
+          const tabStillOpen = tabsRef.current.some(
+            (candidate) => candidate.id === tabId && candidate.kind === "bulk"
+          );
+          if (!tabStillOpen && remapped.length > 0) {
+            setCollections((previous) => {
+              const existing = previous.find((entry) => entry.id === tabId);
+              if (!existing) return previous;
+              const stableRows = existing.results.filter((row) => !row.pending);
+              const nextResults = [...stableRows, ...remapped];
+              const { succeeded, failed } = summarizeBulkResults(nextResults);
+              return previous.map((entry) =>
+                entry.id === tabId
+                  ? {
+                      ...entry,
+                      results: nextResults,
+                      title: bulkCollectionDisplayTitle(nextResults.length, entry.customTitle),
+                      succeeded,
+                      failed,
+                    }
+                  : entry
+              );
+            });
+            await refreshMeta();
+            return { ok: true };
+          }
+          await refreshMeta();
+          return { ok: true };
+        }
         syncCollectionEntry(tabId, merged, addContext.customTitle);
         await refreshMeta();
         return { ok: true };
@@ -313,7 +345,7 @@ export function useLookupBulkCollections({
         setBusyKind(null);
       }
     },
-    [refreshMeta, setBusy, setBusyKind, setError, setTabs, syncCollectionEntry, tabsRef]
+    [refreshMeta, setBusy, setBusyKind, setError, setTabs, summarizeBulkResults, syncCollectionEntry, tabsRef]
   );
 
   return {
