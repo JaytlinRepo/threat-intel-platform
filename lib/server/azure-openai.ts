@@ -1,6 +1,41 @@
 // Azure OpenAI — server-only LLM calls for bounded tasks (§12.5).
 // Supports Microsoft Foundry v1 Responses API and classic chat/completions.
 
+/** Hard ceiling on one LLM call when the caller doesn't pass its own signal —
+ *  a hung Azure OpenAI request must not hang the calling job/request forever. */
+const LLM_TIMEOUT_MS = 60_000;
+
+/** Distinguishes a 429 from other failures so callers (the model gateway's
+ *  fallback chain) can skip chain-fallback and honor `Retry-After` instead of
+ *  silently retrying against a weaker model. */
+export class AzureOpenAiRateLimitError extends Error {
+  constructor(
+    message: string,
+    public retryAfterSeconds?: number
+  ) {
+    super(message);
+    this.name = "AzureOpenAiRateLimitError";
+  }
+}
+
+function parseRetryAfterSeconds(res: Response): number | undefined {
+  const header = res.headers.get("retry-after");
+  if (!header) return undefined;
+  const seconds = Number(header);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+async function throwForFailedResponse(res: Response): Promise<never> {
+  const body = await res.text().catch(() => "");
+  if (res.status === 429) {
+    throw new AzureOpenAiRateLimitError(
+      `Azure OpenAI 429: ${body.slice(0, 240)}`,
+      parseRetryAfterSeconds(res)
+    );
+  }
+  throw new Error(`Azure OpenAI ${res.status}: ${body.slice(0, 240)}`);
+}
+
 export interface AzureOpenAiConfig {
   endpoint: string;
   apiKey: string;
@@ -72,6 +107,8 @@ export interface LlmTokenUsage {
   inputTokens: number;
   outputTokens: number;
   totalTokens: number;
+  /** Prompt-cache hits from the provider (`cached_tokens`). Absent when unknown. */
+  cachedInputTokens?: number;
 }
 
 export interface AzureChatCompletionResult {
@@ -159,16 +196,34 @@ export function estimateTokensFromText(text: string): number {
   return Math.max(1, Math.ceil(trimmed.length / 4));
 }
 
+function readCachedInputTokens(usage: {
+  cached_tokens?: number;
+  input_tokens_details?: { cached_tokens?: number };
+  prompt_tokens_details?: { cached_tokens?: number };
+} | undefined): number | undefined {
+  if (!usage) return undefined;
+  const raw =
+    usage.input_tokens_details?.cached_tokens ??
+    usage.prompt_tokens_details?.cached_tokens ??
+    usage.cached_tokens;
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return undefined;
+  return Math.floor(raw);
+}
+
 export function parseResponsesApiUsage(
   data: {
     usage?: {
       input_tokens?: number;
       output_tokens?: number;
       total_tokens?: number;
+      cached_tokens?: number;
+      input_tokens_details?: { cached_tokens?: number };
+      prompt_tokens_details?: { cached_tokens?: number };
     };
   },
   fallbackText: string
 ): LlmTokenUsage {
+  const cachedInputTokens = readCachedInputTokens(data.usage);
   const inputTokens = data.usage?.input_tokens;
   const outputTokens = data.usage?.output_tokens;
   if (
@@ -185,10 +240,16 @@ export function parseResponsesApiUsage(
       inputTokens: Math.max(0, Math.floor(inputTokens)),
       outputTokens: Math.max(0, Math.floor(outputTokens)),
       totalTokens: Math.max(1, Math.floor(total)),
+      ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
     };
   }
   const estimated = estimateTokensFromText(fallbackText);
-  return { inputTokens: estimated, outputTokens: 0, totalTokens: estimated };
+  return {
+    inputTokens: estimated,
+    outputTokens: 0,
+    totalTokens: estimated,
+    ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
+  };
 }
 
 export function parseClassicChatUsage(
@@ -197,10 +258,14 @@ export function parseClassicChatUsage(
       prompt_tokens?: number;
       completion_tokens?: number;
       total_tokens?: number;
+      cached_tokens?: number;
+      input_tokens_details?: { cached_tokens?: number };
+      prompt_tokens_details?: { cached_tokens?: number };
     };
   },
   fallbackText: string
 ): LlmTokenUsage {
+  const cachedInputTokens = readCachedInputTokens(data.usage);
   const inputTokens = data.usage?.prompt_tokens;
   const outputTokens = data.usage?.completion_tokens;
   if (
@@ -217,10 +282,16 @@ export function parseClassicChatUsage(
       inputTokens: Math.max(0, Math.floor(inputTokens)),
       outputTokens: Math.max(0, Math.floor(outputTokens)),
       totalTokens: Math.max(1, Math.floor(total)),
+      ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
     };
   }
   const estimated = estimateTokensFromText(fallbackText);
-  return { inputTokens: estimated, outputTokens: 0, totalTokens: estimated };
+  return {
+    inputTokens: estimated,
+    outputTokens: 0,
+    totalTokens: estimated,
+    ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
+  };
 }
 
 async function azureResponsesCompletion(
@@ -254,8 +325,7 @@ async function azureResponsesCompletion(
   });
 
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Azure OpenAI ${res.status}: ${body.slice(0, 240)}`);
+    await throwForFailedResponse(res);
   }
 
   const data = (await res.json()) as {
@@ -309,8 +379,7 @@ async function azureClassicChatCompletion(
   });
 
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Azure OpenAI ${res.status}: ${body.slice(0, 240)}`);
+    await throwForFailedResponse(res);
   }
 
   const data = (await res.json()) as {
@@ -349,8 +418,13 @@ export async function azureChatCompletion(
     throw new Error("Azure OpenAI is not configured");
   }
 
+  const effectiveOpts = {
+    ...opts,
+    signal: opts?.signal ?? AbortSignal.timeout(LLM_TIMEOUT_MS),
+  };
+
   if (config.usesResponsesApi) {
-    return azureResponsesCompletion(config, messages, opts);
+    return azureResponsesCompletion(config, messages, effectiveOpts);
   }
-  return azureClassicChatCompletion(config, messages, opts);
+  return azureClassicChatCompletion(config, messages, effectiveOpts);
 }

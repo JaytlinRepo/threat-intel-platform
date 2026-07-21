@@ -52,4 +52,33 @@ describe("completeForTask", () => {
 
     vi.unstubAllEnvs();
   });
+
+  it("does not chain-fallback to a weaker model on a 429 rate limit", async () => {
+    vi.stubEnv("AZURE_OPENAI_ENDPOINT", "https://example.services.ai.azure.com/openai/v1/responses");
+    vi.stubEnv("AZURE_OPENAI_API_KEY", "test-key");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "gpt-4.1-mini");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT_SONNET", "claude-sonnet-4-6");
+
+    // "agent.synthesize" auto-resolves to [Sonnet, default] — two chain hops
+    // if the gateway were to fall back.
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ "retry-after": "5" }),
+      text: async () => "rate limited",
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      completeForTask({
+        task: "agent.synthesize",
+        messages: [{ role: "user", content: "test" }],
+      })
+    ).rejects.toMatchObject({ name: "AzureOpenAiRateLimitError", retryAfterSeconds: 5 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 });

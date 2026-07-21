@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  AzureOpenAiRateLimitError,
+  azureChatCompletion,
   isAzureSonnetConfigured,
   readAzureSonnetDeployment,
   resolveAzureResponsesUrl,
@@ -96,6 +98,35 @@ describe("toResponsesInputItems", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("azureChatCompletion rate limiting", () => {
+  it("throws AzureOpenAiRateLimitError carrying Retry-After on a 429", async () => {
+    vi.stubEnv(
+      "AZURE_OPENAI_ENDPOINT",
+      "https://example.services.ai.azure.com/openai/v1/responses"
+    );
+    vi.stubEnv("AZURE_OPENAI_API_KEY", "test-key");
+    vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "gpt-4.1-mini");
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ "retry-after": "17" }),
+      text: async () => "rate limited",
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      azureChatCompletion([{ role: "user", content: "hi" }])
+    ).rejects.toBeInstanceOf(AzureOpenAiRateLimitError);
+    await expect(
+      azureChatCompletion([{ role: "user", content: "hi" }])
+    ).rejects.toMatchObject({ retryAfterSeconds: 17 });
+
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 });
 

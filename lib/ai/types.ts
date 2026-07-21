@@ -43,6 +43,7 @@ export interface CompletionResult {
     inputTokens: number;
     outputTokens: number;
     totalTokens: number;
+    cachedInputTokens?: number;
   };
 }
 

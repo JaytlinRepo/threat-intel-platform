@@ -8,6 +8,11 @@ export type AiCompletionLog = {
   latencyMs: number;
   ok: boolean;
   error?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  /** Provider prompt-cache hits (`cached_tokens`). */
+  cachedInputTokens?: number;
 };
 
 export type SubAgentRunLog = {

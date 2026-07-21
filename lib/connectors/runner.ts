@@ -27,6 +27,11 @@ import type {
 import type { BypassCause, IntegrationKind } from "../types";
 import { userFacingError, userFacingSyncError } from "../user-facing-errors";
 
+/** Hard ceiling on one adapter call (pull or push) when the caller doesn't
+ *  pass its own signal — a hung vendor connection must not block a sync
+ *  or push job indefinitely. */
+export const CONNECTOR_DEFAULT_TIMEOUT_MS = 60_000;
+
 export interface RunnerInput {
   /** The Integration row being synced (gives us tenantId, lastPullAt, kind). */
   integrationId: string;
@@ -85,7 +90,7 @@ export async function runAdapterPull(input: RunnerInput): Promise<RunnerOutcome>
     tenantId: input.tenantId,
     config: input.config,
     lastPullAt: input.lastPullAt,
-    signal: input.signal,
+    signal: input.signal ?? AbortSignal.timeout(CONNECTOR_DEFAULT_TIMEOUT_MS),
     workspaceId: input.workspaceId,
     inventoryIndicators: input.inventoryIndicators,
     bypassCauseMapping: input.bypassCauseMapping,
@@ -201,7 +206,7 @@ export async function runAdapterPush(
   const ctx: AdapterContext = {
     tenantId: input.tenantId,
     config: input.config,
-    signal: input.signal,
+    signal: input.signal ?? AbortSignal.timeout(CONNECTOR_DEFAULT_TIMEOUT_MS),
   };
 
   try {

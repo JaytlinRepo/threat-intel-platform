@@ -4,6 +4,7 @@ import { AZURE_DEFAULT_MODEL_ID, AZURE_SONNET_46_MODEL_ID } from "./model-ids";
 import { resolveModelChain, TASK_PROFILES } from "./task-profiles";
 import type { AiTask, CompletionRequest, CompletionResult } from "./types";
 import {
+  AzureOpenAiRateLimitError,
   azureChatCompletion,
   isAzureOpenAiConfigured,
   isAzureSonnetConfigured,
@@ -89,6 +90,10 @@ async function completeWithAzureDeployment(
       provider: "azure",
       latencyMs: Date.now() - started,
       ok: true,
+      inputTokens: result.usage?.inputTokens,
+      outputTokens: result.usage?.outputTokens,
+      totalTokens: result.usage?.totalTokens,
+      cachedInputTokens: result.usage?.cachedInputTokens,
     });
     return result;
   } catch (error) {
@@ -171,6 +176,10 @@ export async function completeForTask(
       }
     } catch (error) {
       lastError = error;
+      // A 429 means the model is fine but rate-limited — falling back to a
+      // different (often weaker) model isn't a substitute for honoring the
+      // vendor's backoff window, so surface it instead of degrading quality.
+      if (error instanceof AzureOpenAiRateLimitError) break;
     }
   }
 

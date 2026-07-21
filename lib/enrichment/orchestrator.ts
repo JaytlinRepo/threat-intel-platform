@@ -63,9 +63,17 @@ async function enrichFromSourceWithTimeout(
   input: Parameters<typeof enrichFromSource>[1]
 ): Promise<EnrichmentSourceResult> {
   const timeoutMs = sourceTimeoutMs();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Own AbortController so a timed-out vendor call is actually cancelled —
+  // not just abandoned to keep downloading in the background — while still
+  // honoring an externally-passed signal (e.g. the caller cancelling the
+  // whole lookup).
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  input.signal?.addEventListener("abort", onExternalAbort);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   const timedOut = new Promise<EnrichmentSourceResult>((resolve) => {
-    timer = setTimeout(() => {
+    controller.signal.addEventListener("abort", () => {
       const adapter = getAdapter(kind);
       resolve({
         kind,
@@ -75,12 +83,17 @@ async function enrichFromSourceWithTimeout(
         claims: [],
         message: `No response after ${Math.round(timeoutMs / 1000)}s — vendor may be slow or unreachable.`,
       });
-    }, timeoutMs);
+    });
   });
+
   try {
-    return await Promise.race([enrichFromSource(kind, input), timedOut]);
+    return await Promise.race([
+      enrichFromSource(kind, { ...input, signal: controller.signal }),
+      timedOut,
+    ]);
   } finally {
     clearTimeout(timer);
+    input.signal?.removeEventListener("abort", onExternalAbort);
   }
 }
 
@@ -118,11 +131,21 @@ export async function enrichIndicator(input: EnrichIndicatorInput): Promise<Enri
   let cveReferences: EnrichmentResult["cveReferences"];
   const cveIds = collectCveIdsFromClaims(claims);
   if (cveIds.length > 0) {
+    const cveAbortController = new AbortController();
+    let cveTimer: ReturnType<typeof setTimeout> | undefined;
     cveReferences = await Promise.race([
-      resolveCveReferences(cveIds),
-      new Promise<ReturnType<typeof cachedCveReferences>>((resolve) =>
-        setTimeout(() => resolve(cachedCveReferences(cveIds)), CVE_RESOLVE_TIMEOUT_MS)
-      ),
+      resolveCveReferences(cveIds, cveAbortController.signal).finally(() => {
+        // Live resolution won the race — no need to keep the abort timer alive.
+        clearTimeout(cveTimer);
+      }),
+      new Promise<ReturnType<typeof cachedCveReferences>>((resolve) => {
+        cveTimer = setTimeout(() => {
+          // The live NVD/EPSS fetch lost the race — abort it so it doesn't keep
+          // burning vendor rate limit for a result nothing will use.
+          cveAbortController.abort();
+          resolve(cachedCveReferences(cveIds));
+        }, CVE_RESOLVE_TIMEOUT_MS);
+      }),
     ]);
   }
 
@@ -255,6 +278,9 @@ async function enrichFromSource(
         })
       );
 
+    const libraryFetchedAt =
+      result.fromCache && result.libraryFetchedAt ? result.libraryFetchedAt : undefined;
+
     if (claims.length === 0) {
       return {
         kind,
@@ -267,6 +293,7 @@ async function enrichFromSource(
             ? "GreyNoise Community has no internet noise or RIOT record for this IP. Common DNS/resolver IPs often return empty — try an IP with scanning activity."
             : "Source returned no records for this indicator.",
         quotaUsedPct: result.quotaUsedPct,
+        ...(libraryFetchedAt ? { libraryFetchedAt } : {}),
       };
     }
 
@@ -277,6 +304,7 @@ async function enrichFromSource(
       status: "success",
       claims,
       quotaUsedPct: result.quotaUsedPct,
+      ...(libraryFetchedAt ? { libraryFetchedAt } : {}),
     };
   } catch (err) {
     return {

@@ -148,6 +148,12 @@ export interface AdapterResult {
   newestObservedAt?: string;
   /** Vendor quota usage when available, 0..1. Surfaced in the UI. */
   quotaUsedPct?: number;
+  /** True when every vendor call this pull made was served from the shared
+   *  VendorEnrichmentCache rather than a live API call — lets callers (e.g.
+   *  the ingest vendor-budget gate) avoid counting cache hits as live spend. */
+  fromCache?: boolean;
+  /** fetchedAt of the cache hit, when fromCache is true. */
+  libraryFetchedAt?: string;
 }
 
 export type AdapterPullOutput =
