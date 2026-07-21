@@ -3,6 +3,7 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
 import { buildAgentReply } from "@/lib/agent/respond";
 import type { AgentLookupResearchContext } from "@/lib/agent/lookup-research-context";
+import type { AgentIreWorkspaceContext } from "@/lib/agent/ire-research-context";
 import { enrichLookupAgentDeliverReply, webSearchFollowUpContent } from "@/lib/agent/lookup-deliver";
 import { enrichPlatformAgentDeliverReply } from "@/lib/agent/platform-deliver";
 import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
@@ -65,6 +66,7 @@ export interface UseAgentToolLoopParams {
   intelligenceRequirements: IntelligenceRequirement[];
   watchlists: Watchlist[];
   lookupResearch: AgentLookupResearchContext | null;
+  ireWorkspace: AgentIreWorkspaceContext | null;
   permission: AgentPermissionMode;
   updateThreadMessages: (threadId: string, updater: (messages: AgentMessage[]) => AgentMessage[]) => void;
   runAction: (
@@ -109,6 +111,7 @@ export function useAgentToolLoop({
   intelligenceRequirements,
   watchlists,
   lookupResearch,
+  ireWorkspace,
   permission,
   updateThreadMessages,
   runAction,
@@ -154,6 +157,7 @@ export function useAgentToolLoop({
         indicators,
         messages: thread?.messages ?? [],
         lookupResearch,
+        ireWorkspace,
         material: {
           indicators,
           vulnerabilities,
@@ -340,7 +344,7 @@ export function useAgentToolLoop({
         setInflight((current) => (current?.threadId === threadId ? null : current));
       }
     },
-    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, dispositions, integrations, integrationSyncEvents, intelligenceRequirements, watchlists, lookupResearch, permission, updateThreadMessages, runAction, reportMilestone, ensureMcpToolsLoaded, setInflight]
+    [context, indicators, evidence, sourcesById, threads, vulnerabilities, indicatorCveLinks, cases, threatGroups, clusterDefinitions, dispositions, integrations, integrationSyncEvents, intelligenceRequirements, watchlists, lookupResearch, ireWorkspace, permission, updateThreadMessages, runAction, reportMilestone, ensureMcpToolsLoaded, setInflight]
   );
 
   const deliverAttachmentReply = useCallback(

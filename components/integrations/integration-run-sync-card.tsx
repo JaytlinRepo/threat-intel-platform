@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { IntegrationCredentialForm } from "@/components/integrations/integration-credential-form";
 import { useCurrentUser } from "@/components/integrations/use-current-user";
@@ -232,11 +231,8 @@ function IntegrationWatchlistSyncNote({
   if (!summary || summary.watchlistCount === 0) {
     return (
       <div className="rounded-md border border-dashed border-foreground/15 bg-foreground/[0.02] px-3 py-2.5 text-[12px] text-foreground/70">
-        No workbench watchlists yet —{" "}
-        <Link href="/workbench/watchlists" className="underline underline-offset-2 text-foreground">
-          create one
-        </Link>{" "}
-        to drive {kind === "greynoise" ? "IP enrichment" : "entity lookups"} on sync.
+        No watchlists yet — create a watchlist alert from a saved search on the Indicators tab to
+        drive {kind === "greynoise" ? "IP enrichment" : "entity lookups"} on sync.
       </div>
     );
   }
@@ -248,11 +244,7 @@ function IntegrationWatchlistSyncNote({
 
   return (
     <div className="rounded-md border border-[hsl(var(--brand-cyan)/0.25)] bg-[hsl(var(--brand-cyan)/0.05)] px-3 py-2.5 text-[12px] text-foreground/80">
-      Sync will query your{" "}
-      <Link href="/workbench/watchlists" className="underline underline-offset-2 text-foreground">
-        workbench watchlists
-      </Link>
-      : {detail}.
+      Sync will query your watchlists: {detail}.
     </div>
   );
 }

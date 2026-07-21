@@ -1,7 +1,7 @@
 "use client";
 
 import { TooltipInfo } from "@/components/ui/tooltip-info";
-import { DASHBOARD_EYEBROW } from "./dashboard-typography";
+import { APP_SECTION_TITLE, DASHBOARD_EYEBROW } from "./dashboard-typography";
 
 export function DashboardSectionHeader({
   title,
@@ -11,9 +11,9 @@ export function DashboardSectionHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="mb-3">
+    <div className="mb-2">
       <div className="flex items-center gap-2">
-        <h2 className="text-[17px] font-medium tracking-tight text-foreground">{title}</h2>
+        <h2 className={APP_SECTION_TITLE}>{title}</h2>
         {subtitle && <TooltipInfo>{subtitle}</TooltipInfo>}
       </div>
     </div>

@@ -31,10 +31,10 @@ export function EnterpriseLookupDetail({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
-        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                 {session.indicatorType}
@@ -50,7 +50,7 @@ export function EnterpriseLookupDetail({
               </span>
             </div>
             <div className="flex items-start gap-2">
-              <h2 className="min-w-0 break-all font-mono text-[20px] font-semibold leading-tight text-foreground md:text-[22px]">
+              <h2 className="min-w-0 break-all font-mono text-[18px] font-semibold leading-tight text-foreground md:text-[20px]">
                 {session.normalizedValue}
               </h2>
               <CopyValueButton
@@ -60,13 +60,13 @@ export function EnterpriseLookupDetail({
               />
             </div>
             {(session.traits.length > 0 || session.tags.length > 0) && (
-              <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
+              <div className="mt-2 space-y-2 border-t border-white/[0.06] pt-2">
                 {session.traits.length > 0 && (
                   <IndicatorTraitsStrip traits={session.traits} bare />
                 )}
                 {session.tags.length > 0 && (
                   <div>
-                    <div className="mb-1.5 text-[10px] uppercase tracking-widest text-foreground/50">
+                    <div className="mb-1 text-[10px] uppercase tracking-widest text-foreground/50">
                       Tags
                     </div>
                     <IndicatorTagsList tags={session.tags} />
@@ -76,7 +76,7 @@ export function EnterpriseLookupDetail({
             )}
           </div>
           {session.verdictChip && (
-            <div className="shrink-0 md:pt-1">
+            <div className="shrink-0 md:pt-0.5">
               <ScoreChip
                 score={session.verdictChip.score}
                 uncertaintyLow={session.verdictChip.uncertaintyLow}

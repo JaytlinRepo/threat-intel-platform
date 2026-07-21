@@ -18,12 +18,15 @@ import {
   Briefcase,
   Database,
   FileSearch,
+  FolderPlus,
   Search,
   Target,
   Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { addToAnalystDirectory } from "@/lib/analyst-directory-store";
+import type { AnalystEntityKind } from "@/lib/analyst-workspace";
 
 type ResultKind = "workbench_search" | "indicator" | "case" | "threat_group" | "source" | "ir";
 
@@ -48,6 +51,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const cases = useStore((s) => s.cases);
   const groups = useStore((s) => s.threatGroups);
   const irs = useStore((s) => s.intelligenceRequirements);
+  const tenantId = useStore((s) => s.currentTenantId);
+  const userId = useStore((s) => s.currentUserId);
 
   const [q, setQ] = useState("");
   const [highlight, setHighlight] = useState(0);
@@ -363,7 +368,20 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               </button>
             </div>
           ) : (
-            <ResultsList results={results} highlight={highlight} onCommit={commit} />
+            <ResultsList
+              results={results}
+              highlight={highlight}
+              onCommit={commit}
+              onAddToAnalyst={(result) => {
+                const mapped = analystKindForResult(result);
+                if (!mapped || !result.entityId) return;
+                addToAnalystDirectory(tenantId, userId, {
+                  entityKind: mapped,
+                  entityId: result.entityId,
+                  label: result.label,
+                });
+              }}
+            />
           )}
         </div>
 
@@ -395,14 +413,25 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   );
 }
 
+function analystKindForResult(result: Result): AnalystEntityKind | null {
+  if (result.kind === "indicator") return "indicator";
+  if (result.kind === "case") return "case";
+  if (result.kind === "threat_group") return "threat_group";
+  if (result.kind === "source") return "source";
+  if (result.kind === "ir") return "intelligence_requirement";
+  return null;
+}
+
 function ResultsList({
   results,
   highlight,
   onCommit,
+  onAddToAnalyst,
 }: {
   results: Result[];
   highlight: number;
   onCommit: (r: Result) => void;
+  onAddToAnalyst: (r: Result) => void;
 }) {
   const groups: Record<ResultKind, { idx: number; r: Result }[]> = {
     workbench_search: [],
@@ -428,24 +457,43 @@ function ResultsList({
             </div>
             <div className="space-y-0.5">
               {list.map(({ idx, r }) => (
-                <button
+                <div
                   key={idx}
-                  type="button"
-                  onClick={() => onCommit(r)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left",
-                    idx === highlight ? "bg-foreground/[0.06] dark:bg-black/40" : "hover:bg-foreground/[0.04]"
+                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5",
+                    idx === highlight
+                      ? "bg-foreground/[0.06] dark:bg-black/40"
+                      : "hover:bg-foreground/[0.04]"
                   )}
                 >
-                  <KindIcon kind={r.kind} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] text-foreground">{r.label}</div>
-                    {r.sublabel && (
-                      <div className="truncate text-[13px] text-foreground/70">{r.sublabel}</div>
-                    )}
-                  </div>
-                  <ArrowRight className="h-3 w-3 text-foreground/55" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onCommit(r)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <KindIcon kind={r.kind} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[15px] text-foreground">{r.label}</div>
+                      {r.sublabel && (
+                        <div className="truncate text-[13px] text-foreground/70">{r.sublabel}</div>
+                      )}
+                    </div>
+                    <ArrowRight className="h-3 w-3 text-foreground/55" />
+                  </button>
+                  {r.entityId && analystKindForResult(r) && (
+                    <button
+                      type="button"
+                      title="Add to IRE"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAddToAnalyst(r);
+                      }}
+                      className="rounded p-1.5 text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground"
+                    >
+                      <FolderPlus className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           </div>
@@ -469,13 +517,13 @@ function KindIcon({ kind }: { kind: ResultKind }) {
     kind === "workbench_search"
       ? Search
       : kind === "indicator"
-      ? Database
-      : kind === "case"
-      ? Briefcase
-      : kind === "threat_group"
-      ? Users
-      : kind === "source"
-      ? FileSearch
-      : Target;
+        ? Database
+        : kind === "case"
+          ? Briefcase
+          : kind === "threat_group"
+            ? Users
+            : kind === "source"
+              ? FileSearch
+              : Target;
   return <Icon className="h-3.5 w-3.5 text-foreground/70 shrink-0" aria-hidden />;
 }

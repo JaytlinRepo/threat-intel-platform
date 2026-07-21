@@ -29,9 +29,9 @@ export function EnterpriseLookupWorkspace() {
   const [sidebarView, setSidebarView] = useState<SidebarView>("history");
 
   return (
-    <div className="grid min-h-[32rem] gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="flex min-h-[28rem] flex-col rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3">
-        <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+    <div className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+      <aside className="flex max-h-[min(70vh,36rem)] flex-col rounded-lg border border-foreground/10 bg-foreground/[0.02] p-2.5">
+        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
           <div className="min-w-0 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
             {VIEW_LABEL[sidebarView]}
           </div>
@@ -78,11 +78,11 @@ export function EnterpriseLookupWorkspace() {
         ) : sidebarView === "skills" ? (
           <HistorySkillsPanel />
         ) : history.length === 0 ? (
-          <p className="text-[13px] text-foreground/55">
-            Lookups you run stay here for you only — they are not added to tenant inventory.
+          <p className="px-1 text-[12px] leading-relaxed text-foreground/55">
+            Lookups stay here for you only — not tenant inventory.
           </p>
         ) : (
-          <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
             {history.map((row) => {
               const active = session?.id === row.id;
               return (
@@ -91,7 +91,7 @@ export function EnterpriseLookupWorkspace() {
                     type="button"
                     onClick={() => void openSession(row.id)}
                     className={cn(
-                      "w-full rounded-md px-2.5 py-2 text-left hover:bg-foreground/[0.04]",
+                      "w-full rounded-md px-2 py-1.5 text-left hover:bg-foreground/[0.04]",
                       active && "bg-foreground/[0.06] dark:bg-black/40"
                     )}
                   >
@@ -122,9 +122,9 @@ export function EnterpriseLookupWorkspace() {
         )}
       </aside>
 
-      <section className="min-w-0 rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4 md:p-5">
+      <section className="min-w-0 rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3 md:p-4">
         {error && (
-          <p className="mb-4 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[13px] text-amber-950 dark:text-amber-950 dark:text-amber-100/90">
+          <p className="mb-3 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[13px] text-amber-950 dark:text-amber-100/90">
             {error}
           </p>
         )}
@@ -132,12 +132,10 @@ export function EnterpriseLookupWorkspace() {
           <p className="text-[14px] text-foreground/65">Looking up…</p>
         )}
         {!busy && !session && !error && (
-          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center px-4 text-center">
-            <p className="text-[15px] text-foreground/80">Paste an indicator to research</p>
-            <p className="mt-2 max-w-md text-[13px] text-foreground/60">
-              Results enrich with your tenant&apos;s configured vendors and stay in personal
-              history only. Use History ▾ for Feed library and Skills on this account — never
-              shared with freemium Lookup.
+          <div className="px-1 py-6 md:py-8">
+            <p className="text-[14px] text-foreground/80">Paste an indicator above to research.</p>
+            <p className="mt-1 max-w-lg text-[13px] text-foreground/60">
+              Results use your tenant vendors and stay in personal history.
             </p>
           </div>
         )}

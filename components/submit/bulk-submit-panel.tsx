@@ -28,7 +28,7 @@ import {
 } from "@/lib/parse-indicator-report";
 import { extractReportFileText } from "@/lib/extract-report-text";
 import { buildIndicatorFromSubmission } from "@/lib/submission/build-indicator-from-draft";
-import { makeSourceDocument } from "@/lib/source-document";
+import { makeBulkPasteSourceDocument, makeSourceDocument } from "@/lib/source-document";
 import { putSourceDocumentBlob } from "@/lib/source-document-blob-store";
 import { enqueueBulkSubmitEnrichments } from "@/lib/enrichment/client-enrichment-queue";
 import { enqueueBulkSubmitEnrichmentAction } from "@/lib/enrichment/bulk-submit-enrichment-action";
@@ -101,6 +101,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
       text,
       uploadedBy: user.id,
       sourceOfObservation: "external_report",
+      arrivalKind: "report",
       mimeType: file.type || undefined,
       byteSize: file.size,
       tenantId: currentTenantId,
@@ -130,11 +131,20 @@ export function BulkSubmitPanel({ user }: { user: User }) {
     const ready = validated.filter((row) => row.canSubmit);
     if (ready.length === 0 || !canSubmit) return;
 
-    const sourceDocument =
+    let sourceDocument =
       linkedDocument ??
       (shared.sourceDocumentId
         ? sourceDocuments.find((doc) => doc.id === shared.sourceDocumentId) ?? null
         : null);
+
+    if (!sourceDocument) {
+      sourceDocument = makeBulkPasteSourceDocument({
+        uploadedBy: user.id,
+        sourceOfObservation: shared.sourceOfObservation,
+        text: paste,
+      });
+      addSourceDocument(sourceDocument);
+    }
 
     const submittedIds: string[] = [];
     for (const row of ready) {
@@ -142,7 +152,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
         indicatorType: row.indicatorType,
         value: row.value,
         ...shared,
-        sourceDocumentId: sourceDocument?.id ?? shared.sourceDocumentId,
+        sourceDocumentId: sourceDocument.id,
       };
       const { indicator, evidence } = buildIndicatorFromSubmission({
         draft,
@@ -180,10 +190,18 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           </div>
           <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-foreground/70">
             All rows are provisional and appear in the inventory
-            {linkedDocument ? (
+            {linkedDocument || submittedCount ? (
               <>
-                , linked to report{" "}
-                <span className="font-mono text-foreground/90">{linkedDocument.filename}</span>
+                , linked as one group
+                {linkedDocument ? (
+                  <>
+                    {" "}
+                    via report{" "}
+                    <span className="font-mono text-foreground/90">{linkedDocument.filename}</span>
+                  </>
+                ) : (
+                  <> via this bulk submit</>
+                )}
               </>
             ) : null}
             . Vendor enrichment starts in the background; opening an indicator jumps that one to

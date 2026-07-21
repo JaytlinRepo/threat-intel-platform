@@ -48,7 +48,7 @@ export default function WorkbenchCampaignsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <WorkbenchEntityHeader
         title="Campaigns"
         tooltip="Named attack waves and operations linked to threat groups and indicators. Filter with the search bar above."
@@ -66,7 +66,7 @@ export default function WorkbenchCampaignsPage() {
       />
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-foreground/10 bg-card p-6 text-center text-[14px] text-foreground/70">
+        <div className="rounded-lg border border-foreground/10 bg-card px-4 py-6 text-center text-[14px] text-foreground/70">
           {listQuery
             ? `No campaigns match "${listQuery}". Try the search bar above.`
             : "No campaigns in your tenant yet."}

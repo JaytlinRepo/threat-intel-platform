@@ -159,8 +159,21 @@ const ANALYST_TOPICS: HelpTopic[] = [
     id: "watchlists",
     patterns: [/\bwatchlists?\b/i, /\bsaved searches?\b/i],
     answer:
-      "**Watchlists** track IOC values you care about across the inventory. Create and manage them under **Workbench → Watchlists**; matching indicators surface when values appear.",
-    navigation: { href: "/workbench/watchlists", label: "Go to watchlists" },
+      "**Watchlists** still track IOC values behind the scenes — matches surface on the Live dashboard queue. Create a watchlist alert from a **saved search** on the Indicators tab. For a personal investigation scratchpad (notes, attributes, charts), use **IRE** (Individual Research Environment) in the top nav.",
+    navigation: { href: "/ire", label: "Go to IRE" },
+  },
+  {
+    id: "analyst-workspace",
+    patterns: [
+      /\bire\b/i,
+      /\bindividual research environment\b/i,
+      /\banalyst (tab|workspace|space)\b/i,
+      /\bpersonal investigation\b/i,
+      /\bscratchpad\b/i,
+    ],
+    answer:
+      "**IRE** (Individual Research Environment) is your personal investigation area: notes, freeform attributes, pinned indicators, and charts. Content is saved on this device and is not shared with the team.\n\nAsk me to **create**, **rename**, **edit**, or **delete** items (e.g. “create a note in IRE called Hypothesis”), **list what's in IRE**, or **add this indicator to IRE** when a record is open.",
+    navigation: { href: "/ire", label: "Go to IRE" },
   },
   {
     id: "activity-log",

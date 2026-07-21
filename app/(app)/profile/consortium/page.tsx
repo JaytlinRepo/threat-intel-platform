@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ProfileAdminDenied, PROFILE_ADMIN_ONLY_MESSAGE } from "@/components/profile/profile-detail-shared";
 import { useIsAdmin } from "@/components/profile/use-current-user";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { SwitchToggle } from "@/components/ui/switch-toggle";
 import { Building2, Network } from "lucide-react";
 
 export default function ConsortiumHubSettings() {
@@ -62,25 +63,11 @@ export default function ConsortiumHubSettings() {
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            onClick={() => setConsortiumHubEnabled(!enabled)}
-            className={cn(
-              "relative h-7 w-12 shrink-0 rounded-full border transition-colors",
-              enabled
-                ? "border-[hsl(var(--brand-cyan))]/50 bg-[hsl(var(--brand-cyan))]/20"
-                : "border-foreground/20 bg-foreground/[0.04] dark:bg-black/20"
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-5 w-5 rounded-full bg-primary transition-transform",
-                enabled ? "left-[22px]" : "left-0.5"
-              )}
-            />
-          </button>
+          <SwitchToggle
+            checked={enabled}
+            label="Consortium hub"
+            onCheckedChange={(next) => setConsortiumHubEnabled(next)}
+          />
         </div>
 
         {!enabled && (

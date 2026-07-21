@@ -38,6 +38,7 @@ function surfaceFromPath(pathname: string): string {
   if (pathname.startsWith("/workbench")) return "workbench";
   if (pathname.startsWith("/intelligence")) return "intelligence";
   if (pathname.startsWith("/dashboards")) return "dashboards";
+  if (pathname.startsWith("/ire") || pathname.startsWith("/analyst")) return "ire";
   if (pathname.startsWith("/profile")) return "profile";
   if (pathname.startsWith("/ops")) return "ops";
   return "app";
@@ -93,6 +94,7 @@ function buildLocationLabel(input: {
     const tab = workbenchTabLabel(input.workbenchTab) ?? "Workbench";
     return `Workbench · ${tab}`;
   }
+  if (input.surface === "ire") return "IRE · Individual Research Environment";
   if (input.surface === "profile") {
     if (input.pathname.includes("submit-indicator")) return "Submit indicator";
     return "Profile & settings";

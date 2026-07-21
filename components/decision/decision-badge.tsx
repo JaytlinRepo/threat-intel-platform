@@ -48,7 +48,7 @@ export function DecisionBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-baseline gap-1.5 text-[12px] font-medium uppercase tracking-widest",
+          "inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap text-[12px] font-medium uppercase tracking-widest",
           style.tone,
           className
         )}

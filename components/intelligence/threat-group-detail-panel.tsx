@@ -16,6 +16,7 @@ import { canEdit } from "@/lib/rbac";
 import { relativeTime } from "@/lib/utils";
 import { Eye, ExternalLink, FileText, GitBranch, Network, Pencil, Workflow } from "lucide-react";
 import Link from "next/link";
+import { AddToAnalystButton } from "@/components/analyst/add-to-analyst-button";
 
 export function ThreatGroupDetailPanel({ id }: { id: string }) {
   const router = useRouter();
@@ -49,6 +50,13 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
               <h2 className="mt-1 text-[24px] font-medium tracking-tight text-foreground">
                 {group.canonicalName}
               </h2>
+              <div className="mt-2">
+                <AddToAnalystButton
+                  entityKind="threat_group"
+                  entityId={group.id}
+                  label={group.canonicalName}
+                />
+              </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <Badge
                   variant={group.active ? "default" : "outline"}

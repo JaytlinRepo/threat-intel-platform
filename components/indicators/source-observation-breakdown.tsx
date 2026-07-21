@@ -41,7 +41,7 @@ export function SourceObservationBreakdown({
         <div>Source</div>
         <div className="text-right">Observations</div>
         <div className="text-right min-w-[7.5rem]">First in network</div>
-        <div className="text-right min-w-[7.5rem]">Last in network</div>
+        <div className="text-right min-w-[7.5rem]">Last seen</div>
       </div>
       <ul className="divide-y divide-foreground/[0.06]">
         {rows.map((row) => {

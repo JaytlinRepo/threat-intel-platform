@@ -54,7 +54,7 @@ export function PatternsView() {
   }, [irs, indicators, groups, cutoff]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <section>
         <DashboardSectionHeader
           title="This week at a glance"
@@ -124,7 +124,7 @@ export function PatternsView() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
           <DashboardSectionHeader
             title="Standouts"
@@ -145,7 +145,7 @@ export function PatternsView() {
           >
             <ul className="min-h-0 flex-1 divide-y divide-foreground/[0.06] overflow-y-auto">
               {irCoverage.map(({ ir, matches }) => (
-                <li key={ir.id} className="flex items-center justify-between px-5 py-3">
+                <li key={ir.id} className="flex items-center justify-between px-4 py-2.5">
                   <div className="min-w-0">
                     <div className="text-[14px] text-foreground">{ir.pir}</div>
                     <div className="text-[13px] text-foreground/78 capitalize">

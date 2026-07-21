@@ -783,9 +783,13 @@ export type SourceOfObservation =
   | "external_report"
   | "manual_research";
 
+/** How a set of indicators arrived together (Workbench Groups). */
+export type IndicatorGroupArrivalKind = "report" | "bulk";
+
 /**
- * Inbound uploaded report / IOC list — provenance for bulk (and future single)
- * imports. Distinct from outbound IndicatorReport exports.
+ * Inbound uploaded report / paste bulk — co-arrival batch for Workbench Groups.
+ * Distinct from outbound IndicatorReport exports and from Intelligence Clusters
+ * (evidence-bridge associations).
  */
 export interface SourceDocument {
   id: string;
@@ -797,6 +801,8 @@ export interface SourceDocument {
   uploadedBy: string;
   uploadedAt: string;
   sourceOfObservation: SourceOfObservation;
+  /** Report file upload vs paste/shared-context bulk submit. */
+  arrivalKind: IndicatorGroupArrivalKind;
   /** Indicators submitted from this document (membership index). */
   indicatorIds: string[];
   /** Short preview of file text for analyst re-open (capped). */

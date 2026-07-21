@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { ExportMenu } from "@/components/export/export-menu";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { APP_SECTION_TITLE } from "@/components/dashboard/dashboard-typography";
 import { cn } from "@/lib/utils";
 import type { ExportColumn } from "@/lib/export";
 import { ChevronRight, PlusCircle } from "lucide-react";
@@ -47,11 +48,11 @@ export default function RequirementsTab() {
   ];
 
   return (
-    <div className="space-y-5">
-      <header className="max-w-2xl">
+    <div className="space-y-3">
+      <header className="flex max-w-2xl flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-foreground">
-            What your team is tasked to track
+          <h2 className={APP_SECTION_TITLE}>
+            Intelligence requirements
           </h2>
           <TooltipInfo>
             Standing priorities your CTI team has been asked to answer — for example,{" "}
@@ -63,7 +64,7 @@ export default function RequirementsTab() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-[13px] text-foreground/70">
           {ranked.length === 0 ? (
             <span>No requirements yet — add your team&apos;s standing priorities.</span>
@@ -78,7 +79,7 @@ export default function RequirementsTab() {
           {isAdmin && (
             <Link
               href="/intelligence/requirements/new"
-              className="inline-flex items-center gap-2 rounded-full border border-foreground/30 px-4 py-1.5 text-[14px] font-medium text-foreground hover:border-foreground/60"
+              className="inline-flex items-center gap-2 rounded-full border border-foreground/30 px-3 py-1 text-[13px] font-medium text-foreground hover:border-foreground/60"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               Add requirement
@@ -98,18 +99,18 @@ export default function RequirementsTab() {
       </div>
 
       {ranked.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-6 py-12 text-center">
-          <p className="text-[15px] font-medium text-foreground">No intelligence requirements yet</p>
-          <p className="mx-auto mt-2 max-w-md text-[14px] text-foreground/70">
+        <div className="rounded-lg border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-8 text-center">
+          <p className="text-[14px] font-medium text-foreground">No intelligence requirements yet</p>
+          <p className="mx-auto mt-1.5 max-w-md text-[13px] text-foreground/70">
             Requirements encode what your CTI team is asked to find — APT targeting, ransomware
             brokers, supply chain risk, and so on. Add your own standing priorities here.
           </p>
           {isAdmin && (
             <Link
               href="/intelligence/requirements/new"
-              className="mt-6 inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-4 py-2 text-[14px] font-medium text-foreground hover:bg-foreground/[0.06]"
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-3 py-1.5 text-[13px] font-medium text-foreground hover:bg-foreground/[0.06]"
             >
-              <PlusCircle className="h-4 w-4" />
+              <PlusCircle className="h-3.5 w-3.5" />
               Add your first requirement
             </Link>
           )}
@@ -120,7 +121,7 @@ export default function RequirementsTab() {
             <li key={ir.id}>
               <Link
                 href={`/intelligence/requirements/${ir.id}`}
-                className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
+                className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-2.5 transition-colors hover:bg-foreground/[0.03]"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">

@@ -174,7 +174,7 @@ export function parseWorkbenchListQuery(
     delete query.caseStatuses;
     delete query.caseSeverities;
     delete query.eventKinds;
-    if (tab === "/workbench/campaigns") delete query.clusterKinds;
+    delete query.clusterKinds;
   } else if (tab === "/workbench/cases") {
     delete query.clusterKinds;
     delete query.eventKinds;
@@ -183,13 +183,6 @@ export function parseWorkbenchListQuery(
     delete query.clusterKinds;
     delete query.caseStatuses;
     delete query.caseSeverities;
-    delete query.threatGroupIds;
-    delete query.tags;
-  } else if (tab === "/workbench/watchlists") {
-    delete query.clusterKinds;
-    delete query.caseStatuses;
-    delete query.caseSeverities;
-    delete query.eventKinds;
     delete query.threatGroupIds;
     delete query.tags;
   }

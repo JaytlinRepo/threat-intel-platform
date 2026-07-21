@@ -2,26 +2,24 @@ import { createWorkbenchColumnStore } from "./workbench-list-columns";
 
 export type GroupListColumnId =
   | "name"
-  | "group_id"
   | "kind"
-  | "bridge"
   | "indicators"
-  | "active_range"
-  | "internal";
+  | "submitted"
+  | "source"
+  | "submitted_by";
 
 export const GROUP_LIST_COLUMNS = createWorkbenchColumnStore<GroupListColumnId>({
-  order: ["name", "group_id", "kind", "bridge", "indicators", "active_range", "internal"],
+  order: ["name", "kind", "indicators", "submitted", "source", "submitted_by"],
   labels: {
     name: "Group",
-    group_id: "ID",
-    kind: "Kind",
-    bridge: "Linked by",
+    kind: "Arrival",
     indicators: "Indicators",
-    active_range: "Active",
-    internal: "Internal",
+    submitted: "Submitted",
+    source: "Source",
+    submitted_by: "Submitted by",
   },
-  defaultVisible: ["name", "group_id", "kind", "bridge", "indicators", "active_range"],
-  storageKey: "tg:workbench:groups-columns",
+  defaultVisible: ["name", "kind", "indicators", "submitted", "source"],
+  storageKey: "tg:workbench:groups-columns:v2",
   requiredColumn: "name",
 });
 
@@ -85,29 +83,4 @@ export const EVENT_LIST_COLUMNS = createWorkbenchColumnStore<EventListColumnId>(
   defaultVisible: ["summary", "actor", "kind", "time"],
   storageKey: "tg:workbench:events-columns",
   requiredColumn: "summary",
-});
-
-export type WatchlistListColumnId =
-  | "name"
-  | "description"
-  | "source"
-  | "matches"
-  | "newMatches"
-  | "unmatched"
-  | "created";
-
-export const WATCHLIST_LIST_COLUMNS = createWorkbenchColumnStore<WatchlistListColumnId>({
-  order: ["name", "description", "source", "matches", "newMatches", "unmatched", "created"],
-  labels: {
-    name: "Watchlist",
-    description: "Description",
-    source: "Source",
-    matches: "In inventory",
-    newMatches: "New",
-    unmatched: "Not observed",
-    created: "Created",
-  },
-  defaultVisible: ["name", "description", "source", "matches", "newMatches", "created"],
-  storageKey: "tg:workbench:watchlists-columns",
-  requiredColumn: "name",
 });

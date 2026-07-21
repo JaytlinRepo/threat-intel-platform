@@ -3,7 +3,6 @@ export const WORKBENCH_TAB_ROOTS = [
   "/workbench/groups",
   "/workbench/campaigns",
   "/workbench/events",
-  "/workbench/watchlists",
   "/workbench/cases",
 ] as const;
 
@@ -14,7 +13,6 @@ export const WORKBENCH_TABS: { href: WorkbenchTabRoot; label: string }[] = [
   { href: "/workbench/groups", label: "Groups" },
   { href: "/workbench/campaigns", label: "Campaigns" },
   { href: "/workbench/events", label: "Events" },
-  { href: "/workbench/watchlists", label: "Watchlists" },
   { href: "/workbench/cases", label: "Cases" },
 ];
 
@@ -41,10 +39,9 @@ export function workbenchCaseHref(caseId: string): string {
 const PLACEHOLDERS: Record<WorkbenchTabRoot, string> = {
   "/workbench/indicators":
     "High-severity C2 IPs we saw in our network last week…",
-  "/workbench/groups": "Infrastructure clusters with internal observations…",
+  "/workbench/groups": "Bulk or report submissions from last week…",
   "/workbench/campaigns": "Phishing campaigns tied to NOBELIUM…",
   "/workbench/events": "Indicators enriched today…",
-  "/workbench/watchlists": "Finance sector watchlist…",
   "/workbench/cases": "Open cases about credential harvesting…",
 };
 
@@ -54,7 +51,7 @@ const EXAMPLES: Partial<Record<WorkbenchTabRoot, string[]>> = {
     "high severity phishing domains",
     "critical IPs without mass scanners",
   ],
-  "/workbench/groups": ["TLS", "internal", "APT29"],
+  "/workbench/groups": ["report", "bulk", "partner"],
   "/workbench/campaigns": ["phish", "NOBELIUM", "credential"],
   "/workbench/events": ["enriched", "case created", "submitted"],
 };
@@ -67,6 +64,7 @@ export function workbenchExampleQueries(pathname: string): string[] {
   return EXAMPLES[workbenchTabPath(pathname)] ?? [];
 }
 
+/** Entity inventory tabs that participate in list-query filtering. */
 export type WorkbenchEntityTab = Exclude<WorkbenchTabRoot, "/workbench/indicators">;
 
 export function isWorkbenchEntityTab(tab: WorkbenchTabRoot): tab is WorkbenchEntityTab {
@@ -74,10 +72,9 @@ export function isWorkbenchEntityTab(tab: WorkbenchTabRoot): tab is WorkbenchEnt
 }
 
 const ENTITY_TAB_LABEL: Record<WorkbenchEntityTab, string> = {
-  "/workbench/groups": "indicator groups (clusters)",
+  "/workbench/groups": "co-arrival groups (bulk or report)",
   "/workbench/campaigns": "threat campaigns",
   "/workbench/events": "platform audit events",
-  "/workbench/watchlists": "watchlists",
   "/workbench/cases": "investigation cases",
 };
 

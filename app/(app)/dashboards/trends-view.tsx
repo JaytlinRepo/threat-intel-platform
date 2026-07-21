@@ -25,8 +25,8 @@ import {
 } from "@/lib/dashboard-charts";
 import { chartSeriesColor } from "@/components/dashboard/chart-theme";
 import type { ExportColumn } from "@/lib/export";
-import { cn } from "@/lib/utils";
 import { DashboardSectionHeader } from "@/components/dashboard/section-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 const FORECAST_PROJECT_DAYS = 14;
 
@@ -120,27 +120,17 @@ export function TrendsView() {
   ];
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="inline-flex rounded-full border border-foreground/12 bg-transparent">
-          {[30, 90].map((value) => {
-            const active = windowDays === value;
-            return (
-              <button
-                key={value}
-                onClick={() => setWindowDays(value as Window)}
-                className={cn(
-                  "px-3 py-1.5 text-[13px] transition-colors first:rounded-l-full last:rounded-r-full",
-                  active
-                    ? "bg-[hsl(var(--brand-cyan))]/15 text-foreground font-medium"
-                    : "text-foreground/80 hover:text-foreground"
-                )}
-              >
-                {value}d
-              </button>
-            );
-          })}
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <SegmentedControl
+          aria-label="Trends window"
+          value={String(windowDays) as "30" | "90"}
+          options={[
+            { value: "30", label: "30d" },
+            { value: "90", label: "90d" },
+          ]}
+          onChange={(next) => setWindowDays(Number(next) as Window)}
+        />
         <ExportMenu
           rows={exportRows}
           columns={exportColumns}
@@ -221,7 +211,7 @@ export function TrendsView() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
           <DashboardSectionHeader
             title="Standouts"

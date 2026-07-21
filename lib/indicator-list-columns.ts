@@ -54,7 +54,7 @@ const baseStore = createWorkbenchColumnStore<IndicatorListColumnId>({
     activity: "Activity",
     evidence: "Evidence",
     observed: "Submitted",
-    env_last_seen: "Last in network",
+    env_last_seen: "Last seen",
     internal: "Internal",
     threat_groups: "Threat actors",
     tags: "Tags",

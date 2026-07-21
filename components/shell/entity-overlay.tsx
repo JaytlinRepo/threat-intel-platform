@@ -30,6 +30,7 @@ import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-pa
 import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
 import { VulnerabilityDetailPanel } from "@/components/intelligence/vulnerability-detail-panel";
 import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
+import { AddToAnalystButton } from "@/components/analyst/add-to-analyst-button";
 import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 import { useStore } from "@/lib/store";
 
@@ -281,6 +282,25 @@ function EntityQuickLook({
   const router = useRouter();
   const target = stack[stack.length - 1] ?? null;
   const parent = stack.length > 1 ? stack[stack.length - 2] : null;
+  const indicators = useStore((s) => s.indicators);
+  const threatGroups = useStore((s) => s.threatGroups);
+  const vulnerabilities = useStore((s) => s.vulnerabilities);
+
+  const addLabel = useMemo(() => {
+    if (!target) return "";
+    if (target.kind === "indicator") {
+      return indicators.find((row) => row.id === target.id)?.value ?? target.id;
+    }
+    if (target.kind === "threat_group") {
+      return (
+        threatGroups.find((row) => row.id === target.id)?.canonicalName ?? target.id
+      );
+    }
+    if (target.kind === "vulnerability") {
+      return vulnerabilities.find((row) => row.id === target.id)?.cveId ?? target.id;
+    }
+    return target.id;
+  }, [target, indicators, threatGroups, vulnerabilities]);
 
   useEffect(() => {
     if (!target) return;
@@ -340,6 +360,13 @@ function EntityQuickLook({
             )}
           </div>
           <div className="flex items-center gap-3">
+            <AddToAnalystButton
+              entityKind={target.kind}
+              entityId={target.id}
+              label={addLabel}
+              compact
+              variant="ghost"
+            />
             {showFullViewLink && (
               <Link
                 href={fullHref}

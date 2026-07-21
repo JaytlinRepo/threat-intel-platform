@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,10 @@ import { filterIndicatorRelatedVulnerabilities } from "@/lib/vulnerabilities/gro
 import { buildAgentContextSuggestions } from "@/lib/agent/context-suggestions";
 import type { AgentContextSuggestion } from "@/lib/agent/context-suggestions";
 import type { AgentLookupResearchContext } from "@/lib/agent/lookup-research-context";
+import {
+  buildAgentIreWorkspaceContext,
+  type AgentIreWorkspaceContext,
+} from "@/lib/agent/ire-research-context";
 import type { LookupAgentExecutor } from "@/lib/agent/lookup-executor";
 import type {
   AgentMessage,
@@ -28,6 +33,10 @@ import type { AgentAttachment } from "@/lib/agent/attachments";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
 import { useStore, useSourcesMap } from "@/lib/store";
+import {
+  ensureAnalystDirectoryHydrated,
+  useAnalystDirectoryStore,
+} from "@/lib/analyst-directory-store";
 import { useAgentInflight } from "@/components/agent/use-agent-inflight";
 import { useAgentSession } from "@/components/agent/use-agent-session";
 import { useAgentActions } from "@/components/agent/use-agent-actions";
@@ -46,6 +55,7 @@ interface AgentContextValue {
   context: AgentPageContext;
   contextSuggestions: AgentContextSuggestion[];
   lookupResearch: AgentLookupResearchContext | null;
+  ireWorkspace: AgentIreWorkspaceContext | null;
   busy: boolean;
   thinking: AgentThinkingState | null;
   setOpen: (open: boolean) => void;
@@ -106,6 +116,38 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const lookupExecutorRef = useRef<LookupAgentExecutor | null>(null);
   const [lookupResearch, setLookupResearch] = useState<AgentLookupResearchContext | null>(null);
   const desktopResearch = useDesktopResearchContext();
+
+  const currentUserId = useStore((s) => s.currentUserId);
+  const ireWorkspaceRaw = useAnalystDirectoryStore((s) => s.workspace);
+  const ireHydrated = useAnalystDirectoryStore((s) => s.hydrated);
+  const ireStoreTenantId = useAnalystDirectoryStore((s) => s.tenantId);
+  const ireStoreUserId = useAnalystDirectoryStore((s) => s.userId);
+
+  useEffect(() => {
+    if (currentTenantId && currentUserId) {
+      ensureAnalystDirectoryHydrated(currentTenantId, currentUserId);
+    }
+  }, [currentTenantId, currentUserId]);
+
+  const ireWorkspace = useMemo(() => {
+    if (
+      !ireHydrated ||
+      !currentTenantId ||
+      !currentUserId ||
+      ireStoreTenantId !== currentTenantId ||
+      ireStoreUserId !== currentUserId
+    ) {
+      return null;
+    }
+    return buildAgentIreWorkspaceContext(ireWorkspaceRaw);
+  }, [
+    ireHydrated,
+    ireWorkspaceRaw,
+    currentTenantId,
+    currentUserId,
+    ireStoreTenantId,
+    ireStoreUserId,
+  ]);
 
   const { inflight, setInflight, thinkingTimerRef, inflightAbortRef, cancelInflight, reportMilestone } =
     useAgentInflight();
@@ -275,6 +317,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     intelligenceRequirements,
     watchlists,
     lookupResearch,
+    ireWorkspace,
     permission,
     updateThreadMessages,
     runAction,
@@ -313,6 +356,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       context,
       contextSuggestions,
       lookupResearch,
+      ireWorkspace,
       busy,
       thinking,
       setOpen,
@@ -345,6 +389,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
       context,
       contextSuggestions,
       lookupResearch,
+      ireWorkspace,
       busy,
       thinking,
       setOpen,

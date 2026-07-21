@@ -29,17 +29,27 @@ export interface IndicatorListTableProps {
 
 function headerClass(id: IndicatorListColumnId): string {
   const base =
-    "bg-card px-4 py-2 text-[11px] font-medium uppercase tracking-widest text-foreground/55";
-  if (id === "value") return `${base} px-5`;
-  if (id === "score") return `${base} px-5 text-right`;
-  if (id === "decision") return `${base} whitespace-nowrap`;
+    "bg-card px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-foreground/50 whitespace-nowrap";
+  if (id === "value") return `${base} w-full pl-3`;
+  if (id === "score" || id === "decision") return `${base} pr-3 text-right`;
   return base;
 }
 
 function cellClass(id: IndicatorListColumnId): string {
-  if (id === "value") return "px-5 py-2.5 h-10";
-  if (id === "score") return "px-5 py-2.5 h-10 text-right";
-  return "px-4 py-2.5 h-10";
+  const base = "px-2.5 py-1.5 align-middle";
+  if (id === "value") return `${base} max-w-0 pl-3`;
+  if (id === "score" || id === "decision") return `${base} whitespace-nowrap pr-3 text-right`;
+  if (
+    id === "type" ||
+    id === "country" ||
+    id === "observed" ||
+    id === "env_last_seen" ||
+    id === "internal" ||
+    id === "evidence"
+  ) {
+    return `${base} whitespace-nowrap`;
+  }
+  return `${base} whitespace-nowrap`;
 }
 
 function renderCell(
@@ -63,26 +73,27 @@ function renderCell(
         <button
           type="button"
           onClick={() => ctx.onOpenIndicator(indicator.id)}
-          className="max-w-[18rem] truncate text-left font-mono text-[15px] font-medium text-foreground hover:underline underline-offset-2"
+          className="block w-full truncate text-left font-mono text-[13px] font-medium text-foreground hover:underline underline-offset-2"
+          title={indicator.value}
         >
           {indicator.value}
         </button>
       );
     case "type":
       return (
-        <Badge variant="outline" className="text-[11px] uppercase tracking-widest">
+        <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[10px] uppercase tracking-widest">
           {indicator.type}
         </Badge>
       );
     case "country": {
       const country = indicatorCountryFromEvidence(indicator, ev);
       if (!country) {
-        return <span className="text-foreground/65">—</span>;
+        return <span className="text-foreground/50">—</span>;
       }
       return (
-        <span className="flex items-center gap-1.5 text-foreground/75">
+        <span className="inline-flex max-w-[10rem] items-center gap-1 text-[13px] text-foreground/75">
           {country.countryCode && (
-            <span className="text-base leading-none" aria-hidden>
+            <span className="text-[13px] leading-none" aria-hidden>
               {countryFlagEmoji(country.countryCode)}
             </span>
           )}
@@ -93,29 +104,29 @@ function renderCell(
     case "source": {
       const label = indicatorSourceLabel(indicator.id, ev, ctx.sourcesById);
       return (
-        <span className="block max-w-[12rem] truncate text-foreground/75" title={label}>
+        <span className="block max-w-[12rem] truncate text-[13px] text-foreground/75" title={label}>
           {label}
         </span>
       );
     }
     case "activity":
       return (
-        <span className="capitalize whitespace-nowrap text-foreground/75">
+        <span className="text-[13px] capitalize text-foreground/75">
           {indicator.activityClass.replace(/_/g, " ")}
         </span>
       );
     case "evidence":
-      return <span className="font-mono tabular-nums text-foreground/75">{ev.length}</span>;
+      return (
+        <span className="font-mono text-[13px] tabular-nums text-foreground/75">{ev.length}</span>
+      );
     case "observed":
       return (
-        <span className="whitespace-nowrap text-foreground/70">
-          {relativeTime(indicator.createdAt)}
-        </span>
+        <span className="text-[13px] text-foreground/70">{relativeTime(indicator.createdAt)}</span>
       );
     case "env_last_seen": {
       const seen = ctx.environmentSeenById.get(indicator.id);
       if (!seen?.inEnvironment) {
-        return <span className="text-foreground/65">—</span>;
+        return <span className="text-foreground/50">—</span>;
       }
       const label = seen.lastSeenAt
         ? relativeTime(seen.lastSeenAt)
@@ -127,21 +138,26 @@ function renderCell(
           ? `${ENVIRONMENT_SEEN_TOOLTIP} First: ${seen.firstSeenAt}. Last: ${seen.lastSeenAt}.`
           : ENVIRONMENT_SEEN_TOOLTIP;
       return (
-        <span className="whitespace-nowrap text-foreground/75" title={title}>
+        <span className="text-[13px] text-foreground/75" title={title}>
           {label}
         </span>
       );
     }
     case "internal":
       return (
-        <span className="text-foreground/75">{indicator.internalObservation ? "Yes" : "No"}</span>
+        <span className="text-[13px] text-foreground/75">
+          {indicator.internalObservation ? "Yes" : "No"}
+        </span>
       );
     case "threat_groups": {
       const names = indicator.threatGroupIds
         .map((gid) => ctx.threatGroupsById.get(gid)?.canonicalName ?? gid)
         .join(", ");
       return (
-        <span className="block max-w-[14rem] truncate text-foreground/75" title={names || undefined}>
+        <span
+          className="block max-w-[12rem] truncate text-[13px] text-foreground/75"
+          title={names || undefined}
+        >
           {names || "—"}
         </span>
       );
@@ -149,7 +165,10 @@ function renderCell(
     case "tags": {
       const tags = indicator.tags.join(", ");
       return (
-        <span className="block max-w-[14rem] truncate text-foreground/75" title={tags || undefined}>
+        <span
+          className="block max-w-[12rem] truncate text-[13px] text-foreground/75"
+          title={tags || undefined}
+        >
           {tags || "—"}
         </span>
       );
@@ -162,7 +181,7 @@ function renderCell(
         tenantAssets: ctx.tenantAssets,
       });
       return (
-        <span title={record.headline}>
+        <span className="inline-flex shrink-0" title={record.headline}>
           <DecisionBadge
             action={record.recommendation.action}
             confidencePct={record.recommendation.confidencePct}
@@ -176,7 +195,7 @@ function renderCell(
         <button
           type="button"
           onClick={() => ctx.onOpenIndicator(indicator.id)}
-          className="inline-flex"
+          className="inline-flex shrink-0"
         >
           <ScoreChip {...verdictChipPropsForIndicator(indicator, ctx.verdict, ev)} variant="compact" />
         </button>
@@ -196,10 +215,8 @@ export function IndicatorListTable({
   environmentSeenById,
   onOpenIndicator,
 }: IndicatorListTableProps) {
-  const minWidth = `${Math.max(visibleColumns.length * 7, 36)}rem`;
-
   return (
-    <table className="w-full text-left text-[14px]" style={{ minWidth }}>
+    <table className="w-full text-left text-[13px]">
       <thead>
         <tr className="border-b border-foreground/10 bg-card">
           {visibleColumns.map((id) => (

@@ -33,7 +33,7 @@ export default function WorkbenchCasesTab() {
   }
 
   return (
-    <div className={cn("grid min-w-0 gap-6", selected ? "grid-cols-1 xl:grid-cols-[400px_minmax(0,1fr)]" : "grid-cols-1")}>
+    <div className={cn("grid min-w-0 gap-3", selected ? "grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)]" : "grid-cols-1")}>
       <CasesListPanel selectedId={selectedId} onSelect={select} />
       {selected && <CaseDetailPanel c={selected} onClose={() => select(undefined)} />}
     </div>

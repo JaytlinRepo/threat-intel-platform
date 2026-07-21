@@ -8,35 +8,29 @@ import {
   workbenchTableMinWidth,
 } from "@/components/workbench/workbench-list-table";
 import {
-  CLUSTER_KIND_LABEL,
-  formatClusterGroupId,
-  type ComputedCluster,
-} from "@/lib/clusters";
+  ARRIVAL_KIND_LABEL,
+  sourceDocumentArrivalKind,
+} from "@/lib/source-document";
 import { formatEventSummary } from "@/lib/events";
 import type { GroupListColumnId } from "@/lib/workbench-entity-columns";
 import type { CampaignListColumnId } from "@/lib/workbench-entity-columns";
 import type { CaseListColumnId } from "@/lib/workbench-entity-columns";
 import type { EventListColumnId } from "@/lib/workbench-entity-columns";
-import type { WatchlistListColumnId } from "@/lib/workbench-entity-columns";
 import { GROUP_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { CAMPAIGN_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { CASE_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
 import { EVENT_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
-import { WATCHLIST_LIST_COLUMNS } from "@/lib/workbench-entity-columns";
-import { isQueryWatchlist, watchlistSummary } from "@/lib/saved-searches";
-import type { SavedSearch } from "@/lib/types";
 import type {
   Campaign,
   Case,
   CaseStatus,
   Indicator,
   PlatformEvent,
+  SourceDocument,
   ThreatGroup,
   User,
-  Watchlist,
 } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
-import { Trash2 } from "lucide-react";
 
 function headerFor<T extends string>(store: { labels: Record<T, string> }, id: T, alignRight?: boolean) {
   return (
@@ -46,16 +40,27 @@ function headerFor<T extends string>(store: { labels: Record<T, string> }, id: T
   );
 }
 
+const SOURCE_OF_OBSERVATION_LABEL: Record<string, string> = {
+  siem_alert: "SIEM alert",
+  edr_detection: "EDR detection",
+  threat_intel_feed: "Threat intel feed",
+  partner_share: "Partner share",
+  external_report: "External report",
+  manual_research: "Manual research",
+};
+
 export function GroupsListTable({
   rows,
   visibleColumns,
   selectedId,
   onSelect,
+  usersById,
 }: {
-  rows: ComputedCluster[];
+  rows: SourceDocument[];
   visibleColumns: GroupListColumnId[];
   selectedId?: string;
   onSelect: (id: string) => void;
+  usersById: Map<string, User>;
 }) {
   return (
     <table
@@ -68,52 +73,56 @@ export function GroupsListTable({
         </tr>
       </thead>
       <tbody className="divide-y divide-foreground/[0.06]">
-        {rows.map((cluster) => (
-          <tr
-            key={cluster.id}
-            className={cn(
-              "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
-              selectedId === cluster.id && "bg-foreground/[0.04] dark:bg-black/20"
-            )}
-            onClick={() => onSelect(cluster.id)}
-          >
-            {visibleColumns.map((id) => (
-              <WorkbenchTableCell key={id}>
-                {id === "name" && (
-                  <span className="font-medium text-foreground">{cluster.label}</span>
-                )}
-                {id === "group_id" && (
-                  <span className="font-mono text-foreground/70">
-                    #{formatClusterGroupId(cluster.groupId)}
-                  </span>
-                )}
-                {id === "kind" && (
-                  <span className="text-[12px] uppercase tracking-widest text-foreground/70">
-                    {CLUSTER_KIND_LABEL[cluster.kind]}
-                  </span>
-                )}
-                {id === "bridge" && (
-                  <span className="block max-w-[16rem] truncate text-foreground/75" title={cluster.bridge}>
-                    {cluster.bridge}
-                  </span>
-                )}
-                {id === "indicators" && (
-                  <span className="font-mono tabular-nums text-foreground/75">
-                    {cluster.indicatorIds.length}
-                  </span>
-                )}
-                {id === "active_range" && (
-                  <span className="whitespace-nowrap text-foreground/70">
-                    {relativeTime(cluster.firstSeen)} → {relativeTime(cluster.lastSeen)}
-                  </span>
-                )}
-                {id === "internal" && (
-                  <span className="text-foreground/75">{cluster.hasInternal ? "Yes" : "No"}</span>
-                )}
-              </WorkbenchTableCell>
-            ))}
-          </tr>
-        ))}
+        {rows.map((doc) => {
+          const kind = sourceDocumentArrivalKind(doc);
+          const submitter = usersById.get(doc.uploadedBy);
+          return (
+            <tr
+              key={doc.id}
+              className={cn(
+                "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
+                selectedId === doc.id && "bg-foreground/[0.04] dark:bg-black/20"
+              )}
+              onClick={() => onSelect(doc.id)}
+            >
+              {visibleColumns.map((id) => (
+                <WorkbenchTableCell key={id}>
+                  {id === "name" && (
+                    <span className="font-medium text-foreground" title={doc.filename}>
+                      {doc.filename}
+                    </span>
+                  )}
+                  {id === "kind" && (
+                    <span className="text-[12px] uppercase tracking-widest text-foreground/70">
+                      {ARRIVAL_KIND_LABEL[kind]}
+                    </span>
+                  )}
+                  {id === "indicators" && (
+                    <span className="font-mono tabular-nums text-foreground/75">
+                      {doc.indicatorIds.length}
+                    </span>
+                  )}
+                  {id === "submitted" && (
+                    <span className="whitespace-nowrap text-foreground/70">
+                      {relativeTime(doc.uploadedAt)}
+                    </span>
+                  )}
+                  {id === "source" && (
+                    <span className="text-foreground/75">
+                      {SOURCE_OF_OBSERVATION_LABEL[doc.sourceOfObservation] ??
+                        doc.sourceOfObservation.replace(/_/g, " ")}
+                    </span>
+                  )}
+                  {id === "submitted_by" && (
+                    <span className="text-foreground/75">
+                      {submitter?.fullName ?? doc.uploadedBy}
+                    </span>
+                  )}
+                </WorkbenchTableCell>
+              ))}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
@@ -342,123 +351,6 @@ export function EventsListTable({
             </tr>
           );
         })}
-      </tbody>
-    </table>
-  );
-}
-
-export function WatchlistsListTable({
-  rows,
-  visibleColumns,
-  savedSearches,
-  matchCountByWatchlist,
-  newMatchCountByWatchlist,
-  unmatchedCountByWatchlist,
-  onRemove,
-  onAcknowledge,
-}: {
-  rows: Watchlist[];
-  visibleColumns: WatchlistListColumnId[];
-  savedSearches: SavedSearch[];
-  matchCountByWatchlist: Map<string, number>;
-  newMatchCountByWatchlist: Map<string, number>;
-  unmatchedCountByWatchlist: Map<string, number>;
-  onRemove?: (id: string) => void;
-  onAcknowledge?: (id: string) => void;
-}) {
-  return (
-    <table
-      className="w-full text-left text-[14px]"
-      style={{ minWidth: workbenchTableMinWidth(visibleColumns.length) }}
-    >
-      <thead className="sticky top-0 z-10">
-        <tr className="border-b border-foreground/10 bg-card">
-          {visibleColumns.map((id) => headerFor(WATCHLIST_LIST_COLUMNS, id))}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-foreground/[0.06]">
-        {rows.map((wl) => (
-          <tr key={wl.id} className="transition-colors hover:bg-foreground/[0.03]">
-            {visibleColumns.map((id) => (
-              <WorkbenchTableCell key={id}>
-                {id === "name" && (
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-medium text-foreground">{wl.name}</div>
-                      {(wl.scope ?? "personal") === "team" && (
-                        <div className="mt-0.5 text-[11px] uppercase tracking-widest text-foreground/55">
-                          Team
-                        </div>
-                      )}
-                    </div>
-                    {onRemove && (
-                      <button
-                        type="button"
-                        onClick={() => onRemove(wl.id)}
-                        className="shrink-0 text-foreground/65 hover:text-red-700 dark:text-red-300/80"
-                        aria-label={`Remove ${wl.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                )}
-                {id === "description" && (
-                  <span
-                    className="block max-w-[16rem] truncate text-foreground/75"
-                    title={wl.description}
-                  >
-                    {wl.description || "—"}
-                  </span>
-                )}
-                {id === "source" && (
-                  <span
-                    className="block max-w-[18rem] truncate text-foreground/75"
-                    title={watchlistSummary(wl, savedSearches)}
-                  >
-                    {watchlistSummary(wl, savedSearches)}
-                    {isQueryWatchlist(wl) && wl.matchThresholdScore !== undefined && (
-                      <span className="ml-1 font-mono text-foreground/55">
-                        ≥{wl.matchThresholdScore}
-                      </span>
-                    )}
-                  </span>
-                )}
-                {id === "matches" && (
-                  <span className="font-mono tabular-nums text-foreground/75">
-                    {matchCountByWatchlist.get(wl.id) ?? 0}
-                  </span>
-                )}
-                {id === "newMatches" && (
-                  <span className="font-mono tabular-nums text-foreground/75">
-                    {(newMatchCountByWatchlist.get(wl.id) ?? 0) > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => onAcknowledge?.(wl.id)}
-                        className="rounded-full border border-amber-300/40 px-2 py-0.5 text-amber-200 hover:border-amber-200/70"
-                        title="Acknowledge new matches"
-                      >
-                        {newMatchCountByWatchlist.get(wl.id)}
-                      </button>
-                    ) : (
-                      "0"
-                    )}
-                  </span>
-                )}
-                {id === "unmatched" && (
-                  <span className="font-mono tabular-nums text-foreground/75">
-                    {unmatchedCountByWatchlist.get(wl.id) ?? 0}
-                  </span>
-                )}
-                {id === "created" && (
-                  <span className="whitespace-nowrap text-foreground/70">
-                    {relativeTime(wl.createdAt)}
-                  </span>
-                )}
-              </WorkbenchTableCell>
-            ))}
-          </tr>
-        ))}
       </tbody>
     </table>
   );

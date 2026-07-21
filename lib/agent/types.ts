@@ -54,7 +54,13 @@ export type AgentActionKind =
   | "lookup_open_session"
   | "lookup_compare"
   | "web_search"
-  | "browser_navigate";
+  | "browser_navigate"
+  | "ire_create"
+  | "ire_rename"
+  | "ire_update_note"
+  | "ire_delete"
+  | "ire_add_entity"
+  | "ire_select";
 
 export interface AgentProposedAction {
   id: string;

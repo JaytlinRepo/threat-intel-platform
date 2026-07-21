@@ -312,6 +312,26 @@ function surfaceSuggestions(context: AgentPageContext): AgentContextSuggestion[]
     ];
   }
 
+  if (context.surface === "ire") {
+    return [
+      {
+        id: "ire_list",
+        label: "What's in my IRE?",
+        prompt: "what's in my IRE?",
+      },
+      {
+        id: "ire_note",
+        label: "Create a note",
+        prompt: "create a note in IRE called Working hypothesis",
+      },
+      {
+        id: "ire_help",
+        label: "What is IRE?",
+        prompt: "what is the individual research environment?",
+      },
+    ];
+  }
+
   return AGENT_CHAT_STARTER_PROMPTS.map((prompt, index) => ({
     id: `starter_${index}`,
     label: promptLabel(prompt),

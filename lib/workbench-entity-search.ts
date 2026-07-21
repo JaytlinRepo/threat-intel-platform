@@ -5,11 +5,15 @@ import type {
   Case,
   Indicator,
   PlatformEvent,
+  SourceDocument,
   ThreatGroup,
-  Watchlist,
 } from "./types";
 import { formatEventSummary } from "./events";
 import type { User } from "./types";
+import {
+  ARRIVAL_KIND_LABEL,
+  sourceDocumentArrivalKind,
+} from "./source-document";
 import {
   hasWorkbenchListFilters,
   isActiveWithinDays,
@@ -99,7 +103,66 @@ function clusterMatchesTags(
   return false;
 }
 
-/** Substring filter for evidence-backed clusters shown on the Groups tab. */
+/** Substring filter for co-arrival groups (bulk / report SourceDocuments). */
+export function filterSourceDocuments(
+  documents: SourceDocument[],
+  indicators: Indicator[],
+  threatGroups: ThreatGroup[],
+  listQuery: string | WorkbenchListQuery
+): SourceDocument[] {
+  const parsed = resolveListQuery(listQuery);
+  if (!hasWorkbenchListFilters(parsed)) return documents;
+
+  const q = normalizeWorkbenchQuery(parsed.text);
+  return documents.filter((doc) => {
+    const members = doc.indicatorIds
+      .map((id) => indicators.find((indicator) => indicator.id === id))
+      .filter((indicator): indicator is Indicator => Boolean(indicator));
+    const hasInternal = members.some((indicator) => indicator.internalObservation);
+
+    if (parsed.internalOnly && !hasInternal) return false;
+    if (
+      parsed.activeWithinDays !== undefined &&
+      !isActiveWithinDays(doc.uploadedAt, parsed.activeWithinDays)
+    ) {
+      return false;
+    }
+    if (parsed.threatGroupIds?.length) {
+      const memberGroupIds = new Set(members.flatMap((indicator) => indicator.threatGroupIds));
+      if (!parsed.threatGroupIds.some((id) => memberGroupIds.has(id))) return false;
+    }
+    if (parsed.tags?.length) {
+      const memberTags = members.flatMap((indicator) => indicator.tags);
+      if (
+        !parsed.tags.some((tag) =>
+          memberTags.some((memberTag) => memberTag.toLowerCase() === tag.toLowerCase())
+        )
+      ) {
+        return false;
+      }
+    }
+
+    if (!q) return true;
+    const kind = sourceDocumentArrivalKind(doc);
+    if (haystackIncludes(doc.filename, q)) return true;
+    if (haystackIncludes(ARRIVAL_KIND_LABEL[kind], q)) return true;
+    if (haystackIncludes(kind, q)) return true;
+    if (haystackIncludes(doc.sourceOfObservation, q)) return true;
+    if (haystackIncludes(doc.sourceOfObservation.replace(/_/g, " "), q)) return true;
+    for (const indicator of members) {
+      if (haystackIncludes(indicator.value, q)) return true;
+      if (indicator.tags.some((tag) => haystackIncludes(tag, q))) return true;
+      for (const groupId of indicator.threatGroupIds) {
+        const group = threatGroups.find((tg) => tg.id === groupId);
+        if (group && haystackIncludes(group.canonicalName, q)) return true;
+        if (group?.aliases.some((alias) => haystackIncludes(alias, q))) return true;
+      }
+    }
+    return false;
+  });
+}
+
+/** @deprecated Prefer filterSourceDocuments for Workbench Groups. Kept for Intelligence cluster tests. */
 export function filterClusters(
   clusters: ComputedCluster[],
   indicators: Indicator[],
@@ -190,29 +253,6 @@ export function filterCases(
     if (!caseMatchesThreatGroups(c, parsed.threatGroupIds, indicators)) return false;
     if (!q) return true;
     return haystackIncludes(c.title, q) || haystackIncludes(c.summary, q);
-  });
-}
-
-export function filterWatchlists(
-  watchlists: Watchlist[],
-  listQuery: string | WorkbenchListQuery
-): Watchlist[] {
-  const parsed = resolveListQuery(listQuery);
-  if (!hasWorkbenchListFilters(parsed)) return watchlists;
-
-  const q = normalizeWorkbenchQuery(parsed.text);
-  return watchlists.filter((w) => {
-    if (
-      parsed.activeWithinDays !== undefined &&
-      !isActiveWithinDays(w.createdAt, parsed.activeWithinDays)
-    ) {
-      return false;
-    }
-    if (!q) return true;
-    if (haystackIncludes(w.name, q)) return true;
-    if (w.description && haystackIncludes(w.description, q)) return true;
-    if (w.values.some((v) => haystackIncludes(v, q))) return true;
-    return false;
   });
 }
 

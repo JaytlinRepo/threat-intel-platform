@@ -31,6 +31,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const headerList = headers();
   const pathname = headerList.get("x-pathname") ?? "/home";
   const search = headerList.get("x-search") ?? "";
+  const isIreIde =
+    pathname === "/ire" ||
+    pathname.startsWith("/ire/") ||
+    pathname === "/analyst" ||
+    pathname.startsWith("/analyst/");
   if (!isLegalAcceptanceBypassPath(pathname)) {
     await enforceLegalAcceptance(`${pathname}${search}`);
   }
@@ -41,19 +46,37 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <EntityOverlayProvider>
           <AgentProvider>
             <div className="relative flex h-screen flex-col overflow-hidden bg-transparent">
-              <BrandAmbientWash heightClassName="h-[420px]" />
+              {!isIreIde && <BrandAmbientWash heightClassName="h-[420px]" />}
               <TopNav />
               <div className="relative z-0 flex min-h-0 min-w-0 flex-1">
-                <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-10 md:px-10 md:py-12">
-                  <div className="flex min-h-full min-w-0 flex-col">
-                    <div className="min-w-0 flex-1">
+                <main
+                  className={
+                    isIreIde
+                      ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0"
+                      : "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-10 md:px-10 md:py-12"
+                  }
+                >
+                  <div
+                    className={
+                      isIreIde
+                        ? "flex h-full min-h-0 min-w-0 flex-col"
+                        : "flex min-h-full min-w-0 flex-col"
+                    }
+                  >
+                    <div
+                      className={
+                        isIreIde
+                          ? "flex min-h-0 min-w-0 flex-1 flex-col"
+                          : "min-w-0 flex-1"
+                      }
+                    >
                       <PersistenceHydrator />
                       <SessionHydrator />
                       <LegalGate />
                       <DemoDataHydrator />
                       <ClientOnly>{children}</ClientOnly>
                     </div>
-                    <AppFooter />
+                    {!isIreIde && <AppFooter />}
                   </div>
                 </main>
                 <AgentRail />

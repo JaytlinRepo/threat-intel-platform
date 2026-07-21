@@ -14,11 +14,13 @@ import type {
   SavedSearch,
   ClusterDefinition,
   Source,
+  SourceDocument,
   ThreatGroup,
   User,
   Watchlist,
 } from "./types";
 import { REF, redactIocValue } from "./reference-iocs";
+import { makeSourceDocument } from "./source-document";
 import { vulnerabilityIdForCve } from "./vulnerabilities/indicator-cve";
 import { SEED_EXPANDED_EVIDENCE, SEED_EXPANDED_INDICATORS } from "./seed-expanded";
 
@@ -229,6 +231,7 @@ export const seedIndicators: Indicator[] = [
     internalObservationCount: 14,
     isMassScanner: false,
     mitreTechniques: ["T1071.001", "T1573.002"],
+    sourceDocumentId: "sdoc_nobelium_report",
   },
   {
     id: "ind_002",
@@ -248,6 +251,7 @@ export const seedIndicators: Indicator[] = [
     internalObservationCount: 3,
     isMassScanner: false,
     mitreTechniques: ["T1566.002"],
+    sourceDocumentId: "sdoc_nobelium_report",
   },
   {
     id: "ind_003",
@@ -285,6 +289,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: false,
     isMassScanner: false,
     mitreTechniques: ["T1204.002", "T1189"],
+    sourceDocumentId: "sdoc_bulk_partner",
   },
   {
     id: "ind_005",
@@ -303,6 +308,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: false,
     isMassScanner: false,
     mitreTechniques: ["T1566.003", "T1539", "T1110"],
+    sourceDocumentId: "sdoc_bulk_partner",
   },
   {
     id: "ind_006",
@@ -338,6 +344,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: false,
     isMassScanner: false,
     mitreTechniques: ["T1041", "T1021.001"],
+    sourceDocumentId: "sdoc_volt_isac",
   },
   {
     id: "ind_008",
@@ -356,6 +363,7 @@ export const seedIndicators: Indicator[] = [
     internalObservation: false,
     isMassScanner: false,
     mitreTechniques: ["T1566.001", "T1204.002"],
+    sourceDocumentId: "sdoc_bulk_partner",
   },
   {
     id: "ind_009",
@@ -376,6 +384,42 @@ export const seedIndicators: Indicator[] = [
   },
   // CVE materialization runs when indicators reference CVE tags (see indicator-cve.ts).
   ...SEED_EXPANDED_INDICATORS,
+];
+
+// ---------- Source documents (Workbench Groups — co-arrival batches) ----------
+export const seedSourceDocuments: SourceDocument[] = [
+  makeSourceDocument({
+    id: "sdoc_nobelium_report",
+    filename: "mandiant-nobelium-ioc-q4.txt",
+    text: `${REF.apt29C2}\n${REF.nobeliumPhishDomain}\n`,
+    uploadedBy: "u_priya",
+    uploadedAt: hoursAgo(20),
+    arrivalKind: "report",
+    sourceOfObservation: "external_report",
+    mimeType: "text/plain",
+    indicatorIds: ["ind_001", "ind_002"],
+  }),
+  makeSourceDocument({
+    id: "sdoc_bulk_partner",
+    filename: "bulk-paste-partner-share",
+    text: `${REF.eicarSha256}\n${REF.fin7SmishGateway}\n${REF.pdfLureUrl}\n`,
+    uploadedBy: "u_priya",
+    uploadedAt: daysAgo(3),
+    arrivalKind: "bulk",
+    sourceOfObservation: "partner_share",
+    indicatorIds: ["ind_004", "ind_005", "ind_008"],
+  }),
+  makeSourceDocument({
+    id: "sdoc_volt_isac",
+    filename: "sector-isac-volt-bulletin.pdf",
+    text: `${REF.voltStaging}\n`,
+    uploadedBy: "u_alex",
+    uploadedAt: daysAgo(9),
+    arrivalKind: "report",
+    sourceOfObservation: "partner_share",
+    mimeType: "application/pdf",
+    indicatorIds: ["ind_007"],
+  }),
 ];
 
 // ---------- Evidence ----------

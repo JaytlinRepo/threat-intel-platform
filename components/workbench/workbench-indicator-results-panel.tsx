@@ -110,8 +110,8 @@ export function WorkbenchIndicatorResultsPanel({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[15px] text-foreground/70">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[14px] text-foreground/70">
           <span className="font-mono tabular-nums text-foreground">{rows.length}</span>
           {searchMode ? (
             <> result{rows.length === 1 ? "" : "s"}</>

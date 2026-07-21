@@ -12,8 +12,8 @@ import { THREATGRID_PLATFORM_ADMIN_TITLE } from "@/lib/copy/admin-terminology";
 import { canAccessDeveloperConsole } from "@/lib/rbac";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
-  APP_PAGE_TITLE,
-  DASHBOARD_EYEBROW,
+  APP_AREA_TITLE,
+  APP_META_LABEL,
 } from "@/components/dashboard/dashboard-typography";
 
 interface Section {
@@ -114,16 +114,16 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to platform
       </Link>
-      <header className="mt-4 space-y-1.5">
-        <div className={DASHBOARD_EYEBROW}>Account</div>
+      <header className="mt-2 space-y-1">
+        <div className={APP_META_LABEL}>Account</div>
         <div className="flex items-center gap-2">
-          <h1 className={APP_PAGE_TITLE}>{title}</h1>
+          <h1 className={APP_AREA_TITLE}>{title}</h1>
           {description ? <TooltipInfo>{description}</TooltipInfo> : null}
         </div>
       </header>
 
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10">
-        <nav className="space-y-5">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[220px_1fr]">
+        <nav className="space-y-4">
           {(["personal", "team", "integrations", "organization"] as const).map((g) => {
             const items = SECTIONS.filter(
               (s) =>
@@ -134,17 +134,17 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             if (items.length === 0) return null;
             return (
               <div key={g} className="space-y-0.5">
-                <div className="px-3 pb-1 text-[12px] uppercase tracking-[0.18em] text-foreground/65">
-                  {GROUP_LABEL[g]}
-                </div>
+                <div className={cn("px-3 pb-1", APP_META_LABEL)}>{GROUP_LABEL[g]}</div>
                 {items.map((s) => {
-                  const active = pathname === s.href || (s.href !== "/profile" && pathname.startsWith(`${s.href}/`));
+                  const active =
+                    pathname === s.href ||
+                    (s.href !== "/profile" && pathname.startsWith(`${s.href}/`));
                   return (
                     <Link
                       key={s.href}
                       href={s.href}
                       className={cn(
-                        "block rounded-lg px-3 py-1.5 text-[15px] transition-colors",
+                        "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
                         active
                           ? "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] font-medium text-foreground ring-1 ring-inset ring-foreground/[0.06]"
                           : "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground"
@@ -161,7 +161,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             <div className="border-t border-foreground/10 pt-4">
               <Link
                 href="/ops/enrichment-health"
-                className="block rounded-md px-3 py-1.5 text-[14px] text-foreground/60 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
+                className="block rounded-md px-3 py-1.5 text-[13px] text-foreground/60 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {THREATGRID_PLATFORM_ADMIN_TITLE}
               </Link>

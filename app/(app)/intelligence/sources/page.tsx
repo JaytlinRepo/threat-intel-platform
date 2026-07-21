@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { sourcesWithContributions } from "@/lib/source-contributions";
 import { SourcePill } from "@/components/design-system";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { APP_SECTION_TITLE } from "@/components/dashboard/dashboard-typography";
 import { ChevronRight } from "lucide-react";
 
 // Sources — feeds and signals your org has contributed evidence through (§4.4).
@@ -18,12 +19,10 @@ export default function SourcesTab() {
   );
 
   return (
-    <div className="space-y-5">
-      <header className="max-w-2xl">
+    <div className="space-y-3">
+      <header className="flex max-w-2xl flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-foreground">
-            Sources your team has contributed through
-          </h2>
+          <h2 className={APP_SECTION_TITLE}>Sources</h2>
           <TooltipInfo>
             Feeds, partners, internal telemetry, and analyst assertions that have contributed
             evidence to your indicators. Only sources with real evidence claims in your tenant —
@@ -35,13 +34,13 @@ export default function SourcesTab() {
       </header>
 
       {sorted.length === 0 ? (
-        <div className="rounded-xl border border-foreground/10 bg-card p-6 text-[14px] text-foreground/70">
+        <div className="rounded-lg border border-foreground/10 bg-card px-4 py-6 text-[14px] text-foreground/70">
           No contributing sources yet. Submit an indicator or run an integration sync — vendor
           enrichment on submit/detail does not create a source row here.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
-          <div className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-5 py-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
+        <div className="overflow-hidden rounded-lg border border-foreground/10 bg-card">
+          <div className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 border-b border-foreground/10 bg-foreground/[0.03] px-4 py-2 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
             <div>Source</div>
             <div>Reliability</div>
             <div>Independence dimension</div>
@@ -52,7 +51,7 @@ export default function SourcesTab() {
               <li key={s.id}>
                 <Link
                   href={`/intelligence/sources/${s.id}`}
-                  className="grid grid-cols-[2fr_1fr_180px_24px] gap-3 items-center px-5 py-4 hover:bg-foreground/[0.03] transition-colors"
+                  className="grid grid-cols-[2fr_1fr_180px_24px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-foreground/[0.03]"
                 >
                   <div>
                     <SourcePill

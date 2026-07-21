@@ -487,8 +487,7 @@ export const useStore = create<StoreState>((set, get) => ({
   acknowledgedAlertIds: [],
   indicatorReports:
     typeof window !== "undefined" ? loadIndicatorReports(TENANT_ACME.id) : [],
-  sourceDocuments:
-    typeof window !== "undefined" ? loadSourceDocuments(TENANT_ACME.id) : [],
+  sourceDocuments: loadSourceDocuments(TENANT_ACME.id),
   intelligencePreviewActive: false,
   workbenchPreviewActive: false,
   auditDestination: initialTenant.auditDestination,

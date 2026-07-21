@@ -4,6 +4,7 @@
  */
 
 import type { AgentLookupResearchContext } from "../lookup-research-context";
+import type { AgentIreWorkspaceContext } from "../ire-research-context";
 import type { AgentContextMaterial } from "../context-material";
 import type { AgentPageContext, AgentProposedAction, AgentToolStep } from "../types";
 import type { AgentThreadFocus } from "../session-memory";
@@ -34,6 +35,7 @@ export type AgentToolId =
   | "lookup_open_session"
   | "lookup_compare"
   | "browser_navigate"
+  | "ire_workspace"
   | "describe_context"
   | "platform_help";
 
@@ -44,6 +46,7 @@ export type AgentToolPlanInput = {
   material?: AgentContextMaterial;
   threadFocus?: AgentThreadFocus;
   lookupResearch?: AgentLookupResearchContext | null;
+  ireWorkspace?: AgentIreWorkspaceContext | null;
 };
 
 export type AgentToolDefinition = {

@@ -17,8 +17,8 @@ import {
 import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 import { Button } from "@/components/ui/button";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { SwitchToggle } from "@/components/ui/switch-toggle";
 import { CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export default function NotificationsPage() {
   const user = useCurrentUser();
@@ -171,26 +171,7 @@ function ChannelToggle({
 }) {
   return (
     <div className="flex justify-center">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={onChange}
-        className={cn(
-          "relative h-6 w-11 rounded-full border transition-colors",
-          checked
-            ? "border-foreground/40 bg-primary"
-            : "border-foreground/15 bg-foreground/[0.04] dark:bg-black/20"
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform",
-            checked ? "left-[22px]" : "left-0.5"
-          )}
-        />
-      </button>
+      <SwitchToggle checked={checked} label={label} onCheckedChange={() => onChange()} />
     </div>
   );
 }

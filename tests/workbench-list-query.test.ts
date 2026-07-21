@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computeClusters } from "@/lib/clusters";
-import { filterClusters } from "@/lib/workbench-entity-search";
+import { filterSourceDocuments } from "@/lib/workbench-entity-search";
 import {
   describeWorkbenchListQuery,
   parseWorkbenchListQuery,
 } from "@/lib/workbench-list-query";
-import { seedEvidence, seedIndicators, seedThreatGroups } from "@/lib/seed";
+import { seedIndicators, seedSourceDocuments, seedThreatGroups } from "@/lib/seed";
 
 describe("parseWorkbenchListQuery", () => {
   it("strips tab filler and binds last 24 hours", () => {
@@ -16,8 +15,8 @@ describe("parseWorkbenchListQuery", () => {
   });
 
   it("keeps meaningful text terms", () => {
-    const parsed = parseWorkbenchListQuery("internal TLS clusters last week", "/workbench/groups");
-    expect(parsed.text).toBe("tls");
+    const parsed = parseWorkbenchListQuery("internal report last week", "/workbench/groups");
+    expect(parsed.text).toBe("report");
     expect(parsed.activeWithinDays).toBe(7);
     expect(parsed.internalOnly).toBe(true);
   });
@@ -37,24 +36,30 @@ describe("parseWorkbenchListQuery", () => {
   });
 });
 
-describe("filterClusters", () => {
-  const indicators = seedIndicators;
-  const evidence = seedEvidence;
-  const sources = Object.fromEntries(
-    [...new Set(evidence.map((e) => e.sourceId))].map((id) => [
-      id,
-      { id, name: id, category: "feed" as const, reliability: 0.8 },
-    ])
-  );
-  const clusters = computeClusters(indicators, evidence, sources, seedThreatGroups);
-
-  it("returns clusters active in the last 24 hours", () => {
-    const filtered = filterClusters(clusters, indicators, seedThreatGroups, "groups in last 24 hours");
+describe("filterSourceDocuments", () => {
+  it("returns groups submitted in the last 24 hours", () => {
+    const filtered = filterSourceDocuments(
+      seedSourceDocuments,
+      seedIndicators,
+      seedThreatGroups,
+      "groups in last 24 hours"
+    );
     expect(filtered.length).toBeGreaterThan(0);
-    expect(filtered.length).toBeLessThan(clusters.length);
-    for (const cluster of filtered) {
+    expect(filtered.length).toBeLessThan(seedSourceDocuments.length);
+    for (const doc of filtered) {
       const cutoff = Date.now() - 24 * 3600 * 1000;
-      expect(new Date(cluster.lastSeen).getTime()).toBeGreaterThanOrEqual(cutoff);
+      expect(new Date(doc.uploadedAt).getTime()).toBeGreaterThanOrEqual(cutoff);
     }
+  });
+
+  it("matches arrival kind text", () => {
+    const filtered = filterSourceDocuments(
+      seedSourceDocuments,
+      seedIndicators,
+      seedThreatGroups,
+      "bulk"
+    );
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((doc) => doc.arrivalKind === "bulk")).toBe(true);
   });
 });

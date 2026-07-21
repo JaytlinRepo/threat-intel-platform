@@ -17,6 +17,7 @@ import { relativeTime } from "@/lib/utils";
 import { ChevronRight, Search } from "lucide-react";
 import { ExportMenu } from "@/components/export/export-menu";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { APP_SECTION_TITLE } from "@/components/dashboard/dashboard-typography";
 import { vulnerabilityExportColumns, vulnerabilityExportRows } from "@/lib/export";
 
 export default function VulnerabilitiesPage() {
@@ -68,10 +69,10 @@ export default function VulnerabilitiesPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <header className="max-w-2xl">
+    <div className="space-y-3">
+      <header className="flex max-w-2xl flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-foreground">
+          <h2 className={APP_SECTION_TITLE}>
             Indicator-linked vulnerabilities
           </h2>
           <TooltipInfo>
@@ -82,14 +83,14 @@ export default function VulnerabilitiesPage() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative max-w-md flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/65" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/65" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search indicator-linked CVEs…"
-            className="pl-9"
+            className="h-9 pl-9 text-[14px]"
           />
         </div>
         {exportRows.length > 0 && (
@@ -106,7 +107,7 @@ export default function VulnerabilitiesPage() {
 
       <div className="divide-y divide-foreground/[0.06] border-t border-foreground/[0.06]">
         {filtered.length === 0 ? (
-          <p className="py-8 text-[15px] leading-relaxed text-foreground/65">
+          <p className="px-1 py-6 text-[14px] leading-relaxed text-foreground/65">
             No indicator-linked CVEs yet. When an investigation or connector ties a vulnerability to
             an IOC in your environment, it will show here with platform reference evidence (NVD,
             KEV, EPSS).
@@ -121,11 +122,11 @@ export default function VulnerabilitiesPage() {
               <Link
                 key={v.id}
                 href={`/intelligence/vulnerabilities/${v.id}`}
-                className="group -mx-2 flex items-center gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
+                className="group -mx-2 flex items-center gap-4 rounded-md px-2 py-2.5 transition-colors hover:bg-foreground/[0.03]"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[16px] font-semibold text-foreground">
+                    <span className="font-mono text-[15px] font-semibold text-foreground">
                       {normalizeCveId(v.cveId)}
                     </span>
                     {primaryLink && (
@@ -133,15 +134,15 @@ export default function VulnerabilitiesPage() {
                     )}
                     {onKev && <KevBadge />}
                   </div>
-                  <p className="mt-1 text-[14px] text-foreground/75">
+                  <p className="mt-0.5 text-[13px] text-foreground/75">
                     {primaryIndicatorSummary(v)}
                   </p>
                   {v.description && (
-                    <p className="mt-1 line-clamp-2 text-[14px] text-foreground/60">
+                    <p className="mt-0.5 line-clamp-2 text-[13px] text-foreground/60">
                       {v.description}
                     </p>
                   )}
-                  <p className="mt-2 text-[13px] text-foreground/55">
+                  <p className="mt-1 text-[12px] text-foreground/55">
                     {primaryLink
                       ? `Linked ${relativeTime(primaryLink.linkedAt)} · ${Math.round(primaryLink.confidence * 100)}% confidence`
                       : relativeTime(v.trackedAt)}

@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import {
+  addEntityToAnalystDirectory,
+  closeAnalystTab,
+  createFolderNode,
+  defaultAnalystWorkspace,
+  normalizeAnalystWorkspace,
+  openAnalystTab,
+  renameAnalystNode,
+} from "@/lib/analyst-workspace";
+
+describe("analyst workspace directory", () => {
+  it("defaults to Inbox + Investigations", () => {
+    const workspace = defaultAnalystWorkspace();
+    expect(workspace.version).toBe(2);
+    expect(workspace.nodes.some((n) => n.id === "folder_inbox")).toBe(true);
+    expect(workspace.nodes.some((n) => n.id === "folder_investigations")).toBe(true);
+    expect(workspace.openTabIds.length).toBeGreaterThan(0);
+  });
+
+  it("adds entity shortcuts to Inbox idempotently", () => {
+    let workspace = defaultAnalystWorkspace();
+    const first = addEntityToAnalystDirectory(workspace, {
+      entityKind: "indicator",
+      entityId: "ind_1",
+      label: "1.2.3.4",
+    });
+    expect(first.created).toBe(true);
+    workspace = first.workspace;
+    const second = addEntityToAnalystDirectory(workspace, {
+      entityKind: "indicator",
+      entityId: "ind_1",
+      label: "1.2.3.4",
+    });
+    expect(second.created).toBe(false);
+    expect(second.workspace.nodes.filter((n) => n.kind === "entity")).toHaveLength(1);
+  });
+
+  it("renames nodes", () => {
+    const workspace = defaultAnalystWorkspace();
+    const folder = createFolderNode(workspace, null, "Ops");
+    const renamed = renameAnalystNode(folder.workspace, folder.node.id, "Operations");
+    expect(renamed.nodes.find((n) => n.id === folder.node.id)?.name).toBe("Operations");
+  });
+
+  it("migrates v1 blocks into the directory", () => {
+    const migrated = normalizeAnalystWorkspace({
+      version: 1,
+      title: "Old",
+      blocks: [
+        {
+          id: "ab_note",
+          kind: "note",
+          title: "Notes",
+          body: "hello",
+        },
+        {
+          id: "ab_pins",
+          kind: "pinned_indicators",
+          title: "Pins",
+          indicatorIds: ["ind_a", "ind_b"],
+        },
+      ],
+    });
+    expect(migrated.version).toBe(2);
+    expect(migrated.nodes.some((n) => n.kind === "note" && n.name === "Notes")).toBe(true);
+    expect(migrated.nodes.filter((n) => n.kind === "entity")).toHaveLength(2);
+  });
+
+  it("opens and closes editor tabs", () => {
+    let workspace = defaultAnalystWorkspace();
+    const noteId = workspace.nodes.find((n) => n.kind === "note")!.id;
+    const folder = createFolderNode(workspace, null, "Ops");
+    workspace = folder.workspace;
+    expect(workspace.openTabIds).toContain(folder.node.id);
+    workspace = openAnalystTab(workspace, noteId);
+    expect(workspace.openTabIds).toEqual(expect.arrayContaining([noteId, folder.node.id]));
+    workspace = closeAnalystTab(workspace, folder.node.id);
+    expect(workspace.openTabIds).not.toContain(folder.node.id);
+    expect(workspace.selectedId).toBe(noteId);
+  });
+});

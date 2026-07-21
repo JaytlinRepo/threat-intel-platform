@@ -8,12 +8,11 @@ import { cn } from "@/lib/utils";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
   APP_AREA_SHELL,
-  APP_PAGE_TITLE,
+  APP_AREA_TITLE,
   APP_SUBNAV,
   APP_SUBNAV_TAB,
   APP_SUBNAV_TAB_ACTIVE,
   APP_SUBNAV_TAB_IDLE,
-  DASHBOARD_EYEBROW,
 } from "@/components/dashboard/dashboard-typography";
 import { IntelligencePreviewHydrator } from "@/components/intelligence/intelligence-preview-hydrator";
 import { IntelligencePreviewBanner } from "@/components/intelligence/intelligence-preview-banner";
@@ -33,16 +32,13 @@ export default function IntelligenceLayout({ children }: { children: React.React
   const pathname = usePathname();
   return (
     <div className={APP_AREA_SHELL}>
-      <header className="space-y-1.5">
-        <div className={cn("flex items-center gap-1.5", DASHBOARD_EYEBROW)}>
-          <span>Intelligence</span>
-          <TooltipInfo>
-            Who&apos;s behind the activity, what patterns the indicators form, where your data
-            comes from, and what your team is tasked to track. Reference material — not a queue.
-          </TooltipInfo>
-        </div>
-        <h1 className={APP_PAGE_TITLE}>The context behind your indicators</h1>
-      </header>
+      <div className="flex items-center gap-2">
+        <h1 className={APP_AREA_TITLE}>Intelligence</h1>
+        <TooltipInfo>
+          Who&apos;s behind the activity, what patterns the indicators form, where your data comes
+          from, and what your team is tasked to track. Reference material — not a queue.
+        </TooltipInfo>
+      </div>
 
       <nav role="tablist" className={APP_SUBNAV}>
         {TABS.map((t) => {
@@ -67,7 +63,7 @@ export default function IntelligenceLayout({ children }: { children: React.React
       <IntelligencePreviewHydrator />
       <IntelligencePreviewBanner />
 
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

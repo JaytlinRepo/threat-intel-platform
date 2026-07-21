@@ -14,6 +14,7 @@ import { EnterpriseLookupWorkspace } from "@/components/research/enterprise-look
 import { AgentEnterpriseLookupResearchBridge } from "@/components/agent/agent-enterprise-lookup-research-bridge";
 import { enterpriseLookupHref } from "@/lib/enterprise-lookup/paths";
 import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
+import { APP_AREA_TITLE } from "@/components/dashboard/dashboard-typography";
 
 function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -28,23 +29,18 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 md:px-6">
-      <header className="space-y-1.5">
-        <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/55">
-          Lookup
-        </div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-[24px] font-medium tracking-tight text-foreground md:text-[28px]">
-            Personal research
-          </h1>
-          <TooltipInfo>
-            Enrich an IOC with your tenant vendors. Results stay in your history and are never
-            added to inventory from this surface — freemium Lookup is a separate product.
-          </TooltipInfo>
-        </div>
-      </header>
+    <div className="mx-auto w-full max-w-6xl space-y-3 md:-mt-2">
+      <div className="flex items-center gap-2">
+        <h1 className={APP_AREA_TITLE}>
+          Personal research
+        </h1>
+        <TooltipInfo>
+          Enrich an IOC with your tenant vendors. Results stay in your history and are never
+          added to inventory from this surface — freemium Lookup is a separate product.
+        </TooltipInfo>
+      </div>
 
-      <div className={cn(BRAND_PANEL_CLASS, "p-2.5")}>
+      <div className={cn(BRAND_PANEL_CLASS, "p-1.5")}>
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -60,7 +56,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
               }
             }}
             placeholder="Paste an IP, domain, hash, or URL…"
-            className="h-12 min-w-0 flex-1 border-0 bg-transparent pl-3 pr-2 text-[15px] focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="h-10 min-w-0 flex-1 border-0 bg-transparent pl-3 pr-2 text-[14px] focus-visible:ring-0 focus-visible:ring-offset-0"
             disabled={lookup.busy}
             aria-label="Look up indicator"
           />
@@ -98,7 +94,7 @@ function ResearchLookupChrome({ children }: { children: React.ReactNode }) {
 
 function LookupFallback() {
   return (
-    <p className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-8 text-center text-[14px] text-foreground/60">
+    <p className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-6 text-center text-[14px] text-foreground/60">
       Loading lookup…
     </p>
   );

@@ -11,9 +11,16 @@ import { EntityLink } from "@/components/shell/entity-overlay";
 import { computeClusters, formatClusterGroupId, type ClusterKind, type ComputedCluster } from "@/lib/clusters";
 import { Input } from "@/components/ui/input";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
-import { relativeTime } from "@/lib/utils";
+import { cn, relativeTime } from "@/lib/utils";
 import { CustomClusterBuilder } from "@/components/clusters/custom-cluster-builder";
 import { useWorkbenchListPage } from "@/components/workbench/use-workbench-list-page";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  APP_FILTER_CHIP,
+  APP_FILTER_CHIP_ACTIVE,
+  APP_FILTER_CHIP_IDLE,
+  APP_SECTION_TITLE,
+} from "@/components/dashboard/dashboard-typography";
 import {
   ChevronLeft,
   ChevronRight,
@@ -112,12 +119,10 @@ export default function ClustersIndex() {
   );
 
   return (
-    <div className="space-y-6">
-      <header className="max-w-2xl">
+    <div className="space-y-3">
+      <header className="flex max-w-2xl flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium tracking-tight text-foreground">
-            Indicators that move together
-          </h2>
+          <h2 className={APP_SECTION_TITLE}>Clusters</h2>
           <TooltipInfo>
             Runs association analysis on the same vendor-shaped evidence your integrations will
             produce (Mandiant, Recorded Future, SIEM telemetry, passive DNS). Surfaces hidden graph
@@ -131,25 +136,26 @@ export default function ClustersIndex() {
 
       <CustomClusterBuilder />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[260px] flex-1 max-w-md">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[260px] max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/65" />
           <Input
             placeholder="Filter by label or linking attribute…"
-            className="h-10 pl-9 text-[14px]"
+            className="h-9 pl-9 text-[14px]"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <div className="inline-flex items-center rounded-full border border-foreground/12 p-0.5">
-          <ScopeChip
-            label={`Active · ${ACTIVE_CLUSTER_WINDOW_DAYS}d`}
-            active={scope === "active"}
-            onClick={() => setScope("active")}
-          />
-          <ScopeChip label="All time" active={scope === "all"} onClick={() => setScope("all")} />
-        </div>
-        <div className="flex flex-wrap gap-2">
+        <SegmentedControl
+          aria-label="Cluster time scope"
+          value={scope}
+          options={[
+            { value: "active", label: `Active · ${ACTIVE_CLUSTER_WINDOW_DAYS}d` },
+            { value: "all", label: "All time" },
+          ]}
+          onChange={setScope}
+        />
+        <div className="flex flex-wrap gap-1.5">
           <KindChip
             label={`All · ${clusters.length}`}
             active={filter === "all"}
@@ -171,7 +177,7 @@ export default function ClustersIndex() {
 
       <ul className="divide-y divide-foreground/[0.06] border-t border-foreground/[0.06]">
         {filtered.length === 0 && (
-          <li className="py-10 text-center text-[14px] text-foreground/60">
+          <li className="px-1 py-6 text-center text-[14px] text-foreground/60">
             No clusters found for this filter.
           </li>
         )}
@@ -181,7 +187,7 @@ export default function ClustersIndex() {
       </ul>
 
       {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-foreground/65">
             Showing{" "}
             <span className="font-mono tabular-nums text-foreground">
@@ -229,37 +235,9 @@ function KindChip({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={
-        "inline-flex items-center rounded-full border px-3 py-1 text-[13px] " +
-        (active
-          ? "border-foreground/40 bg-foreground/[0.05] dark:bg-black/30 text-foreground"
-          : "border-foreground/10 text-foreground/70 hover:border-foreground/20")
-      }
-    >
-      {label}
-    </button>
-  );
-}
-
-function ScopeChip({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={
-        "rounded-full px-3 py-1 text-[13px] transition-colors " +
-        (active
-          ? "bg-foreground/[0.08] dark:bg-black/30 text-foreground font-medium"
-          : "text-foreground/70 hover:text-foreground")
-      }
+      className={cn(APP_FILTER_CHIP, active ? APP_FILTER_CHIP_ACTIVE : APP_FILTER_CHIP_IDLE)}
     >
       {label}
     </button>
@@ -274,7 +252,7 @@ function ClusterRow({ cluster }: { cluster: ComputedCluster }) {
       <EntityLink
         kind="cluster"
         id={cluster.id}
-        className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
+        className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-2.5 transition-colors hover:bg-foreground/[0.03]"
       >
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <Icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/60" />

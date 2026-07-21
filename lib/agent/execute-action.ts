@@ -21,6 +21,7 @@ export interface AgentActionExecutor {
     citations?: Array<{ title: string; url: string; snippet?: string }>;
   }>;
   browserNavigate?: (url: string) => Promise<{ ok: boolean; message: string }>;
+  ireMutate?: (action: AgentProposedAction) => Promise<{ ok: boolean; message: string }>;
 }
 
 export async function executeAgentAction(
@@ -152,6 +153,17 @@ export async function executeAgentAction(
         };
       }
       return exec.browserNavigate(url);
+    }
+    case "ire_create":
+    case "ire_rename":
+    case "ire_update_note":
+    case "ire_delete":
+    case "ire_add_entity":
+    case "ire_select": {
+      if (!exec.ireMutate) {
+        return { ok: false, message: "IRE actions are not available in this session." };
+      }
+      return exec.ireMutate(action);
     }
     default:
       return { ok: false, message: "Unknown action." };

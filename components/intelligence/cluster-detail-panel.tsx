@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   Workflow,
 } from "lucide-react";
+import { AddToAnalystButton } from "@/components/analyst/add-to-analyst-button";
 
 const ICON_BY_KIND = {
   infrastructure: Network,
@@ -73,6 +74,11 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             </span>
           </div>
           <h2 className="text-[20px] font-medium tracking-tight text-foreground">{cluster.label}</h2>
+          <AddToAnalystButton
+            entityKind="cluster"
+            entityId={cluster.id}
+            label={cluster.label}
+          />
           <p className="text-[14px] text-foreground/70">
             <span className="text-foreground/55">Linked by · </span>
             {cluster.bridge}

@@ -23,7 +23,6 @@ function tabPhrases(tab: WorkbenchTabRoot): string[] {
   const aliases: Partial<Record<WorkbenchTabRoot, string[]>> = {
     "/workbench/indicators": ["indicators", "indicator", "iocs", "ioc"],
     "/workbench/events": ["platform events", "platform event", "events", "event"],
-    "/workbench/watchlists": ["watchlists", "watch lists", "watchlist"],
     "/workbench/groups": ["groups", "group", "indicator groups"],
   };
   const singular = base.replace(/s$/, "");
@@ -112,7 +111,6 @@ export function detectWorkbenchTab(question: string): WorkbenchTabRoot {
   const lower = question.toLowerCase();
   if (/\bcases?\b/.test(lower)) return "/workbench/cases";
   if (/\bcampaigns?\b/.test(lower)) return "/workbench/campaigns";
-  if (/\b(watchlists?|watch lists?)\b/.test(lower)) return "/workbench/watchlists";
   if (/\b(events?|platform events?)\b/.test(lower)) return "/workbench/events";
   if (/\bgroups?\b/.test(lower) && !/\bclusters?\b/.test(lower)) return "/workbench/groups";
   return "/workbench/indicators";
@@ -122,7 +120,6 @@ function detectWorkbenchTabFromMention(question: string): WorkbenchTabRoot | nul
   const lower = question.toLowerCase();
   if (/\bcases?\b/.test(lower)) return "/workbench/cases";
   if (/\bcampaigns?\b/.test(lower)) return "/workbench/campaigns";
-  if (/\b(watchlists?|watch lists?)\b/.test(lower)) return "/workbench/watchlists";
   if (/\b(events?|platform events?)\b/.test(lower)) return "/workbench/events";
   if (/\bgroups?\b/.test(lower) && !/\bclusters?\b/.test(lower)) return "/workbench/groups";
   if (
@@ -221,6 +218,15 @@ export function resolveAppNavigation(question: string): AppNavTarget | null {
 
   if (/\b(dashboards?)\b/.test(lower)) {
     return { href: "/dashboards", label: "Go to dashboards" };
+  }
+
+  if (
+    /\b(ire|individual research environment|analyst|scratchpad|personal investigation)\b/.test(
+      lower
+    ) ||
+    /\bwatchlists?\b/.test(lower)
+  ) {
+    return { href: "/ire", label: "Go to IRE" };
   }
 
   if (/\bhome\b/.test(lower) && /\b(go|take|show|open)\b/i.test(question)) {

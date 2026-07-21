@@ -7,12 +7,11 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   APP_AREA_SHELL,
-  APP_PAGE_TITLE,
+  APP_AREA_TITLE,
   APP_SUBNAV,
   APP_SUBNAV_TAB,
   APP_SUBNAV_TAB_ACTIVE,
   APP_SUBNAV_TAB_IDLE,
-  DASHBOARD_EYEBROW,
 } from "@/components/dashboard/dashboard-typography";
 import {
   WORKBENCH_TABS,
@@ -58,18 +57,15 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={APP_AREA_SHELL}>
-      <header className="space-y-1.5">
-        <div className={cn("flex items-center gap-1.5", DASHBOARD_EYEBROW)}>
-          <span>Workbench</span>
-          <TooltipInfo>
-            Search indicators, groups, campaigns, events, and cases. Press Enter to run a query on
-            the active tab.
-          </TooltipInfo>
-        </div>
-        <h1 className={APP_PAGE_TITLE}>Search and investigate</h1>
-      </header>
+      <div className="flex items-center gap-2">
+        <h1 className={APP_AREA_TITLE}>Workbench</h1>
+        <TooltipInfo>
+          Search indicators, groups, campaigns, events, and cases. Press Enter to run a query on
+          the active tab.
+        </TooltipInfo>
+      </div>
 
-      <div className={cn(BRAND_PANEL_CLASS, "p-3")}>
+      <div className={cn(BRAND_PANEL_CLASS, "p-1.5")}>
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -87,7 +83,7 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
               }
             }}
             placeholder={workbenchSearchPlaceholder(pathname)}
-            className="h-14 min-w-0 flex-1 border-0 bg-transparent pl-4 pr-2 text-[15px] focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="h-10 min-w-0 flex-1 border-0 bg-transparent pl-3 pr-2 text-[14px] focus-visible:ring-0 focus-visible:ring-offset-0"
           />
           {draft && (
             <div className="flex shrink-0 items-center gap-1.5 pr-1">

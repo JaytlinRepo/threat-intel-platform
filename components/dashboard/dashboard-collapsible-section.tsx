@@ -23,11 +23,11 @@ export function DashboardCollapsibleSection({
 
   return (
     <section className="space-y-3">
-      <div className="grid grid-cols-[1rem_1fr] items-start gap-3">
+      <div className="grid grid-cols-[1rem_1fr] items-start gap-2">
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="mt-1 inline-flex text-foreground/78 hover:text-foreground"
+          className="mt-0.5 inline-flex text-foreground/78 hover:text-foreground"
           aria-expanded={!collapsed}
           aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
         >
@@ -35,13 +35,13 @@ export function DashboardCollapsibleSection({
             className={cn("h-4 w-4 shrink-0 transition-transform", collapsed && "-rotate-90")}
           />
         </button>
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 space-y-0.5">
           {eyebrow && <div className={DASHBOARD_EYEBROW}>{eyebrow}</div>}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
-              className="text-left text-[17px] font-medium tracking-tight text-foreground hover:text-foreground"
+              className="text-left text-[15px] font-medium tracking-tight text-foreground hover:text-foreground"
               aria-expanded={!collapsed}
             >
               {title}

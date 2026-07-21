@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, type MutableRefObject } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { executeAgentAction } from "@/lib/agent/execute-action";
 import { createCaseFromTemplate } from "@/lib/agent/case-workflow";
 import { createIndicatorReportRecord } from "@/lib/agent/report-workflow";
+import { executeIreAgentAction } from "@/lib/agent/ire-execute";
 import { enrichIndicatorAction } from "@/lib/enrichment/actions";
 import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
 import { webSearchFollowUpContent } from "@/lib/agent/lookup-deliver";
@@ -55,6 +56,7 @@ export function useAgentActions({
   applyIndicatorEnrichment,
 }: UseAgentActionsParams): UseAgentActionsResult {
   const router = useRouter();
+  const pathname = usePathname();
   const { open: openEntity, openIndicator } = useEntityOverlay();
 
   const runAction = useCallback(
@@ -223,9 +225,30 @@ export function useAgentActions({
           }
           return bridge.navigateResearch(url);
         },
+        ireMutate: async (ireAction) => {
+          if (!state.currentTenantId || !state.currentUserId) {
+            return { ok: false, message: "Not signed in." };
+          }
+          return executeIreAgentAction(ireAction, {
+            tenantId: state.currentTenantId,
+            userId: state.currentUserId,
+            navigate: (href) => router.push(href),
+            pathname,
+          });
+        },
       });
     },
-    [router, openEntity, openIndicator, addCase, appendAudit, addIndicatorReport, applyIndicatorEnrichment, lookupExecutorRef]
+    [
+      router,
+      pathname,
+      openEntity,
+      openIndicator,
+      addCase,
+      appendAudit,
+      addIndicatorReport,
+      applyIndicatorEnrichment,
+      lookupExecutorRef,
+    ]
   );
 
   const applyActionOutcome = useCallback(

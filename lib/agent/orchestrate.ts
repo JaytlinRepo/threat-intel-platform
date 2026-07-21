@@ -6,12 +6,14 @@ import { parseNavigationIntent } from "./navigation";
 import { parseWorkflowIntent } from "./workflow-intent";
 import { resolveProductivityNavigation } from "./productivity-routes";
 import { parseLookupWorkflowIntent } from "./lookup-workflow-intent";
+import { parseIreWorkflowIntent } from "./ire-workflow-intent";
 import type { AgentProposedAction, AgentToolStep } from "./types";
 import { planWebSearchTool } from "./tools/web-search";
 import { planWorkbenchSearchTool } from "./tools/workbench-search";
 import { planEnrichIndicatorTool } from "./tools/enrich-indicator";
 import { planLookupRefreshTool } from "./tools/lookup-refresh";
 import { planBrowserNavigateTool } from "./tools/browser-navigate";
+import { planIreWorkspaceTool } from "./tools/ire-workspace";
 import type { AgentOrchestrationPlan, AgentToolDefinition, AgentToolPlanInput } from "./tools/types";
 
 function newNavId(): string {
@@ -19,6 +21,15 @@ function newNavId(): string {
 }
 
 const PLATFORM_TOOL_CATALOG: AgentToolDefinition[] = [
+  {
+    id: "ire_workspace",
+    label: "IRE workspace",
+    surfaces: ["platform"],
+    whenToUse:
+      "Create, edit, rename, delete, or open notes/folders/charts in the Individual Research Environment",
+    matches: (input) => planIreWorkspaceTool(input) !== null,
+    plan: (input) => planIreWorkspaceTool(input),
+  },
   {
     id: "web_search",
     label: "Web search",
@@ -81,6 +92,13 @@ function planFromExistingParsers(input: AgentToolPlanInput): AgentProposedAction
     return actions;
   }
 
+  const ireActions = parseIreWorkflowIntent(
+    input.question,
+    input.context,
+    input.ireWorkspace
+  );
+  if (ireActions.length > 0) return ireActions;
+
   const productivity = resolveProductivityNavigation(input.question);
   if (productivity && productivity !== "admin-blocked") {
     return [
@@ -133,6 +151,7 @@ function actionToToolStep(action: AgentProposedAction): AgentToolStep {
 }
 
 function toolIdForAction(action: AgentProposedAction): AgentToolDefinition["id"] {
+  if (action.kind.startsWith("ire_")) return "ire_workspace";
   if (action.kind === "web_search") return "web_search";
   if (action.kind === "run_search") return "workbench_search";
   if (action.kind === "enrich_indicator") return "enrich_indicator";

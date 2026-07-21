@@ -106,7 +106,7 @@ const IMPLEMENTATION_STACK =
   /\b(what (is|was) (the )?(tech stack|architecture|source code)|who (built|made|created|developed) (this|the) (application|app|platform))\b/i;
 
 export const AGENT_HELP_TOPICS =
-  "submitting and enriching IOCs, workbench search, cases and investigations, intelligence requirements and threat actors, dashboards, reports, dispositions, watchlists, notifications, and how to use what you see on screen";
+  "submitting and enriching IOCs, workbench search, cases and investigations, IRE (Individual Research Environment), intelligence requirements and threat actors, dashboards, reports, dispositions, watchlists, notifications, and how to use what you see on screen";
 
 export function outOfScopeRefusal(reason: string): string {
   return `${reason}\n\nPlease stay on topic. I'm your investigation assistant for analyst work in this platform — I can help with ${AGENT_HELP_TOPICS}. What are you trying to do here?`;

@@ -43,7 +43,7 @@ export default function WorkbenchEventsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <WorkbenchEntityHeader
         title="Events"
         tooltip="Platform activity — submissions, enrichments, case changes, and integration events. Filter with the search bar above."
@@ -61,7 +61,7 @@ export default function WorkbenchEventsPage() {
       />
 
       {sorted.length === 0 ? (
-        <div className="rounded-xl border border-foreground/10 bg-card p-6 text-center text-[14px] text-foreground/70">
+        <div className="rounded-lg border border-foreground/10 bg-card px-4 py-6 text-center text-[14px] text-foreground/70">
           {listQuery
             ? `No events match "${listQuery}". Try the search bar above.`
             : "No platform events yet."}

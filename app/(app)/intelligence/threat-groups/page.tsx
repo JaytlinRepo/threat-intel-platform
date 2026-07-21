@@ -7,12 +7,12 @@
 // needs the spatial picture.
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { APP_SECTION_TITLE } from "@/components/dashboard/dashboard-typography";
 import { ChevronRight, Search } from "lucide-react";
 
 export default function ThreatGroupsTab() {
@@ -33,12 +33,10 @@ export default function ThreatGroupsTab() {
   }, [groups, q]);
 
   return (
-    <div className="space-y-5">
-      <header className="max-w-2xl">
+    <div className="space-y-3">
+      <header className="flex max-w-2xl flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-foreground">
-            The actors behind the activity
-          </h2>
+          <h2 className={APP_SECTION_TITLE}>Threat actors</h2>
           <TooltipInfo>
             Profiles of the threat actors your indicators are attributed to — aliases, campaigns,
             infrastructure, and what evidence supports the attribution. Aliases collapse to one
@@ -48,12 +46,12 @@ export default function ThreatGroupsTab() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative min-w-[280px] flex-1 max-w-md">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="relative min-w-[280px] max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/65" />
           <Input
             placeholder="Filter by name, alias, motivation, origin…"
-            className="h-10 pl-9 text-[14px]"
+            className="h-9 pl-9 text-[14px]"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -72,7 +70,7 @@ export default function ThreatGroupsTab() {
               <EntityLink
                 kind="threat_group"
                 id={g.id}
-                className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-3 transition-colors hover:bg-foreground/[0.03]"
+                className="group -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-2.5 transition-colors hover:bg-foreground/[0.03]"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -105,7 +103,7 @@ export default function ThreatGroupsTab() {
           );
         })}
         {filtered.length === 0 && (
-          <li className="py-10 text-center text-[14px] text-foreground/60">
+          <li className="px-1 py-6 text-center text-[14px] text-foreground/60">
             No actors match &quot;{q}&quot;. Try a canonical name, alias, motivation, or origin.
           </li>
         )}

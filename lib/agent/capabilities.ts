@@ -10,7 +10,8 @@ export type AgentCapabilityDomain =
   | "cases"
   | "reports"
   | "submission"
-  | "enrichment";
+  | "enrichment"
+  | "workspace";
 
 export interface AgentCapability {
   id: string;
@@ -45,10 +46,11 @@ export const AGENT_CAPABILITIES: AgentCapability[] = [
     domain: "navigation",
     label: "Navigate the app",
     description:
-      "Open dashboards, intelligence, workbench tabs, Lookup (personal research), and indicator overlays.",
+      "Open dashboards, intelligence, workbench tabs, IRE, Lookup (personal research), and indicator overlays.",
     examples: [
       "patterns this week",
       "take me to clusters",
+      "go to IRE",
       "open lookup",
       "look up 203.0.113.50",
       "go to reports for 203.0.113.50",
@@ -61,6 +63,19 @@ export const AGENT_CAPABILITIES: AgentCapability[] = [
     description:
       "Enrich an IOC in Lookup without adding it to tenant inventory. Results stay in your research history.",
     examples: ["open lookup", "look up 203.0.113.50", "research evil.example.com in lookup"],
+  },
+  {
+    id: "ire_workspace",
+    domain: "workspace",
+    label: "IRE (Individual Research Environment)",
+    description:
+      "Personal investigation directory — create, rename, edit, and delete notes, folders, attributes, and charts; pin open entities to Inbox. Saved on this device.",
+    examples: [
+      "create a note in IRE called Hypothesis",
+      "what's in my IRE?",
+      "add this indicator to IRE",
+      "delete note Hypothesis from IRE",
+    ],
   },
   {
     id: "create_case",

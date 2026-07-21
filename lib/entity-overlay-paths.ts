@@ -7,7 +7,7 @@ export function entityHref(kind: EntityKind, id: string): string {
     case "threat_group":
       return `/intelligence/threat-groups/${id}`;
     case "cluster":
-      return `/workbench/groups?selected=${encodeURIComponent(id)}`;
+      return `/intelligence/clusters/${id}`;
     case "vulnerability":
       return `/intelligence/vulnerabilities/${id}`;
   }
@@ -16,6 +16,6 @@ export function entityHref(kind: EntityKind, id: string): string {
 export const ENTITY_OVERLAY_LABEL: Record<EntityKind, string> = {
   indicator: "Indicator",
   threat_group: "Threat actor",
-  cluster: "Group",
+  cluster: "Cluster",
   vulnerability: "Vulnerability",
 };

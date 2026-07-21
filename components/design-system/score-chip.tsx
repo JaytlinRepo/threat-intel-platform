@@ -153,18 +153,16 @@ export function ScoreChip({
       <Root
         {...rootProps}
         className={cn(
-          "inline-flex items-center gap-3 rounded-md border border-foreground/10 bg-card px-2.5 py-1.5",
+          "inline-flex h-[2.375rem] items-center gap-2 rounded-md border border-foreground/10 bg-card px-2 py-1",
           href && "transition-colors hover:border-foreground/15",
           className
         )}
       >
-        <div className="flex flex-col items-start">
-          {/* Smaller + medium weight so the row's REL number wins the eye
-             (the page is ranked by relevance; the verdict is secondary). */}
-          <span className="font-mono tabular-nums text-[14px] leading-none font-medium text-foreground/85">
+        <div className="flex min-w-[2.75rem] flex-col items-start justify-center leading-none">
+          <span className="font-mono text-[14px] font-medium tabular-nums text-foreground/85">
             {Math.round(score)}
           </span>
-          <span className={cn("mt-0.5 text-[11px] uppercase tracking-[0.18em]", SEV_TEXT[bucket])}>
+          <span className={cn("mt-0.5 text-[10px] uppercase tracking-[0.14em]", SEV_TEXT[bucket])}>
             {SEV_LABEL[bucket]}
           </span>
         </div>
@@ -173,7 +171,7 @@ export function ScoreChip({
           low={uncertaintyLow}
           high={uncertaintyHigh}
           bucket={bucket}
-          width={68}
+          width={52}
           height={4}
         />
         <CompletenessGauge value={completeness} size="sm" showValue={false} />

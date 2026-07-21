@@ -28,6 +28,11 @@ import { planAgentTools } from "./orchestrate";
 import { contextGrounding } from "./context";
 import { indicatorTabLabel, parseIndicatorTab } from "@/lib/indicator-detail-tabs";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
+import {
+  formatIreWorkspaceSummary,
+  isIreListQuestion,
+  type AgentIreWorkspaceContext,
+} from "./ire-research-context";
 import type { Indicator } from "@/lib/types";
 
 function navigateAction(href: string, label: string): AgentProposedAction {
@@ -84,6 +89,15 @@ function actionToChatLine(action: AgentProposedAction): string {
       const query = action.payload.query ?? action.detail ?? "this topic";
       return `Search the web for ${query}?`;
     }
+    case "ire_create":
+    case "ire_rename":
+    case "ire_update_note":
+    case "ire_delete":
+    case "ire_add_entity":
+    case "ire_select":
+      return action.label.endsWith(".") || action.label.endsWith("?")
+        ? action.label
+        : `${action.label}?`;
     default:
       return action.label.endsWith(".") ? action.label : `${action.label}.`;
   }
@@ -112,7 +126,10 @@ function isContextQuestion(question: string): boolean {
   );
 }
 
-function describeCurrentContext(ctx: AgentPageContext): string {
+function describeCurrentContext(
+  ctx: AgentPageContext,
+  ire?: AgentIreWorkspaceContext | null
+): string {
   const working = ctx.focusMaterial ?? ctx.caseMaterial;
   const materialLine = working
     ? `\n\n**On screen:** ${working.headline.replace(/\*\*/g, "")}${working.detail ? ` — ${working.detail}` : ""}`
@@ -123,7 +140,11 @@ function describeCurrentContext(ctx: AgentPageContext): string {
   const researchLine = ctx.desktopResearchMaterial
     ? `\n\n**Desktop research tab (shared with agent):**\n${ctx.desktopResearchMaterial}`
     : "";
-  return `${ctx.narrative}${materialLine}${filterLine}${researchLine}`;
+  const ireLine =
+    ctx.surface === "ire" && ire
+      ? `\n\n${formatIreWorkspaceSummary(ire)}`
+      : "";
+  return `${ctx.narrative}${materialLine}${filterLine}${researchLine}${ireLine}`;
 }
 
 function groundedContextReply(
@@ -160,10 +181,20 @@ function tryInformationalReply(
   question: string,
   ctx: AgentPageContext,
   material: AgentContextMaterial | undefined,
-  options?: { skipGrounded?: boolean }
+  options?: { skipGrounded?: boolean; ireWorkspace?: AgentIreWorkspaceContext | null }
 ): Pick<AgentMessage, "content" | "proposedActions"> | null {
   if (isContextQuestion(question)) {
-    return { content: describeCurrentContext(ctx) };
+    return { content: describeCurrentContext(ctx, options?.ireWorkspace) };
+  }
+
+  if (
+    options?.ireWorkspace &&
+    (isIreListQuestion(question) ||
+      (ctx.surface === "ire" &&
+        /\b(what('s| is) in|list|show|contents)\b/i.test(question) &&
+        /\b(ire|directory|notes|workspace)\b/i.test(question)))
+  ) {
+    return { content: formatIreWorkspaceSummary(options.ireWorkspace) };
   }
 
   const help = matchPlatformHelp(question);
@@ -227,7 +258,8 @@ function agentActions(
   ctx: AgentPageContext,
   indicators: Array<Pick<Indicator, "id" | "type" | "value">>,
   threadFocus: AgentThreadFocus,
-  material?: AgentContextMaterial
+  material?: AgentContextMaterial,
+  ireWorkspace?: AgentIreWorkspaceContext | null
 ) {
   return planAgentTools({
     question,
@@ -235,6 +267,7 @@ function agentActions(
     indicators,
     material,
     threadFocus,
+    ireWorkspace,
   });
 }
 
@@ -258,6 +291,7 @@ export function buildAgentReply(input: {
   material?: AgentContextMaterial;
   messages?: AgentMessage[];
   lookupResearch?: AgentLookupResearchContext | null;
+  ireWorkspace?: AgentIreWorkspaceContext | null;
 }): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
   if (input.context.surface === "analyst_ide" || input.context.surface === "enterprise_lookup") {
     // Tenant inventory is handed in ONLY on the enterprise surface. The
@@ -320,7 +354,8 @@ export function buildAgentReply(input: {
     context,
     indicators,
     threadFocus,
-    input.material
+    input.material,
+    input.ireWorkspace
   );
 
   let proposedActions = orchestration.actions.map((action) => ({
@@ -334,16 +369,26 @@ export function buildAgentReply(input: {
     openingIndicator ||
     navigationOnly ||
     proposedActions.some((action) =>
-      ["enrich_indicator", "generate_report", "create_case", "submit_indicator", "web_search"].includes(
-        action.kind
-      )
+      [
+        "enrich_indicator",
+        "generate_report",
+        "create_case",
+        "submit_indicator",
+        "web_search",
+        "ire_create",
+        "ire_rename",
+        "ire_update_note",
+        "ire_delete",
+        "ire_add_entity",
+        "ire_select",
+      ].includes(action.kind)
     );
 
   const informational = tryInformationalReply(
     input.question,
     context,
     input.material,
-    { skipGrounded: skipDescriptionWithAction }
+    { skipGrounded: skipDescriptionWithAction, ireWorkspace: input.ireWorkspace }
   );
 
   if (proposedActions.length > 0) {

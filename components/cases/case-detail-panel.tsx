@@ -25,6 +25,7 @@ import {
   renderWithMentions,
 } from "@/components/cases/case-status-chips";
 import { CheckCircle2, Clock, FileText, Send, Shield, X } from "lucide-react";
+import { AddToAnalystButton } from "@/components/analyst/add-to-analyst-button";
 
 export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }) {
   const indicators = useStore((s) => s.indicators);
@@ -99,6 +100,9 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
             <SeverityChip sev={c.severity} />
             <span>· {users.find((u) => u.id === c.assignedTo)?.fullName}</span>
             <span>· {relativeTime(c.createdAt)}</span>
+          </div>
+          <div className="mt-2">
+            <AddToAnalystButton entityKind="case" entityId={c.id} label={c.title} />
           </div>
         </div>
         <button

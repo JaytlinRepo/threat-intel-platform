@@ -40,7 +40,7 @@ export const AGENT_ABILITIES_CAN: AgentAbility[] = [
     domain: "navigation",
     label: "Navigate and open records",
     detail:
-      "Go to dashboards, intelligence, workbench, Lookup (personal research), indicator tabs, and overlays.",
+      "Go to dashboards, intelligence, workbench, IRE, Lookup (personal research), indicator tabs, and overlays.",
   },
   {
     id: "enterprise_lookup",
@@ -49,6 +49,14 @@ export const AGENT_ABILITIES_CAN: AgentAbility[] = [
     label: "Personal research Lookup",
     detail:
       "Open Lookup to enrich an IOC with tenant vendors — personal research history only; never adds to inventory.",
+  },
+  {
+    id: "ire_workspace",
+    kind: "can",
+    domain: "workspace",
+    label: "IRE directory",
+    detail:
+      "Manage your Individual Research Environment — create/edit/delete notes, folders, attributes, charts, and pin entities to Inbox (local to this device).",
   },
   {
     id: "web_search",

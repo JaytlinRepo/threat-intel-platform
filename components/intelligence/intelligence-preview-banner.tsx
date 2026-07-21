@@ -23,10 +23,10 @@ export function IntelligencePreviewBanner() {
   }
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-sky-400/25 bg-sky-400/[0.06] px-4 py-3">
+    <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-sky-400/25 bg-sky-400/[0.06] px-3 py-2.5">
       <div className="min-w-0">
-        <p className="text-[14px] font-medium text-foreground">Sample intelligence loaded</p>
-        <p className="mt-0.5 text-[13px] text-foreground/70">
+        <p className="text-[13px] font-medium text-foreground">Sample intelligence loaded</p>
+        <p className="mt-0.5 text-[12px] text-foreground/70">
           Threat actors, clusters, sources, and requirements are populated with preview data so
           you can explore this section. Connect integrations or submit indicators to replace it
           with live intel.
@@ -34,7 +34,7 @@ export function IntelligencePreviewBanner() {
         <button
           type="button"
           onClick={() => loadDemoDataset()}
-          className="mt-2 text-[13px] text-sky-200/90 underline-offset-2 hover:underline"
+          className="mt-1.5 text-[12px] text-sky-200/90 underline-offset-2 hover:underline"
         >
           Load full demo dataset instead
         </button>

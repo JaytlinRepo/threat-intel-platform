@@ -13,6 +13,7 @@ import type { IndicatorTrait } from "@/lib/indicator-traits";
 import { EditableIndicatorTags, IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
+import { AddToAnalystButton } from "@/components/analyst/add-to-analyst-button";
 import { relativeTime } from "@/lib/utils";
 
 export function IndicatorDetailHero({
@@ -126,6 +127,11 @@ export function IndicatorDetailHero({
       </div>
 
       <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-foreground/10 pt-3">
+        <AddToAnalystButton
+          entityKind="indicator"
+          entityId={indicator.id}
+          label={indicator.value}
+        />
         {onGenerateReport && (
           <IndicatorReportButton
             defaultSensitivity={indicator.sensitivity}

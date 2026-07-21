@@ -98,7 +98,6 @@ const ENTITY_LABEL: Record<string, string> = {
   "/workbench/campaigns": "campaign",
   "/workbench/cases": "case",
   "/workbench/events": "event",
-  "/workbench/watchlists": "watchlist",
 };
 
 export function entityMatchCountLine(

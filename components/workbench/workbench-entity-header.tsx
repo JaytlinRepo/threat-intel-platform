@@ -1,6 +1,7 @@
 "use client";
 
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { APP_SECTION_TITLE } from "@/components/dashboard/dashboard-typography";
 import { WorkbenchColumnPicker } from "@/components/workbench/workbench-column-picker";
 import type { WorkbenchColumnStore } from "@/lib/workbench-list-columns";
 
@@ -23,9 +24,9 @@ export function WorkbenchEntityHeader({
 }) {
   return (
     <>
-      <header className="space-y-1.5 max-w-2xl">
+      <header className="flex max-w-2xl flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-[20px] font-medium text-foreground">{title}</h2>
+          <h2 className={APP_SECTION_TITLE}>{title}</h2>
           <TooltipInfo>{tooltip}</TooltipInfo>
         </div>
         <p className="text-[13px] text-foreground/70">
