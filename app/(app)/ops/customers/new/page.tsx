@@ -20,6 +20,7 @@ import type { EnrolledCustomerResult } from "@/lib/ops/customer-enrollment";
 import { slugifyCustomerName } from "@/lib/ops/customer-slug";
 import { CUSTOMER_TENANT_ADMIN_HINT } from "@/lib/copy/admin-terminology";
 import { BRAND_NAME } from "@/lib/brand";
+import { formatEnterpriseSeatPrice } from "@/lib/stripe/enterprise-pricing";
 import { ArrowLeft } from "lucide-react";
 
 const REGIONS = [
@@ -252,7 +253,7 @@ export default function EnrollCustomerPage() {
                 checked={enterpriseTier === "pro"}
                 onChange={() => setEnterpriseTier("pro")}
               />
-              Enterprise Pro ($20/seat/mo)
+              Enterprise Pro ({formatEnterpriseSeatPrice("pro", "monthly")})
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -261,7 +262,7 @@ export default function EnrollCustomerPage() {
                 checked={enterpriseTier === "max"}
                 onChange={() => setEnterpriseTier("max")}
               />
-              Enterprise Max ($100/seat/mo)
+              Enterprise Max ({formatEnterpriseSeatPrice("max", "monthly")})
             </label>
           </div>
         </OpsFormField>

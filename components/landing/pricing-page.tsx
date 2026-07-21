@@ -8,13 +8,43 @@ import { BillingIntervalToggle } from "@/components/ide/billing-interval-toggle"
 import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import {
   annualSavingsPercent,
-  formatPublicPrice,
+  publicPriceParts,
   PUBLIC_ENTERPRISE_PLANS,
   PUBLIC_LOOKUP_PLANS,
 } from "@/lib/marketing/pricing";
 import { productHref } from "@/lib/marketing/products";
 import type { BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
+
+function PriceHeadline({
+  amount,
+  interval,
+  unit,
+  savings,
+}: {
+  amount: number | null;
+  interval: BillingInterval;
+  unit?: "seat";
+  savings?: number | null;
+}) {
+  if (amount == null) {
+    return <span>Free</span>;
+  }
+  const { amountLabel, unitLabel } = publicPriceParts(amount, interval, unit);
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <span>{amountLabel}</span>
+      <span className="text-[15px] font-normal tracking-normal text-foreground/55">
+        {unitLabel}
+      </span>
+      {savings != null ? (
+        <span className="text-[13px] font-normal tracking-normal text-foreground/55">
+          Save {savings}%
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 export function PricingPage() {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
@@ -119,18 +149,11 @@ export function PricingPage() {
                       {plan.summary}
                     </p>
                     <p className="mt-5 text-[32px] font-medium tracking-tight text-foreground">
-                      {amount == null ? (
-                        "Free"
-                      ) : (
-                        <>
-                          {formatPublicPrice(amount, billingInterval)}
-                          {savings != null ? (
-                            <span className="ml-2 text-[13px] font-normal text-foreground/55">
-                              Save {savings}%
-                            </span>
-                          ) : null}
-                        </>
-                      )}
+                      <PriceHeadline
+                        amount={amount}
+                        interval={billingInterval}
+                        savings={savings}
+                      />
                     </p>
                     <ul className="mt-6 flex-1 space-y-2.5">
                       {plan.features.map((feature) => (
@@ -173,9 +196,8 @@ export function PricingPage() {
                   Per-seat platform for the SOC
                 </h2>
                 <p className="mt-3 text-[15px] leading-relaxed text-foreground/70">
-                  Same list rates as Lookup Pro and Max, sold per seat. Soft usage
-                  allotments scale with seats; excess is metered overage — not a hard
-                  block mid-incident.
+                  Per-seat licenses for the full platform. Soft usage allotments scale
+                  with seats; excess is metered overage — not a hard block mid-incident.
                 </p>
               </div>
               <BillingIntervalToggle
@@ -210,12 +232,12 @@ export function PricingPage() {
                       {plan.summary}
                     </p>
                     <p className="mt-5 text-[32px] font-medium tracking-tight text-foreground">
-                      {formatPublicPrice(amount, billingInterval, "seat")}
-                      {savings != null ? (
-                        <span className="ml-2 text-[13px] font-normal text-foreground/55">
-                          Save {savings}%
-                        </span>
-                      ) : null}
+                      <PriceHeadline
+                        amount={amount}
+                        interval={billingInterval}
+                        unit="seat"
+                        savings={savings}
+                      />
                     </p>
                     <ul className="mt-6 flex-1 space-y-2.5">
                       {plan.features.map((feature) => (

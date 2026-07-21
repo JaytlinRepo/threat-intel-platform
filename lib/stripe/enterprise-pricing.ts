@@ -1,5 +1,5 @@
 /**
- * Enterprise platform list pricing — sales-led, per-seat at Lookup Pro/Max rates.
+ * Enterprise platform list pricing — sales-led, per-seat.
  * Soft usage allotments (seats × tier quotas); excess is billed as overage, not blocked.
  * Separate Stripe prices from freemium Lookup — quotes / invoices / portal only.
  */
@@ -11,12 +11,12 @@ import { PLAN_PRICING_USD, type BillingInterval } from "./pricing";
 
 export type EnterpriseTier = Exclude<IdePlan, "free">;
 
-/** Per-seat licensed rates — match Lookup Pro/Max list prices. */
+/** Per-seat licensed rates (Enterprise Pro is below Lookup Pro list). */
 export const ENTERPRISE_SEAT_PRICING_USD: Record<
   EnterpriseTier,
   { monthly: number; annual: number }
 > = {
-  pro: { monthly: PLAN_PRICING_USD.pro!.monthly, annual: PLAN_PRICING_USD.pro!.annual },
+  pro: { monthly: 30, annual: 150 },
   max: { monthly: PLAN_PRICING_USD.max!.monthly, annual: PLAN_PRICING_USD.max!.annual },
 };
 
@@ -149,7 +149,9 @@ export function formatEnterpriseSeatPrice(
   interval: BillingInterval
 ): string {
   const amount = ENTERPRISE_SEAT_PRICING_USD[tier][interval];
-  return interval === "monthly" ? `$${amount}/seat/mo` : `$${amount}/seat/yr`;
+  return interval === "monthly"
+    ? `$${amount} per seat / mo`
+    : `$${amount} per seat / yr`;
 }
 
 export function formatEnterpriseSeatPriceOptions(tier: EnterpriseTier): string {

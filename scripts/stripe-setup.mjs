@@ -29,12 +29,12 @@ Stripe integration checklist
 ============================
 
 Pricing (Lookup freemium — per account):
-  Pro  — $20/month  or $100/year
-  Max  — $100/month or $1000/year
+  Pro  — $40 / mo  or $200 / yr
+  Max  — $100 / mo or $1000 / yr
 
 Pricing (Enterprise — per seat, sales-led; soft overages):
-  Enterprise Pro  — $20/seat/mo  or $100/seat/yr  (+ metered overage)
-  Enterprise Max  — $100/seat/mo or $1000/seat/yr (+ metered overage)
+  Enterprise Pro  — $30 per seat / mo  or $150 per seat / yr  (+ metered overage)
+  Enterprise Max  — $100 per seat / mo or $1000 per seat / yr (+ metered overage)
 
 1. Create products and prices in Stripe:
    node scripts/stripe-setup-products.mjs              # Lookup sandbox

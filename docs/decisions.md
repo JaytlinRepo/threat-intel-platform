@@ -731,7 +731,7 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **The call:** Enterprise billing stays **sales-led** (quotes / invoices / portal — no self-serve signup checkout). Catalog SKUs:
 
-- **Enterprise Pro** and **Enterprise Max** licensed **per seat**, at the same list rates as Lookup Pro/Max (`$20`/`$100` and `$100`/`$1000` monthly/annual).
+- **Enterprise Pro** and **Enterprise Max** licensed **per seat**. Enterprise Pro is `$30 per seat / mo` · `$150 per seat / yr` (below Lookup Pro list); Enterprise Max matches Lookup Max (`$100 per seat / mo` · `$1000 per seat / yr`).
 - Soft included usage = `seats ×` that tier’s Lookup daily quotas (**tenant-wide** pool). Enterprise does **not** hard-cap when usage exceeds the allotment; excess units bill on Stripe Billing Meters (`lib/stripe/enterprise-meter.ts`) after `recordUsageEvent`.
 - Overage list rates: shared usage `$0.20`, brief `$0.10`, report `$0.50`, manual refresh `$0.25` (per unit).
 - Ops enroll captures tier, seats, interval, and optional `cus_…`; stored on `Tenant.features.enterpriseBilling` (+ `idePlan` / `stripeCustomerId`).

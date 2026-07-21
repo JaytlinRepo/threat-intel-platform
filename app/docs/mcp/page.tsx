@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsChrome } from "@/components/docs/docs-chrome";
 import { LookupMcpGuideSection } from "@/components/docs/lookup-mcp-guide-section";
 import { BRAND_NAME } from "@/lib/brand";
 import { LOOKUP_PRODUCT_NAME } from "@/lib/lookup-product";
@@ -21,9 +20,9 @@ const TOC = [
 
 export default function DocsMcpPage() {
   return (
-    <DocsChrome activePath="/docs/mcp">
-      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[240px_1fr] lg:py-16">
+        <aside className="lg:sticky lg:top-32 lg:self-start">
+          <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
           <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Lookup
           </p>
@@ -57,12 +56,12 @@ export default function DocsMcpPage() {
               </Link>
             </span>
           </p>
+          </div>
         </aside>
 
         <article className="min-w-0">
           <LookupMcpGuideSection />
         </article>
       </main>
-    </DocsChrome>
-  );
+);
 }

@@ -26,6 +26,12 @@ describe("IDE plan quotas", () => {
     expect(IDE_PLAN_LIMITS.max.bulkLookup).toBe(true);
   });
 
+  it("gates API & MCP access to Pro and Max only", () => {
+    expect(IDE_PLAN_LIMITS.free.apiAccess).toBe(false);
+    expect(IDE_PLAN_LIMITS.pro.apiAccess).toBe(true);
+    expect(IDE_PLAN_LIMITS.max.apiAccess).toBe(true);
+  });
+
   it("detects quota exhaustion against the free daily allowance", () => {
     const dailyLimit = IDE_PLAN_LIMITS.free.lookups;
     expect(quotaExceeded("free", "lookup", dailyLimit)).toBe(true);

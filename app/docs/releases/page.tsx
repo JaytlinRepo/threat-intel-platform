@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsChrome } from "@/components/docs/docs-chrome";
 import { BRAND_NAME } from "@/lib/brand";
 import {
-  DOCS_RELEASES_PATH,
   formatReleaseDate,
   listDocsReleases,
 } from "@/lib/docs/releases";
@@ -18,9 +16,9 @@ export default function DocsReleasesPage() {
   const releases = listDocsReleases();
 
   return (
-    <DocsChrome activePath={DOCS_RELEASES_PATH}>
-      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[240px_1fr] lg:py-16">
+        <aside className="lg:sticky lg:top-32 lg:self-start">
+          <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
           <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Product
           </p>
@@ -47,6 +45,7 @@ export default function DocsReleasesPage() {
           <p className="mt-8 text-[13px] text-foreground/60">
             Opt in to email under Account → Settings → Notifications → Product updates.
           </p>
+          </div>
         </aside>
 
         <article className="min-w-0 space-y-12">
@@ -109,6 +108,5 @@ export default function DocsReleasesPage() {
           ))}
         </article>
       </main>
-    </DocsChrome>
-  );
+);
 }

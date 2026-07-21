@@ -20,18 +20,19 @@ Remote **Model Context Protocol** endpoint for personal Lookup research.
 
 ## Authorization
 
-MCP is not anonymous. A verified Lookup account holder must:
+MCP is not anonymous. A verified Lookup account on **Pro or Max** must:
 
 1. Sign in (or create an account)
-2. Open Account → Connections → API & MCP
-3. Confirm authorization and create a personal API token
-4. Send `Authorization: Bearer pk_live_…` on every tools request
+2. Upgrade to Pro or Max (Free cannot authorize API tokens)
+3. Open Account → Connections → API & MCP
+4. Confirm authorization and create a personal API token
+5. Send `Authorization: Bearer pk_live_…` on every tools request
 
-Unauthorized requests receive HTTP 401 with `WWW-Authenticate: Bearer`.
+Unauthorized requests receive HTTP 401 with `WWW-Authenticate: Bearer`. Free-plan tokens (if any remain) receive HTTP 403 until the account upgrades.
 
 ## Plans & limits
 
-Remote MCP does **not** bypass Lookup tiers. Free / Pro / Max daily meters (lookups, refreshes, reports) are enforced by the same `assertUsageAllowed` path as the web app. Hitting a limit returns a tool error; upgrading the plan raises ceilings for both surfaces.
+Remote MCP is a **Pro / Max** capability. Free Lookup stays in the web app. On paid plans, MCP does **not** bypass daily meters (lookups, refreshes, reports) — the same `assertUsageAllowed` path as the web app. Hitting a limit returns a tool error; upgrading raises ceilings for both surfaces.
 
 ## Client setup
 

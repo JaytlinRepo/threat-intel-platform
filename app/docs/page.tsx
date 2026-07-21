@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
-import { DocsChrome } from "@/components/docs/docs-chrome";
 import { BRAND_NAME } from "@/lib/brand";
 import {
   LOOKUP_PRODUCT_NAME,
@@ -28,9 +27,9 @@ const TOC = [
 
 export default function DocsPage() {
   return (
-    <DocsChrome activePath="/docs">
-      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr] lg:py-16">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[240px_1fr] lg:py-16">
+        <aside className="lg:sticky lg:top-32 lg:self-start">
+          <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
           <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Documentation
           </p>
@@ -73,6 +72,7 @@ export default function DocsPage() {
               </Link>
             </span>
           </p>
+          </div>
         </aside>
 
         <article className="min-w-0 space-y-16">
@@ -285,7 +285,7 @@ export default function DocsPage() {
             </ul>
           </DocSection>
 
-          <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-6">
+          <section className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-6 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)]">
             <h3 className="text-[18px] font-medium text-foreground">Ready to research?</h3>
             <p className="mt-2 text-[14px] text-foreground/70">
               Open Lookup or create an account to follow this guide in the product.
@@ -307,8 +307,7 @@ export default function DocsPage() {
           </section>
         </article>
       </main>
-    </DocsChrome>
-  );
+);
 }
 
 function DocSection({
@@ -369,7 +368,7 @@ function DocFigure({
   caption: string;
 }) {
   return (
-    <figure className="overflow-hidden rounded-xl border border-foreground/10 bg-black/30">
+    <figure className="overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
       <Image
         src={src}
         alt={alt}

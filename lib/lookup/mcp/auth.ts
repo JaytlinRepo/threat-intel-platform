@@ -1,6 +1,7 @@
 import { authenticateApiRequest } from "@/lib/api/authenticate";
-import { apiTooManyRequests } from "@/lib/api/errors";
+import { apiForbidden, apiTooManyRequests } from "@/lib/api/errors";
 import { getIdeTenantContext } from "@/lib/ide/usage";
+import { planAllowsLookupApiAccess } from "@/lib/ide/plans";
 import type { LookupActor } from "@/lib/ide/lookup-ops";
 import { NextResponse } from "next/server";
 
@@ -22,8 +23,9 @@ export function lookupMcpUnauthorized(
 }
 
 /**
- * Bearer personal API token auth, restricted to verified Lookup (analyst_ide) accounts.
- * Unauthenticated callers are rejected — a Lookup account holder must authorize a token first.
+ * Bearer personal API token auth, restricted to verified Lookup (analyst_ide)
+ * accounts on Pro or Max. Unauthenticated callers are rejected — a Lookup
+ * account holder must authorize a token first.
  */
 export async function authenticateLookupApiRequest(
   request: Request
@@ -68,6 +70,14 @@ export async function authenticateLookupApiRequest(
       kind: "response",
       response: lookupMcpUnauthorized(
         "Verify your email or phone before using Lookup MCP"
+      ),
+    };
+  }
+  if (!planAllowsLookupApiAccess(ctx.plan)) {
+    return {
+      kind: "response",
+      response: apiForbidden(
+        "API & MCP access requires a Pro or Max plan. Upgrade under Account → Usage, then authorize a token."
       ),
     };
   }

@@ -151,15 +151,15 @@ describe("stripe config", () => {
 
 describe("stripe pricing display", () => {
   it("formats monthly and annual prices", () => {
-    expect(formatPlanPrice("pro", "monthly")).toBe("$20/mo");
-    expect(formatPlanPrice("pro", "annual")).toBe("$100/yr");
-    expect(formatPlanPrice("max", "monthly")).toBe("$100/mo");
-    expect(formatPlanPrice("max", "annual")).toBe("$1000/yr");
+    expect(formatPlanPrice("pro", "monthly")).toBe("$40 / mo");
+    expect(formatPlanPrice("pro", "annual")).toBe("$200 / yr");
+    expect(formatPlanPrice("max", "monthly")).toBe("$100 / mo");
+    expect(formatPlanPrice("max", "annual")).toBe("$1000 / yr");
   });
 
   it("formats both interval options on one line", () => {
-    expect(formatPlanPriceOptions("pro")).toBe("$20/mo · $100/yr");
-    expect(formatPlanPriceOptions("max")).toBe("$100/mo · $1000/yr");
+    expect(formatPlanPriceOptions("pro")).toBe("$40 / mo · $200 / yr");
+    expect(formatPlanPriceOptions("max")).toBe("$100 / mo · $1000 / yr");
     expect(formatPlanPriceOptions("free")).toBe("Free");
   });
 

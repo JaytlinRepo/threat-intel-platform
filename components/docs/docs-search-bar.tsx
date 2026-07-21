@@ -94,7 +94,7 @@ export function DocsSearchBar({ className }: { className?: string }) {
       <label className="sr-only" htmlFor="docs-search">
         Search documentation
       </label>
-      <div className="flex items-center gap-2 rounded-md border border-foreground/15 bg-foreground/[0.03] px-3 py-1.5 focus-within:border-foreground/30">
+      <div className="flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/[0.03] px-4 py-2 focus-within:border-foreground/35">
         <Search className="h-3.5 w-3.5 shrink-0 text-foreground/55" aria-hidden />
         <input
           ref={inputRef}
@@ -127,13 +127,13 @@ export function DocsSearchBar({ className }: { className?: string }) {
               setQuery("");
               inputRef.current?.focus();
             }}
-            className="rounded p-0.5 text-foreground/55 hover:text-foreground"
+            className="rounded-full p-0.5 text-foreground/55 hover:text-foreground"
             aria-label="Clear search"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <kbd className="hidden rounded border border-foreground/10 px-1.5 py-0.5 font-mono text-[10px] text-foreground/45 sm:inline">
+          <kbd className="hidden rounded-full border border-foreground/10 px-1.5 py-0.5 font-mono text-[10px] text-foreground/45 sm:inline">
             ⌘K
           </kbd>
         )}
@@ -143,7 +143,7 @@ export function DocsSearchBar({ className }: { className?: string }) {
         <div
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-lg border border-foreground/10 bg-background shadow-xl"
+          className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-background shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)]"
         >
           {results.length === 0 ? (
             <p className="px-3 py-3 text-[13px] text-foreground/65">No matching topics.</p>

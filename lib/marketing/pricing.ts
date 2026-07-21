@@ -47,7 +47,7 @@ function lookupFeatures(plan: IdePlan): PublicPlanFeature[] {
   const limits = IDE_PLAN_LIMITS[plan];
   // Briefs, CVE/malware search, and bulk/compare are part of Lookup itself —
   // not separate product lines on the public pricing page.
-  return [
+  const features: PublicPlanFeature[] = [
     { label: formatQuota(limits.lookups, "lookups") },
     { label: formatQuota(limits.reports, "reports") },
     {
@@ -57,6 +57,10 @@ function lookupFeatures(plan: IdePlan): PublicPlanFeature[] {
           : "No manual source refreshes",
     },
   ];
+  if (limits.apiAccess) {
+    features.push({ label: "API & remote MCP access" });
+  }
+  return features;
 }
 
 export const PUBLIC_LOOKUP_PLANS: readonly PublicLookupPlan[] = [
@@ -123,9 +127,21 @@ export function formatPublicPrice(
   interval: BillingInterval,
   unit?: "seat"
 ): string {
-  const suffix = interval === "monthly" ? "/mo" : "/yr";
-  const unitPart = unit === "seat" ? "/seat" : "";
-  return `$${amount}${unitPart}${suffix}`;
+  const { amountLabel, unitLabel } = publicPriceParts(amount, interval, unit);
+  return `${amountLabel} ${unitLabel}`;
+}
+
+/** Parts for hierarchical price display — amount is primary; unit/period are secondary. */
+export function publicPriceParts(
+  amount: number,
+  interval: BillingInterval,
+  unit?: "seat"
+): { amountLabel: string; unitLabel: string } {
+  const period = interval === "monthly" ? "mo" : "yr";
+  return {
+    amountLabel: `$${amount}`,
+    unitLabel: unit === "seat" ? `per seat / ${period}` : `/ ${period}`,
+  };
 }
 
 export function annualSavingsPercent(

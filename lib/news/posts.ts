@@ -281,3 +281,30 @@ export function formatNewsCategory(category: NewsCategory): string {
       return "Direction";
   }
 }
+
+/** Build `/news` with optional category filter and docs referrer. */
+export function newsIndexHref(options?: {
+  category?: NewsCategory | null;
+  fromDocs?: boolean;
+}): string {
+  const params = new URLSearchParams();
+  if (options?.category) params.set("category", options.category);
+  if (options?.fromDocs) params.set("from", "docs");
+  const query = params.toString();
+  return query ? `${NEWS_PATH}?${query}` : NEWS_PATH;
+}
+
+/** Build `/news/[slug]` preserving list context for back navigation. */
+export function newsArticleHref(
+  slug: string,
+  options?: {
+    category?: NewsCategory | null;
+    fromDocs?: boolean;
+  }
+): string {
+  const params = new URLSearchParams();
+  if (options?.category) params.set("category", options.category);
+  if (options?.fromDocs) params.set("from", "docs");
+  const query = params.toString();
+  return query ? `${NEWS_PATH}/${slug}?${query}` : `${NEWS_PATH}/${slug}`;
+}

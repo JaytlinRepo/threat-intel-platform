@@ -2,7 +2,7 @@
 /**
  * Create Intellescope Enterprise catalog in Stripe (sales-led quotes/invoices).
  *
- * - Enterprise Pro / Max licensed seats at Lookup Pro/Max list rates (per seat)
+ * - Enterprise Pro seats at $30 per seat / mo · $150 per seat / yr; Max at Lookup Max list rates
  * - Metered overage prices for usage above soft included allotments
  * - Does NOT wire freemium Lookup self-serve checkout
  *
@@ -54,18 +54,18 @@ const SEAT_CATALOG = [
     tier: "pro",
     productName: "Intellescope Enterprise Pro",
     productDescription:
-      "Enterprise platform seats at Pro rates. Soft usage allotments; overage billed separately. Sales-led — not Lookup self-serve.",
+      "Enterprise platform seats at Pro rates ($30 per seat / mo). Soft usage allotments; overage billed separately. Sales-led — not Lookup self-serve.",
     productEnv: "STRIPE_PRODUCT_ID_ENTERPRISE_PRO",
     prices: [
       {
         interval: "month",
-        amountCents: 2000,
+        amountCents: 3000,
         envKey: "STRIPE_PRICE_ID_ENTERPRISE_PRO_SEAT_MONTHLY",
         nickname: "Enterprise Pro seat (monthly)",
       },
       {
         interval: "year",
-        amountCents: 10000,
+        amountCents: 15000,
         envKey: "STRIPE_PRICE_ID_ENTERPRISE_PRO_SEAT_ANNUAL",
         nickname: "Enterprise Pro seat (annual)",
       },
@@ -312,8 +312,8 @@ async function main() {
       );
       const label =
         priceSpec.interval === "month"
-          ? `$${priceSpec.amountCents / 100}/seat/mo`
-          : `$${priceSpec.amountCents / 100}/seat/yr`;
+          ? `$${priceSpec.amountCents / 100} per seat / mo`
+          : `$${priceSpec.amountCents / 100} per seat / yr`;
       console.log(`  ${priceSpec.interval}: ${price.id} (${label})`);
       entries[`${priceSpec.envKey}_${modeSuffix}`] = price.id;
     }

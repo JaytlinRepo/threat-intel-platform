@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { buildLookupLoginUrl } from "@/lib/lookup-product";
@@ -10,7 +11,11 @@ import { cn } from "@/lib/utils";
 const SCROLL_FLOAT_THRESHOLD_PX = 24;
 
 export function LandingNav() {
+  const pathname = usePathname();
   const [isFloating, setIsFloating] = useState(false);
+  const isDocs = pathname === "/docs" || pathname.startsWith("/docs/");
+  const isNews = pathname === "/news" || pathname.startsWith("/news/");
+  const isContact = pathname === "/contact" || pathname.startsWith("/contact/");
 
   useEffect(() => {
     const updateFloating = () => {
@@ -47,13 +52,25 @@ export function LandingNav() {
           </Link>
           <Link
             href="/docs"
-            className="inline-flex items-center text-foreground/75 transition-colors hover:text-foreground"
+            className={cn(
+              "inline-flex items-center transition-colors",
+              isDocs
+                ? "font-medium text-foreground"
+                : "text-foreground/75 hover:text-foreground"
+            )}
+            aria-current={isDocs ? "page" : undefined}
           >
             Documentation
           </Link>
           <Link
             href="/news"
-            className="inline-flex items-center text-foreground/75 transition-colors hover:text-foreground"
+            className={cn(
+              "inline-flex items-center transition-colors",
+              isNews
+                ? "font-medium text-foreground"
+                : "text-foreground/75 hover:text-foreground"
+            )}
+            aria-current={isNews ? "page" : undefined}
           >
             News
           </Link>
@@ -61,7 +78,13 @@ export function LandingNav() {
         <ThemeToggle compact className="hidden md:inline-flex" />
         <Link
           href="/contact"
-          className="hidden items-center text-[15px] font-medium text-foreground/75 transition-colors hover:text-foreground md:inline-flex"
+          className={cn(
+            "hidden items-center text-[15px] font-medium transition-colors md:inline-flex",
+            isContact
+              ? "text-foreground"
+              : "text-foreground/75 hover:text-foreground"
+          )}
+          aria-current={isContact ? "page" : undefined}
         >
           Contact
         </Link>
@@ -72,7 +95,7 @@ export function LandingNav() {
           Sign In
         </Link>
         <a
-          href="#demo"
+          href="/#demo"
           className="inline-flex items-center gap-2 rounded-full border border-foreground/35 bg-transparent px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/70"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-gradient-to-br from-[#C66EE0] to-[#7DD3E0]" />

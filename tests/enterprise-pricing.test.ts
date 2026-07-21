@@ -37,12 +37,16 @@ describe("enterprise pricing catalog", () => {
     process.env = env;
   });
 
-  it("uses Lookup Pro/Max amounts per seat", () => {
-    expect(ENTERPRISE_SEAT_PRICING_USD.pro).toEqual({ monthly: 20, annual: 100 });
+  it("uses enterprise Pro/Max amounts per seat", () => {
+    expect(ENTERPRISE_SEAT_PRICING_USD.pro).toEqual({ monthly: 30, annual: 150 });
     expect(ENTERPRISE_SEAT_PRICING_USD.max).toEqual({ monthly: 100, annual: 1000 });
-    expect(formatEnterpriseSeatPriceOptions("pro")).toBe("$20/seat/mo · $100/seat/yr");
-    expect(formatEnterpriseSeatPriceOptions("max")).toBe("$100/seat/mo · $1000/seat/yr");
-    expect(enterpriseSeatListTotalUsd("pro", 10, "annual")).toBe(1000);
+    expect(formatEnterpriseSeatPriceOptions("pro")).toBe(
+      "$30 per seat / mo · $150 per seat / yr"
+    );
+    expect(formatEnterpriseSeatPriceOptions("max")).toBe(
+      "$100 per seat / mo · $1000 per seat / yr"
+    );
+    expect(enterpriseSeatListTotalUsd("pro", 10, "annual")).toBe(1500);
   });
 
   it("defines overage unit rates for soft excess", () => {

@@ -13,10 +13,11 @@ import {
 import { appendAuditEntry } from "@/lib/persistence/repositories/audit-events";
 import type { PersonalApiKey } from "@/lib/types";
 import { requireIdeSession } from "@/lib/ide/require-session";
+import { planAllowsLookupApiAccess } from "@/lib/ide/plans";
 
 /**
  * Create a Lookup personal API token only after the signed-in account holder
- * explicitly authorizes remote MCP / API access.
+ * explicitly authorizes remote MCP / API access. Pro or Max plan required.
  */
 export async function ideAuthorizeLookupApiTokenAction(input: {
   name: string;
@@ -38,6 +39,9 @@ export async function ideAuthorizeLookupApiTokenAction(input: {
   const { session, ctx } = await requireIdeSession();
   if (!ctx.accountVerified) {
     throw new Error("Verify your email or phone before authorizing API access");
+  }
+  if (!planAllowsLookupApiAccess(ctx.plan)) {
+    throw new Error("API & MCP access requires a Pro or Max plan — upgrade under Account → Usage");
   }
   if (!checkTenantRateLimit(ctx.tenantId, "write")) {
     throw new Error("Tenant rate limit exceeded");

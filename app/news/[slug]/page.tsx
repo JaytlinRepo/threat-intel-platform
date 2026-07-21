@@ -2,14 +2,16 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { NewsChrome } from "@/components/news/news-chrome";
 import { BRAND_NAME } from "@/lib/brand";
 import {
-  NEWS_PATH,
   formatNewsCategory,
   formatNewsDate,
   getNewsPost,
+  isNewsCategory,
   listNewsPosts,
+  newsIndexHref,
 } from "@/lib/news/posts";
 
 type NewsSlugParams = { slug: string };
@@ -33,16 +35,39 @@ export function generateMetadata({
   };
 }
 
-export default function NewsArticlePage({ params }: { params: NewsSlugParams }) {
+export default function NewsArticlePage({
+  params,
+  searchParams,
+}: {
+  params: NewsSlugParams;
+  searchParams?: { from?: string | string[]; category?: string | string[] };
+}) {
   const post = getNewsPost(params.slug);
   if (!post) notFound();
+
+  const fromRaw = searchParams?.from;
+  const fromDocs = (Array.isArray(fromRaw) ? fromRaw[0] : fromRaw) === "docs";
+  const categoryRaw = Array.isArray(searchParams?.category)
+    ? searchParams?.category[0]
+    : searchParams?.category;
+  const listCategory =
+    categoryRaw && isNewsCategory(categoryRaw) ? categoryRaw : null;
+  const backHref = newsIndexHref({
+    category: listCategory,
+    fromDocs,
+  });
 
   return (
     <NewsChrome>
       <main className="mx-auto w-full max-w-3xl px-6 py-12 lg:py-16">
-        <p className="text-[13px]">
-          <Link href={NEWS_PATH} className="text-foreground/70 hover:text-foreground">
-            ← News
+        <p className="text-[14px]">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-2 text-foreground/70 transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            Back to News
+            {listCategory ? ` · ${formatNewsCategory(listCategory)}` : ""}
           </Link>
         </p>
 
@@ -59,14 +84,14 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
               {formatNewsCategory(post.category)}
             </span>
           </div>
-          <h1 className="text-3xl font-medium tracking-[-0.02em] text-foreground md:text-4xl">
+          <h1 className="text-[32px] font-medium leading-[1.1] tracking-[-0.025em] text-foreground md:text-[40px]">
             {post.title}
           </h1>
           <p className="text-[17px] leading-relaxed text-foreground/75">{post.dek}</p>
         </header>
 
         {post.heroImage ? (
-          <figure className="mt-10 overflow-hidden rounded-xl border border-foreground/10 bg-foreground/[0.02]">
+          <figure className="mt-10 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={post.heroImage.src}
@@ -75,7 +100,7 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
               loading="lazy"
             />
             {post.heroImage.caption ? (
-              <figcaption className="px-4 py-2 text-[12px] text-foreground/55">
+              <figcaption className="border-t border-foreground/10 px-4 py-2.5 text-[12px] text-foreground/55">
                 {post.heroImage.caption}
               </figcaption>
             ) : null}
@@ -87,7 +112,7 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
             <Fragment key={paragraph.slice(0, 48)}>
               <p className="text-[15px] leading-relaxed text-foreground/80">{paragraph}</p>
               {post.inlineImage && index === 1 ? (
-                <figure className="overflow-hidden rounded-xl border border-foreground/10 bg-foreground/[0.02]">
+                <figure className="overflow-hidden rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={post.inlineImage.src}
@@ -96,7 +121,7 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
                     loading="lazy"
                   />
                   {post.inlineImage.caption ? (
-                    <figcaption className="px-4 py-2 text-[12px] text-foreground/55">
+                    <figcaption className="border-t border-foreground/10 px-4 py-2.5 text-[12px] text-foreground/55">
                       {post.inlineImage.caption}
                     </figcaption>
                   ) : null}
@@ -107,13 +132,13 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
         </div>
 
         {post.highlights && post.highlights.length > 0 ? (
-          <ul className="mt-10 space-y-2 border-t border-foreground/10 pt-8">
+          <ul className="mt-10 space-y-3 rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
             {post.highlights.map((highlight) => (
               <li
                 key={highlight}
-                className="flex gap-2 text-[14px] leading-relaxed text-foreground/75"
+                className="flex gap-2.5 text-[14px] leading-relaxed text-foreground/75"
               >
-                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary/45" />
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0B1018] dark:bg-[#D6D8D8]" />
                 <span>{highlight}</span>
               </li>
             ))}
@@ -126,7 +151,7 @@ export default function NewsArticlePage({ params }: { params: NewsSlugParams }) 
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-foreground/80 underline hover:text-foreground"
+                className="rounded-full border border-foreground/25 px-4 py-2 text-foreground/80 transition-colors hover:border-foreground/50 hover:text-foreground"
               >
                 {link.label}
               </Link>

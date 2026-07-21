@@ -51,8 +51,9 @@ export function LookupMcpGuideSection() {
         <p className="text-[15px] leading-relaxed text-foreground/80">
           Lookup exposes a Streamable HTTP MCP server so any remote MCP client can research
           indicators with your account. It uses the same enrichment and scoring path as the web
-          app — structured vendor claims and a transparent score. Remote access does not bypass
-          your plan tier or daily usage limits.
+          app — structured vendor claims and a transparent score. API &amp; MCP access requires{" "}
+          <strong className="font-medium text-foreground">Pro or Max</strong>; Free stays in the web
+          app. On paid plans, remote access does not bypass daily usage limits.
         </p>
         <p className="text-[14px] text-foreground/70">
           Endpoint:{" "}
@@ -65,9 +66,10 @@ export function LookupMcpGuideSection() {
       <div id="mcp-auth" className="scroll-mt-28 space-y-3">
         <h3 className="text-[17px] font-medium text-foreground">Authorization</h3>
         <p className="text-[14px] leading-relaxed text-foreground/75">
-          MCP is not anonymous. A person with a Lookup account must sign in and explicitly authorize
-          remote access before any client can call tools. Requests without a valid Bearer token are
-          rejected with HTTP 401.
+          MCP is not anonymous. A person with a Lookup account on Pro or Max must sign in and
+          explicitly authorize remote access before any client can call tools. Requests without a
+          valid Bearer token are rejected with HTTP 401. Free-plan accounts receive HTTP 403 until
+          they upgrade.
         </p>
         <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-foreground/75">
           <li>
@@ -147,7 +149,7 @@ Example mcpServers entry (JSON):
 
       <div id="mcp-tools" className="scroll-mt-28 space-y-3">
         <h3 className="text-[17px] font-medium text-foreground">Tools</h3>
-        <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/10 bg-card/60">
+        <ul className="divide-y divide-foreground/[0.06] rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
           {LOOKUP_MCP_TOOLS.map((tool) => (
             <li key={tool.name} className="space-y-2 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -197,10 +199,9 @@ Example mcpServers entry (JSON):
       <div id="mcp-quotas" className="scroll-mt-28 space-y-3">
         <h3 className="text-[17px] font-medium text-foreground">Plans &amp; limits</h3>
         <p className="text-[14px] leading-relaxed text-foreground/75">
-          Remote MCP runs as your Lookup account. Free, Pro, and Max tiers and daily quotas still
-          apply — the same meters you see under Account → Plan &amp; usage. Exceeding a limit returns
-          an error from the tool; upgrading your plan raises the same ceilings for both the web app
-          and MCP.
+          Remote MCP is a Pro / Max capability. On those plans, daily quotas still apply — the same
+          meters you see under Account → Plan &amp; usage. Exceeding a limit returns an error from
+          the tool; upgrading your plan raises the same ceilings for both the web app and MCP.
         </p>
         <ul className="space-y-2 text-[14px] leading-relaxed text-foreground/75">
           <li>

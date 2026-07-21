@@ -11,7 +11,7 @@ export const BILLING_INTERVAL_LABEL: Record<BillingInterval, string> = {
 /** Display prices in USD — must match Stripe product setup. */
 export const PLAN_PRICING_USD: Record<IdePlan, { monthly: number; annual: number } | null> = {
   free: null,
-  pro: { monthly: 20, annual: 100 },
+  pro: { monthly: 40, annual: 200 },
   max: { monthly: 100, annual: 1000 },
 };
 
@@ -93,7 +93,7 @@ export function formatPlanPrice(plan: IdePlan, interval: BillingInterval): strin
   const pricing = PLAN_PRICING_USD[plan];
   if (!pricing) return null;
   const amount = pricing[interval];
-  return interval === "monthly" ? `$${amount}/mo` : `$${amount}/yr`;
+  return interval === "monthly" ? `$${amount} / mo` : `$${amount} / yr`;
 }
 
 export function formatPlanPriceOptions(plan: IdePlan): string | null {

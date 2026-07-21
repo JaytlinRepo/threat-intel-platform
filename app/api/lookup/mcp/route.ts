@@ -25,7 +25,7 @@ export async function GET() {
       type: "bearer",
       required: true,
       description:
-        "A verified Lookup account holder must sign in and authorize a personal API token under Account → Connections → API & MCP. Send Authorization: Bearer <token> on every tools request. Plan tiers and daily usage limits still apply.",
+        "A verified Lookup account on Pro or Max must sign in and authorize a personal API token under Account → Connections → API & MCP. Send Authorization: Bearer <token> on every tools request. Daily usage limits still apply.",
       authorizeUrl: LOOKUP_ACCOUNT_API_PATH,
       signupUrl: "/signup",
       loginUrl: buildLookupLoginUrl(LOOKUP_ACCOUNT_API_PATH),

@@ -73,4 +73,44 @@ describe("authenticateLookupApiRequest", () => {
     const body = (await result.response.json()) as { error: { message: string } };
     expect(body.error.message.toLowerCase()).toContain("lookup account");
   });
+
+  it("rejects Free plan Lookup accounts with a valid token", async () => {
+    const { authenticateApiRequest } = await import("@/lib/api/authenticate");
+    const { getIdeTenantContext } = await import("@/lib/ide/usage");
+    vi.mocked(authenticateApiRequest).mockResolvedValue({
+      kind: "ok",
+      auth: {
+        tenantId: "t_lookup",
+        userId: "u_free",
+        role: "user",
+        keyId: "pak_free",
+        canRead: true,
+        canEdit: true,
+        canSubmitIndicators: false,
+      },
+    });
+    vi.mocked(getIdeTenantContext).mockResolvedValue({
+      tenantId: "t_lookup",
+      userId: "u_free",
+      plan: "free",
+      productKind: "analyst_ide",
+      emailVerifiedAt: new Date(),
+      phoneVerifiedAt: null,
+      accountVerified: true,
+      usagePeriodStart: new Date(),
+    });
+
+    const { authenticateLookupApiRequest } = await import("@/lib/lookup/mcp/auth");
+    const result = await authenticateLookupApiRequest(
+      new Request("http://localhost/api/lookup/mcp", {
+        method: "POST",
+        headers: { Authorization: "Bearer pk_live_test" },
+      })
+    );
+    expect(result.kind).toBe("response");
+    if (result.kind !== "response") return;
+    expect(result.response.status).toBe(403);
+    const body = (await result.response.json()) as { error: { message: string } };
+    expect(body.error.message.toLowerCase()).toMatch(/pro or max/);
+  });
 });

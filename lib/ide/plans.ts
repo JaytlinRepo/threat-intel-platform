@@ -33,6 +33,8 @@ export interface IdePlanLimits {
   manualRefreshes: number;
   bulkLookup: boolean;
   compare: boolean;
+  /** Personal API tokens + remote MCP (`/api/lookup/mcp`) — Pro and Max only. */
+  apiAccess: boolean;
 }
 
 export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
@@ -44,6 +46,7 @@ export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
     manualRefreshes: 0,
     bulkLookup: true,
     compare: true,
+    apiAccess: false,
   },
   pro: {
     lookups: 30,
@@ -53,6 +56,7 @@ export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
     manualRefreshes: 10,
     bulkLookup: true,
     compare: true,
+    apiAccess: true,
   },
   max: {
     lookups: 100,
@@ -63,6 +67,7 @@ export const IDE_PLAN_LIMITS: Record<IdePlan, IdePlanLimits> = {
     manualRefreshes: 20,
     bulkLookup: true,
     compare: true,
+    apiAccess: true,
   },
 };
 
@@ -82,6 +87,11 @@ export const IDE_PLAN_SUMMARY: Record<IdePlan, string> = {
 export function normalizeIdePlan(raw: string | null | undefined): IdePlan {
   if (raw === "pro" || raw === "max") return raw;
   return "free";
+}
+
+/** True when the plan may mint and use Lookup personal API tokens / remote MCP. */
+export function planAllowsLookupApiAccess(plan: IdePlan): boolean {
+  return IDE_PLAN_LIMITS[plan].apiAccess;
 }
 
 export function isUnlimited(limit: number): boolean {

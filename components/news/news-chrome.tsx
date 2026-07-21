@@ -1,38 +1,68 @@
 import Link from "next/link";
-import { PageBrandHeader } from "@/components/shell/brand-mark";
-import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { ArrowLeft, Shield } from "lucide-react";
+import { BrandAmbientWash } from "@/components/design-system/brand-surface";
+import { LandingNav } from "@/components/landing/landing-nav";
 import { BRAND_NAME } from "@/lib/brand";
+import { productHref } from "@/lib/marketing/products";
 
-export function NewsChrome({ children }: { children: React.ReactNode }) {
+export function NewsChrome({
+  children,
+  fromDocs = false,
+}: {
+  children: React.ReactNode;
+  /** When opened from the Documentation guide strip. */
+  fromDocs?: boolean;
+}) {
   return (
     <div className="min-h-screen bg-transparent text-foreground">
-      <PageBrandHeader
-        end={
-          <div className="flex flex-wrap items-center gap-4 text-[15px]">
-            <ThemeToggle compact />
-            <Link href="/news" className="text-foreground/75 hover:text-foreground">
+      <LandingNav />
+      <div className="px-4 pt-4 pb-8">
+        <div className="relative isolate overflow-hidden rounded-[24px] border border-foreground/10 bg-background">
+          <BrandAmbientWash heightClassName="h-[320px]" />
+          {fromDocs ? (
+            <div className="border-b border-foreground/10">
+              <div className="mx-auto max-w-6xl px-6 py-3">
+                <Link
+                  href="/docs"
+                  className="inline-flex items-center gap-2 text-[14px] text-foreground/70 transition-colors hover:text-foreground"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+                  Back to documentation
+                </Link>
+              </div>
+            </div>
+          ) : null}
+          {children}
+        </div>
+      </div>
+
+      <footer className="border-t border-foreground/10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12 text-[13px] text-foreground/70">
+          <Link href="/" className="flex items-center gap-2">
+            <Shield className="h-3.5 w-3.5 text-foreground" />
+            <span className="font-semibold text-foreground">{BRAND_NAME}</span>
+            <span>· evidence-first</span>
+          </Link>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href={productHref("enterprise")} className="hover:text-foreground">
+              Enterprise
+            </Link>
+            <Link href={productHref("lookup")} className="hover:text-foreground">
+              Lookup
+            </Link>
+            <Link href="/pricing" className="hover:text-foreground">
+              Pricing
+            </Link>
+            <Link href="/docs" className="hover:text-foreground">
+              Documentation
+            </Link>
+            <Link href="/news" className="hover:text-foreground">
               News
             </Link>
-            <Link href="/docs" className="text-foreground/75 hover:text-foreground">
-              Docs
-            </Link>
-            <Link href="/" className="text-foreground/75 hover:text-foreground">
-              Home
+            <Link href="/contact" className="hover:text-foreground">
+              Contact
             </Link>
           </div>
-        }
-      />
-      {children}
-      <footer className="border-t border-foreground/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-8 text-[13px] text-foreground/65">
-          <span className="font-medium text-foreground/80">{BRAND_NAME}</span>
-          <span className="text-foreground/55">·</span>
-          <Link href="/docs/releases" className="hover:text-foreground">
-            Releases changelog
-          </Link>
-          <Link href="/contact" className="hover:text-foreground">
-            Contact
-          </Link>
         </div>
       </footer>
     </div>
