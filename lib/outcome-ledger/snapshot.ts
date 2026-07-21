@@ -58,20 +58,37 @@ export interface VerdictSnapshotResult {
   scoredAt: string;
 }
 
-/** Record a verdict for every indicator in the scoring graph. Idempotent per
- *  (indicatorId, scoredAt) via the repository. */
+/** Group evidence by subject once, instead of re-scanning the full evidence
+ *  array per indicator (O(N*M) → O(N+M)). */
+function groupEvidenceByIndicator(evidence: Evidence[]): Map<string, Evidence[]> {
+  const byIndicator = new Map<string, Evidence[]>();
+  for (const item of evidence) {
+    if (item.subjectKind !== "indicator") continue;
+    const group = byIndicator.get(item.subjectId);
+    if (group) group.push(item);
+    else byIndicator.set(item.subjectId, [item]);
+  }
+  return byIndicator;
+}
+
+/** Record a verdict for every indicator in the scoring graph in one batched
+ *  write, idempotent per (indicatorId, scoredAt) via the repository. */
 export async function recordVerdictSnapshot(
   graph: ScoringGraph,
   repo: OutcomeLedgerRepository,
   scoredAt: Date = new Date(),
   tenantId: string
 ): Promise<VerdictSnapshotResult> {
-  let recorded = 0;
-  for (const indicator of graph.indicators) {
-    await repo.record(
-      buildLedgeredVerdict(indicator, graph.evidence, graph.sources, scoredAt, tenantId)
-    );
-    recorded += 1;
-  }
-  return { recorded, scoredAt: scoredAt.toISOString() };
+  const evidenceByIndicator = groupEvidenceByIndicator(graph.evidence);
+  const verdicts = graph.indicators.map((indicator) =>
+    buildLedgeredVerdict(
+      indicator,
+      evidenceByIndicator.get(indicator.id) ?? [],
+      graph.sources,
+      scoredAt,
+      tenantId
+    )
+  );
+  await repo.recordMany(verdicts);
+  return { recorded: verdicts.length, scoredAt: scoredAt.toISOString() };
 }

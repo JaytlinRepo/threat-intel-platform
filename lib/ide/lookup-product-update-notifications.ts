@@ -15,6 +15,7 @@ import {
   lookupProductUpdateTemplate,
 } from "@/lib/email/templates/lookup-product-updates";
 import type { SendEmailResult } from "@/lib/email/types";
+import { mapWithConcurrency } from "@/lib/ide/bulk-lookup";
 import {
   LOOKUP_ACCOUNT_SETTINGS_PATH,
 } from "@/lib/lookup-product";
@@ -33,6 +34,9 @@ const MAX_SUBJECT_CHARS = 120;
 const MAX_HEADLINE_CHARS = 160;
 const MAX_BODY_CHARS = 8_000;
 const MAX_CTA_LABEL_CHARS = 40;
+/** How many tenants to scan for recipients concurrently — bounded so one
+ *  slow tenant read doesn't serialize the whole recipient scan behind it. */
+const TENANT_FANOUT_CONCURRENCY = 4;
 
 export type ProductUpdateRecipient = {
   tenantId: string;
@@ -132,39 +136,44 @@ export async function listLookupProductUpdateRecipients(): Promise<ProductUpdate
     select: { id: true },
   });
 
-  const recipients: ProductUpdateRecipient[] = [];
-  for (const tenant of tenants) {
-    const rows = await withTenantContext(tenant.id, () =>
-      getDb().user.findMany({
-        where: { tenantId: tenant.id },
-        select: {
-          id: true,
-          email: true,
-          fullName: true,
-          notificationPreferences: true,
-        },
-      })
-    );
-
-    for (const row of rows) {
-      const email = row.email?.trim();
-      if (!email) continue;
-      const prefs = mergeLookupNotificationPreferences(
-        lookupNotificationPrefsFromStored(
-          row.notificationPreferences as Record<string, unknown> | null
-        )
+  const perTenant = await mapWithConcurrency(
+    tenants,
+    TENANT_FANOUT_CONCURRENCY,
+    async (tenant): Promise<ProductUpdateRecipient[]> => {
+      const rows = await withTenantContext(tenant.id, () =>
+        getDb().user.findMany({
+          where: { tenantId: tenant.id },
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            notificationPreferences: true,
+          },
+        })
       );
-      if (!isLookupEmailEnabledForEvent(prefs, "product_updates")) continue;
-      recipients.push({
-        tenantId: tenant.id,
-        userId: row.id,
-        email,
-        fullName: row.fullName ?? "",
-      });
-    }
-  }
 
-  return recipients;
+      const recipients: ProductUpdateRecipient[] = [];
+      for (const row of rows) {
+        const email = row.email?.trim();
+        if (!email) continue;
+        const prefs = mergeLookupNotificationPreferences(
+          lookupNotificationPrefsFromStored(
+            row.notificationPreferences as Record<string, unknown> | null
+          )
+        );
+        if (!isLookupEmailEnabledForEvent(prefs, "product_updates")) continue;
+        recipients.push({
+          tenantId: tenant.id,
+          userId: row.id,
+          email,
+          fullName: row.fullName ?? "",
+        });
+      }
+      return recipients;
+    }
+  );
+
+  return perTenant.flat();
 }
 
 export async function sendLookupProductUpdateToRecipient(input: {

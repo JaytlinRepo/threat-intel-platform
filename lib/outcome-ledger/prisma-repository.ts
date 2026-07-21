@@ -53,38 +53,89 @@ function rowToVerdict(row: Row): LedgeredVerdict {
 
 export class PrismaOutcomeLedgerRepository implements OutcomeLedgerRepository {
   async record(v: LedgeredVerdict): Promise<void> {
-    if (!v.tenantId) throw new Error("LedgeredVerdict.tenantId is required (RLS-scoped ledger)");
-    const scoredAt = new Date(v.scoredAt);
-    await getDb().verdictLedgerEntry.upsert({
-      where: {
-        tenantId_indicatorId_scoredAt: {
+    await this.recordMany([v]);
+  }
+
+  /**
+   * Batched upsert — the snapshot job's primary write path (one call per
+   * tenant, covering every indicator). Grouped by (tenantId, scoredAt) since
+   * that's the natural batch key from `recordVerdictSnapshot`; within a group,
+   * one query finds which rows already exist, new rows go through a single
+   * `createMany`, and the (normally empty — only hit on a same-day re-run)
+   * remainder falls back to individual upserts so an already-attached
+   * outcome is never overwritten.
+   */
+  async recordMany(verdicts: LedgeredVerdict[]): Promise<void> {
+    if (verdicts.length === 0) return;
+    for (const v of verdicts) {
+      if (!v.tenantId) throw new Error("LedgeredVerdict.tenantId is required (RLS-scoped ledger)");
+    }
+
+    const batches = new Map<string, LedgeredVerdict[]>();
+    for (const v of verdicts) {
+      const key = `${v.tenantId}\0${v.scoredAt}`;
+      const batch = batches.get(key);
+      if (batch) batch.push(v);
+      else batches.set(key, [v]);
+    }
+
+    for (const batch of batches.values()) {
+      await this.recordBatch(batch);
+    }
+  }
+
+  private async recordBatch(batch: LedgeredVerdict[]): Promise<void> {
+    const tenantId = batch[0]!.tenantId;
+    const scoredAt = new Date(batch[0]!.scoredAt);
+    const indicatorIds = batch.map((v) => v.indicatorId);
+
+    const existingRows = await getDb().verdictLedgerEntry.findMany({
+      where: { tenantId, scoredAt, indicatorId: { in: indicatorIds } },
+      select: { indicatorId: true },
+    });
+    const existingIds = new Set(existingRows.map((row) => row.indicatorId));
+
+    const toCreate = batch.filter((v) => !existingIds.has(v.indicatorId));
+    const toUpdate = batch.filter((v) => existingIds.has(v.indicatorId));
+
+    if (toCreate.length > 0) {
+      await getDb().verdictLedgerEntry.createMany({
+        data: toCreate.map((v) => ({
           tenantId: v.tenantId,
           indicatorId: v.indicatorId,
+          indicatorType: v.type,
+          value: v.value,
           scoredAt,
+          score: v.score,
+          bucket: v.bucket,
+          confidence: v.confidence,
+          sourceCount: v.sourceCount,
+          pinnedParams: v.pinnedParams as object,
+          evidenceSnapshot: v.evidenceSnapshot ?? [],
+        })),
+      });
+    }
+
+    // Rare — only when the same (tenantId, scoredAt) tuple is snapshotted
+    // twice. Never overwrite an already-attached outcome; refresh the score.
+    for (const v of toUpdate) {
+      await getDb().verdictLedgerEntry.update({
+        where: {
+          tenantId_indicatorId_scoredAt: {
+            tenantId: v.tenantId,
+            indicatorId: v.indicatorId,
+            scoredAt,
+          },
         },
-      },
-      create: {
-        tenantId: v.tenantId,
-        indicatorId: v.indicatorId,
-        indicatorType: v.type,
-        value: v.value,
-        scoredAt,
-        score: v.score,
-        bucket: v.bucket,
-        confidence: v.confidence,
-        sourceCount: v.sourceCount,
-        pinnedParams: v.pinnedParams as object,
-        evidenceSnapshot: v.evidenceSnapshot ?? [],
-      },
-      // Never overwrite an already-attached outcome; refresh the score snapshot.
-      update: {
-        score: v.score,
-        bucket: v.bucket,
-        confidence: v.confidence,
-        sourceCount: v.sourceCount,
-        pinnedParams: v.pinnedParams as object,
-      },
-    });
+        data: {
+          score: v.score,
+          bucket: v.bucket,
+          confidence: v.confidence,
+          sourceCount: v.sourceCount,
+          pinnedParams: v.pinnedParams as object,
+        },
+      });
+    }
   }
 
   async listUnrevealedScoredBefore(before: Date, limit = 1000): Promise<LedgeredVerdict[]> {

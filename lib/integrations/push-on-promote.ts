@@ -20,12 +20,14 @@ export async function pushIndicatorOnPromoteJob(input: {
     return { attempted: 0, pushed: 0, skipped: 0, failures: 0, results: [] };
   }
 
-  return withTenantContext(input.tenantId, async () => {
+  // Load (short tx) → push HTTP to D&R integrations (outside any tx, so a
+  // slow/unreachable connector can't hold a DB connection) → record (short tx).
+  const loaded = await withTenantContext(input.tenantId, async () => {
     const indicatorRow = await getDb().indicator.findFirst({
       where: { id: input.indicatorId, tenantId: input.tenantId },
     });
     if (!indicatorRow || indicatorRow.state !== "published") {
-      return { attempted: 0, pushed: 0, skipped: 0, failures: 0, results: [] };
+      return null;
     }
 
     const [evidenceRows, sourceRows, integrations] = await Promise.all([
@@ -40,16 +42,24 @@ export async function pushIndicatorOnPromoteJob(input: {
     const evidence = evidenceRows.map(toEvidence);
     const sources = Object.fromEntries(sourceRows.map((s) => [s.id, toSource(s)]));
     const verdictScore = computeIndicatorVerdict(indicator, evidence, sources).score;
-
     const customerIntegrations = integrations.filter((i) => isCustomerConnectorKind(i.kind));
 
-    const summary = await pushIndicatorToIntegrationsServer({
-      tenantId: input.tenantId,
-      indicator,
-      integrations: customerIntegrations,
-      verdictScore,
-    });
+    return { indicator, verdictScore, customerIntegrations };
+  });
 
+  if (!loaded) {
+    return { attempted: 0, pushed: 0, skipped: 0, failures: 0, results: [] };
+  }
+  const { indicator, verdictScore, customerIntegrations } = loaded;
+
+  const summary = await pushIndicatorToIntegrationsServer({
+    tenantId: input.tenantId,
+    indicator,
+    integrations: customerIntegrations,
+    verdictScore,
+  });
+
+  await withTenantContext(input.tenantId, async () => {
     for (const result of summary.results) {
       if (result.skipped || !result.integrationId) continue;
       await recordIntegrationPush(
@@ -65,7 +75,7 @@ export async function pushIndicatorOnPromoteJob(input: {
         }
       );
     }
-
-    return summary;
   });
+
+  return summary;
 }

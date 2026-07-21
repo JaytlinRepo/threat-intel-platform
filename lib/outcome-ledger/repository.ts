@@ -9,6 +9,9 @@ import type { LabeledOutcome, LedgeredVerdict, OracleOutcome } from "./ledger";
 export interface OutcomeLedgerRepository {
   /** Record a verdict at scoring time T (idempotent on tenantId + indicatorId + scoredAt). */
   record(verdict: LedgeredVerdict): Promise<void>;
+  /** Batched form of `record` — the snapshot job's primary write path, since it
+   *  records every tenant indicator in one pass. Same idempotency contract. */
+  recordMany(verdicts: LedgeredVerdict[]): Promise<void>;
   /** Unrevealed entries scored on or before `before` — i.e. matured enough that
    *  the oracle has had time to reveal truth. Oldest first. Within the current
    *  tenant context only (RLS / in-memory tenant key). */
@@ -51,6 +54,10 @@ export class InMemoryOutcomeLedgerRepository implements OutcomeLedgerRepository 
       outcome: existing?.outcome ?? null,
       leadTimeDays: existing?.leadTimeDays ?? null,
     });
+  }
+
+  async recordMany(verdicts: LedgeredVerdict[]): Promise<void> {
+    for (const verdict of verdicts) await this.record(verdict);
   }
 
   async listUnrevealedScoredBefore(before: Date, limit = Infinity): Promise<LedgeredVerdict[]> {

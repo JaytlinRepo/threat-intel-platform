@@ -127,18 +127,19 @@ type EnrichOneOutcome =
   | { status: "skipped"; reason?: "recently_enriched" | "low_severity" | "other" }
   | { status: "deferred" };
 
-async function enrichOnePendingRow(row: {
+type LoadedPendingRow = {
+  indicator: ReturnType<typeof toIndicator>;
+  kinds: IntegrationKind[];
+  credsByKind: Map<IntegrationKind, Record<string, string>>;
+};
+
+/** DB-only load + gate check — safe inside a short tenant-context transaction. */
+async function loadPendingRowForEnrichment(row: {
   id: string;
   tenantId: string;
   indicatorId: string;
-  attempts: number;
   reason: string;
-}): Promise<EnrichOneOutcome> {
-  if (!isDatabaseConfigured()) {
-    await completePendingIndicatorEnrichment(row.id);
-    return { status: "skipped", reason: "other" };
-  }
-
+}): Promise<{ status: "ready"; data: LoadedPendingRow } | { status: "skipped"; reason?: "recently_enriched" | "low_severity" | "other" }> {
   return withTenantContext(row.tenantId, async () => {
     const db = getDb();
     const indicatorRow = await db.indicator.findFirst({
@@ -188,14 +189,18 @@ async function enrichOnePendingRow(row: {
       })
     );
 
-    const result = await enrichIndicator({
-      tenantId: row.tenantId,
-      indicatorType: indicator.type,
-      indicatorValue: indicator.value,
-      toolPlanMode: "standard",
-      resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
-    });
+    return { status: "ready", data: { indicator, kinds, credsByKind } };
+  });
+}
 
+/** Apply the vendor enrichment result + drain the outbox row — DB-only, safe
+ *  inside a short tenant-context transaction. */
+async function applyPendingRowEnrichment(
+  row: { id: string; tenantId: string },
+  indicatorId: string,
+  result: Awaited<ReturnType<typeof enrichIndicator>>
+): Promise<string[]> {
+  return withTenantContext(row.tenantId, async () => {
     const budgetAlerts: string[] = [];
     for (const source of result.sources) {
       if (source.status === "skipped") continue;
@@ -210,13 +215,43 @@ async function enrichOnePendingRow(row: {
 
     await applyIndicatorEnrichment(
       { tenantId: row.tenantId, actorId: "system:ingest-enrich" },
-      {
-        indicatorId: indicator.id,
-        enrichment: result,
-      }
+      { indicatorId, enrichment: result }
     );
 
     await completePendingIndicatorEnrichment(row.id);
-    return { status: "completed", budgetAlerts };
+    return budgetAlerts;
   });
+}
+
+async function enrichOnePendingRow(row: {
+  id: string;
+  tenantId: string;
+  indicatorId: string;
+  attempts: number;
+  reason: string;
+}): Promise<EnrichOneOutcome> {
+  if (!isDatabaseConfigured()) {
+    await completePendingIndicatorEnrichment(row.id);
+    return { status: "skipped", reason: "other" };
+  }
+
+  const loaded = await loadPendingRowForEnrichment(row);
+  if (loaded.status === "skipped") {
+    return { status: "skipped", reason: loaded.reason };
+  }
+
+  const { indicator, credsByKind } = loaded.data;
+
+  // Vendor HTTP calls run OUTSIDE any transaction — they'd blow the 5s
+  // interactive-transaction budget (see withTenantContext).
+  const result = await enrichIndicator({
+    tenantId: row.tenantId,
+    indicatorType: indicator.type,
+    indicatorValue: indicator.value,
+    toolPlanMode: "standard",
+    resolveCredentials: (kind) => credsByKind.get(kind) ?? {},
+  });
+
+  const budgetAlerts = await applyPendingRowEnrichment(row, indicator.id, result);
+  return { status: "completed", budgetAlerts };
 }

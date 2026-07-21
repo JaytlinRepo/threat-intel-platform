@@ -9,7 +9,11 @@
 
 import { getDb } from "@/lib/db/transaction-context";
 import { withTenantContext } from "@/lib/db/tenant-context";
-import { runOracleJoin, type OracleJoinResult } from "@/lib/outcome-ledger/join-job";
+import {
+  applyOracleOutcomes,
+  listMaturedForJoin,
+  lookupOracleOutcomes,
+} from "@/lib/outcome-ledger/join-job";
 import { LiveOracleFeed, type LiveOracleFeedDeps } from "@/lib/outcome-ledger/oracle-feed-live";
 import { buildLiveOracleDeps } from "@/lib/outcome-ledger/oracle-sources";
 import { PrismaOutcomeLedgerRepository } from "@/lib/outcome-ledger/prisma-repository";
@@ -34,12 +38,19 @@ export async function runOracleJoinJob(
     confirmedMalicious: 0,
     confirmedBenign: 0,
   };
+  const repo = new PrismaOutcomeLedgerRepository();
+  const feed = new LiveOracleFeed(deps);
+
   for (const tenant of tenants) {
-    const result: OracleJoinResult = await withTenantContext(tenant.id, async () => {
-      const repo = new PrismaOutcomeLedgerRepository();
-      const feed = new LiveOracleFeed(deps);
-      return runOracleJoin({ repo, feed, now, maturationDays: 14, limit: 5000 });
-    });
+    // List (short tx) → oracle-feed HTTP lookups (outside any tx, so a slow
+    // feed can't hold a DB connection) → apply write-back (short tx).
+    const matured = await withTenantContext(tenant.id, () =>
+      listMaturedForJoin({ repo, now, maturationDays: 14, limit: 5000 })
+    );
+    const results = await lookupOracleOutcomes({ feed, matured, now });
+    const result = await withTenantContext(tenant.id, () =>
+      applyOracleOutcomes({ repo, results, examined: matured.length })
+    );
     total.examined += result.examined;
     total.labeled += result.labeled;
     total.confirmedMalicious += result.confirmedMalicious;

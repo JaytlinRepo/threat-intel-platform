@@ -33,6 +33,19 @@ export async function replaceIntegration(
   });
 }
 
+/** Circuit-breaker-lite: persist the vendor-reported backoff window after a
+ *  rate-limited pull, so the scheduler defers the next attempt instead of
+ *  retrying every cron tick. Caller already holds the full `Integration`
+ *  domain object (from `listIntegrationsEligibleForScheduledSync`), so this
+ *  is a single update — no extra read. */
+export async function recordIntegrationRateLimit(
+  ctx: TenantContext,
+  integration: Integration,
+  rateLimitedUntil: string
+): Promise<void> {
+  await replaceIntegration(ctx, { ...integration, rateLimitedUntil });
+}
+
 export async function getIntegration(
   ctx: TenantContext,
   integrationId: string

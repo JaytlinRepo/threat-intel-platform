@@ -20,6 +20,17 @@ export async function upsertTenantAssetsFromPull(
     externalSource: string;
   }
 ): Promise<{ created: number; updated: number }> {
+  // One batched existence check up front, instead of a `findUnique` right
+  // before every `upsert` (which doubled the query count for no reason —
+  // `upsert` alone is enough to write the row; we only needed to know
+  // which ids were already present to report created vs updated).
+  const ids = input.incoming.map((row) => assetIdForExternalId(row.externalId));
+  const existingRows = await getDb().tenantAsset.findMany({
+    where: { id: { in: ids } },
+    select: { id: true },
+  });
+  const existingIds = new Set(existingRows.map((row) => row.id));
+
   let created = 0;
   let updated = 0;
 
@@ -35,7 +46,6 @@ export async function upsertTenantAssetsFromPull(
       matchKeys: row.matchKeys,
     };
 
-    const existing = await getDb().tenantAsset.findUnique({ where: { id } });
     await getDb().tenantAsset.upsert({
       where: { id },
       create: tenantAssetUpsertData(ctx.tenantId, asset, {
@@ -54,7 +64,7 @@ export async function upsertTenantAssetsFromPull(
       },
     });
 
-    if (existing) updated += 1;
+    if (existingIds.has(id)) updated += 1;
     else created += 1;
   }
 

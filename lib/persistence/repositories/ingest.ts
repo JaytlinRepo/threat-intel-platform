@@ -68,8 +68,11 @@ export async function ingestNormalizedClaims(
       input
     );
 
-    for (const indicator of applied.indicatorsToCreate) {
-      await tx.indicator.create({ data: indicatorCreateData(ctx.tenantId, indicator) });
+    if (applied.indicatorsToCreate.length > 0) {
+      await tx.indicator.createMany({
+        data: applied.indicatorsToCreate.map((i) => indicatorCreateData(ctx.tenantId, i)),
+        skipDuplicates: true,
+      });
     }
     for (const indicator of applied.indicatorsToUpdate) {
       await tx.indicator.update({
@@ -191,6 +194,14 @@ export async function ingestWorkspaceObservationScoring(
 
     const integration = toIntegration(integrationRow);
     const sourceId = sourceIdForKind(integration.kind);
+    // No batched upsert here: Prisma has no `upsertMany`, and the compound
+    // unique key (tenantId, workspaceId, indicatorType, indicatorValue,
+    // integrationId) would need a raw `INSERT ... ON CONFLICT` to batch —
+    // not worth the risk for what's already a per-pull-page-bounded list
+    // (the adapter that produced `input.observations` paginates upstream).
+    // All queries in this loop share the same interactive-transaction
+    // connection anyway, so per-row upserts are already effectively
+    // sequential; the loop just makes that explicit.
     for (const obs of input.observations) {
       const row = workspaceObservationUpsertData(ctx.tenantId, {
         id: obs.externalId,

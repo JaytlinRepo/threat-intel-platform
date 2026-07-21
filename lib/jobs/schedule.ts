@@ -49,14 +49,23 @@ export function resolvePullIntervalSeconds(input: {
   return input.fallbackSeconds ?? DEFAULT_SCHEDULED_PULL_INTERVAL_SECONDS;
 }
 
-/** True when enough time has passed since the last pull for a scheduled sync. */
+/** True when enough time has passed since the last pull for a scheduled sync.
+ *  Circuit-breaker-lite: a `rateLimitedUntil` in the future (set after a
+ *  vendor 429) defers the next pull regardless of the normal interval. */
 export function isIntegrationDueForScheduledPull(input: {
   nowMs: number;
   lastPullAt?: string;
   pullIntervalSeconds?: number;
   pollIntervalMinutes?: number;
   fallbackSeconds?: number;
+  rateLimitedUntil?: string;
 }): boolean {
+  if (input.rateLimitedUntil) {
+    const rateLimitedUntilMs = Date.parse(input.rateLimitedUntil);
+    if (!Number.isNaN(rateLimitedUntilMs) && input.nowMs < rateLimitedUntilMs) {
+      return false;
+    }
+  }
   if (!input.lastPullAt) return true;
   const last = Date.parse(input.lastPullAt);
   if (Number.isNaN(last)) return true;

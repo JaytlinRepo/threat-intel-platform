@@ -26,6 +26,8 @@ export type IntegrationSyncJobResult = {
   quotaUsedPct?: number;
   errorMessage?: string;
   errorKind?: string;
+  /** Vendor-reported backoff window (seconds) when `errorKind === "rate_limit"`. */
+  retryAfterSeconds?: number;
   telemetryEvidenceCreated?: number;
   telemetryEvidenceUpdated?: number;
   indicatorsScoringUpdated?: number;
@@ -37,31 +39,44 @@ export type IntegrationSyncJobResult = {
   tenantAssets?: NormalizedTenantAsset[];
 };
 
-export async function runIntegrationSyncJob(input: {
+/** Credential resolution — DB-only reads (tenant vault + per-integration auth),
+ *  safe inside a short `withTenantContext` transaction. Split out from the
+ *  rest of the job so callers that already hold a short tx (e.g. the
+ *  scheduled cron job) can resolve config there and run the adapter's HTTP
+ *  pull outside any transaction. */
+export async function resolveIntegrationSyncConfig(input: {
+  tenantId: string;
+  integrationId: string;
+  kind: IntegrationKind;
+  watchlists?: Watchlist[];
+}): Promise<Record<string, unknown>> {
+  const config = await resolveServerCredentialsForKind(input.tenantId, input.kind, [
+    input.integrationId,
+  ]);
+  return mergeWatchlistConfig(input.kind, config, input.watchlists ?? []);
+}
+
+/** Adapter HTTP pull + persistence write-back. `mergedConfig` must already be
+ *  resolved (see `resolveIntegrationSyncConfig`). The pull itself runs with no
+ *  ambient transaction; each persistence call below opens its own short tx
+ *  (`persist()` → `withTenantContext`), so this function is safe to call
+ *  outside any transaction. */
+export async function executeIntegrationSyncJob(input: {
   tenantId: string;
   actorId: string;
   integrationId: string;
   kind: IntegrationKind;
+  mergedConfig: Record<string, unknown>;
   workspaceId?: string;
   bypassCauseMapping?: Record<string, BypassCause>;
-  watchlists?: Watchlist[];
   inventoryIndicators?: Array<{ type: import("@/lib/types").IndicatorType; value: string }>;
   lastPullAt?: string;
 }): Promise<IntegrationSyncJobResult> {
-  const config = await resolveServerCredentialsForKind(input.tenantId, input.kind, [
-    input.integrationId,
-  ]);
-  const mergedConfig = mergeWatchlistConfig(
-    input.kind,
-    config,
-    input.watchlists ?? []
-  );
-
   const outcome = await runAdapterPull({
     integrationId: input.integrationId,
     tenantId: input.tenantId,
     kind: input.kind,
-    config: mergedConfig,
+    config: input.mergedConfig,
     workspaceId: input.workspaceId,
     bypassCauseMapping: input.bypassCauseMapping,
     inventoryIndicators: input.inventoryIndicators,
@@ -142,10 +157,30 @@ export async function runIntegrationSyncJob(input: {
     quotaUsedPct: outcome.quotaUsedPct,
     errorMessage: outcome.errorMessage,
     errorKind: outcome.errorKind,
+    retryAfterSeconds: outcome.retryAfterSeconds,
     claims: isPersistenceEnabled() ? undefined : outcome.claims,
     workspaceObservations: isPersistenceEnabled()
       ? undefined
       : outcome.workspaceObservations,
     tenantAssets: isPersistenceEnabled() ? undefined : outcome.tenantAssets,
   };
+}
+
+/** Convenience composition of `resolveIntegrationSyncConfig` +
+ *  `executeIntegrationSyncJob` for callers that don't need to split
+ *  credential resolution from the HTTP pull across separate transactions
+ *  (e.g. the "run sync now" UI action, which holds no ambient tx). */
+export async function runIntegrationSyncJob(input: {
+  tenantId: string;
+  actorId: string;
+  integrationId: string;
+  kind: IntegrationKind;
+  workspaceId?: string;
+  bypassCauseMapping?: Record<string, BypassCause>;
+  watchlists?: Watchlist[];
+  inventoryIndicators?: Array<{ type: import("@/lib/types").IndicatorType; value: string }>;
+  lastPullAt?: string;
+}): Promise<IntegrationSyncJobResult> {
+  const mergedConfig = await resolveIntegrationSyncConfig(input);
+  return executeIntegrationSyncJob({ ...input, mergedConfig });
 }

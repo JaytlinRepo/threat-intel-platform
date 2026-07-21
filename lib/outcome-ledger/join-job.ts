@@ -32,31 +32,72 @@ export interface OracleJoinOptions {
   limit?: number;
 }
 
-export async function runOracleJoin(options: OracleJoinOptions): Promise<OracleJoinResult> {
-  const { repo, feed } = options;
+/** Verdicts old enough that truth has had time to arrive and not yet labeled.
+ *  DB-only — safe to run inside a short transaction. */
+export async function listMaturedForJoin(options: {
+  repo: OutcomeLedgerRepository;
+  now?: Date;
+  maturationDays?: number;
+  limit?: number;
+}) {
   const now = options.now ?? new Date();
   const maturationDays = options.maturationDays ?? 14;
   const before = new Date(now.getTime() - maturationDays * DAY_MS);
+  return options.repo.listUnrevealedScoredBefore(before, options.limit);
+}
 
-  const matured = await repo.listUnrevealedScoredBefore(before, options.limit);
-  const result: OracleJoinResult = {
-    examined: matured.length,
-    labeled: 0,
-    confirmedMalicious: 0,
-    confirmedBenign: 0,
-  };
+export interface OracleLookupResult {
+  verdict: import("./ledger").LedgeredVerdict;
+  outcome: import("./ledger").OracleOutcome;
+  leadTimeDays: number | null;
+}
 
-  for (const verdict of matured) {
-    const outcome = await feed.lookup(verdict, now);
+/** Query the held-out oracle feed for each matured verdict. Pure network I/O —
+ *  must run OUTSIDE any DB transaction so a slow feed can't hold a connection. */
+export async function lookupOracleOutcomes(options: {
+  feed: OracleFeed;
+  matured: import("./ledger").LedgeredVerdict[];
+  now?: Date;
+}): Promise<OracleLookupResult[]> {
+  const now = options.now ?? new Date();
+  const results: OracleLookupResult[] = [];
+  for (const verdict of options.matured) {
+    const outcome = await options.feed.lookup(verdict, now);
     if (!outcome || outcome.disposition === "unrevealed") continue;
     const leadTimeDays = outcome.revealedAt
       ? (new Date(outcome.revealedAt).getTime() - new Date(verdict.scoredAt).getTime()) / DAY_MS
       : null;
-    await repo.applyOutcome(verdict.tenantId, verdict.indicatorId, outcome, leadTimeDays);
+    results.push({ verdict, outcome, leadTimeDays });
+  }
+  return results;
+}
+
+/** Write matured lookup results back to the ledger. DB-only — safe inside a
+ *  short transaction. */
+export async function applyOracleOutcomes(options: {
+  repo: OutcomeLedgerRepository;
+  results: OracleLookupResult[];
+  examined: number;
+}): Promise<OracleJoinResult> {
+  const result: OracleJoinResult = {
+    examined: options.examined,
+    labeled: 0,
+    confirmedMalicious: 0,
+    confirmedBenign: 0,
+  };
+  for (const { verdict, outcome, leadTimeDays } of options.results) {
+    await options.repo.applyOutcome(verdict.tenantId, verdict.indicatorId, outcome, leadTimeDays);
     result.labeled += 1;
     if (outcome.disposition === "confirmed_malicious") result.confirmedMalicious += 1;
     else if (outcome.disposition === "confirmed_benign") result.confirmedBenign += 1;
   }
-
   return result;
+}
+
+/** Convenience composition of list → lookup → apply for callers (tests, the
+ *  in-memory repo) that don't need the phases split across transactions. */
+export async function runOracleJoin(options: OracleJoinOptions): Promise<OracleJoinResult> {
+  const matured = await listMaturedForJoin(options);
+  const results = await lookupOracleOutcomes({ feed: options.feed, matured, now: options.now });
+  return applyOracleOutcomes({ repo: options.repo, results, examined: matured.length });
 }

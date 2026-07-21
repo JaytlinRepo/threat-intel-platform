@@ -16,6 +16,7 @@ import {
   formatProductUpdateBodyHtml,
 } from "@/lib/email/templates/enterprise-product-updates";
 import type { SendEmailResult } from "@/lib/email/types";
+import { mapWithConcurrency } from "@/lib/ide/bulk-lookup";
 import { isSafeRelativeCallbackPath } from "@/lib/auth/safe-callback-url";
 import { BRAND_NAME } from "@/lib/brand-constants";
 import {
@@ -37,6 +38,9 @@ const MAX_HEADLINE_CHARS = 160;
 const MAX_BODY_CHARS = 8_000;
 const MAX_CTA_LABEL_CHARS = 40;
 const DEFAULT_CTA_PATH = "/home";
+/** How many tenants to scan for recipients concurrently — bounded so one
+ *  slow tenant read doesn't serialize the whole recipient scan behind it. */
+const TENANT_FANOUT_CONCURRENCY = 4;
 const SETTINGS_PATH = "/profile/notifications";
 
 function displayName(fullName: string, email: string): string {
@@ -108,39 +112,44 @@ export async function listEnterpriseProductUpdateRecipients(): Promise<ProductUp
     select: { id: true, features: true },
   });
 
-  const recipients: ProductUpdateRecipient[] = [];
-  for (const tenant of tenants) {
-    if (!tenantEmailNotificationsEnabled(tenant.features)) continue;
+  const perTenant = await mapWithConcurrency(
+    tenants,
+    TENANT_FANOUT_CONCURRENCY,
+    async (tenant): Promise<ProductUpdateRecipient[]> => {
+      if (!tenantEmailNotificationsEnabled(tenant.features)) return [];
 
-    const rows = await withTenantContext(tenant.id, () =>
-      getDb().user.findMany({
-        where: { tenantId: tenant.id },
-        select: {
-          id: true,
-          email: true,
-          fullName: true,
-          notificationPreferences: true,
-        },
-      })
-    );
-
-    for (const row of rows) {
-      const email = row.email?.trim();
-      if (!email) continue;
-      const prefs = mergeNotificationPreferences(
-        (row.notificationPreferences as StoredNotificationPreferences) ?? {}
+      const rows = await withTenantContext(tenant.id, () =>
+        getDb().user.findMany({
+          where: { tenantId: tenant.id },
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            notificationPreferences: true,
+          },
+        })
       );
-      if (!isEmailEnabledForEvent(prefs, "product_updates")) continue;
-      recipients.push({
-        tenantId: tenant.id,
-        userId: row.id,
-        email,
-        fullName: row.fullName ?? "",
-      });
-    }
-  }
 
-  return recipients;
+      const recipients: ProductUpdateRecipient[] = [];
+      for (const row of rows) {
+        const email = row.email?.trim();
+        if (!email) continue;
+        const prefs = mergeNotificationPreferences(
+          (row.notificationPreferences as StoredNotificationPreferences) ?? {}
+        );
+        if (!isEmailEnabledForEvent(prefs, "product_updates")) continue;
+        recipients.push({
+          tenantId: tenant.id,
+          userId: row.id,
+          email,
+          fullName: row.fullName ?? "",
+        });
+      }
+      return recipients;
+    }
+  );
+
+  return perTenant.flat();
 }
 
 export async function sendEnterpriseProductUpdateToRecipient(input: {

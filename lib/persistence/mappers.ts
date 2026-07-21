@@ -74,6 +74,7 @@ export interface IntegrationConfigPayload {
   pushIntervalSeconds?: number;
   pullIntervalSeconds?: number;
   lastPushAt?: string;
+  rateLimitedUntil?: string;
   pushCount24h: number;
   pullCount24h: number;
   errorCount24h: number;
@@ -366,6 +367,7 @@ function integrationConfigFromDomain(integration: Integration): IntegrationConfi
     pushIntervalSeconds: integration.pushIntervalSeconds,
     pullIntervalSeconds: integration.pullIntervalSeconds,
     lastPushAt: integration.lastPushAt,
+    rateLimitedUntil: integration.rateLimitedUntil,
     pushCount24h: integration.pushCount24h,
     pullCount24h: integration.pullCount24h,
     errorCount24h: integration.errorCount24h,
@@ -396,6 +398,7 @@ export function toIntegration(row: PrismaIntegration): Integration {
     pushIntervalSeconds: config.pushIntervalSeconds,
     pullIntervalSeconds: config.pullIntervalSeconds,
     lastPushAt: config.lastPushAt,
+    rateLimitedUntil: config.rateLimitedUntil,
     lastPullAt: row.lastPullAt?.toISOString(),
     pushCount24h: config.pushCount24h ?? 0,
     pullCount24h: config.pullCount24h ?? 0,
@@ -851,6 +854,7 @@ export function indicatorCveLinkCreateData(tenantId: string, link: IndicatorCveL
   return {
     id: link.id,
     tenantId,
+    cveId: link.cveId,
     payload: entityPayload(link),
   };
 }
