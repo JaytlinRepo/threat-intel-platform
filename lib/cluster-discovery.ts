@@ -356,6 +356,74 @@ function dedupeSignals(signals: DiscoverySignal[]): DiscoverySignal[] {
   return out;
 }
 
+/** Indicator pairs that share at least one tag, MITRE technique, or campaign —
+ *  the only pairs `scoreWeakPair()` can ever accept. Keyed by pairKey() so
+ *  a pair sharing multiple dimensions is only scored once.
+ *
+ *  Per-bucket member cap: skewed tags (activity-class, "c2", "phishing") can
+ *  cover thousands of indicators. Without a cap, one such bucket alone is
+ *  still O(k²). Members beyond the cap remain discoverable via narrower
+ *  buckets (specific MITRE / campaign / less-common tags). */
+export const WEAK_SIGNAL_BUCKET_MEMBER_CAP = 64;
+
+function cappedBucketMemberIndexes(
+  memberIndexes: number[],
+  indicators: Indicator[],
+  cap: number
+): number[] {
+  if (memberIndexes.length <= cap) return memberIndexes;
+  // Deterministic: lowest indicator ids keep the densest cross-links stable
+  // across runs instead of depending on inventory insertion order.
+  return [...memberIndexes]
+    .sort((left, right) => {
+      const a = indicators[left]!.id;
+      const b = indicators[right]!.id;
+      return a < b ? -1 : a > b ? 1 : 0;
+    })
+    .slice(0, cap);
+}
+
+/** Exported for unit tests of the bucket-cap bound. */
+export function candidateWeakPairsByBucket(
+  indicators: Indicator[]
+): Map<string, [Indicator, Indicator]> {
+  const bucketByKey = new Map<string, number[]>();
+  const addToBucket = (bucketKey: string, index: number) => {
+    const bucket = bucketByKey.get(bucketKey);
+    if (bucket) bucket.push(index);
+    else bucketByKey.set(bucketKey, [index]);
+  };
+
+  indicators.forEach((indicator, index) => {
+    for (const tag of indicator.tags) addToBucket(`tag:${tag}`, index);
+    for (const technique of indicator.mitreTechniques ?? []) {
+      addToBucket(`mitre:${technique}`, index);
+    }
+    for (const campaignId of indicator.campaignIds) {
+      addToBucket(`campaign:${campaignId}`, index);
+    }
+  });
+
+  const candidatePairs = new Map<string, [Indicator, Indicator]>();
+  for (const memberIndexes of bucketByKey.values()) {
+    if (memberIndexes.length < 2) continue;
+    const capped = cappedBucketMemberIndexes(
+      memberIndexes,
+      indicators,
+      WEAK_SIGNAL_BUCKET_MEMBER_CAP
+    );
+    for (let i = 0; i < capped.length; i++) {
+      for (let j = i + 1; j < capped.length; j++) {
+        const a = indicators[capped[i]!]!;
+        const b = indicators[capped[j]!]!;
+        const key = pairKey(a.id, b.id);
+        if (!candidatePairs.has(key)) candidatePairs.set(key, [a, b]);
+      }
+    }
+  }
+  return candidatePairs;
+}
+
 /**
  * Several weak signals align — none alone would surface in a feed dashboard.
  * Overlapping links are merged into connected components, so the output is real
@@ -369,16 +437,19 @@ export function discoverCompositeWeakSignals(
   evidence: Evidence[],
   directPairs: Set<string>
 ): DiscoveredAssociation[] {
-  // 1) Build weak-signal edges between eligible pairs.
+  // 1) Build weak-signal edges, but only score pairs that could possibly pass:
+  // scoreWeakPair() always requires a substantive anchor (shared MITRE
+  // technique, campaign, or tag — see SUBSTANTIVE_SIGNAL_KINDS), so a pair
+  // that shares none of those three can never qualify. Bucketing by them
+  // first turns the all-pairs scan into per-bucket scans, which is far
+  // cheaper than O(n²) once indicators spread across many distinct tags,
+  // techniques, and campaigns.
+  const candidatePairs = candidateWeakPairsByBucket(indicators);
   const edges: WeakEdge[] = [];
-  for (let i = 0; i < indicators.length; i++) {
-    for (let j = i + 1; j < indicators.length; j++) {
-      const a = indicators[i]!;
-      const b = indicators[j]!;
-      if (directPairs.has(pairKey(a.id, b.id))) continue;
-      const scored = scoreWeakPair(a, b);
-      if (scored) edges.push({ a: a.id, b: b.id, ...scored });
-    }
+  for (const [a, b] of candidatePairs.values()) {
+    if (directPairs.has(pairKey(a.id, b.id))) continue;
+    const scored = scoreWeakPair(a, b);
+    if (scored) edges.push({ a: a.id, b: b.id, ...scored });
   }
   if (edges.length === 0) return [];
 

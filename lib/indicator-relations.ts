@@ -9,7 +9,7 @@
 //
 // Pure aggregation. No store reads, no side effects.
 
-import { computeClusters } from "./clusters";
+import { computeClusters, type ComputedCluster } from "./clusters";
 import type { ClusterDefinition, Evidence, Indicator, Source, ThreatGroup } from "./types";
 
 export interface RelatedIndicators {
@@ -27,7 +27,10 @@ export function computeRelatedIndicators(
   evidence: Evidence[],
   sourcesById: Record<string, Source>,
   threatGroups: ThreatGroup[],
-  clusterDefinitions: ClusterDefinition[] = []
+  clusterDefinitions: ClusterDefinition[] = [],
+  /** Pass the caller's own `computeClusters()` result to avoid recomputing it
+   *  when several consumers derive from the same cluster set. */
+  precomputedClusters?: ComputedCluster[]
 ): RelatedIndicators {
   const others = allIndicators.filter((i) => i.id !== indicator.id);
 
@@ -49,14 +52,10 @@ export function computeRelatedIndicators(
 
   // Same cluster — any indicator that lands in at least one cluster the
   // subject indicator is also in. Clusters are computed (not stored), so we
-  // do it here on the same input set.
-  const clusters = computeClusters(
-    allIndicators,
-    evidence,
-    sourcesById,
-    threatGroups,
-    clusterDefinitions
-  );
+  // do it here on the same input set unless the caller already has one.
+  const clusters =
+    precomputedClusters ??
+    computeClusters(allIndicators, evidence, sourcesById, threatGroups, clusterDefinitions);
   const subjectClusterIds = clusters
     .filter((c) => c.indicatorIds.includes(indicator.id))
     .map((c) => c.id);

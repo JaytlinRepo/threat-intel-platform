@@ -154,15 +154,22 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     [observationTimeline]
   );
 
+  // Computed once and shared — memberClusters, discoveredAssociations, and
+  // related (sameCluster) all derive from the same cluster set instead of
+  // each triggering their own computeClusters() pass over the tenant corpus.
+  const clusters = useMemo(
+    () => computeClusters(indicators, allEvidence, sources, groups, clusterDefinitions),
+    [indicators, allEvidence, sources, groups, clusterDefinitions]
+  );
+
   const memberClusters = useMemo(() => {
     if (!indicators.find((i) => i.id === id)) return [];
-    const all = computeClusters(indicators, allEvidence, sources, groups, clusterDefinitions);
-    return all.filter((c) => c.indicatorIds.includes(id));
-  }, [indicators, allEvidence, sources, groups, clusterDefinitions, id]);
+    return clusters.filter((c) => c.indicatorIds.includes(id));
+  }, [clusters, indicators, id]);
 
   const discoveredAssociations = useMemo(
-    () => discoveredAssociationsForIndicator(id, indicators, allEvidence, sources, groups),
-    [id, indicators, allEvidence, sources, groups]
+    () => discoveredAssociationsForIndicator(id, indicators, allEvidence, sources, groups, clusters),
+    [id, indicators, allEvidence, sources, groups, clusters]
   );
 
   const sourceAgreement = useMemo(
@@ -173,8 +180,16 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
   const related = useMemo(() => {
     const ref = indicators.find((i) => i.id === id);
     if (!ref) return null;
-    return computeRelatedIndicators(ref, indicators, allEvidence, sources, groups, clusterDefinitions);
-  }, [id, indicators, allEvidence, sources, groups, clusterDefinitions]);
+    return computeRelatedIndicators(
+      ref,
+      indicators,
+      allEvidence,
+      sources,
+      groups,
+      clusterDefinitions,
+      clusters
+    );
+  }, [id, indicators, allEvidence, sources, groups, clusterDefinitions, clusters]);
 
   const enrichment = useIndicatorEnrichment(indicator);
 

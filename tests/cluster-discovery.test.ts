@@ -4,6 +4,8 @@ import {
   discoverCompositeWeakSignals,
   discoverHiddenGraphPaths,
   discoverAssociations,
+  candidateWeakPairsByBucket,
+  WEAK_SIGNAL_BUCKET_MEMBER_CAP,
 } from "@/lib/cluster-discovery";
 import { computeClusters } from "@/lib/clusters";
 import { seedEvidence, seedIndicators } from "@/lib/seed";
@@ -146,5 +148,22 @@ describe("discoverCompositeWeakSignals — component merge + substantive anchor"
     expect([...out[0]!.indicatorIds].sort()).toEqual(["s1", "s2", "s3"]);
     expect(out[0]!.label).toContain("3 indicators");
     expect(out[0]!.bridge).toContain("ATT&CK");
+  });
+
+  it("caps pairs from a skewed tag bucket so Σ bucket² stays bounded", () => {
+    const oversized = WEAK_SIGNAL_BUCKET_MEMBER_CAP + 40;
+    const indicators = Array.from({ length: oversized }, (_, index) =>
+      makeIndicator({
+        id: `skew_${String(index).padStart(4, "0")}`,
+        type: index % 2 === 0 ? "ip" : "domain",
+        tags: ["c2"],
+        createdAt: at(index % 24),
+      })
+    );
+    const pairs = candidateWeakPairsByBucket(indicators);
+    const maxPairsFromOneBucket =
+      (WEAK_SIGNAL_BUCKET_MEMBER_CAP * (WEAK_SIGNAL_BUCKET_MEMBER_CAP - 1)) / 2;
+    expect(pairs.size).toBeLessThanOrEqual(maxPairsFromOneBucket);
+    expect(pairs.size).toBe(maxPairsFromOneBucket);
   });
 });

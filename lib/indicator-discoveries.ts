@@ -7,9 +7,14 @@ export function discoveredAssociationsForIndicator(
   indicators: Indicator[],
   evidence: Evidence[],
   sources: Record<string, Source>,
-  threatGroups: ThreatGroup[] = []
+  threatGroups: ThreatGroup[] = [],
+  /** Pass the caller's own `computeClusters()` result to avoid recomputing it
+   *  when several consumers derive from the same cluster set. */
+  precomputedClusters?: ComputedCluster[]
 ): ComputedCluster[] {
-  return computeClusters(indicators, evidence, sources, threatGroups).filter(
+  const clusters =
+    precomputedClusters ?? computeClusters(indicators, evidence, sources, threatGroups);
+  return clusters.filter(
     (c) => c.kind === "emergent" && c.indicatorIds.includes(indicatorId)
   );
 }
