@@ -1,30 +1,54 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { formatDistanceToNowStrict } from "date-fns";
 import type { Bucket } from "./types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+const RELATIVE_TIME_UNITS: { unit: Intl.RelativeTimeFormatUnit; ms: number }[] = [
+  { unit: "year", ms: 365 * 24 * 3600 * 1000 },
+  { unit: "month", ms: 30 * 24 * 3600 * 1000 },
+  { unit: "day", ms: 24 * 3600 * 1000 },
+  { unit: "hour", ms: 3600 * 1000 },
+  { unit: "minute", ms: 60 * 1000 },
+  { unit: "second", ms: 1000 },
+];
+
+/** Lazy so the first call binds the runtime locale (SSR vs client). */
+let relativeTimeFormatter: Intl.RelativeTimeFormat | undefined;
+
 export function relativeTime(iso: string): string {
   try {
-    return formatDistanceToNowStrict(new Date(iso), { addSuffix: true });
+    relativeTimeFormatter ??= new Intl.RelativeTimeFormat(undefined, { numeric: "always" });
+    const diffMs = new Date(iso).getTime() - Date.now();
+    if (Number.isNaN(diffMs)) return iso;
+    const absoluteMs = Math.abs(diffMs);
+    const { unit, ms } =
+      RELATIVE_TIME_UNITS.find((candidate) => absoluteMs >= candidate.ms) ??
+      RELATIVE_TIME_UNITS[RELATIVE_TIME_UNITS.length - 1]!;
+    return relativeTimeFormatter.format(Math.round(diffMs / ms), unit);
   } catch {
     return iso;
   }
 }
 
+const OBSERVED_AT_FORMAT: Intl.DateTimeFormatOptions = {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+};
+
+/** Lazy so the first call binds the runtime locale (SSR vs client). */
+let observedAtFormatter: Intl.DateTimeFormat | undefined;
+
 /** Locale-aware absolute timestamp for observation columns. */
 export function formatObservedAt(iso: string): string {
   try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
+    observedAtFormatter ??= new Intl.DateTimeFormat(undefined, OBSERVED_AT_FORMAT);
+    return observedAtFormatter.format(new Date(iso));
   } catch {
     return iso;
   }
