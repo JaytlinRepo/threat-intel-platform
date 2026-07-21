@@ -16,6 +16,10 @@ import { requireIdeSession } from "./actions-session";
 /** Mint a short-lived proof so Lookup testers can NextAuth-switch into Acme demo personas. */
 export async function ideMintDemoSwitchProofAction(personaId: string): Promise<{ proof: string }> {
   const { session } = await requireIdeSession();
+  const { isEnterpriseDemoSwitchPersonaId } = await import("@/lib/auth/resolve-demo-user");
+  if (!isEnterpriseDemoSwitchPersonaId(personaId)) {
+    throw new Error("Invalid demo persona");
+  }
   const liveSession = await getServerSession(authOptions);
   const flagged =
     liveSession?.canAccessDemoLogin === true ||

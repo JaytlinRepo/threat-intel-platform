@@ -17,13 +17,19 @@ describe("demo switch proof", () => {
     expect(verifyDemoSwitchProof({ proof, personaId: "u_kira" })).toBeNull();
   });
 
-  it("rejects tampered proofs", () => {
+  it("rejects non-Acme switch personas", () => {
     process.env.NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET || "test-secret-for-demo-proof";
-    const proof = mintDemoSwitchProof({
-      actorId: "u_admin_test",
-      personaId: "u_priya",
-    });
-    const tampered = `${proof.slice(0, -4)}zzzz`;
-    expect(verifyDemoSwitchProof({ proof: tampered, personaId: "u_priya" })).toBeNull();
+    expect(() =>
+      mintDemoSwitchProof({
+        actorId: "u_admin_test",
+        personaId: "u_threatgrid_platform_admin",
+      })
+    ).toThrow(/Invalid demo persona/);
+    expect(() =>
+      mintDemoSwitchProof({
+        actorId: "u_admin_test",
+        personaId: "u_globex_admin",
+      })
+    ).toThrow(/Invalid demo persona/);
   });
 });

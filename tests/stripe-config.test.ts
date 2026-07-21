@@ -53,24 +53,29 @@ describe("stripe config", () => {
     expect(requiresStripeCheckout("pro")).toBe(false);
   });
 
-  it("is enabled when key and monthly + annual prices are set", () => {
+  it("is enabled when key and monthly prices are set (annual optional)", () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_x";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
-    process.env.STRIPE_PRICE_ID_PRO_ANNUAL = "price_pro_yr";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
-    process.env.STRIPE_PRICE_ID_MAX_ANNUAL = "price_max_yr";
     expect(isStripeConfigured()).toBe(true);
     expect(requiresStripeCheckout("pro")).toBe(true);
     expect(requiresStripeCheckout("free")).toBe(false);
     expect(planForPriceId("price_pro_mo")).toBe("pro");
     expect(billingIntervalForPriceId("price_pro_mo")).toBe("monthly");
-    expect(billingIntervalForPriceId("price_pro_yr")).toBe("annual");
   });
 
-  it("stays disabled when annual prices are missing", () => {
+  it("stays enabled for monthly-only even when annual prices are absent", () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_x";
     process.env.STRIPE_PRICE_ID_PRO_MONTHLY = "price_pro_mo";
     process.env.STRIPE_PRICE_ID_MAX_MONTHLY = "price_max_mo";
+    expect(isStripeConfigured()).toBe(true);
+    expect(requiresStripeCheckout("max")).toBe(true);
+  });
+
+  it("stays disabled when monthly prices are missing", () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    process.env.STRIPE_PRICE_ID_PRO_ANNUAL = "price_pro_yr";
+    process.env.STRIPE_PRICE_ID_MAX_ANNUAL = "price_max_yr";
     expect(isStripeConfigured()).toBe(false);
   });
 

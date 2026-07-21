@@ -9,14 +9,20 @@ import { getAuthSecret } from "@/lib/auth/auth-secret";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { toUser } from "@/lib/persistence/mappers";
-import { resolveDemoSeedUser, isDemoSeedUserId } from "@/lib/auth/resolve-demo-user";
+import {
+  isDemoSeedUserId,
+  isEnterpriseDemoSwitchPersonaId,
+  resolveDemoSeedUser,
+} from "@/lib/auth/resolve-demo-user";
 import { strictDataSecurityEnabled } from "@/lib/security/production-hardening";
 import {
   demoLoginEnabled,
   demoLoginUserFlagsEnabled,
 } from "@/lib/auth/demo-login-enabled";
+import { platformAdminDemoLoginEnabled } from "@/lib/auth/platform-admin-login";
 import { secureSessionCookiesEnabled } from "@/lib/auth/session-policy";
 import { verifyDemoSwitchProof } from "@/lib/auth/demo-switch-proof";
+import { PLATFORM_ADMIN_DEMO_USER_ID } from "@/lib/seed-platform-admin";
 
 async function resolveUserById(userId: string): Promise<User | null> {
   return withAuthLookupContext(userId, async () => {
@@ -59,6 +65,14 @@ async function sessionUserMayAccessDemo(): Promise<boolean> {
   return actorMayAccessDemo(actorId);
 }
 
+function personaAllowedForPublicDemo(userId: string): boolean {
+  if (userId === PLATFORM_ADMIN_DEMO_USER_ID) {
+    return platformAdminDemoLoginEnabled();
+  }
+  // Public demo is Acme personas only — Globex stays out of the credentials path.
+  return isEnterpriseDemoSwitchPersonaId(userId);
+}
+
 /** Authorize NextAuth `demo` credentials — seed personas only, gated for prod flags. */
 export async function authorizeDemoPersonaLogin(
   credentials: Record<"userId" | "proof", string> | undefined
@@ -74,6 +88,7 @@ export async function authorizeDemoPersonaLogin(
   if (!userId || !isDemoSeedUserId(userId)) return null;
 
   if (!demoLoginEnabled()) {
+    if (!isEnterpriseDemoSwitchPersonaId(userId)) return null;
     const proof = credentials?.proof?.trim();
     if (proof) {
       const verified = verifyDemoSwitchProof({ proof, personaId: userId });
@@ -84,6 +99,8 @@ export async function authorizeDemoPersonaLogin(
       const allowed = await withAuthDatabaseFallback(() => sessionUserMayAccessDemo(), false);
       if (!allowed) return null;
     }
+  } else if (!personaAllowedForPublicDemo(userId)) {
+    return null;
   }
 
   let user: User | null = null;

@@ -1,9 +1,10 @@
 /**
  * Demo persona login access.
  *
- * - DEMO_LOGIN_ENABLED≠0 → public Demo access on /login (local/dev).
+ * - DEMO_LOGIN_ENABLED=1 → public Demo access on /login (local/dev).
  * - DEMO_LOGIN_USER_FLAGS=1 → prod-safe path: only users with
  *   User.canAccessDemoLogin may switch into Priya/Kira via avatar or /login?demo=1.
+ * - Unset / any other value → public demo off (fail closed).
  * - FEDRAMP_MODE always disables demos.
  */
 import { fedrampModeEnabled } from "@/lib/security/fedramp-mode";
@@ -11,7 +12,7 @@ import { fedrampModeEnabled } from "@/lib/security/fedramp-mode";
 /** Public /login Demo access (Priya button for everyone). */
 export function demoLoginEnabled(): boolean {
   if (fedrampModeEnabled()) return false;
-  return process.env.DEMO_LOGIN_ENABLED !== "0";
+  return process.env.DEMO_LOGIN_ENABLED === "1";
 }
 
 /** Register the NextAuth `demo` credentials provider (authorize still gates). */

@@ -22,12 +22,11 @@ export {
 };
 
 export function isStripeConfigured(): boolean {
+  // Monthly price IDs are enough — requiring annual was fail-open for monthly-only deploys.
   return Boolean(
     stripeEnv("STRIPE_SECRET_KEY") &&
       priceIdForPlanInterval("pro", "monthly") &&
-      priceIdForPlanInterval("pro", "annual") &&
-      priceIdForPlanInterval("max", "monthly") &&
-      priceIdForPlanInterval("max", "annual")
+      priceIdForPlanInterval("max", "monthly")
   );
 }
 

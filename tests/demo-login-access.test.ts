@@ -21,10 +21,19 @@ describe("demo login access flags", () => {
     for (const key of keys) prior[key] = process.env[key];
   }
 
-  it("keeps public demo on when DEMO_LOGIN_ENABLED is unset", () => {
+  it("is disabled when DEMO_LOGIN_ENABLED is unset (fail closed)", () => {
     snapshotEnv();
     delete process.env.FEDRAMP_MODE;
     delete process.env.DEMO_LOGIN_ENABLED;
+    delete process.env.DEMO_LOGIN_USER_FLAGS;
+    expect(demoLoginEnabled()).toBe(false);
+    expect(demoLoginProviderEnabled()).toBe(false);
+  });
+
+  it("enables public demo when DEMO_LOGIN_ENABLED=1", () => {
+    snapshotEnv();
+    delete process.env.FEDRAMP_MODE;
+    process.env.DEMO_LOGIN_ENABLED = "1";
     delete process.env.DEMO_LOGIN_USER_FLAGS;
     expect(demoLoginEnabled()).toBe(true);
     expect(demoLoginProviderEnabled()).toBe(true);

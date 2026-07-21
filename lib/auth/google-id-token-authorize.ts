@@ -65,6 +65,7 @@ export async function authorizeGoogleIdToken(
 
   const claims = await verifyGoogleIdToken(token);
   if (!claims) return null;
+  if (!claims.emailVerified) return null;
 
   if (!checkLoginRateLimit({ email: claims.email })) {
     throw new Error("Too many sign-in attempts. Try again in a few minutes.");

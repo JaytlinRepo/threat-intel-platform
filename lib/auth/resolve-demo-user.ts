@@ -25,6 +25,15 @@ const DEMO_USER_IDS = new Set([
   PLATFORM_ADMIN_DEMO_USER_ID,
 ]);
 
+/**
+ * Personas a flagged Lookup user may switch into via demo-switch proof.
+ * Acme analyst/admin only — never Globex or platform-operator.
+ */
+const ENTERPRISE_DEMO_SWITCH_PERSONA_IDS = new Set([
+  DEFAULT_DEMO_USER_ID,
+  DEFAULT_DEMO_ADMIN_ID,
+]);
+
 function tenantIdForDemoUser(userId: string): string {
   if (userId === PLATFORM_ADMIN_DEMO_USER_ID) return TENANT_THREATGRID_INTERNAL.id;
   if (userId.startsWith("u_globex")) return TENANT_GLOBEX.id;
@@ -53,4 +62,9 @@ export function resolveDemoSeedUser(userId: string): User | null {
 
 export function isDemoSeedUserId(userId: string): boolean {
   return DEMO_USER_IDS.has(userId);
+}
+
+/** Acme Priya/Kira only — used by Lookup demo-switch proofs. */
+export function isEnterpriseDemoSwitchPersonaId(userId: string): boolean {
+  return ENTERPRISE_DEMO_SWITCH_PERSONA_IDS.has(userId);
 }

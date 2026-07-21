@@ -4,7 +4,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getAuthSecret } from "@/lib/auth/auth-secret";
-import { isDemoSeedUserId } from "@/lib/auth/resolve-demo-user";
+import { isEnterpriseDemoSwitchPersonaId } from "@/lib/auth/resolve-demo-user";
 
 const PROOF_TTL_MS = 60_000;
 
@@ -24,7 +24,7 @@ export function mintDemoSwitchProof(input: {
   actorId: string;
   personaId: string;
 }): string {
-  if (!isDemoSeedUserId(input.personaId)) {
+  if (!isEnterpriseDemoSwitchPersonaId(input.personaId)) {
     throw new Error("Invalid demo persona");
   }
   const expiresAt = Date.now() + PROOF_TTL_MS;
@@ -44,7 +44,7 @@ export function verifyDemoSwitchProof(input: {
     const [actorId, personaId, expiresRaw, signature] = parts;
     if (!actorId || !personaId || !expiresRaw || !signature) return null;
     if (personaId !== input.personaId) return null;
-    if (!isDemoSeedUserId(personaId)) return null;
+    if (!isEnterpriseDemoSwitchPersonaId(personaId)) return null;
     const expiresAt = Number(expiresRaw);
     if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return null;
 
