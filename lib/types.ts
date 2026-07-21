@@ -42,7 +42,9 @@ export type ClaimType =
   | "passive_dns"
   | "vulnerability_metadata"
   | "known_exploited"
-  | "exploit_probability";
+  | "exploit_probability"
+  /** Provenance: indicator was imported from an uploaded source document. Neutral to scoring. */
+  | "document_reference";
 
 export type Sensitivity = "TLP:CLEAR" | "TLP:GREEN" | "TLP:AMBER" | "TLP:AMBER+STRICT" | "TLP:RED";
 
@@ -78,6 +80,8 @@ export interface Indicator {
   mitreTechniques?: string[];
   /** Soft-delete timestamp — evidence is retained (FK Restrict). */
   deletedAt?: string;
+  /** Uploaded report / source document this indicator was imported with (if any). */
+  sourceDocumentId?: string;
 }
 
 /** Tenant vulnerability — materialized from platform corpora when linked to an indicator. */
@@ -767,6 +771,8 @@ export interface SubmissionDraft {
   activityTags: string[];
   corroboratingEvidence: string;
   sensitivity: Sensitivity;
+  /** When set, submission is tied to an uploaded SourceDocument. */
+  sourceDocumentId?: string;
 }
 
 export type SourceOfObservation =
@@ -776,6 +782,31 @@ export type SourceOfObservation =
   | "partner_share"
   | "external_report"
   | "manual_research";
+
+/**
+ * Inbound uploaded report / IOC list — provenance for bulk (and future single)
+ * imports. Distinct from outbound IndicatorReport exports.
+ */
+export interface SourceDocument {
+  id: string;
+  filename: string;
+  mimeType?: string;
+  byteSize: number;
+  /** Deterministic fingerprint of file text (prototype; not cryptographic SHA-256). */
+  contentFingerprint: string;
+  uploadedBy: string;
+  uploadedAt: string;
+  sourceOfObservation: SourceOfObservation;
+  /** Indicators submitted from this document (membership index). */
+  indicatorIds: string[];
+  /** Short preview of file text for analyst re-open (capped). */
+  textPreview?: string;
+  /**
+   * Pointer to stored file bytes. Prototype: `idb:tenant/...`.
+   * Production: Azure Blob URI / path under the tenant prefix.
+   */
+  storageRef?: string;
+}
 
 export type ValidationSeverity = "block" | "warn" | "info";
 

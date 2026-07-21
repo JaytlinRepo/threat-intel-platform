@@ -25,7 +25,7 @@ import { useStore } from "@/lib/store";
 import { isEmptyStructuredQuery, looksStructured, type InterpretationResult, type StructuredQuery } from "@/lib/search-query";
 import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup } from "@/lib/types";
 import type { IndicatorFacetHandlers } from "@/components/workbench/workbench-indicator-query-types";
-import { Inbox, Plus } from "lucide-react";
+import { Inbox, Plus, Upload } from "lucide-react";
 
 export function WorkbenchIndicatorResultsPanel({
   searchMode,
@@ -148,13 +148,22 @@ export function WorkbenchIndicatorResultsPanel({
             onChange={setVisibleColumns}
           />
           {submitAllowed && (
-            <Link
-              href="/profile/submit-indicator"
-              className="inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
-            >
-              <Plus className="h-3 w-3" />
-              Submit indicator
-            </Link>
+            <>
+              <Link
+                href="/profile/submit-indicator"
+                className="inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
+              >
+                <Plus className="h-3 w-3" />
+                Submit indicator
+              </Link>
+              <Link
+                href="/profile/submit-indicator?mode=bulk"
+                className="inline-flex items-center gap-1.5 rounded-md border border-foreground/10 bg-transparent px-3 py-1.5 text-[13px] text-foreground/85 hover:border-foreground/25 hover:text-foreground"
+              >
+                <Upload className="h-3 w-3" />
+                Upload report
+              </Link>
+            </>
           )}
         </div>
       </div>
@@ -213,7 +222,7 @@ export function WorkbenchIndicatorResultsPanel({
           icon={Inbox}
           title="Inventory is empty"
           description="Indicators appear when analysts submit IOCs. Environment feeds are connected by your tenant admin."
-          action={{ label: "Submit an indicator", href: "/profile/submit-indicator" }}
+          action={{ label: "Upload a report", href: "/profile/submit-indicator?mode=bulk" }}
         />
       ) : rows.length === 0 ? (
         <EmptyState

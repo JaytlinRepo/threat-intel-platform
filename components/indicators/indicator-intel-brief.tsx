@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 // Enumeration segments the assessment shouldn't re-list — malware families,
-// adversaries, and ATT&CK techniques already surface as tags / in the ATT&CK tab.
+// adversaries, and ATT&CK techniques already surface as tags / on the Intel tab.
 // Keep the signal ("50 community pulses"), drop the label dumps.
 const TAG_SEGMENT_RE =
   /^(malware(?: families?)?|adversar(?:y|ies)|actors?|threat actors?|att&ck|techniques?|ttps?|campaigns?|famil(?:y|ies))\s*:/i;

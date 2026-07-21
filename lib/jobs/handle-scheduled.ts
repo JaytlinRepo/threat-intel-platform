@@ -6,6 +6,7 @@ import { runWeeklyDigestJob } from "./run-weekly-digest";
 import { runVerdictLedgerSnapshotJob } from "./run-verdict-ledger-snapshot";
 import { runOracleJoinJob } from "./run-oracle-join";
 import { runCalibrationProposalJob } from "./run-calibration-proposal";
+import { runPendingIndicatorEnrichmentJob } from "./run-pending-indicator-enrichment";
 import type { ScheduledCronJob } from "./schedule";
 
 export type ScheduledJobOutcome =
@@ -40,6 +41,10 @@ export type ScheduledJobOutcome =
   | {
       job: "calibration-proposal";
       result: Awaited<ReturnType<typeof runCalibrationProposalJob>>;
+    }
+  | {
+      job: "pending-indicator-enrichment";
+      result: Awaited<ReturnType<typeof runPendingIndicatorEnrichmentJob>>;
     };
 
 async function runJobOnPersistenceApi(job: ScheduledCronJob): Promise<ScheduledJobOutcome> {
@@ -92,6 +97,9 @@ export async function runScheduledJob(job: ScheduledCronJob): Promise<ScheduledJ
   }
   if (job === "calibration-proposal") {
     return { job, result: await runCalibrationProposalJob() };
+  }
+  if (job === "pending-indicator-enrichment") {
+    return { job, result: await runPendingIndicatorEnrichmentJob() };
   }
   return { job, result: await runScheduledConnectorSyncsJob() };
 }

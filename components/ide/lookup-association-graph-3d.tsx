@@ -38,18 +38,26 @@ function nodeLabelText(node: AssocGraphNode): string {
  * shaded spheres — the indicator sits at the nucleus with peers orbiting like
  * electrons. Click a node to expand its own connections into the graph (growing
  * it into a wider infrastructure map); right-click to pivot the Lookup onto it.
+ *
+ * `mode="browse"` (enterprise clusters): click opens a record via onNodeActivate;
+ * no Lookup expand / pivot.
  */
 export function LookupAssociationGraph3D({
   graph,
   onPivot,
   preview = false,
   onPreviewClick,
+  mode = "lookup",
+  onNodeActivate,
 }: {
   graph: AssocGraph;
-  onPivot: (value: string, type: IndicatorType) => void;
+  onPivot?: (value: string, type: IndicatorType) => void;
   /** Compact, non-expanding, auto-rotating thumbnail — clicking opens the full graph. */
   preview?: boolean;
   onPreviewClick?: () => void;
+  mode?: "lookup" | "browse";
+  /** Browse mode — activate a node (typically open an indicator overlay). */
+  onNodeActivate?: (node: AssocGraphNode) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods | undefined>(undefined);
@@ -208,12 +216,14 @@ export function LookupAssociationGraph3D({
     },
     onNodeClick: preview
       ? () => onPreviewClick?.()
-      : (node: AssocGraphNode) => void expand(node),
+      : mode === "browse"
+        ? (node: AssocGraphNode) => onNodeActivate?.(node)
+        : (node: AssocGraphNode) => void expand(node),
     onBackgroundClick: preview ? () => onPreviewClick?.() : undefined,
-    onNodeRightClick: preview
+    onNodeRightClick: preview || mode === "browse"
       ? undefined
       : (node: AssocGraphNode) => {
-          if (node.kind === "peer") onPivot(node.value, node.type);
+          if (node.kind === "peer") onPivot?.(node.value, node.type);
         },
   };
 

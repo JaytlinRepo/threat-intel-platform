@@ -11,6 +11,10 @@ import {
   internalObservationTotal,
   type IndicatorEnvironmentSeen,
 } from "@/lib/indicator-observations";
+import {
+  buildIndicatorInsightsMetrics,
+  type IndicatorInsightsMetrics,
+} from "@/lib/indicator-insights";
 import { computeSourceAgreement } from "@/lib/source-agreement";
 import { computeRelatedIndicators } from "@/lib/indicator-relations";
 import { buildIndicatorOpenContext } from "@/lib/indicator-open-context";
@@ -87,6 +91,7 @@ export type IndicatorDetailContextReady = {
   sourceObservationRollup: SourceObservationRow[];
   internalObsTotal: number;
   environmentSeen: IndicatorEnvironmentSeen;
+  insights: IndicatorInsightsMetrics;
   hasSplunkTab: boolean;
   visibleTabs: typeof INDICATOR_TABS;
   groups: ThreatGroup[];
@@ -345,7 +350,31 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     [hasSplunkTab]
   );
 
-  if (!indicator || !verdict || !openContext || !intelProfile || !user) {
+  const insights = useMemo(() => {
+    if (!indicator || !verdict) {
+      return null;
+    }
+    return buildIndicatorInsightsMetrics({
+      indicatorId: id,
+      evidence,
+      dispositions,
+      observationTimeline,
+      environmentSeen,
+      verdict,
+      totalObservations,
+    });
+  }, [
+    id,
+    indicator,
+    verdict,
+    evidence,
+    dispositions,
+    observationTimeline,
+    environmentSeen,
+    totalObservations,
+  ]);
+
+  if (!indicator || !verdict || !openContext || !intelProfile || !user || !insights) {
     return { ready: false };
   }
 
@@ -377,6 +406,7 @@ export function useIndicatorDetailContext(id: string): IndicatorDetailContext {
     sourceObservationRollup,
     internalObsTotal,
     environmentSeen,
+    insights,
     hasSplunkTab,
     visibleTabs,
     groups,

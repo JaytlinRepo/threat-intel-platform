@@ -115,6 +115,7 @@ export function hasStructuredThreatAttribution(evidence: Evidence[]): boolean {
 // Inherent claim weight — different evidence types carry different weight.
 const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   human_analyst_assertion: 18,
+  document_reference: 0, // provenance only — does not move the score
   sandbox_detonation: 22,
   yara_match: 20,
   sigma_match: 16,
@@ -142,6 +143,7 @@ const RECENCY_HALF_LIFE: Record<ClaimType, number> = {
   yara_match: 365,
   sigma_match: 90,
   human_analyst_assertion: 180,
+  document_reference: 365,
   ttp_observation: 365,
   campaign_association: 365,
   malware_association: 365,

@@ -3,7 +3,6 @@ import { Building2 } from "lucide-react";
 import { ActivityRow } from "@/components/activity/activity-row";
 import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import { SourceObservationBreakdown } from "@/components/indicators/source-observation-breakdown";
-import { Sparkline } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
 import { relativeTime } from "@/lib/utils";
 import {
@@ -21,7 +20,6 @@ import { EmptyTab } from "@/components/workbench/indicator-detail-shared";
 export function IndicatorDetailActivityTab({
   hasActivity,
   totalObservations,
-  observationTimeline,
   sourceObservationRollup,
   showPartnerSection,
   hubView,
@@ -39,7 +37,6 @@ export function IndicatorDetailActivityTab({
 }: {
   hasActivity: boolean;
   totalObservations: number;
-  observationTimeline: number[];
   sourceObservationRollup: SourceObservationRow[];
   showPartnerSection: boolean;
   hubView: boolean;
@@ -79,7 +76,7 @@ export function IndicatorDetailActivityTab({
           title="Observations"
           subtitle={
             totalObservations > 0
-              ? `${totalObservations} events in trailing 60 days`
+              ? `${totalObservations} events in trailing 60 days · volume charts on Insights`
               : "Per-source telemetry counts"
           }
           defaultOpen
@@ -110,17 +107,6 @@ export function IndicatorDetailActivityTab({
                   <span className="text-foreground/75">Observed in your network</span>
                 )}
                 </div>
-              </div>
-            )}
-            {totalObservations > 0 && (
-              <div className="space-y-3">
-                <Sparkline
-                  values={observationTimeline}
-                  width={400}
-                  height={40}
-                  color="rgb(125 211 252)"
-                  fill
-                />
               </div>
             )}
             {sourceObservationRollup.length > 0 && (

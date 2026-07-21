@@ -64,6 +64,7 @@ model Tenant {
   vulnerabilities Vulnerability[]
   indicatorCveLinks IndicatorCveLink[]
   verdictLedgerEntries VerdictLedgerEntry[]
+  pendingIndicatorEnrichments PendingIndicatorEnrichment[]
 }
 
 model TenantAsset {
@@ -492,6 +493,25 @@ model VendorEnrichmentCache {
 
   @@unique([kind, indicatorType, indicatorValue, cacheKey])
   @@index([kind, expiresAt])
+}
+
+/// Outbox for post-ingest auto-enrichment — drain via pending-indicator-enrichment cron.
+model PendingIndicatorEnrichment {
+  id           String    @id @default(cuid())
+  tenantId     String
+  indicatorId  String
+  reason       String    @default("feed_ingest")
+  attempts     Int       @default(0)
+  nextAttemptAt DateTime @default(now())
+  lastError    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, indicatorId])
+  @@index([nextAttemptAt, attempts])
+  @@index([tenantId])
 }
 
 /// Platform-wide tag glossary — curated taxonomy explanations for indicator

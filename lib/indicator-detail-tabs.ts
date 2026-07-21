@@ -3,6 +3,7 @@ export type IndicatorTab =
   | "associations"
   | "intelligence"
   | "activity"
+  | "insights"
   | "reports"
   | "splunk";
 
@@ -11,6 +12,7 @@ export const INDICATOR_TABS: { id: IndicatorTab; label: string }[] = [
   { id: "associations", label: "Associations" },
   { id: "intelligence", label: "Intel" },
   { id: "activity", label: "Activity" },
+  { id: "insights", label: "Insights" },
   { id: "reports", label: "Reports" },
   { id: "splunk", label: "Splunk" },
 ];

@@ -15,7 +15,13 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: isWorkerBuild
       ? []
-      : ["@prisma/client", "@prisma/adapter-pg", "pg", ".prisma/client"],
+      : [
+          "@prisma/client",
+          "@prisma/adapter-pg",
+          "pg",
+          ".prisma/client",
+          "word-extractor",
+        ],
     serverActions: {
       allowedOrigins: [
         "intellescope.io",
@@ -23,7 +29,8 @@ const nextConfig = {
         "dev.intellescope.io",
         "localhost:3001",
       ],
-      bodySizeLimit: "4mb",
+      // PDF/DOCX parse client-side; legacy .doc uses a server action (up to 12 MB).
+      bodySizeLimit: "12mb",
     },
   },
   webpack(config) {

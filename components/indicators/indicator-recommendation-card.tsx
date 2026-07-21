@@ -11,11 +11,6 @@ import {
   type RecommendationAction,
 } from "@/lib/indicator-recommendation";
 import type { IndicatorHubSignals } from "@/lib/indicator-decision-record";
-import {
-  contributionImpactLabel,
-  formatEvidenceCoverage,
-  formatVerdictScore,
-} from "@/lib/verdict-display";
 import { useIndicatorRecommendation } from "@/components/indicators/use-indicator-recommendation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -177,10 +172,6 @@ export function IndicatorRecommendationCard({
   }
 
   const topReason = recommendation.reasons[0]?.text;
-  const topFactors = verdict.decomposition
-    .slice()
-    .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
-    .slice(0, 3);
 
   return (
     <section className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
@@ -219,13 +210,8 @@ export function IndicatorRecommendationCard({
 
       {expanded && (
         <div className="space-y-4 border-t border-foreground/10 px-4 py-4">
-          {hubSignals && (
+          {hubSignals && (hubSignals.hasOrgExposure || hubSignals.irMatchCount > 0) && (
             <div className="flex flex-wrap gap-2 text-[12px]">
-              {hubSignals.hasInternalObservation && (
-                <span className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-foreground/80">
-                  Tenant sighting
-                </span>
-              )}
               {hubSignals.hasOrgExposure && (
                 <span className="rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-foreground/80">
                   Asset intersection
@@ -235,11 +221,6 @@ export function IndicatorRecommendationCard({
                 <span className="inline-flex items-center gap-1 rounded-full border border-foreground/15 bg-foreground/[0.04] px-2 py-0.5 text-foreground/80">
                   <Target className="h-3 w-3" />
                   {hubSignals.irMatchCount} IR match{hubSignals.irMatchCount === 1 ? "" : "es"}
-                </span>
-              )}
-              {hubSignals.isMassScanner && (
-                <span className="rounded-full border border-foreground/15 px-2 py-0.5 text-foreground/75">
-                  Mass scanner context
                 </span>
               )}
             </div>
@@ -269,42 +250,15 @@ export function IndicatorRecommendationCard({
             </div>
           )}
 
-          {topFactors.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">
-                What drove the score
-              </div>
-              <ul className="space-y-2">
-                {topFactors.map((factor) => (
-                  <li key={factor.evidenceId} className="text-[13px] text-foreground/78">
-                    <p>{factor.explanation}</p>
-                    <p className="mt-0.5 text-[12px] text-foreground/55">
-                      {contributionImpactLabel(factor.contribution)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-foreground/70">
-                <span>
-                  Threat score{" "}
-                  <span className="font-mono tabular-nums text-foreground">
-                    {formatVerdictScore(verdict.score)}
-                  </span>
-                  {" · "}
-                  {formatEvidenceCoverage(verdict.completeness)}
-                </span>
-                {onNavigateEvidence && (
-                  <button
-                    type="button"
-                    onClick={onNavigateEvidence}
-                    className="inline-flex items-center gap-1 font-medium text-foreground/85 hover:text-foreground"
-                  >
-                    Full decomposition
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
+          {onNavigateEvidence && (
+            <button
+              type="button"
+              onClick={onNavigateEvidence}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-foreground/85 hover:text-foreground"
+            >
+              Score decomposition on Intel
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           )}
 
           <ul className="space-y-1.5">

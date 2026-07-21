@@ -33,13 +33,21 @@ export async function ingestNormalizedClaims(
   indicatorsCreated: number;
   indicatorsUpdated: number;
   evidenceCreated: number;
+  createdIndicatorIds: string[];
 }> {
-  return runInTransaction(async (tx) => {
+  const empty = {
+    indicatorsCreated: 0,
+    indicatorsUpdated: 0,
+    evidenceCreated: 0,
+    createdIndicatorIds: [] as string[],
+  };
+
+  const result = await runInTransaction(async (tx) => {
     const integrationRow = await tx.integration.findFirst({
       where: { id: input.integrationId, tenantId: ctx.tenantId },
     });
     if (!integrationRow) {
-      return { indicatorsCreated: 0, indicatorsUpdated: 0, evidenceCreated: 0 };
+      return empty;
     }
 
     const [indicatorRows, evidenceRows, sourceRows] = await Promise.all([
@@ -94,8 +102,22 @@ export async function ingestNormalizedClaims(
       indicatorsCreated: applied.indicatorsCreated,
       indicatorsUpdated: applied.indicatorsUpdated,
       evidenceCreated: applied.evidenceCreated,
+      createdIndicatorIds: applied.indicatorsToCreate.map((i) => i.id),
     };
   });
+
+  if (result.createdIndicatorIds.length > 0) {
+    const { enqueuePendingIndicatorEnrichments } = await import(
+      "@/lib/enrichment/pending-ingest-enrichment-queue"
+    );
+    await enqueuePendingIndicatorEnrichments({
+      tenantId: ctx.tenantId,
+      indicatorIds: result.createdIndicatorIds,
+      reason: "feed_ingest",
+    });
+  }
+
+  return result;
 }
 
 export async function ingestWorkspaceObservationScoring(

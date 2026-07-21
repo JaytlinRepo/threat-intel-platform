@@ -99,7 +99,7 @@ export function SubmitModeTabs({
               : "border-foreground/10 text-foreground/65 hover:border-foreground/25 hover:text-foreground"
           )}
         >
-          {m === "single" ? "Single indicator" : "Bulk submit"}
+          {m === "single" ? "Single indicator" : "Bulk / upload"}
         </button>
       ))}
     </div>

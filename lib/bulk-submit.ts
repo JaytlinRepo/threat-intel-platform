@@ -13,6 +13,7 @@ export interface BulkSharedContext {
   contextOfObservation: string;
   sensitivity: SubmissionDraft["sensitivity"];
   corroboratingEvidence: string;
+  sourceDocumentId?: string;
 }
 
 export interface BulkParsedRow {

@@ -5,6 +5,10 @@ import { enrichIndicatorAction } from "@/lib/enrichment/actions";
 import { EnrichmentRefreshCooldownError } from "@/lib/enrichment/refresh-cooldown";
 import { applicableEnrichmentKinds } from "@/lib/enrichment/applicable-kinds";
 import {
+  beginInteractiveEnrichmentPriority,
+  endInteractiveEnrichmentPriority,
+} from "@/lib/enrichment/client-enrichment-queue";
+import {
   canManualRefreshNow,
   nextManualRefreshAt,
 } from "@/lib/enrichment/refresh-cooldown";
@@ -80,6 +84,12 @@ export function useIndicatorEnrichment(indicator: Indicator | undefined) {
     setLastAttached(null);
     setLoading(false);
     inFlight.current = null;
+  }, [indicatorId]);
+
+  useEffect(() => {
+    if (!indicatorId) return;
+    beginInteractiveEnrichmentPriority(indicatorId);
+    return () => endInteractiveEnrichmentPriority(indicatorId);
   }, [indicatorId]);
 
   const lastResult = fetchedResult ?? storedResult;

@@ -17,7 +17,8 @@ export type ScheduledCronJob =
   | "weekly-digest"
   | "verdict-ledger-snapshot"
   | "oracle-join"
-  | "calibration-proposal";
+  | "calibration-proposal"
+  | "pending-indicator-enrichment";
 
 const CRON_TO_JOB: Record<string, ScheduledCronJob> = {
   "0 * * * *": "connector-sync",
@@ -27,6 +28,7 @@ const CRON_TO_JOB: Record<string, ScheduledCronJob> = {
   "30 2 * * *": "verdict-ledger-snapshot", // nightly — accumulate real verdicts
   "30 4 * * *": "oracle-join", // nightly, after snapshot — grade matured verdicts
   "0 9 * * 1": "calibration-proposal", // weekly — human-gated calibration proposal
+  "*/15 * * * *": "pending-indicator-enrichment", // drain post-ingest enrich outbox
 };
 
 export function cronJobForSchedule(cron: string): ScheduledCronJob | null {

@@ -741,3 +741,22 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Why:** A single high per-seat ACV sticker mismatched how teams buy (seat count × familiar Pro/Max envelope). Soft caps keep platform work unblocked while still metering cost for burst usage.
 
 **What would flip this:** Self-serve enterprise checkout, hard caps for compliance tenants, or negotiated custom ACV that bypasses the seat catalog entirely (still fine via Stripe Quotes with overrides).
+
+---
+
+## 32 · Post-ingest auto-enrichment with soft vendor budgets (2026-07-21)
+
+**The call:** Newly created indicators from feed/connector ingest are **enqueued** into `PendingIndicatorEnrichment` and drained by the `pending-indicator-enrichment` cron (~every 15 minutes). The worker reuses `enrichIndicator` in **standard** plan mode and `applyIndicatorEnrichment` — same evidence path as manual “Refresh from sources.” Enrichment does **not** run inside the sync HTTP request.
+
+**Skip gates (no vendor call):**
+- Already enriched within `ENRICHMENT_AUTO_REFRESH_DAYS` (default **7**).
+- Current verdict severity is **low** (`bucketFromScore` → `low`). Medium / high / critical still enrich.
+
+**API spend control:**
+- Per-cron batch size (`INGEST_ENRICH_BATCH_SIZE`, default 25).
+- Soft per-vendor daily live-call threshold (`INGEST_ENRICH_VENDOR_DAILY_BUDGET`, default 200). Cache hits do not count. **Crossing the threshold does not pause enrichment** — it sends a one-shot ops alert (`PLATFORM_OPERATOR_EMAILS`) per vendor per UTC day, then continues.
+- Kill switch: `INGEST_AUTO_ENRICH=0`.
+
+**Discipline tests:** Evidence remains append-only / typed; no AI summaries; no bare indicators (feeds still carry claim context).
+
+**What would flip this:** Hard budget caps, per-tenant budgets, priority queues (bypass-first), or enriching updated (not only created) indicators — each needs a separate plan.

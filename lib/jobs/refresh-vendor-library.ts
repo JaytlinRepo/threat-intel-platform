@@ -6,7 +6,8 @@ export type VendorLibraryRefreshResult = {
   errors: number;
 };
 
-/** Bulk vendor refresh is disabled — enrichment is view-driven. Weekly Postgres flush: vendor-cache-flush cron. */
+/** Bulk vendor refresh of the whole inventory is disabled — use view-driven
+ *  refresh on open, plus post-ingest pending-indicator-enrichment for new IOCs. */
 export async function refreshVendorLibraryJob(): Promise<VendorLibraryRefreshResult> {
   return {
     skipped: true,

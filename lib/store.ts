@@ -18,6 +18,10 @@ import {
   loadIndicatorReports,
   saveIndicatorReports,
 } from "@/lib/indicator-report-storage";
+import {
+  loadSourceDocuments,
+  saveSourceDocuments,
+} from "@/lib/source-document-storage";
 import type {
   AuditDestination,
   AuditEntry,
@@ -38,6 +42,7 @@ import type {
   PersonalApiKey,
   ServicePrincipal,
   Source,
+  SourceDocument,
   ThreatGroup,
   User,
   Campaign,
@@ -184,6 +189,22 @@ function redactValue(value: string): string {
   return `${value.slice(0, 12)}…${value.slice(-8)}`;
 }
 
+function withSourceDocumentMembership(
+  documents: SourceDocument[],
+  tenantId: string,
+  documentId: string | undefined,
+  indicatorId: string
+): SourceDocument[] {
+  if (!documentId) return documents;
+  const next = documents.map((doc) => {
+    if (doc.id !== documentId) return doc;
+    if (doc.indicatorIds.includes(indicatorId)) return doc;
+    return { ...doc, indicatorIds: [...doc.indicatorIds, indicatorId] };
+  });
+  saveSourceDocuments(tenantId, next);
+  return next;
+}
+
 interface StoreState {
   // Identity / context
   currentUserId: string;
@@ -226,6 +247,7 @@ interface StoreState {
   clusterDefinitions: ClusterDefinition[];
   watchlists: Watchlist[];
   indicatorReports: import("./indicator-report").IndicatorReportRecord[];
+  sourceDocuments: SourceDocument[];
   /** True when /intelligence auto-loaded sample intel on an empty tenant. */
   intelligencePreviewActive: boolean;
   /** True when /workbench auto-loaded sample investigation data on an empty tenant. */
@@ -238,6 +260,7 @@ interface StoreState {
 
   // Mutations
   addIndicator: (i: Indicator, e: Evidence[]) => string;
+  addSourceDocument: (doc: SourceDocument) => string;
   /** Link platform CVE corpora to an indicator (materializes tenant row + evidence). */
   linkCveToIndicator: (
     indicatorId: string,
@@ -464,6 +487,8 @@ export const useStore = create<StoreState>((set, get) => ({
   acknowledgedAlertIds: [],
   indicatorReports:
     typeof window !== "undefined" ? loadIndicatorReports(TENANT_ACME.id) : [],
+  sourceDocuments:
+    typeof window !== "undefined" ? loadSourceDocuments(TENANT_ACME.id) : [],
   intelligencePreviewActive: false,
   workbenchPreviewActive: false,
   auditDestination: initialTenant.auditDestination,
@@ -1247,7 +1272,11 @@ export const useStore = create<StoreState>((set, get) => ({
       const remappedEvidence = e.map((entry) => ({ ...entry, subjectId: existing.id }));
       const mergedEvidence = [...s.evidence, ...remappedEvidence];
       const updatedIndicator = reconcileIndicatorTenantSignals(
-        { ...existing, value: canonical.value },
+        {
+          ...existing,
+          value: canonical.value,
+          sourceDocumentId: canonical.sourceDocumentId ?? existing.sourceDocumentId,
+        },
         mergedEvidence.filter((entry) => entry.subjectId === existing.id),
         sources
       );
@@ -1277,6 +1306,13 @@ export const useStore = create<StoreState>((set, get) => ({
         },
       })[0]!;
 
+      const sourceDocuments = withSourceDocumentMembership(
+        s.sourceDocuments,
+        s.currentTenantId,
+        updatedIndicator.sourceDocumentId,
+        existing.id
+      );
+
       set({
         indicators: s.indicators.map((indicator) =>
           indicator.id === existing.id ? updatedIndicator : indicator
@@ -1286,6 +1322,7 @@ export const useStore = create<StoreState>((set, get) => ({
         indicatorCveLinks: cveLinkage.indicatorCveLinks,
         audit: [auditEntry, ...s.audit],
         events: [platformEvent, ...s.events],
+        sourceDocuments,
       });
 
       void syncSubmitIndicator({
@@ -1333,6 +1370,12 @@ export const useStore = create<StoreState>((set, get) => ({
       indicatorCveLinks: cveLinkage.indicatorCveLinks,
       audit: [auditEntry, ...s.audit],
       events: [platformEvent, ...s.events],
+      sourceDocuments: withSourceDocumentMembership(
+        s.sourceDocuments,
+        s.currentTenantId,
+        indicator.sourceDocumentId,
+        indicator.id
+      ),
     });
 
     void syncSubmitIndicator({
@@ -1344,6 +1387,14 @@ export const useStore = create<StoreState>((set, get) => ({
     });
 
     return indicator.id;
+  },
+
+  addSourceDocument: (doc) => {
+    const s = get();
+    const sourceDocuments = [doc, ...s.sourceDocuments.filter((d) => d.id !== doc.id)];
+    saveSourceDocuments(s.currentTenantId, sourceDocuments);
+    set({ sourceDocuments });
+    return doc.id;
   },
 
   linkCveToIndicator: (indicatorId, cveId, input) => {
@@ -1786,6 +1837,7 @@ export const useStore = create<StoreState>((set, get) => ({
             ? snapshot.indicatorCveLinks
             : s.indicatorCveLinks,
         indicatorReports: loadIndicatorReports(payload.tenantId),
+        sourceDocuments: loadSourceDocuments(payload.tenantId),
       };
     }),
 

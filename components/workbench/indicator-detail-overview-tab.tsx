@@ -1,6 +1,6 @@
 import { EditableIndicatorDescription } from "@/components/indicators/indicator-curation-fields";
-import { IndicatorMitreTechniques } from "@/components/indicators/indicator-mitre-techniques";
 import { IndicatorRelatedVulnerabilities } from "@/components/indicators/indicator-related-vulnerabilities";
+import { IndicatorSourceDocumentCard } from "@/components/indicators/indicator-source-document";
 import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { indicatorDescription } from "@/lib/indicator-description";
 import type { Campaign, Evidence, Indicator, IndicatorCveLink, ThreatGroup, Vulnerability } from "@/lib/types";
@@ -31,6 +31,10 @@ export function IndicatorDetailOverviewTab({
 
   return (
     <div className="space-y-5 pt-1">
+      {indicator.sourceDocumentId && (
+        <IndicatorSourceDocumentCard sourceDocumentId={indicator.sourceDocumentId} />
+      )}
+
       <div>
         <div className="mb-2 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Description
@@ -59,15 +63,6 @@ export function IndicatorDetailOverviewTab({
         indicatorCveLinks={indicatorCveLinks}
         evidence={evidence}
       />
-
-      {indicator.mitreTechniques && indicator.mitreTechniques.length > 0 && (
-        <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
-          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
-            ATT&CK techniques · {indicator.mitreTechniques.length}
-          </div>
-          <IndicatorMitreTechniques techniqueIds={indicator.mitreTechniques} embedded />
-        </div>
-      )}
     </div>
   );
 }

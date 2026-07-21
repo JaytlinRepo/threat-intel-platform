@@ -5,6 +5,7 @@ import type { ClaimType, Evidence, Source } from "./types";
 const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
   network_telemetry: "Network activity in your environment",
   human_analyst_assertion: "Analyst assessment",
+  document_reference: "Source report",
   sigma_match: "SIEM detection rule match",
   sandbox_detonation: "Malware sandbox analysis",
   yara_match: "YARA rule match",

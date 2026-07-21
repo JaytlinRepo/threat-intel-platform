@@ -9,6 +9,7 @@ import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-he
 import { IndicatorReportModal } from "@/components/indicators/indicator-report-modal";
 import { IndicatorSplunkQueryTab } from "@/components/indicators/splunk-query-tab";
 import { IndicatorDetailActivityTab } from "@/components/workbench/indicator-detail-activity-tab";
+import { IndicatorDetailInsightsTab } from "@/components/workbench/indicator-detail-insights-tab";
 import { IndicatorDetailIntelligenceTab } from "@/components/workbench/indicator-detail-intelligence-tab";
 import { IndicatorDetailOverviewTab } from "@/components/workbench/indicator-detail-overview-tab";
 import { IndicatorDetailReportsTab } from "@/components/workbench/indicator-detail-reports-tab";
@@ -131,7 +132,6 @@ export function IndicatorDetailPanel({
     dispositions,
     cases,
     indicatorEvents,
-    observationTimeline,
     totalObservations,
     memberClusters,
     discoveredAssociations,
@@ -147,6 +147,7 @@ export function IndicatorDetailPanel({
     sourceObservationRollup,
     internalObsTotal,
     environmentSeen,
+    insights,
     hasSplunkTab,
     visibleTabs,
     groups,
@@ -166,7 +167,8 @@ export function IndicatorDetailPanel({
     evidence.length > 0 ||
     hasVendorEnrichment ||
     enrichment.loading ||
-    threatActorContext.hasContext;
+    threatActorContext.hasContext ||
+    (indicator.mitreTechniques?.length ?? 0) > 0;
   const hasActivity =
     totalObservations > 0 ||
     sourceObservationRollup.length > 0 ||
@@ -252,7 +254,6 @@ export function IndicatorDetailPanel({
       sourceAgreement={sourceAgreement}
       submitter={submitter}
       internalObsTotal={internalObsTotal}
-      totalObservations={totalObservations}
       canPromote={canPromote}
       canDeprecate={canDeprecate}
       isOverlay={isOverlay}
@@ -270,8 +271,6 @@ export function IndicatorDetailPanel({
       intelligenceRequirements={intelligenceRequirements}
       threatActorContext={threatActorContext}
       onNavigateIntel={navigateToIntelThreatActor}
-      environmentSeen={environmentSeen}
-      environmentScopeHubView={hubView}
       onGenerateReport={handleGenerateReport}
     />
   );
@@ -357,7 +356,6 @@ export function IndicatorDetailPanel({
         <IndicatorDetailActivityTab
           hasActivity={hasActivity}
           totalObservations={totalObservations}
-          observationTimeline={observationTimeline}
           sourceObservationRollup={sourceObservationRollup}
           showPartnerSection={showPartnerSection}
           hubView={hubView}
@@ -372,6 +370,13 @@ export function IndicatorDetailPanel({
           canRecordDisposition={canRecordDisposition}
           verdictScore={verdict.score}
           onRecordDisposition={handleRecordDisposition}
+        />
+      )}
+
+      {activeTab === "insights" && (
+        <IndicatorDetailInsightsTab
+          insights={insights}
+          indicatorValue={indicator.value}
         />
       )}
 

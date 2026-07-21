@@ -1,6 +1,7 @@
 import { CollapsibleSection } from "@/components/indicators/collapsible-section";
 import { GroupedEvidenceList } from "@/components/indicators/grouped-evidence-list";
 import { IndicatorEnrichmentSection } from "@/components/indicators/indicator-enrichment-section";
+import { IndicatorMitreTechniques } from "@/components/indicators/indicator-mitre-techniques";
 import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
@@ -53,6 +54,17 @@ export function IndicatorDetailIntelligenceTab({
             <IndicatorThreatActorSection context={threatActorContext} variant="embedded" />
           </CollapsibleSection>
         </div>
+      )}
+
+      {(indicator.mitreTechniques?.length ?? 0) > 0 && (
+        <CollapsibleSection
+          title="ATT&CK techniques"
+          badge={indicator.mitreTechniques!.length}
+          subtitle="Techniques mapped directly to this indicator"
+          defaultOpen={false}
+        >
+          <IndicatorMitreTechniques techniqueIds={indicator.mitreTechniques!} embedded />
+        </CollapsibleSection>
       )}
 
       {hasVendorEnrichment && (

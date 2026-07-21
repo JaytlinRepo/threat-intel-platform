@@ -18,6 +18,8 @@ export interface AssocGraphNode {
   /** Peer node only — where the relationship came from. */
   source?: string;
   relation?: string;
+  /** Optional tenant entity id (enterprise browse → open indicator overlay). */
+  entityId?: string;
 }
 
 export interface AssocGraphLink {

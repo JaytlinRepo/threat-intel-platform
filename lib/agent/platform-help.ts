@@ -56,7 +56,7 @@ const ANALYST_TOPICS: HelpTopic[] = [
       /\bbulk submit\b/i,
     ],
     answer:
-      "Submit from **My account → Submit indicator** (or bulk paste on the same flow). You need a value, activity tags, and real observation context — the form runs schema and quality checks before ingest.\n\nAfter vendor enrichment, **completeness gaps** ask for missing analytical slots; answer them or mark **I don't know** before submitting. Bulk import shares one context block across many IOCs.",
+      "Submit from **My account → Submit indicator** (or **Bulk / upload** on the same flow). You need a value, activity tags, and real observation context — the form runs schema and quality checks before ingest.\n\n**Upload report** accepts PDF, Word (.doc/.docx), CSV, TXT, JSON, STIX bundles, and prose (markdown / log / email). Document text is extracted and scanned for IOCs, then you attach shared analytical context before they land in inventory (each IOC stays linked to that source report). Bulk import then **enriches in the background**; opening an indicator pauses the batch and enriches that record first. After vendor enrichment on single submit, **completeness gaps** ask for missing analytical slots; answer them or mark **I don't know** before submitting.",
     navigation: { href: "/profile/submit-indicator", label: "Go to submit indicator" },
   },
   {

@@ -45,10 +45,17 @@ export default function SubmitPage() {
 
   const prefillType = searchParams.get("type");
   const prefillValue = searchParams.get("value")?.trim();
+  const modeParam = searchParams.get("mode");
   const prefillHint =
     prefillValue && prefillType && isSubmitIndicatorType(prefillType)
       ? { type: prefillType, value: prefillValue }
       : undefined;
+
+  useEffect(() => {
+    if (modeParam === "bulk" || modeParam === "upload") {
+      setMode("bulk");
+    }
+  }, [modeParam]);
 
   useEffect(() => {
     if (!prefillValue || !prefillType || !isSubmitIndicatorType(prefillType)) return;

@@ -368,9 +368,15 @@ export async function ingestNormalizedClaimsPersistenceAction(input: {
   indicatorsCreated: number;
   indicatorsUpdated: number;
   evidenceCreated: number;
+  createdIndicatorIds: string[];
 }> {
   if (!isPersistenceEnabled()) {
-    return { indicatorsCreated: 0, indicatorsUpdated: 0, evidenceCreated: 0 };
+    return {
+      indicatorsCreated: 0,
+      indicatorsUpdated: 0,
+      evidenceCreated: 0,
+      createdIndicatorIds: [],
+    };
   }
   return persist(input, (ctx) => ingestNormalizedClaimsRepo(ctx, input));
 }

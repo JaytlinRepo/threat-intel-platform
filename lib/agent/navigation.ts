@@ -63,6 +63,7 @@ function detectIndicatorTab(question: string): IndicatorTab | null {
     /\b(generate|build|pull|create|export)\b/.test(lower) && /\breports?\b/.test(lower);
   if (/\breports?\b/.test(lower) && !reportGeneration) return "reports";
   if (/\b(intel|intelligence)\b/.test(lower)) return "intelligence";
+  if (/\b(insights?|analytics|metrics)\b/.test(lower)) return "insights";
   if (/\b(activity|audit trail)\b/.test(lower)) return "activity";
   if (/\bassociations?\b/.test(lower)) return "associations";
   if (/\bsplunk\b/.test(lower)) return "splunk";

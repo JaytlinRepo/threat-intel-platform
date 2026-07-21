@@ -9,6 +9,7 @@ const VALID_JOBS = new Set<ScheduledCronJob>([
   "vendor-cache-flush",
   "openai-ping",
   "weekly-digest",
+  "pending-indicator-enrichment",
 ]);
 
 function authorizeCron(request: Request): boolean {

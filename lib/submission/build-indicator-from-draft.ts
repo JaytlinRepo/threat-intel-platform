@@ -3,10 +3,21 @@ import { claimsToEvidence, kindFromClaimExternalId } from "@/lib/enrichment/evid
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import {
+  formatSourceDocumentClaim,
+  sourceDocumentArtifactRef,
+} from "@/lib/source-document";
+import {
   activityTagsForDraft,
   resolveActivityClassFromTags,
 } from "@/lib/submission/activity-tags";
-import type { Evidence, GapQuestion, Indicator, SubmissionDraft, User } from "@/lib/types";
+import type {
+  Evidence,
+  GapQuestion,
+  Indicator,
+  SourceDocument,
+  SubmissionDraft,
+  User,
+} from "@/lib/types";
 
 export function buildIndicatorFromSubmission(input: {
   draft: SubmissionDraft;
@@ -14,8 +25,11 @@ export function buildIndicatorFromSubmission(input: {
   gaps: GapQuestion[];
   enrichment: EnrichmentResult | null;
   indicatorId?: string;
+  sourceDocument?: SourceDocument | null;
 }): { indicator: Indicator; evidence: Evidence[] } {
   const { draft, user, gaps, enrichment } = input;
+  const sourceDocument = input.sourceDocument ?? null;
+  const sourceDocumentId = sourceDocument?.id ?? draft.sourceDocumentId;
   const id = input.indicatorId ?? `ind_${Math.random().toString(36).slice(2, 8)}`;
   const now = new Date().toISOString();
   const massScanner = enrichment?.claims.some((c) => c.hints?.isMassScanner) ?? false;
@@ -43,6 +57,7 @@ export function buildIndicatorFromSubmission(input: {
       ? 1
       : undefined,
     isMassScanner: massScanner,
+    ...(sourceDocumentId ? { sourceDocumentId } : {}),
   };
 
   const evidenceList: Evidence[] = [
@@ -59,8 +74,29 @@ export function buildIndicatorFromSubmission(input: {
       isTransitive: false,
       chainOfCustody: [{ at: now, by: user.id, action: "submitted" }],
       signal: "supporting",
+      ...(sourceDocumentId
+        ? { rawArtifactRef: sourceDocumentArtifactRef(sourceDocumentId) }
+        : {}),
     },
   ];
+
+  if (sourceDocument) {
+    evidenceList.push({
+      id: `ev_${Math.random().toString(36).slice(2, 8)}`,
+      subjectId: id,
+      subjectKind: "indicator",
+      claimType: "document_reference",
+      claimValue: formatSourceDocumentClaim(sourceDocument),
+      sourceId: DEMO_ANALYST_SOURCE_ID,
+      sourceConfidence: 1,
+      observedAt: now,
+      assertedAt: now,
+      isTransitive: false,
+      rawArtifactRef: sourceDocumentArtifactRef(sourceDocument.id),
+      chainOfCustody: [{ at: now, by: user.id, action: "imported_from_document" }],
+      signal: "neutral",
+    });
+  }
 
   for (const g of gaps) {
     if (g.answer && !g.markedUnknown) {

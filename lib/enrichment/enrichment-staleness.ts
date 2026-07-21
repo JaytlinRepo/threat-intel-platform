@@ -1,5 +1,6 @@
-// View-driven enrichment — refresh vendor data only when an analyst opens a
-// stale indicator. Unviewed IOCs are not proactively re-enriched.
+// View-driven enrichment — refresh vendor data when an analyst opens a stale
+// indicator. New IOCs from feed/SIEM ingest are also queued for background
+// enrichment (see pending-indicator-enrichment cron + INGEST_AUTO_ENRICH).
 
 import { vendorIndicatorEvidence } from "./stored-vendor-data";
 import type { Evidence, Source } from "../types";

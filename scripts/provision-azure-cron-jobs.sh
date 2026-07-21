@@ -48,6 +48,7 @@ declare -a JOBS=(
   "intellescope-cron-connector-sync|0 * * * *|connector-sync"
   "intellescope-cron-platform-feeds|0 6 * * *|platform-feeds-sync"
   "intellescope-cron-vendor-flush|0 3 * * 0|vendor-cache-flush"
+  "intellescope-cron-pending-enrich|*/15 * * * *|pending-indicator-enrichment"
 )
 
 write_job_yaml() {

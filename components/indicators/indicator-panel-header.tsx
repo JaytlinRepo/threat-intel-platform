@@ -5,13 +5,11 @@ import { IndicatorDetailHero } from "@/components/indicators/indicator-detail-he
 import { IndicatorIntelSynthesis } from "@/components/indicators/indicator-intel-synthesis";
 import { IndicatorRecommendationCard } from "@/components/indicators/indicator-recommendation-card";
 import { IndicatorThreatActorSection } from "@/components/indicators/indicator-threat-actor-section";
-import { IndicatorSnapshotStrip } from "@/components/indicators/indicator-snapshot-strip";
 import { useIndicatorPanelBrief } from "@/components/indicators/use-indicator-panel-brief";
 import { useStore } from "@/lib/store";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { matchingIRs } from "@/lib/ir-match";
 import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-context";
-import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits } from "@/lib/indicator-traits";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
@@ -30,7 +28,6 @@ export function IndicatorPanelHeader({
   sourceAgreement,
   submitter,
   internalObsTotal,
-  totalObservations,
   canPromote,
   canDeprecate,
   isOverlay,
@@ -48,8 +45,6 @@ export function IndicatorPanelHeader({
   intelligenceRequirements,
   threatActorContext,
   onNavigateIntel,
-  environmentSeen,
-  environmentScopeHubView,
   onGenerateReport,
 }: {
   indicator: Indicator;
@@ -61,7 +56,6 @@ export function IndicatorPanelHeader({
   sourceAgreement: SourceAgreement;
   submitter?: User;
   internalObsTotal: number;
-  totalObservations: number;
   canPromote: boolean;
   canDeprecate: boolean;
   isOverlay: boolean;
@@ -79,8 +73,6 @@ export function IndicatorPanelHeader({
   intelligenceRequirements: IntelligenceRequirement[];
   threatActorContext?: IndicatorThreatActorContext;
   onNavigateIntel?: () => void;
-  environmentSeen?: IndicatorEnvironmentSeen;
-  environmentScopeHubView?: boolean;
   onGenerateReport?: (sensitivity: import("@/lib/types").Sensitivity) => void;
 }) {
   const tenantAssets = useStore((s) => s.tenantAssets);
@@ -153,12 +145,6 @@ export function IndicatorPanelHeader({
         tagsReadOnly={tagsReadOnly}
         onTagsSave={onTagsSave}
         onGenerateReport={onGenerateReport}
-      />
-      <IndicatorSnapshotStrip
-        evidenceCount={evidence.length}
-        totalObservations={totalObservations}
-        environmentSeen={environmentSeen}
-        environmentScopeHubView={environmentScopeHubView}
       />
       <IndicatorRecommendationCard
         indicator={indicator}

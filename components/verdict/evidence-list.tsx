@@ -1,6 +1,7 @@
 "use client";
-import { useSourcesMap } from "@/lib/store";
+import { useSourcesMap, useStore } from "@/lib/store";
 import { claimTypeLabel } from "@/lib/verdict-display";
+import { parseSourceDocumentArtifactRef } from "@/lib/source-document";
 import type { Evidence } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { SourcePill } from "@/components/design-system";
@@ -16,6 +17,7 @@ export function EvidenceList({
   relaxed?: boolean;
 }) {
   const sources = useSourcesMap();
+  const sourceDocuments = useStore((s) => s.sourceDocuments);
   const sorted = [...evidence].sort((a, b) => (b.observedAt > a.observedAt ? 1 : -1));
 
   if (sorted.length === 0) {
@@ -26,6 +28,10 @@ export function EvidenceList({
     <ul className="divide-y divide-border/60">
       {sorted.map((e) => {
         const src = sources[e.sourceId];
+        const documentId = parseSourceDocumentArtifactRef(e.rawArtifactRef);
+        const document = documentId
+          ? sourceDocuments.find((doc) => doc.id === documentId)
+          : undefined;
         return (
           <li key={e.id} className={cn("py-3 first:pt-0 last:pb-0", relaxed && "py-4")}>
             <div className="flex items-start gap-3">
@@ -67,6 +73,21 @@ export function EvidenceList({
                   <span className={cn("font-medium", signalTextClass(e.signal))}>
                     {signalLabel(e.signal)}
                   </span>
+                  {document && (
+                    <span className="inline-flex items-center gap-1 text-foreground/75">
+                      <FileText className="h-3 w-3 shrink-0" />
+                      <span className="font-mono">{document.filename}</span>
+                    </span>
+                  )}
+                  {!document && e.rawArtifactRef && (
+                    <span
+                      className="inline-flex items-center gap-1"
+                      title={e.rawArtifactRef}
+                    >
+                      <FileText className="h-3 w-3 shrink-0" />
+                      <span className="font-mono">{e.rawArtifactRef}</span>
+                    </span>
+                  )}
                   <span
                     className="inline-flex items-center gap-1"
                     title={`evidence id ${e.id}`}

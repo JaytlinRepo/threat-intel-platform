@@ -22,10 +22,20 @@ import {
   validateBulkRows,
   type BulkSharedContext,
 } from "@/lib/bulk-submit";
+import {
+  INDICATOR_REPORT_ACCEPT,
+  parseIndicatorReport,
+} from "@/lib/parse-indicator-report";
+import { extractReportFileText } from "@/lib/extract-report-text";
 import { buildIndicatorFromSubmission } from "@/lib/submission/build-indicator-from-draft";
+import { makeSourceDocument } from "@/lib/source-document";
+import { putSourceDocumentBlob } from "@/lib/source-document-blob-store";
+import { enqueueBulkSubmitEnrichments } from "@/lib/enrichment/client-enrichment-queue";
+import { enqueueBulkSubmitEnrichmentAction } from "@/lib/enrichment/bulk-submit-enrichment-action";
 import { validateSchema, validateContent } from "@/lib/validation";
-import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { SourceDocument } from "@/lib/types";
 
 const DEFAULT_SHARED: BulkSharedContext = {
   sourceOfObservation: "partner_share",
@@ -53,11 +63,29 @@ function sharedContextFindings(shared: BulkSharedContext): ValidationFinding[] {
 export function BulkSubmitPanel({ user }: { user: User }) {
   const router = useRouter();
   const addIndicator = useStore((s) => s.addIndicator);
+  const addSourceDocument = useStore((s) => s.addSourceDocument);
+  const sourceDocuments = useStore((s) => s.sourceDocuments);
+  const currentTenantId = useStore((s) => s.currentTenantId);
   const [shared, setShared] = useState<BulkSharedContext>(DEFAULT_SHARED);
   const [paste, setPaste] = useState("");
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [parseMode, setParseMode] = useState<"lines" | "report">("lines");
+  const [scanStatus, setScanStatus] = useState<"idle" | "scanning" | "error">("idle");
+  const [scanError, setScanError] = useState<string | null>(null);
   const [submittedCount, setSubmittedCount] = useState<number | null>(null);
 
-  const parsed = useMemo(() => parseBulkInput(paste), [paste]);
+  const linkedDocument = useMemo(
+    () =>
+      shared.sourceDocumentId
+        ? sourceDocuments.find((doc) => doc.id === shared.sourceDocumentId) ?? null
+        : null,
+    [shared.sourceDocumentId, sourceDocuments]
+  );
+
+  const parsed = useMemo(
+    () => (parseMode === "report" ? parseIndicatorReport(paste) : parseBulkInput(paste)),
+    [paste, parseMode]
+  );
   const validated = useMemo(() => validateBulkRows(parsed, shared), [parsed, shared]);
   const sharedFindings = useMemo(() => sharedContextFindings(shared), [shared]);
   const sharedBlockers = sharedFindings.filter((f) => f.severity === "block");
@@ -67,24 +95,77 @@ export function BulkSubmitPanel({ user }: { user: User }) {
     readyCount > 0 &&
     !sharedBlockers.some((f) => f.field === "activityTags" || f.field === "contextOfObservation");
 
+  async function registerUploadedReport(file: File, text: string): Promise<SourceDocument> {
+    const doc = makeSourceDocument({
+      filename: file.name,
+      text,
+      uploadedBy: user.id,
+      sourceOfObservation: "external_report",
+      mimeType: file.type || undefined,
+      byteSize: file.size,
+      tenantId: currentTenantId,
+    });
+
+    if (doc.storageRef) {
+      try {
+        await putSourceDocumentBlob({
+          storageRef: doc.storageRef,
+          tenantId: currentTenantId,
+          documentId: doc.id,
+          filename: doc.filename,
+          mimeType: doc.mimeType,
+          data: await file.arrayBuffer(),
+          storedAt: doc.uploadedAt,
+        });
+      } catch {
+        // Metadata still lands; download may be unavailable this session.
+      }
+    }
+
+    addSourceDocument(doc);
+    return doc;
+  }
+
   function onSubmit() {
     const ready = validated.filter((row) => row.canSubmit);
     if (ready.length === 0 || !canSubmit) return;
 
+    const sourceDocument =
+      linkedDocument ??
+      (shared.sourceDocumentId
+        ? sourceDocuments.find((doc) => doc.id === shared.sourceDocumentId) ?? null
+        : null);
+
+    const submittedIds: string[] = [];
     for (const row of ready) {
       const draft: SubmissionDraft = {
         indicatorType: row.indicatorType,
         value: row.value,
         ...shared,
+        sourceDocumentId: sourceDocument?.id ?? shared.sourceDocumentId,
       };
       const { indicator, evidence } = buildIndicatorFromSubmission({
         draft,
         user,
         gaps: [],
         enrichment: null,
+        sourceDocument,
       });
-      addIndicator(indicator, evidence);
+      submittedIds.push(addIndicator(indicator, evidence));
     }
+
+    enqueueBulkSubmitEnrichments(submittedIds);
+    void enqueueBulkSubmitEnrichmentAction({
+      role: user.role,
+      actorId: user.id,
+      tenantId: currentTenantId,
+      canRead: user.canRead,
+      canEdit: user.canEdit,
+      canSubmitIndicators: user.canSubmitIndicators,
+      indicatorIds: submittedIds,
+    }).catch(() => {
+      // Client queue still runs; server outbox is best-effort when persistence is on.
+    });
 
     setSubmittedCount(ready.length);
   }
@@ -98,8 +179,15 @@ export function BulkSubmitPanel({ user }: { user: User }) {
             {submittedCount} indicator{submittedCount === 1 ? "" : "s"} submitted
           </div>
           <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-foreground/70">
-            All rows are provisional and appear in the inventory. Vendor enrichment runs when you
-            open each indicator (same as single submit after import).
+            All rows are provisional and appear in the inventory
+            {linkedDocument ? (
+              <>
+                , linked to report{" "}
+                <span className="font-mono text-foreground/90">{linkedDocument.filename}</span>
+              </>
+            ) : null}
+            . Vendor enrichment starts in the background; opening an indicator jumps that one to
+            the front of the line.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
@@ -112,6 +200,10 @@ export function BulkSubmitPanel({ user }: { user: User }) {
               variant="outline"
               onClick={() => {
                 setPaste("");
+                setUploadedFileName(null);
+                setParseMode("lines");
+                setScanStatus("idle");
+                setScanError(null);
                 setShared(DEFAULT_SHARED);
                 setSubmittedCount(null);
               }}
@@ -136,8 +228,8 @@ export function BulkSubmitPanel({ user }: { user: User }) {
             <span className="text-red-400">*</span> and outline.
           </p>
           <p className="mt-3 rounded-md border border-dashed border-foreground/15 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/60">
-            Vendor enrichment is not run during bulk import. Rows land with your shared context
-            only — opening each indicator in the inventory triggers automatic enrichment.
+            After submit, vendor enrichment runs in the background for the batch. Opening an
+            indicator pauses the batch and enriches that record first.
           </p>
         </div>
 
@@ -242,24 +334,101 @@ export function BulkSubmitPanel({ user }: { user: User }) {
               Indicators
             </div>
             <p className="mt-1 text-[14px] text-foreground/65">
-              One per line. Optional CSV: <span className="font-mono">type,value</span> or{" "}
-              <span className="font-mono">value,type</span>. Types auto-detect when omitted.
+              Paste a list, or upload a report (PDF, Word .doc/.docx, CSV, TXT, JSON, STIX,
+              markdown / log / email). We scan the document text for indicators. Optional CSV
+              columns: <span className="font-mono">type,value</span> or{" "}
+              <span className="font-mono">value,type</span>.
             </p>
+            {scanStatus === "scanning" && (
+              <p className="mt-2 inline-flex items-center gap-2 text-[13px] text-foreground/70">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Scanning report for indicators…
+              </p>
+            )}
+            {scanError && (
+              <p className="mt-2 text-[13px] text-amber-800 dark:text-amber-300">{scanError}</p>
+            )}
+            {uploadedFileName && scanStatus !== "scanning" && (
+              <p className="mt-2 text-[13px] text-foreground/70">
+                Loaded <span className="font-mono text-foreground/90">{uploadedFileName}</span>
+                {linkedDocument ? " · tied to source document" : ""}
+                {" · scanned for IOCs"}
+                {" · "}
+                <button
+                  type="button"
+                  className="underline underline-offset-2 hover:text-foreground"
+                  onClick={() => {
+                    setPaste("");
+                    setUploadedFileName(null);
+                    setParseMode("lines");
+                    setScanStatus("idle");
+                    setScanError(null);
+                    setShared((current) => ({
+                      ...current,
+                      sourceDocumentId: undefined,
+                    }));
+                  }}
+                >
+                  Clear
+                </button>
+              </p>
+            )}
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/30">
+          <label
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/30",
+              scanStatus === "scanning" && "pointer-events-none opacity-60"
+            )}
+          >
             <Upload className="h-3.5 w-3.5" />
-            Import CSV
+            Upload report
             <input
               type="file"
-              accept=".csv,.txt"
+              accept={INDICATOR_REPORT_ACCEPT}
               className="hidden"
+              disabled={scanStatus === "scanning"}
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => setPaste(String(reader.result ?? ""));
-                reader.readAsText(file);
                 e.target.value = "";
+                if (!file) return;
+
+                void (async () => {
+                  setScanStatus("scanning");
+                  setScanError(null);
+                  setUploadedFileName(file.name);
+                  try {
+                    const { text } = await extractReportFileText(file);
+                    const doc = await registerUploadedReport(file, text);
+                    setPaste(text);
+                    setParseMode("report");
+                    setScanStatus("idle");
+                    setShared((current) => ({
+                      ...current,
+                      sourceDocumentId: doc.id,
+                      sourceOfObservation:
+                        current.sourceOfObservation === "partner_share"
+                          ? "external_report"
+                          : current.sourceOfObservation,
+                      contextOfObservation:
+                        current.contextOfObservation.trim().length > 0
+                          ? current.contextOfObservation
+                          : `Imported from report file “${file.name}” (text scanned for indicators).`,
+                    }));
+                  } catch (error) {
+                    setPaste("");
+                    setParseMode("lines");
+                    setScanStatus("error");
+                    setScanError(
+                      error instanceof Error
+                        ? error.message
+                        : "Could not scan this report for indicators."
+                    );
+                    setShared((current) => ({
+                      ...current,
+                      sourceDocumentId: undefined,
+                    }));
+                  }
+                })();
               }}
             />
           </label>
@@ -269,7 +438,16 @@ export function BulkSubmitPanel({ user }: { user: User }) {
           rows={10}
           placeholder={`${REF.fin7SmishGateway}\n${REF.nobeliumPhishDomain}\n${REF.pdfLureUrl}\nsha256, ${REF.eicarSha256}`}
           value={paste}
-          onChange={(e) => setPaste(e.target.value)}
+          onChange={(e) => {
+            setPaste(e.target.value);
+            setUploadedFileName(null);
+            setParseMode("lines");
+            setShared((current) =>
+              current.sourceDocumentId
+                ? { ...current, sourceDocumentId: undefined }
+                : current
+            );
+          }}
           className="font-mono text-[13px]"
         />
 
