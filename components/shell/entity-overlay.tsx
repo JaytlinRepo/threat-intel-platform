@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,13 +27,29 @@ import {
   stripIndicatorOverlayParams,
 } from "@/lib/entity-overlay-url";
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
-import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
-import { ThreatGroupDetailPanel } from "@/components/intelligence/threat-group-detail-panel";
-import { VulnerabilityDetailPanel } from "@/components/intelligence/vulnerability-detail-panel";
-import { ClusterDetailPanel } from "@/components/intelligence/cluster-detail-panel";
 import { AddToAnalystButton } from "@/components/analyst/add-to-analyst-button";
 import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 import { useStore } from "@/lib/store";
+
+// Each of these panels is a self-contained detail surface only mounted once an
+// entity overlay is opened — load them on demand instead of in the initial
+// bundle every page pays for via EntityOverlayProvider.
+const IndicatorDetailPanel = dynamic(
+  () => import("@/components/workbench/indicator-detail-panel").then((mod) => mod.IndicatorDetailPanel),
+  { ssr: false }
+);
+const ThreatGroupDetailPanel = dynamic(
+  () => import("@/components/intelligence/threat-group-detail-panel").then((mod) => mod.ThreatGroupDetailPanel),
+  { ssr: false }
+);
+const VulnerabilityDetailPanel = dynamic(
+  () => import("@/components/intelligence/vulnerability-detail-panel").then((mod) => mod.VulnerabilityDetailPanel),
+  { ssr: false }
+);
+const ClusterDetailPanel = dynamic(
+  () => import("@/components/intelligence/cluster-detail-panel").then((mod) => mod.ClusterDetailPanel),
+  { ssr: false }
+);
 
 interface EntityTarget {
   kind: EntityKind;

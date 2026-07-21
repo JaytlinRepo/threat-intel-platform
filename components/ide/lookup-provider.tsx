@@ -14,7 +14,6 @@ import {
   ideRemoveHistoryAction,
   ideUsageSummaryAction,
 } from "@/lib/ide/actions";
-import { isValidCveId } from "@/lib/platform-feeds/cve-id";
 import {
   hasDuplicateLookupSegments,
   partitionLookupSegments,
@@ -33,12 +32,7 @@ import {
   IdeLookupContextProvider,
   type WorkspaceTab,
 } from "@/components/ide/ide-lookup-context";
-import {
-  bulkCollectionDisplayTitle,
-  bulkLookupPendingRow,
-  bulkLookupRowFromError,
-  bulkLookupRowFromSession,
-} from "@/lib/ide/bulk-lookup";
+import { bulkCollectionDisplayTitle, bulkLookupPendingRow } from "@/lib/ide/bulk-lookup";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
 import { useLookupHistorySync } from "@/components/ide/use-lookup-history-sync";
 import { useLookupSessionHydration } from "@/components/ide/use-lookup-session-hydration";
@@ -93,11 +87,9 @@ export function LookupProvider({
   const idRef = useRef(0);
   const newId = () => `tab-${(idRef.current += 1)}`;
   const bulkDraftTabIdRef = useRef<string | null>(null);
-  const submittedSegmentsRef = useRef<Set<string>>(new Set());
 
   const resetBulkDraft = useCallback(() => {
     bulkDraftTabIdRef.current = null;
-    submittedSegmentsRef.current.clear();
   }, []);
 
   const refreshUsage = useCallback(async () => {
@@ -470,120 +462,6 @@ export function LookupProvider({
     ]
   );
 
-  const appendLookupSegment = useCallback(
-    async (rawSegment: string) => {
-      const segment = rawSegment.trim();
-      if (!segment) return;
-
-      const segmentKey = segment.toLowerCase();
-      if (submittedSegmentsRef.current.has(segmentKey)) return;
-
-      // CVE segments open a dossier tab — never go through IOC parse / bulk rows.
-      // Quota is enforced server-side so reopening an existing CVE still works
-      // when the shared Usage pool is exhausted.
-      if (isValidCveId(segment)) {
-        submittedSegmentsRef.current.add(segmentKey);
-        await openCveDossier(segment);
-        return;
-      }
-
-      if (usageExhausted) {
-        setError(
-          "Daily Usage limit reached — resets tomorrow (UTC), or upgrade to continue."
-        );
-        return;
-      }
-
-      submittedSegmentsRef.current.add(segmentKey);
-
-      if (!bulkAllowed) {
-        setBusy(true);
-        setBusyKind("lookup");
-        setPendingLookupValue(segment);
-        setError(null);
-        try {
-          const record = await ideLookupAction({ value: segment });
-          openLookupTab(record);
-          await refreshMeta();
-        } catch (err) {
-          setError(err instanceof Error ? err.message : String(err));
-        } finally {
-          setBusy(false);
-          setBusyKind(null);
-          setPendingLookupValue(null);
-        }
-        return;
-      }
-
-      setBusy(true);
-      setBusyKind(bulkDraftTabIdRef.current ? "bulk" : "lookup");
-      setError(null);
-
-      let tabId = bulkDraftTabIdRef.current;
-      const existingTab = tabId
-        ? tabsRef.current.find((tab) => tab.id === tabId && tab.kind === "bulk")
-        : null;
-      const nextLine =
-        existingTab?.kind === "bulk" ? existingTab.results.length + 1 : 1;
-
-      try {
-        const record = await ideLookupAction({ value: segment });
-        const row = bulkLookupRowFromSession(nextLine, segment, record);
-
-        if (tabId && existingTab?.kind === "bulk") {
-          const results = [...existingTab.results, row];
-          setTabs((previous) =>
-            previous.map((tab) =>
-              tab.id === tabId && tab.kind === "bulk"
-                ? { ...tab, results, title: `Bulk (${results.length})` }
-                : tab
-            )
-          );
-          syncCollectionEntry(tabId, results);
-        } else {
-          tabId = newId();
-          bulkDraftTabIdRef.current = tabId;
-          const results = [row];
-          setTabs((previous) => [
-            ...previous,
-            { id: tabId!, kind: "bulk", title: "Bulk (1)", results },
-          ]);
-          setActiveId(tabId);
-          syncCollectionEntry(tabId, results);
-        }
-        await refreshMeta();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        const row = bulkLookupRowFromError(nextLine, segment, message);
-        if (tabId && existingTab?.kind === "bulk") {
-          const results = [...existingTab.results, row];
-          setTabs((previous) =>
-            previous.map((tab) =>
-              tab.id === tabId && tab.kind === "bulk"
-                ? { ...tab, results, title: `Bulk (${results.length})` }
-                : tab
-            )
-          );
-          syncCollectionEntry(tabId, results);
-        } else {
-          tabId = newId();
-          bulkDraftTabIdRef.current = tabId;
-          const results = [row];
-          setTabs((previous) => [
-            ...previous,
-            { id: tabId!, kind: "bulk", title: "Bulk (1)", results },
-          ]);
-          setActiveId(tabId);
-          syncCollectionEntry(tabId, results);
-        }
-      } finally {
-        setBusy(false);
-        setBusyKind(null);
-      }
-    },
-    [bulkAllowed, openCveDossier, openLookupTab, refreshMeta, refreshUsage, syncCollectionEntry, usageExhausted]
-  );
-
   const openHistoryEntry = useCallback(
     async (entry: IdeHistoryEntry) => {
       if (entry.kind === "cve") {
@@ -778,7 +656,6 @@ export function LookupProvider({
   const contextValue = useMemo(
     () => ({
       runLookup,
-      appendLookupSegment,
       runCompare,
       busy,
       busyKind,
@@ -812,7 +689,6 @@ export function LookupProvider({
     }),
     [
       runLookup,
-      appendLookupSegment,
       runCompare,
       busy,
       busyKind,

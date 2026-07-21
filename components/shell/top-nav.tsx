@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { AccountMenuItems } from "./avatar-menu";
-import { CommandPalette } from "./command-palette";
 import { AgentToggleButton } from "@/components/agent/agent-toggle-button";
 import {
   DropdownMenu,
@@ -16,6 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Menu, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+// Only pulled into the bundle once the palette is actually opened.
+const CommandPalette = dynamic(
+  () => import("./command-palette").then((mod) => mod.CommandPalette),
+  { ssr: false }
+);
 
 // Top-level destinations. Settings/audit live in the account section of the menu.
 // Submit is an action inside Workbench, not a destination here.
@@ -32,8 +38,16 @@ export function TopNav() {
   const pathname = usePathname();
 
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Once opened, keep the palette mounted (fast reopen) — but never mount it,
+  // and never pull in its chunk, before the first open.
+  const [paletteMounted, setPaletteMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isMac, setIsMac] = useState(true);
+
+  const openPalette = () => {
+    setPaletteMounted(true);
+    setPaletteOpen(true);
+  };
 
   // Hover-intent: open on hover, and keep it open while the pointer travels from
   // the button to the (portaled) menu. A short close delay avoids flicker.
@@ -54,10 +68,11 @@ export function TopNav() {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setPaletteMounted(true);
         setPaletteOpen((v) => !v);
       } else if (e.key === "/" && !isInputTarget(e.target)) {
         e.preventDefault();
-        setPaletteOpen(true);
+        openPalette();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -119,7 +134,7 @@ export function TopNav() {
           <div className="w-full">
             <button
               type="button"
-              onClick={() => setPaletteOpen(true)}
+              onClick={openPalette}
               aria-label="Search the workbench"
               className="flex w-full items-center gap-2.5 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-3.5 py-2 text-[14px] text-foreground/55 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.25)] transition-colors hover:border-foreground/20 hover:text-foreground/70"
             >
@@ -139,7 +154,9 @@ export function TopNav() {
         </div>
       </header>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {paletteMounted && (
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      )}
     </>
   );
 }

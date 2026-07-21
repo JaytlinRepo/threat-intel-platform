@@ -53,8 +53,6 @@ export type BulkCollectionMutationResult =
 /** Shared lookup state so the top-nav search and the workspace body stay in sync. */
 export interface IdeLookupContextValue {
   runLookup: (raw: string) => Promise<void>;
-  /** Submit one segment — builds an incremental bulk tab when bulk is allowed. */
-  appendLookupSegment: (segment: string) => Promise<void>;
   runCompare: (left: string, right: string) => Promise<void>;
   busy: boolean;
   /** What kind of work is in flight — drives loading chrome. */
