@@ -67,8 +67,11 @@ export function shouldRunAgentResearchTools(
     if (isLookupSessionScopedQuestion(question, ctx.lookupSession)) return true;
   }
 
-  // Platform / enterprise inventory surfaces — Lookup IDE never enters this branch.
-  if (ctx?.surface !== "analyst_ide" && ctx?.surface !== "enterprise_lookup" && ctx?.tenant) {
+  // Platform / enterprise inventory surfaces — standalone Lookup (analyst_ide)
+  // never enters this branch. Enterprise Lookup does: it has tenant inventory and
+  // needs disposition / indicator / search tools when the analyst asks about
+  // environment outcomes (with or without an active enrichment session).
+  if (ctx?.surface !== "analyst_ide" && ctx?.tenant) {
     // "open intelligence tab" / "go to dashboards" are UI navigation, not research.
     if (resolveAppNavigation(question)) return false;
     if (isLookupAssociationQuestion(question)) return true;
@@ -114,7 +117,6 @@ export function runAgentResearchTools(
   if (
     ctx.tenant &&
     ctx.surface !== "analyst_ide" &&
-    ctx.surface !== "enterprise_lookup" &&
     isLookupAssociationQuestion(question)
   ) {
     const associated = runAssociatedIocLookupTool(ctx);

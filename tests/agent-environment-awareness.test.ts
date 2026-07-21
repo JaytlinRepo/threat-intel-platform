@@ -13,25 +13,25 @@ const dispositions: Disposition[] = [
     indicatorId: "ind_1",
     controlId: "ctrl_splunk",
     controlKind: "siem",
-    deployedAt: "2026-07-10T12:00:00.000Z",
+    deployedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     outcome: "bypassed",
     bypassCause: "coverage_gap",
     analystConfirmed: true,
     encounterCount: 4,
     blockCount: 0,
-    lastEncounterAt: "2026-07-10T18:00:00.000Z",
+    lastEncounterAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
   },
   {
     id: "disp_2",
     indicatorId: "ind_1",
     controlId: "ctrl_defender",
     controlKind: "edr",
-    deployedAt: "2026-07-09T08:00:00.000Z",
+    deployedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
     outcome: "blocked",
     analystConfirmed: true,
     encounterCount: 12,
     blockCount: 12,
-    lastEncounterAt: "2026-07-11T01:00:00.000Z",
+    lastEncounterAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
   },
 ];
 
@@ -208,5 +208,31 @@ describe("Lookup isolation for env tools", () => {
       tenant,
     });
     expect(bundle.tools.some((t) => t.toolId === "tenant_disposition_search")).toBe(true);
+  });
+
+  it("runs disposition and indicator tools on enterprise_lookup (tenant present)", () => {
+    const dispositionBundle = runAgentResearchTools("what was bypassed last 7 days", {
+      question: "what was bypassed last 7 days",
+      surface: "enterprise_lookup",
+      tenant,
+    });
+    expect(dispositionBundle.tools.some((t) => t.toolId === "tenant_disposition_search")).toBe(
+      true
+    );
+
+    const indicatorBundle = runAgentResearchTools("what is the score for 203.0.113.50", {
+      question: "what is the score for 203.0.113.50",
+      surface: "enterprise_lookup",
+      tenant,
+      pageContext: {
+        pathname: "/research",
+        surface: "enterprise_lookup",
+        locationLabel: "Research",
+        narrative: "",
+        overlayStack: [],
+        summary: "",
+      },
+    });
+    expect(indicatorBundle.tools.some((t) => t.toolId === "tenant_indicator_get")).toBe(true);
   });
 });
