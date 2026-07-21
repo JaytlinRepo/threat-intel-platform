@@ -10,22 +10,12 @@ import {
   ideGetMalwareSessionAction,
   ideGetCveSessionAction,
   ideGetSessionAction,
-  ideHistoryAction,
   ideLookupAction,
-  ideRefreshEnrichmentAction,
   ideRemoveHistoryAction,
   ideUsageSummaryAction,
 } from "@/lib/ide/actions";
 import { isValidCveId } from "@/lib/platform-feeds/cve-id";
 import {
-  bulkCollectionNeedsSessionHydration,
-  hydrateBulkCollectionRows,
-  loadSavedBulkCollections,
-  saveSavedBulkCollections,
-  type SavedBulkCollection,
-} from "@/lib/ide/bulk-collections-storage";
-import {
-  collectLookupSegments,
   hasDuplicateLookupSegments,
   partitionLookupSegments,
 } from "@/lib/ide/lookup-search-input";
@@ -41,7 +31,6 @@ import type { CveDossier } from "@/lib/ide/cve-dossier";
 import type { MalwareDossier } from "@/lib/ide/malware-dossier";
 import {
   IdeLookupContextProvider,
-  type BulkCollectionMutationResult,
   type WorkspaceTab,
 } from "@/components/ide/ide-lookup-context";
 import {
@@ -49,14 +38,12 @@ import {
   bulkLookupPendingRow,
   bulkLookupRowFromError,
   bulkLookupRowFromSession,
-  BULK_LOOKUP_MAX_SIZE,
-  maxBulkLookupLine,
-  normalizeBulkCollectionTitle,
-  partitionBulkAddSegments,
-  remapBulkLookupLines,
-  type IdeBulkLookupRow,
 } from "@/lib/ide/bulk-lookup";
 import { LOOKUP_HOME_PATH } from "@/lib/lookup-product";
+import { useLookupHistorySync } from "@/components/ide/use-lookup-history-sync";
+import { useLookupSessionHydration } from "@/components/ide/use-lookup-session-hydration";
+import { useLookupEnrichmentRefresh } from "@/components/ide/use-lookup-enrichment-refresh";
+import { useLookupBulkCollections } from "@/components/ide/use-lookup-bulk-collections";
 
 /** Survives LookupProvider remounts so a soft-nav can't re-issue the same replace. */
 let lastWrittenLookupDeepLinkUrl: string | null = null;
@@ -81,79 +68,36 @@ export function LookupProvider({
   const [busyKind, setBusyKind] = useState<"lookup" | "bulk" | null>(null);
   const [pendingLookupValue, setPendingLookupValue] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<IdeHistoryEntry[]>([]);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [collections, setCollections] = useState<SavedBulkCollection[]>([]);
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [hydrating, setHydrating] = useState(
-    Boolean(initialSessionId || initialCveSessionId)
-  );
   const [usageSummary, setUsageSummary] = useState<UsageSummary | null>(null);
+
+  const {
+    history,
+    historyError,
+    refreshMeta,
+    upsertHistoryEntry,
+    upsertCveHistoryEntry,
+    upsertMalwareHistoryEntry,
+  } = useLookupHistorySync(authStatus, authSession?.userId);
+
+  const { hydrating, openCveTabRef, openLookupTabRef } = useLookupSessionHydration({
+    initialSessionId,
+    initialCveSessionId,
+  });
 
   const tabsRef = useRef<WorkspaceTab[]>([]);
   tabsRef.current = tabs;
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
-  const openCveTabRef = useRef<(input: {
-    sessionId: string;
-    dossier: CveDossier;
-    createdAt?: string;
-    lastViewedAt?: string;
-  }) => void>(() => {});
-  const openLookupTabRef = useRef<(session: LookupSessionWithVerdict) => void>(() => {});
   const idRef = useRef(0);
   const newId = () => `tab-${(idRef.current += 1)}`;
   const bulkDraftTabIdRef = useRef<string | null>(null);
   const submittedSegmentsRef = useRef<Set<string>>(new Set());
 
-  const summarizeBulkResults = useCallback((results: IdeBulkLookupRow[]) => {
-    const complete = results.filter((row) => !row.pending);
-    const succeeded = complete.filter((row) => row.session && !row.error).length;
-    return {
-      succeeded,
-      failed: complete.length - succeeded,
-    };
-  }, []);
-
-  const syncCollectionEntry = useCallback(
-    (tabId: string, results: IdeBulkLookupRow[], customTitle?: string) => {
-      if (results.some((row) => row.pending)) return;
-
-      const { succeeded, failed } = summarizeBulkResults(results);
-      setCollections((previous) => {
-        const existing = previous.find((entry) => entry.id === tabId);
-        const createdAt = existing?.createdAt ?? new Date().toISOString();
-        const resolvedTitle = customTitle ?? existing?.customTitle;
-        const entry: SavedBulkCollection = {
-          id: tabId,
-          createdAt,
-          title: bulkCollectionDisplayTitle(results.length, resolvedTitle),
-          customTitle: resolvedTitle,
-          results,
-          succeeded,
-          failed,
-        };
-        return [entry, ...previous.filter((item) => item.id !== tabId)];
-      });
-    },
-    [summarizeBulkResults]
-  );
-
   const resetBulkDraft = useCallback(() => {
     bulkDraftTabIdRef.current = null;
     submittedSegmentsRef.current.clear();
-  }, []);
-
-  const refreshMeta = useCallback(async () => {
-    try {
-      const rows = await ideHistoryAction();
-      setHistory(rows);
-      setHistoryError(null);
-    } catch (err) {
-      console.error("[lookup] failed to load history:", err);
-      setHistoryError(err instanceof Error ? err.message : String(err));
-    }
   }, []);
 
   const refreshUsage = useCallback(async () => {
@@ -172,49 +116,6 @@ export function LookupProvider({
   const reportExhausted = usageSummary
     ? isKindUsageExhausted(usageSummary, "report")
     : false;
-
-  const upsertHistoryEntry = useCallback((session: LookupSessionWithVerdict) => {
-    const entry: IdeHistoryEntry = {
-      kind: "indicator",
-      id: session.id,
-      indicatorType: session.indicatorType,
-      value: session.value,
-      normalizedValue: session.normalizedValue,
-      createdAt: session.createdAt,
-      lastViewedAt: session.lastViewedAt,
-      verdictChip: session.verdictChip,
-    };
-    setHistory((previous) => [
-      entry,
-      ...previous.filter((row) => !(row.kind === "indicator" && row.id === entry.id)),
-    ]);
-  }, []);
-
-  const upsertCveHistoryEntry = useCallback(
-    (row: { id: string; cveId: string; createdAt: string; lastViewedAt: string }) => {
-      const entry: IdeHistoryEntry = {
-        kind: "cve",
-        id: row.id,
-        cveId: row.cveId,
-        createdAt: row.createdAt,
-        lastViewedAt: row.lastViewedAt,
-      };
-      setHistory((previous) => {
-        const existing = previous.find((item) => item.kind === "cve" && item.id === entry.id);
-        if (
-          existing &&
-          existing.kind === "cve" &&
-          existing.cveId === entry.cveId &&
-          previous[0]?.kind === "cve" &&
-          previous[0]?.id === entry.id
-        ) {
-          return previous;
-        }
-        return [entry, ...previous.filter((item) => !(item.kind === "cve" && item.id === entry.id))];
-      });
-    },
-    []
-  );
 
   const openCveTab = useCallback(
     (input: {
@@ -271,30 +172,6 @@ export function LookupProvider({
   );
   openCveTabRef.current = openCveTab;
 
-  const upsertMalwareHistoryEntry = useCallback(
-    (row: {
-      id: string;
-      familyId: string;
-      familyName: string;
-      createdAt: string;
-      lastViewedAt: string;
-    }) => {
-      const entry: IdeHistoryEntry = {
-        kind: "malware",
-        id: row.id,
-        familyId: row.familyId,
-        familyName: row.familyName,
-        createdAt: row.createdAt,
-        lastViewedAt: row.lastViewedAt,
-      };
-      setHistory((previous) => [
-        entry,
-        ...previous.filter((item) => !(item.kind === "malware" && item.id === entry.id)),
-      ]);
-    },
-    []
-  );
-
   const openMalwareTab = useCallback(
     (input: {
       sessionId: string | null;
@@ -339,47 +216,10 @@ export function LookupProvider({
     [upsertMalwareHistoryEntry]
   );
 
-  const authUserId = authSession?.userId;
   useEffect(() => {
-    // Server actions resolve the user from the session cookie — do not gate on
-    // client `userId` or history stays stuck at [] ("No lookups yet.") while
-    // the avatar still shows a display name from session.user.
     if (authStatus !== "authenticated") return;
-    void refreshMeta();
     void refreshUsage();
-    // Retry once — first server-action call can race session hydration.
-    const retry = window.setTimeout(() => {
-      void refreshMeta();
-    }, 400);
-    return () => window.clearTimeout(retry);
-  }, [authStatus, authUserId, refreshMeta, refreshUsage]);
-
-  useEffect(() => {
-    if (authStatus !== "authenticated") return;
-    const onFocus = () => {
-      void refreshMeta();
-    };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [authStatus, refreshMeta]);
-
-  const collectionsUserId = authSession?.userId;
-  const [collectionsReady, setCollectionsReady] = useState(false);
-  const collectionsLoadedForUserRef = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    setCollectionsReady(false);
-    collectionsLoadedForUserRef.current = undefined;
-    setCollections(loadSavedBulkCollections(collectionsUserId));
-    collectionsLoadedForUserRef.current = collectionsUserId;
-    setCollectionsReady(true);
-  }, [collectionsUserId]);
-
-  useEffect(() => {
-    if (!collectionsReady) return;
-    if (collectionsLoadedForUserRef.current !== collectionsUserId) return;
-    saveSavedBulkCollections(collectionsUserId, collections);
-  }, [collections, collectionsUserId, collectionsReady]);
+  }, [authStatus, refreshUsage]);
 
   const openLookupTab = useCallback((session: LookupSessionWithVerdict) => {
     const existing = tabsRef.current.find(
@@ -421,6 +261,28 @@ export function LookupProvider({
     }
     setTabs(next);
   }, [resetBulkDraft]);
+
+  const {
+    collections,
+    setCollections,
+    syncCollectionEntry,
+    openBulkHistory,
+    removeCollection,
+    renameBulkCollection,
+    addToBulkCollection,
+  } = useLookupBulkCollections({
+    collectionsUserId: authSession?.userId,
+    tabsRef,
+    setTabs,
+    setActiveId,
+    bulkDraftTabIdRef,
+    resetBulkDraft,
+    closeTab,
+    setBusy,
+    setBusyKind,
+    setError,
+    refreshMeta,
+  });
 
   const showHome = useCallback(() => {
     setActiveId(null);
@@ -477,36 +339,15 @@ export function LookupProvider({
     setActiveId(tabId);
   }, []);
 
-  const refreshSessionEnrichment = useCallback(
-    async (sessionId: string) => {
-      if (refreshExhausted) {
-        setError(
-          "Daily refresh limit reached — resets tomorrow (UTC), or upgrade to continue."
-        );
-        throw new Error(
-          "Daily refresh limit reached — resets tomorrow (UTC), or upgrade to continue."
-        );
-      }
-      setBusy(true);
-      setBusyKind("lookup");
-      setError(null);
-      try {
-        const row = await ideRefreshEnrichmentAction(sessionId);
-        openLookupTab(row);
-        await refreshMeta();
-        await refreshUsage();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        setError(message);
-        await refreshUsage();
-        throw err;
-      } finally {
-        setBusy(false);
-        setBusyKind(null);
-      }
-    },
-    [openLookupTab, refreshExhausted, refreshMeta, refreshUsage]
-  );
+  const refreshSessionEnrichment = useLookupEnrichmentRefresh({
+    refreshExhausted,
+    openLookupTab,
+    refreshMeta,
+    refreshUsage,
+    setBusy,
+    setBusyKind,
+    setError,
+  });
 
   const openCveDossier = useCallback(
     async (cveId: string) => {
@@ -618,7 +459,15 @@ export function LookupProvider({
         setBusyKind(null);
       }
     },
-    [bulkAllowed, refreshMeta, refreshUsage, resetBulkDraft, syncCollectionEntry, usageExhausted]
+    [
+      bulkAllowed,
+      refreshMeta,
+      refreshUsage,
+      resetBulkDraft,
+      setCollections,
+      syncCollectionEntry,
+      usageExhausted,
+    ]
   );
 
   const appendLookupSegment = useCallback(
@@ -875,214 +724,6 @@ export function LookupProvider({
     ]
   );
 
-  const openBulkHistory = useCallback(
-    (entryId: string) => {
-      const entry = collections.find((item) => item.id === entryId);
-      if (!entry) return;
-
-      const openTab = (results: IdeBulkLookupRow[]) => {
-        const existing = tabsRef.current.find((tab) => tab.id === entryId && tab.kind === "bulk");
-        if (existing) {
-          setTabs((previous) =>
-            previous.map((tab) =>
-              tab.id === entryId && tab.kind === "bulk"
-                ? {
-                    ...tab,
-                    title: bulkCollectionDisplayTitle(results.length, entry.customTitle),
-                    customTitle: entry.customTitle,
-                    results,
-                  }
-                : tab
-            )
-          );
-          setActiveId(existing.id);
-          bulkDraftTabIdRef.current = existing.id;
-          return;
-        }
-
-        setTabs((previous) => [
-          ...previous,
-          {
-            id: entry.id,
-            kind: "bulk",
-            title: bulkCollectionDisplayTitle(results.length, entry.customTitle),
-            customTitle: entry.customTitle,
-            results,
-          },
-        ]);
-        setActiveId(entry.id);
-        bulkDraftTabIdRef.current = entry.id;
-      };
-
-      openTab(entry.results);
-
-      if (!bulkCollectionNeedsSessionHydration(entry.results)) return;
-
-      void (async () => {
-        setBusy(true);
-        setBusyKind("bulk");
-        try {
-          const hydrated = await hydrateBulkCollectionRows(entry.results, ideGetSessionAction);
-          openTab(hydrated);
-          syncCollectionEntry(entry.id, hydrated, entry.customTitle);
-        } finally {
-          setBusy(false);
-          setBusyKind(null);
-        }
-      })();
-    },
-    [collections, syncCollectionEntry]
-  );
-
-  const removeCollection = useCallback(
-    (entryId: string) => {
-      setCollections((previous) => previous.filter((entry) => entry.id !== entryId));
-      const tab = tabsRef.current.find((candidate) => candidate.id === entryId && candidate.kind === "bulk");
-      if (tab) closeTab(tab.id);
-      if (bulkDraftTabIdRef.current === entryId) resetBulkDraft();
-    },
-    [closeTab, resetBulkDraft]
-  );
-
-  const renameBulkCollection = useCallback(
-    (tabId: string, title: string) => {
-      const customTitle = normalizeBulkCollectionTitle(title);
-      setTabs((previous) =>
-        previous.map((tab) => {
-          if (tab.id !== tabId || tab.kind !== "bulk") return tab;
-          return {
-            ...tab,
-            customTitle,
-            title: bulkCollectionDisplayTitle(tab.results.length, customTitle),
-          };
-        })
-      );
-      setCollections((previous) =>
-        previous.map((entry) => {
-          if (entry.id !== tabId) return entry;
-          return {
-            ...entry,
-            customTitle,
-            title: bulkCollectionDisplayTitle(entry.results.length, customTitle),
-          };
-        })
-      );
-    },
-    []
-  );
-
-  const addToBulkCollection = useCallback(
-    async (tabId: string, raw: string): Promise<BulkCollectionMutationResult> => {
-      const tab = tabsRef.current.find(
-        (candidate) => candidate.id === tabId && candidate.kind === "bulk"
-      );
-      if (!tab || tab.kind !== "bulk") {
-        return { ok: false, message: "Bulk collection not found." };
-      }
-
-      const segments = collectLookupSegments(raw).map((segment) => segment.trim()).filter(Boolean);
-      if (segments.length === 0) {
-        return { ok: false, message: "Add at least one indicator." };
-      }
-
-      const { accepted, duplicates } = partitionBulkAddSegments(segments, tab.results);
-      if (duplicates.length > 0) {
-        return {
-          ok: false,
-          message: "Each indicator can only appear once in this collection.",
-        };
-      }
-      if (accepted.length === 0) {
-        return { ok: false, message: "Add at least one new indicator." };
-      }
-      if (tab.results.length + accepted.length > BULK_LOOKUP_MAX_SIZE) {
-        return {
-          ok: false,
-          message: `Maximum ${BULK_LOOKUP_MAX_SIZE} indicators per collection.`,
-        };
-      }
-
-      const addContext = {
-        lineOffset: 0,
-        firstPendingLine: 0,
-        lastPendingLine: 0,
-        customTitle: tab.customTitle,
-      };
-
-      setTabs((previous) =>
-        previous.map((candidate) => {
-          if (candidate.id !== tabId || candidate.kind !== "bulk") return candidate;
-          addContext.lineOffset = maxBulkLookupLine(candidate.results);
-          addContext.firstPendingLine = addContext.lineOffset + 1;
-          addContext.lastPendingLine = addContext.lineOffset + accepted.length;
-          addContext.customTitle = candidate.customTitle;
-          const pendingRows = accepted.map((value, index) =>
-            bulkLookupPendingRow(addContext.lineOffset + index + 1, value)
-          );
-          const mergedPending = [...candidate.results, ...pendingRows];
-          return {
-            ...candidate,
-            results: mergedPending,
-            title: bulkCollectionDisplayTitle(mergedPending.length, candidate.customTitle),
-          };
-        })
-      );
-
-      setBusy(true);
-      setBusyKind("bulk");
-      setError(null);
-
-      try {
-        const { results: newResults } = await ideBulkLookupAction(accepted);
-        const remapped = remapBulkLookupLines(newResults, addContext.lineOffset);
-        let merged: IdeBulkLookupRow[] = [];
-
-        setTabs((previous) =>
-          previous.map((candidate) => {
-            if (candidate.id !== tabId || candidate.kind !== "bulk") return candidate;
-            const stableRows = candidate.results.filter((row) => !row.pending);
-            merged = [...stableRows, ...remapped];
-            return {
-              ...candidate,
-              results: merged,
-              title: bulkCollectionDisplayTitle(merged.length, candidate.customTitle),
-            };
-          })
-        );
-        syncCollectionEntry(tabId, merged, addContext.customTitle);
-        await refreshMeta();
-        return { ok: true };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        let reverted: IdeBulkLookupRow[] = [];
-        setTabs((previous) =>
-          previous.map((candidate) => {
-            if (candidate.id !== tabId || candidate.kind !== "bulk") return candidate;
-            reverted = candidate.results.filter(
-              (row) =>
-                !(
-                  row.pending &&
-                  row.line >= addContext.firstPendingLine &&
-                  row.line <= addContext.lastPendingLine
-                )
-            );
-            return {
-              ...candidate,
-              results: reverted,
-              title: bulkCollectionDisplayTitle(reverted.length, candidate.customTitle),
-            };
-          })
-        );
-        syncCollectionEntry(tabId, reverted, addContext.customTitle);
-        return { ok: false, message };
-      } finally {
-        setBusy(false);
-        setBusyKind(null);
-      }
-    },
-    [refreshMeta, syncCollectionEntry]
-  );
-
   const runCompare = useCallback(
     async (left: string, right: string) => {
       const leftValue = left.trim();
@@ -1131,42 +772,6 @@ export function LookupProvider({
     },
     [closeTab, refreshMeta]
   );
-
-  // One-shot deep-link hydrate. openCveTab/openLookupTab are read from refs so
-  // this effect does not re-run when those callbacks are recreated.
-  useEffect(() => {
-    if (!initialSessionId && !initialCveSessionId) {
-      setHydrating(false);
-      return;
-    }
-    let cancelled = false;
-    const hydrate = async () => {
-      try {
-        if (initialCveSessionId) {
-          const row = await ideGetCveSessionAction(initialCveSessionId);
-          if (row?.dossier && !cancelled) {
-            openCveTabRef.current({
-              sessionId: row.id,
-              dossier: row.dossier,
-              createdAt: row.createdAt,
-              lastViewedAt: row.lastViewedAt,
-            });
-          }
-          return;
-        }
-        if (initialSessionId) {
-          const row = await ideGetSessionAction(initialSessionId);
-          if (row && !cancelled) openLookupTabRef.current(row);
-        }
-      } finally {
-        if (!cancelled) setHydrating(false);
-      }
-    };
-    void hydrate();
-    return () => {
-      cancelled = true;
-    };
-  }, [initialCveSessionId, initialSessionId]);
 
   const clearError = useCallback(() => setError(null), []);
 
