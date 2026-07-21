@@ -23,22 +23,20 @@ import {
   classifyAbuseIPDBActivityFromReportClaims,
   isFailedLowImpactActivity,
 } from "./connectors/abuseipdb-activity";
-import {
-  selectActiveEvidence,
-  SCORE_FLOOR_MEDIUM,
-  SCORE_FLOOR_HIGH,
-  SCORE_FLOOR_CRITICAL,
-} from "./scoring";
-import type { ScoringScope } from "./scoring";
 import type { Evidence, Indicator, Source } from "./types";
+
+/** Local alias — avoid importing ScoringScope from scoring.ts (circular). */
+type ScoringScope = "full" | "external";
+
+export const SCORE_FLOOR_MEDIUM = 200;
+export const SCORE_FLOOR_HIGH = 500;
+export const SCORE_FLOOR_CRITICAL = 800;
 
 /** A supporting `malware_association` from a source at least this reliable is a
  *  curated threat-feed attribution (abuse.ch/ThreatFox 0.72, Mandiant, MISP, RF),
  *  not a crowd pulse — credible enough to floor the verdict below. Mirrors the
  *  same-named constant in scoring.ts (used there for corroboration, here for
- *  flooring); kept as separate small constants rather than a shared export so
- *  this module doesn't need a public API surface from scoring.ts beyond what
- *  it already needs. */
+ *  flooring). */
 const CURATED_MALWARE_ATTRIBUTION_RELIABILITY = CURATED_FEED_RELIABILITY;
 
 /** Confidence a curated malware/C2 attribution must carry to floor the verdict
@@ -314,9 +312,11 @@ export function applyFailedDispositionDampener(input: {
   raw: number;
   indicator: Indicator;
   scope: ScoringScope;
-  now: Date;
   scoringEvidence: Evidence[];
-  scopedEvidence: Evidence[];
+  /** Active AbuseIPDB report claim values (human_analyst_assertion), already
+   *  filtered by the caller via selectActiveEvidence — keeps this module free of
+   *  a circular import on scoring.ts. */
+  abuseipdbReportClaims: string[];
   tenantThreat: boolean;
   curatedMalwareAttribution: boolean;
   authoritativeVerdictFloor: number | null;
@@ -335,13 +335,7 @@ export function applyFailedDispositionDampener(input: {
   const derivedFailedDisposition =
     !stampedFailedDisposition &&
     (() => {
-      // Read EVERY active AbuseIPDB report row (selectScoringEvidence would collapse
-      // the repeating human_analyst_assertion rows to one), but from the active set
-      // so superseded / retracted / expired report claims can't dampen.
-      const reportClaims = selectActiveEvidence(input.indicator.id, input.scopedEvidence, input.now)
-        .filter((ev) => ev.claimType === "human_analyst_assertion")
-        .map((ev) => ev.claimValue);
-      const profile = classifyAbuseIPDBActivityFromReportClaims(reportClaims);
+      const profile = classifyAbuseIPDBActivityFromReportClaims(input.abuseipdbReportClaims);
       return profile !== null && isFailedLowImpactActivity(profile);
     })();
   let dispositionDampener: number | null = null;

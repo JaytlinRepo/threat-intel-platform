@@ -29,6 +29,9 @@ import {
   applyAuthoritativeFloors,
   applyHashCriticalFloor,
   applyFailedDispositionDampener,
+  SCORE_FLOOR_MEDIUM,
+  SCORE_FLOOR_HIGH,
+  SCORE_FLOOR_CRITICAL,
 } from "./scoring-assembly-adjustments";
 import { describeEvidenceContribution } from "./verdict-display";
 import type {
@@ -45,6 +48,7 @@ import type {
   IndicatorType,
 } from "./types";
 
+export { SCORE_FLOOR_MEDIUM, SCORE_FLOOR_HIGH, SCORE_FLOOR_CRITICAL };
 // Score scale — verdict scores run 0..1000 in four buckets (low → critical).
 // Indicators start at 0; supporting evidence builds the score upward. Absence of
 // evidence is "no demonstrated threat," not neutral suspicion.
@@ -55,10 +59,6 @@ export const SCORE_MASS_SCANNER_CEILING = DEFAULT_SCORING_PARAMS.massScannerCeil
 
 /** Widens the uncertainty band when expected evidence types are missing. */
 export const COMPLETENESS_UNCERTAINTY_SCALE = 220;
-
-export const SCORE_FLOOR_MEDIUM = 200;
-export const SCORE_FLOOR_HIGH = 500;
-export const SCORE_FLOOR_CRITICAL = 800;
 
 /** A supporting `malware_association` from a source at least this reliable is a
  *  curated threat-feed attribution (abuse.ch/ThreatFox 0.72, Mandiant, MISP, RF),
@@ -653,13 +653,18 @@ function assembleVerdict(
   raw = hashCriticalFloorResult.raw;
   const hashCriticalFloor = hashCriticalFloorResult.hashCriticalFloor;
 
+  // Read EVERY active AbuseIPDB report row (selectScoringEvidence would collapse
+  // the repeating human_analyst_assertion rows to one), but from the active set
+  // so superseded / retracted / expired report claims can't dampen.
+  const abuseipdbReportClaims = selectActiveEvidence(indicator.id, scopedEvidence, now)
+    .filter((ev) => ev.claimType === "human_analyst_assertion")
+    .map((ev) => ev.claimValue);
   const dispositionDampenerResult = applyFailedDispositionDampener({
     raw,
     indicator,
     scope,
-    now,
     scoringEvidence,
-    scopedEvidence,
+    abuseipdbReportClaims,
     tenantThreat,
     curatedMalwareAttribution,
     authoritativeVerdictFloor,
