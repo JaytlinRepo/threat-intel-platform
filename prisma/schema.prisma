@@ -205,6 +205,7 @@ model UsageEvent {
 
   @@index([tenantId, createdAt])
   @@index([tenantId, userId, kind, createdAt])
+  @@index([tenantId, userId, createdAt])
 }
 
 model EmailVerificationToken {
@@ -333,6 +334,7 @@ model Indicator {
   @@unique([tenantId, type, value])
   @@index([tenantId, state])
   @@index([tenantId, deletedAt])
+  @@index([tenantId, createdAt])
 }
 
 model IndicatorBriefCache {
@@ -376,6 +378,7 @@ model Evidence {
 
   @@index([tenantId, subjectId])
   @@index([tenantId, subjectId, assertedAt])
+  @@index([tenantId, assertedAt])
 }
 
 model Case {
@@ -962,6 +965,9 @@ model Vulnerability {
 model IndicatorCveLink {
   id        String   @id
   tenantId  String
+  /// Promoted out of payload so "indicators linked to this CVE" filters in
+  /// Postgres instead of scanning + unpacking every tenant link row's JSON.
+  cveId     String
   payload   Json     @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -969,6 +975,7 @@ model IndicatorCveLink {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+  @@index([tenantId, cveId])
 }
 
 /// Platform-wide counters (landing pageviews, etc.) — not tenant-scoped; no RLS.
