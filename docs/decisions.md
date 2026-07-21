@@ -801,3 +801,17 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **Discipline tests:** Commitment #5 (strict per-tenant isolation) applies to *product-visible* cross-tenant signal. A shared *opaque* speed cache of non-tenant vendor payloads is an allowed exception; a shared *suggestion* surface is not.
 
 **What would flip this:** Per-tenant vendor caches (higher vendor API cost), or an explicit ops-only admin search over the library with audit logging — never self-serve typeahead.
+
+---
+
+## 36 · Weak-signal cluster buckets are capped (2026-07-21)
+
+**The call:** When discovering composite weak-signal associations (`discoverCompositeWeakSignals` / `candidateWeakPairsByBucket`), indicators are first bucketed by shared tag, MITRE technique, or campaign — then pairs are scored only inside those buckets. Each bucket is hard-capped at **`WEAK_SIGNAL_BUCKET_MEMBER_CAP = 64`** members (deterministic: lowest indicator ids kept). Pairs among members beyond the cap are not emitted from that bucket.
+
+**Why:** Bucketing alone does not bound cost. Threat-intel tag distributions are heavily skewed — activity-class tags, `c2`, `phishing`, and similar labels can cover thousands of indicators. One uncapped bucket of size *k* still yields *k²/2* candidate pairs (≈4.5M at *k*=3,000), the same order as the original all-pairs scan and an OOM risk on a single panel open. The cap makes Σ bucket² bounded: worst case per bucket is C(64,2) = 2,016 pairs.
+
+**Analytical tradeoff (intentional):** An indicator that shares *only* a common, oversized tag with hundreds of peers may no longer surface a weak-signal link it would have under uncapped all-pairs. That is accepted. Links still form through narrower buckets (specific MITRE techniques, campaigns, less-common tags) where the pair shares a more discriminative signal — the same substantive anchors `scoreWeakPair` already requires. Discovery that rested solely on co-membership in a corpus-wide tag was the weakest class of association and the one that sprayed false density.
+
+**How to read "why didn't these two cluster?":** Check whether their only shared dimension was a high-cardinality-skewed tag beyond the 64-member keep set. If they also share a technique or campaign (or a rarer tag whose bucket stayed under the cap), they should still appear.
+
+**What would flip this:** Raising the cap for tenants that accept higher latency/memory; replacing hard truncation with sampled or locality-sensitive pairing inside oversized buckets; or moving weak-signal discovery off the request path onto a bounded background job with its own budget.

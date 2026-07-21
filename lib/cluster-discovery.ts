@@ -363,7 +363,8 @@ function dedupeSignals(signals: DiscoverySignal[]): DiscoverySignal[] {
  *  Per-bucket member cap: skewed tags (activity-class, "c2", "phishing") can
  *  cover thousands of indicators. Without a cap, one such bucket alone is
  *  still O(k²). Members beyond the cap remain discoverable via narrower
- *  buckets (specific MITRE / campaign / less-common tags). */
+ *  buckets (specific MITRE / campaign / less-common tags). See decisions.md
+ *  §36 for the analytical tradeoff. */
 export const WEAK_SIGNAL_BUCKET_MEMBER_CAP = 64;
 
 function cappedBucketMemberIndexes(
