@@ -60,7 +60,7 @@ export function PersistenceHydrator() {
           // last `db:seed:demo`, so the Live dashboard's 24h lenses go empty
           // within a day even though indicators still exist in the DB.
           if (demoDataEnabled() && isAcmeDemoTenant) {
-            loadDemoDataset();
+            void loadDemoDataset();
             return;
           }
           clearIndicatorBriefCache();

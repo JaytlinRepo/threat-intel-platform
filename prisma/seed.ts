@@ -1,7 +1,5 @@
-import {
-  createDemoTenantData,
-  createEmptyTenantData,
-} from "../lib/tenant-bootstrap";
+import { createEmptyTenantData } from "../lib/tenant-bootstrap";
+import { createDemoTenantData } from "../lib/tenant-demo";
 import { globexSeedUsers } from "../lib/seed-globex";
 import { seedUsers } from "../lib/seed";
 import {

@@ -1,13 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LookupAssociationGraph3D } from "@/components/ide/lookup-association-graph-3d";
+import dynamic from "next/dynamic";
 import { LookupAssociationGraphModal } from "@/components/ide/lookup-association-graph-modal";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { buildLookupAssociationGraph } from "@/lib/ide/lookup-association-graph";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { Bucket, IndicatorType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const LookupAssociationGraph3D = dynamic(
+  () =>
+    import("@/components/ide/lookup-association-graph-3d").then((m) => m.LookupAssociationGraph3D),
+  { ssr: false }
+);
 
 /**
  * A compact, auto-rotating relationship-graph thumbnail that sits under the score

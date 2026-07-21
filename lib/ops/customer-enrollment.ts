@@ -8,7 +8,8 @@ import {
   seedTenantUsers,
 } from "@/lib/persistence/repositories/tenant";
 import type { TenantBootstrapMeta } from "@/lib/tenants/registry";
-import { createDemoTenantData, createEmptyTenantData } from "@/lib/tenant-bootstrap";
+import { createEmptyTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import { setUserPassword } from "@/lib/auth/password-repository";
 import { markTenantEnterpriseAccount } from "@/lib/auth/email-verification";
 import { generateTemporaryPassword } from "@/lib/auth/temporary-password";

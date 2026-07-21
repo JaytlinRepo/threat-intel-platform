@@ -62,11 +62,8 @@ import {
   seedTenantUsers,
 } from "@/lib/persistence/repositories/tenant";
 import type { TenantContext, TenantHydrationPayload } from "@/lib/persistence/types";
-import {
-  createDemoTenantData,
-  createEmptyTenantData,
-  type TenantDataBundle,
-} from "@/lib/tenant-bootstrap";
+import { createEmptyTenantData, type TenantDataBundle } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import {
   createWatchlist,
   removeWatchlist,

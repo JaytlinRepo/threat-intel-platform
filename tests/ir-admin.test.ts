@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { useStore } from "@/lib/store";
-import { createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 
 const snapshot = {
   intelligenceRequirements: useStore.getState().intelligenceRequirements,

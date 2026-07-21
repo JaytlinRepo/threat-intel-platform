@@ -24,8 +24,8 @@ describe("indicator-curation", () => {
 });
 
 describe("updateIndicator", () => {
-  beforeEach(() => {
-    useStore.getState().loadDemoDataset();
+  beforeEach(async () => {
+    await useStore.getState().loadDemoDataset();
   });
 
   it("updates description and tags with audit entry", () => {

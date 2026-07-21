@@ -1,5 +1,5 @@
-// Prefix suggestions for IDE lookup — merges user history with the shared
-// vendor enrichment cache. Read-only; never bills lookup quota.
+// Prefix suggestions for IDE lookup — this user's Lookup history only.
+// Never query the platform VendorEnrichmentCache for suggestions (decisions §35).
 
 import { refangIndicatorValue } from "@/lib/indicator-normalize";
 import { activeSuggestPrefix, lookupSegmentAlreadyPresent } from "./lookup-search-input";
@@ -65,16 +65,16 @@ export function excludeSelectedLookupSuggestions(
   );
 }
 
+/** Deduped history suggestions (history-only; no shared-cache channel). */
 export function mergeLookupSuggestions(input: {
   history: LookupSuggestion[];
-  enrichmentCache: LookupSuggestion[];
   limit?: number;
 }): LookupSuggestion[] {
   const limit = input.limit ?? LOOKUP_SUGGEST_LIMIT;
   const merged: LookupSuggestion[] = [];
   const seen = new Set<string>();
 
-  for (const suggestion of [...input.history, ...input.enrichmentCache]) {
+  for (const suggestion of input.history) {
     const key = `${suggestion.indicatorType}:${suggestion.value.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -83,18 +83,4 @@ export function mergeLookupSuggestions(input: {
   }
 
   return merged;
-}
-
-export function enrichmentCacheSuggestions(
-  rows: Array<{ indicatorType: IndicatorType; indicatorValue: string }>,
-  limit = LOOKUP_SUGGEST_LIMIT
-): LookupSuggestion[] {
-  return mergeLookupSuggestions({
-    history: [],
-    enrichmentCache: rows.map((row) => ({
-      value: row.indicatorValue,
-      indicatorType: row.indicatorType,
-    })),
-    limit,
-  });
 }

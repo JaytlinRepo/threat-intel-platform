@@ -90,11 +90,7 @@ import {
   syncUpdateIntelligenceRequirement,
   syncUpdateThreatGroup,
 } from "./persistence/store-sync";
-import {
-  createDemoTenantData,
-  createEmptyTenantData,
-  resolveInitialTenantData,
-} from "./tenant-bootstrap";
+import { createEmptyTenantData } from "./tenant-bootstrap";
 import {
   createIntegrationFromCatalog,
   getCatalogEntry,
@@ -118,6 +114,7 @@ import {
 } from "./connectors/apply-workspace-observation-scoring";
 import { mapNativeBypassCause } from "./connectors/bypass-cause-map";
 import { applyTenantAssets } from "./connectors/apply-tenant-assets";
+import { indexEvidenceByIndicatorId } from "./evidence-index";
 import { reconcileIndicatorTenantSignals } from "./connectors/ingest-scoring";
 import {
   buildIntelligenceRequirement,
@@ -181,7 +178,7 @@ function maxIso(a?: string, b?: string): string | undefined {
   return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
 }
 
-const initialTenant = resolveInitialTenantData();
+const initialTenant = createEmptyTenantData();
 
 // Indicator values aren't shown verbatim in the event log — analysts get a
 // short hint for context, the full value lives on the indicator record.
@@ -355,7 +352,7 @@ interface StoreState {
     displayName?: string;
     authConfigured?: boolean;
   }) => Integration;
-  loadDemoDataset: () => void;
+  loadDemoDataset: () => Promise<void>;
   resetToEmptyTenant: () => void;
   setConsortiumHubEnabled: (enabled: boolean) => void;
   seedConsortiumDemo: () => void;
@@ -566,9 +563,18 @@ export const useStore = create<StoreState>((set, get) => ({
     return integration;
   },
 
-  loadDemoDataset: () => {
+  loadDemoDataset: async () => {
+    const [{ createDemoTenantData }, { globexSeedUsers }] = await Promise.all([
+      import("./tenant-demo"),
+      import("./seed-globex"),
+    ]);
+    const demo = createDemoTenantData();
+    const extraDemoUsers = globexSeedUsers.filter(
+      (g) => !demo.users.some((u) => u.id === g.id)
+    );
     set({
-      ...createDemoTenantData(),
+      ...demo,
+      users: [...demo.users, ...extraDemoUsers],
       intelligencePreviewActive: false,
       workbenchPreviewActive: false,
     });
@@ -2079,12 +2085,16 @@ export function useSourcesMap(): Record<string, Source> {
   }, [sources]);
 }
 
-export function useEvidenceFor(indicatorId: string): Evidence[] {
+export function useEvidenceByIndicatorId(): Map<string, Evidence[]> {
   const evidence = useStore((s) => s.evidence);
+  return useMemo(() => indexEvidenceByIndicatorId(evidence), [evidence]);
+}
+
+export function useEvidenceFor(indicatorId: string): Evidence[] {
+  const byIndicatorId = useEvidenceByIndicatorId();
   return useMemo(
-    () =>
-      evidence.filter((e) => e.subjectId === indicatorId && e.subjectKind === "indicator"),
-    [evidence, indicatorId]
+    () => byIndicatorId.get(indicatorId) ?? [],
+    [byIndicatorId, indicatorId]
   );
 }
 

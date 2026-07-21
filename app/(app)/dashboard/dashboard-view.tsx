@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
+import { indexEvidenceByIndicatorId } from "@/lib/evidence-index";
 import { Badge } from "@/components/ui/badge";
 import { Activity, AlertTriangle, ShieldCheck, Target, EyeOff, EyeIcon, ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -23,25 +24,28 @@ export default function DashboardPage() {
   const groups = useStore((s) => s.threatGroups);
   const user = useStore((s) => s.users.find((u) => u.id === s.currentUserId)!);
 
-  const ranked = indicators
-    .filter((i) => i.state !== "deprecated")
-    .map((i) => {
-      const ev = evidence.filter((e) => e.subjectId === i.id);
-      const verdict = computeIndicatorVerdict(i, ev, sources);
-      const irMatches = computeIRMatches(i, irs, groups);
-      const relevance = computeRelevance({
-        indicator: i,
-        verdict,
-        activeIRs: irs.filter((ir) => ir.active),
-        analyst: user,
-        irMatches,
-        assetCriticality: i.activityClass === "c2" ? 0.9 : 0.5,
-        threatGroupFit: i.threatGroupIds.length > 0 ? 0.85 : 0.2,
-        sourceAgreement: 0.6,
-      });
-      return { i, verdict, relevance };
-    })
-    .sort((a, b) => b.relevance.total - a.relevance.total);
+  const ranked = useMemo(() => {
+    const evidenceByIndicatorId = indexEvidenceByIndicatorId(evidence);
+    return indicators
+      .filter((i) => i.state !== "deprecated")
+      .map((i) => {
+        const ev = evidenceByIndicatorId.get(i.id) ?? [];
+        const verdict = computeIndicatorVerdict(i, ev, sources);
+        const irMatches = computeIRMatches(i, irs, groups);
+        const relevance = computeRelevance({
+          indicator: i,
+          verdict,
+          activeIRs: irs.filter((ir) => ir.active),
+          analyst: user,
+          irMatches,
+          assetCriticality: i.activityClass === "c2" ? 0.9 : 0.5,
+          threatGroupFit: i.threatGroupIds.length > 0 ? 0.85 : 0.2,
+          sourceAgreement: 0.6,
+        });
+        return { i, verdict, relevance };
+      })
+      .sort((a, b) => b.relevance.total - a.relevance.total);
+  }, [indicators, evidence, sources, irs, groups, user]);
 
   const aboveFloor = ranked.filter((r) => r.relevance.total >= RELEVANCE_FLOOR);
   const belowFloor = ranked.filter((r) => r.relevance.total < RELEVANCE_FLOOR);

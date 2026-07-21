@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LookupAssociationGraph3D } from "@/components/ide/lookup-association-graph-3d";
+import dynamic from "next/dynamic";
 import { LookupAssociationGraphModal } from "@/components/ide/lookup-association-graph-modal";
 import { useAssocPalette } from "@/components/ide/use-assoc-palette";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
@@ -12,6 +12,12 @@ import {
 import type { ComputedCluster } from "@/lib/clusters";
 import type { Indicator, ThreatGroup } from "@/lib/types";
 import { Network } from "lucide-react";
+
+const LookupAssociationGraph3D = dynamic(
+  () =>
+    import("@/components/ide/lookup-association-graph-3d").then((m) => m.LookupAssociationGraph3D),
+  { ssr: false }
+);
 
 /**
  * Enterprise cluster spatial lens — same 3D atom design as Lookup associations.

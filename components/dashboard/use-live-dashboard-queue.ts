@@ -13,6 +13,7 @@ import {
   type PartnerObservationRollup,
 } from "@/lib/consortium-hub";
 import { isLiveQueueBucketSuppressed, LIVE_RELEVANCE_FLOOR } from "@/lib/live-dashboard";
+import { indexEvidenceByIndicatorId } from "@/lib/evidence-index";
 import type {
   Evidence,
   Indicator,
@@ -79,10 +80,11 @@ export function useLiveDashboardQueue(input: {
 
   const ranked = useMemo(() => {
     if (!user) return [] as LiveRankedIndicator[];
+    const evidenceByIndicatorId = indexEvidenceByIndicatorId(evidence);
     return indicators
         .filter((i) => i.state !== "deprecated")
         .map((i) => {
-          const ev = evidence.filter((e) => e.subjectId === i.id && e.subjectKind === "indicator");
+          const ev = evidenceByIndicatorId.get(i.id) ?? [];
           const cveSignal = computeIndicatorCveSignal({
             indicatorId: i.id,
             indicatorCveLinks,
@@ -145,8 +147,13 @@ export function useLiveDashboardQueue(input: {
     // low vendor score can't bury a known-bad that got THROUGH our controls.
     !r.i.internalBypassed && isLiveQueueBucketSuppressed(r.verdict.score);
 
+  const evidenceByIndicatorId = useMemo(
+    () => indexEvidenceByIndicatorId(evidence),
+    [evidence]
+  );
+
   const isNoiseSuppressed = (r: LiveRankedIndicator) => {
-    const ev = evidence.filter((e) => e.subjectId === r.i.id);
+    const ev = evidenceByIndicatorId.get(r.i.id) ?? [];
     return evaluateIndicatorThreatFocus({
       indicator: r.i,
       evidence: ev,

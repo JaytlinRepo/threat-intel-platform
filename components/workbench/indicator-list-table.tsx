@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ScoreChip } from "@/components/design-system";
 import { DecisionBadge } from "@/components/decision/decision-badge";
@@ -11,6 +12,7 @@ import {
   type IndicatorListColumnId,
 } from "@/lib/indicator-list-columns";
 import { countryFlagEmoji, indicatorCountryFromEvidence } from "@/lib/indicator-traits";
+import { indexEvidenceByIndicatorId } from "@/lib/evidence-index";
 import { relativeTime } from "@/lib/utils";
 import { ENVIRONMENT_SEEN_TOOLTIP } from "@/lib/environment-seen-display";
 import type { IndicatorEnvironmentSeen } from "@/lib/indicator-observations";
@@ -215,6 +217,11 @@ export function IndicatorListTable({
   environmentSeenById,
   onOpenIndicator,
 }: IndicatorListTableProps) {
+  const evidenceByIndicatorId = useMemo(
+    () => indexEvidenceByIndicatorId(evidence),
+    [evidence]
+  );
+
   return (
     <table className="w-full text-left text-[13px]">
       <thead>
@@ -228,7 +235,7 @@ export function IndicatorListTable({
       </thead>
       <tbody className="divide-y divide-foreground/[0.06]">
         {rows.map((indicator) => {
-          const ev = evidence.filter((e) => e.subjectId === indicator.id);
+          const ev = evidenceByIndicatorId.get(indicator.id) ?? [];
           const verdict = computeIndicatorVerdict(indicator, ev, sourcesById);
           const ctx = {
             evidence: ev,

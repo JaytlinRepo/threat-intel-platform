@@ -22,7 +22,6 @@ import type {
 import { REF, redactIocValue } from "./reference-iocs";
 import { makeSourceDocument } from "./source-document";
 import { vulnerabilityIdForCve } from "./vulnerabilities/indicator-cve";
-import { SEED_EXPANDED_EVIDENCE, SEED_EXPANDED_INDICATORS } from "./seed-expanded";
 
 const now = new Date();
 const daysAgo = (d: number): string => new Date(now.getTime() - d * 86400000).toISOString();
@@ -383,7 +382,7 @@ export const seedIndicators: Indicator[] = [
     isMassScanner: false,
   },
   // CVE materialization runs when indicators reference CVE tags (see indicator-cve.ts).
-  ...SEED_EXPANDED_INDICATORS,
+  // Expanded demo volume lives in seed-expanded and is merged only by createDemoTenantData.
 ];
 
 // ---------- Source documents (Workbench Groups — co-arrival batches) ----------
@@ -483,8 +482,6 @@ export const seedEvidence: Evidence[] = [
 
   // ind_009 — deprecated false positive
   ev("ev_009a", "ind_009", "human_analyst_assertion", "src_analyst_priya", 0.95, daysAgo(15), "contradicting", false, "Priya: deprecated. Was 8.8.8.8 (Google DNS), submitted in error 30d ago."),
-
-  ...SEED_EXPANDED_EVIDENCE,
 ];
 
 function ev(

@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useStore } from "@/lib/store";
-import { createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import { REF } from "@/lib/reference-iocs";
 import {
   SPLUNK_INTEGRATION_ID,

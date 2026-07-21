@@ -14,6 +14,7 @@ import {
   mapSplunkIndicatorType,
   parseSplunkCount,
 } from "./workspace-observation-map";
+import { SIEM_INVENTORY_QUERY_LIMIT } from "./siem-query-limits";
 import { REF } from "../reference-iocs";
 import type { IndicatorType } from "../types";
 
@@ -82,6 +83,13 @@ export const microsoftSentinelAdapter: Adapter = {
     const cfg = ctx.config as SentinelConfig;
     if (!cfg.tenantId || !cfg.clientId || !cfg.clientSecret || !cfg.workspaceId) {
       return fixtureResult(workspaceId, ctx.inventoryIndicators ?? []);
+    }
+
+    // Empty inventory would query all ThreatIntelligenceIndicator rows in the
+    // time window — skip the billable Log Analytics call.
+    const inventoryValues = (ctx.inventoryIndicators ?? []).slice(0, SIEM_INVENTORY_QUERY_LIMIT);
+    if (inventoryValues.length === 0) {
+      return { claims: [], workspaceObservations: [] };
     }
 
     const token = await exchangeToken(cfg, ctx.signal);
@@ -175,15 +183,20 @@ async function queryThreatIntelTable(
   });
 }
 
-function buildKql(
+/** Exported for unit tests — KQL scoped to inventory IOC values. */
+export function buildKql(
   inventory: Array<{ type: IndicatorType; value: string }>,
   lastPullAt?: string
 ): string {
-  const values = inventory.slice(0, 50).map((i) => i.value.replace(/"/g, '\\"'));
+  const values = inventory
+    .slice(0, SIEM_INVENTORY_QUERY_LIMIT)
+    .map((i) => i.value.replace(/"/g, '\\"'));
+  // Never omit the Indicator filter — empty inventory is short-circuited in pull.
+  // Defensive never-match if reached without values.
   const valueClause =
     values.length > 0
       ? `| where Indicator in (${values.map((v) => `"${v}"`).join(", ")})`
-      : "";
+      : `| where false`;
   const since = lastPullAt
     ? `| where TimeGenerated >= datetime(${lastPullAt})`
     : "| where TimeGenerated >= ago(24h)";

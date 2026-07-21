@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyTenantData, createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createEmptyTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import {
   createIntegrationFromCatalog,
   customerConnectorCatalogEntries,

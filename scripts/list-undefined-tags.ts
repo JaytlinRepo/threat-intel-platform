@@ -1,4 +1,4 @@
-import { createDemoTenantData } from "../lib/tenant-bootstrap";
+import { createDemoTenantData } from "../lib/tenant-demo";
 import { normalizeIndicatorTag } from "../lib/indicator-curation";
 import { OPEN_SOURCE_TAG_LIBRARY } from "../lib/tag-library";
 

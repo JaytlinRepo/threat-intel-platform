@@ -203,6 +203,7 @@ model UsageEvent {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([tenantId, createdAt])
   @@index([tenantId, userId, kind, createdAt])
 }
 

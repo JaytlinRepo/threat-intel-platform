@@ -44,6 +44,7 @@ describe("prisma migrations", () => {
       "20260717120000_cve_assessment_cache",
       "20260717170000_malware_lookup_session",
       "20260721140000_pending_indicator_enrichment",
+      "20260721180000_usage_event_tenant_created_at_index",
     ]);
   });
 

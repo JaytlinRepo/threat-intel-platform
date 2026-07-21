@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { ForceGraphMethods, ForceGraphProps } from "react-force-graph-3d";
-import SpriteText from "three-spritetext";
 import { ideExpandRelatedAction } from "@/lib/ide/actions";
 import {
   mergePeersIntoGraph,
@@ -25,6 +24,16 @@ const ForceGraph3D = dynamic(() => import("@/components/ide/force-graph-3d-loade
     </div>
   ),
 });
+
+type SpriteTextCtor = typeof import("three-spritetext").default;
+
+let spriteTextPromise: Promise<SpriteTextCtor> | null = null;
+function loadSpriteText(): Promise<SpriteTextCtor> {
+  if (!spriteTextPromise) {
+    spriteTextPromise = import("three-spritetext").then((m) => m.default);
+  }
+  return spriteTextPromise;
+}
 
 type SizedNode = AssocGraphNode & { val: number };
 
@@ -65,6 +74,7 @@ export function LookupAssociationGraph3D({
   const palette = useAssocPalette();
   /** Preview only — tick counter so we can keep the camera framed while forces settle. */
   const previewTickRef = useRef(0);
+  const [SpriteText, setSpriteText] = useState<SpriteTextCtor | null>(null);
 
   // Accumulated graph — starts from the base and grows as nodes are expanded.
   const [current, setCurrent] = useState<AssocGraph>(graph);
@@ -80,6 +90,18 @@ export function LookupAssociationGraph3D({
     setNotice(null);
     previewTickRef.current = 0;
   }, [graph]);
+
+  // Full graph only — keep three-spritetext out of the preview thumbnail path.
+  useEffect(() => {
+    if (preview) return;
+    let cancelled = false;
+    void loadSpriteText().then((ctor) => {
+      if (!cancelled) setSpriteText(() => ctor);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [preview]);
 
   function framePreviewCamera() {
     const fg = fgRef.current;
@@ -173,22 +195,24 @@ export function LookupAssociationGraph3D({
       : (node: AssocGraphNode) =>
           `${node.value} · ${node.type}${node.relation ? ` · ${node.relation}` : ""}`,
     // Expanded graph: float an always-on text label above each sphere. The mini
-    // preview stays label-free for the clean atom look.
-    nodeThreeObjectExtend: !preview,
-    nodeThreeObject: preview
-      ? undefined
-      : (node: SizedNode) => {
-          const sprite = new SpriteText(nodeLabelText(node));
-          sprite.color = palette.text;
-          sprite.textHeight = node.kind === "center" ? 5 : 3.5;
-          sprite.fontWeight = node.kind === "center" ? "600" : "400";
-          // three's Sprite.position isn't surfaced on SpriteText's types.
-          (sprite as unknown as { position: { y: number } }).position.y =
-            5 * Math.cbrt(node.val || 1) + 5;
-          // @ts-expect-error material exists on the sprite at runtime
-          if (sprite.material) sprite.material.depthWrite = false;
-          return sprite;
-        },
+    // preview stays label-free for the clean atom look. Skip labels until the
+    // lazily loaded SpriteText constructor arrives.
+    nodeThreeObjectExtend: !preview && SpriteText != null,
+    nodeThreeObject:
+      preview || !SpriteText
+        ? undefined
+        : (node: SizedNode) => {
+            const sprite = new SpriteText(nodeLabelText(node));
+            sprite.color = palette.text;
+            sprite.textHeight = node.kind === "center" ? 5 : 3.5;
+            sprite.fontWeight = node.kind === "center" ? "600" : "400";
+            // three's Sprite.position isn't surfaced on SpriteText's types.
+            (sprite as unknown as { position: { y: number } }).position.y =
+              5 * Math.cbrt(node.val || 1) + 5;
+            // @ts-expect-error material exists on the sprite at runtime
+            if (sprite.material) sprite.material.depthWrite = false;
+            return sprite;
+          },
     linkColor: () => palette.link,
     linkWidth: 0.5,
     linkOpacity: 0.35,

@@ -97,6 +97,6 @@ Without those flags, `/ops` redirects to home. Customer tenant admins never see 
 
 ## What stays shared even in multi-tenant mode
 
-`VendorEnrichmentCache` is platform-wide (public vendor API pulls). Tenant intel (indicators, cases, secrets, integrations) never crosses `tenantId`.
+`VendorEnrichmentCache` is platform-wide (public vendor API pulls) for **opaque speed** only — Lookup typeahead must not enumerate it (see [decisions.md](./decisions.md) §35). Tenant intel (indicators, cases, secrets, integrations) never crosses `tenantId`.
 
 See also [azure-database.md](./azure-database.md) and [cloudflare-deploy.md](./cloudflare-deploy.md).

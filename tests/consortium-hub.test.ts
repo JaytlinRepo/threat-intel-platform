@@ -12,7 +12,7 @@ import {
 } from "@/lib/consortium-hub";
 import { HUB_DEMO_WORKSPACES, buildHubDemoObservations } from "@/lib/hub-seed";
 import { useStore } from "@/lib/store";
-import { createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import type { User } from "@/lib/types";
 
 const hubOperator: User = {
@@ -108,9 +108,9 @@ describe("consortium hub", () => {
     expect(canViewPartnerRollup(hubOperator, { consortiumHub: false })).toBe(false);
   });
 
-  it("rolls up partner observations per indicator value", () => {
+  it("rolls up partner observations per indicator value", async () => {
     useStore.getState().resetToEmptyTenant();
-    useStore.getState().loadDemoDataset();
+    await useStore.getState().loadDemoDataset();
     useStore.getState().seedConsortiumDemo();
 
     const indicators = useStore.getState().indicators;

@@ -9,7 +9,7 @@ process.env.VENDOR_ENRICHMENT_CACHE = "0";
 delete process.env.DATABASE_URL;
 
 import { useStore } from "@/lib/store";
-import { createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 
 // Tests assume the rich demo dataset; the app defaults to an empty tenant.
 useStore.setState(createDemoTenantData());

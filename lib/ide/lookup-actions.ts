@@ -36,7 +36,7 @@ import {
 } from "@/lib/enrichment/refresh-cooldown";
 import {
   deleteLookupSession,
-  findLookupSessionByValue,
+  findLookupSessionsByNormalizedValues,
   getLookupSession,
   updateLookupSession,
   type LookupSessionRecord,
@@ -726,13 +726,14 @@ async function countChargeableLookups(
     uniqueValues.push(value);
   }
 
-  const sessions = await Promise.all(
-    uniqueValues.map((value) => findLookupSessionByValue(tenantId, userId, value))
+  if (uniqueValues.length === 0) return 0;
+
+  const sessions = await findLookupSessionsByNormalizedValues(
+    tenantId,
+    userId,
+    uniqueValues
   );
-  const existingNormalized = new Set<string>();
-  for (const session of sessions) {
-    if (session) existingNormalized.add(session.normalizedValue);
-  }
+  const existingNormalized = new Set(sessions.map((s) => s.normalizedValue));
   return countChargeableLookupInputs(rawValues, existingNormalized);
 }
 

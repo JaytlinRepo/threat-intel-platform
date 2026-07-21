@@ -18,7 +18,7 @@ export function DemoDataHydrator() {
     const { indicators } = useStore.getState();
     if (indicators.length > 0) return;
 
-    loadDemoDataset();
+    void loadDemoDataset();
   }, [loadDemoDataset]);
 
   return null;

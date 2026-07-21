@@ -22,6 +22,7 @@ import { indicatorColumns } from "@/lib/export";
 import { canViewPartnerRollup } from "@/lib/consortium-hub";
 import { computeIndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 import { useStore } from "@/lib/store";
+import { indexEvidenceByIndicatorId } from "@/lib/evidence-index";
 import { isEmptyStructuredQuery, looksStructured, type InterpretationResult, type StructuredQuery } from "@/lib/search-query";
 import type { Evidence, Indicator, Source, TenantAsset, ThreatGroup } from "@/lib/types";
 import type { IndicatorFacetHandlers } from "@/components/workbench/workbench-indicator-query-types";
@@ -79,9 +80,10 @@ export function WorkbenchIndicatorResultsPanel({
   const hubView = Boolean(currentUser && canViewPartnerRollup(currentUser, tenantFeatures));
 
   const environmentSeenById = useMemo(() => {
+    const evidenceByIndicatorId = indexEvidenceByIndicatorId(evidence);
     const map = new Map<string, ReturnType<typeof computeIndicatorEnvironmentSeen>>();
     for (const indicator of pageRows) {
-      const ev = evidence.filter((e) => e.subjectId === indicator.id);
+      const ev = evidenceByIndicatorId.get(indicator.id) ?? [];
       map.set(
         indicator.id,
         computeIndicatorEnvironmentSeen({

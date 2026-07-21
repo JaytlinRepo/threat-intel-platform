@@ -1,9 +1,13 @@
-// Seed indicator anchors — 33 handcrafted indicators as calibration regression cases.
+// Seed indicator anchors — handcrafted + expanded demo indicators as calibration cases.
 
 import { seedEvidence, seedIndicators, seedSources } from "../seed";
+import { SEED_EXPANDED_EVIDENCE, SEED_EXPANDED_INDICATORS } from "../seed-expanded";
 import { deriveExpectedBucket } from "./analyst-rubric";
 import type { CalibrationCase } from "./types";
 import type { ScoringScope } from "../scoring";
+
+const demoSeedIndicators = [...seedIndicators, ...SEED_EXPANDED_INDICATORS];
+const demoSeedEvidence = [...seedEvidence, ...SEED_EXPANDED_EVIDENCE];
 
 const SOURCES_BY_ID = Object.fromEntries(seedSources.map((source) => [source.id, source]));
 
@@ -13,7 +17,7 @@ function scopeForIndicator(indicatorId: string, scope: ScoringScope): ScoringSco
   return "full";
 }
 
-/** 33 seed indicators × primary scope (+ full for key anchors). */
+/** Seed indicators × primary scope (+ full for key anchors). */
 export function buildSeedAnchorCases(): CalibrationCase[] {
   const cases: CalibrationCase[] = [];
   const overrides: Record<string, { bucket: CalibrationCase["expectedBucket"]; scoreRange?: [number, number] }> = {
@@ -23,8 +27,8 @@ export function buildSeedAnchorCases(): CalibrationCase[] {
     seed_ind_020_full: { bucket: "critical", scoreRange: [800, 1000] },
   };
 
-  for (const indicator of seedIndicators) {
-    const evidence = seedEvidence.filter(
+  for (const indicator of demoSeedIndicators) {
+    const evidence = demoSeedEvidence.filter(
       (ev) => ev.subjectId === indicator.id && ev.subjectKind === "indicator"
     );
     const scopes: ScoringScope[] =

@@ -40,12 +40,10 @@ import { parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
 import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
 import {
   canSuggestLookupPrefix,
-  enrichmentCacheSuggestions,
   mergeLookupSuggestions,
   LOOKUP_SUGGEST_LIMIT,
   type LookupSuggestion,
 } from "./lookup-suggest";
-import { searchVendorEnrichmentIndicatorsByPrefix } from "@/lib/persistence/repositories/vendor-cache";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 
 export interface LookupActor {
@@ -274,22 +272,20 @@ export async function performSuggestLookup(
   const prefix = prefixRaw.trim();
   if (!canSuggestLookupPrefix(prefix)) return [];
 
-  const [historyRows, cacheRows] = await Promise.all([
-    searchLookupHistoryByPrefix({
-      tenantId: actor.tenantId,
-      userId: actor.userId,
-      prefix,
-      limit: 6,
-    }),
-    searchVendorEnrichmentIndicatorsByPrefix({ prefix, limit: 6 }),
-  ]);
+  // Tenant/user history only — never the platform VendorEnrichmentCache
+  // (membership + fetchedAt would disclose who looked what up; see decisions §35).
+  const historyRows = await searchLookupHistoryByPrefix({
+    tenantId: actor.tenantId,
+    userId: actor.userId,
+    prefix,
+    limit: LOOKUP_SUGGEST_LIMIT,
+  });
 
   return mergeLookupSuggestions({
     history: historyRows.map((row) => ({
       value: row.normalizedValue,
       indicatorType: row.indicatorType,
     })),
-    enrichmentCache: enrichmentCacheSuggestions(cacheRows, 6),
     limit: LOOKUP_SUGGEST_LIMIT,
   });
 }

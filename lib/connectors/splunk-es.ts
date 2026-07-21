@@ -18,6 +18,7 @@ import {
   mapSplunkIndicatorType,
   parseSplunkCount,
 } from "./workspace-observation-map";
+import { SIEM_INVENTORY_QUERY_LIMIT } from "./siem-query-limits";
 import { REF } from "../reference-iocs";
 
 interface SplunkConfig {
@@ -118,6 +119,13 @@ async function fetchSearchRows(
   cfg: SplunkConfig,
   ctx: AdapterContext
 ): Promise<SplunkSearchRow[]> {
+  // Empty inventory + no admin-owned custom search would otherwise search the
+  // whole notable index (`valueClause = "true"`). Skip the billable call.
+  if (!cfg.searchQuery) {
+    const inventoryValues = (ctx.inventoryIndicators ?? []).slice(0, SIEM_INVENTORY_QUERY_LIMIT);
+    if (inventoryValues.length === 0) return [];
+  }
+
   const base = cfg.searchApiUrl!.replace(/\/$/, "");
   const query =
     cfg.searchQuery ??
@@ -151,15 +159,20 @@ async function fetchSearchRows(
   return body.results ?? [];
 }
 
-function buildDefaultSplQuery(
+/** Exported for unit tests — default SPL when no admin custom searchQuery. */
+export function buildDefaultSplQuery(
   inventory: Array<{ type: string; value: string }>,
   lastPullAt?: string
 ): string {
-  const values = inventory.slice(0, 50).map((i) => i.value.replace(/"/g, '\\"'));
+  const values = inventory
+    .slice(0, SIEM_INVENTORY_QUERY_LIMIT)
+    .map((i) => i.value.replace(/"/g, '\\"'));
+  // Never emit `true` — callers must short-circuit empty inventory before pull.
+  // Defensive never-match if reached without values.
   const valueClause =
     values.length > 0
       ? `(${values.map((v) => `indicator="${v}" OR src_ip="${v}" OR dest_ip="${v}" OR url="${v}" OR domain="${v}"`).join(" OR ")})`
-      : "true";
+      : '(indicator="__siem_inventory_empty__")';
   const since = lastPullAt ? `_time>=${Math.floor(new Date(lastPullAt).getTime() / 1000)}` : "_time>=-24h";
   return `search index=notable ${since} ${valueClause} | stats count as count earliest(_time) as first_time latest(_time) as _time latest(action) as action by indicator indicator_type`;
 }

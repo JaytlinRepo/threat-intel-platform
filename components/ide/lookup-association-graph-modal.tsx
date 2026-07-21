@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { X } from "lucide-react";
-import { LookupAssociationGraph3D } from "@/components/ide/lookup-association-graph-3d";
 import { useAssocPalette } from "@/components/ide/use-assoc-palette";
 import type { AssocGraph, AssocGraphNode } from "@/lib/ide/lookup-association-graph";
 import type { IndicatorType } from "@/lib/types";
+
+const LookupAssociationGraph3D = dynamic(
+  () =>
+    import("@/components/ide/lookup-association-graph-3d").then((m) => m.LookupAssociationGraph3D),
+  { ssr: false }
+);
 
 /**
  * Full-screen 3D relationship graph. Lookup mode expands peers / pivots;

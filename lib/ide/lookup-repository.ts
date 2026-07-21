@@ -161,7 +161,7 @@ export async function getLookupSession(
 ): Promise<LookupSessionRecord | null> {
   return withTenantContext(tenantId, async () => {
     const row = await getDb().lookupSession.findFirst({
-      where: { id: sessionId, userId },
+      where: { id: sessionId, tenantId, userId },
     });
     return row ? mapRow(row) : null;
   });
@@ -174,10 +174,30 @@ export async function findLookupSessionByValue(
 ): Promise<LookupSessionRecord | null> {
   return withTenantContext(tenantId, async () => {
     const row = await getDb().lookupSession.findFirst({
-      where: { userId, normalizedValue },
+      where: { tenantId, userId, normalizedValue },
       orderBy: { lastViewedAt: "desc" },
     });
     return row ? mapRow(row) : null;
+  });
+}
+
+/** Batch lookup of existing sessions by normalized value (quota / chargeable count). */
+export async function findLookupSessionsByNormalizedValues(
+  tenantId: string,
+  userId: string,
+  values: string[]
+): Promise<Array<{ normalizedValue: string }>> {
+  if (values.length === 0) return [];
+  return withTenantContext(tenantId, async () => {
+    return getDb().lookupSession.findMany({
+      where: {
+        tenantId,
+        userId,
+        normalizedValue: { in: values },
+      },
+      select: { normalizedValue: true },
+      distinct: ["normalizedValue"],
+    });
   });
 }
 
@@ -195,6 +215,7 @@ export async function searchLookupHistoryByPrefix(input: {
   return withTenantContext(input.tenantId, async () => {
     const rows = await getDb().lookupSession.findMany({
       where: {
+        tenantId: input.tenantId,
         userId: input.userId,
         normalizedValue: { contains: prefix, mode: "insensitive" },
       },
@@ -223,7 +244,7 @@ export async function listLookupHistory(input: {
   // Sidebar only needs identity + timestamps — skip enrichment/brief payloads.
   return withTenantContext(input.tenantId, async () => {
     const rows = await getDb().lookupSession.findMany({
-      where: { userId: input.userId },
+      where: { tenantId: input.tenantId, userId: input.userId },
       orderBy: { lastViewedAt: "desc" },
       take: input.limit ?? 50,
       select: {
@@ -254,7 +275,7 @@ export async function deleteLookupSession(input: {
 }): Promise<boolean> {
   return withTenantContext(input.tenantId, async () => {
     const row = await getDb().lookupSession.findFirst({
-      where: { id: input.sessionId, userId: input.userId },
+      where: { id: input.sessionId, tenantId: input.tenantId, userId: input.userId },
       select: { id: true },
     });
     if (!row) return false;

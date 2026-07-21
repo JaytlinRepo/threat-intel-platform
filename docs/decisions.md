@@ -787,3 +787,17 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **How it surfaces:** Bypassed dispositions without a mapped cause still materialize; `aggregateBypassPatterns` counts them as `uncategorized` (sorted last in the footer chips) so admins see which vendor codes still need mapping.
 
 **What would flip this:** A per-vendor "default cause" config, or treating unmapped as `not_applicable` when the native field is absent vs present-but-unknown (two different gaps).
+
+---
+
+## 35 · Shared vendor cache is for speed, not suggestions (2026-07-21)
+
+**The call:** `VendorEnrichmentCache` remains a **platform-wide** store of public vendor claims about public indicators (VirusTotal, GreyNoise, etc.). Silent cache hits across tenants are intentional — tenant A's lookup may make tenant B's faster without disclosing anything in the UI. Lookup **typeahead / suggestions must not** read this cache.
+
+**Why the distinction:** Cache membership means “someone on this platform looked this up,” and a prefix query ordered by `fetchedAt` would turn that into an enumerable, recency-ordered investigation oracle. An adversary with a Lookup account could probe their own infrastructure and learn whether (and roughly when) it was under active research. Public IOC values do not make that exposure acceptable on a threat-intel product.
+
+**What suggestions use instead:** The signed-in user's own Lookup session history (`searchLookupHistoryByPrefix`), scoped by `tenantId` + `userId`.
+
+**Discipline tests:** Commitment #5 (strict per-tenant isolation) applies to *product-visible* cross-tenant signal. A shared *opaque* speed cache of non-tenant vendor payloads is an allowed exception; a shared *suggestion* surface is not.
+
+**What would flip this:** Per-tenant vendor caches (higher vendor API cost), or an explicit ops-only admin search over the library with audit logging — never self-serve typeahead.

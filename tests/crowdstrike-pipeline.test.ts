@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useStore } from "@/lib/store";
-import { createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import { REF } from "@/lib/reference-iocs";
 import { crowdstrikeFalconAdapter } from "@/lib/connectors/crowdstrike-falcon";
 import type { FalconDetection } from "@/lib/connectors/crowdstrike-detections";

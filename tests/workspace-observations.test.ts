@@ -8,7 +8,7 @@ import { normalizeSplunkRow, splunkEsAdapter } from "@/lib/connectors/splunk-es"
 import { runAdapterPull } from "@/lib/connectors/runner";
 import { getAdapter } from "@/lib/connectors/registry";
 import { useStore } from "@/lib/store";
-import { createDemoTenantData } from "@/lib/tenant-bootstrap";
+import { createDemoTenantData } from "@/lib/tenant-demo";
 import { REF } from "@/lib/reference-iocs";
 import { externalEvidenceId, telemetryEvidenceExternalId } from "@/lib/connectors/apply-workspace-observation-scoring";
 

@@ -2,6 +2,13 @@ import type { Prisma } from "@prisma/client";
 import { getDb, runInTransaction } from "@/lib/db/transaction-context";
 import type { TenantDataBundle } from "@/lib/tenant-bootstrap";
 import { defaultTenantMeta } from "../config";
+
+/** Cap evidence rows loaded during full-tenant hydration (newest first). */
+export const TENANT_EVIDENCE_HYDRATION_TAKE = 25_000;
+/** Cap append-only platform events loaded during hydration (newest first). */
+export const TENANT_PLATFORM_EVENT_HYDRATION_TAKE = 5_000;
+/** Cap append-only audit entries loaded during hydration (newest first). */
+export const TENANT_AUDIT_ENTRY_HYDRATION_TAKE = 5_000;
 import {
   auditCreateData,
   caseCreateData,
@@ -288,11 +295,23 @@ export async function loadTenantCore(tenantId: string): Promise<TenantCoreSnapsh
   ] = await Promise.all([
     getDb().user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }),
     getDb().indicator.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    getDb().evidence.findMany({ where: { tenantId }, orderBy: [{ assertedAt: "desc" }, { id: "asc" }] }),
+    getDb().evidence.findMany({
+      where: { tenantId },
+      orderBy: [{ assertedAt: "desc" }, { id: "asc" }],
+      take: TENANT_EVIDENCE_HYDRATION_TAKE,
+    }),
     getDb().case.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     getDb().integration.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
-    getDb().platformEvent.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
-    getDb().auditEntry.findMany({ where: { tenantId }, orderBy: { at: "desc" } }),
+    getDb().platformEvent.findMany({
+      where: { tenantId },
+      orderBy: { at: "desc" },
+      take: TENANT_PLATFORM_EVENT_HYDRATION_TAKE,
+    }),
+    getDb().auditEntry.findMany({
+      where: { tenantId },
+      orderBy: { at: "desc" },
+      take: TENANT_AUDIT_ENTRY_HYDRATION_TAKE,
+    }),
     getDb().servicePrincipal.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     getDb().webhookSubscription.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),
     getDb().savedSearch.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } }),

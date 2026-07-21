@@ -20,7 +20,7 @@ import { isDatabaseConfigured } from "@/lib/db/config";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { resolveServerCredentialsForKind } from "@/lib/server/tenant-credentials";
 import { applyIndicatorEnrichment } from "@/lib/persistence/repositories/indicators";
-import { prisma } from "@/lib/db/client";
+import { getDb } from "@/lib/db/transaction-context";
 import { toEvidence, toIndicator, toSource } from "@/lib/persistence/mappers";
 import { computeVerdict } from "@/lib/scoring";
 import { sendOpsAlert } from "@/lib/email/ops-alerts";
@@ -140,7 +140,8 @@ async function enrichOnePendingRow(row: {
   }
 
   return withTenantContext(row.tenantId, async () => {
-    const indicatorRow = await prisma.indicator.findFirst({
+    const db = getDb();
+    const indicatorRow = await db.indicator.findFirst({
       where: { id: row.indicatorId, tenantId: row.tenantId },
     });
     if (!indicatorRow) {
@@ -156,10 +157,10 @@ async function enrichOnePendingRow(row: {
     }
 
     const [evidenceRows, sourceRows] = await Promise.all([
-      prisma.evidence.findMany({
+      db.evidence.findMany({
         where: { tenantId: row.tenantId, subjectId: indicator.id },
       }),
-      prisma.source.findMany({ where: { tenantId: row.tenantId } }),
+      db.source.findMany({ where: { tenantId: row.tenantId } }),
     ]);
     const evidence = evidenceRows.map(toEvidence);
     const sources = Object.fromEntries(sourceRows.map((s) => [s.id, toSource(s)]));

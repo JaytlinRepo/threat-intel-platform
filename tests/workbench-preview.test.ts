@@ -25,8 +25,8 @@ describe("workbench preview", () => {
     expect(patch!.savedSearches!.length).toBeGreaterThan(0);
   });
 
-  it("returns null when all workbench slices are populated", () => {
-    useStore.getState().loadDemoDataset();
+  it("returns null when all workbench slices are populated", async () => {
+    await useStore.getState().loadDemoDataset();
     const s = useStore.getState();
     const patch = workbenchPreviewPatch({
       threatGroups: s.threatGroups,

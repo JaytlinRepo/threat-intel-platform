@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   canSuggestLookupPrefix,
-  enrichmentCacheSuggestions,
   excludeSelectedLookupSuggestions,
   filterHistoryForSuggest,
   mergeLookupSuggestions,
@@ -42,32 +41,17 @@ describe("lookup suggest", () => {
     ]);
   });
 
-  it("prefers history over enrichment cache when merging", () => {
+  it("dedupes history suggestions", () => {
     const merged = mergeLookupSuggestions({
-      history: [{ value: "203.0.113.50", indicatorType: "ip" }],
-      enrichmentCache: [
+      history: [
+        { value: "203.0.113.50", indicatorType: "ip" },
         { value: "203.0.113.50", indicatorType: "ip" },
         { value: "8.8.8.8", indicatorType: "ip" },
       ],
       limit: 5,
     });
 
-    expect(merged).toHaveLength(2);
-    expect(merged[0]?.value).toBe("203.0.113.50");
-    expect(merged[1]?.value).toBe("8.8.8.8");
-  });
-
-  it("dedupes enrichment cache rows into suggestions", () => {
-    expect(
-      enrichmentCacheSuggestions(
-        [
-          { indicatorType: "ip", indicatorValue: "203.0.113.50" },
-          { indicatorType: "ip", indicatorValue: "203.0.113.50" },
-          { indicatorType: "ip", indicatorValue: "8.8.8.8" },
-        ],
-        5
-      )
-    ).toEqual([
+    expect(merged).toEqual([
       { value: "203.0.113.50", indicatorType: "ip" },
       { value: "8.8.8.8", indicatorType: "ip" },
     ]);

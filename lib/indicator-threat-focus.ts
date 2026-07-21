@@ -1,6 +1,7 @@
 // Threat-focus visibility — must stay aligned with scoring, presentation, and
 // recommendations. One evaluation path for suppress vs surface decisions.
 
+import { indexEvidenceByIndicatorId } from "@/lib/evidence-index";
 import { computeIndicatorRecommendation } from "@/lib/indicator-recommendation";
 import {
   computeIndicatorVerdict,
@@ -204,10 +205,16 @@ export function applyThreatFocusViewFilter(
   const suppressed: Indicator[] = [];
   const visibleIds = new Set<string>();
 
+  const evidenceById = indexEvidenceByIndicatorId(evidence);
+
   for (const indicator of candidates) {
     if (indicator.state === "deprecated") continue;
 
-    const decision = evaluateIndicatorThreatFocus({ indicator, evidence, sources });
+    const decision = evaluateIndicatorThreatFocus({
+      indicator,
+      evidence: evidenceById.get(indicator.id) ?? [],
+      sources,
+    });
     const exactHit = isExactIndicatorValueLookup(options.exactLookupValue, indicator);
 
     if (!decision.suppressInThreatFocusView || exactHit) {
