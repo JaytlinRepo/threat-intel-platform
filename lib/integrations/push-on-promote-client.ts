@@ -1,7 +1,7 @@
 import { canonicalizeIndicator } from "@/lib/indicator-normalize";
 import { pushIndicatorToIntegrations } from "@/lib/integrations/push-indicator";
 import { resolveCredentialsForKind } from "@/lib/integration-credentials";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import type { Indicator, Integration, IntegrationSyncEvent } from "@/lib/types";
 
 /** Demo / in-memory path — pushes to connected D&R integrations after promote. */
@@ -19,7 +19,7 @@ export async function pushIndicatorOnPromoteClient(input: {
   }) => void;
 }): Promise<void> {
   const indicator = canonicalizeIndicator(input.indicator);
-  const verdictScore = computeVerdict(indicator, input.evidence, input.sources).score;
+  const verdictScore = computeIndicatorVerdict(indicator, input.evidence, input.sources).score;
   const { applyIntegrationPush } = await import("@/lib/connectors/apply-integration-push");
   const { isCustomerConnectorKind } = await import("@/lib/integration-catalog");
   const customerIntegrations = input.integrations.filter((i) => isCustomerConnectorKind(i.kind));

@@ -1,4 +1,4 @@
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { getDb } from "@/lib/db/transaction-context";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { isCustomerConnectorKind } from "@/lib/integration-catalog";
@@ -39,7 +39,7 @@ export async function pushIndicatorOnPromoteJob(input: {
     const indicator = toIndicator(indicatorRow);
     const evidence = evidenceRows.map(toEvidence);
     const sources = Object.fromEntries(sourceRows.map((s) => [s.id, toSource(s)]));
-    const verdictScore = computeVerdict(indicator, evidence, sources).score;
+    const verdictScore = computeIndicatorVerdict(indicator, evidence, sources).score;
 
     const customerIntegrations = integrations.filter((i) => isCustomerConnectorKind(i.kind));
 

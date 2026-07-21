@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useStore, useSourcesMap, useEvidenceFor } from "@/lib/store";
 import type { Indicator, IntelligenceRequirement, Verdict } from "@/lib/types";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeRelevance } from "@/lib/relevance";
 import { buildIndicatorDecisionRecord } from "@/lib/indicator-decision-record";
 import { evaluateRule, matchingIRs, computeIRMatches } from "@/lib/ir-match";
@@ -68,15 +68,21 @@ export function TriageRow({
     .map((i) => i.workspaceId)
     .filter((id): id is string => Boolean(id));
 
-  const verdict: Verdict = computeVerdict(indicator, evidence, sources, new Date(), {
-    cveScoreBonus: computeIndicatorCveSignal({
-      indicatorId: indicator.id,
-      indicatorCveLinks,
-      vulnerabilities,
-      evidence,
-      tenantAssets,
-    })?.scoreBonus,
+  const cveSignal = computeIndicatorCveSignal({
+    indicatorId: indicator.id,
+    indicatorCveLinks,
+    vulnerabilities,
+    evidence,
+    tenantAssets,
   });
+  const verdict: Verdict = computeIndicatorVerdict(
+    indicator,
+    evidence,
+    sources,
+    null,
+    new Date(),
+    cveSignal
+  );
   const irMatches = computeIRMatches(indicator, irs, groups, cveContext);
   const hubRollup = canViewPartnerRollup(user, features)
     ? rollupPartnerObservations(
@@ -87,13 +93,6 @@ export function TriageRow({
       )
     : null;
   const localObs = observationForUserWorkspace(indicator, workspaceObservations, user.workspaceId);
-  const cveSignal = computeIndicatorCveSignal({
-    indicatorId: indicator.id,
-    indicatorCveLinks,
-    vulnerabilities,
-    evidence,
-    tenantAssets,
-  });
   const relevance = computeRelevance({
     indicator,
     verdict,

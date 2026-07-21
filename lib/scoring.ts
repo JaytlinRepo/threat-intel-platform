@@ -461,12 +461,15 @@ export interface VerdictOptions {
   /** Assembly-layer bonus when indicator is linked to KEV / exploitation CVE context. */
   cveScoreBonus?: number;
   /**
-   * Which evidence the score is computed from. Defaults to "external": the
-   * community/vendor score shown identically in the IDE and on the enterprise
-   * indicator page. Tenant telemetry, analyst assertions, and the internal-
-   * observation bonus are shown as separate context but never fold into the
-   * number, so the same enrichment data always yields the same score. Pass
-   * "full" to opt into tenant-weighted scoring (internal evidence + bonuses).
+   * Which evidence the score is computed from. Defaults to "external":
+   * community/vendor enrichment only — used by Lookup (IDE) and any surface
+   * that must stay tenant-blind.
+   *
+   * Enterprise inventory scoring should prefer `computeIndicatorVerdict`, which
+   * auto-selects "full" when `hasTenantThreatSignal` (internal observation,
+   * SIEM/EDR telemetry, analyst assertions) so tenant environment presence
+   * folds into the number; otherwise it stays "external". Pass "full" only
+   * when you intentionally force tenant-weighted scoring.
    */
   scoringScope?: ScoringScope;
   /**

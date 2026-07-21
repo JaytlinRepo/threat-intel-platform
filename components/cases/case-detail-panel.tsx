@@ -7,7 +7,8 @@
 import { useMemo, useState } from "react";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { getTemplate } from "@/lib/case-templates";
 import { Badge } from "@/components/ui/badge";
@@ -227,7 +228,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
         <ul className="mt-3 space-y-2">
           {caseIndicators.map((i) => {
             const ev = evidence.filter((e) => e.subjectId === i.id);
-            const v = computeVerdict(i, ev, sources);
+            const v = computeIndicatorVerdict(i, ev, sources);
             return (
               <li key={i.id}>
                 <EntityLink

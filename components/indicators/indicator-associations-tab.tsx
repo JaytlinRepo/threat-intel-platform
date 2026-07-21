@@ -8,7 +8,8 @@ import { ScoreChip } from "@/components/design-system";
 import { formatClusterGroupId, type ComputedCluster } from "@/lib/clusters";
 import { discoveredPeers } from "@/lib/indicator-discoveries";
 import type { RelatedIndicators } from "@/lib/indicator-relations";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { verdictChipProps } from "@/lib/scoring";
 import type { Campaign, Evidence, Indicator, Source, ThreatGroup } from "@/lib/types";
 
 const PEER_LIMIT = 8;
@@ -258,7 +259,7 @@ export function IndicatorAssociationsTab({
           <ul className="space-y-2">
             {relatedPeers.map(({ indicator: peer, reasons }) => {
               const ev = tenantEvidence.filter((e) => e.subjectId === peer.id);
-              const verdict = computeVerdict(peer, ev, sources);
+              const verdict = computeIndicatorVerdict(peer, ev, sources);
               return (
                 <li key={peer.id}>
                   <EntityLink

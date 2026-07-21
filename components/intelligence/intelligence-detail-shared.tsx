@@ -1,6 +1,7 @@
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { ScoreChip } from "@/components/design-system";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { verdictChipProps } from "@/lib/scoring";
 import type { Evidence, Indicator, Source } from "@/lib/types";
 import { Eye } from "lucide-react";
 
@@ -51,7 +52,7 @@ export function ScoredIndicatorEntityLink({
   const indicatorEvidence = evidence.filter(
     (e) => e.subjectKind === "indicator" && e.subjectId === indicator.id
   );
-  const verdict = computeVerdict(indicator, indicatorEvidence, sources);
+  const verdict = computeIndicatorVerdict(indicator, indicatorEvidence, sources);
 
   return (
     <EntityLink

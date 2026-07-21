@@ -5,6 +5,7 @@ import {
   type EnvironmentIndicator,
   type EnvironmentThreatGroup,
 } from "@/lib/agent/lookup-environment";
+import { makeEvidence, makeSource } from "./fixtures";
 
 const APT29: EnvironmentThreatGroup = {
   id: "tg_apt29",
@@ -72,5 +73,43 @@ describe("buildTenantEnvironmentReply", () => {
     const reply = buildTenantEnvironmentReply(unattributed, []);
     expect(reply).not.toMatch(/attributed to/);
     expect(reply).toMatch(/is in your environment/);
+  });
+
+  it("includes enterprise score and disposition when tenant context is provided", () => {
+    const siem = makeSource({ id: "src_siem", category: "internal", reliability: 0.9 });
+    const evidence = [
+      makeEvidence({
+        id: "ev_siem",
+        subjectId: c2Ip.id,
+        sourceId: siem.id,
+        claimType: "network_telemetry",
+        signal: "supporting",
+        claimValue: "Beaconing observed on corp network",
+      }),
+    ];
+    const dispositions = [
+      {
+        id: "disp_1",
+        indicatorId: c2Ip.id,
+        controlId: "ctrl_ngfw",
+        controlKind: "ngfw" as const,
+        outcome: "bypassed" as const,
+        bypassCause: "coverage_gap" as const,
+        analystConfirmed: true,
+        encounterCount: 3,
+        blockCount: 0,
+        deployedAt: "2026-05-01T00:00:00.000Z",
+        lastEncounterAt: "2026-05-10T00:00:00.000Z",
+      },
+    ];
+    const reply = buildTenantEnvironmentReply(c2Ip, [APT29], {
+      evidence,
+      sources: { [siem.id]: siem },
+      dispositions,
+    });
+    expect(reply).toMatch(/Computed score/);
+    expect(reply).toMatch(/includes tenant environment signal/);
+    expect(reply).toMatch(/Latest disposition/);
+    expect(reply).toMatch(/coverage gap/);
   });
 });

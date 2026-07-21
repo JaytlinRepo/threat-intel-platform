@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import type { Source, ThreatGroup } from "@/lib/types";
 
 export function useThreatGroupDetailContext(id: string) {
@@ -52,7 +52,7 @@ export function useThreatGroupDetailContext(id: string) {
     return [...groupIndicators]
       .map((i) => {
         const ev = evidence.filter((e) => e.subjectKind === "indicator" && e.subjectId === i.id);
-        return { indicator: i, verdict: computeVerdict(i, ev, sources) };
+        return { indicator: i, verdict: computeIndicatorVerdict(i, ev, sources) };
       })
       .sort((a, b) => b.verdict.score - a.verdict.score);
   }, [groupIndicators, evidence, sources]);

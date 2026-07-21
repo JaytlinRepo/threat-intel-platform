@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { GitBranch } from "lucide-react";
 import type { AssociationAlert } from "@/lib/association-alerts";
 import { alertNoveltyLabel } from "@/lib/association-alerts";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { verdictChipProps } from "@/lib/scoring";
 import { ScoreChip } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
 import { useEntityOverlay } from "@/components/shell/entity-overlay";
@@ -49,7 +50,7 @@ export function AssociationLinkContent({ alert }: { alert: AssociationAlert }) {
         <ul className="divide-y divide-foreground/[0.06]">
           {linked.map((indicator) => {
             const ev = evidence.filter((e) => e.subjectId === indicator.id);
-            const verdict = computeVerdict(indicator, ev, sources);
+            const verdict = computeIndicatorVerdict(indicator, ev, sources);
 
             return (
               <li key={indicator.id}>

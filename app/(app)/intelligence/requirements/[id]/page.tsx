@@ -10,7 +10,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { EntityLink } from "@/components/shell/entity-overlay";
 import { useStore, useSourcesMap } from "@/lib/store";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { verdictChipProps } from "@/lib/scoring";
 import { computeIRMatches } from "@/components/triage/triage-row";
 import { ScoreChip } from "@/components/design-system";
 import { MatchRuleDisplay } from "@/components/intelligence/match-rule-display";
@@ -208,7 +209,7 @@ export default function RequirementRecord() {
             <ul className="divide-y divide-foreground/[0.06]">
               {matchingIndicators.map((i) => {
                 const ev = evidence.filter((e) => e.subjectId === i.id);
-                const verdict = computeVerdict(i, ev, sources);
+                const verdict = computeIndicatorVerdict(i, ev, sources);
                 return (
                   <li key={i.id}>
                     <EntityLink

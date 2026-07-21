@@ -161,6 +161,9 @@ export function useAgentToolLoop({
           cases,
           threatGroups,
           clusterDefinitions,
+          evidence,
+          sources: sourcesById,
+          dispositions,
         },
       });
 

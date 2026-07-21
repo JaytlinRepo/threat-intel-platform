@@ -14,7 +14,7 @@
 // Pure aggregation. No store reads, no side effects.
 
 import { groupTechniquesByTactic, lookupTechnique } from "./mitre";
-import { computeVerdict } from "./scoring";
+import { computeIndicatorVerdict } from "./indicator-verdict";
 import type {
   ActivityClass,
   Evidence,
@@ -281,7 +281,7 @@ export function computeTopScoredInWindow(
   return inWindow
     .map((indicator) => ({
       indicator,
-      verdict: computeVerdict(indicator, evidenceById.get(indicator.id) ?? [], sources),
+      verdict: computeIndicatorVerdict(indicator, evidenceById.get(indicator.id) ?? [], sources),
     }))
     .sort((a, b) => b.verdict.score - a.verdict.score)
     .slice(0, topN);

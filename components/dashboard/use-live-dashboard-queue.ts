@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { computeIRMatches } from "@/lib/ir-match";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeRelevance } from "@/lib/relevance";
 import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
 import { evaluateIndicatorThreatFocus } from "@/lib/indicator-threat-focus";
@@ -90,9 +90,7 @@ export function useLiveDashboardQueue(input: {
             evidence,
             tenantAssets,
           });
-          const verdict = computeVerdict(i, ev, sources, new Date(), {
-            cveScoreBonus: cveSignal?.scoreBonus,
-          });
+          const verdict = computeIndicatorVerdict(i, ev, sources, null, new Date(), cveSignal);
           const irMatches = computeIRMatches(i, irs, groups, cveContext);
           const hubRollup = hubView
             ? rollupPartnerObservations(i, workspaceObservations, participantWorkspaces, {

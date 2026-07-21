@@ -269,6 +269,9 @@ export function buildAgentReply(input: {
         ? {
             indicators: input.indicators,
             threatGroups: input.material?.threatGroups,
+            evidence: input.material?.evidence,
+            sources: input.material?.sources,
+            dispositions: input.material?.dispositions,
           }
         : null;
     return buildLookupAgentReply({

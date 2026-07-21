@@ -1,6 +1,6 @@
 // STIX 2.1 bundle export — indicators + minimal identity for interoperability.
 
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import type { Evidence, Indicator, Source, ThreatGroup } from "@/lib/types";
 
 import { BRAND_NAME } from "@/lib/brand";
@@ -73,7 +73,7 @@ export function indicatorsToStixBundle(options: StixBundleOptions): {
     const scoped = evidence.filter(
       (e) => e.subjectId === indicator.id && e.subjectKind === "indicator"
     );
-    const verdict = computeVerdict(indicator, scoped, sources);
+    const verdict = computeIndicatorVerdict(indicator, scoped, sources);
     const stixIdValue = stixId("indicator", indicator.id);
     const labels = [...indicator.tags];
     if (indicator.isMassScanner) labels.push("mass-scanner");

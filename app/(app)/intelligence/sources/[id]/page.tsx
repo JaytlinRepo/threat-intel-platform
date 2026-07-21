@@ -15,7 +15,8 @@ import {
   isEnrichmentSource,
   isSourceContributionEvidence,
 } from "@/lib/source-contributions";
-import { computeVerdict, verdictChipProps } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { verdictChipProps } from "@/lib/scoring";
 import { ScoreChip, SourcePill } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -129,7 +130,7 @@ export default function SourceRecord() {
                     e.sourceId === source.id &&
                     isSourceContributionEvidence(e)
                 );
-                const verdict = computeVerdict(i, ev, sourcesById);
+                const verdict = computeIndicatorVerdict(i, ev, sourcesById);
                 return (
                   <li key={i.id}>
                     <EntityLink

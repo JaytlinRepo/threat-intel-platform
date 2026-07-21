@@ -6,6 +6,7 @@ import { resolveSessionIndicator } from "../session-memory";
 import { resolveIndicatorFromText } from "../indicator-resolve";
 import { isIndicatorScopedQuestion } from "../session-memory";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { computeIndicatorEnvironmentSeen } from "@/lib/indicator-observations";
 import { SCORE_MAX, bucketFromScore } from "@/lib/scoring";
 import { describeVerdictConfidence } from "@/lib/verdict-confidence-explain";
 import { formatRoundedScore } from "../reply-presentation";
@@ -116,6 +117,24 @@ export function runTenantIndicatorGetTool(
       id: `ind_${indicator.id}_internal`,
       source: "tenant_environment",
       fact: `Internally observed in this tenant (**${count}** observation${count === 1 ? "" : "s"}).`,
+    });
+  }
+
+  const environmentSeen = computeIndicatorEnvironmentSeen({
+    indicatorId: indicator.id,
+    indicator,
+    evidence: indicatorEvidence,
+    sources: ctx.tenant.sources,
+  });
+  if (environmentSeen.inEnvironment) {
+    const window =
+      environmentSeen.firstSeenAt && environmentSeen.lastSeenAt
+        ? ` First **${environmentSeen.firstSeenAt.slice(0, 10)}**, last **${environmentSeen.lastSeenAt.slice(0, 10)}**.`
+        : "";
+    claims.push({
+      id: `ind_${indicator.id}_environment_seen`,
+      source: "tenant_environment",
+      fact: `Seen in the tenant detection stack.${window}`,
     });
   }
 

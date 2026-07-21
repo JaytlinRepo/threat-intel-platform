@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import { TriageRow, computeIRMatches } from "@/components/triage/triage-row";
-import { computeVerdict, bucketFromScore } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
+import { bucketFromScore } from "@/lib/scoring";
 import { computeRelevance } from "@/lib/relevance";
 import { Badge } from "@/components/ui/badge";
 import { Activity, AlertTriangle, ShieldCheck, Target, EyeOff, EyeIcon, ChevronDown } from "lucide-react";
@@ -26,7 +27,7 @@ export default function DashboardPage() {
     .filter((i) => i.state !== "deprecated")
     .map((i) => {
       const ev = evidence.filter((e) => e.subjectId === i.id);
-      const verdict = computeVerdict(i, ev, sources);
+      const verdict = computeIndicatorVerdict(i, ev, sources);
       const irMatches = computeIRMatches(i, irs, groups);
       const relevance = computeRelevance({
         indicator: i,

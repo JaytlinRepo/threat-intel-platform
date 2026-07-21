@@ -15,7 +15,7 @@ import type {
   ThreatGroup,
   Vulnerability,
 } from "./types";
-import { computeVerdict } from "./scoring";
+import { computeIndicatorVerdict } from "./indicator-verdict";
 import { indicatorCountryFromEvidence } from "./indicator-traits";
 import { filterIndicatorRelatedVulnerabilities, linksForVulnerability } from "./vulnerabilities/grounding";
 import { buildVulnerabilityExportRow } from "./vulnerabilities/cve-indicator-signals";
@@ -177,7 +177,7 @@ export function indicatorColumns(
       label: "Verdict score",
       value: (i) => {
         const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeVerdict(i, ev, sources);
+        const v = computeIndicatorVerdict(i, ev, sources);
         return Math.round(v.score);
       },
     },
@@ -186,7 +186,7 @@ export function indicatorColumns(
       label: "Score · low",
       value: (i) => {
         const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeVerdict(i, ev, sources);
+        const v = computeIndicatorVerdict(i, ev, sources);
         return Math.round(v.uncertaintyLow);
       },
     },
@@ -195,7 +195,7 @@ export function indicatorColumns(
       label: "Score · high",
       value: (i) => {
         const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeVerdict(i, ev, sources);
+        const v = computeIndicatorVerdict(i, ev, sources);
         return Math.round(v.uncertaintyHigh);
       },
     },
@@ -204,7 +204,7 @@ export function indicatorColumns(
       label: "Completeness · %",
       value: (i) => {
         const ev = evidenceByIndicator.get(i.id) ?? [];
-        const v = computeVerdict(i, ev, sources);
+        const v = computeIndicatorVerdict(i, ev, sources);
         return Math.round(v.completeness * 100);
       },
     },

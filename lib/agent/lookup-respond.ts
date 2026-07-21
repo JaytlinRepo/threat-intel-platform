@@ -95,7 +95,11 @@ export function buildLookupAgentReply(input: {
     const envIndicator = matchTenantEnvironmentIndicator(input.question, input.environment);
     if (envIndicator) {
       return {
-        content: buildTenantEnvironmentReply(envIndicator, input.environment?.threatGroups),
+        content: buildTenantEnvironmentReply(envIndicator, input.environment?.threatGroups, {
+          evidence: input.environment?.evidence,
+          sources: input.environment?.sources,
+          dispositions: input.environment?.dispositions,
+        }),
       };
     }
   }

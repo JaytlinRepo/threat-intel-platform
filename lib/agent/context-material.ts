@@ -2,7 +2,7 @@ import type { EntityKind } from "@/lib/entity-overlay-paths";
 import { indicatorTabLabel, type IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { getCveSnapshot } from "@/lib/platform-feeds/registry";
 import type { AgentContextEntity } from "./types";
-import type { Case, ClusterDefinition, Indicator, IndicatorCveLink, ThreatGroup, Vulnerability } from "@/lib/types";
+import type { Case, ClusterDefinition, Disposition, Evidence, Indicator, IndicatorCveLink, Source, ThreatGroup, Vulnerability } from "@/lib/types";
 import { linksForIndicator, linksForVulnerability } from "@/lib/vulnerabilities/cve-links";
 import { buildCveLinkAiDirection, cveLinkSummaryForAgent } from "@/lib/vulnerabilities/cve-link-guidance";
 
@@ -13,6 +13,10 @@ export interface AgentContextMaterial {
   cases: Array<Pick<Case, "id" | "title" | "status" | "severity" | "indicatorIds">>;
   threatGroups: Array<Pick<ThreatGroup, "id" | "canonicalName" | "aliases">>;
   clusterDefinitions: Array<Pick<ClusterDefinition, "id" | "name">>;
+  /** Enterprise inventory scoring + environment replies (never passed on analyst_ide). */
+  evidence?: Evidence[];
+  sources?: Record<string, Source>;
+  dispositions?: Disposition[];
 }
 
 export interface AgentFocusMaterial {
