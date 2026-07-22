@@ -60,7 +60,10 @@ export const abuseipdbAdapter: Adapter = {
     }
 
     const http = ctx.fetch ?? fetch;
-    const maxAgeInDays = config.maxAgeInDays ?? 90;
+    // Default to the AbuseIPDB /check hard maximum (365d). Recency decay in the
+    // scorer weights each returned report by its true age, so a wide fetch window
+    // captures the last year of history without over-crediting stale reports.
+    const maxAgeInDays = config.maxAgeInDays ?? 365;
     const claims: NormalizedClaim[] = [];
     let newest = 0;
     const cacheStatus = createVendorCacheStatusTracker();
@@ -235,9 +238,18 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
   let signal: NormalizedClaim["signal"] = "neutral";
   if (data.isWhitelisted) signal = "contradicting";
   else if (score >= 25) signal = "supporting";
-  else if (score === 0 && reportCount === 0) signal = "contradicting";
+  // NOTE: score === 0 with no reports is the ABSENCE of abuse reports, not an
+  // affirmative "we looked and it's clean" verdict. Only `isWhitelisted` is an
+  // affirmative clean stance from AbuseIPDB. Emitting `contradicting` here made a
+  // no-reports IP look like a detection-grade benign verdict, which tripped the
+  // benign-consensus collapse and buried real minority detections from other
+  // vendors (e.g. a genuine 10/91 VirusTotal hit). Keep it `neutral` (context,
+  // not a verdict) so absence-of-data never floors an otherwise-flagged score.
 
-  const isCleanConsensus = signal === "contradicting" && score === 0 && reportCount === 0;
+  // A no-report observation is still a meaningful, high-confidence datapoint about
+  // what AbuseIPDB knows — preserve the elevated source confidence even though the
+  // signal is neutral rather than contradicting.
+  const isNoReportObservation = score === 0 && reportCount === 0 && !data.isWhitelisted;
 
   const claims: NormalizedClaim[] = [
     {
@@ -246,7 +258,7 @@ function claimsFromCheck(data: AbuseIPDBCheckData, maxAgeInDays: number): Normal
       indicatorValue: data.ipAddress,
       claimType: "reputation_assertion",
       claimSummary: summaryParts.join(" · "),
-      sourceConfidence: isCleanConsensus ? 0.82 : Math.min(1, Math.max(0, score / 100)),
+      sourceConfidence: isNoReportObservation ? 0.82 : Math.min(1, Math.max(0, score / 100)),
       observedAt,
       assertedAt,
       signal,

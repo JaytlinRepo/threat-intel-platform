@@ -81,6 +81,43 @@ describe("applyEnrichmentToIndicator", () => {
     expect(second.evidenceCreated).toBe(1);
     expect(second.newEvidence).toHaveLength(1);
   });
+
+  it("supersedes same-day evidence when the claim signal changes", () => {
+    const priorResult: EnrichmentResult = {
+      ...enrichmentResult,
+      claims: [
+        {
+          externalId: "abuseipdb:203.0.113.50:reputation:2026-07-22",
+          indicatorType: "ip",
+          indicatorValue: "203.0.113.50",
+          claimType: "reputation_assertion",
+          claimSummary: "AbuseIPDB: 0% abuse confidence · no reports",
+          sourceConfidence: 0.82,
+          observedAt: "2026-07-22T00:00:00.000Z",
+          assertedAt: "2026-07-22T12:00:00.000Z",
+          signal: "contradicting",
+        },
+      ],
+      sources: [],
+    };
+    const first = applyEnrichmentToIndicator(baseIndicator, [], priorResult);
+    expect(first.newEvidence).toHaveLength(1);
+    expect(first.newEvidence[0]?.signal).toBe("contradicting");
+
+    const refreshed: EnrichmentResult = {
+      ...priorResult,
+      claims: [
+        {
+          ...priorResult.claims[0]!,
+          signal: "neutral",
+        },
+      ],
+    };
+    const second = applyEnrichmentToIndicator(baseIndicator, first.newEvidence, refreshed);
+    expect(second.evidenceCreated).toBe(1);
+    expect(second.newEvidence[0]?.signal).toBe("neutral");
+    expect(second.newEvidence[0]?.supersedes).toBe(first.newEvidence[0]?.id);
+  });
 });
 
 describe("applyIndicatorEnrichment store", () => {

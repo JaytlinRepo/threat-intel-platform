@@ -402,7 +402,7 @@ describe("abuseipdbAdapter — check API (mocked)", () => {
     expect(res.claims.some((c) => c.claimType === "human_analyst_assertion")).toBe(true);
   });
 
-  it("maps zero abuse confidence with no reports to contradicting reputation", async () => {
+  it("maps zero abuse confidence with no reports to neutral reputation", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -424,7 +424,8 @@ describe("abuseipdbAdapter — check API (mocked)", () => {
     });
 
     const reputation = res.claims.find((c) => c.claimType === "reputation_assertion");
-    expect(reputation?.signal).toBe("contradicting");
+    // Absence of reports is context, not an affirmative clean verdict.
+    expect(reputation?.signal).toBe("neutral");
     expect(reputation?.sourceConfidence).toBeGreaterThan(0.7);
   });
 });

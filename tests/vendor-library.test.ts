@@ -10,7 +10,7 @@ describe("buildEnrichmentPullConfig", () => {
   it("includes verbose AbuseIPDB enrichment partition", () => {
     expect(buildEnrichmentPullConfig("abuseipdb", "ip", "1.2.3.4", {})).toEqual({
       watchlistIps: ["1.2.3.4"],
-      maxAgeInDays: 90,
+      maxAgeInDays: 365,
       verbose: true,
     });
   });

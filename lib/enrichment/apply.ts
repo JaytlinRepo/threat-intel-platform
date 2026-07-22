@@ -51,20 +51,49 @@ export function mergeEnrichmentHints(
   });
 }
 
-/** Merge enrichment onto an indicator; skips evidence rows that already exist. */
+/** Merge enrichment onto an indicator; skips evidence rows that already exist.
+ *  When an existing row shares the same externalId-derived id but the claim's
+ *  signal / summary / confidence changed (e.g. AbuseIPDB no-report flipped from
+ *  contradicting → neutral), append a successor that supersedes the stale row so
+ *  same-day refresh does not leave the old signal active. */
 export function applyEnrichmentToIndicator(
   indicator: Indicator,
   existingEvidence: Evidence[],
   enrichment: EnrichmentResult
 ): ApplyEnrichmentResult {
   const vendorClaims = vendorClaimsFromEnrichment(enrichment);
-  const existingIds = new Set(existingEvidence.map((e) => e.id));
+  const existingById = new Map(existingEvidence.map((e) => [e.id, e]));
+  const reservedIds = new Set(existingById.keys());
 
-  const newEvidence = claimsToEvidence(
+  const newEvidence: Evidence[] = [];
+  for (const row of claimsToEvidence(
     vendorClaims,
     indicator.id,
     (claim) => kindFromClaimExternalId(claim.externalId)!
-  ).filter((e) => !existingIds.has(e.id));
+  )) {
+    const prior = existingById.get(row.id);
+    if (!prior) {
+      if (reservedIds.has(row.id)) continue;
+      reservedIds.add(row.id);
+      newEvidence.push(row);
+      continue;
+    }
+
+    const unchanged =
+      prior.signal === row.signal &&
+      prior.claimValue === row.claimValue &&
+      prior.sourceConfidence === row.sourceConfidence;
+    if (unchanged) continue;
+
+    const successorId = `${row.id}__${row.signal}`;
+    if (reservedIds.has(successorId)) continue;
+    reservedIds.add(successorId);
+    newEvidence.push({
+      ...row,
+      id: successorId,
+      supersedes: prior.id,
+    });
+  }
 
   return {
     indicator: mergeEnrichmentHints(indicator, vendorClaims),

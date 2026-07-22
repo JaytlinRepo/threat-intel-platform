@@ -22,7 +22,12 @@ export function buildEnrichmentPullConfig(
       return {
         ...base,
         watchlistIps: type === "ip" ? [value] : [],
-        maxAgeInDays: 90,
+        // 365 is the AbuseIPDB /check hard maximum. A wide window surfaces the
+        // last year of report rows; the scorer decays each by its true age via
+        // recencyMultiplier (human_analyst_assertion half-life 180d), so old
+        // reports contribute proportionally less rather than being discarded at
+        // a hard 90-day cliff.
+        maxAgeInDays: 365,
         verbose: true,
       };
     case "virustotal":
