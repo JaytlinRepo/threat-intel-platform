@@ -3,6 +3,7 @@ import { computeVerdict } from "@/lib/scoring";
 import { withScoringParams } from "@/lib/scoring-params";
 import {
   abuseipdbFailedBlockedBruteforce,
+  abuseipdbFailedBlockedMidImpact,
   getIpExternalEvidenceCoefficient,
   ipEvidenceCoefficient,
   ipReputationWeightMultiplier,
@@ -385,6 +386,48 @@ describe("abuseipdbFailedBlockedBruteforce", () => {
   });
 });
 
+describe("abuseipdbFailedBlockedMidImpact", () => {
+  it("fires on a failed/blocked web-app / exploit claim", () => {
+    expect(
+      abuseipdbFailedBlockedMidImpact(
+        "AbuseIPDB: 100% abuse confidence · 500 reports (90d) · web-app attack + exploit attempt — reported attempts failed/blocked"
+      )
+    ).toBe(true);
+  });
+
+  it("fires on failed exploit attempt mixed with brute-force (the mid tier)", () => {
+    // The brute-force predicate bails on this shape; the mid predicate catches it.
+    const claim =
+      "AbuseIPDB: 100% abuse confidence · 500 reports (90d) · exploit attempt + credential brute-force — reported attempts failed/blocked";
+    expect(abuseipdbFailedBlockedBruteforce(claim)).toBe(false);
+    expect(abuseipdbFailedBlockedMidImpact(claim)).toBe(true);
+  });
+
+  it("does not fire on pure brute-force (that's the low-impact tier)", () => {
+    expect(
+      abuseipdbFailedBlockedMidImpact(
+        "AbuseIPDB: 100% abuse confidence · 210000 reports (90d) · NL · credential brute-force + port/host scanning — reported attempts failed/blocked"
+      )
+    ).toBe(false);
+  });
+
+  it("does not fire when a severe label (C2 / DoS / malware) is present", () => {
+    expect(
+      abuseipdbFailedBlockedMidImpact(
+        "AbuseIPDB: 100% abuse confidence · 500 reports (90d) · web-app attack + malware / C2 — reported attempts failed/blocked"
+      )
+    ).toBe(false);
+  });
+
+  it("does not fire without the failed-disposition phrase", () => {
+    expect(
+      abuseipdbFailedBlockedMidImpact(
+        "AbuseIPDB: 100% abuse confidence · 500 reports (90d) · web-app attack"
+      )
+    ).toBe(false);
+  });
+});
+
 describe("failed-disposition score dampener", () => {
   const otx = makeSource({
     id: "src_alienvault_otx",
@@ -571,5 +614,216 @@ describe("failed-disposition score dampener", () => {
     });
     // Curated C2 attribution → dual-use infra, no dampener; stays critical.
     expect(verdict.assembly.dispositionDampener).toBeNull();
+  });
+
+  // MID-impact tier — a failed/blocked WEB-APP / EXPLOIT IP (the 107.189.30.69
+  // shape). Dampens milder than brute-force (0.75× vs 0.5×, floor 500 vs 200):
+  // pulled off the critical ceiling into high, but higher than a bounced login.
+  function criticalFailedWebAppEvidence() {
+    return [
+      makeEvidence({
+        id: "ev_vt",
+        sourceId: vt.id,
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 0.7,
+        claimValue: "VirusTotal: 20 malicious · 2 suspicious · 40 harmless (91 engines)",
+        chainOfCustody: vendorChain(vt.id),
+      }),
+      makeEvidence({
+        id: "ev_abuse",
+        sourceId: abuse.id,
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 1,
+        claimValue:
+          "AbuseIPDB: 100% abuse confidence · 5000 reports (90d) · US · web-app attack + exploit attempt — reported attempts failed/blocked",
+        chainOfCustody: vendorChain(abuse.id),
+      }),
+      makeEvidence({
+        id: "ev_greynoise",
+        sourceId: greynoise.id,
+        claimType: "greynoise_classification",
+        signal: "supporting",
+        sourceConfidence: 0.9,
+        claimValue: "GreyNoise: malicious · scanner",
+        chainOfCustody: vendorChain(greynoise.id),
+      }),
+    ];
+  }
+
+  it("dampens a maxed-but-blocked web-app/exploit IP from critical to high (milder tier)", () => {
+    const indicator = makeIndicator({ type: "ip", value: "107.189.30.69" });
+    const evidence = criticalFailedWebAppEvidence();
+    const sources = { [vt.id]: vt, [abuse.id]: abuse, [greynoise.id]: greynoise };
+
+    const withDampener = computeVerdict(indicator, evidence, sources, NOW, {
+      scoringScope: "external",
+    });
+    const withoutDampener = withScoringParams({ dispositionFailedMidMultiplier: 1 }, () =>
+      computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" })
+    );
+
+    // Undamped this IP is critical; the milder dampener drops it to high.
+    expect(withoutDampener.score).toBeGreaterThanOrEqual(800);
+    expect(withDampener.assembly.dispositionDampener).not.toBeNull();
+    expect(withDampener.score).toBeGreaterThanOrEqual(500);
+    expect(withDampener.score).toBeLessThan(800);
+  });
+
+  it("dampens web-app/exploit MILDER than pure brute-force at the same raw", () => {
+    const sources = { [vt.id]: vt, [abuse.id]: abuse, [greynoise.id]: greynoise };
+    const webAppVerdict = computeVerdict(
+      makeIndicator({ type: "ip", value: "107.189.30.69" }),
+      criticalFailedWebAppEvidence(),
+      sources,
+      NOW,
+      { scoringScope: "external" }
+    );
+    const bruteVerdict = computeVerdict(
+      makeIndicator({ type: "ip", value: "45.148.10.141" }),
+      criticalFailedBruteforceEvidence(),
+      sources,
+      NOW,
+      { scoringScope: "external" }
+    );
+    // Both dampen off critical, but the mid tier retains more severity.
+    expect(webAppVerdict.assembly.dispositionDampener).not.toBeNull();
+    expect(bruteVerdict.assembly.dispositionDampener).not.toBeNull();
+    expect(webAppVerdict.score).toBeGreaterThan(bruteVerdict.score);
+  });
+});
+
+describe("Tor-exit ceiling", () => {
+  // Strongly-malicious reputation with a Tor-exit marker but NO curated dedicated-
+  // malice verdict — the 107.189.30.69 / shared-exit shape. The AbuseIPDB network-
+  // telemetry claim carries the "Tor exit" marker (from data.isTor) that the scorer
+  // keys off; there is no failed-disposition phrase, so the dampener doesn't fire.
+  function torExitReputationEvidence() {
+    return [
+      makeEvidence({
+        id: "ev_vt",
+        sourceId: vt.id,
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 0.85,
+        claimValue: "VirusTotal: 22 malicious · 2 suspicious · 40 harmless (91 engines)",
+        chainOfCustody: vendorChain(vt.id),
+      }),
+      makeEvidence({
+        id: "ev_abuse",
+        sourceId: abuse.id,
+        claimType: "reputation_assertion",
+        signal: "supporting",
+        sourceConfidence: 1,
+        claimValue: "AbuseIPDB: 100% abuse confidence · 9000 reports (90d) · NL",
+        chainOfCustody: vendorChain(abuse.id),
+      }),
+      makeEvidence({
+        id: "ev_abuse_net",
+        sourceId: abuse.id,
+        claimType: "network_telemetry",
+        signal: "neutral",
+        sourceConfidence: 0.85,
+        claimValue:
+          "AbuseIPDB network: NL · Data Center/Web Hosting/Transit · Tor exit · categories: Web App Attack (58)",
+        chainOfCustody: vendorChain(abuse.id),
+      }),
+      makeEvidence({
+        id: "ev_greynoise",
+        sourceId: greynoise.id,
+        claimType: "greynoise_classification",
+        signal: "supporting",
+        sourceConfidence: 0.9,
+        claimValue: "GreyNoise: malicious · scanner",
+        chainOfCustody: vendorChain(greynoise.id),
+      }),
+    ];
+  }
+
+  it("caps a heavily-abused Tor exit off the maxed critical band into high", () => {
+    const indicator = makeIndicator({ type: "ip", value: "107.189.30.69" });
+    const evidence = torExitReputationEvidence();
+    const sources = { [vt.id]: vt, [abuse.id]: abuse, [greynoise.id]: greynoise };
+
+    const withCeiling = computeVerdict(indicator, evidence, sources, NOW, {
+      scoringScope: "external",
+    });
+    // Lifting the ceiling to the clamp max is a no-op — reveals the un-capped reading.
+    const withoutCeiling = withScoringParams({ torExitCeiling: 1000 }, () =>
+      computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" })
+    );
+
+    expect(withoutCeiling.score).toBeGreaterThanOrEqual(800);
+    expect(withCeiling.assembly.torExitCeiling).not.toBeNull();
+    expect(withCeiling.score).toBe(780);
+  });
+
+  it("does NOT cap a Tor exit that a curated feed confirms as dedicated C2 infra", () => {
+    const abuseCh = makeSource({
+      id: "src_abuse_ch",
+      name: "URLhaus (abuse.ch)",
+      category: "open_source",
+      reliability: 0.72,
+      independentDimension: "urlhaus",
+    });
+    const indicator = makeIndicator({ type: "ip", value: "185.220.101.42" });
+    const evidence = [
+      ...torExitReputationEvidence(),
+      makeEvidence({
+        id: "ev_tf",
+        sourceId: abuseCh.id,
+        claimType: "malware_association",
+        signal: "supporting",
+        sourceConfidence: 1,
+        claimValue: "ThreatFox: botnet_cc · APT29 Cobalt Strike (confidence 100%)",
+        chainOfCustody: vendorChain(abuseCh.id),
+      }),
+    ];
+    const sources = {
+      [vt.id]: vt,
+      [abuse.id]: abuse,
+      [greynoise.id]: greynoise,
+      [abuseCh.id]: abuseCh,
+    };
+
+    const verdict = computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" });
+    // A hard dedicated-malice verdict lifts the ceiling — a real APT29 relay stays critical.
+    expect(verdict.assembly.torExitCeiling).toBeNull();
+    expect(verdict.score).toBeGreaterThanOrEqual(800);
+  });
+
+  it("leaves a non-Tor IP with the same reputation uncapped", () => {
+    const indicator = makeIndicator({ type: "ip", value: "203.0.113.200" });
+    const evidence = torExitReputationEvidence().filter(
+      (ev) => ev.claimType !== "network_telemetry"
+    );
+    const sources = { [vt.id]: vt, [abuse.id]: abuse, [greynoise.id]: greynoise };
+    const verdict = computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" });
+    expect(verdict.assembly.torExitCeiling).toBeNull();
+  });
+
+  it("does not treat absence-from-Tor-list claims as Tor exits", () => {
+    const indicator = makeIndicator({ type: "ip", value: "203.0.113.201" });
+    const evidence = [
+      ...torExitReputationEvidence().filter((ev) => ev.claimType !== "network_telemetry"),
+      makeEvidence({
+        id: "ev_tor_absent",
+        subjectId: "ind_1",
+        sourceId: "src_tor_exit",
+        claimType: "corpus_membership",
+        claimValue: "Not present in Tor Project exit list as of 2026-07-21 (1000 exits).",
+        signal: "neutral",
+        sourceConfidence: 0.95,
+      }),
+    ];
+    const sources = {
+      [vt.id]: vt,
+      [abuse.id]: abuse,
+      [greynoise.id]: greynoise,
+      src_tor_exit: makeSource({ id: "src_tor_exit", name: "Tor exit list" }),
+    };
+    const verdict = computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" });
+    expect(verdict.assembly.torExitCeiling).toBeNull();
   });
 });

@@ -156,6 +156,7 @@ const EMPTY_ASSEMBLY: AssemblyBreakdown = {
   sourceConsensusMultiplier: 1,
   massScannerCeiling: null,
   knownInfraCeiling: null,
+  torExitCeiling: null,
   benignConsensusCeiling: null,
   dropperUrlFloor: null,
   authoritativeVerdictFloor: null,

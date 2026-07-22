@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   classifyAbuseIPDBActivity,
   classifyAbuseIPDBActivityFromReportClaims,
+  hasSevereBlockedActivity,
   isFailedLowImpactActivity,
+  isFailedMidImpactActivity,
   parseReportClaimToRow,
 } from "../lib/connectors/abuseipdb-activity";
 import type { AbuseIPDBReportRow } from "../lib/connectors/abuseipdb-types";
@@ -126,5 +128,93 @@ describe("isFailedLowImpactActivity", () => {
       report("Accepted password for oracle, session opened", ["Brute-Force"]),
     ]);
     expect(isFailedLowImpactActivity(profile!)).toBe(false);
+  });
+});
+
+describe("isFailedMidImpactActivity", () => {
+  it("is true for a blocked web-app/exploit attempt (with brute-force)", () => {
+    const profile = classifyAbuseIPDBActivity([
+      report("exploit attempt CVE-2021-44228 log4shell — connection refused", ["Exploited Host"]),
+      report("Failed password for root", ["Brute-Force"]),
+    ]);
+    // The low tier bails (exploit isn't low), the mid tier catches it.
+    expect(isFailedLowImpactActivity(profile!)).toBe(false);
+    expect(isFailedMidImpactActivity(profile!)).toBe(true);
+  });
+
+  it("is false for pure brute-force / scanning (that's the low tier)", () => {
+    const profile = classifyAbuseIPDBActivity([
+      report("Failed password for root", ["Brute-Force", "SSH"]),
+      report("Port scan detected", ["Port Scan"]),
+    ]);
+    expect(isFailedMidImpactActivity(profile!)).toBe(false);
+  });
+
+  it("is false when disposition is not failed", () => {
+    const profile = classifyAbuseIPDBActivity([
+      report("SQL injection succeeded, dumped users table", ["Web App Attack"]),
+    ]);
+    expect(isFailedMidImpactActivity(profile!)).toBe(false);
+  });
+
+  it("is false when a severe vector (DDoS) is present below the top two", () => {
+    // Dominant activities are web-app + brute-force (dampenable), but a DDoS vector
+    // ranked below them with material hits must veto the dampener — a live flood is
+    // impactful regardless of "attempt" framing (the 107.189.30.69 multi-vector shape).
+    const profile = classifyAbuseIPDBActivity([
+      report("GET /wp-login.php sql injection attempt — request blocked", ["Web App Attack"]),
+      report("GET /admin xss attempt blocked", ["Web App Attack"]),
+      report("POST /xmlrpc.php brute — connection refused", ["Web App Attack"]),
+      report("Failed password for root ssh2", ["Brute-Force"]),
+      report("Invalid user admin — sshd preauth disconnect", ["Brute-Force"]),
+      report("Failed password for oracle ssh2", ["Brute-Force"]),
+      report("syn flood detected — connection refused", ["DDoS Attack"]),
+      report("udp flood amplification — dropped", ["DDoS Attack"]),
+    ]);
+    expect(hasSevereBlockedActivity(profile!)).toBe(true);
+    expect(isFailedMidImpactActivity(profile!)).toBe(false);
+  });
+
+  it("still fires when a lone stray severe hit is below the material threshold", () => {
+    // A single spurious severe match (<2 hits) must not keep a genuine failed
+    // web-app IP off the milder dampener.
+    const profile = classifyAbuseIPDBActivity([
+      report("GET /wp-login.php sql injection attempt — request blocked", ["Web App Attack"]),
+      report("GET /admin xss attempt blocked", ["Web App Attack"]),
+      report("Failed password for root ssh2", ["Brute-Force"]),
+      report("single referrer spam note — dropped", ["Spam"]),
+    ]);
+    expect(hasSevereBlockedActivity(profile!)).toBe(false);
+    expect(isFailedMidImpactActivity(profile!)).toBe(true);
+  });
+});
+
+describe("hasSevereBlockedActivity", () => {
+  it("vetoes low-impact dampening when spam appears below the dominant scanning", () => {
+    const profile = classifyAbuseIPDBActivity([
+      report("Failed password for root ssh2", ["Brute-Force"]),
+      report("Invalid user admin — sshd preauth disconnect", ["Brute-Force"]),
+      report("Failed password for oracle ssh2", ["Brute-Force"]),
+      report("port scan detected — dropped", ["Port Scan"]),
+      report("host scan blocked", ["Port Scan"]),
+      report("comment spam blocked", ["Spam"]),
+      report("form spam rejected", ["Spam"]),
+    ]);
+    expect(hasSevereBlockedActivity(profile!)).toBe(true);
+    expect(isFailedLowImpactActivity(profile!)).toBe(false);
+  });
+
+  it("surfaces the severe label in the profile summary so the stamped path can see it", () => {
+    const profile = classifyAbuseIPDBActivity([
+      report("GET /wp-login.php sql injection attempt — request blocked", ["Web App Attack"]),
+      report("GET /admin xss attempt blocked", ["Web App Attack"]),
+      report("GET /phpmyadmin sql injection — blocked", ["Web App Attack"]),
+      report("Failed password for root ssh2", ["Brute-Force"]),
+      report("Invalid user admin — sshd preauth disconnect", ["Brute-Force"]),
+      report("syn flood detected — connection refused", ["DDoS Attack"]),
+      report("udp flood amplification — dropped", ["DDoS Attack"]),
+    ]);
+    // DDoS is ranked below the top two but is surfaced in the summary head.
+    expect(profile!.summary).toContain("denial-of-service");
   });
 });

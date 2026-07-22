@@ -18,10 +18,12 @@ import {
   specialUseName,
 } from "./special-use-classification";
 import { hasHashCriticalConsensus } from "./scoring-hash";
-import { abuseipdbFailedBlockedBruteforce } from "./scoring-ip";
+import { abuseipdbFailedBlockedBruteforce, abuseipdbFailedBlockedMidImpact } from "./scoring-ip";
 import {
   classifyAbuseIPDBActivityFromReportClaims,
+  hasSevereBlockedActivity,
   isFailedLowImpactActivity,
+  isFailedMidImpactActivity,
 } from "./connectors/abuseipdb-activity";
 import type { Evidence, Indicator, Source } from "./types";
 
@@ -147,6 +149,52 @@ export function applyKnownInfraCeiling(input: {
     completeness = 1;
   }
   return { raw, completeness, knownInfraCeiling };
+}
+
+// A Tor exit node advertises itself as such via the Tor Project bulk exit list
+// (corpus_membership claim) and vendors that flag it (AbuseIPDB `isTor` → network
+// telemetry "Tor exit"; Shodan "Tor Project"). Detect from the evidence claim text
+// so the check is source-agnostic — any of these markers is a reliable Tor-exit
+// signal. Deliberately conservative: only true when a *positive* Tor marker is
+// present — "Not present in Tor Project exit list…" must NOT match.
+const TOR_EXIT_POSITIVE_MARKER = /\bTor exit\b|\bPresent in Tor Project exit list\b/i;
+
+function isTorExitIndicator(evidence: Evidence[]): boolean {
+  return evidence.some((ev) => TOR_EXIT_POSITIVE_MARKER.test(ev.claimValue));
+}
+
+// Tor-exit ceiling. A Tor exit is shared, dual-use infrastructure: the same node
+// relays privacy-seeking users and attack traffic, so a maxed critical score
+// (dedicated malicious infra) overstates it when the malicious signal is only
+// reputation/abuse chatter. Cap into the HIGH band — a heavily-abused exit is
+// still serious — but keep the maxed critical band for confirmed dedicated infra.
+// Independent of disposition (a blocked-brute-force Tor exit and a busy web-attack
+// one both cap the same). Lifted, like the known-infra ceiling, by a HARD verdict
+// (curated malware/C2 ≥0.9, GSB, OpenPhish → authoritativeVerdictFloorLevel) or by
+// tenant telemetry — a confirmed-C2 Tor exit (e.g. APT29 relay) keeps its full
+// score. Soft attribution (a weak ThreatFox/OTX FP) must NOT lift it, same as
+// known-infra, or a single low-confidence pull would bypass the cap.
+export function applyTorExitCeiling(input: {
+  raw: number;
+  indicator: Indicator;
+  tenantThreat: boolean;
+  scoringEvidence: Evidence[];
+  sources: Record<string, Source>;
+  params: ScoringParams;
+}): { raw: number; torExitCeiling: number | null } {
+  let raw = input.raw;
+  let torExitCeiling: number | null = null;
+  if (
+    input.indicator.type === "ip" &&
+    !input.tenantThreat &&
+    isTorExitIndicator(input.scoringEvidence) &&
+    authoritativeVerdictFloorLevel(input.scoringEvidence, input.sources) === null &&
+    raw > input.params.torExitCeiling
+  ) {
+    torExitCeiling = raw;
+    raw = input.params.torExitCeiling;
+  }
+  return { raw, torExitCeiling };
 }
 
 // Benign-consensus ceiling — when detection-grade sources say clean and the
@@ -328,18 +376,44 @@ export function applyFailedDispositionDampener(input: {
   params: ScoringParams;
 }): { raw: number; dispositionDampener: number | null } {
   let raw = input.raw;
-  const stampedFailedDisposition = input.scoringEvidence.some(
-    (ev) =>
-      ev.signal === "supporting" &&
-      ev.claimType === "reputation_assertion" &&
-      abuseipdbFailedBlockedBruteforce(ev.claimValue)
-  );
+  // Live report profile wins over a stale stamped reputation summary: if reports
+  // show a severe vector (DoS / C2 / spam / proxy), never dampen — even when the
+  // reputation claim text still reads as low/mid blocked activity.
+  const reportProfile = classifyAbuseIPDBActivityFromReportClaims(input.abuseipdbReportClaims);
+  const severeBlockedVeto =
+    reportProfile !== null && hasSevereBlockedActivity(reportProfile);
+  const stampedFailedDisposition =
+    !severeBlockedVeto &&
+    input.scoringEvidence.some(
+      (ev) =>
+        ev.signal === "supporting" &&
+        ev.claimType === "reputation_assertion" &&
+        abuseipdbFailedBlockedBruteforce(ev.claimValue)
+    );
   const derivedFailedDisposition =
+    !severeBlockedVeto &&
     !stampedFailedDisposition &&
-    (() => {
-      const profile = classifyAbuseIPDBActivityFromReportClaims(input.abuseipdbReportClaims);
-      return profile !== null && isFailedLowImpactActivity(profile);
-    })();
+    reportProfile !== null &&
+    isFailedLowImpactActivity(reportProfile);
+  const lowImpactFailed = stampedFailedDisposition || derivedFailedDisposition;
+  // MID tier only matters when the low-impact tier didn't already fire (they're
+  // mutually exclusive by construction, but derived-vs-stamped could disagree).
+  const stampedFailedMid =
+    !severeBlockedVeto &&
+    !lowImpactFailed &&
+    input.scoringEvidence.some(
+      (ev) =>
+        ev.signal === "supporting" &&
+        ev.claimType === "reputation_assertion" &&
+        abuseipdbFailedBlockedMidImpact(ev.claimValue)
+    );
+  const derivedFailedMid =
+    !severeBlockedVeto &&
+    !lowImpactFailed &&
+    !stampedFailedMid &&
+    reportProfile !== null &&
+    isFailedMidImpactActivity(reportProfile);
+  const midImpactFailed = stampedFailedMid || derivedFailedMid;
   let dispositionDampener: number | null = null;
   if (
     input.indicator.type === "ip" &&
@@ -350,12 +424,15 @@ export function applyFailedDispositionDampener(input: {
     input.hashCriticalFloor === null &&
     input.benignConsensusCeiling === null &&
     !input.isMassScannerNoise &&
-    (stampedFailedDisposition || derivedFailedDisposition)
+    (lowImpactFailed || midImpactFailed)
   ) {
-    const damped = Math.max(
-      input.params.dispositionFailedFloor,
-      raw * input.params.dispositionFailedMultiplier
-    );
+    const multiplier = lowImpactFailed
+      ? input.params.dispositionFailedMultiplier
+      : input.params.dispositionFailedMidMultiplier;
+    const floor = lowImpactFailed
+      ? input.params.dispositionFailedFloor
+      : input.params.dispositionFailedMidFloor;
+    const damped = Math.max(floor, raw * multiplier);
     if (damped < raw) {
       dispositionDampener = raw;
       raw = damped;

@@ -253,6 +253,12 @@ export interface AssemblyBreakdown {
    *  the only malicious pull is soft external chatter. A relevance/noise cap like
    *  the mass-scanner ceiling; lifted by tenant threat or hard curated malware/C2. */
   knownInfraCeiling: number | null;
+  /** Tor-exit ceiling — pre-clamp score reduced because the IP is a Tor exit node
+   *  (shared, dual-use infra) and no hard dedicated-malice verdict (curated
+   *  malware/C2, GSB, OpenPhish) or tenant threat lifts it. A relevance cap like
+   *  the mass-scanner/known-infra ceilings: keeps a Tor exit out of the maxed
+   *  critical band that's reserved for confirmed dedicated malicious infra. */
+  torExitCeiling: number | null;
   /** Benign-consensus ceiling — pre-clamp score reduced to a benign floor when
    *  detection-grade sources say clean and the malicious pull is all soft noise. */
   benignConsensusCeiling: number | null;

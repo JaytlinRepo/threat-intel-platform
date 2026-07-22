@@ -59,6 +59,47 @@ export const MIXED_DISPOSITION_PHRASE = "mixed success in reports";
 export const LOW_IMPACT_WHEN_BLOCKED_TYPES: ReadonlySet<AbuseIPDBActivityType> =
   new Set<AbuseIPDBActivityType>(["credential_bruteforce", "port_scan"]);
 
+/**
+ * Activity types whose blocked/failed attempts are a HIGHER severity class than
+ * brute-force/scanning but still meaningfully reduced when they don't land — a
+ * failed web-app attack or exploit probe. These get a *milder* dampener than the
+ * low-impact set (a failed SQLi is more concerning than a bounced SSH login, but
+ * a maxed critical score for reports that all say "blocked/failed" is still
+ * overstated). C2 / DoS / malware attribution never dampen (a beacon or reflected
+ * flood is impactful regardless of "attempt" framing).
+ */
+export const MID_IMPACT_WHEN_BLOCKED_TYPES: ReadonlySet<AbuseIPDBActivityType> =
+  new Set<AbuseIPDBActivityType>(["web_app_attack", "exploit_attempt"]);
+
+/**
+ * Activity types that stay impactful even when framed as a blocked "attempt" — a
+ * reflected/amplified DoS, a live C2 beacon, spam relay, or anonymizing-proxy
+ * abuse. These VETO any disposition dampener (low or mid tier): if one of these is
+ * present anywhere in the profile with material hits, the IP is not "merely
+ * blocked low/mid-impact activity". This is the complement of the low + mid sets.
+ */
+export const SEVERE_WHEN_BLOCKED_TYPES: ReadonlySet<AbuseIPDBActivityType> =
+  new Set<AbuseIPDBActivityType>(["spam", "ddos", "malware_c2", "anon_proxy"]);
+
+// A severe activity vetoes the dampener once ≥2 reports/categories flag it — a
+// single stray keyword match shouldn't keep a genuine brute-force IP at critical,
+// but two independent signals of an active severe vector should.
+const SEVERE_MATERIAL_MIN_HITS = 2;
+
+/**
+ * True when the profile carries a SEVERE-when-blocked activity (DoS / C2 / spam /
+ * proxy) anywhere in its ranked activity list with material hits — not just the
+ * top two the summary shows. Both blocked-disposition predicates below veto on
+ * this so a severe vector ranked below the dominant activities can't be dampened
+ * away. Mirrors the stamped-phrase severe veto in lib/scoring-ip.ts.
+ */
+export function hasSevereBlockedActivity(profile: AbuseIPDBActivityProfile): boolean {
+  return profile.activities.some(
+    (activity) =>
+      SEVERE_WHEN_BLOCKED_TYPES.has(activity.type) && activity.hits >= SEVERE_MATERIAL_MIN_HITS
+  );
+}
+
 export const ACTIVITY_LABELS: Record<AbuseIPDBActivityType, string> = {
   credential_bruteforce: "credential brute-force",
   port_scan: "port/host scanning",
@@ -247,19 +288,52 @@ export function classifyAbuseIPDBActivityFromReportClaims(
  */
 export function isFailedLowImpactActivity(profile: AbuseIPDBActivityProfile): boolean {
   if (profile.disposition !== "failed") return false;
+  if (hasSevereBlockedActivity(profile)) return false;
   const dominant = profile.activities.slice(0, 2);
   if (dominant.length === 0) return false;
   return dominant.every((activity) => LOW_IMPACT_WHEN_BLOCKED_TYPES.has(activity.type));
+}
+
+/**
+ * True when an activity profile reads as blocked/failing MID-impact activity —
+ * disposition "failed", every DOMINANT activity is brute-force / scanning / web-app
+ * / exploit (no C2 / DoS / malware / spam / proxy), and at least one dominant is a
+ * web-app or exploit attempt. Distinct from `isFailedLowImpactActivity` (which is
+ * pure brute-force/scan): a failed web-app/exploit probe gets a milder dampener
+ * than a bounced brute-force but is still pulled off the critical ceiling.
+ */
+export function isFailedMidImpactActivity(profile: AbuseIPDBActivityProfile): boolean {
+  if (profile.disposition !== "failed") return false;
+  if (hasSevereBlockedActivity(profile)) return false;
+  const dominant = profile.activities.slice(0, 2);
+  if (dominant.length === 0) return false;
+  const allDampenable = dominant.every(
+    (activity) =>
+      LOW_IMPACT_WHEN_BLOCKED_TYPES.has(activity.type) ||
+      MID_IMPACT_WHEN_BLOCKED_TYPES.has(activity.type)
+  );
+  const hasMid = dominant.some((activity) => MID_IMPACT_WHEN_BLOCKED_TYPES.has(activity.type));
+  return allDampenable && hasMid;
 }
 
 function describeActivityProfile(
   activities: AbuseIPDBActivitySignal[],
   disposition: AbuseIPDBDisposition
 ): string {
+  // Show the top two activities, plus any SEVERE-when-blocked vector (DoS / C2 /
+  // spam / proxy) ranked below them with material hits. Surfacing the severe label
+  // here is a CONTRACT with the scoring layer: the stamped-phrase severe veto
+  // (abuseipdbFailedBlockedBruteforce / abuseipdbFailedBlockedMidImpact in
+  // scoring-ip.ts) reads this summary, so a hidden severe vector must not be
+  // dampened away just because it isn't in the top two.
+  const shown = activities.slice(0, 2);
+  const severeExtra = activities
+    .slice(2)
+    .filter((a) => SEVERE_WHEN_BLOCKED_TYPES.has(a.type) && a.hits >= SEVERE_MATERIAL_MIN_HITS);
   const head =
     activities.length === 0
       ? "unclassified abuse activity"
-      : activities.slice(0, 2).map((a) => a.label).join(" + ");
+      : [...shown, ...severeExtra].map((a) => a.label).join(" + ");
   const dispositionPhrase =
     disposition === "failed"
       ? FAILED_DISPOSITION_PHRASE

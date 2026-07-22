@@ -24,6 +24,7 @@ import { refreshVtReputationEvidence } from "./vt-reputation";
 import {
   applyMassScannerCeiling,
   applyKnownInfraCeiling,
+  applyTorExitCeiling,
   applyBenignConsensusAdjustments,
   applyDropperUrlFloor,
   applyAuthoritativeFloors,
@@ -708,6 +709,20 @@ function assembleVerdict(
   raw = dispositionDampenerResult.raw;
   const dispositionDampener = dispositionDampenerResult.dispositionDampener;
 
+  // Tor-exit ceiling runs last among the downward adjustments: it's a cap on the
+  // final assembled score (independent of disposition), keeping shared/dual-use Tor
+  // exits out of the maxed critical band reserved for confirmed dedicated infra.
+  const torExitCeilingResult = applyTorExitCeiling({
+    raw,
+    indicator,
+    tenantThreat,
+    scoringEvidence,
+    sources,
+    params,
+  });
+  raw = torExitCeilingResult.raw;
+  const torExitCeiling = torExitCeilingResult.torExitCeiling;
+
   const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, raw));
   const uncertainty = uncertaintyWithCompleteness(baseUncertainty, completeness, score);
   const low = Math.max(SCORE_MIN, score - uncertainty / 2);
@@ -726,6 +741,7 @@ function assembleVerdict(
     sourceConsensusMultiplier,
     massScannerCeiling,
     knownInfraCeiling,
+    torExitCeiling,
     benignConsensusCeiling,
     dropperUrlFloor,
     authoritativeVerdictFloor,

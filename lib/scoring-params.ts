@@ -11,6 +11,15 @@ export interface ScoringParams {
    *  Lifted by tenant telemetry or a hard curated malware/C2 attribution. Kept in
    *  the low band because external chatter on shared infra is usually misattribution. */
   knownInfraCeiling: number;
+  /** Ceiling for Tor exit nodes — shared, dual-use infrastructure that carries
+   *  both anonymity-seeking users and attack traffic. A Tor exit whose only
+   *  malicious signal is reputation/abuse chatter (no HARD dedicated-malice
+   *  verdict — curated malware/C2 ≥0.9, GSB, OpenPhish — and no tenant threat)
+   *  tops out here instead of reaching a maxed critical score. Independent of
+   *  disposition. Sits in the HIGH band: a heavily-abused exit is still serious,
+   *  but the maxed critical band stays reserved for confirmed dedicated infra.
+   *  Lifted by an authoritative verdict or tenant telemetry (like known-infra). */
+  torExitCeiling: number;
   ipExternalCoefficient: number;
   ipStrongVtMultiplier: number;
   hashExternalCoefficient: number;
@@ -36,6 +45,15 @@ export interface ScoringParams {
   /** Lower bound the disposition dampener may not push a verdict below — a
    *  genuinely flagged IP stays at least medium, never collapses to benign. */
   dispositionFailedFloor: number;
+  /** Milder multiplier for the MID-impact tier — AbuseIPDB reports identify the
+   *  activity as web-app / exploit attempts that are FAILING/BLOCKED (no C2 /
+   *  malware / DoS attribution). A failed SQLi is a higher severity class than a
+   *  bounced brute-force, so it dampens less than `dispositionFailedMultiplier`,
+   *  but a maxed critical score for all-blocked reports still overstates it. */
+  dispositionFailedMidMultiplier: number;
+  /** Higher floor for the MID-impact tier — a failed web-app/exploit IP stays at
+   *  least high (not merely medium), pulled off the critical ceiling but no lower. */
+  dispositionFailedMidFloor: number;
 }
 
 // Retuned 2026-07-16 via scripts/calibrate-scoring.ts (per-bucket-targeted search)
@@ -49,6 +67,7 @@ export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   internalObservationBonus: 520,
   massScannerCeiling: 350,
   knownInfraCeiling: 150,
+  torExitCeiling: 780,
   ipExternalCoefficient: 16,
   ipStrongVtMultiplier: 6, // was 4.6
   hashExternalCoefficient: 9,
@@ -64,6 +83,8 @@ export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   abuseipdb50Multiplier: 2.4, // was 1.8
   dispositionFailedMultiplier: 0.5,
   dispositionFailedFloor: 200,
+  dispositionFailedMidMultiplier: 0.75,
+  dispositionFailedMidFloor: 500,
 };
 
 let activeParams: ScoringParams = { ...DEFAULT_SCORING_PARAMS };
