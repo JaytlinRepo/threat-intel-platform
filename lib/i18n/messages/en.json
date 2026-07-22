@@ -144,7 +144,7 @@
       "assistant": "Investigation assistant"
     },
     "composer": {
-      "placeholderLookup": "Ask about this lookup, reopen history, compare IOCs, or refresh enrichment…",
+      "placeholderLookup": "Ask about this lookup…",
       "placeholderDefault": "Ask about what's here, or have me search, open, enrich, report…",
       "completeQuestion": "Complete your question",
       "send": "Send",

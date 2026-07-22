@@ -116,7 +116,7 @@
       "assistant": "Asistente de investigación"
     },
     "composer": {
-      "placeholderLookup": "Pregunte sobre esta consulta, reabra el historial, compare IOC o actualice el enriquecimiento…",
+      "placeholderLookup": "Pregunte sobre esta consulta…",
       "placeholderDefault": "Pregunte sobre lo que hay aquí, o pídame buscar, abrir, enriquecer, informar…",
       "completeQuestion": "Complete su pregunta",
       "send": "Enviar",

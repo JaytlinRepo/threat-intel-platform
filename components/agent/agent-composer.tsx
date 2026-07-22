@@ -18,7 +18,8 @@ import {
   matchSlashCommands,
   resolveSlashCommand,
 } from "@/lib/agent/slash-commands";
-import { ArrowUp, Paperclip, Square } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ArrowUp, Plus, Square } from "lucide-react";
 
 const ATTACH_ACCEPT = [
   ...IMAGE_MIME_TYPES,
@@ -55,6 +56,7 @@ export function AgentComposer() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const usageExhausted = Boolean(lookup?.usageExhausted);
   const composerDisabled = busy || usageExhausted;
+  const canSend = (draft.trim().length > 0 || attachments.length > 0) && !usageExhausted;
 
   const draftCompletions = useMemo(
     () => matchDraftSuggestions(draft, contextSuggestions),
@@ -120,15 +122,15 @@ export function AgentComposer() {
       : t("agent.composer.placeholderDefault");
 
   return (
-    <>
+    <div className="shrink-0 px-3 pb-3 pt-1">
       {!composerDisabled && messages.length > 0 && contextSuggestions.length > 0 && (
-        <div className="border-t border-foreground/10 px-3 pt-2">
+        <div className="mb-2">
           <AgentSuggestionChips suggestions={contextSuggestions} />
         </div>
       )}
       {!composerDisabled && slashMatches.length > 0 && (
-        <div className="border-t border-foreground/10 px-3 py-2">
-          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-foreground/55">
+        <div className="mb-2 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-2.5 shadow-[0_8px_28px_-18px_rgba(0,0,0,0.55)]">
+          <p className="mb-1.5 px-1 text-[10px] uppercase tracking-wide text-foreground/55">
             Commands
           </p>
           <div className="flex flex-col gap-1">
@@ -137,7 +139,7 @@ export function AgentComposer() {
                 key={command.name}
                 type="button"
                 onClick={() => pickSlashCommand(command.trigger)}
-                className="flex items-baseline gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-2.5 py-1.5 text-left transition-colors hover:bg-foreground/[0.05]"
+                className="flex items-baseline gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-foreground/[0.06]"
               >
                 <span className="font-mono text-[11px] text-foreground/85">
                   {command.trigger}
@@ -152,8 +154,8 @@ export function AgentComposer() {
         </div>
       )}
       {!composerDisabled && slashMatches.length === 0 && draftCompletions.length > 0 && (
-        <div className="border-t border-foreground/10 px-3 py-2">
-          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-foreground/55">
+        <div className="mb-2 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-2.5 shadow-[0_8px_28px_-18px_rgba(0,0,0,0.55)]">
+          <p className="mb-1.5 px-1 text-[10px] uppercase tracking-wide text-foreground/55">
             {t("agent.composer.completeQuestion")}
           </p>
           <div className="flex flex-col gap-1">
@@ -165,7 +167,7 @@ export function AgentComposer() {
                   sendMessage(suggestion.prompt);
                   setDraft("");
                 }}
-                className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-2.5 py-1.5 text-left text-[11px] text-foreground/75 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                className="rounded-xl px-2.5 py-1.5 text-left text-[11px] text-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
               >
                 {suggestion.prompt}
               </button>
@@ -173,74 +175,95 @@ export function AgentComposer() {
           </div>
         </div>
       )}
-      <form onSubmit={onSubmit} className="border-t border-foreground/10 p-3">
-      <div className="relative rounded-lg border border-foreground/10 bg-foreground/[0.02]">
-        {(attachments.length > 0 || attachError) && (
-          <div className="space-y-1 px-2 pt-2">
-            <AgentAttachmentChips attachments={attachments} onRemove={remove} />
-            {attachError && (
-              <p className="text-[10px] text-red-700 dark:text-red-300/80">{attachError}</p>
+
+      <form onSubmit={onSubmit}>
+        <div
+          className={cn(
+            "rounded-[1.35rem] border border-foreground/12 bg-foreground/[0.035]",
+            "shadow-[0_10px_36px_-20px_rgba(0,0,0,0.65)]",
+            "ring-1 ring-inset ring-foreground/[0.04]",
+            "focus-within:border-foreground/20 focus-within:bg-foreground/[0.045]"
+          )}
+        >
+          {(attachments.length > 0 || attachError) && (
+            <div className="space-y-1 px-3.5 pt-3">
+              <AgentAttachmentChips attachments={attachments} onRemove={remove} />
+              {attachError && (
+                <p className="text-[10px] text-red-700 dark:text-red-300/80">{attachError}</p>
+              )}
+            </div>
+          )}
+
+          <textarea
+            ref={textareaRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKeyDown}
+            rows={1}
+            placeholder={placeholder}
+            disabled={composerDisabled}
+            className="w-full resize-none bg-transparent px-3.5 py-2.5 text-[13px] leading-snug text-foreground placeholder:text-foreground/40 focus:outline-none disabled:opacity-50"
+          />
+
+          <div className="flex items-center gap-1.5 px-2.5 pb-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ATTACH_ACCEPT}
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.length) void addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={composerDisabled}
+              aria-label={t("agent.composer.attach")}
+              title={t("agent.composer.attach")}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-foreground/10 bg-foreground/[0.03] text-foreground/70 transition-colors hover:bg-foreground/[0.08] hover:text-foreground disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
+            </button>
+
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <AgentComposerControls />
+              <AgentContextReference />
+            </div>
+
+            {busy ? (
+              <button
+                type="button"
+                onClick={stopAgent}
+                aria-label="Stop"
+                title="Stop generating"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                <Square className="h-3 w-3" fill="currentColor" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!canSend}
+                aria-label={t("agent.composer.send")}
+                className={cn(
+                  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors",
+                  canSend
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "bg-foreground/[0.06] text-foreground/35"
+                )}
+              >
+                <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.25} />
+              </button>
             )}
           </div>
-        )}
-        <textarea
-          ref={textareaRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          rows={2}
-          placeholder={placeholder}
-          disabled={composerDisabled}
-          className="w-full resize-none bg-transparent px-3 pb-[2.25rem] pt-2.5 pr-[4.5rem] text-[13px] text-foreground placeholder:text-foreground/40 focus:outline-none"
-        />
-        <div className="absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-row flex-wrap items-center gap-2">
-          <AgentContextReference />
-          <AgentComposerControls />
         </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={ATTACH_ACCEPT}
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            if (e.target.files?.length) void addFiles(e.target.files);
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={composerDisabled}
-          aria-label={t("agent.composer.attach")}
-          title={t("agent.composer.attach")}
-          className="absolute bottom-2 right-9 inline-flex h-7 w-7 items-center justify-center rounded-md border border-foreground/10 text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
-        >
-          <Paperclip className="h-3.5 w-3.5" />
-        </button>
-        {busy ? (
-          <button
-            type="button"
-            onClick={stopAgent}
-            aria-label="Stop"
-            title="Stop generating"
-            className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            <Square className="h-3 w-3" fill="currentColor" />
-          </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={(!draft.trim() && attachments.length === 0) || usageExhausted}
-            aria-label={t("agent.composer.send")}
-            className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-40"
-          >
-            <ArrowUp className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-      <p className="mt-1.5 text-[10px] text-foreground/45">{t("agent.composer.hint")}</p>
-    </form>
-    </>
+        <p className="mt-2 px-1 text-center text-[10px] text-foreground/45">
+          {t("agent.composer.hint")}
+        </p>
+      </form>
+    </div>
   );
 }

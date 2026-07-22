@@ -39,23 +39,23 @@ function ComposerDropdown<T extends string>({
         <button
           type="button"
           aria-label={ariaLabel}
-          className="inline-flex items-center gap-1 rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-0.5 text-[10px] text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground"
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.04] px-2.5 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
         >
           <span>{selected?.label ?? value}</span>
-          <ChevronDown className="h-2.5 w-2.5 opacity-60" />
+          <ChevronDown className="h-3 w-3 opacity-55" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
         side="top"
-        className="z-[90] min-w-[11rem] border-foreground/10 bg-popover"
+        className="z-[90] min-w-[11rem] rounded-xl border-foreground/10 bg-popover p-1 shadow-[0_12px_40px_-18px_rgba(0,0,0,0.55)]"
       >
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value}
             onSelect={() => onChange(option.value)}
             className={cn(
-              "flex cursor-pointer items-start gap-2 text-[12px] text-foreground focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground",
+              "flex cursor-pointer items-start gap-2 rounded-lg text-[12px] text-foreground focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground",
               value === option.value && "bg-foreground/[0.04] dark:bg-black/20"
             )}
           >

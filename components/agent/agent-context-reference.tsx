@@ -23,7 +23,7 @@ export function AgentContextReference() {
         <button
           type="button"
           aria-label={`Agent context: ${label}`}
-          className="inline-flex max-w-[11rem] items-center gap-1 truncate rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-0.5 text-[10px] text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground/90"
+          className="inline-flex h-8 max-w-[11rem] items-center gap-1.5 truncate rounded-full border border-foreground/10 bg-foreground/[0.04] px-2.5 text-[11px] text-foreground/70 transition-colors hover:bg-foreground/[0.08] hover:text-foreground/90"
         >
           <Crosshair className="h-3 w-3 shrink-0 opacity-60" />
           <span className="truncate">{label}</span>

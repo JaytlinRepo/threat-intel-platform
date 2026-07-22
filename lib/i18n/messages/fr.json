@@ -116,7 +116,7 @@
       "assistant": "Assistant d'investigation"
     },
     "composer": {
-      "placeholderLookup": "Posez une question sur cette recherche, rouvrez l'historique, comparez des IOC ou actualisez l'enrichissement…",
+      "placeholderLookup": "Posez une question sur cette recherche…",
       "placeholderDefault": "Posez une question sur ce qui est ici, ou demandez une recherche, ouverture, enrichissement, rapport…",
       "completeQuestion": "Complétez votre question",
       "send": "Envoyer",

@@ -266,7 +266,7 @@ function ProposedActions({
       {pending.map((action) => (
         <div
           key={action.id}
-          className="min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-foreground/10 bg-foreground/[0.02] px-2.5 py-2"
+          className="min-w-0 break-words [overflow-wrap:anywhere] rounded-xl border border-foreground/10 bg-foreground/[0.02] px-2.5 py-2"
         >
           <div className="text-[12px] font-medium text-foreground/90">{action.label}</div>
           {action.detail && (
@@ -277,14 +277,14 @@ function ProposedActions({
               <button
                 type="button"
                 onClick={() => approveAction(message.id, action.id)}
-                className="rounded-md bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground"
+                className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground"
               >
                 Approve
               </button>
               <button
                 type="button"
                 onClick={() => rejectAction(message.id, action.id)}
-                className="rounded-md border border-foreground/15 px-2 py-1 text-[11px] text-foreground/75"
+                className="rounded-full border border-foreground/15 px-2.5 py-1 text-[11px] text-foreground/75"
               >
                 Dismiss
               </button>
@@ -319,12 +319,12 @@ function MessageBubble({ message, stream }: { message: AgentMessage; stream?: bo
     >
       <div
         className={cn(
-          "group relative min-w-0 max-w-[95%] break-words [overflow-wrap:anywhere] rounded-lg px-3 py-2",
+          "group relative min-w-0 max-w-[95%] break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2.5",
           canCopy && "pr-7",
           !isUser && !isSystem && "animate-in fade-in-0 slide-in-from-bottom-1 duration-300",
-          isUser && "bg-violet-500/15 border border-violet-400/20",
-          message.role === "assistant" && "bg-foreground/[0.03] border border-foreground/10",
-          isSystem && "bg-foreground/[0.02] border border-dashed border-foreground/10"
+          isUser && "border border-foreground/12 bg-foreground/[0.08]",
+          message.role === "assistant" && "border border-foreground/[0.08] bg-foreground/[0.03]",
+          isSystem && "border border-dashed border-foreground/10 bg-foreground/[0.02]"
         )}
       >
         {canCopy ? (
@@ -389,14 +389,14 @@ export function AgentMessageList() {
   if (messages.length === 0 && !busy) {
     const isLookup = context.surface === "analyst_ide";
     return (
-      <div className="flex flex-1 flex-col justify-center gap-4 px-4 py-8">
+      <div className="flex flex-1 flex-col justify-center gap-5 px-5 py-10">
         <div className="text-center">
-          <p className="text-[13px] text-foreground/70">
+          <p className="text-[15px] font-medium text-foreground">
             {isLookup
               ? translatedLookupSuggestionHeadline(t, context, lookupResearch)
               : t("agent.empty.assistant")}
           </p>
-          <p className="mt-1 text-[12px] text-foreground/55">
+          <p className="mt-1.5 text-[12px] leading-relaxed text-foreground/55">
             {isLookup ? t("agent.empty.subtitleLookup") : t("agent.empty.subtitleDefault")}
           </p>
         </div>
@@ -406,7 +406,7 @@ export function AgentMessageList() {
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-3.5 py-3">
       {messages.map((message) => (
         <MessageBubble
           key={message.id}
