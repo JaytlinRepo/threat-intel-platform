@@ -63,7 +63,7 @@ export function useIndicatorAgentBrief(input: {
   const [suggestedSteps, setSuggestedSteps] = useState<IndicatorSuggestedStep[]>([]);
   const [source, setSource] = useState<IndicatorBriefSource>("deterministic");
   const [stepsSource, setStepsSource] = useState<IndicatorBriefSource>("deterministic");
-  const [synthesisLoading, setSynthesisLoading] = useState(false);
+  const [synthesisLoading, setSynthesisLoading] = useState(() => Boolean(intelProfile));
   const [thinkingTarget, setThinkingTarget] = useState("");
   const [thinkingActive, setThinkingActive] = useState(false);
   const [thinkingDurationMs, setThinkingDurationMs] = useState(0);

@@ -74,6 +74,7 @@ describe("integration catalog", () => {
       "rdap",
       "crt_sh",
       "openphish",
+      "tor_exit",
       "google_safe_browsing",
       "circl_hashlookup",
     ]);

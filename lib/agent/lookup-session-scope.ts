@@ -150,6 +150,161 @@ export function resolveActorFromConversation(messages: AgentMessage[]): string |
   return null;
 }
 
+/**
+ * Bare affirmatives — the user accepting the assistant's just-offered pivot
+ * ("yes", "go ahead", "do it"). Matched as WHOLE phrases so anything carrying
+ * its own content ("yes but what about 1.2.3.4") keeps routing on its own terms.
+ */
+const AFFIRMATIVE_PHRASES = new Set([
+  "yes",
+  "yep",
+  "yeah",
+  "yup",
+  "ya",
+  "sure",
+  "sure thing",
+  "ok",
+  "okay",
+  "k",
+  "please",
+  "please do",
+  "please do it",
+  "yes please",
+  "yes please do",
+  "do it",
+  "do that",
+  "do it please",
+  "go ahead",
+  "go ahead please",
+  "go for it",
+  "sounds good",
+  "that works",
+  "absolutely",
+  "definitely",
+  "yes do it",
+  "yes go ahead",
+  "for sure",
+  "why not",
+  "lets do it",
+  "let's do it",
+]);
+
+export function isBareAffirmative(question: string): boolean {
+  const normalized = question
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return AFFIRMATIVE_PHRASES.has(normalized);
+}
+
+const TECHNIQUE_ENTITY_RE = /^T\d{4}(?:\.\d+)?$/i;
+const IP_ENTITY_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+const DOMAIN_ENTITY_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+const HASH_ENTITY_RE = /^[a-f0-9]{32,64}$/i;
+const PIVOT_OFFER_TRIGGER_RE = /\b(want me to|should i|would you like(?: me to)?)\b/gi;
+
+type PivotEntityKind = "cve" | "technique" | "ioc" | "actor";
+
+function classifyPivotEntity(entity: string): PivotEntityKind | null {
+  if (CVE_ID_RE.test(entity)) return "cve";
+  if (TECHNIQUE_ENTITY_RE.test(entity)) return "technique";
+  if (IP_ENTITY_RE.test(entity) || DOMAIN_ENTITY_RE.test(entity) || HASH_ENTITY_RE.test(entity)) {
+    return "ioc";
+  }
+  if (ACTOR_SLUG_RE.test(entity)) return "actor";
+  return null;
+}
+
+/** The tail of an assistant message containing its final research-pivot offer. */
+function extractPivotOfferSentence(content: string): string | null {
+  const matches = [...content.matchAll(PIVOT_OFFER_TRIGGER_RE)];
+  if (matches.length === 0) return null;
+  const last = matches[matches.length - 1];
+  const tail = content.slice(last.index ?? 0);
+  return tail.includes("?") ? tail : null;
+}
+
+function entityToQuestion(kind: PivotEntityKind, label: string): string {
+  switch (kind) {
+    case "cve":
+      return `what is ${label.toUpperCase()}`;
+    case "technique":
+      return `explain ${label.toUpperCase()}`;
+    case "ioc":
+      return `look up ${label}`;
+    case "actor":
+      return `tell me about ${label}`;
+  }
+}
+
+/**
+ * The distinct strongly-typed entities (IOC / CVE / technique / actor) an
+ * assistant pivot offer proposes. Action-bolded offers ("**refresh enrichment**")
+ * and generic "a related IOC or technique?" prompts yield none, so we never
+ * fabricate a topic from them.
+ */
+function pivotOfferEntities(offer: string): Array<{ kind: PivotEntityKind; label: string }> {
+  const entities: Array<{ kind: PivotEntityKind; label: string }> = [];
+  const seen = new Set<string>();
+  for (const match of offer.matchAll(/\*\*([^*]+)\*\*/g)) {
+    const label = match[1]?.trim();
+    if (!label) continue;
+    const kind = classifyPivotEntity(label);
+    if (!kind) continue;
+    const key = `${kind}:${label.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    entities.push({ kind, label });
+  }
+  return entities;
+}
+
+function joinWithOr(labels: string[]): string {
+  if (labels.length <= 1) return labels[0] ?? "";
+  if (labels.length === 2) return `${labels[0]} or ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")}, or ${labels[labels.length - 1]}`;
+}
+
+/**
+ * How to act on a bare affirmative ("yes") given the assistant's prior offer:
+ * - `act`  — the offer named exactly one concrete entity; run that action.
+ * - `clarify` — the offer named two+ distinct entities, so "yes" is ambiguous;
+ *   ask which one before acting rather than silently guessing the first.
+ */
+export type AffirmativeFollowUp =
+  | { kind: "act"; question: string }
+  | { kind: "clarify"; prompt: string };
+
+/**
+ * When the user's turn is a bare affirmative, resolve it against the immediately
+ * preceding assistant message. A single-entity offer resolves to the effective
+ * question ("look up arosscloud.com"); a multi-entity offer returns a short
+ * clarifying ask; anything else returns null (leave "yes" to normal handling).
+ */
+export function resolveAffirmativeFollowUp(messages: AgentMessage[]): AffirmativeFollowUp | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role !== "assistant") continue;
+    const content = message.content?.trim();
+    if (!content) continue;
+    const offer = extractPivotOfferSentence(content);
+    if (!offer) return null;
+    const entities = pivotOfferEntities(offer);
+    if (entities.length === 0) return null;
+    if (entities.length === 1) {
+      return { kind: "act", question: entityToQuestion(entities[0].kind, entities[0].label) };
+    }
+    const labels = entities.slice(0, 3).map((entity) => `**${entity.label}**`);
+    return {
+      kind: "clarify",
+      prompt: `Happy to — want me to start with ${joinWithOr(labels)}? Tell me which and I'll dig in.`,
+    };
+  }
+  return null;
+}
+
 export function isLookupSessionScopedQuestion(
   question: string,
   session?: AgentLookupActiveSession

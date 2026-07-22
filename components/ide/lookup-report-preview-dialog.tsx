@@ -22,6 +22,7 @@ import { downloadIndicatorReportPdf } from "@/lib/report-pdf";
 import { buildNavigatorLayer, navigatorLayerFilename } from "@/lib/report/attack-navigator";
 import { buildStixBundle, stixBundleFilename } from "@/lib/report/stix-bundle";
 import type { Sensitivity } from "@/lib/types";
+import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 
 export function LookupReportPreviewDialog({
   report,
@@ -54,7 +55,8 @@ export function LookupReportPreviewDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Indicator report preview"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm md:p-5"
+      className="fixed bottom-0 left-0 top-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm md:p-5"
+      style={agentRailAwareBackdropStyle()}
       onClick={onClose}
     >
       <div

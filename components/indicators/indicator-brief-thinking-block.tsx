@@ -12,6 +12,8 @@ export function IndicatorBriefThinkingBlock({
   durationMs,
   defaultExpanded,
   tone = "default",
+  /** When true, skip the Thinking ▾ chrome — parent already provides Assessment framing. */
+  inline = false,
 }: {
   targetText: string;
   active: boolean;
@@ -19,6 +21,7 @@ export function IndicatorBriefThinkingBlock({
   defaultExpanded?: boolean;
   /** Operational tone for lookup — no pulse, no typewriter, collapsed by default. */
   tone?: "default" | "operational";
+  inline?: boolean;
 }) {
   const streamTypewriter = tone === "default";
   const { displayed, isStreaming, caughtUp } = useTypewriterStream(
@@ -33,6 +36,30 @@ export function IndicatorBriefThinkingBlock({
 
   const label = resolveThinkingLabel({ active, durationMs, tone });
   const bodyText = streamTypewriter ? displayed : targetText;
+
+  const body = (
+    <p
+      className={cn(
+        "text-[13px] leading-[1.65] text-foreground/65",
+        tone === "default" && "italic"
+      )}
+    >
+      {bodyText}
+      {streamTypewriter && isStreaming && (
+        <span
+          className="ml-0.5 inline-block h-[0.85em] w-[2px] animate-pulse bg-primary/35 align-[-2px]"
+          aria-hidden
+        />
+      )}
+      {streamTypewriter && isStreaming && caughtUp && (
+        <span className="sr-only">Still working</span>
+      )}
+    </p>
+  );
+
+  if (inline) {
+    return <div aria-live="polite">{body}</div>;
+  }
 
   return (
     <div className="mb-3">
@@ -51,27 +78,7 @@ export function IndicatorBriefThinkingBlock({
         <span>{label}</span>
       </button>
 
-      {expanded && (
-        <div className="mt-1 px-1 pb-1">
-          <p
-            className={cn(
-              "text-[13px] leading-[1.65] text-foreground/65",
-              tone === "default" && "italic"
-            )}
-          >
-            {bodyText}
-            {streamTypewriter && isStreaming && (
-              <span
-                className="ml-0.5 inline-block h-[0.85em] w-[2px] animate-pulse bg-primary/35 align-[-2px]"
-                aria-hidden
-              />
-            )}
-            {streamTypewriter && isStreaming && caughtUp && (
-              <span className="sr-only">Still working</span>
-            )}
-          </p>
-        </div>
-      )}
+      {expanded && <div className="mt-1 px-1 pb-1">{body}</div>}
     </div>
   );
 }

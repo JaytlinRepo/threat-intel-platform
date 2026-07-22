@@ -815,3 +815,57 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 **How to read "why didn't these two cluster?":** Check whether their only shared dimension was a high-cardinality-skewed tag beyond the 64-member keep set. If they also share a technique or campaign (or a rarer tag whose bucket stayed under the cap), they should still appear.
 
 **What would flip this:** Raising the cap for tenants that accept higher latency/memory; replacing hard truncation with sampled or locality-sensitive pairing inside oversized buckets; or moving weak-signal discovery off the request path onto a bounded background job with its own budget.
+
+---
+
+## 37 · Class A corpora are hybrid, Postgres-backed, and absence-attributable (2026-07-21)
+
+**The call:** Vendor and public-list sources split into two classes. Enrichment architecture, caching investment, and evidence attribution follow the class — not a one-size-fits-all “call the vendor” path.
+
+### Taxonomy
+
+**Class A — Corpus (tenant-agnostic, slow-changing, bulk-downloadable):** abuse.ch (ThreatFox, URLhaus, MalwareBazaar, Feodo), OpenPhish, KEV, EPSS, NVD, Tor exit lists, and Google Safe Browsing’s **local hash-prefix database**. These must not be the primary per-lookup network path. Ingest on a schedule into a shared index; answer membership locally; live HTTP is a **fallback on miss / stale / ingest failure**, not the happy path.
+
+**Class B — Per-entity:** VirusTotal, Shodan, AbuseIPDB, crt.sh, RDAP, AlienVault OTX (and similar). These genuinely need a query per indicator. Caching, request coalescing, timeouts, and circuit-breaking earn their keep here. Safe Browsing’s **full-hash confirmation** after a local prefix match is Class B traffic even though the prefix DB is Class A.
+
+### Hybrid is the template, not the compromise
+
+NVD/EPSS already have the right shape: scheduled corpus for tracked entities, live fetch on miss. That pattern is the **general design for all of Class A**, not an exception.
+
+Pure-corpus fails three ways: coverage gaps, ingest lag, and ingest failure. **Corpus-first with live fallback** degrades gracefully on all three — a broken ingest job costs latency, not silent correctness. The migration for ThreatFox (etc.) is therefore not “convert to corpus only”; it is “give ThreatFox the shape NVD already has.”
+
+**Google Safe Browsing Update API** is hybrid *by protocol*: local hash-prefix filter + required full-hash confirm when a prefix matches. Design for both stages explicitly. Lookup API (`threatMatches:find` on every URL) is rejected — it pays latency on every check and discloses every customer-checked URL to Google, which sits poorly beside commitment #5 (isolation positioning). Cache and circuit-break the confirm step like Class B.
+
+### Absence is evidence (and unlocks “clean” vs “Low”)
+
+Today, an empty ThreatFox `search_ioc` cannot distinguish “not in ThreatFox” from “we didn’t successfully ask.” With a local corpus and a known snapshot time, **absence is a positive, attributable finding**: e.g. “not present in the ThreatFox corpus as of 03:00Z (snapshot covers N indicators).”
+
+abuse.ch corpora are close to complete for what they cover, so absence there is analytically informative — not just a latency win. That is the raw material for separating **“no data”** from **benign / clean** in the UX: collapsing them was forced by epistemic poverty, not product taste. Corpus membership is how the platform earns the right to say “clean” instead of only “Low.”
+
+### Evidence attribution (commitment #2)
+
+Corpus **hits and misses** are **distinct evidence**, not folded into generic `reputation_assertion` / live-query claim shapes.
+
+- `observed_at` (and the analytical “as of”) come from the **corpus snapshot timestamp**, not query time. “Present in ThreatFox snapshot 2026-07-21T03:00Z” is better provenance than “we asked at 14:23 and something came back.”
+- Misses carry the same snapshot clock and an explicit membership-negative claim so scoring and UI can treat “not listed” as structured evidence.
+- Live fallback results, when used, remain separately attributed (query-time evidence) so chain of custody does not pretend a live ask was a snapshot fact.
+
+Claim-type vocabulary for membership hit/miss may be a closed extension (e.g. corpus membership / corpus absence) when implemented — do not overload `human_analyst_assertion`.
+
+### Where the index lives
+
+**Postgres indexed tables**, not per-instance memory as the source of truth. Process-local Maps have already failed twice (vendor staging cache; OpenPhish’s 1h module `feedCache`): multi-instance incoherence, serverless recycle death, uncapped RSS. Class A corpora are small enough (URLhaus / Feodo / Tor on the order of tens of thousands of rows) that indexed lookups are fast and coherent across instances. In-memory is allowed only as a **short-TTL read-through** over Postgres.
+
+OpenPhish’s current per-process feed cache is classified as a **correctness bug**, not tidy debt — every instance downloads independently and the cache dies on recycle. Fix is `platform-feeds`-style scheduled ingest into Postgres (same hybrid template), not a longer module TTL.
+
+### Lookup UX phasing
+
+Class A answers are fast enough that **phase one is effectively synchronous** (local membership). Phase two may poll session status for Class B / live-fallback completion. **Do not build streaming infrastructure yet** — poll before stream.
+
+### Sequencing notes (not a commitment to ship order)
+
+Cheapest analytical win already on disk: **Tor exit list** — oracle/bulk download exists, but enrichment today only sees Tor as AbuseIPDB’s `isTor` side effect. Wire corpus membership so exit-node fact does not disappear when AbuseIPDB is slow, rate-limited, or not in the tool plan.
+
+**Discipline tests:** No bare indicators; evidence remains typed, sourced, timestamped, append-only; no AI narratives claiming “clean” without corpus-backed absence (or equivalent attributable negative); shared corpus tables hold **public** list membership, not tenant investigation history (see §35).
+
+**What would flip this:** Per-tenant Class A mirrors (cost / air-gap), pure-corpus with no live fallback for a specific feed whose publisher guarantees completeness + SLA, or streaming lookup UX once poll latency is proven insufficient.

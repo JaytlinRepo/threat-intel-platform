@@ -136,6 +136,8 @@ const CLAIM_WEIGHTS: Record<ClaimType, number> = {
   vulnerability_metadata: 10,
   known_exploited: 24,
   exploit_probability: 14,
+  corpus_membership: 11, // Class A list hit — snapshot-attributed
+  corpus_absence: 0, // attributable absence — completeness, not score movement
 };
 
 // Claim-type-specific recency decay half-lives in days.
@@ -161,6 +163,8 @@ const RECENCY_HALF_LIFE: Record<ClaimType, number> = {
   vulnerability_metadata: 180,
   known_exploited: 90,
   exploit_probability: 14,
+  corpus_membership: 7,
+  corpus_absence: 7,
 };
 
 // Expected evidence schema per indicator type — drives completeness (§4.3).

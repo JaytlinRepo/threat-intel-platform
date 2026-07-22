@@ -68,7 +68,9 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
   const [source, setSource] = useState<IndicatorBriefSource>(
     () => readAzureSessionBrief(session)?.source ?? "deterministic"
   );
-  const [synthesisLoading, setSynthesisLoading] = useState(false);
+  const [synthesisLoading, setSynthesisLoading] = useState(
+    () => Boolean(session) && !readAzureSessionBrief(session)
+  );
   const [thinkingTarget, setThinkingTarget] = useState("");
   const [thinkingLines, setThinkingLines] = useState<string[]>([]);
   const [thinkingActive, setThinkingActive] = useState(false);

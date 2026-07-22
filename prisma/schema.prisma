@@ -499,6 +499,33 @@ model VendorEnrichmentCache {
   @@index([kind, expiresAt])
 }
 
+/// Class A public IOC corpus snapshot metadata (decisions.md §37).
+/// Tenant-agnostic — no RLS; membership is public list data.
+model PlatformCorpusSnapshot {
+  corpusId      String   @id
+  snapshottedAt DateTime
+  memberCount   Int      @default(0)
+  sourceUrl     String?
+  status        String   @default("ready")
+  error         String?
+  updatedAt     DateTime @updatedAt
+}
+
+/// Membership rows for one Class A corpus snapshot. Lookup is O(1) by value.
+model PlatformCorpusMember {
+  id            String    @id @default(cuid())
+  corpusId      String
+  valueKind     String
+  value         String
+  firstSeen     DateTime?
+  metadata      Json?
+  snapshottedAt DateTime
+
+  @@unique([corpusId, valueKind, value])
+  @@index([corpusId, value])
+  @@index([valueKind, value])
+}
+
 /// Outbox for post-ingest auto-enrichment — drain via pending-indicator-enrichment cron.
 model PendingIndicatorEnrichment {
   id           String    @id @default(cuid())

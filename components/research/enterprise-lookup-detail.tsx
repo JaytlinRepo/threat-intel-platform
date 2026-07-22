@@ -1,27 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
-import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { EnterpriseLookupRelatedIndicators } from "@/components/research/enterprise-lookup-related";
 import { EnterpriseLookupRefresh } from "@/components/research/enterprise-lookup-refresh";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
-import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
 
 export function EnterpriseLookupDetail({
   session,
 }: {
   session: LookupSessionWithVerdict;
 }) {
-  const sourceAgreement = useMemo(
-    () => buildLookupSourceAgreement(session),
-    [session]
-  );
-
   if (!session.enrichment) {
     return (
       <p className="text-[14px] text-foreground/60">
@@ -92,10 +84,6 @@ export function EnterpriseLookupDetail({
           )}
         </div>
       </header>
-
-      {sourceAgreement && (
-        <SourceAgreementBar agreement={sourceAgreement} />
-      )}
 
       <EnterpriseLookupRefresh
         sessionId={session.id}

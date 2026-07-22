@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { X } from "lucide-react";
 import { useAssocPalette } from "@/components/ide/use-assoc-palette";
+import { agentRailAwareBackdropStyle } from "@/lib/agent/rail-layout";
 import type { AssocGraph, AssocGraphNode } from "@/lib/ide/lookup-association-graph";
 import type { IndicatorType } from "@/lib/types";
 
@@ -72,14 +73,15 @@ export function LookupAssociationGraphModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed bottom-0 left-0 top-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      style={agentRailAwareBackdropStyle()}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Relationship graph for ${title}`}
     >
       <div
-        className="relative flex h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[1400px] flex-col overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-2xl"
+        className="relative flex h-full max-h-[calc(100vh-2rem)] w-full max-w-[1400px] flex-col overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">

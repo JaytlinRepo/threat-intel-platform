@@ -46,7 +46,11 @@ export type ClaimType =
   | "known_exploited"
   | "exploit_probability"
   /** Provenance: indicator was imported from an uploaded source document. Neutral to scoring. */
-  | "document_reference";
+  | "document_reference"
+  /** Class A corpus membership hit — observed_at is the snapshot clock (§37). */
+  | "corpus_membership"
+  /** Class A corpus membership miss — attributable absence, not “we didn’t ask”. */
+  | "corpus_absence";
 
 export type Sensitivity = "TLP:CLEAR" | "TLP:GREEN" | "TLP:AMBER" | "TLP:AMBER+STRICT" | "TLP:RED";
 
@@ -897,6 +901,7 @@ export type IntegrationKind =
   | "openphish"
   | "google_safe_browsing"
   | "circl_hashlookup"
+  | "tor_exit"
   // identity
   | "entra_id"
   | "okta"

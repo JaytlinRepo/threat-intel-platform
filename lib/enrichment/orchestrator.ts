@@ -25,6 +25,7 @@ import {
   planVendorEnrichmentTools,
   type EnrichmentToolPlanMode,
 } from "./vendor-tools";
+import { displayableClaimsForVendorUi } from "./vendor-display";
 
 export { applicableEnrichmentKinds } from "./applicable-kinds";
 export {
@@ -188,6 +189,17 @@ async function enrichFromSource(
     };
   }
 
+  // Class A corpus-first (§37): answer from Postgres when the snapshot is fresh.
+  if (!input.bypassCache) {
+    const { tryResolveCorpusEnrichment } = await import("@/lib/platform-corpus/resolve");
+    const corpusHit = await tryResolveCorpusEnrichment({
+      kind,
+      indicatorType: input.indicatorType,
+      indicatorValue: input.indicatorValue,
+    });
+    if (corpusHit) return corpusHit;
+  }
+
   const config = input.resolveCredentials
     ? input.resolveCredentials(kind)
     : enrichmentConfigForKind(kind, input.integrations ?? []);
@@ -258,6 +270,16 @@ async function enrichFromSource(
       message: "Abuse.ch enrichment supports IP, domain, URL, and hash indicators.",
     };
   }
+  if (kind === "tor_exit" && input.indicatorType !== "ip") {
+    return {
+      kind,
+      displayName,
+      vendor,
+      status: "skipped",
+      claims: [],
+      message: "Tor exit list applies to IP addresses only.",
+    };
+  }
 
   try {
     const result = await adapter.pull({
@@ -281,17 +303,19 @@ async function enrichFromSource(
     const libraryFetchedAt =
       result.fromCache && result.libraryFetchedAt ? result.libraryFetchedAt : undefined;
 
-    if (claims.length === 0) {
+    if (displayableClaimsForVendorUi(claims).length === 0) {
       return {
         kind,
         displayName,
         vendor,
         status: "empty",
-        claims: [],
+        // Keep corpus_absence (etc.) for scoring completeness; UI hides empty.
+        claims,
         message:
-          kind === "greynoise"
+          claims[0]?.claimSummary ??
+          (kind === "greynoise"
             ? "GreyNoise Community has no internet noise or RIOT record for this IP. Common DNS/resolver IPs often return empty — try an IP with scanning activity."
-            : "Source returned no records for this indicator.",
+            : "Source returned no records for this indicator."),
         quotaUsedPct: result.quotaUsedPct,
         ...(libraryFetchedAt ? { libraryFetchedAt } : {}),
       };

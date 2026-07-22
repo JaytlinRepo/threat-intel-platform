@@ -46,11 +46,32 @@ const emptySource = {
   message: "Source returned no records for this indicator.",
 };
 
+const absenceOnlySource = {
+  kind: "openphish" as const,
+  displayName: "OpenPhish",
+  vendor: "OpenPhish",
+  status: "success" as const,
+  claims: [
+    {
+      externalId: "corpus:openphish:miss:domain:wikipedia.org",
+      indicatorType: "domain" as const,
+      indicatorValue: "wikipedia.org",
+      claimType: "corpus_absence" as const,
+      claimSummary: "Not present in OpenPhish corpus",
+      sourceConfidence: 0.85,
+      observedAt: "2026-01-01T00:00:00.000Z",
+      assertedAt: "2026-01-01T00:00:00.000Z",
+      signal: "neutral" as const,
+    },
+  ],
+};
+
 describe("vendor display filters", () => {
-  it("hides skipped, empty, and error sources from resource lists when unavailable", () => {
+  it("hides skipped, empty, error, and absence-only sources from resource lists", () => {
     expect(isEnrichmentSourceVisibleInResourceList(skippedSource, { hideUnavailable: true })).toBe(
       false
     );
+    expect(isEnrichmentSourceVisibleInResourceList(skippedSource)).toBe(false);
     expect(isEnrichmentSourceVisibleInResourceList(emptySource)).toBe(false);
     expect(
       isEnrichmentSourceVisibleInResourceList(
@@ -58,16 +79,21 @@ describe("vendor display filters", () => {
         {}
       )
     ).toBe(false);
+    expect(isEnrichmentSourceVisibleInResourceList(absenceOnlySource)).toBe(false);
     expect(isEnrichmentSourceVisibleInResourceList(successSource)).toBe(true);
     expect(
-      filterEnrichmentSourcesForResourceList([skippedSource, emptySource, successSource], {
-        hideUnavailable: true,
-      }).map((s) => s.kind)
+      filterEnrichmentSourcesForResourceList(
+        [skippedSource, emptySource, absenceOnlySource, successSource],
+        {
+          hideUnavailable: true,
+        }
+      ).map((s) => s.kind)
     ).toEqual(["greynoise"]);
   });
 
-  it("hides skipped and error sources", () => {
+  it("hides skipped, error, and corpus-absence-only sources", () => {
     expect(enrichmentSourceHasDisplayableData(skippedSource)).toBe(false);
+    expect(enrichmentSourceHasDisplayableData(absenceOnlySource)).toBe(false);
     expect(enrichmentSourceHasDisplayableData(successSource)).toBe(true);
   });
 

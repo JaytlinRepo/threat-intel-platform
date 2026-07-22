@@ -2,6 +2,7 @@
 
 import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
+import type { IndicatorRecommendation } from "@/lib/indicator-recommendation";
 import type { ActivityClass, IndicatorType } from "@/lib/types";
 import {
   buildVendorEnrichmentBriefFacts,
@@ -15,6 +16,9 @@ export function buildIdeBriefToolContext(input: {
   indicatorValue: string;
   activityClass: ActivityClass;
   intelProfile: IndicatorIntelProfile;
+  /** Real block/monitor/allow decision from the lookup verdict. When absent,
+   *  falls back to a neutral "review vendor context" prompt. */
+  recommendation?: IndicatorRecommendation | null;
 }): IndicatorBriefToolContext {
   const vendorEnrichmentFacts = buildVendorEnrichmentBriefFacts(
     input.intelProfile.enrichmentResult,
@@ -42,12 +46,19 @@ export function buildIdeBriefToolContext(input: {
       narrativeSummary: input.intelProfile.assessment.summary,
       verdictLine: input.intelProfile.assessment.verdictLine,
       scoreReasoning: input.intelProfile.assessment.reasoning.slice(0, 5),
-      recommendation: {
-        action: "review",
-        actionLabel: "Review vendor context",
-        confidencePct: 50,
-        reasons: input.intelProfile.unifiedBullets.slice(0, 4),
-      },
+      recommendation: input.recommendation
+        ? {
+            action: input.recommendation.action,
+            actionLabel: input.recommendation.actionLabel,
+            confidencePct: input.recommendation.confidencePct,
+            reasons: input.recommendation.reasons.map((r) => r.text).slice(0, 4),
+          }
+        : {
+            action: "review",
+            actionLabel: "Review vendor context",
+            confidencePct: 50,
+            reasons: input.intelProfile.unifiedBullets.slice(0, 4),
+          },
       platformLinks: [],
       suggestedActions: input.intelProfile.suggestedSteps.map((s) => s.title).slice(0, 4),
     },

@@ -2,7 +2,10 @@
 
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { formatClaimForDisplay } from "@/lib/enrichment/format";
-import { filterEnrichmentSourcesForResourceList } from "@/lib/enrichment/vendor-display";
+import {
+  displayableClaimsForVendorUi,
+  filterEnrichmentSourcesForResourceList,
+} from "@/lib/enrichment/vendor-display";
 import { userFacingError } from "@/lib/user-facing-errors";
 import { IndicatorTagChip } from "@/components/indicators/indicator-tag-chip";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
@@ -14,14 +17,14 @@ export function SourceResourcesView({
   footer,
   unfilledClaims,
   loadError,
-  hideUnavailableSources = false,
+  hideUnavailableSources = true,
 }: {
   enrichment: EnrichmentResult | null;
   loading?: boolean;
   footer?: string;
   unfilledClaims?: string[];
   loadError?: string | null;
-  /** Drop vendors that returned nothing because they aren't configured (status: skipped). */
+  /** When true (default), drop skipped / empty / absence-only vendors. */
   hideUnavailableSources?: boolean;
 }) {
   if (loading) {
@@ -100,7 +103,7 @@ export function SourceResourcesView({
             </div>
 
             {source.status === "success" &&
-              source.claims.map((claim) => {
+              displayableClaimsForVendorUi(source.claims).map((claim) => {
                 const row = formatClaimForDisplay(claim, {
                   kind: source.kind,
                   displayName: source.displayName,

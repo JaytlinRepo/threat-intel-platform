@@ -314,7 +314,6 @@ export function IndicatorDetailPanel({
           indicator={indicator}
           groups={groups}
           campaigns={campaigns}
-          sourceAgreement={sourceAgreement}
           canCurate={canCurate}
           onDescriptionSave={(description) => updateIndicator(indicator.id, { description })}
           vulnerabilities={vulnerabilities}

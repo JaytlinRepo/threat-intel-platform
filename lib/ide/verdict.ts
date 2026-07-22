@@ -6,6 +6,10 @@ import { computeVerdict, verdictChipProps } from "@/lib/scoring";
 import { mergeEnrichmentForScoring } from "@/lib/indicator-verdict";
 import { canonicalizeIndicator } from "@/lib/indicator-normalize";
 import { computeSourceAgreement, type SourceAgreement } from "@/lib/source-agreement";
+import {
+  computeIndicatorRecommendation,
+  type IndicatorRecommendation,
+} from "@/lib/indicator-recommendation";
 import { seedSources } from "@/lib/seed";
 import type { Evidence, Indicator, Source, Verdict } from "@/lib/types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -68,6 +72,7 @@ function enrichmentReferenceTime(enrichment: EnrichmentResult): Date {
 }
 
 export interface LookupVerdictBundle {
+  indicator: Indicator;
   verdict: Verdict;
   evidence: Evidence[];
   sources: Source[];
@@ -118,7 +123,27 @@ export function buildLookupVerdict(session: LookupSessionRecord): LookupVerdictB
   const referencedSourceIds = new Set(verdict.decomposition.map((factor) => factor.sourceId));
   const sources = seedSources.filter((source) => referencedSourceIds.has(source.id));
   const chip = lookupVerdictChip(verdict);
-  return { verdict, evidence: merged.evidence, sources, chip };
+  return { indicator: merged.indicator, verdict, evidence: merged.evidence, sources, chip };
+}
+
+/**
+ * Decision recommendation for a Lookup — the SAME block/monitor/allow logic the
+ * enterprise indicator page runs, over vendor-only enrichment (no tenant
+ * telemetry or org context). Lets the brief say "Allow — no action" on a clean
+ * IOC instead of a hardcoded "Review vendor context" on every lookup.
+ */
+export function buildLookupRecommendation(
+  session: LookupSessionRecord
+): IndicatorRecommendation | null {
+  const bundle = buildLookupVerdict(session);
+  if (!bundle) return null;
+  return computeIndicatorRecommendation(
+    bundle.indicator,
+    bundle.verdict,
+    bundle.evidence,
+    SOURCES_BY_ID,
+    null
+  );
 }
 
 export function buildLookupSourceAgreement(session: LookupSessionRecord): SourceAgreement | null {

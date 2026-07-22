@@ -24,6 +24,8 @@ const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
   vulnerability_metadata: "Vulnerability metadata (NVD)",
   known_exploited: "CISA Known Exploited Vulnerability",
   exploit_probability: "Exploit prediction (EPSS)",
+  corpus_membership: "Public corpus membership",
+  corpus_absence: "Not listed in public corpus",
 };
 
 export function claimTypeLabel(claimType: ClaimType): string {

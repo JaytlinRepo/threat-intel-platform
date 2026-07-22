@@ -221,6 +221,37 @@ describe("lookup deliver", () => {
     expect(result.toolSteps).toBeUndefined();
   });
 
+  it("does not append a competing web-summary hedge when the platform already answered the indicator", async () => {
+    // Regression: a confident structured verdict (Block 1) must not be followed by a
+    // second, contradictory open-web prose block ("no usable detail about X") synthesized
+    // from generic vendor citations. The web citations still ride along as source chips.
+    const verdict = "This address is a confirmed Lumma Stealer C2 node.";
+    const hedge = "I couldn't find usable detail about this indicator in the open-web sources.";
+
+    const result = await enrichLookupAgentDeliverReply({
+      question: "what do you make of this indicator overall?",
+      baseContent: "Here's what I can pull together on **61.62.156.169** from this lookup session.",
+      research,
+      newToolStepId: () => "tool_1",
+      webSearch: async () => ({
+        ok: true,
+        citations: [
+          {
+            title: "VirusTotal · 61.62.156.169",
+            url: "https://www.virustotal.com/gui/ip-address/61.62.156.169",
+          },
+        ],
+      }),
+      synthesizeResearch: async () => ({ prose: verdict, source: "deterministic" as const }),
+      synthesizeWebArticles: async () => ({ prose: hedge, source: "deterministic" as const }),
+    });
+
+    expect(result.content).toContain("Lumma Stealer C2");
+    expect(result.content).not.toContain("usable detail");
+    // Web citation still rides along as a source chip.
+    expect(result.citations?.some((c) => c.url.includes("virustotal.com"))).toBe(true);
+  });
+
   it("answers a malware time-window question from the open dossier's IOCs, no LLM/web", async () => {
     const now = Date.now();
     const iso = (h: number) => new Date(now - h * 3_600_000).toISOString();

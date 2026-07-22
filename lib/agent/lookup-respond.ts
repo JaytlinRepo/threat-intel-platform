@@ -30,6 +30,10 @@ import {
 } from "./lookup-indicator-analysis";
 import { planAgentTools } from "./orchestrate";
 import {
+  isBareAffirmative,
+  resolveAffirmativeFollowUp,
+} from "./lookup-session-scope";
+import {
   describeLookupSessionNarrative,
   explainLookupScore,
   formatLookupActionReply,
@@ -57,6 +61,21 @@ export function buildLookupAgentReply(input: {
   messages?: AgentMessage[];
   environment?: TenantEnvironment | null;
 }): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
+  // A bare affirmative ("yes", "go ahead") accepts the assistant's just-offered
+  // research pivot. A single-entity offer rewrites to that action so it yields the
+  // real reply + proposed action (e.g. a lookup for arosscloud.com) instead of a
+  // contentless small-talk acknowledgement. A multi-entity offer is ambiguous, so
+  // ask which one before acting rather than silently guessing the first.
+  if (isBareAffirmative(input.question)) {
+    const followUp = resolveAffirmativeFollowUp(input.messages ?? []);
+    if (followUp?.kind === "clarify") {
+      return { content: followUp.prompt };
+    }
+    if (followUp?.kind === "act") {
+      input.question = followUp.question;
+    }
+  }
+
   const guardrails = evaluateAgentChatGuardrails(input.question, { surface: input.context.surface });
   if (
     guardrails.kind === "refusal" ||

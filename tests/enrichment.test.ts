@@ -60,6 +60,7 @@ describe("applicableEnrichmentKinds", () => {
       "shodan",
       "alienvault_otx",
       "abuse_ch",
+      "tor_exit",
       "mandiant",
       "recorded_future",
       "misp",

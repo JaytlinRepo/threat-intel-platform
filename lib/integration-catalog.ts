@@ -215,6 +215,14 @@ export const INTEGRATION_CATALOG: CatalogEntry[] = [
     envVars: [],
   },
   {
+    kind: "tor_exit",
+    category: "threat_intel",
+    displayName: "Tor exit list",
+    vendor: "Tor Project",
+    blurb: "Corpus membership on the Tor Project bulk exit list — local index, no per-lookup disclosure.",
+    envVars: [],
+  },
+  {
     kind: "google_safe_browsing",
     category: "threat_intel",
     displayName: "Google Safe Browsing",
@@ -286,6 +294,7 @@ export const PLATFORM_ENRICHMENT_KINDS: readonly IntegrationKind[] = [
   "rdap",
   "crt_sh",
   "openphish",
+  "tor_exit",
   "google_safe_browsing",
   "circl_hashlookup",
 ];
@@ -467,6 +476,8 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   shodan: "src_shodan",
   misp: "src_misp",
   abuse_ch: "src_abuse_ch",
+  openphish: "src_openphish",
+  tor_exit: "src_tor_exit",
   defender_xdr: "src_internal_edr",
   crowdstrike_falcon: "src_internal_edr",
   splunk_es: "src_internal_siem",

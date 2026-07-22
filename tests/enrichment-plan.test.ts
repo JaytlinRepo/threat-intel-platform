@@ -12,6 +12,7 @@ describe("planVendorEnrichmentTools", () => {
       "greynoise",
       "alienvault_otx",
       "abuse_ch",
+      "tor_exit",
     ]);
     expect(plan.selectedKinds).not.toContain("shodan");
     expect(plan.selectedKinds).not.toContain("mandiant");

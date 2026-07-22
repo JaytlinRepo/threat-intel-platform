@@ -9,7 +9,7 @@ import {
   formatLookupStandaloneAnalystReply,
   isLookupStandaloneAnalystTopic,
 } from "./lookup-analyst-research";
-import { isLookupArticleFollowUpQuestion, isLookupConversationFollowUpQuestion, isLookupSessionScopedQuestion, resolveResearchTopicFromConversation } from "./lookup-session-scope";
+import { isBareAffirmative, isLookupArticleFollowUpQuestion, isLookupConversationFollowUpQuestion, isLookupSessionScopedQuestion, resolveAffirmativeFollowUp, resolveResearchTopicFromConversation } from "./lookup-session-scope";
 import {
   isLookupTermDefinitionQuestion,
   resolveLookupTermDefinitionLabel,
@@ -312,6 +312,20 @@ async function deliverLookupAgentReply(input: {
 }> {
   const session = input.research?.activeSession;
   const messages = input.messages ?? [];
+
+  // A bare affirmative ("yes", "go ahead") accepts the assistant's just-offered
+  // research pivot. A single-entity offer resolves to a concrete topic ("look up
+  // arosscloud.com") so downstream routing doesn't treat "yes" as a contentless
+  // question (which the synthesizer answers with a "nothing concrete came through"
+  // hedge). A multi-entity offer is ambiguous — ask which one before acting.
+  if (isBareAffirmative(input.question)) {
+    const followUp = resolveAffirmativeFollowUp(messages);
+    if (followUp?.kind === "clarify") {
+      return { content: followUp.prompt };
+    }
+    if (followUp?.kind === "act") input.question = followUp.question;
+  }
+
   const content = resolveLookupDeliverBaseContent({
     question: input.question,
     baseContent: input.baseContent,
@@ -481,8 +495,23 @@ async function deliverLookupAgentReply(input: {
       }
     }
 
+    // The web summary is a SUPPLEMENT for when the platform has nothing to say —
+    // NOT a second, competing answer. When the platform already produced a
+    // substantive research answer for this indicator (Block 1 above, from
+    // bundle.claims), that structured verdict IS the answer; the web citations
+    // still ride along as source chips (see the return below), but we must not
+    // synthesize a second prose block from open-web excerpts. Those excerpts are
+    // frequently just generic vendor homepages, and summarizing them yields a
+    // "no usable detail about X" hedge that lands directly beneath a confident
+    // "X is a Lumma Stealer C2" verdict — a self-contradiction. hasPlatformResearchAnswer
+    // only recognizes CVE/technique/actor questions, so for a plain indicator
+    // lookup it is always false and the old guard let the web block through even
+    // when the platform had fully answered.
+    const platformAnsweredIndicator = bundle.claims.length > 0 && !prefersFeedOrArticleAnswer;
+
     if (
       loopResult.webCitations.length > 0 &&
+      !platformAnsweredIndicator &&
       (prefersFeedOrArticleAnswer || !hasPlatformResearchAnswer(input.question, bundle))
     ) {
       const webBody = await buildWebArticleReplyBody({

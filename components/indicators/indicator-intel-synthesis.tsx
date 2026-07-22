@@ -29,28 +29,37 @@ export function IndicatorIntelSynthesis({
   showThinking: boolean;
 }) {
   const showBrief = Boolean(brief) && !synthesisLoading;
-  const showThinkingBlock =
-    Boolean(thinkingTarget) && (showThinking || (synthesisLoading && !brief));
+  const showThinkingInAssessment =
+    !showBrief &&
+    Boolean(thinkingTarget) &&
+    (showThinking || synthesisLoading);
 
-  if (!showThinkingBlock && !showBrief) return null;
+  if (!showThinkingInAssessment && !showBrief) return null;
 
   return (
     <div className="space-y-3">
-      {showThinkingBlock && (
-        <IndicatorBriefThinkingBlock
-          targetText={thinkingTarget}
-          active={thinkingActive}
-          durationMs={thinkingDurationMs}
-          defaultExpanded={thinkingActive}
-        />
+      {showThinkingInAssessment && (
+        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden">
+          <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
+            <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
+              Assessment
+            </span>
+          </div>
+          <div className="p-4 md:p-5">
+            <IndicatorBriefThinkingBlock
+              targetText={thinkingTarget}
+              active={thinkingActive}
+              durationMs={thinkingDurationMs}
+              defaultExpanded
+              inline
+            />
+          </div>
+        </section>
       )}
 
       {showBrief && brief && (
         <>
-          <IndicatorIntelBrief
-            profile={profile}
-            agentBrief={brief}
-          />
+          <IndicatorIntelBrief profile={profile} agentBrief={brief} />
           <IndicatorSuggestedSteps
             steps={suggestedSteps}
             stepsSource={stepsSource}

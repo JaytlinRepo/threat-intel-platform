@@ -68,6 +68,7 @@ export function buildEnrichmentPullConfig(
     case "rdap":
     case "crt_sh":
     case "openphish":
+    case "tor_exit":
     case "google_safe_browsing":
     case "circl_hashlookup":
       return { ...base, lookupType: type, lookupValue: value };

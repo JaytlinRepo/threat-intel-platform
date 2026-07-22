@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { LookupGraphMiniCard } from "@/components/ide/lookup-graph-mini-card";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
-import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
 import { LookupRelatedCves } from "@/components/ide/lookup-related-cves";
@@ -20,14 +19,12 @@ import { ThinkingNarration } from "@/components/ui/thinking-narration";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
 import { LookupEnrichmentRefresh } from "@/components/ide/lookup-enrichment-refresh";
-import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
 import { LOOKUP_COPY_INDICATOR_EVENT, LOOKUP_TAB_EVENT } from "@/lib/ide/lookup-hotkeys";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
-import { buildLookupSourceAgreement } from "@/lib/ide/verdict";
 import { withReportSensitivity } from "@/lib/indicator-report";
 import type { Sensitivity } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -58,7 +55,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
     synthesisLoading,
     thinkingLines,
     thinkingActive,
-    showThinkingBlock,
   } = useIdeBrief(session);
 
   const openContext = session.enrichment
@@ -69,8 +65,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         activityClass: session.inferredActivityClass ?? "unknown",
       })
     : null;
-
-  const sourceAgreement = useMemo(() => buildLookupSourceAgreement(session), [session]);
 
   // Keyboard shortcuts (see useLookupHotkeys): 1-4 switch tabs, c copies the value.
   useEffect(() => {
@@ -245,16 +239,31 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
           <div className="space-y-6">
             {session.intelProfile ? (
               <div className="space-y-4">
-                {!brief || synthesisLoading ? (
-                  <LookupInstantAssessment profile={session.intelProfile} />
-                ) : (
+                {brief && !synthesisLoading ? (
                   <IndicatorIntelBrief
                     profile={session.intelProfile}
                     agentBrief={brief}
                   />
-                )}
-                {showThinkingBlock && synthesisLoading && (
-                  <ThinkingNarration lines={thinkingLines} active={thinkingActive} />
+                ) : (
+                  <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden">
+                    <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
+                      <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
+                        Assessment
+                      </span>
+                    </div>
+                    <div className="p-4 md:p-5">
+                      {thinkingLines.length > 0 ? (
+                        <ThinkingNarration
+                          lines={thinkingLines}
+                          active={thinkingActive || synthesisLoading}
+                        />
+                      ) : (
+                        <p className="text-[13px] italic text-foreground/55">
+                          Working through the sources…
+                        </p>
+                      )}
+                    </div>
+                  </section>
                 )}
               </div>
             ) : (
@@ -265,14 +274,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <p className="mt-2 text-[15px] font-medium">{openContext.headline}</p>
                 <p className="mt-2 text-[14px] text-foreground/75">{openContext.summary}</p>
                 <p className="mt-2 text-[13px] text-foreground/60">{openContext.verdictLine}</p>
-              </section>
-            )}
-            {sourceAgreement && sourceAgreement.total > 0 && (
-              <section>
-                <h3 className="mb-3 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
-                  Source agreement
-                </h3>
-                <SourceAgreementBar agreement={sourceAgreement} />
               </section>
             )}
             <LookupCommunityRemarks session={session} />
@@ -305,16 +306,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
         {activeTab === "intelligence" && (
           <section className="space-y-5">
-            {sourceAgreement && sourceAgreement.total > 0 && (
-              <div>
-                <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
-                  Source agreement
-                </h3>
-                <div className="mt-3">
-                  <SourceAgreementBar agreement={sourceAgreement} />
-                </div>
-              </div>
-            )}
             {session.enrichment && (
               <LookupRelatedIndicators
                 enrichment={session.enrichment}

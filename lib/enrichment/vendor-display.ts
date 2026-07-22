@@ -1,5 +1,8 @@
 // Which vendor enrichment rows have real data worth showing in the UI.
+// Corpus absence / empty / error / skipped are kept in the enrichment payload
+// for scoring and audit — they must not render as vendor cards.
 
+import type { NormalizedClaim } from "../connectors/types";
 import type { AbuseIPDBIndicatorContext } from "../connectors/abuseipdb-types";
 import type { VirusTotalIndicatorContext } from "./virustotal-display";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
@@ -10,6 +13,17 @@ export interface VendorDisplayContexts {
   abuseipdb?: AbuseIPDBIndicatorContext | null;
 }
 
+/** Absence claims prove coverage for scoring; they are not vendor "data" in the UI. */
+export function claimIsDisplayableInVendorUi(claim: NormalizedClaim): boolean {
+  return claim.claimType !== "corpus_absence";
+}
+
+export function displayableClaimsForVendorUi(
+  claims: NormalizedClaim[]
+): NormalizedClaim[] {
+  return claims.filter(claimIsDisplayableInVendorUi);
+}
+
 export function enrichmentSourceHasDisplayableData(
   source: EnrichmentSourceResult,
   contexts: VendorDisplayContexts = {}
@@ -17,7 +31,7 @@ export function enrichmentSourceHasDisplayableData(
   if (source.kind === "virustotal" && contexts.virustotal) return true;
   if (source.kind === "abuseipdb" && contexts.abuseipdb) return true;
   if (source.status !== "success") return false;
-  return source.claims.length > 0;
+  return displayableClaimsForVendorUi(source.claims).length > 0;
 }
 
 export function isEnrichmentSourceVisibleInResourceList(
@@ -25,8 +39,10 @@ export function isEnrichmentSourceVisibleInResourceList(
   options?: { hideUnavailable?: boolean }
 ): boolean {
   if (source.status === "empty" || source.status === "error") return false;
-  if (options?.hideUnavailable && source.status === "skipped") return false;
-  return true;
+  if (source.status === "skipped") {
+    return options?.hideUnavailable === false;
+  }
+  return enrichmentSourceHasDisplayableData(source);
 }
 
 export function filterEnrichmentSourcesForResourceList(

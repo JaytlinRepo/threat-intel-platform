@@ -6,7 +6,7 @@ import { getAdapter } from "../connectors/registry";
 import type { NormalizedClaim } from "../connectors/types";
 import { readVendorEnrichmentCache } from "./cache";
 import { libraryPullConfigCandidates } from "./pull-config";
-import { enrichmentSourceHasDisplayableData } from "./vendor-display";
+import { enrichmentSourceHasDisplayableData, displayableClaimsForVendorUi } from "./vendor-display";
 import type { EnrichmentResult, EnrichmentSourceResult } from "./types";
 import type { IndicatorType, IntegrationKind, ClaimType } from "../types";
 import { applicableEnrichmentKinds } from "./orchestrator";
@@ -60,14 +60,16 @@ async function readLibrarySource(
       indicatorValue,
     }));
 
-  if (claims.length === 0) {
+  if (displayableClaimsForVendorUi(claims).length === 0) {
     return {
       kind,
       displayName,
       vendor,
       status: "empty",
-      claims: [],
-      message: "No vendor record in the public enrichment library for this indicator.",
+      claims,
+      message:
+        claims[0]?.claimSummary ??
+        "No vendor record in the public enrichment library for this indicator.",
       quotaUsedPct: cached.quotaUsedPct,
       libraryFetchedAt: cached.fetchedAt.toISOString(),
     };

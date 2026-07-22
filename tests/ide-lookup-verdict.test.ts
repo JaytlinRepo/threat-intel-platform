@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLookupVerdict } from "@/lib/ide/verdict";
+import { buildLookupVerdict, buildLookupRecommendation } from "@/lib/ide/verdict";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import { makeLookupSessionRecord, NOW } from "./fixtures";
 
@@ -171,5 +171,117 @@ describe("buildLookupVerdict", () => {
     // consensus reads "low" (score 0), never a separate "benign" label.
     expect(bundle?.verdict.score).toBe(0);
     expect(bundle?.chip.severity).toBe("low");
+  });
+});
+
+describe("buildLookupRecommendation", () => {
+  it("recommends allow (no enforcement) on a clean, score-0 lookup — not a blanket 'review vendor context'", () => {
+    const enrichment: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "61.110.31.24",
+      durationMs: 12,
+      filledClaimTypes: ["reputation_assertion", "greynoise_classification"],
+      claims: [
+        {
+          externalId: "virustotal:ip:61.110.31.24:1",
+          indicatorType: "ip",
+          indicatorValue: "61.110.31.24",
+          claimType: "reputation_assertion",
+          claimSummary: "VirusTotal: 0 malicious · 0 suspicious · 91 harmless (91 engines)",
+          sourceConfidence: 0.95,
+          observedAt: NOW.toISOString(),
+          assertedAt: NOW.toISOString(),
+          signal: "contradicting",
+        },
+        {
+          externalId: "greynoise:community:61.110.31.24:1",
+          indicatorType: "ip",
+          indicatorValue: "61.110.31.24",
+          claimType: "greynoise_classification",
+          claimSummary: "GreyNoise: unknown · internet noise · last seen 2026-07-07",
+          sourceConfidence: 0.5,
+          observedAt: NOW.toISOString(),
+          assertedAt: NOW.toISOString(),
+          signal: "contradicting",
+        },
+      ],
+      sources: [],
+    };
+
+    const recommendation = buildLookupRecommendation(
+      makeLookupSessionRecord({
+        id: "lookup_clean_ip_rec",
+        normalizedValue: "61.110.31.24",
+        indicatorType: "ip",
+        value: "61.110.31.24",
+        createdAt: NOW.toISOString(),
+        enrichment,
+        mitreTechniqueIds: [],
+        inferredActivityClass: "unknown",
+        brief: null,
+      })
+    );
+
+    expect(recommendation).not.toBeNull();
+    expect(recommendation!.action).toBe("allow");
+    expect(recommendation!.actionLabel).not.toMatch(/review vendor context/i);
+  });
+
+  it("recommends block on a clearly malicious lookup", () => {
+    const enrichment: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "45.148.10.141",
+      durationMs: 12,
+      filledClaimTypes: ["reputation_assertion"],
+      claims: [
+        {
+          externalId: "virustotal:ip:45.148.10.141:1",
+          indicatorType: "ip",
+          indicatorValue: "45.148.10.141",
+          claimType: "reputation_assertion",
+          claimSummary: "VirusTotal: 42 malicious · 3 suspicious · 46 harmless (91 engines)",
+          sourceConfidence: 0.95,
+          observedAt: NOW.toISOString(),
+          assertedAt: NOW.toISOString(),
+          signal: "supporting",
+        },
+      ],
+      sources: [],
+    };
+
+    const recommendation = buildLookupRecommendation(
+      makeLookupSessionRecord({
+        id: "lookup_bad_ip_rec",
+        normalizedValue: "45.148.10.141",
+        indicatorType: "ip",
+        value: "45.148.10.141",
+        createdAt: NOW.toISOString(),
+        enrichment,
+        mitreTechniqueIds: [],
+        inferredActivityClass: "c2",
+        brief: null,
+      })
+    );
+
+    expect(recommendation).not.toBeNull();
+    expect(recommendation!.action).toBe("block");
+  });
+
+  it("returns null when there is no enrichment to score", () => {
+    const recommendation = buildLookupRecommendation(
+      makeLookupSessionRecord({
+        id: "lookup_no_enrichment",
+        normalizedValue: "1.2.3.4",
+        indicatorType: "ip",
+        value: "1.2.3.4",
+        createdAt: NOW.toISOString(),
+        enrichment: null,
+        mitreTechniqueIds: [],
+        inferredActivityClass: "unknown",
+        brief: null,
+      })
+    );
+
+    expect(recommendation).toBeNull();
   });
 });

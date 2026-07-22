@@ -5,6 +5,7 @@ import { formatClaimForDisplay } from "@/lib/enrichment/format";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import {
   buildVendorDisplayPanels,
+  displayableClaimsForVendorUi,
   type VendorDisplayPanel,
 } from "@/lib/enrichment/vendor-display";
 import type { VirusTotalIndicatorContext } from "@/lib/enrichment/virustotal-display";
@@ -105,18 +106,19 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
   }
 
   const { source } = panel;
+  const claims = displayableClaimsForVendorUi(source.claims);
   return (
     <li className="rounded-md border border-foreground/10 bg-card/60">
       <VendorPanelHeader
         displayName={source.displayName}
         vendor={source.vendor}
-        claimCount={source.claims.length}
+        claimCount={claims.length}
         open={open}
         onToggle={() => setOpen((v) => !v)}
       />
       {open && (
         <div className="max-h-48 space-y-2 overflow-y-auto overscroll-contain border-t border-foreground/10 px-3 pb-3 pt-2 [scrollbar-width:thin]">
-          {source.claims.map((claim) => {
+          {claims.map((claim) => {
             const row = formatClaimForDisplay(claim, {
               kind: source.kind,
               displayName: source.displayName,

@@ -177,7 +177,7 @@ export default function DocsPage() {
             <DocFigure
               src="/docs/lookup/lookup-docs-detail.png"
               alt="Lookup indicator detail for 1.1.1.1 with Overview tab, threat score, and assessment"
-              caption="After a lookup — Overview shows score, assessment, and source agreement. Use Intelligence, ATT&CK, and Reports for deeper context."
+              caption="After a lookup — Overview shows score and assessment. Use Intelligence, ATT&CK, and Reports for deeper context."
             />
             <p className="mt-6">
               Each lookup opens a detail view. Work left to right through the tabs:
@@ -185,7 +185,7 @@ export default function DocsPage() {
             <ul className="mt-4 space-y-3">
               <Bullet>
                 <strong className="font-medium text-foreground">Overview</strong> — threat score,
-                assessment, source agreement, community remarks, and your notes.
+                assessment, community remarks, and your notes.
               </Bullet>
               <Bullet>
                 <strong className="font-medium text-foreground">Intelligence</strong> — related

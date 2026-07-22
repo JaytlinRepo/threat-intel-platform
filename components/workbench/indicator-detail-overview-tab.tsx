@@ -1,16 +1,13 @@
 import { EditableIndicatorDescription } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorRelatedVulnerabilities } from "@/components/indicators/indicator-related-vulnerabilities";
 import { IndicatorSourceDocumentCard } from "@/components/indicators/indicator-source-document";
-import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { indicatorDescription } from "@/lib/indicator-description";
 import type { Campaign, Evidence, Indicator, IndicatorCveLink, ThreatGroup, Vulnerability } from "@/lib/types";
-import type { SourceAgreement } from "@/lib/source-agreement";
 
 export function IndicatorDetailOverviewTab({
   indicator,
   groups,
   campaigns,
-  sourceAgreement,
   canCurate,
   onDescriptionSave,
   vulnerabilities,
@@ -20,7 +17,6 @@ export function IndicatorDetailOverviewTab({
   indicator: Indicator;
   groups: ThreatGroup[];
   campaigns: Campaign[];
-  sourceAgreement: SourceAgreement;
   canCurate: boolean;
   onDescriptionSave: (description: string) => void;
   vulnerabilities: Vulnerability[];
@@ -47,15 +43,6 @@ export function IndicatorDetailOverviewTab({
           onSave={onDescriptionSave}
         />
       </div>
-
-      {sourceAgreement.total > 0 && (
-        <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
-          <div className="mb-3 text-[12px] uppercase tracking-[0.18em] text-foreground/70">
-            Source agreement
-          </div>
-          <SourceAgreementBar agreement={sourceAgreement} />
-        </div>
-      )}
 
       <IndicatorRelatedVulnerabilities
         indicatorId={indicator.id}

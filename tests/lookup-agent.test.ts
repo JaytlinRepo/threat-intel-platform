@@ -286,6 +286,61 @@ describe("buildLookupAgentReply", () => {
     expect(reply.content).toContain("**look up 31.14.254.80**");
     expect(reply.content).not.toContain("Look up something new in the search bar");
   });
+
+  it("accepts a bare 'yes' against the assistant's prior lookup pivot offer", () => {
+    // Regression: the agent offered "Want me to look up **arosscloud.com**…?",
+    // the user replied "yes", and the agent said "nothing concrete came through".
+    // A bare affirmative must resolve to the offered action, not a smalltalk ack.
+    const reply = buildLookupAgentReply({
+      question: "yes",
+      context: lookupContext,
+      research: historyOnlyResearch,
+      messages: [
+        {
+          id: "u1",
+          role: "user",
+          content: "who runs the PTR domain?",
+          mode: "agent",
+          at: "",
+        },
+        {
+          id: "a1",
+          role: "assistant",
+          content:
+            "The PTR resolves to arosscloud.com. Want me to look up **arosscloud.com** to see whether other IPs in that block share similar botnet_cc classifications?",
+          mode: "agent",
+          at: "",
+        },
+      ],
+    });
+    expect(reply.proposedActions?.[0]).toMatchObject({
+      kind: "lookup_open_session",
+      payload: { value: "arosscloud.com" },
+    });
+    expect(reply.content).toContain("**look up arosscloud.com**");
+  });
+
+  it("asks which one (no action) when the prior offer named two distinct IOCs", () => {
+    // When "yes" is ambiguous — the agent offered A or B — it should do a quick
+    // ask before acting, not silently pick the first.
+    const reply = buildLookupAgentReply({
+      question: "yes",
+      context: lookupContext,
+      research: historyOnlyResearch,
+      messages: [
+        {
+          id: "a1",
+          role: "assistant",
+          content: "Want me to look into **1.2.3.4** or **5.6.7.8** next?",
+          mode: "agent",
+          at: "",
+        },
+      ],
+    });
+    expect(reply.proposedActions).toBeUndefined();
+    expect(reply.content).toContain("**1.2.3.4**");
+    expect(reply.content).toContain("**5.6.7.8**");
+  });
 });
 
 describe("lookupSuggestionHeadline", () => {

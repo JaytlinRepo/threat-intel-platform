@@ -77,6 +77,7 @@ import {
 } from "./bulk-lookup";
 import { assertUsageAllowed, consumeUsageAllowance, recordUsageEvent } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
+import { buildLookupRecommendation } from "./verdict";
 import { IDE_PLAN_LIMITS } from "./plans";
 import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
 import type { LookupSuggestion } from "./lookup-suggest";
@@ -542,6 +543,7 @@ export async function ideEnsureBriefAction(
       indicatorValue: record.normalizedValue,
       activityClass: record.inferredActivityClass ?? "unknown",
       intelProfile,
+      recommendation: buildLookupRecommendation(record),
     });
     const generated = await runBriefGeneration(toolContext, []).catch(
       (error: unknown) => {

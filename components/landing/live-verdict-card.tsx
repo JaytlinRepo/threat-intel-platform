@@ -1,11 +1,10 @@
 // Landing verdict preview — renders the featured indicator's real verdict using
-// the same design-system primitives the workbench uses (ScoreChip, SourcePill,
-// SourceAgreementBar). Data comes from lib/landing-preview via the server page,
-// so the numbers are the live scoring engine's output, not marketing mockups.
+// the same design-system primitives the workbench uses (ScoreChip, SourcePill).
+// Data comes from lib/landing-preview via the server page, so the numbers are the
+// live scoring engine's output, not marketing mockups.
 
 import { Database, Eye } from "lucide-react";
 import { ScoreChip, SourcePill } from "@/components/design-system";
-import { SourceAgreementBar } from "@/components/verdict/source-agreement-bar";
 import { claimTypeLabel } from "@/lib/verdict-display";
 import type { LandingVerdictPreview } from "@/lib/landing-preview";
 
@@ -43,8 +42,6 @@ export function LiveVerdictCard({ verdict }: { verdict: LandingVerdictPreview })
         confidence={verdict.confidence}
         variant="full"
       />
-
-      <SourceAgreementBar agreement={verdict.agreement} />
 
       <div className="space-y-2.5">
         <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">

@@ -132,7 +132,16 @@ export const VENDOR_ENRICHMENT_TOOLS: readonly VendorEnrichmentToolDef[] = [
       "Keyless phishing verdict (OpenPhish) — checks a domain/URL against OpenPhish's feed of active phishing sites. A hit is a determination, not an association.",
     indicatorTypes: ["domain", "url"],
     roles: ["reputation"],
-    provides: ["reputation_assertion"],
+    provides: ["reputation_assertion", "corpus_membership", "corpus_absence"],
+  },
+  {
+    kind: "tor_exit",
+    toolName: "tor_exit_list",
+    description:
+      "Tor Project bulk exit-node membership — resolved from a local Class A corpus when fresh; live list refresh only as fallback.",
+    indicatorTypes: ["ip"],
+    roles: ["infrastructure"],
+    provides: ["corpus_membership", "corpus_absence"],
   },
   {
     kind: "google_safe_browsing",
