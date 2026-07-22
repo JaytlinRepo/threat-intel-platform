@@ -183,6 +183,22 @@ export function IndicatorIntelBrief({
           </ul>
         )}
 
+        {profile.conditionalDisposition.length > 0 && (
+          <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5">
+            <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/55">
+              Where this matters most
+            </div>
+            <ul className="space-y-1.5 text-[14px] leading-relaxed text-foreground/85">
+              {profile.conditionalDisposition.map((line) => (
+                <li key={line} className="flex gap-2">
+                  <span className="text-foreground/65 shrink-0">·</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {externalLinks.length > 0 && (
           <p className="text-[12px] text-foreground/65">
             {externalLinks.map((link, i) => (

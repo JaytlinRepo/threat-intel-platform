@@ -25,6 +25,9 @@ interface MandiantConfig {
 
 interface MandiantIndicatorPage {
   indicators: MandiantIndicator[];
+  /** Cursor for the next page — Mandiant returns this as `next`. */
+  next?: string;
+  /** Legacy alias some fixtures used. */
   next_page_token?: string;
   indicator?: MandiantIndicator;
 }
@@ -105,6 +108,9 @@ async function pullIndicatorLookup(
   if (res.status === 404) {
     return { claims: [], newestObservedAt: undefined };
   }
+  if (res.status === 401 || res.status === 403) {
+    throw new AdapterError("auth", "Mandiant rejected the request");
+  }
   if (res.status === 429) {
     const retry = Number(res.headers.get("retry-after") ?? "60");
     throw new AdapterError("rate_limit", "Mandiant rate limit", retry);
@@ -137,39 +143,74 @@ async function pullIndicatorFeed(
   const http = ctx.fetch ?? fetch;
   const accessToken = await exchangeMandiantToken(cfg, http, ctx.signal);
 
-  const params = new URLSearchParams();
-  params.set("limit", "200");
-  if (ctx.lastPullAt) params.set("start_epoch", String(Math.floor(new Date(ctx.lastPullAt).getTime() / 1000)));
-
-  const res = await http(`${MANDIANT_BASE}/v4/indicator?${params}`, {
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      accept: "application/json",
-    },
-    signal: ctx.signal,
-  });
-
-  if (res.status === 429) {
-    const retry = Number(res.headers.get("retry-after") ?? "60");
-    throw new AdapterError("rate_limit", "Mandiant rate limit", retry);
-  }
-  if (res.status >= 500) {
-    throw new AdapterError("transient", `Mandiant ${res.status}`);
-  }
-  if (!res.ok) {
-    throw new AdapterError("permanent", `Mandiant ${res.status}`);
-  }
-
-  const page = (await res.json()) as MandiantIndicatorPage;
   const claims: NormalizedClaim[] = [];
   let newest = 0;
+  let pages = 0;
+  const maxPages = 50;
 
-  for (const ind of page.indicators ?? []) {
-    const claim = claimFromMandiantIndicator(ind);
-    if (!claim) continue;
-    const t = new Date(claim.observedAt).getTime();
-    if (t > newest) newest = t;
-    claims.push(claim);
+  const firstParams = new URLSearchParams();
+  firstParams.set("limit", "200");
+  if (ctx.lastPullAt) {
+    firstParams.set(
+      "start_epoch",
+      String(Math.floor(new Date(ctx.lastPullAt).getTime() / 1000))
+    );
+  }
+
+  let nextCursor: string | null = null;
+
+  for (;;) {
+    if (pages >= maxPages) break;
+    pages += 1;
+    // Mandiant: when using `next`, no other parameters should be included.
+    // Some responses return a full URL; others return an opaque cursor token.
+    const url =
+      nextCursor == null
+        ? `${MANDIANT_BASE}/v4/indicator?${firstParams}`
+        : nextCursor.startsWith("http://") || nextCursor.startsWith("https://")
+          ? nextCursor
+          : `${MANDIANT_BASE}/v4/indicator?${new URLSearchParams({ next: nextCursor })}`;
+
+    const res = await http(url, {
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        accept: "application/json",
+      },
+      signal: ctx.signal,
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      throw new AdapterError("auth", "Mandiant rejected the request");
+    }
+    if (res.status === 429) {
+      const retry = Number(res.headers.get("retry-after") ?? "60");
+      throw new AdapterError("rate_limit", "Mandiant rate limit", retry);
+    }
+    if (res.status >= 500) {
+      throw new AdapterError("transient", `Mandiant ${res.status}`);
+    }
+    if (!res.ok) {
+      throw new AdapterError("permanent", `Mandiant ${res.status}`);
+    }
+
+    const page = (await res.json()) as MandiantIndicatorPage;
+    for (const ind of page.indicators ?? []) {
+      const claim = claimFromMandiantIndicator(ind);
+      if (!claim) continue;
+      const t = new Date(claim.observedAt).getTime();
+      if (t > newest) newest = t;
+      claims.push(claim);
+    }
+
+    nextCursor = (page.next ?? page.next_page_token)?.trim() || null;
+    if (!nextCursor) break;
+  }
+
+  if (nextCursor) {
+    throw new AdapterError(
+      "transient",
+      `Mandiant indicator feed truncated after ${maxPages} pages — retry later to continue`
+    );
   }
 
   return {

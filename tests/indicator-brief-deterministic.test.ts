@@ -19,6 +19,7 @@ const sampleProfile: IndicatorIntelProfile = {
     "Internal observation bonus applied.",
     "No malicious detections or abuse reports from external sources.",
   ],
+  conditionalDisposition: [],
   suggestedSteps: [
     {
       id: "investigate-production",

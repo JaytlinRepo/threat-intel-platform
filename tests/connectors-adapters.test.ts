@@ -125,6 +125,69 @@ describe("mandiantAdapter — OAuth + indicator pull", () => {
     ).rejects.toMatchObject({ kind: "auth" });
   });
 
+  it("maps data-endpoint 401/403 to auth after a successful token exchange", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ access_token: "tok" }), { status: 200 })
+    );
+    fetchMock.mockResolvedValueOnce(new Response("", { status: 403 }));
+    await expect(
+      mandiantAdapter.pull({
+        tenantId: "t1",
+        config: { clientId: "c", clientSecret: "s" },
+      })
+    ).rejects.toMatchObject({ kind: "auth" });
+  });
+
+  it("follows indicator-feed next cursor across pages", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ access_token: "tok" }), { status: 200 })
+    );
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          indicators: [
+            {
+              id: "m1",
+              type: "ipv4",
+              value: "203.0.113.10",
+              first_seen: "2026-05-15T00:00:00Z",
+              last_seen: "2026-05-15T00:00:00Z",
+              mscore: 80,
+            },
+          ],
+          next: "cursor-page-2",
+        }),
+        { status: 200 }
+      )
+    );
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          indicators: [
+            {
+              id: "m2",
+              type: "fqdn",
+              value: "second.example.com",
+              first_seen: "2026-05-15T00:00:00Z",
+              last_seen: "2026-05-15T00:00:00Z",
+              mscore: 70,
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    const res = await mandiantAdapter.pull({
+      tenantId: "t1",
+      config: { clientId: "c", clientSecret: "s" },
+    });
+    expect(res.claims).toHaveLength(2);
+    expect(String(fetchMock.mock.calls[2]![0])).toContain("next=cursor-page-2");
+  });
+
   it("rate_limit on 429 with retry-after", async () => {
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     fetchMock.mockResolvedValueOnce(
@@ -252,6 +315,105 @@ describe("alienvaultOtxAdapter — pulse fanout", () => {
       alienvaultOtxAdapter.pull({ tenantId: "t1", config: { apiKey: "bad" } })
     ).rejects.toMatchObject({ kind: "auth" });
   });
+
+  it("maps IPv6 indicators to ip claims", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              id: "pulse-v6",
+              name: "IPv6 C2",
+              created: "2026-05-15T00:00:00Z",
+              modified: "2026-05-15T00:00:00Z",
+              author_name: "@example",
+              tags: [],
+              indicators: [
+                {
+                  id: 9,
+                  indicator: "2001:db8::1",
+                  type: "IPv6",
+                  created: "2026-05-15T00:00:00Z",
+                },
+              ],
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+    const res = await alienvaultOtxAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "k" },
+    });
+    expect(res.claims).toHaveLength(1);
+    expect(res.claims[0]!.indicatorType).toBe("ip");
+    expect(res.claims[0]!.indicatorValue).toBe("2001:db8::1");
+  });
+
+  it("follows subscribed pulse pagination via next", async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: [
+              {
+                id: "pulse-p1",
+                name: "Page 1",
+                created: "2026-05-15T00:00:00Z",
+                modified: "2026-05-15T00:00:00Z",
+                author_name: "@a",
+                tags: [],
+                indicators: [
+                  {
+                    id: 1,
+                    indicator: "a.example.com",
+                    type: "domain",
+                    created: "2026-05-15T00:00:00Z",
+                  },
+                ],
+              },
+            ],
+            next: "https://otx.alienvault.com/api/v1/pulses/subscribed?page=2",
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: [
+              {
+                id: "pulse-p2",
+                name: "Page 2",
+                created: "2026-05-15T00:00:00Z",
+                modified: "2026-05-15T00:00:00Z",
+                author_name: "@b",
+                tags: [],
+                indicators: [
+                  {
+                    id: 2,
+                    indicator: "b.example.com",
+                    type: "domain",
+                    created: "2026-05-15T00:00:00Z",
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    const res = await alienvaultOtxAdapter.pull({
+      tenantId: "t1",
+      config: { apiKey: "k" },
+    });
+    expect(res.claims).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1]![0])).toContain("page=2");
+  });
 });
 
 // ─── MISP ────────────────────────────────────────────────────────────────
@@ -331,6 +493,55 @@ describe("mispAdapter — restSearch fanout", () => {
     expect(domainClaim.signal).toBe("neutral"); // to_ids=false
     expect(ipClaim.hints?.tags).toContain("tlp:amber");
     expect(ipClaim.hints?.mitreTechniques).toContain("T1071.001");
+  });
+
+  it("keeps the rest of the event when one attribute timestamp is malformed", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          response: [
+            {
+              Event: {
+                id: "42",
+                info: "Partial dump",
+                date: "2026-05-15",
+                publish_timestamp: "1715774400",
+                Orgc: { name: "Sector ISAC" },
+                Attribute: [
+                  {
+                    id: "100",
+                    type: "domain",
+                    category: "Network activity",
+                    value: "good.example.com",
+                    to_ids: true,
+                    timestamp: "not-a-number",
+                  },
+                  {
+                    id: "101",
+                    type: "ip-dst",
+                    category: "Network activity",
+                    value: "198.51.100.9",
+                    to_ids: true,
+                    timestamp: "1715774400",
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    const res = await mispAdapter.pull({
+      tenantId: "t1",
+      config: { baseUrl: "https://misp.example.com", apiKey: "k" },
+    });
+    expect(res.claims).toHaveLength(2);
+    expect(res.claims.map((c) => c.indicatorValue).sort()).toEqual([
+      "198.51.100.9",
+      "good.example.com",
+    ]);
   });
 
   it("strips a trailing slash on baseUrl before composing the URL", async () => {

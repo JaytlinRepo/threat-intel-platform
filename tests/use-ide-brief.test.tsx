@@ -30,6 +30,7 @@ const intelProfile: IndicatorIntelProfile = {
   platform: { links: [], linkCount: 0 },
   external: { bullets: [], sourceLinks: [{ name: "GreyNoise", href: "https://gn" }], loading: false },
   unifiedBullets: ["Seen scanning across many ports"],
+  conditionalDisposition: [],
   suggestedSteps: [],
 };
 

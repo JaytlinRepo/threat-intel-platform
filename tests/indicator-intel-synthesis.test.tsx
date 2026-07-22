@@ -15,6 +15,7 @@ const profile: IndicatorIntelProfile = {
   platform: { links: [], linkCount: 0 },
   external: { bullets: [], sourceLinks: [], loading: false },
   unifiedBullets: [],
+  conditionalDisposition: [],
   suggestedSteps: [],
 };
 
@@ -23,7 +24,7 @@ describe("IndicatorIntelSynthesis", () => {
     cleanup();
   });
 
-  it("shows the thinking block while synthesis is loading", () => {
+  it("shows thinking inside the Assessment card while synthesis is loading", () => {
     render(
       <IndicatorIntelSynthesis
         profile={profile}
@@ -38,8 +39,9 @@ describe("IndicatorIntelSynthesis", () => {
       />
     );
 
-    expect(screen.getByText("Thinking…")).toBeInTheDocument();
-    expect(screen.queryByText("Assessment")).not.toBeInTheDocument();
+    expect(screen.getByText("Assessment")).toBeInTheDocument();
+    expect(screen.getByText(/Looking at 203\.0\.113\.10/)).toBeInTheDocument();
+    expect(screen.queryByText("Block this IP")).not.toBeInTheDocument();
   });
 
   it("shows the brief after synthesis completes", () => {
@@ -64,7 +66,6 @@ describe("IndicatorIntelSynthesis", () => {
 
     expect(screen.getByText("Assessment")).toBeInTheDocument();
     expect(screen.getByText("Block this IP")).toBeInTheDocument();
-    expect(screen.getByText("Thought for 3s")).toBeInTheDocument();
     expect(screen.queryByText("Finished synthesis.")).not.toBeInTheDocument();
   });
 });

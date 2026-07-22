@@ -76,33 +76,54 @@ async function fetchCmdbRows(
 ): Promise<ServiceNowCiRow[]> {
   const base = cfg.instanceUrl!.replace(/\/$/, "");
   const auth = Buffer.from(`${cfg.username}:${cfg.password}`).toString("base64");
-  const query = new URLSearchParams({
-    sysparm_limit: "200",
-    sysparm_fields:
-      "sys_id,name,sys_class_name,u_business_service,u_exposure,u_criticality,ip_address,fqdn,short_description",
-  });
+  const http = ctx.fetch ?? fetch;
+  const pageSize = 200;
+  const maxPages = 100;
+  const all: ServiceNowCiRow[] = [];
+  let hitPageCap = false;
 
-  const res = await fetch(`${base}/api/now/table/cmdb_ci?${query}`, {
-    headers: {
-      authorization: `Basic ${auth}`,
-      accept: "application/json",
-    },
-    signal: ctx.signal,
-  });
+  for (let page = 0; page < maxPages; page++) {
+    const query = new URLSearchParams({
+      sysparm_limit: String(pageSize),
+      sysparm_offset: String(page * pageSize),
+      sysparm_fields:
+        "sys_id,name,sys_class_name,u_business_service,u_exposure,u_criticality,ip_address,fqdn,short_description",
+    });
 
-  if (res.status === 401 || res.status === 403) {
-    throw new AdapterError("auth", `ServiceNow auth failed (${res.status}).`);
-  }
-  if (res.status === 429) {
-    const retry = Number(res.headers.get("retry-after") ?? "120");
-    throw new AdapterError("rate_limit", "ServiceNow rate limited.", retry);
-  }
-  if (!res.ok) {
-    throw new AdapterError("transient", `ServiceNow CMDB ${res.status}`);
+    const res = await http(`${base}/api/now/table/cmdb_ci?${query}`, {
+      headers: {
+        authorization: `Basic ${auth}`,
+        accept: "application/json",
+      },
+      signal: ctx.signal,
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      throw new AdapterError("auth", `ServiceNow auth failed (${res.status}).`);
+    }
+    if (res.status === 429) {
+      const retry = Number(res.headers.get("retry-after") ?? "120");
+      throw new AdapterError("rate_limit", "ServiceNow rate limited.", retry);
+    }
+    if (!res.ok) {
+      throw new AdapterError("transient", `ServiceNow CMDB ${res.status}`);
+    }
+
+    const body = (await res.json()) as { result?: ServiceNowCiRow[] };
+    const rows = body.result ?? [];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+    if (page === maxPages - 1) hitPageCap = true;
   }
 
-  const body = (await res.json()) as { result?: ServiceNowCiRow[] };
-  return body.result ?? [];
+  if (hitPageCap) {
+    throw new AdapterError(
+      "transient",
+      `ServiceNow CMDB truncated after ${maxPages * pageSize} CIs — raise the page cap or filter the query`
+    );
+  }
+
+  return all;
 }
 
 export function normalizeCmdbRow(row: ServiceNowCiRow): NormalizedTenantAsset | null {

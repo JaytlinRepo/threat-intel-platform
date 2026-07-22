@@ -22,6 +22,7 @@ const minimalProfile: IndicatorIntelProfile = {
     loading: true,
   },
   unifiedBullets: [],
+  conditionalDisposition: [],
   suggestedSteps: [],
 };
 

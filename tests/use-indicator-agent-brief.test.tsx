@@ -46,6 +46,7 @@ const profile: IndicatorIntelProfile = {
   platform: { links: [], linkCount: 0 },
   external: { bullets: [], sourceLinks: [], loading: false },
   unifiedBullets: ["Seen in outbound traffic"],
+  conditionalDisposition: [],
   suggestedSteps: [],
 };
 

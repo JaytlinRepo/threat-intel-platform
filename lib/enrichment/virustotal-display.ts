@@ -81,7 +81,10 @@ export function virustotalContextFromEvidence(
       }
     }
     if (ev.claimType === "network_telemetry") {
-      metadataSummary = ev.claimValue.replace(/^VirusTotal network:\s*/i, "");
+      const summary = ev.claimValue.replace(/^VirusTotal network:\s*/i, "").trim();
+      if (summary) {
+        metadataSummary = metadataSummary ? `${metadataSummary}; ${summary}` : summary;
+      }
     }
     if (ev.claimType === "passive_dns") {
       const match = ev.claimValue.match(/VirusTotal resolution:\s*(.+?)\s*↔\s*(.+)$/i);
@@ -128,7 +131,10 @@ export function virustotalContextFromEnrichment(
       }
     }
     if (claim.claimType === "network_telemetry") {
-      metadataSummary = claim.claimSummary.replace(/^VirusTotal network:\s*/i, "");
+      const summary = claim.claimSummary.replace(/^VirusTotal network:\s*/i, "").trim();
+      if (summary) {
+        metadataSummary = metadataSummary ? `${metadataSummary}; ${summary}` : summary;
+      }
     }
     for (const peer of claim.hints?.associatedIndicators ?? []) {
       peerRows.push({ type: peer.type, value: peer.value, observedAt: claim.observedAt });

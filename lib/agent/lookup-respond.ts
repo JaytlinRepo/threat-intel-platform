@@ -25,9 +25,13 @@ import {
 } from "./lookup-analyst-research";
 import {
   formatLookupOpenResearchReply,
+  formatLookupSourceDisclosure,
+  formatLookupVendorClaimBreakdown,
   isLookupDeepAnalysisQuestion,
   isLookupOpenResearchQuestion,
+  isLookupSourceListingQuestion,
 } from "./lookup-indicator-analysis";
+import { enrichmentVendorCitations } from "./vendor-citations";
 import { planAgentTools } from "./orchestrate";
 import {
   isBareAffirmative,
@@ -60,7 +64,7 @@ export function buildLookupAgentReply(input: {
   research?: AgentLookupResearchContext | null;
   messages?: AgentMessage[];
   environment?: TenantEnvironment | null;
-}): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps"> {
+}): Pick<AgentMessage, "content" | "proposedActions" | "toolSteps" | "citations"> {
   // A bare affirmative ("yes", "go ahead") accepts the assistant's just-offered
   // research pivot. A single-entity offer rewrites to that action so it yields the
   // real reply + proposed action (e.g. a lookup for arosscloud.com) instead of a
@@ -75,6 +79,21 @@ export function buildLookupAgentReply(input: {
       input.question = followUp.question;
     }
   }
+
+  // Whatever the agent uses to answer *is* what it discloses: the vendors that
+  // actually returned data for this session become source citations on any reply
+  // grounded in that enrichment. `withCites` attaches them; replies that don't
+  // draw on session vendors (nav, refusals, generic help) stay uncited.
+  const activeSession = input.research?.activeSession;
+  const sessionCitations = activeSession
+    ? enrichmentVendorCitations(
+        activeSession.enrichment,
+        activeSession.indicatorType,
+        activeSession.normalizedValue
+      )
+    : [];
+  const withCites = <T extends { content: string }>(reply: T): T =>
+    sessionCitations.length ? { ...reply, citations: sessionCitations } : reply;
 
   const guardrails = evaluateAgentChatGuardrails(input.question, { surface: input.context.surface });
   if (
@@ -147,6 +166,13 @@ export function buildLookupAgentReply(input: {
     };
   }
 
+  // Concrete "show me the sources / which vendors returned claims" follow-up —
+  // surface the actual per-vendor breakdown for the active session instead of the
+  // meta help answer about how attribution is presented.
+  if (activeSession && isLookupSourceListingQuestion(input.question)) {
+    return withCites({ content: formatLookupVendorClaimBreakdown(activeSession) });
+  }
+
   // "How do I make a collection?" with no specific IOCs — explain it. (A list
   // of IOCs would have produced a create action above.)
   if (isBulkCollectionHelpQuestion(input.question)) {
@@ -164,16 +190,25 @@ export function buildLookupAgentReply(input: {
   }
 
   const help = matchPlatformHelp(input.question);
-  if (help && (help.topicId === "verdict-scoring" || help.topicId === "enrichment" || help.topicId === "agent-permissions")) {
-    if (help.topicId === "verdict-scoring" && input.research?.activeSession) {
-      return { content: explainLookupScore(input.research.activeSession) };
+  if (
+    help &&
+    (help.topicId === "verdict-scoring" ||
+      help.topicId === "enrichment" ||
+      help.topicId === "agent-permissions" ||
+      help.topicId === "source-attribution")
+  ) {
+    if (help.topicId === "verdict-scoring" && activeSession) {
+      return withCites({ content: explainLookupScore(activeSession) });
+    }
+    if (help.topicId === "source-attribution" && activeSession) {
+      return withCites({ content: formatLookupSourceDisclosure(activeSession) });
     }
     return { content: help.answer };
   }
 
-  if (input.research?.activeSession) {
+  if (activeSession) {
     if (isLookupScoreQuestion(input.question) && /\b(score|scoring|severity)\b/i.test(input.question)) {
-      return { content: explainLookupScore(input.research.activeSession) };
+      return withCites({ content: explainLookupScore(activeSession) });
     }
 
     if (
@@ -181,22 +216,14 @@ export function buildLookupAgentReply(input: {
       isLookupDeepAnalysisQuestion(input.question) ||
       isLookupContextQuestion(input.question)
     ) {
-      return {
-        content: formatLookupOpenResearchReply(
-          input.research.activeSession,
-          input.research,
-          input.question
-        ),
-      };
+      return withCites({
+        content: formatLookupOpenResearchReply(activeSession, input.research!, input.question),
+      });
     }
 
-    return {
-      content: formatLookupOpenResearchReply(
-        input.research.activeSession,
-        input.research,
-        input.question
-      ),
-    };
+    return withCites({
+      content: formatLookupOpenResearchReply(activeSession, input.research!, input.question),
+    });
   }
 
   return {

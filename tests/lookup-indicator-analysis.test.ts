@@ -21,6 +21,8 @@ import {
   isLookupInfrastructureQuestion,
   isLookupOpenResearchQuestion,
   isLookupPublicWebQuestion,
+  formatLookupVendorClaimBreakdown,
+  isLookupSourceListingQuestion,
   isLookupVerdictJudgmentQuestion,
 } from "@/lib/agent/lookup-indicator-analysis";
 import type { AgentLookupActiveSession } from "@/lib/agent/lookup-research-context";
@@ -231,6 +233,63 @@ describe("buildLookupAutoWebSearchQuery", () => {
   });
 });
 
+describe("isLookupSourceListingQuestion", () => {
+  it("detects concrete show-me-the-sources follow-ups", () => {
+    expect(isLookupSourceListingQuestion("show me the sources")).toBe(true);
+    expect(isLookupSourceListingQuestion("list the vendor claims")).toBe(true);
+    expect(isLookupSourceListingQuestion("summarize the vendors")).toBe(true);
+    expect(isLookupSourceListingQuestion("which vendors returned claims?")).toBe(true);
+  });
+
+  it("does not treat meta attribution questions as a listing request", () => {
+    expect(isLookupSourceListingQuestion("do we give the sources in the assessment?")).toBe(false);
+    expect(isLookupSourceListingQuestion("why is it source-agnostic?")).toBe(false);
+    expect(isLookupSourceListingQuestion("what are the sources of APT29?")).toBe(false);
+  });
+});
+
+describe("formatLookupVendorClaimBreakdown", () => {
+  it("lists per-vendor claim summaries from enrichment", () => {
+    const enriched: AgentLookupActiveSession = {
+      ...session,
+      enrichment: {
+        indicatorType: "ip",
+        indicatorValue: session.normalizedValue,
+        sources: [
+          {
+            kind: "greynoise",
+            displayName: "GreyNoise",
+            vendor: "GreyNoise",
+            status: "success",
+            claims: [
+              {
+                externalId: "gn:1",
+                indicatorType: "ip",
+                indicatorValue: session.normalizedValue,
+                claimType: "reputation_assertion",
+                claimSummary: "GreyNoise: internet background noise",
+                sourceConfidence: 0.9,
+                observedAt: "",
+                assertedAt: "",
+                signal: "contradicting",
+                hints: { isMassScanner: true },
+              },
+            ],
+          },
+        ],
+        claims: [],
+        filledClaimTypes: [],
+        durationMs: 0,
+      },
+    };
+    const text = formatLookupVendorClaimBreakdown(enriched);
+    expect(text).toContain("Vendor claims on **61.62.156.169**");
+    expect(text).toContain("**GreyNoise**");
+    expect(text).toContain("internet background noise");
+    expect(text).not.toContain("want me to summarize them here");
+  });
+});
+
 describe("isLookupVerdictJudgmentQuestion", () => {
   it("detects maliciousness judgment prompts", () => {
     expect(isLookupVerdictJudgmentQuestion("should I consider this indicator malicious?")).toBe(true);
@@ -256,6 +315,47 @@ describe("analyzeLookupIndicator", () => {
     expect(text).toContain("15 / 1000");
     expect(text).toContain("disagree");
     expect(text).not.toContain("3 vendor sources returned claims");
+  });
+
+  it("appends a conditional-disposition clause when enrichment carries a grounded signal", () => {
+    const enriched: AgentLookupActiveSession = {
+      ...session,
+      enrichment: {
+        indicatorType: "ip",
+        indicatorValue: session.normalizedValue,
+        sources: [
+          {
+            kind: "abuse_ch",
+            displayName: "abuse.ch",
+            vendor: "abuse.ch",
+            status: "success",
+            claims: [
+              {
+                externalId: "abusech:threatfox:501",
+                indicatorType: "ip",
+                indicatorValue: session.normalizedValue,
+                claimType: "malware_association",
+                claimSummary: "ThreatFox: botnet_cc · Lumma Stealer (confidence 90%)",
+                sourceConfidence: 0.9,
+                observedAt: "",
+                assertedAt: "",
+                signal: "supporting",
+                hints: {},
+              },
+            ],
+          },
+        ],
+        claims: [],
+        filledClaimTypes: [],
+        durationMs: 0,
+      },
+    };
+    const text = analyzeLookupIndicator(enriched, {
+      question: "should I consider this indicator malicious?",
+    });
+    expect(text).toContain("Where this matters most");
+    expect(text).toContain("Lumma Stealer");
+    expect(text).toContain("crypto wallets");
   });
 });
 

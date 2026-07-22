@@ -67,6 +67,7 @@ interface OtxIndicator {
 
 const OTX_TYPE_MAP: Partial<Record<OtxIndicator["type"], NormalizedClaim["indicatorType"]>> = {
   IPv4: "ip",
+  IPv6: "ip",
   domain: "domain",
   hostname: "domain",
   URL: "url",
@@ -106,62 +107,77 @@ export const alienvaultOtxAdapter: Adapter = {
 };
 
 async function pullSubscribedPulses(cfg: OtxConfig, ctx: AdapterContext): Promise<AdapterResult> {
-  const params = new URLSearchParams();
-  if (ctx.lastPullAt) params.set("modified_since", ctx.lastPullAt);
-  params.set("limit", "50");
-
   const http = ctx.fetch ?? fetch;
-  const res = await http(`${OTX_BASE}/pulses/subscribed?${params}`, {
-    headers: {
-      "X-OTX-API-KEY": cfg.apiKey!,
-      accept: "application/json",
-    },
-    signal: ctx.signal,
-  });
-
-  if (res.status === 401 || res.status === 403) {
-    throw new AdapterError("auth", "OTX rejected the API key");
-  }
-  if (res.status === 429) {
-    const retry = Number(res.headers.get("retry-after") ?? "60");
-    throw new AdapterError("rate_limit", "OTX rate limit", retry);
-  }
-  if (res.status >= 500) {
-    throw new AdapterError("transient", `OTX ${res.status}`);
-  }
-  if (!res.ok) {
-    throw new AdapterError("permanent", `OTX ${res.status}`);
-  }
-
-  const body = (await res.json()) as OtxSubscribedResponse;
   const claims: NormalizedClaim[] = [];
   let newest = 0;
 
-  for (const pulse of body.results ?? []) {
-    const pulseAttack = (pulse.attack_ids ?? []).map((a) => a.id);
-    for (const ind of pulse.indicators.slice(0, MAX_INDICATORS_PER_PULSE)) {
-      const indicatorType = OTX_TYPE_MAP[ind.type];
-      if (!indicatorType) continue;
-      const observedAt = ind.created || pulse.modified;
-      const t = new Date(observedAt).getTime();
-      if (t > newest) newest = t;
+  const params = new URLSearchParams();
+  if (ctx.lastPullAt) params.set("modified_since", ctx.lastPullAt);
+  params.set("limit", "50");
+  let nextUrl: string | null = `${OTX_BASE}/pulses/subscribed?${params}`;
+  let pages = 0;
+  const maxPages = 40;
 
-      claims.push({
-        externalId: `otx:${pulse.id}:${ind.id}`,
-        indicatorType,
-        indicatorValue: ind.indicator,
-        claimType: "reputation_assertion",
-        claimSummary: `OTX: ${pulse.name} (by ${pulse.author_name})`,
-        sourceConfidence: 0.65,
-        observedAt,
-        assertedAt: observedAt,
-        signal: "supporting",
-        hints: {
-          tags: pulse.tags ?? [],
-          mitreTechniques: pulseAttack,
-        },
-      });
+  while (nextUrl && pages < maxPages) {
+    pages += 1;
+    const res = await http(nextUrl, {
+      headers: {
+        "X-OTX-API-KEY": cfg.apiKey!,
+        accept: "application/json",
+      },
+      signal: ctx.signal,
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      throw new AdapterError("auth", "OTX rejected the API key");
     }
+    if (res.status === 429) {
+      const retry = Number(res.headers.get("retry-after") ?? "60");
+      throw new AdapterError("rate_limit", "OTX rate limit", retry);
+    }
+    if (res.status >= 500) {
+      throw new AdapterError("transient", `OTX ${res.status}`);
+    }
+    if (!res.ok) {
+      throw new AdapterError("permanent", `OTX ${res.status}`);
+    }
+
+    const body = (await res.json()) as OtxSubscribedResponse;
+    for (const pulse of body.results ?? []) {
+      const pulseAttack = (pulse.attack_ids ?? []).map((a) => a.id);
+      for (const ind of pulse.indicators.slice(0, MAX_INDICATORS_PER_PULSE)) {
+        const indicatorType = OTX_TYPE_MAP[ind.type];
+        if (!indicatorType) continue;
+        const observedAt = ind.created || pulse.modified;
+        const t = new Date(observedAt).getTime();
+        if (t > newest) newest = t;
+
+        claims.push({
+          externalId: `otx:${pulse.id}:${ind.id}`,
+          indicatorType,
+          indicatorValue: ind.indicator,
+          claimType: "reputation_assertion",
+          claimSummary: `OTX: ${pulse.name} (by ${pulse.author_name})`,
+          sourceConfidence: 0.65,
+          observedAt,
+          assertedAt: observedAt,
+          signal: "supporting",
+          hints: {
+            tags: pulse.tags ?? [],
+            mitreTechniques: pulseAttack,
+          },
+        });
+      }
+    }
+
+    nextUrl = body.next?.trim() ? body.next : null;
+  }
+
+  if (nextUrl) {
+    throw new AdapterError(
+      "transient",
+      `OTX subscribed feed truncated after ${maxPages} pages — retry later to continue`
+    );
   }
 
   return {
@@ -177,6 +193,13 @@ const OTX_LOOKUP_TYPE: Partial<Record<IndicatorType, string>> = {
   hash_md5: "file",
   hash_sha256: "file",
 };
+
+function otxLookupSection(type: IndicatorType, value: string): string | undefined {
+  if (type === "ip") {
+    return value.includes(":") ? "IPv6" : "IPv4";
+  }
+  return OTX_LOOKUP_TYPE[type];
+}
 
 interface OtxPulseSummary {
   name: string;
@@ -335,7 +358,7 @@ async function pullIndicatorGeneral(
   cfg: OtxConfig,
   ctx: AdapterContext
 ): Promise<AdapterResult> {
-  const otxType = OTX_LOOKUP_TYPE[cfg.lookupType!];
+  const otxType = otxLookupSection(cfg.lookupType!, cfg.lookupValue!.trim());
   if (!otxType) {
     return { claims: [], newestObservedAt: undefined };
   }

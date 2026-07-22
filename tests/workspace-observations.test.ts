@@ -3,6 +3,7 @@ import {
   extractSplunkIoc,
   inferIndicatorTypeFromValue,
   mapSplunkDispositionOutcome,
+  mapSplunkIndicatorType,
 } from "@/lib/connectors/workspace-observation-map";
 import { normalizeSplunkRow, splunkEsAdapter } from "@/lib/connectors/splunk-es";
 import { runAdapterPull } from "@/lib/connectors/runner";
@@ -28,6 +29,14 @@ describe("workspace observation mapping", () => {
     });
     expect(ioc?.value).toBe("203.0.113.7");
     expect(inferIndicatorTypeFromValue("203.0.113.7")).toBe("ip");
+  });
+
+  it("types generic file_hash by value length (MD5 vs SHA-256)", () => {
+    const md5 = "d41d8cd98f00b204e9800998ecf8427e";
+    const sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    expect(mapSplunkIndicatorType("file_hash", md5)).toBe("hash_md5");
+    expect(mapSplunkIndicatorType("file_hash", sha256)).toBe("hash_sha256");
+    expect(mapSplunkIndicatorType("sha256", sha256)).toBe("hash_sha256");
   });
 
   it("normalizes a Splunk search row", () => {

@@ -47,6 +47,18 @@ const ANALYST_TOPICS: HelpTopic[] = [
       "Scores are **computed from evidence**, not hand-tagged. On an indicator you'll see a score chip, uncertainty band, and a decomposition of contributing evidence (source, recency, independence).\n\nOpen the **Intelligence** tab for the full factor list. Mass scanners and low-confidence bundles are labeled so volume doesn't drown signal.",
   },
   {
+    id: "source-attribution",
+    patterns: [
+      /\b(do (you|we)|does (the|this) (assessment|verdict|score|agent))\b[\s\S]{0,32}\b(give|show|name|list|include|cite|attribute)\b[\s\S]{0,20}\b(sources?|vendors?)\b/i,
+      /\b(give|show|name|list|cite|include|attribute)\b[\s\S]{0,20}\b(the )?(sources?|vendors?)\b[\s\S]{0,24}\b(assessment|verdict|clause|signal|line|score)\b/i,
+      /\b(source|vendor)\s+(attribution|provenance)\b/i,
+      /\bsource[- ]agnostic\b/i,
+      /\bwhere (does|do) (this|the|these|it|they)\b[\s\S]{0,30}\bcome from\b/i,
+    ],
+    answer:
+      "Every answer is built from the vendors configured for you, and those **exact sources are what I disclose** — each reply cites the vendors it actually drew on, and nothing it didn't.\n\nThe verdict and signal lines stay **source-agnostic** for readability (you see a *count* of contributing sources, not a vendor stamped on each line), but the sources themselves are attached as citations. Ask me to **summarize the vendor claims** (or **generate a brief**) and I'll break the evidence down **per vendor**.",
+  },
+  {
     id: "submit-indicator",
     patterns: [
       /\bhow (do i|to) submit\b/i,

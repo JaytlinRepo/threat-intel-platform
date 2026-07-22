@@ -62,6 +62,28 @@ const MISP_TYPE_MAP: Record<string, NormalizedClaim["indicatorType"]> = {
   "email-dst": "email",
 };
 
+/** Epoch seconds → ISO. Malformed values fall back so one bad attr can't kill the batch. */
+export function mispAttributeObservedAt(
+  timestamp: string | undefined,
+  event: Pick<MispEvent, "date" | "publish_timestamp">
+): string {
+  const epoch = Number(timestamp);
+  if (Number.isFinite(epoch) && epoch > 0) {
+    const fromAttr = new Date(epoch * 1000);
+    if (!Number.isNaN(fromAttr.getTime())) return fromAttr.toISOString();
+  }
+  const publishEpoch = Number(event.publish_timestamp);
+  if (Number.isFinite(publishEpoch) && publishEpoch > 0) {
+    const fromPublish = new Date(publishEpoch * 1000);
+    if (!Number.isNaN(fromPublish.getTime())) return fromPublish.toISOString();
+  }
+  if (event.date) {
+    const fromDate = new Date(event.date);
+    if (!Number.isNaN(fromDate.getTime())) return fromDate.toISOString();
+  }
+  return new Date().toISOString();
+}
+
 export const mispAdapter: Adapter = {
   descriptor: {
     kind: "misp",
@@ -179,9 +201,9 @@ async function executeMispSearch(
       const indicatorType = MISP_TYPE_MAP[attr.type];
       if (!indicatorType) continue;
 
-      const observedAt = new Date(Number(attr.timestamp) * 1000).toISOString();
+      const observedAt = mispAttributeObservedAt(attr.timestamp, event);
       const t = new Date(observedAt).getTime();
-      if (t > newest) newest = t;
+      if (Number.isFinite(t) && t > newest) newest = t;
 
       claims.push({
         externalId: `misp:${event.id}:${attr.id}`,

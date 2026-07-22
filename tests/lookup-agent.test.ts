@@ -53,6 +53,62 @@ const research: AgentLookupResearchContext = {
   ],
 };
 
+const enrichedResearch: AgentLookupResearchContext = {
+  ...research,
+  activeSession: {
+    ...research.activeSession!,
+    enrichment: {
+      indicatorType: "ip",
+      indicatorValue: "203.0.113.50",
+      sources: [
+        {
+          kind: "abuseipdb",
+          displayName: "AbuseIPDB",
+          vendor: "abuseipdb",
+          status: "success",
+          claims: [
+            {
+              externalId: "abuseipdb:check:1",
+              indicatorType: "ip",
+              indicatorValue: "203.0.113.50",
+              claimType: "reputation_assertion",
+              claimSummary: "AbuseIPDB reputation",
+              sourceConfidence: 0.8,
+              observedAt: "",
+              assertedAt: "",
+              signal: "supporting",
+              hints: {},
+            },
+          ],
+        },
+        {
+          kind: "virustotal",
+          displayName: "VirusTotal",
+          vendor: "virustotal",
+          status: "success",
+          claims: [
+            {
+              externalId: "virustotal:report:1",
+              indicatorType: "ip",
+              indicatorValue: "203.0.113.50",
+              claimType: "reputation_assertion",
+              claimSummary: "VirusTotal reputation",
+              sourceConfidence: 0.7,
+              observedAt: "",
+              assertedAt: "",
+              signal: "supporting",
+              hints: {},
+            },
+          ],
+        },
+      ],
+      claims: [],
+      filledClaimTypes: [],
+      durationMs: 0,
+    },
+  },
+};
+
 describe("lookup agent rubric", () => {
   it("detects enterprise environmental queries", () => {
     expect(isLookupEnvironmentQuestion("high severity indicators last 7 days")).toBe(true);
@@ -166,6 +222,33 @@ describe("buildLookupAgentReply", () => {
     expect(reply.content).toContain("203.0.113.50");
     expect(reply.content).toContain("elevated scanning");
     expect(reply.content).toContain("720 / 1000");
+  });
+
+  it("discloses the exact vendors used and cites them for a source-attribution question", () => {
+    const reply = buildLookupAgentReply({
+      question: "do we give the sources in the assessment?",
+      context: lookupContext,
+      research: enrichedResearch,
+    });
+    expect(reply.content).toContain("source-agnostic");
+    expect(reply.content).toContain("AbuseIPDB");
+    expect(reply.content).toContain("VirusTotal");
+    expect(reply.citations?.some((c) => c.origin === "vendor")).toBe(true);
+    expect(reply.citations?.some((c) => c.title.includes("AbuseIPDB"))).toBe(true);
+  });
+
+  it("surfaces the per-vendor claim breakdown and cites sources on a listing follow-up", () => {
+    const reply = buildLookupAgentReply({
+      question: "show me the sources",
+      context: lookupContext,
+      research: enrichedResearch,
+    });
+    expect(reply.content).toContain("Vendor claims on **203.0.113.50**");
+    expect(reply.content).toContain("**AbuseIPDB**");
+    expect(reply.content).toContain("AbuseIPDB reputation");
+    expect(reply.content).toContain("**VirusTotal**");
+    expect(reply.content).not.toContain("want me to summarize them here");
+    expect(reply.citations?.length ?? 0).toBeGreaterThan(0);
   });
 
   it("answers public web questions with web-first framing", () => {

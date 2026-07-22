@@ -95,6 +95,7 @@ const intelProfile: IndicatorIntelProfile = {
     loading: false,
   },
   unifiedBullets: ["Internal SIEM observed blocked connections."],
+  conditionalDisposition: [],
   suggestedSteps: [],
 };
 

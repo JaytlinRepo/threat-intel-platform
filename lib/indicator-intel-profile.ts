@@ -7,6 +7,7 @@ import type { EnrichmentResult } from "./enrichment/types";
 import type { IndicatorOpenContext } from "./indicator-open-context";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
 import type { IntegrationKind, IndicatorType } from "./types";
+import { deriveConditionalDisposition } from "./agent/conditional-disposition";
 import {
   buildExternalIntelSummary,
   mergeBulletLists,
@@ -39,6 +40,9 @@ export interface IndicatorIntelProfile {
   enrichmentResult?: EnrichmentResult | null;
   /** Platform assessment + external vendor facts, deduplicated */
   unifiedBullets: string[];
+  /** "Where this matters most" — 0–2 grounded conditional-disposition clauses
+   *  inferred from the IOC's own evidence (tenant-blind, framed as conditions). */
+  conditionalDisposition: string[];
   suggestedSteps: IndicatorSuggestedStep[];
 }
 
@@ -77,6 +81,12 @@ export function buildIndicatorIntelProfile(input: {
     external.bullets
   );
 
+  // Clause text carries **markdown** for the agent chat; the card renders plain
+  // text, so strip inline emphasis markers.
+  const conditionalDisposition = deriveConditionalDisposition(enrichment).map((c) =>
+    c.text.replace(/\*\*(.*?)\*\*/g, "$1").replace(/\*(.*?)\*/g, "$1")
+  );
+
   return {
     assessment: {
       headline: openContext.headline,
@@ -94,6 +104,7 @@ export function buildIndicatorIntelProfile(input: {
     },
     enrichmentResult: enrichment ?? null,
     unifiedBullets,
+    conditionalDisposition,
     suggestedSteps: [],
   };
 }

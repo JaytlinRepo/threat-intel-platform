@@ -3,6 +3,11 @@
 import type { NormalizedTenantAsset } from "./types";
 import type { TenantAsset } from "../types";
 
+type AssetWithExternal = TenantAsset & {
+  externalId?: string;
+  externalSource?: string;
+};
+
 function stableAssetId(externalId: string): string {
   const slug = externalId.replace(/[^a-z0-9]+/gi, "_").slice(0, 48);
   return `asset_${slug}`;
@@ -17,22 +22,22 @@ export function applyTenantAssets(input: {
   incoming: NormalizedTenantAsset[];
   externalSource?: string;
 }): { assets: TenantAsset[]; created: number; updated: number } {
-  const byExternal = new Map<string, TenantAsset>();
-  for (const asset of input.existing) {
-    const key = (asset as TenantAsset & { externalId?: string }).externalId ?? asset.id;
-    byExternal.set(key, asset);
-  }
-
   let created = 0;
   let updated = 0;
-  const next = [...input.existing];
+  const next: AssetWithExternal[] = input.existing.map((a) => ({ ...a }));
   const indexById = new Map(next.map((a, i) => [a.id, i]));
+  const indexByExternal = new Map<string, number>();
+  for (let i = 0; i < next.length; i++) {
+    const externalId = next[i]!.externalId;
+    if (externalId) indexByExternal.set(externalId, i);
+  }
 
   for (const row of input.incoming) {
     const id = stableAssetId(row.externalId);
-    const existingIdx = indexById.get(id);
-    const merged: TenantAsset & { externalId?: string; externalSource?: string } = {
-      id,
+    const existingIdx =
+      indexByExternal.get(row.externalId) ?? indexById.get(id);
+    const merged: AssetWithExternal = {
+      id: existingIdx !== undefined ? next[existingIdx]!.id : id,
       name: row.name,
       kind: row.kind,
       exposure: row.exposure,
@@ -51,16 +56,20 @@ export function applyTenantAssets(input: {
         prev.exposure !== merged.exposure ||
         prev.criticality !== merged.criticality ||
         prev.businessService !== merged.businessService ||
+        prev.externalId !== merged.externalId ||
         JSON.stringify(prev.matchKeys) !== JSON.stringify(merged.matchKeys);
 
       if (changed) {
         next[existingIdx] = merged;
         updated += 1;
       }
+      indexByExternal.set(row.externalId, existingIdx);
+      indexById.set(merged.id, existingIdx);
     } else {
       next.push(merged);
-      indexById.set(id, next.length - 1);
-      byExternal.set(row.externalId, merged);
+      const idx = next.length - 1;
+      indexById.set(merged.id, idx);
+      indexByExternal.set(row.externalId, idx);
       created += 1;
     }
   }

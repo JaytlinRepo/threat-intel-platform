@@ -222,6 +222,50 @@ describe("virustotalContextFromEvidence", () => {
     expect(ctx?.metadataSummary).toContain("47/72");
   });
 
+  it("accumulates network telemetry onto the reputation summary", () => {
+    const evidence: Evidence[] = [
+      {
+        id: "ev_vt_rep",
+        subjectId: "ind_main",
+        subjectKind: "indicator",
+        claimType: "reputation_assertion",
+        claimValue: "VT: 47/72 AV detections, family IcedID.",
+        sourceId: "src_vt",
+        sourceConfidence: 0.7,
+        observedAt: "2026-06-01T12:00:00.000Z",
+        assertedAt: "2026-06-01T12:00:00.000Z",
+        isTransitive: false,
+        chainOfCustody: [],
+        signal: "supporting",
+      },
+      {
+        id: "ev_net",
+        subjectId: "ind_main",
+        subjectKind: "indicator",
+        claimType: "network_telemetry",
+        claimValue:
+          "VirusTotal network: DE (EU) · AS60729 Zwiebelfreunde e.V. · community score -12",
+        sourceId: "src_vt",
+        sourceConfidence: 0.7,
+        observedAt: "2026-06-01T12:00:00.000Z",
+        assertedAt: "2026-06-01T12:00:00.000Z",
+        isTransitive: false,
+        chainOfCustody: [],
+        signal: "neutral",
+      },
+    ];
+
+    const ctx = virustotalContextFromEvidence(
+      "ind_main",
+      "9c8af3cce5d3b6bd6f8f9b1c3e7a4d2f1a8b5c9e0d4f7a2b6c9e1d3f5a7b9c1e",
+      evidence,
+      []
+    );
+
+    expect(ctx?.metadataSummary).toContain("47/72");
+    expect(ctx?.metadataSummary).toContain("DE (EU)");
+  });
+
   it("parses network telemetry and passive DNS evidence", () => {
     const evidence: Evidence[] = [
       {

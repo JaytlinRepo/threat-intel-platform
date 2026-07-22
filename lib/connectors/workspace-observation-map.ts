@@ -23,7 +23,7 @@ const SPLUNK_TYPE_ALIASES: Record<string, IndicatorType> = {
   hostname: "domain",
   url: "url",
   sha256: "hash_sha256",
-  file_hash: "hash_sha256",
+  // file_hash is generic — resolve via value length in mapSplunkIndicatorType
   md5: "hash_md5",
   email: "email",
 };
@@ -47,7 +47,12 @@ export function mapSplunkIndicatorType(
   value: string
 ): IndicatorType {
   if (nativeType) {
-    const mapped = SPLUNK_TYPE_ALIASES[nativeType.toLowerCase()];
+    const key = nativeType.toLowerCase();
+    // Generic hash column — infer MD5 vs SHA-256 from the value, not the field name.
+    if (key === "file_hash" || key === "hash" || key === "filehash") {
+      return inferIndicatorTypeFromValue(value);
+    }
+    const mapped = SPLUNK_TYPE_ALIASES[key];
     if (mapped) return mapped;
   }
   return inferIndicatorTypeFromValue(value);

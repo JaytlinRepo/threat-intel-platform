@@ -6,6 +6,8 @@ import type { AgentLookupActiveSession } from "./lookup-research-context";
 import { isLookupStandaloneAnalystTopic } from "./lookup-analyst-research";
 import { isLookupArticleFollowUpQuestion } from "./lookup-session-scope";
 import { joinAgentSections, formatRoundedScore, explainLookupScore } from "./reply-presentation";
+import { deriveConditionalDisposition } from "./conditional-disposition";
+import { enrichmentVendorCitations } from "./vendor-citations";
 import { SCORE_MAX, bucketFromScore } from "@/lib/scoring";
 
 const CVE_ID_RE = /\bCVE-\d{4}-\d+\b/i;
@@ -40,6 +42,26 @@ export function isLookupInfrastructureQuestion(question: string): boolean {
   const lower = question.toLowerCase();
   return /\b(asn|whois|registrar|hosting provider|netblock|bgp|reverse dns|ptr record|passive dns)\b/.test(
     lower
+  );
+}
+
+/**
+ * A concrete "show me the sources" follow-up — the analyst wants the per-vendor
+ * breakdown itself, not a meta explanation of how attribution is presented. This
+ * routes to the vendor snapshot when a session is active. Distinct from the
+ * source-attribution help topic, which answers "do you name the sources?".
+ */
+export function isLookupSourceListingQuestion(question: string): boolean {
+  const lower = question.toLowerCase();
+  // Avoid hijacking research phrasing like "what are the sources of APT29" —
+  // require an imperative list/summarize verb, or "which vendors returned…".
+  return (
+    /\b(show|list|summar(?:ize|ise)|break ?down|give me|walk me through)\b[\s\S]{0,28}\b(the )?(sources?|vendors?|vendor claims?)\b/.test(
+      lower
+    ) ||
+    /\bwhich (sources?|vendors?)\b[\s\S]{0,24}\b(said|say|reported|claim|contributed|returned|flagged)\b/.test(
+      lower
+    )
   );
 }
 
@@ -149,39 +171,56 @@ export function isLookupDeepAnalysisQuestion(question: string): boolean {
   return isLookupIndicatorInquiry(question) || isLookupVerdictJudgmentQuestion(question);
 }
 
+/** "Where does this matter most?" — 0–2 grounded conditional-disposition clauses
+ *  inferred from the IOC's own evidence (Lookup is tenant-blind, so these are
+ *  framed as conditions, never claims about the analyst's environment). */
+function formatConditionalDisposition(session: AgentLookupActiveSession): string | undefined {
+  const clauses = deriveConditionalDisposition(session.enrichment);
+  if (clauses.length === 0) return undefined;
+  return joinAgentSections(
+    "**Where this matters most:**",
+    clauses.map((c) => `• ${c.text}`).join("\n")
+  );
+}
+
 function formatVerdictJudgmentLead(session: AgentLookupActiveSession): string {
   const value = session.normalizedValue;
   const score = session.score;
   const bucket = session.severity ?? (score !== undefined ? bucketFromScore(score) : "unknown");
   const rounded = score !== undefined ? formatRoundedScore(score) : null;
   const scorePhrase = rounded ? ` (**${rounded} / ${SCORE_MAX}, ${bucket}**)` : "";
+  const conditional = formatConditionalDisposition(session);
 
   if (bucket === "low") {
     return joinAgentSections(
       `Based on **vendor evidence in this lookup only**, I would **not** treat **${value}** as confirmed malicious${scorePhrase}.`,
       session.activityClass === "scanning"
         ? "The activity class reads as **background noise / scanning** — note it for context, not as targeted malware infrastructure."
-        : "Lower scores here mean benign-leaning or inconclusive vendor claims dominated — still validate against **your** telemetry before clearing."
+        : "Lower scores here mean benign-leaning or inconclusive vendor claims dominated — still validate against **your** telemetry before clearing.",
+      conditional
     );
   }
 
   if (bucket === "unknown") {
     return joinAgentSections(
       `I can't responsibly call **${value}** malicious or benign from this bundle alone${scorePhrase}.`,
-      "Evidence is thin or conflicting — use this as a **triage flag**, then read vendor claims and your own detections before acting."
+      "Evidence is thin or conflicting — use this as a **triage flag**, then read vendor claims and your own detections before acting.",
+      conditional
     );
   }
 
   if (bucket === "critical" || bucket === "high") {
     return joinAgentSections(
       `I won't declare **${value}** malicious without your environment context, but the vendor bundle **supports elevated concern**${scorePhrase}.`,
-      "I'd prioritize investigation and likely defensive steps — block/contain only after you reconcile **Source agreement** and internal sightings."
+      "I'd prioritize investigation and likely defensive steps — block/contain only after you reconcile **Source agreement** and internal sightings.",
+      conditional
     );
   }
 
   return joinAgentSections(
     `For **${value}**${scorePhrase}, the evidence is **mixed** — neither a clear pass nor a confirmed hit.`,
-    "Read individual vendor claims here and weigh what your stack actually saw before you block or ignore."
+    "Read individual vendor claims here and weigh what your stack actually saw before you block or ignore.",
+    conditional
   );
 }
 
@@ -552,6 +591,59 @@ export function formatLookupAssociationReply(
   );
 }
 
+/** Display names of the vendors that actually returned data for this session —
+ *  the exact sources behind any answer, so disclosure stays grounded in what was
+ *  used rather than an illustrative list. */
+function successVendorNames(enrichment: AgentLookupActiveSession["enrichment"]): string[] {
+  if (!enrichment?.sources?.length) return [];
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (const source of enrichment.sources) {
+    if (source.status !== "success" || source.claims.length === 0) continue;
+    if (seen.has(source.displayName)) continue;
+    seen.add(source.displayName);
+    names.push(source.displayName);
+  }
+  return names;
+}
+
+function joinWithAnd(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+/**
+ * Answer "do we give the sources in the assessment?" grounded in the ACTIVE
+ * session: name the exact vendors that fed this indicator's assessment (the same
+ * ones cited on the reply), rather than an illustrative list. The static
+ * source-attribution help topic covers the no-session case.
+ */
+export function formatLookupSourceDisclosure(session: AgentLookupActiveSession): string {
+  const vendors = successVendorNames(session.enrichment);
+  const citations = enrichmentVendorCitations(
+    session.enrichment,
+    session.indicatorType,
+    session.normalizedValue
+  );
+  let lead: string;
+  if (vendors.length === 0) {
+    lead = `This lookup has no vendor enrichment loaded yet, so there's nothing to disclose — **refresh enrichment** to pull your configured vendors.`;
+  } else if (citations.length === 0) {
+    lead = `For **${session.normalizedValue}**, this assessment was built from ${joinWithAnd(vendors)} — those are the exact sources behind it (no public vendor pages available to attach as citations).`;
+  } else if (citations.length < vendors.length) {
+    lead = `For **${session.normalizedValue}**, this assessment was built from ${joinWithAnd(vendors)} — those are the exact sources behind it. Citation links are attached for vendors that publish a public lookup page.`;
+  } else {
+    lead = `For **${session.normalizedValue}**, this assessment was built from ${joinWithAnd(vendors)} — those are the exact sources behind it, cited on this reply.`;
+  }
+  return joinAgentSections(
+    "Every answer is built from the vendors configured for you, and those **exact sources are what I disclose** — nothing I didn't use.",
+    lead,
+    "The verdict and signal lines stay **source-agnostic** for readability, but the sources are attached as citations when a public page exists. Want the evidence broken down **per vendor**?"
+  );
+}
+
+/** Teaser used inside public-web replies — invites a follow-up rather than dumping claims. */
 export function formatLookupVendorSnapshot(session: AgentLookupActiveSession): string {
   if (session.assessment) {
     const scoreLine =
@@ -574,6 +666,45 @@ export function formatLookupVendorSnapshot(session: AgentLookupActiveSession): s
   }
 
   return "Want me to **refresh enrichment** on this lookup?";
+}
+
+/** Concrete per-vendor claim listing for "show me the sources / summarize vendors". */
+export function formatLookupVendorClaimBreakdown(session: AgentLookupActiveSession): string {
+  const enrichment = session.enrichment;
+  if (!enrichment?.sources?.length) {
+    return joinAgentSections(
+      `No vendor enrichment is loaded for **${session.normalizedValue}** yet.`,
+      "Want me to **refresh enrichment** on this lookup?"
+    );
+  }
+
+  const blocks: string[] = [];
+  for (const source of enrichment.sources) {
+    if (source.status !== "success" || source.claims.length === 0) continue;
+    const bullets = source.claims
+      .slice(0, 6)
+      .map((claim) => `• ${claim.claimSummary}`)
+      .join("\n");
+    const more =
+      source.claims.length > 6
+        ? `\n• _…and ${source.claims.length - 6} more claim${source.claims.length - 6 === 1 ? "" : "s"}_`
+        : "";
+    blocks.push(
+      `**${source.displayName}** (${source.claims.length} claim${source.claims.length === 1 ? "" : "s"})\n${bullets}${more}`
+    );
+  }
+
+  if (blocks.length === 0) {
+    return joinAgentSections(
+      `Configured vendors returned no claims for **${session.normalizedValue}** in this lookup.`,
+      "Want me to **refresh enrichment**?"
+    );
+  }
+
+  return joinAgentSections(
+    `Vendor claims on **${session.normalizedValue}** from this lookup:`,
+    blocks.join("\n\n")
+  );
 }
 
 export function assembleLookupPublicWebReply(session: AgentLookupActiveSession): string {

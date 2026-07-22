@@ -41,6 +41,21 @@ describe("matchPlatformHelp", () => {
     expect(match?.navigation?.href).toBe("/research");
   });
 
+  it("explains source-agnostic attribution in the assessment", () => {
+    const match = matchPlatformHelp("do we give the sources in the assessment?");
+    expect(match?.topicId).toBe("source-attribution");
+    expect(match?.answer).toContain("source-agnostic");
+    expect(match?.answer).toContain("summarize the vendor claims");
+  });
+
+  it("does not clobber the enrichment topic", () => {
+    expect(matchPlatformHelp("how does enrichment work?")?.topicId).toBe("enrichment");
+    // A generic vendor question is not an attribution meta-question.
+    expect(matchPlatformHelp("which vendors are configured?")?.topicId).not.toBe(
+      "source-attribution"
+    );
+  });
+
   it("refuses admin and backend topics", () => {
     expect(isAdminOrBackendQuestion("how do I configure webhooks?")).toBe(true);
     const match = matchPlatformHelp("how do I configure webhooks?");
