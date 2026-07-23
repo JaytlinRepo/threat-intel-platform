@@ -10,11 +10,7 @@ import {
   resolveServerCredentialsForKind,
 } from "@/lib/server/tenant-credentials";
 import { withTenantContext, withAuthLookupContext } from "@/lib/db/tenant-context";
-import { buildDeterministicAgentBrief } from "@/lib/indicator-brief-deterministic";
-import { runBriefGeneration } from "@/lib/ai/brief-service";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
-import { isAzureOpenAiConfigured } from "@/lib/server/azure-openai";
-import { shouldReuseCachedBrief } from "@/lib/indicator-brief-cache-policy";
 import { isShareableTlp } from "./lookup-share";
 import {
   createLookupShare,
@@ -22,10 +18,6 @@ import {
   listLookupShares,
   revokeLookupShare,
 } from "./lookup-share-repository";
-import {
-  getIdeBriefCache,
-  upsertIdeBriefCache,
-} from "@/lib/persistence/repositories/ide-brief-cache";
 import { getCatalogEntry } from "@/lib/integration-catalog";
 import type { IndicatorType } from "@/lib/types";
 import { buildIdeOpenContext } from "./open-context";
@@ -41,7 +33,6 @@ import {
   type LookupSessionRecord,
   type LookupSessionWithVerdict,
 } from "./lookup-repository";
-import { buildLookupIntel } from "./intel";
 import { buildCveDossier, loadLinkedIndicatorsFromDb, type CveDossier } from "./cve-dossier";
 import { generateCveAssessment, type CveAssessment } from "./cve-assessment";
 import { buildMalwareDossier, type MalwareDossier } from "./malware-dossier";
@@ -73,14 +64,7 @@ import {
   performBulkLookup,
 } from "./bulk-lookup-ops";
 import { assertUsageAllowed, recordUsageEvent } from "./usage";
-import { buildIdeBriefToolContext } from "./brief-context";
-import {
-  buildInfrastructurePivot,
-  infrastructurePivotBullets,
-  shouldPivotForThinSubject,
-} from "./brief-infrastructure-pivot";
-import type { InfrastructurePivot } from "@/lib/indicator-brief-agent-tools";
-import { buildLookupRecommendation } from "./verdict";
+import { ensureLookupBrief } from "./lookup-brief";
 import { IDE_PLAN_LIMITS } from "./plans";
 import { parseLookupInput } from "./lookup-quota";
 import type { LookupSuggestion } from "./lookup-suggest";
@@ -114,31 +98,6 @@ async function runEnrichment(
   options?: { bypassCache?: boolean }
 ) {
   return runLookupEnrichment(tenantId, type, value, options);
-}
-
-/** Soft cap on the infrastructure pivot so it never blocks the brief. On a
- *  cache miss the peer enrichment keeps running server-side (warming the cache
- *  for next open) but the brief proceeds without it. */
-const PIVOT_SOFT_TIMEOUT_MS = 5000;
-
-/**
- * Resolve the one-hop infrastructure pivot for a thin, single-source subject.
- * Cache-first and unbilled (the brief is already part of a metered lookup), and
- * best-effort: any failure or timeout returns null so the brief falls back to
- * today's behavior.
- */
-async function resolveInfrastructurePivot(
-  tenantId: string,
-  enrichment: import("@/lib/enrichment/types").EnrichmentResult | null | undefined
-): Promise<InfrastructurePivot | null> {
-  if (!enrichment || !shouldPivotForThinSubject(enrichment)) return null;
-  const work = buildInfrastructurePivot(enrichment, {
-    enrichPeer: (type, value) => runLookupEnrichment(tenantId, type, value),
-  }).catch(() => null);
-  const timeout = new Promise<null>((resolve) =>
-    setTimeout(() => resolve(null), PIVOT_SOFT_TIMEOUT_MS)
-  );
-  return Promise.race([work, timeout]);
 }
 
 /**
@@ -530,94 +489,10 @@ export async function ideEnsureBriefAction(
   sessionId: string
 ): Promise<GenerateIndicatorBriefResponse> {
   const { session, ctx } = await requireIdeSession();
-  const tenantId = ctx.tenantId;
-  const record = await getLookupSession(tenantId, session.userId, sessionId);
-  if (!record?.enrichment) throw new Error("Lookup session not found");
-
-  if (
-    record.brief &&
-    shouldReuseCachedBrief(record.brief.source, record.brief.stepsSource, isAzureOpenAiConfigured())
-  ) {
-    return record.brief;
-  }
-
-  const cached = await getIdeBriefCache(record.indicatorType, record.normalizedValue);
-  if (
-    cached &&
-    shouldReuseCachedBrief(cached.source, cached.stepsSource, isAzureOpenAiConfigured())
-  ) {
-    await updateLookupSession({ tenantId, sessionId, userId: session.userId, brief: cached });
-    return cached;
-  }
-
-  // Reuse the same profile builder the UI uses (with VT/AbuseIPDB contexts), so
-  // the brief is synthesized from identical facts rather than a thinner profile.
-  const { intelProfile } = buildLookupIntel(record);
-  if (!intelProfile) throw new Error("Lookup session not found");
-
-  // When the subject is thin (VirusTotal alone), walk one hop out to its
-  // resolving IPs so the brief can pull the real infrastructure story together
-  // instead of stopping at "N/91, high". Best-effort and soft-timed out.
-  const infrastructurePivot = await resolveInfrastructurePivot(
-    tenantId,
-    intelProfile.enrichmentResult
+  return ensureLookupBrief(
+    { tenantId: ctx.tenantId, userId: session.userId },
+    sessionId
   );
-
-  const deterministicBrief = buildDeterministicAgentBrief(intelProfile);
-  const deterministic: GenerateIndicatorBriefResponse = {
-    brief: infrastructurePivot
-      ? {
-          ...deterministicBrief,
-          bullets: [
-            ...deterministicBrief.bullets,
-            ...infrastructurePivotBullets(infrastructurePivot),
-          ],
-        }
-      : deterministicBrief,
-    suggestedSteps: [],
-    thinkingTrace: "",
-    source: "deterministic",
-    stepsSource: "deterministic",
-    configured: false,
-  };
-
-  // Briefs are an automatic part of a lookup (already metered), so they aren't
-  // separately gated or charged. Upgrade to the LLM synthesis when Azure is
-  // configured; the successful result is stored on the session and shared cache.
-  if (isAzureOpenAiConfigured()) {
-    const toolContext = buildIdeBriefToolContext({
-      sessionId,
-      indicatorType: record.indicatorType,
-      indicatorValue: record.normalizedValue,
-      activityClass: record.inferredActivityClass ?? "unknown",
-      intelProfile,
-      recommendation: buildLookupRecommendation(record),
-      infrastructurePivot,
-    });
-    const generated = await runBriefGeneration(toolContext, []).catch(
-      (error: unknown) => {
-        console.error("[ide] brief synthesis failed, using deterministic fallback:", error);
-        return null;
-      }
-    );
-    if (generated) {
-      // Persist every synthesis result (azure or deterministic) so revisiting the
-      // lookup loads the brief without re-running the client hook race.
-      await updateLookupSession({ tenantId, sessionId, userId: session.userId, brief: generated });
-      if (generated.source === "azure") {
-        await upsertIdeBriefCache({
-          indicatorType: record.indicatorType,
-          indicatorValue: record.normalizedValue,
-          result: generated,
-          lastFetchedByTenantId: tenantId,
-        });
-      }
-      return generated;
-    }
-  }
-
-  await updateLookupSession({ tenantId, sessionId, userId: session.userId, brief: deterministic });
-  return deterministic;
 }
 
 /** Build the report for a session (no metering) — shared by report + share. */

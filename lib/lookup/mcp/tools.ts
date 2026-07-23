@@ -7,6 +7,7 @@ import {
   performLookupHistory,
   performSuggestLookup,
 } from "@/lib/ide/lookup-ops";
+import { ensureLookupBrief } from "@/lib/ide/lookup-brief";
 import {
   performBulkLookup,
   rankBulkLookupForTriage,
@@ -224,11 +225,6 @@ function textResult(payload: unknown, isError = false) {
   };
 }
 
-async function ensureBriefStub(): Promise<null> {
-  // MCP reports skip live LLM brief generation; structured enrichment still ships.
-  return null;
-}
-
 function parseExportFormat(value: unknown): LookupExportFormat {
   if (typeof value === "string" && EXPORT_FORMATS.includes(value as LookupExportFormat)) {
     return value as LookupExportFormat;
@@ -346,7 +342,7 @@ export async function callLookupMcpTool(
           actor,
           sessionId,
           tlp,
-          ensureBriefStub
+          (id) => ensureLookupBrief(actor, id)
         );
         return textResult(toLookupMcpReport(report));
       }
