@@ -24,7 +24,9 @@ import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
 import { WalkthroughVideoCard } from "@/components/landing/walkthrough-video-card";
 import { ParticleGlobe } from "@/components/design-system";
 import { buildLandingPreview, type LandingVerdictPreview } from "@/lib/landing-preview";
-import { BRAND_API_NAMESPACE, BRAND_NAME, brandDemoEmail } from "@/lib/brand";
+import { formatVerdictScore } from "@/lib/verdict-display";
+import { bucketFromScore, bucketLabel } from "@/lib/scoring";
+import { BRAND_NAME, brandDemoEmail } from "@/lib/brand";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { BrandXFollowLink } from "@/components/shell/brand-x-link";
 import {
@@ -58,7 +60,7 @@ export default async function LandingPage() {
         <ProductPreview verdict={preview.verdict} />
         <VelocitySection />
         <ProofSection />
-        <DeveloperAPI />
+        <DeveloperAPI verdict={preview.verdict} />
         {showDesktopDownloads ? <DesktopDownload /> : null}
         <ClosingCTA />
       </main>
@@ -67,6 +69,35 @@ export default async function LandingPage() {
         viewCount={viewCount}
       />
     </div>
+  );
+}
+
+// Per-section ambient depth. A soft, off-center brand glow that sits behind the
+// section content (parent must be `relative isolate overflow-hidden`). Alternating
+// the anchor left/right down the page gives the long scroll horizontal rhythm and
+// a sense of z-depth instead of a flat vertical stack. Uses the shared brand vars.
+function SectionGlow({
+  position = "right",
+  tone = "magenta",
+  className,
+}: {
+  position?: "left" | "right" | "center";
+  tone?: "magenta" | "cyan";
+  className?: string;
+}) {
+  const x = position === "left" ? "12%" : position === "right" ? "88%" : "50%";
+  const color =
+    tone === "cyan"
+      ? "hsl(var(--brand-cyan) / 0.09)"
+      : "hsl(var(--brand-magenta) / 0.09)";
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 -z-10 ${className ?? ""}`}
+      style={{
+        background: `radial-gradient(42% 55% at ${x} 28%, ${color}, transparent 72%)`,
+      }}
+    />
   );
 }
 
@@ -168,7 +199,11 @@ function WalkthroughSection() {
 
 function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
-    <section id="threat-intel" className="scroll-mt-24 border-b border-foreground/10">
+    <section
+      id="threat-intel"
+      className="relative isolate overflow-hidden scroll-mt-24 border-b border-foreground/10"
+    >
+      <SectionGlow position="right" tone="magenta" />
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
@@ -207,8 +242,19 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-sm">
-            <LiveVerdictCard verdict={verdict} />
+          <div className="relative">
+            {/* Offset backing panels — the card floats above the surface. */}
+            <div
+              aria-hidden
+              className="absolute -right-4 -top-4 h-full w-full -z-10 rounded-2xl border border-foreground/[0.06] bg-foreground/[0.015]"
+            />
+            <div
+              aria-hidden
+              className="absolute -right-2 -top-2 h-full w-full -z-10 rounded-2xl border border-foreground/[0.05]"
+            />
+            <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_28px_70px_-30px_hsl(var(--brand-magenta)/0.55)] backdrop-blur-sm">
+              <LiveVerdictCard verdict={verdict} />
+            </div>
           </div>
         </div>
       </div>
@@ -251,7 +297,11 @@ function VelocitySection() {
   ] as const;
 
   return (
-    <section id="velocity" className="scroll-mt-24 border-b border-foreground/10">
+    <section
+      id="velocity"
+      className="relative isolate overflow-hidden scroll-mt-24 border-b border-foreground/10"
+    >
+      <SectionGlow position="left" tone="cyan" />
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
           <div className="space-y-5">
@@ -300,7 +350,17 @@ function VelocitySection() {
 // point. Purely presentational; mirrors the real pop-out search + slash menu.
 function PaletteMock() {
   return (
-    <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-sm">
+    <div className="relative">
+      {/* Offset backing panels — the palette floats above the surface. */}
+      <div
+        aria-hidden
+        className="absolute -left-4 -top-4 h-full w-full -z-10 rounded-2xl border border-foreground/[0.06] bg-foreground/[0.015]"
+      />
+      <div
+        aria-hidden
+        className="absolute -left-2 -top-2 h-full w-full -z-10 rounded-2xl border border-foreground/[0.05]"
+      />
+      <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_28px_70px_-30px_hsl(var(--brand-magenta)/0.55)] backdrop-blur-sm">
       <div className="overflow-hidden rounded-xl border border-foreground/10 bg-background/80">
         <div className="flex items-center gap-3 border-b border-foreground/10 px-4 py-3">
           <Search className="h-4 w-4 text-foreground/50" />
@@ -345,6 +405,7 @@ function PaletteMock() {
           <span className="ml-auto font-mono text-foreground/45">/ · 1–4 · c</span>
         </div>
       </div>
+      </div>
     </div>
   );
 }
@@ -372,7 +433,11 @@ function ProofSection() {
   ] as const;
 
   return (
-    <section id="proof" className="scroll-mt-24 border-b border-foreground/10">
+    <section
+      id="proof"
+      className="relative isolate overflow-hidden scroll-mt-24 border-b border-foreground/10"
+    >
+      <SectionGlow position="left" tone="cyan" />
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="max-w-2xl">
           <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
@@ -412,41 +477,16 @@ function ProofSection() {
   );
 }
 
-function DeveloperAPI() {
+function DeveloperAPI({ verdict }: { verdict: LandingVerdictPreview }) {
   return (
-    <section id="developers" className="scroll-mt-24 border-b border-foreground/10">
+    <section
+      id="developers"
+      className="relative isolate overflow-hidden scroll-mt-24 border-b border-foreground/10"
+    >
+      <SectionGlow position="right" tone="magenta" />
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950 p-5 font-mono text-xs leading-relaxed text-zinc-200 shadow-sm">
-            <div className="text-zinc-500">{`// Subscribe to typed events. No polling.`}</div>
-            <div className="mt-2">
-              <span className="text-sky-400">await</span> {BRAND_API_NAMESPACE}
-              <span className="text-zinc-500">.</span>events
-              <span className="text-zinc-500">.</span>on
-              <span className="text-zinc-500">(</span>
-              <span className="text-emerald-400">{`"verdict.computed"`}</span>
-              <span className="text-zinc-500">,</span>{" "}
-              <span className="text-sky-400">async</span>{" "}
-              <span className="text-zinc-500">(</span>e<span className="text-zinc-500">) =&gt; {`{`}</span>
-            </div>
-            <div className="pl-4">
-              <span className="text-sky-400">if</span>{" "}
-              <span className="text-zinc-500">(</span>e<span className="text-zinc-500">.</span>verdict
-              <span className="text-zinc-500">.</span>score{" "}
-              <span className="text-zinc-500">&gt;=</span> 800
-              <span className="text-zinc-500">) {`{`}</span>
-            </div>
-            <div className="pl-8 text-zinc-500">{`// recommend — a human approves enforcement`}</div>
-            <div className="pl-8">
-              <span className="text-sky-400">await</span> review
-              <span className="text-zinc-500">.</span>open
-              <span className="text-zinc-500">(</span>e<span className="text-zinc-500">.</span>indicator
-              <span className="text-zinc-500">)</span>
-            </div>
-            <div className="pl-4 text-zinc-500">{`}`}</div>
-            <div className="text-zinc-500">{`})`}</div>
-            <div className="mt-4 text-zinc-500">{`// Tenant-scoped. Audit-logged. No polling.`}</div>
-          </div>
+          <ClaudeMcpMock verdict={verdict} />
 
           <div className="space-y-5">
             <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">Developer platform</div>
@@ -506,6 +546,90 @@ function DeveloperAPI() {
   );
 }
 
+// A friendly picture of the MCP integration: Claude asks Lookup about the same
+// featured landing indicator, and the reply mirrors the live scoring preview
+// (not a hand-tuned marketing number).
+function ClaudeMcpMock({ verdict }: { verdict: LandingVerdictPreview }) {
+  const severity = bucketFromScore(verdict.score);
+  const severityLabel = bucketLabel(severity);
+  const displayScore = formatVerdictScore(verdict.score);
+  const confidencePct = Math.round(verdict.confidence * 100);
+  const activity =
+    verdict.activityClass && verdict.activityClass !== "unknown"
+      ? verdict.activityClass.replace(/_/g, " ")
+      : "malicious activity";
+  const severityTone =
+    severity === "critical" || severity === "high"
+      ? "bg-red-500/15 text-red-600 dark:text-red-400"
+      : severity === "medium"
+        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+
+  return (
+    <div className="relative">
+      {/* Offset backing panels — the panel floats above the surface. */}
+      <div
+        aria-hidden
+        className="absolute -left-4 -top-4 h-full w-full -z-10 rounded-2xl border border-foreground/[0.06] bg-foreground/[0.015]"
+      />
+      <div
+        aria-hidden
+        className="absolute -left-2 -top-2 h-full w-full -z-10 rounded-2xl border border-foreground/[0.05]"
+      />
+      <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_28px_70px_-30px_hsl(var(--brand-magenta)/0.55)] backdrop-blur-sm">
+        <div className="overflow-hidden rounded-xl border border-foreground/10 bg-background/80">
+          {/* Connection header — the tool is live inside Claude. */}
+          <div className="flex items-center gap-2.5 border-b border-foreground/10 px-4 py-3">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-foreground/10 bg-foreground/[0.04]">
+              <Sparkles className="h-3.5 w-3.5 text-foreground/80" />
+            </span>
+            <span className="text-[13px] font-medium text-foreground">Claude</span>
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Intellescope Lookup connected
+            </span>
+          </div>
+
+          {/* Conversation */}
+          <div className="space-y-3 p-4">
+            {/* What the analyst asks, in plain language. */}
+            <div className="flex justify-end">
+              <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-foreground/10 bg-foreground/[0.05] px-3.5 py-2 text-[13px] text-foreground">
+                Is <span className="font-mono">{verdict.indicatorValue}</span> safe to allow?
+              </div>
+            </div>
+
+            {/* Claude quietly calls the tool. */}
+            <div className="flex items-center gap-2 text-[12px] text-foreground/55">
+              <Search className="h-3.5 w-3.5" />
+              Checked it with Intellescope
+              <span className="rounded-md border border-foreground/10 bg-foreground/[0.03] px-1.5 py-0.5 font-mono text-[11px] text-foreground/70">
+                lookup_indicator
+              </span>
+            </div>
+
+            {/* The answer — same featured indicator + score as LiveVerdictCard. */}
+            <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-foreground/10 bg-background px-3.5 py-3 text-[13px] leading-relaxed text-foreground/85">
+              <div className="mb-2 flex items-center gap-2">
+                <span
+                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] ${severityTone}`}
+                >
+                  {severityLabel}
+                </span>
+                <span className="font-mono text-[12px] text-foreground/55">
+                  score {displayScore} · {confidencePct}% confidence
+                </span>
+              </div>
+              No — I&apos;d block it. Sources link it to {activity}, the evidence agrees, and the
+              verdict reproduces. The full dossier and written assessment are attached.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Capability({
   icon: Icon,
   label,
@@ -526,7 +650,11 @@ function DesktopDownload() {
   const windowsHref = desktopDownloadHref("windows");
 
   return (
-    <section id="download" className="scroll-mt-24 border-b border-foreground/10">
+    <section
+      id="download"
+      className="relative isolate overflow-hidden scroll-mt-24 border-b border-foreground/10"
+    >
+      <SectionGlow position="center" tone="cyan" />
       <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2">
           <div className="space-y-5">
