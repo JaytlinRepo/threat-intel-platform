@@ -3,10 +3,6 @@
     "historyPanel": {
       "show": "Mostrar panel de historial",
       "hide": "Ocultar panel de historial"
-    },
-    "agentPanel": {
-      "open": "Abrir agente de investigación",
-      "close": "Cerrar agente de investigación"
     }
   },
   "avatar": {

@@ -6,6 +6,7 @@ import { LookupGraphMiniCard } from "@/components/ide/lookup-graph-mini-card";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { MitrePanel } from "@/components/ide/mitre-panel";
 import { LookupPivotCompletions } from "@/components/ide/lookup-pivot-completions";
+import { LookupRelatedReporting } from "@/components/ide/lookup-related-reporting";
 import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-preview-dialog";
 import { LookupShareButton } from "@/components/ide/lookup-share-button";
 import { LookupCopyAsButton } from "@/components/ide/lookup-copy-as-button";
@@ -203,6 +204,9 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 enrichment={session.enrichment}
                 severity={session.verdictChip?.severity ?? null}
               />
+            )}
+            {session.enrichment && (
+              <LookupRelatedReporting enrichment={session.enrichment} />
             )}
           </div>
           {session.verdictChip && (

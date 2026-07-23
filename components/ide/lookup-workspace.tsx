@@ -4,7 +4,6 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Bug, ChevronDown, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
-import { AgentLookupResearchBridge } from "@/components/agent/agent-lookup-research-bridge";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import {
   HistoryFeedLibraryPanel,
@@ -154,7 +153,6 @@ export function LookupWorkspace() {
 
   return (
     <div className="relative flex min-h-0 flex-1">
-      <AgentLookupResearchBridge />
       <LookupCommandPalette />
       <Suspense fallback={null}>
         <LookupWelcomePanel />

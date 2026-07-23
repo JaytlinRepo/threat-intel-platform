@@ -1,7 +1,7 @@
-/** CSS custom property synced while the agent rail is open (see AgentProvider). */
+/** Legacy CSS var — agent rail removed; defaults to 0 so overlays stay full-bleed. */
 export const AGENT_RAIL_WIDTH_CSS_VAR = "--agent-rail-width";
 
-/** Keep the agent rail above entity overlays and quick-look modals. */
+/** Overlay stacking above main chrome (kept for modal/backdrop callers). */
 export const AGENT_RAIL_Z_CLASS = "z-[80]";
 
 export function agentRailAwareBackdropStyle(): { right: string } {

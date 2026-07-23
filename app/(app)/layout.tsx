@@ -3,8 +3,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
-import { AgentProvider } from "@/components/agent/agent-provider";
-import { AgentRail } from "@/components/agent/agent-rail";
 import { TopNav } from "@/components/shell/top-nav";
 import { AppFooter } from "@/components/shell/app-footer";
 import { EntityOverlayProvider } from "@/components/shell/entity-overlay";
@@ -44,8 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <Suspense fallback={null}>
       <LocaleProvider>
         <EntityOverlayProvider>
-          <AgentProvider>
-            <div className="relative flex h-screen flex-col overflow-hidden bg-transparent">
+          <div className="relative flex h-screen flex-col overflow-hidden bg-transparent">
               {!isIreIde && <BrandAmbientWash heightClassName="h-[420px]" />}
               <TopNav />
               <div className="relative z-0 flex min-h-0 min-w-0 flex-1">
@@ -79,10 +76,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     {!isIreIde && <AppFooter />}
                   </div>
                 </main>
-                <AgentRail />
               </div>
             </div>
-          </AgentProvider>
         </EntityOverlayProvider>
       </LocaleProvider>
     </Suspense>

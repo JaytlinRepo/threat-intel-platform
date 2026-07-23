@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BrandMarkLink } from "@/components/shell/brand-mark";
 import { AccountMenuItems } from "./avatar-menu";
-import { AgentToggleButton } from "@/components/agent/agent-toggle-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -146,10 +145,6 @@ export function TopNav() {
                 {isMac ? "⌘K" : "Ctrl K"}
               </kbd>
             </button>
-          </div>
-
-          <div className="flex items-center gap-3 justify-self-end">
-            <AgentToggleButton />
           </div>
         </div>
       </header>

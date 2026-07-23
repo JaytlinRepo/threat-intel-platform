@@ -11,7 +11,6 @@ import {
   useEnterpriseLookup,
 } from "@/components/research/enterprise-lookup-provider";
 import { EnterpriseLookupWorkspace } from "@/components/research/enterprise-lookup-workspace";
-import { AgentEnterpriseLookupResearchBridge } from "@/components/agent/agent-enterprise-lookup-research-bridge";
 import { enterpriseLookupHref } from "@/lib/enterprise-lookup/paths";
 import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
 import { APP_AREA_TITLE } from "@/components/dashboard/dashboard-typography";
@@ -103,7 +102,6 @@ function LookupFallback() {
 export default function ResearchLookupPage() {
   return (
     <EnterpriseLookupProvider>
-      <AgentEnterpriseLookupResearchBridge />
       <ResearchLookupChrome>
         <Suspense fallback={<LookupFallback />}>
           <EnterpriseLookupWorkspace />

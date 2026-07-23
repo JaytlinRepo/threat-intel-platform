@@ -19,7 +19,7 @@ describe("createTranslator", () => {
 
   it("translates Spanish shell labels", () => {
     const t = createTranslator("es");
-    expect(t("shell.agentPanel.open")).toBe("Abrir agente de investigación");
+    expect(t("shell.historyPanel.show")).toBe("Mostrar panel de historial");
   });
 });
 
