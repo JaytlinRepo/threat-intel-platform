@@ -5,8 +5,7 @@ import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { LookupGraphMiniCard } from "@/components/ide/lookup-graph-mini-card";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
 import { MitrePanel } from "@/components/ide/mitre-panel";
-import { LookupRelatedIndicators } from "@/components/ide/lookup-related-indicators";
-import { LookupRelatedCves } from "@/components/ide/lookup-related-cves";
+import { LookupPivotCompletions } from "@/components/ide/lookup-pivot-completions";
 import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-preview-dialog";
 import { LookupShareButton } from "@/components/ide/lookup-share-button";
 import { LookupCopyAsButton } from "@/components/ide/lookup-copy-as-button";
@@ -199,6 +198,12 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 )}
               </div>
             )}
+            {session.enrichment && (
+              <LookupPivotCompletions
+                enrichment={session.enrichment}
+                severity={session.verdictChip?.severity ?? null}
+              />
+            )}
           </div>
           {session.verdictChip && (
             <div className="shrink-0 md:pt-1">
@@ -269,24 +274,17 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                     agentBrief={brief}
                   />
                 ) : (
-                  <div className="space-y-3">
-                    <LookupInstantAssessment profile={session.intelProfile} />
-                    {(thinkingActive || synthesisLoading) && thinkingLines.length > 0 && (
-                      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden">
-                        <div className="border-b border-foreground/12 px-4 py-2.5 md:px-5">
-                          <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/55">
-                            Working through sources
-                          </span>
-                        </div>
-                        <div className="p-3 md:p-4">
-                          <ThinkingNarration
-                            lines={thinkingLines}
-                            active={thinkingActive || synthesisLoading}
-                          />
-                        </div>
-                      </section>
-                    )}
-                  </div>
+                  <LookupInstantAssessment
+                    profile={session.intelProfile}
+                    thinking={
+                      (thinkingActive || synthesisLoading) && thinkingLines.length > 0 ? (
+                        <ThinkingNarration
+                          lines={thinkingLines}
+                          active={thinkingActive || synthesisLoading}
+                        />
+                      ) : undefined
+                    }
+                  />
                 )}
               </div>
             ) : (
@@ -340,13 +338,6 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 </div>
               </div>
             )}
-            {session.enrichment && (
-              <LookupRelatedIndicators
-                enrichment={session.enrichment}
-                severity={session.verdictChip?.severity ?? null}
-              />
-            )}
-            {session.enrichment && <LookupRelatedCves enrichment={session.enrichment} />}
             <div>
               <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
                 Source resources

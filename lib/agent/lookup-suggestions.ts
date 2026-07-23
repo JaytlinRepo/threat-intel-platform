@@ -12,8 +12,13 @@ import type { AgentContextSuggestion } from "./context-suggestions";
 import { extractMessageFollowUpSuggestions } from "./message-follow-up-suggestions";
 import type { AgentLookupResearchContext } from "./lookup-research-context";
 import type { AgentPageContext } from "./types";
+import { collectRelatedIndicators } from "@/lib/enrichment/related-indicators";
+import { extractIndicatorAssociations } from "./research-tools/indicator-associations";
 
 const MAX_LOOKUP_SUGGESTIONS = 6;
+/** Predictive "next move" pivots derived from the current lookup's own evidence.
+ *  Capped so at least a couple of generic actions still make the 6-chip budget. */
+const MAX_PIVOT_SUGGESTIONS = 3;
 
 function pushSuggestion(
   list: AgentContextSuggestion[],
@@ -43,6 +48,47 @@ export function formatSuggestionIocValue(value: string): string {
 
 function reopenLabel(value: string): string {
   return `Reopen ${formatSuggestionIocValue(value)}`;
+}
+
+/**
+ * Cursor-style "next move" chips — concrete pivots the analyst is most likely
+ * to reach for next, derived from the active lookup's own enrichment rather than
+ * generic actions. Named malware families and linked CVEs lead (strongest
+ * attribution), then passive-DNS / co-resolution peers. Each chip is one click to
+ * the next lookup: `tell me about <family> malware`, `what is <CVE>`, `look up <ioc>`.
+ */
+function pivotSuggestions(
+  session: NonNullable<AgentLookupResearchContext["activeSession"]>,
+  list: AgentContextSuggestion[],
+  seen: Set<string>
+): void {
+  const enrichment = session.enrichment;
+  if (!enrichment) return;
+
+  const associations = extractIndicatorAssociations(enrichment);
+  const peers = collectRelatedIndicators(enrichment);
+
+  const candidates: AgentContextSuggestion[] = [
+    ...associations.malwareFamilies.map((malware) => ({
+      id: `pivot_malware_${malware.family.toLowerCase()}`,
+      label: `Investigate ${malware.family}`,
+      prompt: `tell me about ${malware.family} malware`,
+    })),
+    ...associations.cves.map((cve) => ({
+      id: `pivot_cve_${cve.cveId.toLowerCase()}`,
+      label: `Open ${cve.cveId}`,
+      prompt: `what is ${cve.cveId}`,
+    })),
+    ...peers.map((peer) => ({
+      id: `pivot_peer_${peer.type}_${peer.value.toLowerCase()}`,
+      label: `Look up ${formatSuggestionIocValue(peer.value)}`,
+      prompt: `look up ${peer.value}`,
+    })),
+  ];
+
+  for (const candidate of candidates.slice(0, MAX_PIVOT_SUGGESTIONS)) {
+    pushSuggestion(list, seen, candidate);
+  }
 }
 
 function activeSessionSuggestions(
@@ -185,6 +231,7 @@ export function buildLookupAgentSuggestions(input: {
   }
 
   if (research.activeSession) {
+    pivotSuggestions(research.activeSession, list, seen);
     activeSessionSuggestions(research.activeSession, research, list, seen);
   } else if (research.compare) {
     compareSuggestions(research.compare, list, seen);

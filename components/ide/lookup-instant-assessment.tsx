@@ -1,7 +1,15 @@
+import type { ReactNode } from "react";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 
 /** Vendor-sourced assessment shown immediately — before optional brief synthesis. */
-export function LookupInstantAssessment({ profile }: { profile: IndicatorIntelProfile }) {
+export function LookupInstantAssessment({
+  profile,
+  thinking,
+}: {
+  profile: IndicatorIntelProfile;
+  /** Brief-synthesis narration — belongs inside Assessment, not a sibling card. */
+  thinking?: ReactNode;
+}) {
   const { headline, summary, verdictLine, glanceWhy } = profile.assessment;
   const lead = glanceWhy ?? summary;
   const bullets = profile.unifiedBullets.slice(0, 5);
@@ -24,6 +32,9 @@ export function LookupInstantAssessment({ profile }: { profile: IndicatorIntelPr
         </ul>
       )}
       <p className="mt-3 text-[13px] text-foreground/60">{verdictLine}</p>
+      {thinking ? (
+        <div className="mt-4 border-t border-foreground/10 pt-3">{thinking}</div>
+      ) : null}
     </section>
   );
 }

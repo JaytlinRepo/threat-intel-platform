@@ -86,6 +86,8 @@ export interface IdeLookupContextValue {
   openHistoryEntry: (entry: IdeHistoryEntry) => Promise<void>;
   /** Open a CVE dossier tab from search, history, or an indicator pivot. */
   openCveDossier: (cveId: string) => Promise<void>;
+  /** Open a malware-family dossier tab from search or an indicator pivot. */
+  openMalwareDossier: (query: string) => Promise<void>;
   refreshSessionEnrichment: (sessionId: string) => Promise<void>;
   openBulkHistory: (entryId: string) => void;
   removeFromHistory: (entry: IdeHistoryEntry) => Promise<void>;
