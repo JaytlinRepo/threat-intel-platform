@@ -28,6 +28,8 @@ export interface IndicatorIntelProfile {
     summary: string;
     verdictLine: string;
     reasoning: string[];
+    /** Factor-math one-liner (top lifts + holdback). Set by Lookup derived view. */
+    glanceWhy?: string | null;
   };
   platform: {
     links: IndicatorOpenContext["links"];

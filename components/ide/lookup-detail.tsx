@@ -11,6 +11,10 @@ import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-previe
 import { LookupShareButton } from "@/components/ide/lookup-share-button";
 import { LookupCopyAsButton } from "@/components/ide/lookup-copy-as-button";
 import { LookupChangeStrip } from "@/components/ide/lookup-change-strip";
+import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
+import { LookupReproducibility } from "@/components/ide/lookup-reproducibility";
+import { LookupCalibrationHint } from "@/components/ide/lookup-calibration-hint";
+import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import { ScoreChip } from "@/components/design-system";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
@@ -23,9 +27,11 @@ import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
+import { describeLookupEnrichmentFreshness } from "@/lib/ide/lookup-freshness";
 import { LOOKUP_COPY_INDICATOR_EVENT, LOOKUP_TAB_EVENT } from "@/lib/ide/lookup-hotkeys";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { withReportSensitivity } from "@/lib/indicator-report";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import type { Sensitivity } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +63,16 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
     thinkingActive,
   } = useIdeBrief(session);
 
+  const freshnessLabel = useMemo(
+    () => describeLookupEnrichmentFreshness(session.enrichment),
+    [session.enrichment]
+  );
+
+  const verdictSourcesById = useMemo(
+    () => Object.fromEntries(session.verdictSources.map((source) => [source.id, source])),
+    [session.verdictSources]
+  );
+
   const openContext = session.enrichment
     ? buildIdeOpenContext({
         indicatorType: session.indicatorType,
@@ -75,7 +91,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       }
     }
     function onCopy() {
-      void navigator.clipboard.writeText(session.normalizedValue).catch(() => {});
+      void copyTextToClipboard(session.normalizedValue);
     }
     window.addEventListener(LOOKUP_TAB_EVENT, onTab);
     window.addEventListener(LOOKUP_COPY_INDICATOR_EVENT, onCopy);
@@ -152,10 +168,11 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
               <CopyValueButton
                 value={session.normalizedValue}
                 label="Copy indicator"
+                variant="ghost"
                 className="mt-0.5"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <LookupShareButton
                 sessionId={session.id}
                 sensitivity={reportSensitivity}
@@ -196,6 +213,13 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 label="Threat Score"
                 className="rounded-2xl border-foreground/[0.08] bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.06)] to-transparent shadow-[0_14px_40px_-22px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-[2px]"
               />
+              {freshnessLabel && (
+                <p className="mt-2 text-[11px] text-foreground/55">{freshnessLabel}</p>
+              )}
+              {session.verdict && <LookupReproducibility verdict={session.verdict} />}
+              {session.verdictChip && (
+                <LookupCalibrationHint bucket={session.verdictChip.severity} />
+              )}
               {session.enrichment && (
                 <LookupGraphMiniCard
                   enrichment={session.enrichment}
@@ -245,25 +269,24 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                     agentBrief={brief}
                   />
                 ) : (
-                  <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden">
-                    <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
-                      <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
-                        Assessment
-                      </span>
-                    </div>
-                    <div className="p-4 md:p-5">
-                      {thinkingLines.length > 0 ? (
-                        <ThinkingNarration
-                          lines={thinkingLines}
-                          active={thinkingActive || synthesisLoading}
-                        />
-                      ) : (
-                        <p className="text-[13px] italic text-foreground/55">
-                          Working through the sources…
-                        </p>
-                      )}
-                    </div>
-                  </section>
+                  <div className="space-y-3">
+                    <LookupInstantAssessment profile={session.intelProfile} />
+                    {(thinkingActive || synthesisLoading) && thinkingLines.length > 0 && (
+                      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden">
+                        <div className="border-b border-foreground/12 px-4 py-2.5 md:px-5">
+                          <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/55">
+                            Working through sources
+                          </span>
+                        </div>
+                        <div className="p-3 md:p-4">
+                          <ThinkingNarration
+                            lines={thinkingLines}
+                            active={thinkingActive || synthesisLoading}
+                          />
+                        </div>
+                      </section>
+                    )}
+                  </div>
                 )}
               </div>
             ) : (
@@ -306,6 +329,17 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
 
         {activeTab === "intelligence" && (
           <section className="space-y-5">
+            {session.verdict && (
+              <div>
+                <div>
+                  <VerdictDecomposition
+                    verdict={session.verdict}
+                    sources={verdictSourcesById}
+                    evidence={session.verdictEvidence}
+                  />
+                </div>
+              </div>
+            )}
             {session.enrichment && (
               <LookupRelatedIndicators
                 enrichment={session.enrichment}

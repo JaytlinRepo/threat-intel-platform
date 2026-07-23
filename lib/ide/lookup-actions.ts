@@ -36,7 +36,6 @@ import {
 } from "@/lib/enrichment/refresh-cooldown";
 import {
   deleteLookupSession,
-  findLookupSessionsByNormalizedValues,
   getLookupSession,
   updateLookupSession,
   type LookupSessionRecord,
@@ -70,16 +69,14 @@ import {
 import { normalizeCveId } from "@/lib/platform-feeds/cve-id";
 import type { IdeBulkLookupRow } from "./bulk-lookup";
 import {
-  bulkLookupRowFromError,
-  bulkLookupRowFromSession,
-  BULK_LOOKUP_CONCURRENCY,
-  mapWithConcurrency,
-} from "./bulk-lookup";
-import { assertUsageAllowed, consumeUsageAllowance, recordUsageEvent } from "./usage";
+  assertBulkLookupQuotaForActor,
+  performBulkLookup,
+} from "./bulk-lookup-ops";
+import { assertUsageAllowed, recordUsageEvent } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
 import { buildLookupRecommendation } from "./verdict";
 import { IDE_PLAN_LIMITS } from "./plans";
-import { countChargeableLookupInputs, parseLookupInput } from "./lookup-quota";
+import { parseLookupInput } from "./lookup-quota";
 import type { LookupSuggestion } from "./lookup-suggest";
 import {
   formatLookupAuthorName,
@@ -102,6 +99,7 @@ import {
   withLookupDerivedView,
 } from "./lookup-ops";
 import { requireIdeSession } from "./actions-session";
+import { scheduleLookupLedgerSnapshot } from "@/lib/outcome-ledger/lookup-snapshot";
 
 async function runEnrichment(
   tenantId: string,
@@ -402,7 +400,9 @@ export async function ideRefreshEnrichmentAction(
     kind: "manual_refresh",
     metadata: { sessionId },
   });
-  return withDerivedView(record);
+  const view = withDerivedView(record);
+  scheduleLookupLedgerSnapshot(ctx.tenantId, view);
+  return view;
 }
 
 export { EnrichmentRefreshCooldownError };
@@ -715,42 +715,6 @@ export async function ideCompareAction(input: { left: string; right: string }) {
   };
 }
 
-async function countChargeableLookups(
-  tenantId: string,
-  userId: string,
-  rawValues: string[]
-): Promise<number> {
-  const seen = new Set<string>();
-  const uniqueValues: string[] = [];
-  for (const raw of rawValues) {
-    const { value } = parseLookupInput(raw);
-    if (seen.has(value)) continue;
-    seen.add(value);
-    uniqueValues.push(value);
-  }
-
-  if (uniqueValues.length === 0) return 0;
-
-  const sessions = await findLookupSessionsByNormalizedValues(
-    tenantId,
-    userId,
-    uniqueValues
-  );
-  const existingNormalized = new Set(sessions.map((s) => s.normalizedValue));
-  return countChargeableLookupInputs(rawValues, existingNormalized);
-}
-
-async function assertBulkLookupQuota(
-  tenantId: string,
-  userId: string,
-  rawValues: string[]
-): Promise<void> {
-  const chargeable = await countChargeableLookups(tenantId, userId, rawValues);
-  if (chargeable > 0) {
-    await assertUsageAllowed(userId, "lookup", chargeable);
-  }
-}
-
 export async function idePrepareBulkLookupAction(lines: string[]): Promise<void> {
   const { session, ctx } = await requireIdeSession();
   if (!IDE_PLAN_LIMITS[ctx.plan].bulkLookup) {
@@ -761,86 +725,20 @@ export async function idePrepareBulkLookupAction(lines: string[]): Promise<void>
   if (values.length === 0) throw new Error("Paste at least one indicator");
   if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
 
-  await assertBulkLookupQuota(ctx.tenantId, session.userId, values);
+  await assertBulkLookupQuotaForActor(
+    { tenantId: ctx.tenantId, userId: session.userId },
+    values
+  );
 }
 
 export async function ideBulkLookupAction(lines: string[]): Promise<{
   results: IdeBulkLookupRow[];
 }> {
   const { session, ctx } = await requireIdeSession();
-  if (!IDE_PLAN_LIMITS[ctx.plan].bulkLookup) {
-    throw new Error("Bulk lookup requires Pro or Max plan");
-  }
-
-  const values = lines
-    .map((line, index) => ({ line: index + 1, raw: line.trim() }))
-    .filter((row) => row.raw.length > 0);
-
-  if (values.length === 0) throw new Error("Paste at least one indicator");
-  if (values.length > 50) throw new Error("Maximum 50 indicators per bulk run");
-
-  const rawValues = values.map((row) => row.raw);
-  const chargeable = await countChargeableLookups(ctx.tenantId, session.userId, rawValues);
-  // Atomic prepaid consume — concurrent fan-out cannot race past check-then-act.
-  if (chargeable > 0) {
-    await consumeUsageAllowance(session.userId, "lookup", chargeable, {
-      bulk: true,
-      count: chargeable,
-    });
-  }
-
-  // Group by normalized value so duplicate indicators pasted into the same
-  // batch (e.g. the same IP repeated across lines) run the enrichment pull +
-  // session write ONCE and reuse that result for every duplicate line — usage
-  // billing already dedupes (countChargeableLookups above), but execution
-  // didn't. Two lines racing on the same not-yet-created session would each
-  // enrich and create their own duplicate lookup session.
-  const groupByNormalizedValue = new Map<string, typeof values>();
-  for (const row of values) {
-    const { value } = parseLookupInput(row.raw);
-    const group = groupByNormalizedValue.get(value);
-    if (group) group.push(row);
-    else groupByNormalizedValue.set(value, [row]);
-  }
-
-  type LookupGroup = (typeof values)[number][];
-  type GroupOutcome =
-    | { ok: true; group: LookupGroup; record: LookupSessionWithVerdict }
-    | { ok: false; group: LookupGroup; error: string };
-
-  const groupOutcomes: GroupOutcome[] = await mapWithConcurrency(
-    [...groupByNormalizedValue.values()],
-    BULK_LOOKUP_CONCURRENCY,
-    async (group): Promise<GroupOutcome> => {
-      const leader = group[0]!;
-      try {
-        const record = await performLookup(
-          { tenantId: ctx.tenantId, userId: session.userId },
-          { value: leader.raw, prepaid: true }
-        );
-        return { ok: true, group, record };
-      } catch (error) {
-        return {
-          ok: false,
-          group,
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
-    }
+  const { results } = await performBulkLookup(
+    { tenantId: ctx.tenantId, userId: session.userId },
+    lines
   );
-
-  const results: IdeBulkLookupRow[] = [];
-  for (const outcome of groupOutcomes) {
-    for (const row of outcome.group) {
-      results.push(
-        outcome.ok
-          ? bulkLookupRowFromSession(row.line, row.raw, outcome.record)
-          : bulkLookupRowFromError(row.line, row.raw, outcome.error)
-      );
-    }
-  }
-  results.sort((a, b) => a.line - b.line);
-
   return { results };
 }
 

@@ -3,6 +3,7 @@ import {
   clearStagingVendorCacheForTests,
   listStagingVendorCacheEntries,
   readStagingVendorCache,
+  readStagingVendorCacheStale,
   removeStagingVendorCacheIfUnchanged,
   stagingVendorCacheCount,
   writeStagingVendorCache,
@@ -136,5 +137,46 @@ describe("weekly vendor enrichment staging", () => {
 
     expect(removeStagingVendorCacheIfUnchanged(snapshot)).toBe(false);
     expect(stagingVendorCacheCount()).toBe(1);
+  });
+
+  it("keeps expired staging entries for stale last-known-good reads", () => {
+    writeStagingVendorCache({
+      kind: "alienvault_otx",
+      indicatorType: "ip",
+      indicatorValue: "45.148.10.143",
+      cacheKey: "community",
+      claims: [
+        {
+          externalId: "otx:1",
+          indicatorType: "ip",
+          indicatorValue: "45.148.10.143",
+          claimType: "reputation_assertion",
+          claimSummary: "pulses: 3",
+          sourceConfidence: 0.5,
+          observedAt: "2026-06-01T00:00:00.000Z",
+          assertedAt: "2026-06-01T00:00:00.000Z",
+          signal: "supporting",
+        },
+      ],
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    expect(
+      readStagingVendorCache({
+        kind: "alienvault_otx",
+        indicatorType: "ip",
+        indicatorValue: "45.148.10.143",
+        cacheKey: "community",
+      })
+    ).toBeNull();
+    expect(stagingVendorCacheCount()).toBe(1);
+    expect(
+      readStagingVendorCacheStale({
+        kind: "alienvault_otx",
+        indicatorType: "ip",
+        indicatorValue: "45.148.10.143",
+        cacheKey: "community",
+      })?.claims[0]?.claimSummary
+    ).toBe("pulses: 3");
   });
 });

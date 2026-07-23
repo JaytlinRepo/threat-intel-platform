@@ -45,13 +45,40 @@ export async function getVendorEnrichmentCache(
   });
 
   if (!row) return null;
-  if (row.expiresAt.getTime() <= Date.now()) {
-    await prisma.vendorEnrichmentCache
-      .delete({ where: { id: row.id } })
-      .catch(() => undefined);
-    return null;
-  }
+  // Soft-expire only — keep the row so getVendorEnrichmentCacheStale can still
+  // serve last-known-good claims when a live vendor pull times out.
+  if (row.expiresAt.getTime() <= Date.now()) return null;
 
+  return {
+    claims: row.claims as unknown as NormalizedClaim[],
+    quotaUsedPct: row.quotaUsedPct ?? undefined,
+    fetchedAt: row.fetchedAt,
+    fromCache: true,
+  };
+}
+
+/**
+ * Library hit even when TTL has expired — last-known-good for flaky vendors
+ * (OTX) when the live pull times out. Does not delete the expired row.
+ */
+export async function getVendorEnrichmentCacheStale(
+  kind: IntegrationKind,
+  indicatorType: IndicatorType,
+  indicatorValue: string,
+  cacheKey: string
+): Promise<VendorEnrichmentCacheHit | null> {
+  const normalized = normalizeIndicatorValue(indicatorType, indicatorValue);
+  const row = await prisma.vendorEnrichmentCache.findUnique({
+    where: {
+      kind_indicatorType_indicatorValue_cacheKey: {
+        kind,
+        indicatorType,
+        indicatorValue: normalized,
+        cacheKey,
+      },
+    },
+  });
+  if (!row) return null;
   return {
     claims: row.claims as unknown as NormalizedClaim[],
     quotaUsedPct: row.quotaUsedPct ?? undefined,

@@ -10,6 +10,7 @@ import type {
   LookupSessionWithVerdict,
 } from "@/lib/ide/lookup-repository";
 import { buildLookupVerdict } from "@/lib/ide/verdict";
+import { formatVerdictGlanceWhyFromEvidence } from "@/lib/verdict-glance";
 
 export function withEnterpriseLookupView(
   record: LookupSessionRecord
@@ -22,6 +23,25 @@ export function withEnterpriseLookupView(
   };
   const bundle = buildLookupVerdict(normalized);
   const intel = buildLookupIntel(normalized);
+  const glanceWhy = bundle
+    ? formatVerdictGlanceWhyFromEvidence(
+        bundle.verdict,
+        Object.fromEntries(bundle.sources.map((source) => [source.id, source])),
+        bundle.evidence
+      )
+    : null;
+
+  const intelProfile = intel.intelProfile
+    ? {
+        ...intel.intelProfile,
+        assessment: {
+          ...intel.intelProfile.assessment,
+          glanceWhy: glanceWhy?.line ?? null,
+          summary: glanceWhy?.line ?? intel.intelProfile.assessment.summary,
+        },
+      }
+    : null;
+
   return {
     ...normalized,
     verdict: bundle?.verdict ?? null,
@@ -30,6 +50,7 @@ export function withEnterpriseLookupView(
     verdictChip: bundle?.chip ?? null,
     traits: intel.traits,
     tags: intel.tags,
-    intelProfile: intel.intelProfile,
+    intelProfile,
+    glanceWhy,
   };
 }

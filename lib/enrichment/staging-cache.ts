@@ -58,10 +58,25 @@ export function readStagingVendorCache(input: {
   const key = stagingVendorCacheKey(input);
   const entry = staging.get(key);
   if (!entry) return null;
-  if (entry.expiresAt.getTime() <= Date.now()) {
-    staging.delete(key);
-    return null;
-  }
+  // Soft-expire only — leave the entry for readStagingVendorCacheStale / flush.
+  if (entry.expiresAt.getTime() <= Date.now()) return null;
+  return {
+    claims: entry.claims,
+    quotaUsedPct: entry.quotaUsedPct,
+    fetchedAt: entry.fetchedAt,
+    fromCache: true,
+  };
+}
+
+/** Expired-or-fresh staging hit for last-known-good after a live timeout. */
+export function readStagingVendorCacheStale(input: {
+  kind: IntegrationKind;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  cacheKey: string;
+}): VendorEnrichmentCacheHit | null {
+  const entry = staging.get(stagingVendorCacheKey(input));
+  if (!entry) return null;
   return {
     claims: entry.claims,
     quotaUsedPct: entry.quotaUsedPct,

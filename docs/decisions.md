@@ -629,9 +629,9 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Date:** 2026-07-12
 
-**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app (`lookup_indicator`, session, history, report, suggest). Documented at `/docs/mcp` (own docs tab, next to Skills and API v1). Account surface: Connections → API & MCP (`/lookup/account/connections?section=api`).
+**The call:** Ship Streamable HTTP MCP at `/api/lookup/mcp`, authenticated with Lookup personal API tokens (`analyst_ide` only). Tools wrap the same Lookup ops as the web app — single + **bulk triage** (`parse_indicators` → `bulk_lookup_indicators` ranked by score → `export_lookup` / `export_bulk_lookup` as markdown/CSV/STIX). Documented at `/docs/mcp` (own docs tab, next to Skills and API v1). Account surface: Connections → API & MCP (`/lookup/account/connections?section=api`). MCP is the **canonical remote interface** for alert-shaped work without the web UI.
 
-**Why:** Remote MCP clients need a first-class Lookup integration without pretending enterprise `/api/v1` inventory is Lookup. Session cookies cannot authenticate those clients. Access requires a verified Lookup account holder to explicitly authorize a personal API token; unauthenticated calls are rejected. Remote access still enforces the account’s plan tier and daily usage limits.
+**Why:** Remote MCP clients need a first-class Lookup integration without pretending enterprise `/api/v1` inventory is Lookup. Session cookies cannot authenticate those clients. Access requires a verified Lookup account holder to explicitly authorize a personal API token; unauthenticated calls are rejected. Remote access still enforces the account’s plan tier and daily usage limits. Bulk + copy-as formats match the analyst’s daily shape (dozens of IOCs per alert → ranked explainable verdicts → paste into ticket/SIEM).
 
 **What would flip this:** A separate OAuth device flow for MCP, or a published npm stdio package that proxies to this endpoint.
 
@@ -869,3 +869,46 @@ Cheapest analytical win already on disk: **Tor exit list** — oracle/bulk downl
 **Discipline tests:** No bare indicators; evidence remains typed, sourced, timestamped, append-only; no AI narratives claiming “clean” without corpus-backed absence (or equivalent attributable negative); shared corpus tables hold **public** list membership, not tenant investigation history (see §35).
 
 **What would flip this:** Per-tenant Class A mirrors (cost / air-gap), pure-corpus with no live fallback for a specific feed whose publisher guarantees completeness + SLA, or streaming lookup UX once poll latency is proven insufficient.
+
+## 38 · Lookup verdict is instant + explained + reproducible (2026-07-22)
+
+**The call:** The Lookup “tab-complete” moment is not the score alone — it is an **explained, reproducible** verdict returned from the vendor library / session without waiting on Azure brief synthesis.
+
+### Instant
+
+Library-first enrichment (7-day Postgres vendor cache) remains the happy path; session reopen skips re-enrich. The overview mounts `LookupInstantAssessment` from the derived intel profile immediately; optional brief synthesis continues asynchronously and replaces it when ready. Freshness is labeled from `libraryFetchedAt` / `fromVendorLibrary` — there is no Redis Lookup verdict cache.
+
+### One-glance why
+
+`formatVerdictGlanceWhy` surfaces the top **2** Layer-1 lifts and the strongest holdback as a single analyst sentence under the score chip (and on the MCP session DTO as `glanceWhy`). Factor math only — no LLM narrative.
+
+### Reproducibility
+
+`Verdict.scoringParams` + `modelVersion` are product chrome (`LookupReproducibility`); `LookupChangeStrip` is the “what changed” headline; Intelligence tab mounts full `VerdictDecomposition`.
+
+### Trust killers fixed
+
+- OTX pulse *names* are excluded from `claimSummary` and assessment bullets; structured markers (pulse count, malware, adversary, ATT&CK) remain for scoring corroboration.
+- Weak-band VT on IPs still promotes to `ipStrongVtMultiplier` only with `attributeCorroboration` (the 45.148.10.143 case). Uncorroborated weak-band stays at multiplier 1 — a partial lift regresses calibration on stray detections.
+
+**Discipline tests:** Data presentation not AI summaries for the glance line; evidence-first contributions; pinned params preserve audit replay.
+
+## 39 · Every Lookup deposits an outcome-ledger snapshot (2026-07-22)
+
+**The call:** Live Lookup / MCP / enterprise research **enrichment write** paths deposit the **analyst-facing** external-scope score into `VerdictLedgerEntry` (tenant RLS) via `scheduleLookupLedgerSnapshot`. Session get / recovery (read paths) do not deposit. Anonymized `ModelCalibrationSample` rows are still written only at oracle-join reveal — not at snapshot time. Existing snapshot→join→calibration-proposal jobs grade the ledger as before; they now also see real traffic when the flag is on.
+
+**Why not `recordVerdictSnapshot` as-is:** That helper re-scores through `computeIndicatorVerdict` (inventory auto-scope). Lookup’s user-facing score is `buildLookupVerdict` (forced external). Re-scoring would calibrate a different model than analysts see. `buildLookupLedgeredVerdict` packages the already-returned verdict + oracle-stripped evidence snapshot.
+
+**Gate:** `OUTCOME_LEDGER_LIVE` is **opt-in** (`1`/`true`/`on`). Default off for a volume-watch window. Fire-and-forget under `withTenantContext` — never blocks the Lookup response. Idempotent per `(tenantId, sessionId, UTC day)`.
+
+**Payoff (Move 2):** `LookupCalibrationHint` reads anonymized samples and, once a bucket has enough labeled rows, shows “When we score Medium, oracle later agrees X%…”.
+
+**Discipline tests:** Strict per-tenant isolation on the raw ledger; no tenant identifiers on calibration samples; no AI summaries.
+
+## 40 · OTX enrichment timeout: longer budget, one retry, stale fallback (2026-07-22)
+
+**The call:** AlienVault OTX `/indicators/…/general` is intermittently slow on pulse-heavy IOCs (7–15s+ hangs). Other vendors stay at the global 12s cap (`ENRICHMENT_SOURCE_TIMEOUT_MS`). OTX gets a 20s outer budget (`ENRICHMENT_SOURCE_TIMEOUT_MS_ALIENVAULT_OTX`), one in-adapter retry (~9s per attempt + 300ms gap), and stale library claims when both attempts fail — so Lookup still shows prior OTX evidence instead of a hard timeout empty.
+
+**Not:** raising the global timeout for every vendor (would stall the whole parallel enrichment fan-out), or treating OTX hangs as missing API keys / Azure cache misses. Fresh cache reads soft-expire only (no delete-on-read) so stale fallback can still find the row after TTL.
+
+**Discipline tests:** Per-tenant vendor cache for stale reads; no invented claims when the library has nothing.

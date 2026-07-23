@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   abuseipdbGuiUrl,
   buildExternalIntelSummary,
+  formatOtxAssessmentBullet,
   mergeBulletLists,
   platformBriefBullets,
   virustotalGuiUrl,
 } from "@/lib/vendor-intel-snapshot";
 import { classifyAbuseIPDBActivity } from "@/lib/connectors/abuseipdb-activity";
 import type { AbuseIPDBReportRow } from "@/lib/connectors/abuseipdb-types";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
 
 function report(comment: string, categoryNames: string[] = []): AbuseIPDBReportRow {
   return { reportedAt: new Date().toISOString(), comment, categoryIds: [], categoryNames };
@@ -150,5 +152,59 @@ describe("buildExternalIntelSummary", () => {
     );
     expect(platform).toHaveLength(1);
     expect(platform[0]).toContain("Internal observation");
+  });
+});
+
+describe("formatOtxAssessmentBullet", () => {
+  it("keeps structured markers and drops pulse title lists", () => {
+    const bullet = formatOtxAssessmentBullet(
+      "OTX: 3 community pulses · malware: Emotet · ATT&CK: T1071 · Spamhaus DROP; Some Long C2 Pulse Title; Another Pulse"
+    );
+    expect(bullet).toContain("3 community pulses");
+    expect(bullet).toContain("malware: Emotet");
+    expect(bullet).toContain("ATT&CK: T1071");
+    expect(bullet).not.toContain("Spamhaus");
+    expect(bullet).not.toContain("; ");
+  });
+
+  it("surfaces OTX bullets without pulse titles in external summary", () => {
+    const enrichment: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "45.148.10.143",
+      sources: [
+        {
+          kind: "alienvault_otx",
+          displayName: "AlienVault OTX",
+          vendor: "AT&T",
+          status: "success",
+          claims: [
+            {
+              externalId: "otx:1",
+              indicatorType: "ip",
+              indicatorValue: "45.148.10.143",
+              claimType: "reputation_assertion",
+              claimSummary:
+                "OTX: 4 community pulses · malware: Cobalt Strike · ATT&CK: T1071 · Garbage Pulse A; Garbage Pulse B",
+              sourceConfidence: 0.4,
+              observedAt: "2026-07-01T00:00:00.000Z",
+              assertedAt: "2026-07-01T00:00:00.000Z",
+              signal: "supporting",
+            },
+          ],
+        },
+      ],
+      claims: [],
+      filledClaimTypes: ["reputation_assertion"],
+      durationMs: 1,
+    };
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "45.148.10.143",
+      enrichment,
+    });
+    const otxBullet = summary.bullets.find((b) => /OTX:/i.test(b));
+    expect(otxBullet).toBeTruthy();
+    expect(otxBullet).toContain("Cobalt Strike");
+    expect(otxBullet).not.toContain("Garbage Pulse");
   });
 });

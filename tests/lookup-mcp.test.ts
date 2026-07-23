@@ -8,10 +8,14 @@ describe("Lookup MCP protocol", () => {
 
   it("advertises the core tools", () => {
     const names = LOOKUP_MCP_TOOLS.map((tool) => tool.name);
+    expect(names).toContain("parse_indicators");
     expect(names).toContain("lookup_indicator");
+    expect(names).toContain("bulk_lookup_indicators");
     expect(names).toContain("get_lookup_session");
     expect(names).toContain("list_lookup_history");
     expect(names).toContain("get_lookup_report");
+    expect(names).toContain("export_lookup");
+    expect(names).toContain("export_bulk_lookup");
     expect(names).toContain("suggest_indicators");
   });
 
@@ -33,9 +37,10 @@ describe("Lookup MCP protocol", () => {
     expect(result.kind).toBe("json");
     if (result.kind !== "json") return;
     const body = result.body as {
-      result?: { serverInfo?: { name?: string }; protocolVersion?: string };
+      result?: { serverInfo?: { name?: string; version?: string }; protocolVersion?: string };
     };
     expect(body.result?.serverInfo?.name).toBe("intellescope-lookup");
+    expect(body.result?.serverInfo?.version).toBe("1.1.0");
     expect(body.result?.protocolVersion).toBe("2025-06-18");
     expect(result.sessionId).toBeTruthy();
   });
@@ -68,6 +73,26 @@ describe("Lookup MCP protocol", () => {
     const result = await callLookupMcpTool(actor, "not_a_tool", {});
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("Unknown tool");
+  });
+
+  it("parse_indicators defangs pasted alert text without billing", async () => {
+    const result = await callLookupMcpTool(actor, "parse_indicators", {
+      text: "see hxxp://evil[.]example/path and 203.0.113.45",
+    });
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0]?.text ?? "{}") as {
+      values?: string[];
+      count?: number;
+    };
+    expect(payload.count).toBeGreaterThanOrEqual(2);
+    expect(payload.values?.some((v) => v.includes("evil.example"))).toBe(true);
+    expect(payload.values).toContain("203.0.113.45");
+  });
+
+  it("bulk_lookup_indicators requires values or text", async () => {
+    const result = await callLookupMcpTool(actor, "bulk_lookup_indicators", {});
+    expect(result.isError).toBe(true);
+    expect(result.content[0]?.text).toContain("values[] or text");
   });
 
   it("compacts session payloads for MCP clients", () => {
@@ -125,6 +150,7 @@ describe("Lookup MCP protocol", () => {
       traits: [],
       tags: ["example"],
       intelProfile: null,
+      glanceWhy: null,
     });
 
     expect(payload.sessionId).toBe("ls_1");

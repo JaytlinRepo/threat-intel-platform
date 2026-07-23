@@ -8,6 +8,7 @@ import {
   ideRevokeShareLinkAction,
 } from "@/lib/ide/actions";
 import { buildShareUrl } from "@/lib/ide/lookup-share";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import type { Sensitivity } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -78,13 +79,13 @@ export function LookupShareButton({
 
   async function copy() {
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setError("Couldn't copy — select and copy the link manually.");
+      return;
     }
+    setError("Couldn't copy — select and copy the link manually.");
   }
 
   async function revoke() {
@@ -103,9 +104,9 @@ export function LookupShareButton({
 
   if (hydrating) {
     return (
-      <div className={cn("flex items-center gap-1.5 text-[12px] text-foreground/50", className)}>
+      <div className={cn("flex items-center gap-1 text-[12px] text-foreground/45", className)}>
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Checking share link…
+        <span>Share…</span>
       </div>
     );
   }
@@ -122,7 +123,7 @@ export function LookupShareButton({
               ? "Daily report limit reached — sharing creates a report snapshot."
               : "Create a public read-only link anyone can open"
           }
-          className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-2.5 py-1.5 text-[12px] text-foreground/85 hover:border-foreground/30 disabled:opacity-60"
+          className="inline-flex items-center gap-1 text-[12px] text-foreground/55 transition-colors hover:text-foreground disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
           Share link
@@ -133,35 +134,33 @@ export function LookupShareButton({
   }
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <div className="flex items-center gap-1.5">
+    <div className={cn("flex flex-col gap-1", className)}>
+      <div className="flex min-w-0 items-center gap-2">
         <input
           readOnly
           value={url ?? ""}
           onFocus={(e) => e.currentTarget.select()}
           aria-label="Shareable lookup URL"
-          className="min-w-0 flex-1 truncate rounded-md border border-foreground/15 bg-foreground/[0.03] px-2 py-1.5 font-mono text-[11px] text-foreground/85"
+          className="min-w-0 flex-1 truncate border-0 bg-transparent px-0 py-0 font-mono text-[11px] text-foreground/70 outline-none focus:text-foreground"
         />
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-foreground/15 px-2 py-1.5 text-[11px] hover:border-foreground/30"
+          className="inline-flex shrink-0 items-center gap-1 text-[11px] text-foreground/55 transition-colors hover:text-foreground"
         >
           {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy"}
         </button>
-      </div>
-      <div className="flex items-center gap-2 text-[11px] text-foreground/50">
-        <span>Public, read-only · expires in 90 days.</span>
         <button
           type="button"
           onClick={() => void revoke()}
           disabled={busy}
-          className="underline hover:text-foreground/80 disabled:opacity-60"
+          className="shrink-0 text-[11px] text-foreground/45 underline-offset-2 hover:text-foreground/80 hover:underline disabled:opacity-50"
         >
           Revoke
         </button>
       </div>
+      <p className="text-[11px] text-foreground/45">Public, read-only · expires in 90 days.</p>
       {error && <p className="text-[11px] text-red-700 dark:text-red-200/80">{error}</p>}
     </div>
   );

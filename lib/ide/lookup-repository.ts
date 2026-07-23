@@ -36,6 +36,8 @@ export type LookupSessionWithVerdict = LookupSessionRecord & {
   traits: import("@/lib/indicator-traits").IndicatorTrait[];
   tags: string[];
   intelProfile: import("@/lib/indicator-intel-profile").IndicatorIntelProfile | null;
+  /** One-glance factor narrative — top lifts + holdback from Layer-1 math. */
+  glanceWhy: import("@/lib/verdict-glance").VerdictGlance | null;
 };
 
 /**

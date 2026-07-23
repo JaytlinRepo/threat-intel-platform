@@ -31,6 +31,8 @@ import {
 import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
 import { resolveLookupSessionMitre } from "./lookup-mitre";
+import { formatVerdictGlanceWhyFromEvidence } from "@/lib/verdict-glance";
+import { scheduleLookupLedgerSnapshot } from "@/lib/outcome-ledger/lookup-snapshot";
 import {
   assertUsageAllowed,
   recordUsageEvent,
@@ -93,6 +95,26 @@ export function withLookupDerivedView(
   };
   const bundle = buildLookupVerdict(normalized);
   const intel = buildLookupIntel(normalized);
+  const glanceWhy = bundle
+    ? formatVerdictGlanceWhyFromEvidence(
+        bundle.verdict,
+        Object.fromEntries(bundle.sources.map((source) => [source.id, source])),
+        bundle.evidence
+      )
+    : null;
+
+  const intelProfile = intel.intelProfile
+    ? {
+        ...intel.intelProfile,
+        assessment: {
+          ...intel.intelProfile.assessment,
+          glanceWhy: glanceWhy?.line ?? null,
+          // Prefer the factor-math line over the first raw vendor bullet.
+          summary: glanceWhy?.line ?? intel.intelProfile.assessment.summary,
+        },
+      }
+    : null;
+
   return {
     ...normalized,
     verdict: bundle?.verdict ?? null,
@@ -101,7 +123,8 @@ export function withLookupDerivedView(
     verdictChip: bundle?.chip ?? null,
     traits: intel.traits,
     tags: intel.tags,
-    intelProfile: intel.intelProfile,
+    intelProfile,
+    glanceWhy,
   };
 }
 
@@ -206,7 +229,11 @@ export async function performLookup(
     }
   }
 
-  return withLookupDerivedView(record);
+  const view = withLookupDerivedView(record);
+  // Live flywheel: deposit the analyst-facing score into the outcome ledger
+  // (fire-and-forget; gated by OUTCOME_LEDGER_LIVE).
+  scheduleLookupLedgerSnapshot(tenantId, view);
+  return view;
 }
 
 export async function performGetLookupSession(
@@ -248,6 +275,8 @@ export async function performGetLookupSession(
       mitreTechniqueIds: techniqueIds,
       inferredActivityClass: activityClass,
     });
+    // Recovery is a free read-path repair — do not deposit ledger rows here.
+    // Deposits stay on performLookup / enterprise enrich writes only.
     return withLookupDerivedView(record);
   }
 

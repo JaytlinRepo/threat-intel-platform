@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 export function CopyValueButton({
@@ -18,30 +19,37 @@ export function CopyValueButton({
   variant?: "default" | "ghost";
 }) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const iconClass = size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5";
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value);
+    const ok = await copyTextToClipboard(value);
+    if (ok) {
+      setFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable */
+      return;
     }
+    setCopied(false);
+    setFailed(true);
+    setTimeout(() => setFailed(false), 2000);
   }
+
+  const statusLabel = copied ? "Copied" : failed ? "Copy failed" : label;
 
   return (
     <button
       type="button"
       onClick={() => void handleCopy()}
-      aria-label={copied ? "Copied" : label}
-      title={copied ? "Copied" : label}
+      aria-label={statusLabel}
+      title={statusLabel}
       className={cn(
         "inline-flex shrink-0 items-center justify-center transition-colors",
         variant === "default" &&
           "rounded-md border border-foreground/15 p-1.5 text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground",
         variant === "ghost" &&
           "rounded p-1 text-foreground/50 hover:bg-foreground/[0.08] hover:text-foreground/80",
+        failed && "text-amber-500 dark:text-amber-400",
         className
       )}
     >

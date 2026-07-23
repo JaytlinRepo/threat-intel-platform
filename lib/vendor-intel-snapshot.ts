@@ -25,6 +25,40 @@ export interface ExternalIntelSummary {
 
 const STRUCTURED_VENDOR_KINDS = new Set<IntegrationKind>(["virustotal", "abuseipdb"]);
 
+/** Analyst-facing OTX bullet — pulse count + structured markers, never pulse titles. */
+export function formatOtxAssessmentBullet(claimSummary: string): string {
+  const cleaned = claimSummary
+    .replace(/^OTX:\s*/i, "")
+    .replace(/^AlienVault OTX:\s*/i, "")
+    .split(" · ")
+    .filter((segment) => !segment.includes("; "))
+    .join(" · ")
+    .trim();
+
+  const parts: string[] = [];
+  const pulseMatch = cleaned.match(/(\d+)\s+community pulse/i);
+  if (pulseMatch) {
+    parts.push(
+      `${pulseMatch[1]} community pulse${pulseMatch[1] === "1" ? "" : "s"}`
+    );
+  }
+  const malware = cleaned.match(/malware:\s*([^·]+)/i);
+  if (malware) parts.push(`malware: ${malware[1].trim()}`);
+  const adversary = cleaned.match(/adversary:\s*([^·]+)/i);
+  if (adversary) parts.push(`adversary: ${adversary[1].trim()}`);
+  const attack = cleaned.match(/ATT&CK:\s*([^·]+)/i);
+  if (attack) parts.push(`ATT&CK: ${attack[1].trim()}`);
+  if (/community false-positive flags/i.test(cleaned)) {
+    parts.push("community false-positive flags");
+  }
+
+  if (parts.length === 0) {
+    const lead = cleaned.split(" · ")[0]?.trim();
+    return lead ? `OTX: ${lead}` : "OTX: community pulse membership";
+  }
+  return `OTX: ${parts.join(" · ")}`;
+}
+
 function bulletKey(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -319,7 +353,10 @@ export function buildExternalIntelSummary(input: {
     const reputation = source.claims.find((c) => c.claimType === "reputation_assertion");
     const claim = reputation ?? source.claims[0];
     if (!claim) continue;
-    const text = stripVendorPrefix(claim.claimSummary, source.displayName);
+    const text =
+      source.kind === "alienvault_otx"
+        ? formatOtxAssessmentBullet(claim.claimSummary)
+        : stripVendorPrefix(claim.claimSummary, source.displayName);
     pushBullet(bullets, seen, text);
     const href = vendorSourceHref(
       source.kind,

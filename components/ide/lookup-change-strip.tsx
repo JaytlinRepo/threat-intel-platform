@@ -69,7 +69,7 @@ export function LookupChangeStrip({ session }: { session: LookupSessionWithVerdi
     >
       <span className="inline-flex items-center gap-1.5 text-foreground/65">
         <History className="h-3.5 w-3.5" />
-        Since {relativeDay(delta.prevAt)}:
+        Since {relativeDay(delta.prevAt)} — what changed:
       </span>
       {phrases.map((phrase, index) => (
         <span

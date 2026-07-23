@@ -135,6 +135,8 @@ export function ipReputationWeightMultiplier(
       }
       // Corroborated minority VT: structured threat attribution names this IP so
       // the weak-band detection is a true positive. Requires malicious > 0.
+      // Uncorroborated weak-band stays at 1 — partial lift regresses calibration
+      // (stray 1–2 detections on otherwise-benign IPs).
       if (context?.attributeCorroboration && stats.malicious > 0) {
         return getScoringParams().ipStrongVtMultiplier;
       }

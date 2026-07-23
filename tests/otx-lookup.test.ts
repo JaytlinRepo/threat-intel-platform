@@ -222,6 +222,46 @@ describe("alienvaultOtxAdapter lookup", () => {
     expect(result.claims[0]?.hints?.mitreTechniques).toContain("T1566");
   });
 
+  it("keeps proper-noun adversary labels but drops paragraph prose, bare domains, and short fragments", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          pulse_info: {
+            count: 4,
+            pulses: [
+              { name: "actor pulse", adversary: "Lazarus Group" },
+              {
+                name: "prose pulse",
+                adversary:
+                  "Adversary Profile: Salt Typhoon Alignment The architectural gap identified by mudoSO mirrors the",
+              },
+              { name: "domain pulse", adversary: "pdfkit.net" },
+              { name: "fragment pulse", adversary: "pi" },
+            ],
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    const result = await alienvaultOtxAdapter.pull({
+      tenantId: "tenant_test",
+      config: {
+        apiKey: "otx_test",
+        enrichmentMode: "lookup",
+        lookupType: "ip",
+        lookupValue: "45.148.10.143",
+      },
+      fetch: fetchMock,
+    });
+
+    const summary = result.claims[0]?.claimSummary ?? "";
+    expect(summary).toContain("adversary: Lazarus Group");
+    expect(summary).not.toContain("Adversary Profile");
+    expect(summary).not.toContain("pdfkit.net");
+    expect(summary).not.toMatch(/adversary:[^·]*\bpi\b/);
+  });
+
   it("uses file slug for hash enrichment API paths", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(

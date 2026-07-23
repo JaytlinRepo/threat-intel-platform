@@ -11,7 +11,6 @@
 // The view is collapsible per layer so analysts who only want the answer
 // don't have to scroll the math, but it's always one click away.
 
-import { SCORE_MASS_SCANNER_CEILING } from "@/lib/scoring";
 import { useState } from "react";
 import { useStore, useSourcesMap } from "@/lib/store";
 import type { Evidence, Source, Verdict } from "@/lib/types";
@@ -36,9 +35,12 @@ export function VerdictDecomposition({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-semibold text-foreground">Decomposition</h3>
-        <span className="font-mono text-[12px] text-foreground/70">model {verdict.modelVersion}</span>
+        <h3 className="text-[15px] font-semibold text-foreground">How we reached this score</h3>
       </div>
+      <p className="text-[13px] leading-relaxed text-foreground/70">
+        Every point in the score is traceable. Below: what each source found, how we
+        avoided double-counting sources that agree, and how it all adds up.
+      </p>
       <Layer1PerEvidence verdict={verdict} sources={sources} evidence={evidence} />
       <Layer2Aggregation verdict={verdict} />
       <Layer3Assembly verdict={verdict} />
@@ -69,8 +71,8 @@ function Layer1PerEvidence({
 
   return (
     <Section
-      title="Layer 1 · Per-evidence contribution"
-      subtitle={`${factors.length} evidence record${factors.length === 1 ? "" : "s"} · sorted by impact`}
+      title="Step 1 · What each source found"
+      subtitle={`${factors.length} finding${factors.length === 1 ? "" : "s"} · strongest first`}
       defaultOpen
     >
       <ul className="space-y-2">
@@ -78,13 +80,28 @@ function Layer1PerEvidence({
           const ev = evidence.find((e) => e.id === f.evidenceId);
           const src = sources[f.sourceId];
           const sign = f.contribution >= 0 ? "+" : "−";
-          const widthPct = (Math.abs(f.contribution) / maxAbs) * 100;
+          // A neutral-signal record (e.g. OTX pulse context) contributes exactly
+          // 0 to the score — direction is 0 in computeContribution — so its
+          // directional bar would be 0% wide and read as "did nothing". It DID
+          // participate (completeness/confidence/context), so render it as a
+          // muted, full-width "consulted, neutral direction" bar instead of a
+          // green/red directional one. Green here = pull toward malicious, so we
+          // must NOT paint neutral rows green.
+          const isNeutral = f.contribution === 0;
+          // Every evidence record fed the decision, so every row gets a visible
+          // line. Neutral (0-direction) rows read as a muted full-width "context"
+          // bar — they didn't move the score but their presence held it in check.
+          // Directional rows scale by magnitude, but with a small floor so a tiny
+          // contribution never collapses to a 0px, invisible line.
+          const widthPct = isNeutral
+            ? 100
+            : Math.max((Math.abs(f.contribution) / maxAbs) * 100, 6);
           return (
             <li key={f.evidenceId} className="text-[14px]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-foreground/70">
-                    {f.claimType}
+                    {claimTypeLabel(f.claimType)}
                   </span>
                   {src && (
                     <SourcePill
@@ -102,16 +119,20 @@ function Layer1PerEvidence({
                           transitive
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent>
-                        Bridged via {ev.bridgingEntityId}. Weighted at 0.4× to prevent
-                        false-attribution propagation (§3.3).
+                      <TooltipContent className="max-w-xs">
+                        This link is indirect — it reaches this indicator through{" "}
+                        {ev.bridgingEntityId}, not directly. We count it at less than
+                        half strength so a second-hand connection can&apos;t overstate
+                        the case.
                       </TooltipContent>
                     </Tooltip>
                   )}
                 </div>
                 <span
                   className={
-                    f.contribution >= 0
+                    isNeutral
+                      ? "font-mono tabular-nums text-[14px] text-sky-700 dark:text-sky-300"
+                      : f.contribution > 0
                       ? "font-mono tabular-nums text-[14px] text-emerald-300"
                       : "font-mono tabular-nums text-[14px] text-red-700 dark:text-red-300"
                   }
@@ -121,21 +142,73 @@ function Layer1PerEvidence({
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-2">
-                <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
-                  <div
-                    className={
-                      f.contribution >= 0
-                        ? "absolute h-full bg-emerald-400/80"
-                        : "absolute h-full bg-red-400/80"
-                    }
-                    style={{ width: `${widthPct}%`, right: f.contribution >= 0 ? "auto" : 0 }}
-                  />
-                </div>
-                <span className="font-mono tabular-nums text-[12px] text-foreground/70">
-                  w {f.weight} · r {f.recencyMultiplier.toFixed(2)}
-                </span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-black/40">
+                      <div
+                        className={
+                          // Neutral rows get their own informational hue (sky), not
+                          // a faint gray that blends into the empty track and reads
+                          // as "did nothing". Distinct from green (toward malicious)
+                          // and red (toward benign) so it clearly says "consulted as
+                          // context — participated, zero directional pull".
+                          isNeutral
+                            ? "absolute h-full bg-sky-400/70 dark:bg-sky-400/55"
+                            : f.contribution > 0
+                            ? "absolute h-full bg-emerald-400/80"
+                            : "absolute h-full bg-red-400/80"
+                        }
+                        style={{ width: `${widthPct}%`, right: f.contribution < 0 ? 0 : "auto" }}
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    {isNeutral ? (
+                      <>
+                        <span className="font-medium text-sky-300">Blue — background context.</span>{" "}
+                        We checked this source, but what it returned doesn&apos;t point
+                        to safe or dangerous either way. It didn&apos;t raise or lower
+                        the score — it just helps confirm we have the full picture.
+                      </>
+                    ) : f.contribution > 0 ? (
+                      <>
+                        <span className="font-medium text-emerald-300">Green — points to dangerous.</span>{" "}
+                        This finding raised the score. The longer the bar, the stronger
+                        the signal.
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-medium text-red-300">Red — points to safe.</span>{" "}
+                        This finding lowered the score. The longer the bar, the stronger
+                        the signal.
+                      </>
+                    )}
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="shrink-0 font-mono tabular-nums text-[12px] text-foreground/70">
+                      weight {f.weight} · freshness {f.recencyMultiplier.toFixed(2)}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <span className="font-medium">Weight</span> is how much this kind of
+                    finding counts toward the score. <span className="font-medium">Freshness</span>{" "}
+                    is how recent it is — 1.00 means brand new, lower means older and
+                    counted a little less.
+                  </TooltipContent>
+                </Tooltip>
               </div>
               <div className="mt-1 line-clamp-1 text-[13px] text-foreground/70">{f.explanation}</div>
+              {ev?.claimValue && ev.claimValue.trim() !== f.explanation.trim() && (
+                // Surface what the source actually reported, so a source that lands
+                // neutral (e.g. OTX pulse context — prevalence, not a verdict) still
+                // reads as a used component with real content, not a blank
+                // "neutral context only". The signed number + bar carry direction.
+                <div className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-foreground/50">
+                  {ev.claimValue}
+                </div>
+              )}
             </li>
           );
         })}
@@ -163,23 +236,23 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
 
   return (
     <Section
-      title="Layer 2 · Independence-weighted aggregation"
-      subtitle={`${a.dimensions.length} dimension${a.dimensions.length === 1 ? "" : "s"} · ${a.rawN} raw → ${a.effectiveN.toFixed(2)} effective`}
+      title="Step 2 · Not counting the same thing twice"
+      subtitle={`${a.rawN} finding${a.rawN === 1 ? "" : "s"} counted as ${a.effectiveN.toFixed(2)} independent one${a.effectiveN === 1 ? "" : "s"}`}
     >
       {/* Naive vs weighted */}
       <div className="grid grid-cols-2 gap-3 mb-4">
         <Stat
-          label="Naive total"
+          label="If we counted everything"
           value={fmtSigned(a.naiveTotal)}
-          subtle="straight sum of factors"
+          subtle="every finding added up as-is"
         />
         <Stat
-          label="After independence weighting"
+          label="After removing overlap"
           value={fmtSigned(a.weightedTotal)}
           subtle={
             reductionPct > 1
-              ? `−${reductionPct.toFixed(0)}% correlated echo collapsed`
-              : "no significant correlation"
+              ? `${reductionPct.toFixed(0)}% trimmed — sources that just repeated each other`
+              : "no meaningful overlap found"
           }
           accent={reductionPct > 1}
         />
@@ -209,11 +282,11 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
               <div className="mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap text-[12px] text-foreground/70">
                 <span>
                   <span className="font-mono tabular-nums text-foreground/80">{d.factors}</span>{" "}
-                  factor{d.factors === 1 ? "" : "s"}
+                  source{d.factors === 1 ? "" : "s"}
                 </span>
                 <span className="text-foreground/55">·</span>
                 <span>
-                  effective N{" "}
+                  counted as{" "}
                   <span className="font-mono tabular-nums text-foreground/80">
                     {d.effectiveN.toFixed(2)}
                   </span>
@@ -222,7 +295,7 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
                   <>
                     <span className="text-foreground/55">·</span>
                     <span className="text-amber-300/80">
-                      {echoCount} echo source{echoCount === 1 ? "" : "s"} discounted
+                      {echoCount} repeat{echoCount === 1 ? "" : "s"} trimmed
                     </span>
                   </>
                 )}
@@ -239,18 +312,18 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
 
       {collapsed > 0 && (
         <p className="mt-3 rounded-md border border-foreground/5 bg-foreground/[0.02] p-2.5 text-[12px] leading-relaxed text-foreground/70">
-          {a.rawN} raw factors collapsed to {a.effectiveN.toFixed(2)} effective observations. The
-          aggregator detects correlated sources by{" "}
-          <code className="font-mono text-[12px] text-foreground/80">independentDimension</code> and
-          discounts redundant contributions at 1.0×, 0.5×, 0.25×, ... so feeds that echo each other
-          don't get counted as independent signal.
+          When several sources are really pulling from the same place, they only get
+          counted once. That&apos;s why {a.rawN} findings here count as{" "}
+          {a.effectiveN.toFixed(2)} — so a claim repeated by many feeds doesn&apos;t
+          look stronger than it really is.
         </p>
       )}
 
       {a.disagreement > 0.2 && (
         <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/[0.04] p-2.5 text-[12px] leading-relaxed text-amber-800 dark:text-amber-300/90">
-          Disagreement coefficient {(a.disagreement * 100).toFixed(0)}% — sources contradict each
-          other. Uncertainty interval widened to reflect this.
+          Sources disagree with each other here ({(a.disagreement * 100).toFixed(0)}%
+          conflict). Because the evidence is mixed, we widened the confidence range
+          below to be honest about the uncertainty.
         </p>
       )}
     </Section>
@@ -262,56 +335,98 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
 
 function Layer3Assembly({ verdict }: { verdict: Verdict }) {
   const a = verdict.assembly;
-  const ceilingApplied = a.massScannerCeiling !== null;
+  // "From the evidence" is a single number, but it's really the sum of the
+  // Step-2 categories scaled onto the score. Break it back out so the user sees
+  // each addition adding up, not one lump. Display-only: values are derived
+  // from the same numbers the score already used and always sum to evidenceDelta.
+  const evidenceItems = itemizeEvidenceDelta(verdict);
+  // Everything above the subtotal is a straight addition. The subtotal is the
+  // sum of those additions (including the agreement / CVE bonuses, which the
+  // score adds but a naive base+evidence sum would miss).
+  const additiveSubtotal =
+    a.base +
+    a.evidenceDelta +
+    a.hashVendorConsensusBonus +
+    a.internalObservationBonus +
+    a.cveLinkBonus +
+    a.unanimousMaliciousBonus;
+  // The score then runs a final adjustment (a cap, a floor, or a scale-down —
+  // e.g. "these attacks were blocked, halve it"). We don't have each mechanism's
+  // intermediate value, but the NET effect is exactly finalScore − subtotal, and
+  // the assembly flags tell us which mechanism fired so we can name it plainly.
+  const adjustment = round1(a.finalScore - additiveSubtotal);
+  const adjustmentInfo = describeAdjustment(a);
+  const showAdjustment = Math.abs(adjustment) >= 0.05;
   return (
     <Section
-      title="Layer 3 · Verdict assembly"
-      subtitle={`base → evidence → ceiling → final · model ${verdict.modelVersion}`}
+      title="Step 3 · Adding it all up"
+      subtitle="from the starting point to the final score"
     >
       <ul className="space-y-1.5 text-[14px]">
-        <AssemblyRow label="Base" value={a.base} note="starting score before evidence applied" />
+        <AssemblyRow label="Starting point" value={a.base} note="where every score begins, before any evidence" />
         <AssemblyRow
-          label="Evidence delta"
+          label="From the evidence"
           value={a.evidenceDelta}
           signed
-          note="aggregated factors × mapping coefficient"
+          note={
+            evidenceItems
+              ? "everything the sources found — each category below"
+              : "everything the sources found, added together"
+          }
         />
+        {evidenceItems?.map((it) => (
+          <AssemblyRow
+            key={it.dimension}
+            label={dimensionLabel(it.dimension)}
+            value={it.value}
+            signed
+            indent
+          />
+        ))}
         {a.hashVendorConsensusBonus > 0 && (
           <AssemblyRow
-            label="Hash AV consensus bonus"
+            label="Antivirus agreement"
             value={a.hashVendorConsensusBonus}
             signed
-            note="strong vendor engine consensus on file hash — reputation weighted higher when enrichment is vendor-only"
+            note="many antivirus engines flagged this same file — strong agreement counts for more"
             accent="amber"
           />
         )}
         {a.internalObservationBonus > 0 && (
           <AssemblyRow
-            label="Internal observation bonus"
+            label="Seen in your own data"
             value={a.internalObservationBonus}
             signed
-            note="§4.6 — internal observation near-vetoes noise classification"
+            note="observed directly in your environment — carries extra weight"
             accent="emerald"
           />
         )}
-        <AssemblyRow
-          label="Subtotal"
-          value={
-            a.base +
-            a.evidenceDelta +
-            a.hashVendorConsensusBonus +
-            a.internalObservationBonus +
-            a.cveLinkBonus
-          }
-          subtotal
-        />
-        {ceilingApplied && (
+        {a.cveLinkBonus > 0 && (
           <AssemblyRow
-            label="Mass-scanner ceiling"
-            value={SCORE_MASS_SCANNER_CEILING}
-            note={`§4.6 — confirmed mass-scanner: raw ${a.massScannerCeiling!.toFixed(1)} clamped to ≤${SCORE_MASS_SCANNER_CEILING}`}
+            label="Linked to a known exploited flaw"
+            value={a.cveLinkBonus}
+            signed
+            note="tied to a vulnerability attackers are actively exploiting"
             accent="amber"
-            clamp
+          />
+        )}
+        {a.unanimousMaliciousBonus > 0 && (
+          <AssemblyRow
+            label="Every source agreed"
+            value={a.unanimousMaliciousBonus}
+            signed
+            note="every source that had an opinion pointed to dangerous — a small boost for full agreement"
+            accent="emerald"
+          />
+        )}
+        <AssemblyRow label="Subtotal" value={additiveSubtotal} subtotal />
+        {showAdjustment && (
+          <AssemblyRow
+            label={adjustmentInfo?.label ?? (adjustment < 0 ? "Adjusted down for context" : "Adjusted up for context")}
+            value={adjustment}
+            signed
+            note={adjustmentInfo?.note}
+            accent={adjustment < 0 ? "amber" : "emerald"}
           />
         )}
         <AssemblyRow label="Final score" value={a.finalScore} final />
@@ -319,15 +434,15 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
 
       <div className="mt-3">
         <Stat
-          label="Uncertainty interval"
+          label="Confidence range"
           value={`${verdict.uncertaintyLow.toFixed(0)} – ${verdict.uncertaintyHigh.toFixed(0)}`}
-          subtle={`±${((verdict.uncertaintyHigh - verdict.uncertaintyLow) / 2).toFixed(1)} · narrows with effective N`}
+          subtle="where the true score most likely sits — a tighter range means we're more certain"
         />
       </div>
 
       <p className="mt-3 rounded-md border border-foreground/5 bg-foreground/[0.02] p-2.5 text-[12px] leading-relaxed text-foreground/70">
-        Every number above is recomputable. Add or supersede evidence and the verdict recomputes
-        with full audit trail (§3.2).
+        Nothing here is a black box. Every number can be traced back to its source, and
+        if new evidence comes in, the score recalculates automatically.
       </p>
     </Section>
   );
@@ -406,6 +521,7 @@ function AssemblyRow({
   final,
   accent,
   clamp,
+  indent,
 }: {
   label: string;
   value: number;
@@ -415,12 +531,15 @@ function AssemblyRow({
   final?: boolean;
   accent?: "emerald" | "amber";
   clamp?: boolean;
+  indent?: boolean;
 }) {
   const display = signed ? fmtSigned(value) : value.toFixed(1);
   const valueCls = final
     ? "text-[14px] font-semibold text-foreground"
     : subtotal
     ? "text-[14px] text-foreground"
+    : indent
+    ? "text-[13px] text-foreground/65"
     : accent === "emerald"
     ? "text-[14px] text-emerald-300"
     : accent === "amber"
@@ -430,7 +549,8 @@ function AssemblyRow({
     <li
       className={
         "flex items-baseline justify-between gap-3 " +
-        (subtotal || final ? "border-t border-foreground/10 pt-1.5 mt-1.5" : "")
+        (subtotal || final ? "border-t border-foreground/10 pt-1.5 mt-1.5 " : "") +
+        (indent ? "ml-3 border-l border-foreground/10 pl-3" : "")
       }
     >
       <div className="min-w-0">
@@ -440,6 +560,8 @@ function AssemblyRow({
               ? "text-[14px] font-medium text-foreground"
               : subtotal
               ? "text-[13px] uppercase tracking-widest text-foreground/70"
+              : indent
+              ? "text-[13px] text-foreground/65"
               : "text-[13px] text-foreground/80"
           }
         >
@@ -452,6 +574,141 @@ function AssemblyRow({
       </span>
     </li>
   );
+}
+
+// Break "From the evidence" back into the Step-2 categories that produced it.
+// Each category's independence-weighted total is scaled onto the score by the
+// same factor the score already used (evidenceDelta / weightedTotal), so the
+// rows always sum to evidenceDelta. Any sub-0.1 rounding drift is folded into
+// the largest row so the displayed numbers add up exactly. Purely presentational.
+function itemizeEvidenceDelta(
+  verdict: Verdict
+): { dimension: string; value: number }[] | null {
+  const agg = verdict.aggregation;
+  const evidenceDelta = verdict.assembly.evidenceDelta;
+  if (!agg?.dimensions?.length || agg.weightedTotal === 0) return null;
+  const scale = evidenceDelta / agg.weightedTotal;
+  const rows = agg.dimensions.map((d) => ({
+    dimension: d.dimension,
+    value: round1(d.discountedTotal * scale),
+  }));
+  const drift = round1(evidenceDelta - rows.reduce((s, r) => s + r.value, 0));
+  if (Math.abs(drift) >= 0.05) {
+    let idx = 0;
+    rows.forEach((r, i) => {
+      if (Math.abs(r.value) > Math.abs(rows[idx].value)) idx = i;
+    });
+    rows[idx] = { ...rows[idx], value: round1(rows[idx].value + drift) };
+  }
+  return rows;
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+const DIMENSION_LABELS: Record<string, string> = {
+  community_reports: "Community abuse reports",
+  av_aggregator: "Antivirus engines",
+  internet_scanning: "Internet scan activity",
+  open_community: "Open community feeds",
+  passive_dns: "Passive DNS",
+  reputation: "Reputation checks",
+  network_telemetry: "Network telemetry",
+  malware_association: "Malware links",
+  human_analyst_assertion: "Analyst reports",
+};
+
+function dimensionLabel(key: string): string {
+  return (
+    DIMENSION_LABELS[key] ??
+    key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
+// Plain-English names for the evidence claim types. The raw enum values read
+// like machine labels (HUMAN_ANALYST_ASSERTION); these are what a non-technical
+// user sees on each Step-1 row. Unmapped types fall back to de-underscored text.
+const CLAIM_TYPE_LABELS: Record<string, string> = {
+  resolution: "DNS resolution",
+  whois_record: "WHOIS record",
+  tls_observation: "TLS certificate",
+  sandbox_detonation: "Sandbox analysis",
+  reputation_assertion: "Reputation feed",
+  community_reputation: "Community votes",
+  sigma_match: "Detection rule match",
+  yara_match: "Malware rule match",
+  network_telemetry: "Network details",
+  human_analyst_assertion: "Analyst report",
+  campaign_association: "Campaign link",
+  ttp_observation: "Attacker technique",
+  malware_association: "Malware link",
+  victimology: "Known victims",
+  infrastructure_overlap: "Shared infrastructure",
+  greynoise_classification: "Scanner classification",
+  passive_dns: "Passive DNS",
+  vulnerability_metadata: "Vulnerability details",
+  known_exploited: "Known exploited",
+  exploit_probability: "Exploit likelihood",
+  document_reference: "Imported from document",
+  corpus_membership: "Threat-list membership",
+};
+
+function claimTypeLabel(key: string): string {
+  return (
+    CLAIM_TYPE_LABELS[key] ??
+    key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
+// Name the single post-subtotal adjustment in plain language. The assembly
+// records which mechanism fired (a cap, a floor, or a scale-down); the number
+// shown alongside is the exact difference to the final score. Order mirrors the
+// scoring pipeline; in practice at most one fires for a given indicator.
+function describeAdjustment(
+  a: Verdict["assembly"]
+): { label: string; note: string } | null {
+  if (a.dispositionDampener != null)
+    return {
+      label: "Lowered — the attacks were blocked",
+      note: "reports show this activity was being stopped, not succeeding, so we scaled the severity down",
+    };
+  if (a.benignConsensusCeiling != null)
+    return {
+      label: "Lowered — most sources say it's clean",
+      note: "the detection engines mostly call this safe, so the score is pulled back down",
+    };
+  if (a.massScannerCeiling != null)
+    return {
+      label: "Capped — looks like an internet scanner",
+      note: "this behaves like broad internet scanning — noisy, but not aimed specifically at you",
+    };
+  if (a.knownInfraCeiling != null)
+    return {
+      label: "Capped — shared infrastructure",
+      note: "this is shared infrastructure (like a public resolver), so it's held out of the top band",
+    };
+  if (a.torExitCeiling != null)
+    return {
+      label: "Capped — a Tor exit node",
+      note: "shared, dual-use Tor exit — kept out of the band reserved for dedicated malicious hosts",
+    };
+  if (a.authoritativeVerdictFloor != null)
+    return {
+      label: "Raised — a trusted source confirmed it",
+      note: "a high-trust source named this directly, so it shouldn't sit below its band",
+    };
+  if (a.hashCriticalFloor != null)
+    return {
+      label: "Raised — antivirus engines strongly agree",
+      note: "the file itself is flagged by multiple engines, so it reads as critical",
+    };
+  if (a.dropperUrlFloor != null)
+    return {
+      label: "Raised — serving a malicious file",
+      note: "this host is delivering a malware file, which sets a high floor",
+    };
+  return null;
 }
 
 function fmtSigned(n: number): string {

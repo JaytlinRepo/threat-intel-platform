@@ -38,6 +38,7 @@ import {
 import type { IndicatorType } from "@/lib/types";
 import { assertEnterpriseProductKind } from "./auth";
 import { withEnterpriseLookupView } from "./session-view";
+import { scheduleLookupLedgerSnapshot } from "@/lib/outcome-ledger/lookup-snapshot";
 
 async function requireEnterpriseSession() {
   const full = await getSessionAuth();
@@ -181,7 +182,9 @@ export async function enterpriseLookupAction(input: {
     });
   }
 
-  return withEnterpriseLookupView(record);
+  const view = withEnterpriseLookupView(record);
+  scheduleLookupLedgerSnapshot(tenantId, view);
+  return view;
 }
 
 export async function enterpriseLookupRefreshAction(
@@ -217,7 +220,9 @@ export async function enterpriseLookupRefreshAction(
     kind: "manual_refresh",
     metadata: { sessionId: record.id, surface: "enterprise_research" },
   });
-  return withEnterpriseLookupView(record);
+  const view = withEnterpriseLookupView(record);
+  scheduleLookupLedgerSnapshot(ctx.tenantId, view);
+  return view;
 }
 
 export async function enterpriseLookupGetAction(

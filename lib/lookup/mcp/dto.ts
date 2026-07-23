@@ -24,6 +24,26 @@ export function toLookupMcpSession(session: LookupSessionWithVerdict) {
           severity: session.verdictChip.severity,
         }
       : null,
+    glanceWhy: session.glanceWhy
+      ? {
+          line: session.glanceWhy.line,
+          bucketLabel: session.glanceWhy.bucketLabel,
+          lifted: session.glanceWhy.lifted.map((factor) => ({
+            sourceName: factor.sourceName,
+            phrase: factor.phrase,
+            contribution: factor.contribution,
+          })),
+          heldBack: session.glanceWhy.heldBack
+            ? {
+                sourceName: session.glanceWhy.heldBack.sourceName,
+                phrase: session.glanceWhy.heldBack.phrase,
+                contribution: session.glanceWhy.heldBack.contribution,
+              }
+            : null,
+        }
+      : null,
+    modelVersion: session.verdict?.modelVersion ?? null,
+    scoringParamsPinned: Boolean(session.verdict?.scoringParams),
     sources:
       enrichment?.sources.map((source) => ({
         kind: source.kind,

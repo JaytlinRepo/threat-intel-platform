@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,12 +42,10 @@ export function CopyAsButton<Format extends string>({
   }, [open]);
 
   async function copyAs(format: Format) {
-    try {
-      await navigator.clipboard.writeText(getContent(format));
+    const ok = await copyTextToClipboard(getContent(format));
+    if (ok) {
       setCopied(format);
       setTimeout(() => setCopied(null), 2000);
-    } catch {
-      /* clipboard unavailable */
     }
     setOpen(false);
   }
@@ -58,7 +57,7 @@ export function CopyAsButton<Format extends string>({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-md border border-foreground/15 px-2.5 py-1.5 text-[12px] font-medium text-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+        className="inline-flex items-center gap-1 text-[12px] text-foreground/55 transition-colors hover:text-foreground"
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-emerald-400/90" />
@@ -66,12 +65,12 @@ export function CopyAsButton<Format extends string>({
           <Copy className="h-3.5 w-3.5" />
         )}
         <span>{copied ? `Copied ${labels[copied]}` : "Copy as"}</span>
-        <ChevronDown className="h-3 w-3 text-foreground/45" />
+        <ChevronDown className="h-3 w-3 opacity-60" />
       </button>
       {open && (
         <ul
           role="menu"
-          className="absolute right-0 top-[calc(100%+4px)] z-50 min-w-[9rem] overflow-hidden rounded-lg border border-foreground/10 bg-background py-1 shadow-xl"
+          className="absolute left-0 top-[calc(100%+4px)] z-50 min-w-[9rem] overflow-hidden rounded-lg border border-foreground/10 bg-background py-1 shadow-xl"
         >
           {formats.map((format) => (
             <li key={format} role="none">

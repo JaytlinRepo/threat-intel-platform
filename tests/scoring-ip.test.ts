@@ -75,6 +75,7 @@ describe("ipReputationWeightMultiplier", () => {
 
   it("leaves weak-band minority VT unboosted when uncorroborated", () => {
     // 10/91 malicious → ratio 0.13 < 0.15 (weak band). Alone this could be noise/FP.
+    // Uncorroborated partial lift regresses calibration — stay at 1.
     const ev = makeEvidence({
       claimType: "reputation_assertion",
       signal: "supporting",
@@ -332,8 +333,13 @@ describe("clean multi-vendor IP scoring", () => {
       scoringScope: "external",
     });
 
-    // Same shape, no FP marker → the markers corroborate, lifting the weak VT band.
-    expect(withOtx.score).toBeGreaterThan(withoutOtx.score * 1.5);
+    // Markers corroborate → VT contribution jumps toward the strong multiplier.
+    // Score lift is less than contribution lift because assembly is non-linear.
+    expect(withOtx.score).toBeGreaterThan(withoutOtx.score);
+    const vtAlone = withoutOtx.decomposition.find((f) => f.sourceId === vt.id)?.contribution ?? 0;
+    const vtCorroborated =
+      withOtx.decomposition.find((f) => f.sourceId === vt.id)?.contribution ?? 0;
+    expect(vtCorroborated).toBeGreaterThan(vtAlone * 1.5);
   });
 
   it("scores 100% AbuseIPDB consensus in the medium band", () => {

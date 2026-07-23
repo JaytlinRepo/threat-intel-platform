@@ -55,6 +55,7 @@ function makeSession(overrides: Partial<LookupSessionWithVerdict> = {}): LookupS
     traits: [],
     tags: [],
     intelProfile,
+    glanceWhy: null,
     ...overrides,
   };
 }

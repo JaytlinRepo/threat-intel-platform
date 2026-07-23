@@ -5,6 +5,7 @@ import type { NormalizedClaim } from "../connectors/types";
 import { isDatabaseConfigured } from "@/lib/db/config";
 import {
   getVendorEnrichmentCache,
+  getVendorEnrichmentCacheStale,
   upsertVendorEnrichmentCache,
   type VendorEnrichmentCacheHit,
 } from "@/lib/persistence/repositories/vendor-cache";
@@ -14,6 +15,7 @@ import { coalesceInFlight, inFlightCoalesceKey } from "./in-flight-coalesce";
 import { normalizeIndicatorValue } from "../indicator-normalize";
 import {
   readStagingVendorCache,
+  readStagingVendorCacheStale,
   writeStagingVendorCache,
 } from "./staging-cache";
 
@@ -65,6 +67,35 @@ export async function readVendorEnrichmentCache(input: {
   }
 
   return getVendorEnrichmentCache(
+    input.kind,
+    input.indicatorType,
+    indicatorValue,
+    cacheKey
+  );
+}
+
+/** Expired-or-fresh library row — last-known-good when live OTX (etc.) times out. */
+export async function readVendorEnrichmentCacheStale(input: {
+  kind: IntegrationKind;
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  pullConfig: Record<string, unknown>;
+}): Promise<VendorEnrichmentCacheHit | null> {
+  if (!isVendorEnrichmentCacheEnabled()) return null;
+  const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
+  const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
+
+  if (isWeeklyVendorCacheWriteMode()) {
+    const staged = readStagingVendorCacheStale({
+      kind: input.kind,
+      indicatorType: input.indicatorType,
+      indicatorValue,
+      cacheKey,
+    });
+    if (staged) return staged;
+  }
+
+  return getVendorEnrichmentCacheStale(
     input.kind,
     input.indicatorType,
     indicatorValue,

@@ -20,12 +20,15 @@ import type {
 import { AdapterError } from "./types";
 import { REF } from "../reference-iocs";
 import { isHashIndicatorType } from "../scoring-hash";
-import { withVendorEnrichmentCache } from "../enrichment/cache";
+import { withVendorEnrichmentCache, readVendorEnrichmentCacheStale } from "../enrichment/cache";
 
 const OTX_BASE = "https://otx.alienvault.com/api/v1";
 // A subscribed pulse can carry thousands of indicators (e.g. a large IOC-sharing
 // feed); cap per-pulse processing so one oversized pulse can't blow up pull time.
 const MAX_INDICATORS_PER_PULSE = 500;
+/** Per-attempt budget — outer enrichment timeout is ~20s so one retry fits. */
+const OTX_ATTEMPT_TIMEOUT_MS = 9_000;
+const OTX_RETRY_DELAY_MS = 300;
 
 interface OtxConfig {
   apiKey?: string;
@@ -365,23 +368,87 @@ async function pullIndicatorGeneral(
 
   const value = cfg.lookupValue!.trim();
   const http = ctx.fetch ?? fetch;
-  const cached = await withVendorEnrichmentCache({
-    lastFetchedByTenantId: ctx.tenantId,
-    kind: "alienvault_otx",
-    indicatorType: cfg.lookupType!,
-    indicatorValue: value,
-    pullConfig: {},
-    bypassCache: ctx.bypassVendorCache,
-    fetch: async () => ({
-      claims: await fetchOtxIndicatorClaim(otxType, value, cfg, http, ctx.signal),
-    }),
-  });
+  try {
+    const cached = await withVendorEnrichmentCache({
+      lastFetchedByTenantId: ctx.tenantId,
+      kind: "alienvault_otx",
+      indicatorType: cfg.lookupType!,
+      indicatorValue: value,
+      pullConfig: {},
+      bypassCache: ctx.bypassVendorCache,
+      fetch: async () => ({
+        claims: await fetchOtxIndicatorClaim(otxType, value, cfg, http, ctx.signal),
+      }),
+    });
 
-  return {
-    claims: cached.claims,
-    newestObservedAt: cached.claims[0]?.observedAt,
-    ...(cached.fromCache ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() } : {}),
-  };
+    return {
+      claims: cached.claims,
+      newestObservedAt: cached.claims[0]?.observedAt,
+      ...(cached.fromCache
+        ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() }
+        : {}),
+    };
+  } catch (err) {
+    if (ctx.signal?.aborted) throw err;
+    const stale = await readVendorEnrichmentCacheStale({
+      kind: "alienvault_otx",
+      indicatorType: cfg.lookupType!,
+      indicatorValue: value,
+      pullConfig: {},
+    });
+    if (stale && stale.claims.length > 0) {
+      return {
+        claims: stale.claims,
+        newestObservedAt: stale.claims[0]?.observedAt,
+        fromCache: true,
+        libraryFetchedAt: stale.fetchedAt.toISOString(),
+      };
+    }
+    throw err;
+  }
+}
+
+function isRetryableOtxFetchError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const name = "name" in err ? String(err.name) : "";
+  const message = "message" in err ? String(err.message) : "";
+  return (
+    name === "AbortError" ||
+    name === "TimeoutError" ||
+    /aborted|timeout|network|ECONNRESET|ETIMEDOUT|fetch failed/i.test(
+      `${name} ${message}`
+    )
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** One attempt with its own timeout, still cancelled if the outer lookup aborts. */
+async function fetchOtxGeneralOnce(
+  url: string,
+  apiKey: string,
+  http: typeof fetch,
+  outerSignal: AbortSignal | undefined
+): Promise<Response> {
+  const attempt = new AbortController();
+  const onOuterAbort = () => attempt.abort();
+  outerSignal?.addEventListener("abort", onOuterAbort);
+  if (outerSignal?.aborted) attempt.abort();
+  const timer = setTimeout(() => attempt.abort(), OTX_ATTEMPT_TIMEOUT_MS);
+  try {
+    return await http(url, {
+      headers: {
+        "X-OTX-API-KEY": apiKey,
+        accept: "application/json",
+      },
+      signal: attempt.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+    outerSignal?.removeEventListener("abort", onOuterAbort);
+  }
 }
 
 async function fetchOtxIndicatorClaim(
@@ -391,16 +458,16 @@ async function fetchOtxIndicatorClaim(
   http: typeof fetch,
   signal: AbortSignal | undefined
 ): Promise<NormalizedClaim[]> {
-  const res = await http(
-    `${OTX_BASE}/indicators/${otxType}/${encodeURIComponent(value)}/general`,
-    {
-      headers: {
-        "X-OTX-API-KEY": cfg.apiKey!,
-        accept: "application/json",
-      },
-      signal,
-    }
-  );
+  const url = `${OTX_BASE}/indicators/${otxType}/${encodeURIComponent(value)}/general`;
+  let res: Response;
+  try {
+    res = await fetchOtxGeneralOnce(url, cfg.apiKey!, http, signal);
+  } catch (err) {
+    if (signal?.aborted || !isRetryableOtxFetchError(err)) throw err;
+    await sleep(OTX_RETRY_DELAY_MS);
+    if (signal?.aborted) throw err;
+    res = await fetchOtxGeneralOnce(url, cfg.apiKey!, http, signal);
+  }
 
   if (res.status === 401 || res.status === 403) {
     throw new AdapterError("auth", "OTX rejected the API key");
@@ -427,10 +494,6 @@ async function fetchOtxIndicatorClaim(
   }
 
   const pulses = body.pulse_info?.pulses ?? [];
-  const pulseNames = pulses
-    .slice(0, 3)
-    .map((p) => p.name)
-    .filter(Boolean);
   const tags = pulses.flatMap((p) => p.tags ?? []).slice(0, 8);
   const malwareFamilies = [
     ...new Set(pulses.flatMap((pulse) => otxMalwareFamilyNames(pulse.malware_families))),
@@ -438,9 +501,7 @@ async function fetchOtxIndicatorClaim(
   const mitreTechniques = [
     ...new Set(pulses.flatMap((pulse) => otxAttackIds(pulse.attack_ids))),
   ].slice(0, 6);
-  const adversaries = [
-    ...new Set(pulses.map((p) => p.adversary?.trim()).filter(Boolean) as string[]),
-  ].slice(0, 2);
+  const adversaries = [...new Set(otxAdversaryNames(pulses))].slice(0, 2);
   const reputation = body.reputation ?? 0;
   const now = new Date().toISOString();
 
@@ -463,7 +524,9 @@ async function fetchOtxIndicatorClaim(
     malwareFamilies.length > 0 ? `malware: ${malwareFamilies.join(", ")}` : undefined,
     adversaries.length > 0 ? `adversary: ${adversaries.join(", ")}` : undefined,
     mitreTechniques.length > 0 ? `ATT&CK: ${mitreTechniques.join(", ")}` : undefined,
-    pulseNames.length > 0 ? pulseNames.join("; ") : undefined,
+    // Pulse *names* stay out of claimSummary — they are noisy community titles that
+    // leak into assessment bullets. Structured markers above are enough for scoring
+    // corroboration (malware / adversary / ATT&CK) and display.
     geoParts.length > 0 ? geoParts.join(" · ") : undefined,
     assessment.note ?? undefined,
     // Always surface a community FP flag, even on a neutral threat-linked row where
@@ -506,6 +569,28 @@ function otxMalwareFamilyNames(
       return "";
     })
     .filter(Boolean);
+}
+
+// A genuine adversary/actor label is a short proper noun ("Salt Typhoon", "APT29",
+// "Lazarus Group"). Community pulses abuse the `adversary` field three ways: some
+// stuff a whole paragraph in (which leaked into the assessment as "adversary:
+// <prose>"), others drop a bare domain ("pdfkit.net") or a 1–2 char fragment
+// ("pi") that then reads as a fabricated actor attribution. Keep only short,
+// proper-noun-shaped values — the malware / ATT&CK / tag markers still carry
+// attribution for scoring and display.
+const OTX_ADVERSARY_MIN_LEN = 3;
+const OTX_ADVERSARY_MAX_LEN = 48;
+const OTX_ADVERSARY_DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+
+function otxAdversaryNames(pulses: OtxPulseSummary[]): string[] {
+  return pulses
+    .map((p) => p.adversary?.replace(/\s+/g, " ").trim() ?? "")
+    .filter(
+      (name) =>
+        name.length >= OTX_ADVERSARY_MIN_LEN &&
+        name.length <= OTX_ADVERSARY_MAX_LEN &&
+        !OTX_ADVERSARY_DOMAIN_RE.test(name)
+    );
 }
 
 function otxAttackIds(attacks: OtxPulseSummary["attack_ids"] | undefined): string[] {

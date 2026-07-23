@@ -26,6 +26,8 @@ import {
   type EnrichmentToolPlanMode,
 } from "./vendor-tools";
 import { displayableClaimsForVendorUi } from "./vendor-display";
+import { enrichmentSourceTimeoutMs } from "./source-timeout";
+import { readVendorEnrichmentCacheStale } from "./cache";
 
 export { applicableEnrichmentKinds } from "./applicable-kinds";
 export {
@@ -53,17 +55,11 @@ export interface EnrichIndicatorInput {
   targetKinds?: IntegrationKind[];
 }
 
-/** Cap per-vendor wait so one hung API can't stall the whole lookup. */
-function sourceTimeoutMs(): number {
-  const raw = Number(process.env.ENRICHMENT_SOURCE_TIMEOUT_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : 12_000;
-}
-
 async function enrichFromSourceWithTimeout(
   kind: IntegrationKind,
   input: Parameters<typeof enrichFromSource>[1]
 ): Promise<EnrichmentSourceResult> {
-  const timeoutMs = sourceTimeoutMs();
+  const timeoutMs = enrichmentSourceTimeoutMs(kind);
   // Own AbortController so a timed-out vendor call is actually cancelled —
   // not just abandoned to keep downloading in the background — while still
   // honoring an externally-passed signal (e.g. the caller cancelling the
@@ -88,14 +84,51 @@ async function enrichFromSourceWithTimeout(
   });
 
   try {
-    return await Promise.race([
+    const result = await Promise.race([
       enrichFromSource(kind, { ...input, signal: controller.signal }),
       timedOut,
     ]);
+    if (
+      result.status === "error" &&
+      kind === "alienvault_otx" &&
+      /No response after/i.test(result.message ?? "")
+    ) {
+      const stale = await staleLibrarySourceResult(kind, input);
+      if (stale) return stale;
+    }
+    return result;
   } finally {
     clearTimeout(timer);
     input.signal?.removeEventListener("abort", onExternalAbort);
   }
+}
+
+/** Last-known-good vendor library row when live OTX (etc.) times out. */
+async function staleLibrarySourceResult(
+  kind: IntegrationKind,
+  input: {
+    indicatorType: IndicatorType;
+    indicatorValue: string;
+  }
+): Promise<EnrichmentSourceResult | null> {
+  const adapter = getAdapter(kind);
+  if (!adapter) return null;
+  const stale = await readVendorEnrichmentCacheStale({
+    kind,
+    indicatorType: input.indicatorType,
+    indicatorValue: input.indicatorValue,
+    pullConfig: {},
+  });
+  if (!stale || stale.claims.length === 0) return null;
+  return {
+    kind,
+    displayName: adapter.descriptor.displayName,
+    vendor: adapter.descriptor.vendor,
+    status: "success",
+    claims: stale.claims,
+    message: "Served from vendor library after live timeout.",
+    libraryFetchedAt: stale.fetchedAt.toISOString(),
+  };
 }
 
 /** Cap CVE reference resolution so a slow NVD/EPSS feed never stalls a lookup. */

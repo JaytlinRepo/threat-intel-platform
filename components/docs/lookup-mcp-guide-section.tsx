@@ -19,6 +19,17 @@ const EXAMPLE_LOOKUP_RESPONSE = {
     confidence: 0.81,
     severity: "elevated",
   },
+  glanceWhy: {
+    line: "High: VirusTotal 42/91 and OTX 3 pulses · Cobalt Strike lifted it; AbuseIPDB 0% held it down.",
+    bucketLabel: "High",
+    lifted: [
+      { sourceName: "VirusTotal", phrase: "VirusTotal 42/91", contribution: 28 },
+      { sourceName: "AlienVault OTX", phrase: "AlienVault OTX 3 pulses · Cobalt Strike", contribution: 12 },
+    ],
+    heldBack: { sourceName: "AbuseIPDB", phrase: "AbuseIPDB 0%", contribution: -8 },
+  },
+  modelVersion: "v0.3.1",
+  scoringParamsPinned: true,
   sources: [
     {
       kind: "virustotal",
@@ -49,9 +60,14 @@ export function LookupMcpGuideSection() {
           Connect via remote MCP
         </h2>
         <p className="text-[15px] leading-relaxed text-foreground/80">
-          Lookup exposes a Streamable HTTP MCP server so any remote MCP client can research
-          indicators with your account. It uses the same enrichment and scoring path as the web
-          app — structured vendor claims and a transparent score. API &amp; MCP access requires{" "}
+          Lookup exposes a Streamable HTTP MCP server as the{" "}
+          <strong className="font-medium text-foreground">canonical remote interface</strong> for
+          research — same enrichment and scoring as the web app. The daily analyst shape is{" "}
+          <strong className="font-medium text-foreground">
+            alert paste → ranked verdicts → export
+          </strong>{" "}
+          (`parse_indicators` → `bulk_lookup_indicators` → markdown/CSV/STIX) without opening the UI.
+          API &amp; MCP access requires{" "}
           <strong className="font-medium text-foreground">Pro or Max</strong>; Free stays in the web
           app. On paid plans, remote access does not bypass daily usage limits.
         </p>
@@ -169,10 +185,24 @@ Example mcpServers entry (JSON):
 
       <div id="mcp-examples" className="scroll-mt-28 space-y-3">
         <h3 className="text-[17px] font-medium text-foreground">Mock calls</h3>
-        <DocsCodeBlock label="tools/call · lookup_indicator">
+        <DocsCodeBlock label="tools/call · bulk_lookup_indicators (alert paste)">
           {`{
   "jsonrpc": "2.0",
   "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "bulk_lookup_indicators",
+    "arguments": {
+      "text": "Alert IOCs: hxxp://evil[.]example/path 185.220.101.1 deadbeef…",
+      "exportFormat": "markdown"
+    }
+  }
+}`}
+        </DocsCodeBlock>
+        <DocsCodeBlock label="tools/call · lookup_indicator">
+          {`{
+  "jsonrpc": "2.0",
+  "id": 3,
   "method": "tools/call",
   "params": {
     "name": "lookup_indicator",

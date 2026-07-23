@@ -1,6 +1,7 @@
 # Lookup MCP server
 
-Remote **Model Context Protocol** endpoint for personal Lookup research.
+Remote **Model Context Protocol** endpoint for personal Lookup research — the
+canonical interface for alert triage outside the web UI.
 
 | | |
 |---|---|
@@ -10,13 +11,27 @@ Remote **Model Context Protocol** endpoint for personal Lookup research.
 | Docs | `/docs/mcp` |
 | Tokens UI | `/lookup/account/connections?section=api` |
 
+## Analyst workflow (no web UI)
+
+1. **`parse_indicators`** — paste defanged alert text (`hxxp`, `[.]`, …)
+2. **`bulk_lookup_indicators`** — enrich + score; returns **ranked** verdicts (optional inline `exportFormat`)
+3. **`export_lookup` / `export_bulk_lookup`** — markdown, CSV, or STIX 2.1 for the ticket/SIEM
+
+Single-IOC research still uses `lookup_indicator` → `export_lookup`.
+
 ## Tools
 
-- `lookup_indicator` — enrich + score (bills lookup / refresh quota)
-- `get_lookup_session` — fetch prior session
-- `list_lookup_history` — recent sessions
-- `get_lookup_report` — structured report (bills report quota)
-- `suggest_indicators` — typeahead (no billing)
+| Tool | Bills? | Role |
+|------|--------|------|
+| `parse_indicators` | No | Defang + extract IOCs from paste |
+| `lookup_indicator` | Lookup / refresh | One IOC enrich + score + `glanceWhy` |
+| `bulk_lookup_indicators` | Lookup (per new unique IOC, max 50) | Alert-shaped triage, ranked |
+| `get_lookup_session` | No | Fetch prior session (includes `glanceWhy`, pinned model) |
+| `list_lookup_history` | No | Recent sessions |
+| `get_lookup_report` | Report | Structured report |
+| `export_lookup` | No | Copy-as MD / CSV / STIX for one session |
+| `export_bulk_lookup` | No | Copy-as MD / CSV / STIX bundle for many sessions |
+| `suggest_indicators` | No | Typeahead |
 
 ## Authorization
 
@@ -52,4 +67,4 @@ Register as a remote Streamable HTTP MCP server in any compatible host:
 ```
 
 Exact config keys vary by client; the required values are the URL and Bearer token.
-Implementation: `lib/lookup/mcp/*`, route `app/api/lookup/mcp/route.ts`. Ops shared with the web app via `lib/ide/lookup-ops.ts`.
+Implementation: `lib/lookup/mcp/*`, route `app/api/lookup/mcp/route.ts`. Ops shared with the web app via `lib/ide/lookup-ops.ts` and `lib/ide/bulk-lookup-ops.ts`.
