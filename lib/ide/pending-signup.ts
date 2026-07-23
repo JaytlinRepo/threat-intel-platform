@@ -516,18 +516,15 @@ async function provisionPendingSignup(
 
   await markTenantIdeAccount(enrolled.tenantId, provisionPlan);
 
-  const user = await prisma.user.findFirst({
-    where: { tenantId: enrolled.tenantId, email: pending.email },
-    select: { id: true },
-  });
-  if (!user) throw new Error("Account provisioning failed");
+  // enrollCustomer returns the admin user id — do not re-query User outside RLS.
+  const userId = enrolled.adminUserId;
 
-  await setUserPasswordHash(enrolled.tenantId, user.id, pending.passwordHash);
+  await setUserPasswordHash(enrolled.tenantId, userId, pending.passwordHash);
 
   const verifiedAt = new Date();
-  await withAuthLookupContext(user.id, async () => {
+  await withAuthLookupContext(userId, async () => {
     await getDb().user.update({
-      where: { id: user.id },
+      where: { id: userId },
       data: {
         phone: pending.phone,
         emailVerifiedAt: channel === "email" ? verifiedAt : null,
@@ -536,7 +533,7 @@ async function provisionPendingSignup(
     });
   });
 
-  await recordSignupLegalAcceptances(enrolled.tenantId, user.id);
+  await recordSignupLegalAcceptances(enrolled.tenantId, userId);
 
   const loginToken = generateVerificationToken();
   await prisma.pendingLookupSignup.update({
@@ -562,7 +559,7 @@ async function provisionPendingSignup(
     email: pending.email,
     fullName: pending.fullName,
     tenantId: enrolled.tenantId,
-    userId: user.id,
+    userId,
     verifyChannel: channel,
     selectedPlan: plan,
     checkoutStarted: Boolean(checkoutPath),
@@ -575,7 +572,7 @@ async function provisionPendingSignup(
     fullName: pending.fullName,
     plan,
     checkoutStarted: Boolean(checkoutPath),
-    userId: user.id,
+    userId,
     tenantId: enrolled.tenantId,
   }).catch((err) => {
     console.error("[signup] lookup welcome email failed", err);
@@ -583,7 +580,7 @@ async function provisionPendingSignup(
 
   return {
     tenantId: enrolled.tenantId,
-    userId: user.id,
+    userId,
     email: pending.email,
     loginToken,
     checkoutPath,

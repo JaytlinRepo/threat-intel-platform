@@ -104,30 +104,27 @@ export async function provisionGoogleLookupUser(input: {
 
   await markTenantIdeAccount(enrolled.tenantId, provisionPlan);
 
-  const user = await prisma.user.findFirst({
-    where: { tenantId: enrolled.tenantId, email },
-    select: { id: true },
-  });
-  if (!user) throw new Error("Google account provisioning failed");
+  // enrollCustomer returns the admin user id — do not re-query User outside RLS.
+  const userId = enrolled.adminUserId;
 
   // SSO-only — clear the random enroll password so credentials login cannot use it.
   await withTenantContext(enrolled.tenantId, async () => {
     await getDb().user.update({
-      where: { id: user.id },
+      where: { id: userId },
       data: { passwordHash: null },
     });
   });
 
   // Leave emailVerifiedAt / phoneVerifiedAt null until phone OTP.
   // Ops + welcome emails wait until ideVerifyPhoneAction unlocks Lookup access.
-  await recordSignupLegalAcceptances(enrolled.tenantId, user.id);
+  await recordSignupLegalAcceptances(enrolled.tenantId, userId);
 
   const checkoutPath = requiresStripeCheckout(selectedPlan)
     ? lookupBillingPayPath(selectedPlan, input.billingInterval ?? "monthly")
     : undefined;
 
   return {
-    userId: user.id,
+    userId,
     tenantId: enrolled.tenantId,
     email,
     selectedPlan,

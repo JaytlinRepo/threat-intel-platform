@@ -207,9 +207,16 @@ export async function ideLookupAction(input: {
   refresh?: boolean;
 }): Promise<LookupSessionWithVerdict> {
   const { session, ctx } = await requireIdeSession();
+  // Whitelist only — never forward a client `prepaid` flag (would skip quota,
+  // account-verification, and metering inside performLookup).
   return performLookup(
     { tenantId: ctx.tenantId, userId: session.userId },
-    input
+    {
+      value: input.value,
+      indicatorType: input.indicatorType,
+      sessionId: input.sessionId,
+      refresh: input.refresh,
+    }
   );
 }
 

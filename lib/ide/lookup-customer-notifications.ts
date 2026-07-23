@@ -3,7 +3,6 @@
  * Ops lifecycle alerts stay in lookup-ops-alerts.ts.
  */
 
-import { prisma } from "@/lib/db/client";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { getDb } from "@/lib/db/transaction-context";
 import { defaultReplyToAddress, notificationsFromAddress } from "@/lib/email/addresses";
@@ -240,10 +239,12 @@ export async function maybeNotifyLookupUsageWarning(input: {
     return "skipped";
   }
 
-  const user = await prisma.user.findFirst({
-    where: { id: input.userId, tenantId: input.tenantId },
-    select: { email: true, fullName: true },
-  });
+  const user = await withTenantContext(input.tenantId, () =>
+    getDb().user.findFirst({
+      where: { id: input.userId, tenantId: input.tenantId },
+      select: { email: true, fullName: true },
+    })
+  );
   if (!user?.email) return "skipped";
 
   const { subject, html, text } = lookupUsageWarningTemplate({

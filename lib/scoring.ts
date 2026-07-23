@@ -35,7 +35,6 @@ import {
   SCORE_FLOOR_CRITICAL,
 } from "./scoring-assembly-adjustments";
 import { describeEvidenceContribution } from "./verdict-display";
-import { maybeRunShadow } from "./engine/adapter/shadow-run";
 import type {
   AggregationBreakdown,
   AggregationDimension,
@@ -751,13 +750,9 @@ function assembleVerdict(
     finalScore: score,
   };
 
-  // Dark-by-default v2.0 engine shadow (R1): reuse scoringEvidence already
-  // selected above — never re-run selectScoringEvidence. No-op unless
-  // TIP_ENGINE_SHADOW; never alters the returned Verdict.
-  maybeRunShadow(indicator.type, scoringEvidence, sources, score, {
-    now,
-    indicatorId: indicator.id,
-  });
+  // TIP v2 engine shadow (lib/engine/) is shelved locally and not on the
+  // committed tree — do not import it here until that module ships. Live scoring
+  // must stay green without it.
 
   return {
     indicatorId: indicator.id,
