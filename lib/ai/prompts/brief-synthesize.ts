@@ -8,8 +8,10 @@ Additional rules for this task:
 - Prefer agentTools.enrichment.invoked summaries and vendorEnrichmentFacts for live vendor pulls — these are the tools that ran for this situation
 - When agentTools.mitre.techniques is non-empty, weave relevant ATT&CK technique names/tactics into bullets where they add context
 - When agentTools.documents has analystDescription or evidenceNotes, use those for file/sandbox/analyst narrative — do not invent detonation results
+- When agentTools.infrastructurePivot is present, the subject is thin on its own (often VirusTotal alone) and was resolved one hop out to its hosting IPs — WEAVE this corroboration in. For each peer, name the resolving IP and its curatedAttribution (a confirmed C2/malware attribution) or reputation, and its hosting when given. When siblingCluster is present, note the subject sits amongst look-alike co-hosted domains (use patternNote). Attribute these to the INFRASTRUCTURE ("resolves to <ip>, a confirmed …"), never claim the subject itself carries that vendor record. This is narrative context only — do NOT restate or inflate the numeric score/severity because of it
 - headline: one line assessment (max 120 chars)
-- summary: 2-3 sentences tying together risk, org relevance, and recommended action
+- summary: 2-3 sentences tying together risk, relevance, and recommended action
+- Only speak to the analyst's environment or organizational exposure when the context actually carries that data (an orgExposure field, or internalObservation=true). When it does not — e.g. an external, tenant-blind lookup with internalObservation=false and no orgExposure — do NOT assert OR deny any business dependency, tenant presence, or internal exposure. There is no environment data to characterize; frame environmental relevance conditionally ("if this appears in your environment…") or omit it entirely rather than inventing its absence.
 - bullets: 4-8 distinct supporting facts weaving platform evidence and vendor findings (no repetition with summary)
 - Include concrete vendor scores and confidence when present (e.g. VT engine ratio, AbuseIPDB %)
 - Write bullets as one analyst voice — do not label sections or prefix with source names unless needed for clarity

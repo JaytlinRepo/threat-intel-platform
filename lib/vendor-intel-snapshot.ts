@@ -109,6 +109,18 @@ function vtReputationFacts(ctx: VirusTotalIndicatorContext): {
       };
     }
     const category = stats.category ? ` (${stats.category})` : "";
+    // When we have a real malicious/suspicious split, show the breakdown rather
+    // than the collapsed "flagged" total — otherwise this reads as inconsistent
+    // next to the per-source decomposition ("16 malicious · 2 suspicious · 43
+    // harmless"), even though 16 + 2 = 18. For the shorthand ratio form
+    // ("12/72 detections") the number is a combined flagged count with no split,
+    // so keep the accurate "flagged malicious or suspicious" phrasing there.
+    if (stats.suspicious > 0) {
+      return {
+        clean: false,
+        text: `${stats.malicious} malicious · ${stats.suspicious} suspicious of ${stats.total} VirusTotal engines${category}.`,
+      };
+    }
     return {
       clean: false,
       text: `${flagged} of ${stats.total} VirusTotal engines flagged malicious or suspicious${category}.`,

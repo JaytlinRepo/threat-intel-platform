@@ -9,6 +9,7 @@ import {
   vendorEnrichmentSourceLinks,
 } from "@/lib/vendor-enrichment-brief";
 import { buildEnrichmentAgentToolContext } from "@/lib/enrichment/enrichment-agent-tools";
+import type { InfrastructurePivot } from "@/lib/indicator-brief-agent-tools";
 
 export function buildIdeBriefToolContext(input: {
   sessionId: string;
@@ -19,6 +20,8 @@ export function buildIdeBriefToolContext(input: {
   /** Real block/monitor/allow decision from the lookup verdict. When absent,
    *  falls back to a neutral "review vendor context" prompt. */
   recommendation?: IndicatorRecommendation | null;
+  /** One-hop infrastructure corroboration for thin single-source subjects. */
+  infrastructurePivot?: InfrastructurePivot | null;
 }): IndicatorBriefToolContext {
   const vendorEnrichmentFacts = buildVendorEnrichmentBriefFacts(
     input.intelProfile.enrichmentResult,
@@ -72,6 +75,9 @@ export function buildIdeBriefToolContext(input: {
         indicatorType: input.indicatorType,
         enrichment: input.intelProfile.enrichmentResult,
       }),
+      ...(input.infrastructurePivot
+        ? { infrastructurePivot: input.infrastructurePivot }
+        : {}),
     },
   };
 }

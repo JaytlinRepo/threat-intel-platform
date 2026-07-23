@@ -74,6 +74,12 @@ import {
 } from "./bulk-lookup-ops";
 import { assertUsageAllowed, recordUsageEvent } from "./usage";
 import { buildIdeBriefToolContext } from "./brief-context";
+import {
+  buildInfrastructurePivot,
+  infrastructurePivotBullets,
+  shouldPivotForThinSubject,
+} from "./brief-infrastructure-pivot";
+import type { InfrastructurePivot } from "@/lib/indicator-brief-agent-tools";
 import { buildLookupRecommendation } from "./verdict";
 import { IDE_PLAN_LIMITS } from "./plans";
 import { parseLookupInput } from "./lookup-quota";
@@ -108,6 +114,31 @@ async function runEnrichment(
   options?: { bypassCache?: boolean }
 ) {
   return runLookupEnrichment(tenantId, type, value, options);
+}
+
+/** Soft cap on the infrastructure pivot so it never blocks the brief. On a
+ *  cache miss the peer enrichment keeps running server-side (warming the cache
+ *  for next open) but the brief proceeds without it. */
+const PIVOT_SOFT_TIMEOUT_MS = 5000;
+
+/**
+ * Resolve the one-hop infrastructure pivot for a thin, single-source subject.
+ * Cache-first and unbilled (the brief is already part of a metered lookup), and
+ * best-effort: any failure or timeout returns null so the brief falls back to
+ * today's behavior.
+ */
+async function resolveInfrastructurePivot(
+  tenantId: string,
+  enrichment: import("@/lib/enrichment/types").EnrichmentResult | null | undefined
+): Promise<InfrastructurePivot | null> {
+  if (!enrichment || !shouldPivotForThinSubject(enrichment)) return null;
+  const work = buildInfrastructurePivot(enrichment, {
+    enrichPeer: (type, value) => runLookupEnrichment(tenantId, type, value),
+  }).catch(() => null);
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => resolve(null), PIVOT_SOFT_TIMEOUT_MS)
+  );
+  return Promise.race([work, timeout]);
 }
 
 /**
@@ -524,8 +555,25 @@ export async function ideEnsureBriefAction(
   const { intelProfile } = buildLookupIntel(record);
   if (!intelProfile) throw new Error("Lookup session not found");
 
+  // When the subject is thin (VirusTotal alone), walk one hop out to its
+  // resolving IPs so the brief can pull the real infrastructure story together
+  // instead of stopping at "N/91, high". Best-effort and soft-timed out.
+  const infrastructurePivot = await resolveInfrastructurePivot(
+    tenantId,
+    intelProfile.enrichmentResult
+  );
+
+  const deterministicBrief = buildDeterministicAgentBrief(intelProfile);
   const deterministic: GenerateIndicatorBriefResponse = {
-    brief: buildDeterministicAgentBrief(intelProfile),
+    brief: infrastructurePivot
+      ? {
+          ...deterministicBrief,
+          bullets: [
+            ...deterministicBrief.bullets,
+            ...infrastructurePivotBullets(infrastructurePivot),
+          ],
+        }
+      : deterministicBrief,
     suggestedSteps: [],
     thinkingTrace: "",
     source: "deterministic",
@@ -544,6 +592,7 @@ export async function ideEnsureBriefAction(
       activityClass: record.inferredActivityClass ?? "unknown",
       intelProfile,
       recommendation: buildLookupRecommendation(record),
+      infrastructurePivot,
     });
     const generated = await runBriefGeneration(toolContext, []).catch(
       (error: unknown) => {

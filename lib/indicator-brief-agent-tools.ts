@@ -33,6 +33,36 @@ export interface IndicatorBriefDocumentEntry {
   observedAt: string;
 }
 
+/** One resolving IP the subject was seen on, with what makes it interesting. */
+export interface InfrastructurePivotPeer {
+  /** The resolving IP the subject pointed at. */
+  value: string;
+  /** When the subject last resolved to it (ISO). */
+  observedAt?: string;
+  /** Curated malware attribution on the peer (ThreatFox family + type). */
+  curatedAttribution: string[];
+  /** Reputation lines showing the peer is itself bad (VT ratio, AbuseIPDB). */
+  reputation: string[];
+  /** Hosting phrase (ASN + usage), when derivable. */
+  hosting?: string;
+  /** Sibling hostnames co-hosted on the peer that share the subject's TLD. */
+  siblingDomains: string[];
+}
+
+/**
+ * One-hop infrastructure corroboration for a thin, single-source subject —
+ * what its resolving IPs reveal. Narrative-only; never feeds the numeric score.
+ */
+export interface InfrastructurePivot {
+  peers: InfrastructurePivotPeer[];
+  /** Look-alike domains co-hosted with the subject on the same infrastructure. */
+  siblingCluster?: {
+    tld: string;
+    domains: string[];
+    patternNote: string;
+  };
+}
+
 export interface IndicatorBriefAgentTools {
   mitre: {
     techniques: IndicatorBriefMitreTechnique[];
@@ -44,6 +74,8 @@ export interface IndicatorBriefAgentTools {
   };
   /** Vendor enrichment tools — available vs invoked for this lookup (MCP-style). */
   enrichment: IndicatorBriefEnrichmentTools;
+  /** One-hop infrastructure pivot — populated only for thin single-source subjects. */
+  infrastructurePivot?: InfrastructurePivot;
 }
 
 function resolveMitreTechnique(

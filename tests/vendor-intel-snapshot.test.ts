@@ -74,6 +74,22 @@ describe("buildExternalIntelSummary", () => {
     expect(summary.sourceLinks).toHaveLength(1);
   });
 
+  it("shows the malicious/suspicious breakdown when VT reports a real split", () => {
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "203.0.113.9",
+      virustotalContext: {
+        metadataSummary: "VirusTotal: 16 malicious · 2 suspicious · 43 harmless",
+        peers: [],
+      },
+    });
+
+    // Matches the Intelligence-tab decomposition rather than collapsing to
+    // "18 of 91 flagged malicious or suspicious".
+    expect(summary.bullets[0]).toContain("16 malicious · 2 suspicious");
+    expect(summary.bullets[0]).not.toContain("flagged malicious or suspicious");
+  });
+
   it("summarizes high-confidence AbuseIPDB findings", () => {
     const summary = buildExternalIntelSummary({
       indicatorType: "ip",
