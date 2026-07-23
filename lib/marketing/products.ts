@@ -95,11 +95,16 @@ export const CORE_PRODUCTS: readonly CoreProduct[] = [
         title: "Reproducible by design",
         body: "The same evidence produces the same verdict, every time. Save it, share it, and re-derive it later — a lookup you can put in a report or defend in a review.",
       },
+      {
+        title: "Run it from Claude, in full",
+        body: "Connect Lookup to Claude and get everything the app gives you — the same evidence, the same reproducible score, and the written assessment behind it. Sign in once, no token to copy, and your plan and limits still apply.",
+      },
     ],
     highlights: [
       "IP · domain · URL · hash · CVE · malware family",
       "Weighted source agreement, not a vote count",
       "Full dossier with ATT&CK & related infrastructure",
+      "Full parity inside Claude — sign in, no token",
       "Reproducible, shareable, no setup",
     ],
     appHref: "/lookup",

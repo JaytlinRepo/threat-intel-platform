@@ -461,19 +461,21 @@ function DeveloperAPI() {
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <Capability icon={Sparkles} label="Remote MCP for Claude" />
+              <Capability icon={ShieldCheck} label="Sign in — no token to copy" />
               <Capability icon={Code2} label="Typed events + webhooks" />
-              <Capability icon={Lock} label="Tenant-scoped tokens" />
               <Capability icon={Workflow} label="Push to EDR / NGFW / email" />
             </ul>
 
             <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-4">
               <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
                 <Sparkles className="h-3.5 w-3.5" />
-                Bring reproducible verdicts into Claude
+                Run the full Lookup inside Claude
               </div>
               <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/65">
-                Connect Lookup as a remote MCP server and let your AI assistant triage indicators
-                with the same evidence and scoring as the app — one command.
+                Connect Lookup as a remote MCP server and Claude triages indicators with everything
+                you&apos;d get in the app — the same evidence, the same reproducible score, and the
+                written assessment behind it. Sign in once; no token to copy, and your plan and
+                limits still apply.
               </p>
               <div className="mt-3 overflow-x-auto rounded-lg border border-foreground/10 bg-zinc-950 px-3 py-2 font-mono text-[12px] text-zinc-200">
                 <span className="text-zinc-500">$ </span>claude mcp add --transport http
@@ -486,7 +488,7 @@ function DeveloperAPI() {
                 href="/docs/mcp"
                 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-foreground hover:underline"
               >
-                Connect Lookup to Claude <ArrowRight className="h-3.5 w-3.5" />
+                Connect Lookup to Claude — sign in, no token <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div>
