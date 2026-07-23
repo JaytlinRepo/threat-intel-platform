@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const TOC = [
   { id: "mcp", label: "Overview" },
   { id: "mcp-auth", label: "Authorization" },
-  { id: "mcp-connect", label: "Client setup" },
+  { id: "mcp-connect", label: "Connect to Claude" },
   { id: "mcp-tools", label: "Tools" },
   { id: "mcp-examples", label: "Mock calls" },
   { id: "mcp-quotas", label: "Plans & limits" },

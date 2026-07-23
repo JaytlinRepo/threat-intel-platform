@@ -11,7 +11,12 @@ import {
   withAuthApiKeyHashContext,
   withTenantContext,
 } from "@/lib/db/tenant-context";
-import { apiKeyLookupHashes, isPersonalApiKeySecret } from "./api-key-crypto";
+import {
+  apiKeyLookupHashes,
+  isOAuthAccessToken,
+  isPersonalApiKeySecret,
+} from "./api-key-crypto";
+import { authenticateOAuthAccessToken } from "@/lib/lookup/oauth/service";
 import { checkApiRateLimit } from "./rate-limit";
 import type { ApiAuthContext } from "./types";
 
@@ -32,7 +37,16 @@ export async function authenticateApiRequest(
   if (!isPersistenceEnabled()) return { kind: "unauthorized" };
 
   const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token || !isPersonalApiKeySecret(token)) return { kind: "unauthorized" };
+  if (!token) return { kind: "unauthorized" };
+
+  // OAuth access tokens (`lat_…`) resolve to the same {tenantId, userId} and
+  // flow through the identical user/permission path, so every downstream
+  // plan/quota check applies unchanged — OAuth only proves the account.
+  if (isOAuthAccessToken(token)) {
+    return authenticateWithOAuthToken(request, token);
+  }
+
+  if (!isPersonalApiKeySecret(token)) return { kind: "unauthorized" };
 
   const lookupHashes = apiKeyLookupHashes(token);
 
@@ -42,6 +56,41 @@ export async function authenticateApiRequest(
   }
 
   return { kind: "unauthorized" };
+}
+
+async function authenticateWithOAuthToken(
+  request: Request,
+  token: string
+): Promise<ApiAuthResult> {
+  const identity = await authenticateOAuthAccessToken(token);
+  if (!identity) return { kind: "unauthorized" };
+
+  if (!checkApiRateLimit(`oauth:${identity.tenantId}:${identity.userId}`)) {
+    return { kind: "rate_limited" };
+  }
+
+  return withTenantContext(identity.tenantId, async () => {
+    const userRow = await getDb().user.findFirst({
+      where: { id: identity.userId, tenantId: identity.tenantId },
+    });
+    if (!userRow) return { kind: "unauthorized" as const };
+
+    const user = toUser(userRow);
+
+    return {
+      kind: "ok" as const,
+      auth: {
+        tenantId: identity.tenantId,
+        userId: identity.userId,
+        role: user.role,
+        keyId: `oauth:${identity.clientId}`,
+        canRead: user.canRead !== false,
+        canEdit: user.canEdit !== false,
+        canSubmitIndicators: user.canSubmitIndicators === true,
+        qualityScore: user.qualityScore,
+      },
+    };
+  });
 }
 
 async function authenticateWithHash(

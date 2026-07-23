@@ -4,6 +4,19 @@ import {
   DocsMethodBadge,
 } from "@/components/docs/docs-chrome";
 import { LOOKUP_MCP_TOOLS } from "@/lib/lookup/mcp/tools";
+import { BRAND_DOMAIN } from "@/lib/brand";
+
+/** Public production host users connect to — the domain they sign in on.
+ *  Docs are end-user instructions for the live service, so they must show the
+ *  production apex even when served from a dev/staging deployment. We derive
+ *  from BRAND_DOMAIN (keeps white-label domains correct) and strip a leading
+ *  non-prod label (dev./staging./preview.) so `dev.intellescope.io` renders as
+ *  `intellescope.io`. A white-label prod domain has no such prefix and is
+ *  passed through unchanged. */
+const PRODUCTION_DOMAIN = BRAND_DOMAIN.replace(/^(dev|staging|preview)\./i, "");
+const PRODUCTION_HOST = `https://${PRODUCTION_DOMAIN}`;
+/** The concrete MCP endpoint users copy — what replaces YOUR_HOST. */
+const MCP_ENDPOINT = `${PRODUCTION_HOST}/api/lookup/mcp`;
 
 const EXAMPLE_LOOKUP_RESPONSE = {
   sessionId: "ls_abc123",
@@ -57,35 +70,33 @@ export function LookupMcpGuideSection() {
     <section id="mcp" className="scroll-mt-28 space-y-10">
       <div className="space-y-3">
         <h2 className="text-[22px] font-medium tracking-tight text-foreground">
-          Connect via remote MCP
+          Connect Lookup to your AI assistant
         </h2>
         <p className="text-[15px] leading-relaxed text-foreground/80">
-          Lookup exposes a Streamable HTTP MCP server as the{" "}
-          <strong className="font-medium text-foreground">canonical remote interface</strong> for
-          research — same enrichment and scoring as the web app. The daily analyst shape is{" "}
-          <strong className="font-medium text-foreground">
-            alert paste → ranked verdicts → export
-          </strong>{" "}
-          (`parse_indicators` → `bulk_lookup_indicators` → markdown/CSV/STIX) without opening the UI.
-          API &amp; MCP access requires{" "}
-          <strong className="font-medium text-foreground">Pro or Max</strong>; Free stays in the web
-          app. On paid plans, remote access does not bypass daily usage limits.
+          MCP is the standard way to plug Lookup into an AI assistant like Claude or ChatGPT.
+          Once it&apos;s connected, you can just ask the assistant to check an IP, domain, URL,
+          hash, or CVE — it runs the same lookups and scoring you get in the web app and hands
+          back the verdict with its evidence, so you never have to leave your chat.
+        </p>
+        <p className="text-[15px] leading-relaxed text-foreground/80">
+          You&apos;ll need a <strong className="font-medium text-foreground">Pro or Max</strong>{" "}
+          plan to connect (Free stays in the web app), and your usual daily limits still apply.
+          It takes two things: the address below and a token you create in your account.
         </p>
         <p className="text-[14px] text-foreground/70">
-          Endpoint:{" "}
+          Address (the &ldquo;server URL&rdquo;):{" "}
           <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[13px]">
-            /api/lookup/mcp
+            {MCP_ENDPOINT}
           </code>
         </p>
       </div>
 
       <div id="mcp-auth" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-foreground">Authorization</h3>
+        <h3 className="text-[17px] font-medium text-foreground">Get your token</h3>
         <p className="text-[14px] leading-relaxed text-foreground/75">
-          MCP is not anonymous. A person with a Lookup account on Pro or Max must sign in and
-          explicitly authorize remote access before any client can call tools. Requests without a
-          valid Bearer token are rejected with HTTP 401. Free-plan accounts receive HTTP 403 until
-          they upgrade.
+          Your token is what tells Lookup the requests are really coming from you. Create one
+          before you set up any assistant, and keep it private — anyone with it can use your
+          account. You can revoke it anytime to cut off access.
         </p>
         <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-foreground/75">
           <li>
@@ -98,46 +109,177 @@ export function LookupMcpGuideSection() {
             </Link>
             .
           </li>
-          <li>Verify your email or phone if prompted.</li>
+          <li>Verify your email or phone if you&apos;re asked to.</li>
+          <li>
+            Make sure you&apos;re on the <strong className="font-medium text-foreground">Pro or Max</strong>{" "}
+            plan (Free can&apos;t create tokens).
+          </li>
           <li>
             Open{" "}
             <Link href="/lookup/account/connections?section=api" className="underline hover:text-foreground">
               Account → Connections → API &amp; MCP
-            </Link>
-            , confirm authorization, and create a personal API token.
-          </li>
-          <li>
-            Send{" "}
+            </Link>{" "}
+            and create a token. It starts with{" "}
             <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
-              Authorization: Bearer pk_live_…
+              pk_live_
             </code>{" "}
-            on every MCP request. Revoke the token to withdraw access.
+            — copy it now, as you won&apos;t be able to see it again.
           </li>
         </ol>
         <p className="text-[14px] text-foreground/70">
-          Tokens must belong to a verified Lookup account. Enterprise inventory automation uses{" "}
+          Have that token handy for the setup steps below. (Connecting a whole security team&apos;s
+          tooling? That uses{" "}
           <Link href="/docs/api" className="underline hover:text-foreground">
             API v1
-          </Link>
-          , not this endpoint.
+          </Link>{" "}
+          instead.)
         </p>
       </div>
 
       <div id="mcp-connect" className="scroll-mt-28 space-y-3">
-        <h3 className="text-[17px] font-medium text-foreground">Client setup</h3>
+        <h3 className="text-[17px] font-medium text-foreground">Set it up</h3>
         <p className="text-[14px] leading-relaxed text-foreground/75">
-          Register Lookup as a remote MCP server in any host that supports Streamable HTTP.
-          Provide the URL and Bearer token — exact config shape varies by client:
+          Connecting Lookup only takes two things: the address below and your token. Grab your{" "}
+          <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
+            pk_live_…
+          </code>{" "}
+          token from{" "}
+          <Link href="/lookup/account/connections?section=api" className="underline hover:text-foreground">
+            Account → Connections → API &amp; MCP
+          </Link>{" "}
+          before you start, then follow the steps for whichever assistant you use.
+        </p>
+        <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-4">
+          <p className="text-[13px] font-medium text-foreground">The address to connect to</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-foreground/70">
+            This is the &ldquo;server URL&rdquo; the steps below ask for. It&apos;s the same for
+            everyone on the hosted product — just copy it as-is:
+          </p>
+          <div className="mt-2">
+            <DocsCodeBlock label="Server URL">{MCP_ENDPOINT}</DocsCodeBlock>
+          </div>
+          <p className="mt-2 text-[12px] leading-relaxed text-foreground/55">
+            Self-hosted or white-label deployments use their own domain in place of{" "}
+            <code className="rounded bg-foreground/5 px-1 py-0.5 font-mono text-[11px]">
+              {PRODUCTION_HOST}
+            </code>
+            .
+          </p>
+        </div>
+
+        <h4 className="pt-2 text-[15px] font-medium text-foreground">Connect to Claude Code</h4>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          Add Lookup with a single command in your terminal. Paste your token where it says{" "}
+          <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
+            pk_live_YOUR_TOKEN
+          </code>
+          :
+        </p>
+        <DocsCodeBlock label="Terminal">
+          {`claude mcp add --transport http intellescope-lookup \\
+  ${MCP_ENDPOINT} \\
+  --header "Authorization: Bearer pk_live_YOUR_TOKEN"
+
+# confirm it registered and the tools are live
+claude mcp list`}
+        </DocsCodeBlock>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          Then, inside a Claude Code session, ask it to look up an indicator — e.g.{" "}
+          <em>&ldquo;use intellescope-lookup to triage 203.0.113.45.&rdquo;</em> Claude calls the
+          tools directly and shows the ranked verdict with its evidence.
+        </p>
+
+        <h4 className="pt-2 text-[15px] font-medium text-foreground">Connect to Claude Desktop</h4>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          In Claude Desktop, open{" "}
+          <strong className="font-medium text-foreground">Settings → Developer → Edit Config</strong>{" "}
+          and paste the block below into the file that opens (
+          <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">claude_desktop_config.json</code>
+          ). Add your token where it says{" "}
+          <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
+            pk_live_YOUR_TOKEN
+          </code>
+          , save, and restart Claude Desktop:
+        </p>
+        <DocsCodeBlock label="claude_desktop_config.json">
+          {`{
+  "mcpServers": {
+    "intellescope-lookup": {
+      "command": "npx",
+      "args": [
+        "-y", "mcp-remote",
+        "${MCP_ENDPOINT}",
+        "--header", "Authorization: Bearer pk_live_YOUR_TOKEN"
+      ]
+    }
+  }
+}`}
+        </DocsCodeBlock>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          After the restart, the Lookup tools show up in the tools menu (the slider icon). This
+          step needs{" "}
+          <Link href="https://nodejs.org" className="underline hover:text-foreground">
+            Node.js
+          </Link>{" "}
+          installed on your computer.
+        </p>
+
+        <h4 className="pt-2 text-[15px] font-medium text-foreground">Connect to ChatGPT</h4>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          ChatGPT connects to Lookup through a{" "}
+          <strong className="font-medium text-foreground">custom connector</strong> (available on
+          ChatGPT Pro, Business, and Enterprise plans). Add it once and it&apos;s ready to use:
+        </p>
+        <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-foreground/75">
+          <li>
+            In ChatGPT, open{" "}
+            <strong className="font-medium text-foreground">
+              Settings → Connectors → Create
+            </strong>{" "}
+            (enable connectors in{" "}
+            <strong className="font-medium text-foreground">Settings → Connectors → Advanced</strong>{" "}
+            first if you don&apos;t see it).
+          </li>
+          <li>
+            Name it <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">Intellescope Lookup</code>{" "}
+            and, when it asks for the server URL, paste the address:{" "}
+            <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
+              {MCP_ENDPOINT}
+            </code>
+            .
+          </li>
+          <li>
+            When it asks how to sign in, pick the API key / token option and paste your{" "}
+            <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
+              pk_live_…
+            </code>{" "}
+            token, then create the connector.
+          </li>
+          <li>
+            Enable the connector in a chat (via the{" "}
+            <strong className="font-medium text-foreground">plus / tools menu</strong>) and ask
+            ChatGPT to look up an indicator — it calls the Lookup tools directly.
+          </li>
+        </ol>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          The Lookup token still enforces your Pro / Max plan limits regardless of which assistant
+          calls it.
+        </p>
+
+        <h4 className="pt-2 text-[15px] font-medium text-foreground">Any other AI assistant</h4>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          Using a different assistant that supports MCP? It only needs the same two things — the
+          address and your token. Here they are in the format most tools expect:
         </p>
         <DocsCodeBlock label="Remote MCP connection">
-          {`URL:     https://YOUR_HOST/api/lookup/mcp
+          {`URL:     ${MCP_ENDPOINT}
 Header:  Authorization: Bearer pk_live_YOUR_TOKEN
 
 Example mcpServers entry (JSON):
 {
   "mcpServers": {
     "intellescope-lookup": {
-      "url": "https://YOUR_HOST/api/lookup/mcp",
+      "url": "${MCP_ENDPOINT}",
       "headers": {
         "Authorization": "Bearer pk_live_YOUR_TOKEN"
       }
@@ -146,7 +288,7 @@ Example mcpServers entry (JSON):
 }`}
         </DocsCodeBlock>
         <DocsCodeBlock label="Initialize (JSON-RPC)">
-          {`curl -sS -X POST "https://YOUR_HOST/api/lookup/mcp" \\
+          {`curl -sS -X POST "${MCP_ENDPOINT}" \\
   -H "Authorization: Bearer pk_live_YOUR_TOKEN" \\
   -H "Content-Type: application/json" \\
   -H "Accept: application/json, text/event-stream" \\
@@ -246,8 +388,8 @@ Example mcpServers entry (JSON):
             not bill usage.
           </li>
           <li>
-            Responses emphasize structured source claims and scores — treat any brief text as
-            optional synthesis, not authoritative narrative.
+            Answers lead with the sources and scores behind a verdict. Any written summary is just
+            a convenience on top of that evidence — the evidence is the source of truth.
           </li>
         </ul>
       </div>

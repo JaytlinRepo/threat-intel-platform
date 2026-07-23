@@ -104,3 +104,46 @@ export async function withAuthApiKeyHashContext<T>(
     return withTransactionClient(tx, fn);
   });
 }
+
+/** OAuth access-token lookup before tenant is known (strict RLS on OAuthAccessToken). */
+export async function withAuthOAuthTokenHashContext<T>(
+  tokenHash: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_oauth_token_hash', ${tokenHash}, true)`
+    );
+    return fn();
+  }
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_oauth_token_hash', ${tokenHash}, true)`
+    );
+    return withTransactionClient(tx, fn);
+  });
+}
+
+/**
+ * OAuth grant-material lookup before tenant is known — used at the token
+ * endpoint for both authorization codes and refresh tokens (each hashed).
+ */
+export async function withAuthOAuthGrantHashContext<T>(
+  grantHash: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const existing = getActiveDbClient();
+  if (existing) {
+    await existing.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_oauth_grant_hash', ${grantHash}, true)`
+    );
+    return fn();
+  }
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT set_config('app.auth_oauth_grant_hash', ${grantHash}, true)`
+    );
+    return withTransactionClient(tx, fn);
+  });
+}

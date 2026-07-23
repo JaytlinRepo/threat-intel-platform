@@ -3,6 +3,7 @@ import { apiForbidden, apiTooManyRequests } from "@/lib/api/errors";
 import { getIdeTenantContext } from "@/lib/ide/usage";
 import { planAllowsLookupApiAccess } from "@/lib/ide/plans";
 import type { LookupActor } from "@/lib/ide/lookup-ops";
+import { protectedResourceMetadataUrl } from "@/lib/lookup/oauth/config";
 import { NextResponse } from "next/server";
 
 export type LookupApiAuth =
@@ -11,14 +12,23 @@ export type LookupApiAuth =
 
 const LOOKUP_MCP_AUTH_REALM = 'Bearer realm="Lookup MCP", error="invalid_token"';
 
+/**
+ * 401 for the Lookup MCP endpoint. When a `resourceMetadataUrl` is supplied,
+ * the WWW-Authenticate challenge advertises it per RFC 9728 / MCP 2025-06-18,
+ * so OAuth-capable clients (Claude Desktop, claude.ai) discover the flow.
+ */
 export function lookupMcpUnauthorized(
-  message = "Sign in to Lookup, authorize API access, and send Authorization: Bearer <token>"
+  message = "Sign in to Lookup, authorize API access, and send Authorization: Bearer <token>",
+  resourceMetadataUrl?: string
 ): NextResponse {
   const response = NextResponse.json(
     { error: { code: "unauthorized", message } },
     { status: 401 }
   );
-  response.headers.set("WWW-Authenticate", LOOKUP_MCP_AUTH_REALM);
+  const challenge = resourceMetadataUrl
+    ? `${LOOKUP_MCP_AUTH_REALM}, resource_metadata="${resourceMetadataUrl}"`
+    : LOOKUP_MCP_AUTH_REALM;
+  response.headers.set("WWW-Authenticate", challenge);
   return response;
 }
 
@@ -30,12 +40,15 @@ export function lookupMcpUnauthorized(
 export async function authenticateLookupApiRequest(
   request: Request
 ): Promise<LookupApiAuth> {
+  const resourceMetadataUrl = protectedResourceMetadataUrl(request);
+
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) {
     return {
       kind: "response",
       response: lookupMcpUnauthorized(
-        "Authorization required. Create a token in Lookup Account → Connections → API & MCP after signing in."
+        "Authorization required. Create a token in Lookup Account → Connections → API & MCP after signing in.",
+        resourceMetadataUrl
       ),
     };
   }
@@ -45,7 +58,8 @@ export async function authenticateLookupApiRequest(
     return {
       kind: "response",
       response: lookupMcpUnauthorized(
-        "Invalid or revoked token. Authorize a new token from a verified Lookup account."
+        "Invalid or revoked token. Authorize a new token from a verified Lookup account.",
+        resourceMetadataUrl
       ),
     };
   }
@@ -58,18 +72,23 @@ export async function authenticateLookupApiRequest(
     return {
       kind: "response",
       response: lookupMcpUnauthorized(
-        "Lookup account required. Sign up or sign in to Lookup, then authorize API access."
+        "Lookup account required. Sign up or sign in to Lookup, then authorize API access.",
+        resourceMetadataUrl
       ),
     };
   }
   if (ctx.tenantId !== result.auth.tenantId) {
-    return { kind: "response", response: lookupMcpUnauthorized() };
+    return {
+      kind: "response",
+      response: lookupMcpUnauthorized(undefined, resourceMetadataUrl),
+    };
   }
   if (!ctx.accountVerified) {
     return {
       kind: "response",
       response: lookupMcpUnauthorized(
-        "Verify your email or phone before using Lookup MCP"
+        "Verify your email or phone before using Lookup MCP",
+        resourceMetadataUrl
       ),
     };
   }

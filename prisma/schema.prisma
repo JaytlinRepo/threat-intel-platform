@@ -12,59 +12,62 @@ datasource db {
 }
 
 model Tenant {
-  id             String   @id @default(cuid())
-  name           String
-  subscriptionId String?
-  region         String?
-  features       Json     @default("{}")
+  id                   String    @id @default(cuid())
+  name                 String
+  subscriptionId       String?
+  region               String?
+  features             Json      @default("{}")
   /// analyst_ide (individual research) vs enterprise (full platform).
-  productKind    String   @default("enterprise")
+  productKind          String    @default("enterprise")
   /// free | pro | max — only for analyst_ide tenants.
-  idePlan        String?
-  usagePeriodStart DateTime?
+  idePlan              String?
+  usagePeriodStart     DateTime?
   /// Stripe Billing — Lookup freemium and/or Enterprise seat subscriptions.
-  stripeCustomerId     String?  @unique
-  stripeSubscriptionId String?  @unique
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
   stripePriceId        String?
   billingStatus        String?
   billingPeriodEnd     DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  users        User[]
-  lookupSessions LookupSession[]
-  cveLookupSessions CveLookupSession[]
-  malwareLookupSessions MalwareLookupSession[]
-  usageEvents  UsageEvent[]
-  lookupAnalyticsSessions LookupAnalyticsSession[]
-  lookupAnalyticsEvents   LookupAnalyticsEvent[]
-  indicators   Indicator[]
-  evidence     Evidence[]
-  cases        Case[]
-  integrations Integration[]
-  events       PlatformEvent[]
-  auditEntries AuditEntry[]
-  personalApiKeys PersonalApiKey[]
-  integrationSecrets IntegrationSecret[]
-  servicePrincipals ServicePrincipal[]
-  webhooks WebhookSubscription[]
-  savedSearches SavedSearch[]
-  watchlists Watchlist[]
-  threatGroups ThreatGroup[]
-  sources Source[]
-  sourceHistories SourceHistory[]
-  intelligenceRequirements IntelligenceRequirement[]
-  dispositions Disposition[]
-  tenantAssets TenantAsset[]
-  userLegalAcceptances UserLegalAcceptance[]
-  tenantLegalAcceptances TenantLegalAcceptance[]
-  workspaces Workspace[]
-  workspaceObservations WorkspaceObservation[]
-  campaigns Campaign[]
-  vulnerabilities Vulnerability[]
-  indicatorCveLinks IndicatorCveLink[]
-  verdictLedgerEntries VerdictLedgerEntry[]
+  users                       User[]
+  lookupSessions              LookupSession[]
+  cveLookupSessions           CveLookupSession[]
+  malwareLookupSessions       MalwareLookupSession[]
+  usageEvents                 UsageEvent[]
+  lookupAnalyticsSessions     LookupAnalyticsSession[]
+  lookupAnalyticsEvents       LookupAnalyticsEvent[]
+  indicators                  Indicator[]
+  evidence                    Evidence[]
+  cases                       Case[]
+  integrations                Integration[]
+  events                      PlatformEvent[]
+  auditEntries                AuditEntry[]
+  personalApiKeys             PersonalApiKey[]
+  integrationSecrets          IntegrationSecret[]
+  servicePrincipals           ServicePrincipal[]
+  webhooks                    WebhookSubscription[]
+  savedSearches               SavedSearch[]
+  watchlists                  Watchlist[]
+  threatGroups                ThreatGroup[]
+  sources                     Source[]
+  sourceHistories             SourceHistory[]
+  intelligenceRequirements    IntelligenceRequirement[]
+  dispositions                Disposition[]
+  tenantAssets                TenantAsset[]
+  userLegalAcceptances        UserLegalAcceptance[]
+  tenantLegalAcceptances      TenantLegalAcceptance[]
+  workspaces                  Workspace[]
+  workspaceObservations       WorkspaceObservation[]
+  campaigns                   Campaign[]
+  vulnerabilities             Vulnerability[]
+  indicatorCveLinks           IndicatorCveLink[]
+  verdictLedgerEntries        VerdictLedgerEntry[]
   pendingIndicatorEnrichments PendingIndicatorEnrichment[]
+  oauthAuthorizationCodes     OAuthAuthorizationCode[]
+  oauthAccessTokens           OAuthAccessToken[]
+  oauthRefreshTokens          OAuthRefreshToken[]
 }
 
 model TenantAsset {
@@ -88,39 +91,39 @@ model TenantAsset {
 }
 
 model User {
-  id                   String   @id @default(cuid())
-  tenantId             String
-  email                String
-  fullName             String
-  role                 String
-  positionTitle        String?
-  workspaceId          String?
-  team                 String   @default("")
+  id                      String    @id @default(cuid())
+  tenantId                String
+  email                   String
+  fullName                String
+  role                    String
+  positionTitle           String?
+  workspaceId             String?
+  team                    String    @default("")
   /// Local password sign-in — scrypt hash; null when the user signs in via SSO only.
-  passwordHash         String?
-  emailVerifiedAt      DateTime?
+  passwordHash            String?
+  emailVerifiedAt         DateTime?
   /// E.164 phone collected at Lookup signup — globally unique when set.
-  phone                String?  @unique
-  phoneVerifiedAt      DateTime?
+  phone                   String?   @unique
+  phoneVerifiedAt         DateTime?
   /// UI language — BCP-47 short code (en, es, fr).
-  preferredLocale      String?
+  preferredLocale         String?
   /// UI appearance — light | dark. Null = use device default (light).
-  preferredTheme       String?
+  preferredTheme          String?
   /// Per-event email + in-app toggles — see lib/notification-preferences.ts.
-  notificationPreferences Json     @default("{}")
-  canRead              Boolean  @default(true)
-  canEdit              Boolean  @default(true)
-  canSubmitIndicators  Boolean  @default(false)
+  notificationPreferences Json      @default("{}")
+  canRead                 Boolean   @default(true)
+  canEdit                 Boolean   @default(true)
+  canSubmitIndicators     Boolean   @default(false)
   /// When true (and DEMO_LOGIN_USER_FLAGS=1), this user may open enterprise demo personas on prod even if DEMO_LOGIN_ENABLED=0.
-  canAccessDemoLogin   Boolean  @default(false)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  canAccessDemoLogin      Boolean   @default(false)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  lookupSessions LookupSession[]
-  cveLookupSessions CveLookupSession[]
-  malwareLookupSessions MalwareLookupSession[]
-  usageEvents    UsageEvent[]
+  tenant                  Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lookupSessions          LookupSession[]
+  cveLookupSessions       CveLookupSession[]
+  malwareLookupSessions   MalwareLookupSession[]
+  usageEvents             UsageEvent[]
   lookupAnalyticsSessions LookupAnalyticsSession[]
   lookupAnalyticsEvents   LookupAnalyticsEvent[]
   emailVerificationTokens EmailVerificationToken[]
@@ -133,20 +136,20 @@ model User {
 
 /// Analyst IDE — ad-hoc IOC lookup session (no inventory required).
 model LookupSession {
-  id                   String   @id @default(cuid())
-  tenantId             String
-  userId               String
-  indicatorType        String
-  value                String
-  normalizedValue      String
-  enrichmentJson       Json?
-  briefJson            Json?
-  mitreTechniqueIds    String[] @default([])
-  inferredActivityClass String?
-  notes                String?
+  id                     String    @id @default(cuid())
+  tenantId               String
+  userId                 String
+  indicatorType          String
+  value                  String
+  normalizedValue        String
+  enrichmentJson         Json?
+  briefJson              Json?
+  mitreTechniqueIds      String[]  @default([])
+  inferredActivityClass  String?
+  notes                  String?
   lastManualEnrichmentAt DateTime?
-  createdAt            DateTime @default(now())
-  lastViewedAt         DateTime @default(now())
+  createdAt              DateTime  @default(now())
+  lastViewedAt           DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -254,7 +257,9 @@ model PendingLookupSignup {
   expiresAt           DateTime
   completedAt         DateTime?
   createdTenantId     String?
-  /** One-time post-verify sign-in handoff (hashed). Cleared on use. */
+  /**
+   * One-time post-verify sign-in handoff (hashed). Cleared on use.
+   */
   loginTokenHash      String?
   loginTokenExpiresAt DateTime?
   createdAt           DateTime  @default(now())
@@ -305,28 +310,28 @@ model EmailDelivery {
 }
 
 model Indicator {
-  id                        String   @id @default(cuid())
-  tenantId                  String
-  type                      String
-  value                     String
-  state                     String
-  sensitivity               String
-  activityClass             String
-  tags                      String[] @default([])
-  description               String?
-  threatGroupIds            String[] @default([])
-  campaignIds               String[] @default([])
-  mitreTechniques           String[] @default([])
-  internalObservation       Boolean  @default(false)
-  internalObservationCount  Int?
-  isMassScanner             Boolean  @default(false)
-  submittedBy               String
-  expiresAt                 DateTime?
-  lastManualEnrichmentAt    DateTime?
+  id                       String    @id @default(cuid())
+  tenantId                 String
+  type                     String
+  value                    String
+  state                    String
+  sensitivity              String
+  activityClass            String
+  tags                     String[]  @default([])
+  description              String?
+  threatGroupIds           String[]  @default([])
+  campaignIds              String[]  @default([])
+  mitreTechniques          String[]  @default([])
+  internalObservation      Boolean   @default(false)
+  internalObservationCount Int?
+  isMassScanner            Boolean   @default(false)
+  submittedBy              String
+  expiresAt                DateTime?
+  lastManualEnrichmentAt   DateTime?
   /// Soft-delete — evidence FK is Restrict so history survives.
-  deletedAt                 DateTime?
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  deletedAt                DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   evidence Evidence[]
@@ -482,16 +487,16 @@ model TenantLegalAcceptance {
 // Shared across all tenants and instances on the same DATABASE_URL. TTL via expiresAt.
 // Tenant analyst submissions and internal telemetry are never stored here.
 model VendorEnrichmentCache {
-  id             String   @id @default(cuid())
-  kind           String
-  indicatorType  String
-  indicatorValue String
+  id                    String   @id @default(cuid())
+  kind                  String
+  indicatorType         String
+  indicatorValue        String
   /// Distinguishes VT full vs reputation-only, GreyNoise community vs enterprise, etc.
-  cacheKey       String   @default("default")
-  claims         Json     @default("[]")
-  quotaUsedPct   Float?
-  fetchedAt      DateTime @default(now())
-  expiresAt      DateTime
+  cacheKey              String   @default("default")
+  claims                Json     @default("[]")
+  quotaUsedPct          Float?
+  fetchedAt             DateTime @default(now())
+  expiresAt             DateTime
   /// Tenant that last refreshed this entry (audit only — lookup is not tenant-scoped).
   lastFetchedByTenantId String?
 
@@ -528,15 +533,15 @@ model PlatformCorpusMember {
 
 /// Outbox for post-ingest auto-enrichment — drain via pending-indicator-enrichment cron.
 model PendingIndicatorEnrichment {
-  id           String    @id @default(cuid())
-  tenantId     String
-  indicatorId  String
-  reason       String    @default("feed_ingest")
-  attempts     Int       @default(0)
+  id            String   @id @default(cuid())
+  tenantId      String
+  indicatorId   String
+  reason        String   @default("feed_ingest")
+  attempts      Int      @default(0)
   nextAttemptAt DateTime @default(now())
-  lastError    String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  lastError     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -602,26 +607,26 @@ model IdeCveAssessmentCache {
 /// inside withTenantContext so app.tenant_id applies. Cross-tenant model
 /// calibration uses ModelCalibrationSample only (anonymized, no values).
 model VerdictLedgerEntry {
-  id             String   @id @default(cuid())
-  tenantId       String
-  indicatorId    String
-  indicatorType  String
-  value          String
-  scoredAt       DateTime
-  score          Float
-  bucket         String
-  confidence     Float
-  sourceCount    Int
+  id                 String    @id @default(cuid())
+  tenantId           String
+  indicatorId        String
+  indicatorType      String
+  value              String
+  scoredAt           DateTime
+  score              Float
+  bucket             String
+  confidence         Float
+  sourceCount        Int
   /// Pinned scoring params for byte-identical replay.
-  pinnedParams   Json
+  pinnedParams       Json
   /// Evidence summaries used at T (non-oracle sources only).
-  evidenceSnapshot Json
+  evidenceSnapshot   Json
   // --- filled later by the oracle-join job (null until matured + revealed) ---
   outcomeDisposition String? // confirmed_malicious | confirmed_benign
   outcomeRevealedAt  DateTime?
   outcomeSources     String[]
   leadTimeDays       Float?
-  createdAt      DateTime @default(now())
+  createdAt          DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -637,7 +642,7 @@ model VerdictLedgerEntry {
 /// nothing tenant-identifying. This is the single legitimate cross-tenant surface
 /// for deriving global model calibration, so it deliberately has no RLS.
 model ModelCalibrationSample {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   indicatorType String
   scoredAt      DateTime
   score         Float
@@ -646,7 +651,7 @@ model ModelCalibrationSample {
   disposition   String // confirmed_malicious | confirmed_benign
   leadTimeDays  Float?
   revealedAt    DateTime?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
 
   @@index([bucket])
   @@index([disposition])
@@ -737,14 +742,14 @@ model LookupMcpServer {
 
 /// Per-user Bearer tokens for the read-only REST API (Phase B §6).
 model PersonalApiKey {
-  id         String   @id
+  id         String    @id
   tenantId   String
   userId     String
   name       String
   prefix     String
   secretHash String
-  status     String   @default("active")
-  createdAt  DateTime @default(now())
+  status     String    @default("active")
+  createdAt  DateTime  @default(now())
   expiresAt  DateTime?
   lastUsedAt DateTime?
   lastUsedIp String?
@@ -831,19 +836,19 @@ model SavedSearch {
 
 /// Curated IOC values the analyst monitors.
 model Watchlist {
-  id                   String    @id
-  tenantId             String
-  name                 String
-  description          String?
-  scope                String    @default("personal")
-  values               String[]  @default([])
-  naturalLanguage      String?
-  query                Json?
-  savedSearchId        String?
-  matchThresholdScore  Int?
-  lastAcknowledgedAt   DateTime?
-  createdBy            String
-  createdAt            DateTime  @default(now())
+  id                  String    @id
+  tenantId            String
+  name                String
+  description         String?
+  scope               String    @default("personal")
+  values              String[]  @default([])
+  naturalLanguage     String?
+  query               Json?
+  savedSearchId       String?
+  matchThresholdScore Int?
+  lastAcknowledgedAt  DateTime?
+  createdBy           String
+  createdAt           DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -929,8 +934,8 @@ model Workspace {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant        Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  observations  WorkspaceObservation[]
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  observations WorkspaceObservation[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, slug])
@@ -1014,19 +1019,19 @@ model SiteCounter {
 
 /// Lookup product-analytics session — time-in-app / sign-out duration.
 model LookupAnalyticsSession {
-  id        String    @id
-  tenantId  String
-  userId    String
-  startedAt DateTime  @default(now())
-  lastSeenAt DateTime @default(now())
-  endedAt   DateTime?
-  endReason String?
-  userAgent String?
-  pathStart String?
-  createdAt DateTime  @default(now())
+  id         String    @id
+  tenantId   String
+  userId     String
+  startedAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  endedAt    DateTime?
+  endReason  String?
+  userAgent  String?
+  pathStart  String?
+  createdAt  DateTime  @default(now())
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   events LookupAnalyticsEvent[]
 
   @@index([tenantId, userId, startedAt])
@@ -1035,7 +1040,7 @@ model LookupAnalyticsSession {
 
 /// Lookup product-analytics events — page views, clicks, heartbeats, sign-out.
 model LookupAnalyticsEvent {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   tenantId  String
   userId    String
   sessionId String
@@ -1044,7 +1049,7 @@ model LookupAnalyticsEvent {
   target    String?
   metadata  Json?
   clientAt  DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   tenant  Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user    User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1053,4 +1058,85 @@ model LookupAnalyticsEvent {
   @@index([tenantId, userId, createdAt])
   @@index([sessionId, createdAt])
   @@index([tenantId, kind, createdAt])
+}
+
+/// OAuth 2.1 client registered for the Lookup MCP endpoint (RFC 7591 DCR).
+/// Not tenant-scoped — registration is anonymous; the user identity is bound
+/// later at the authorize step. Public (PKCE) clients have no secret.
+model OAuthClient {
+  id                      String   @id @default(cuid())
+  clientId                String   @unique
+  clientSecretHash        String?
+  clientName              String?
+  redirectUris            String[] @default([])
+  grantTypes              String[] @default([])
+  responseTypes           String[] @default([])
+  scope                   String?
+  tokenEndpointAuthMethod String   @default("none")
+  createdAt               DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Single-use OAuth authorization code (PKCE S256), ~60s TTL. Tenant-scoped
+/// because it already carries the resolved user identity from consent.
+model OAuthAuthorizationCode {
+  id                  String    @id @default(cuid())
+  codeHash            String    @unique
+  clientId            String
+  tenantId            String
+  userId              String
+  redirectUri         String
+  scope               String
+  codeChallenge       String
+  codeChallengeMethod String    @default("S256")
+  expiresAt           DateTime
+  consumedAt          DateTime?
+  createdAt           DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
+}
+
+/// Opaque OAuth access token (`lat_…`), ~15min TTL. Resolves to {tenantId,
+/// userId} so all existing plan/quota checks apply on the MCP path.
+model OAuthAccessToken {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  clientId   String
+  tenantId   String
+  userId     String
+  scope      String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
+}
+
+/// Opaque OAuth refresh token (`lrt_…`), ~60day TTL, rotated on use. The
+/// rotatedToId chain enables reuse-detection (a consumed token being
+/// presented again means the chain is compromised).
+model OAuthRefreshToken {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  clientId    String
+  tenantId    String
+  userId      String
+  scope       String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  rotatedToId String?
+  createdAt   DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
 }

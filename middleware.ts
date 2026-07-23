@@ -12,6 +12,7 @@ import {
   isLookupPublicPath,
   legacyIdeRedirectPath,
 } from "@/lib/lookup-product";
+import { LOOKUP_OAUTH_AUTHORIZE_PATH } from "@/lib/lookup/oauth/config";
 import { enterpriseUiAllowedForUser } from "@/lib/enterprise-app-enabled";
 import { desktopDownloadsEnabled } from "@/lib/desktop/downloads-enabled";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
@@ -56,6 +57,9 @@ function isDownloadsPath(pathname: string): boolean {
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/") return true;
   if (pathname.startsWith("/api/")) return true;
+  // OAuth 2.0 discovery metadata (RFC 8414 / RFC 9728) must be reachable
+  // unauthenticated so MCP clients can find the authorization server.
+  if (pathname.startsWith("/.well-known/")) return true;
   if (pathname.startsWith("/_next/")) return true;
   if (isLookupPublicPath(pathname)) return true;
   if (isDownloadsPath(pathname) && desktopDownloadsEnabled()) return true;
@@ -72,6 +76,29 @@ function isEnterpriseUiPath(pathname: string): boolean {
 
 function isSensitiveApiPath(pathname: string): boolean {
   return pathname.startsWith("/api/persistence/");
+}
+
+/**
+ * The login callbackUrl is normally just the pathname. The OAuth consent screen
+ * carries required query params (client_id, code_challenge, redirect_uri, state…)
+ * that must survive the login round-trip. The raw query can't be a callbackUrl —
+ * the embedded redirect_uri contains "://", which the open-redirect guard
+ * (sanitizeAppCallbackUrl) rejects. So pack the whole query into one base64url
+ * "req" param; the consent page unpacks it. Params are re-validated against the
+ * registered client on render + approval, so an unsigned pack can't cause an
+ * open redirect or token theft.
+ */
+function loginCallbackTarget(request: NextRequest): string {
+  const { pathname, search } = request.nextUrl;
+  if (pathname === LOOKUP_OAUTH_AUTHORIZE_PATH && search) {
+    const raw = search.startsWith("?") ? search.slice(1) : search;
+    const packed = btoa(raw)
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    return `${pathname}?req=${packed}`;
+  }
+  return pathname;
 }
 
 function shouldEnforceAppAuth(): boolean {
@@ -203,7 +230,7 @@ export async function middleware(request: NextRequest) {
   if (shouldEnforceAppAuth() && !isPublicPath(pathname)) {
     if (!token?.userId) {
       const login = new URL("/login", request.url);
-      login.searchParams.set("callbackUrl", pathname);
+      login.searchParams.set("callbackUrl", loginCallbackTarget(request));
       return withSecurityHeaders(request, NextResponse.redirect(login));
     }
     return withSecurityHeaders(
@@ -228,7 +255,7 @@ export async function middleware(request: NextRequest) {
 
   if (!token?.userId) {
     const login = new URL("/login", request.url);
-    login.searchParams.set("callbackUrl", pathname);
+    login.searchParams.set("callbackUrl", loginCallbackTarget(request));
     return withSecurityHeaders(request, NextResponse.redirect(login));
   }
 

@@ -10,6 +10,11 @@ import {
   listPersonalApiKeysForUser,
   revokePersonalApiKeyRow,
 } from "@/lib/persistence/repositories/personal-api-keys";
+import {
+  listConnectedAppsForUser,
+  revokeConnectedAppForUser,
+  type ConnectedApp,
+} from "@/lib/persistence/repositories/oauth";
 import { appendAuditEntry } from "@/lib/persistence/repositories/audit-events";
 import type { PersonalApiKey } from "@/lib/types";
 import { requireIdeSession } from "@/lib/ide/require-session";
@@ -87,6 +92,53 @@ export async function ideListLookupApiTokensAction(): Promise<PersonalApiKey[]> 
   return withTenantContext(ctx.tenantId, async () => {
     await ensureTenant(tenantMetaForId(ctx.tenantId));
     return listPersonalApiKeysForUser(ctx.tenantId, session.userId);
+  });
+}
+
+/**
+ * Apps the user connected over OAuth (Claude Desktop, Claude.ai, etc.) — one row
+ * per client holding a live refresh token. Separate from personal API tokens.
+ */
+export async function ideListConnectedAppsAction(): Promise<ConnectedApp[]> {
+  if (!isPersistenceEnabled()) return [];
+  const { session, ctx } = await requireIdeSession();
+  if (!checkTenantRateLimit(ctx.tenantId, "read")) {
+    throw new Error("Tenant rate limit exceeded");
+  }
+  return withTenantContext(ctx.tenantId, async () => {
+    await ensureTenant(tenantMetaForId(ctx.tenantId));
+    return listConnectedAppsForUser(ctx.tenantId, session.userId);
+  });
+}
+
+/** Disconnect one OAuth app — revokes every access + refresh token it holds. */
+export async function ideRevokeConnectedAppAction(clientId: string): Promise<void> {
+  if (!isPersistenceEnabled()) {
+    throw new Error("OAuth requires a configured database environment");
+  }
+  const { session, ctx } = await requireIdeSession();
+  if (!checkTenantRateLimit(ctx.tenantId, "write")) {
+    throw new Error("Tenant rate limit exceeded");
+  }
+
+  await withTenantContext(ctx.tenantId, async () => {
+    await ensureTenant(tenantMetaForId(ctx.tenantId));
+    const revoked = await revokeConnectedAppForUser(ctx.tenantId, session.userId, clientId);
+    if (revoked === 0) throw new Error("App not found");
+
+    await appendAuditEntry(
+      { tenantId: ctx.tenantId, actorId: session.userId },
+      {
+        id: `a_oauth_revoke_${Date.now().toString(36)}`,
+        at: new Date().toISOString(),
+        actorId: session.userId,
+        actorKind: "user",
+        action: "user.profile_update",
+        resourceKind: "personal_api_key",
+        resourceId: clientId,
+        justification: `Disconnected OAuth app ${clientId}`,
+      }
+    );
   });
 }
 

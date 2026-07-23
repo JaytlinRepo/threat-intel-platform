@@ -47,6 +47,7 @@ describe("prisma migrations", () => {
       "20260721180000_usage_event_tenant_created_at_index",
       "20260721200000_indicator_evidence_cve_indexes",
       "20260721220000_platform_corpus",
+      "20260723120000_lookup_oauth",
     ]);
   });
 

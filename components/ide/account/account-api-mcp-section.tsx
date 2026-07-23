@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { Loader2, PlusCircle, ShieldOff } from "lucide-react";
+import { Loader2, PlusCircle, ShieldOff, Unplug } from "lucide-react";
 import {
   ideAuthorizeLookupApiTokenAction,
   ideListLookupApiTokensAction,
   ideRevokeLookupApiTokenAction,
+  ideListConnectedAppsAction,
+  ideRevokeConnectedAppAction,
 } from "@/lib/ide/lookup-api-token-actions";
+import type { ConnectedApp } from "@/lib/persistence/repositories/oauth";
 import {
   normalizeIdePlan,
   planAllowsLookupApiAccess,
@@ -34,6 +37,7 @@ export function AccountApiMcpSection() {
   const { data: session, status } = useSession();
   const persistenceOn = isPersistenceEnabledClient();
   const [keys, setKeys] = useState<PersonalApiKey[] | null>(null);
+  const [apps, setApps] = useState<ConnectedApp[] | null>(null);
   const [name, setName] = useState("");
   const [authorizeRemoteAccess, setAuthorizeRemoteAccess] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,14 +51,22 @@ export function AccountApiMcpSection() {
   const reload = useCallback(async () => {
     if (!signedIn || !persistenceOn) {
       setKeys([]);
+      setApps([]);
       return;
     }
-    const rows = await ideListLookupApiTokensAction();
+    const [rows, connected] = await Promise.all([
+      ideListLookupApiTokensAction(),
+      ideListConnectedAppsAction().catch(() => [] as ConnectedApp[]),
+    ]);
     setKeys(rows);
+    setApps(connected);
   }, [signedIn, persistenceOn]);
 
   useEffect(() => {
-    void reload().catch(() => setKeys([]));
+    void reload().catch(() => {
+      setKeys([]);
+      setApps([]);
+    });
   }, [reload]);
 
   async function createKey(event: React.FormEvent) {
@@ -93,7 +105,22 @@ export function AccountApiMcpSection() {
     }
   }
 
+  async function disconnectApp(clientId: string) {
+    if (!signedIn) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await ideRevokeConnectedAppAction(clientId);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not disconnect app");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const active = (keys ?? []).filter((key) => key.status === "active");
+  const connectedApps = apps ?? [];
   const endpoint = mcpEndpointUrl();
 
   if (status === "loading") {
@@ -151,6 +178,44 @@ export function AccountApiMcpSection() {
           .
         </p>
       </section>
+
+      {connectedApps.length > 0 ? (
+        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+          <h2 className="text-[15px] font-medium text-foreground">Connected apps</h2>
+          <p className="text-[13px] leading-relaxed text-foreground/70">
+            Apps you connected over OAuth (Claude Desktop, Claude.ai, and other MCP clients). Each
+            runs lookups as you, subject to your plan’s daily limits. Disconnect to revoke access
+            immediately.
+          </p>
+          <ul className="divide-y divide-foreground/[0.06] rounded-lg border border-foreground/10">
+            {connectedApps.map((app) => (
+              <li
+                key={app.clientId}
+                className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-[14px] text-foreground">
+                    {app.clientName?.trim() || "Unnamed app"}
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-foreground/55">
+                    connected {relativeTime(app.connectedAt)}
+                    {app.lastUsedAt ? ` · last used ${relativeTime(app.lastUsedAt)}` : ""}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void disconnectApp(app.clientId)}
+                  disabled={busy}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground"
+                >
+                  <Unplug className="h-3.5 w-3.5" />
+                  Disconnect
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {!apiAllowed ? (
         <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">

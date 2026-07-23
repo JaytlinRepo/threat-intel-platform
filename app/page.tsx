@@ -11,6 +11,12 @@ import {
   Radar,
   Download,
   Monitor,
+  Command,
+  Sparkles,
+  ClipboardPaste,
+  Copy,
+  History,
+  Search,
 } from "lucide-react";
 import { PipelineTabs } from "@/components/landing/pipeline-tabs";
 import { CoreProducts } from "@/components/landing/core-products";
@@ -50,6 +56,7 @@ export default async function LandingPage() {
         <CoreProducts />
         <PipelineTabs preview={preview} />
         <ProductPreview verdict={preview.verdict} />
+        <VelocitySection />
         <ProofSection />
         <DeveloperAPI />
         {showDesktopDownloads ? <DesktopDownload /> : null}
@@ -209,6 +216,139 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
   );
 }
 
+function VelocitySection() {
+  const features = [
+    {
+      icon: Command,
+      title: "Command palette",
+      body:
+        "Hit \u2318K from anywhere and go straight to any indicator, past lookup, or view \u2014 no menus, no mouse.",
+    },
+    {
+      icon: Sparkles,
+      title: "Slash the pivot",
+      body:
+        "Type /associations, /cve, or /compare and the agent runs the next move for you, then hands back the evidence.",
+    },
+    {
+      icon: ClipboardPaste,
+      title: "Paste anything",
+      body:
+        "Drop a defanged IOC or a messy log dump; the values extract and refang themselves, ready to score.",
+    },
+    {
+      icon: Copy,
+      title: "Copy as anything",
+      body:
+        "Lift a full verdict as Markdown, CSV, or STIX 2.1 in one click \u2014 report-ready, share-ready.",
+    },
+    {
+      icon: History,
+      title: "See what changed",
+      body:
+        "Reopen an indicator and the delta is right there \u2014 how severity, score, and sources moved since your last look.",
+    },
+  ] as const;
+
+  return (
+    <section id="velocity" className="scroll-mt-24 border-b border-foreground/10">
+      <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
+          <div className="space-y-5">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
+              Built for speed · Keyboard-first
+            </div>
+            <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
+              Research at the speed of thought.
+            </h2>
+            <p className="text-foreground/70 leading-relaxed">
+              An investigation shouldn&apos;t be a scavenger hunt across ten tabs. One keystroke
+              takes you anywhere, the agent runs the pivots while you keep your hands on the
+              keyboard, and the evidence comes back the moment you ask. Fast enough to stay in
+              flow &mdash; and every move still leaves a trail you can defend.
+            </p>
+            <ul className="space-y-4 pt-1">
+              {features.map((f) => {
+                const Icon = f.icon;
+                return (
+                  <li key={f.title} className="flex items-start gap-3.5">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-foreground/10 bg-foreground/[0.04]">
+                      <Icon className="h-4 w-4 text-foreground" />
+                    </span>
+                    <span>
+                      <span className="block text-[15px] font-medium text-foreground">
+                        {f.title}
+                      </span>
+                      <span className="block text-[14px] leading-relaxed text-foreground/70">
+                        {f.body}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <PaletteMock />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// A still, premium mock of the ⌘K command palette — the keyboard-first entry
+// point. Purely presentational; mirrors the real pop-out search + slash menu.
+function PaletteMock() {
+  return (
+    <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)] backdrop-blur-sm">
+      <div className="overflow-hidden rounded-xl border border-foreground/10 bg-background/80">
+        <div className="flex items-center gap-3 border-b border-foreground/10 px-4 py-3">
+          <Search className="h-4 w-4 text-foreground/50" />
+          <span className="font-mono text-[15px] text-foreground/90">46.151.182.157</span>
+          <span
+            aria-hidden
+            className="ml-0.5 inline-block h-4 w-px animate-pulse bg-foreground/60"
+          />
+          <span className="ml-auto inline-flex items-center rounded-md border border-foreground/15 bg-foreground/[0.03] px-1.5 py-0.5 font-mono text-[11px] text-foreground/60">
+            ⌘K
+          </span>
+        </div>
+
+        <div className="space-y-0.5 p-2 text-sm">
+          <div className="flex items-center gap-3 rounded-lg bg-foreground/[0.06] px-3 py-2 text-foreground">
+            <ArrowRight className="h-3.5 w-3.5 text-foreground/70" />
+            <span>
+              Look up <span className="font-mono">46.151.182.157</span>
+            </span>
+            <span className="ml-auto font-mono text-[11px] text-foreground/50">↵</span>
+          </div>
+          <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-foreground/75">
+            <History className="h-3.5 w-3.5 text-foreground/50" />
+            <span className="font-mono">bluezno.cyou</span>
+            <span className="ml-auto text-[11px] uppercase tracking-[0.14em] text-foreground/40">
+              History
+            </span>
+          </div>
+          <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-foreground/75">
+            <Sparkles className="h-3.5 w-3.5 text-foreground/50" />
+            <span className="font-mono">/associations</span>
+            <span className="ml-auto text-[11px] uppercase tracking-[0.14em] text-foreground/40">
+              Agent
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 border-t border-foreground/10 px-4 py-2.5 text-[11px] text-foreground/50">
+          <span>↑↓ navigate</span>
+          <span>↵ open</span>
+          <span>esc close</span>
+          <span className="ml-auto font-mono text-foreground/45">/ · 1–4 · c</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ProofSection() {
   const points = [
     {
@@ -320,17 +460,33 @@ function DeveloperAPI() {
               enforcement stays a decision your team makes.
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <Capability icon={Sparkles} label="Remote MCP for Claude" />
               <Capability icon={Code2} label="Typed events + webhooks" />
               <Capability icon={Lock} label="Tenant-scoped tokens" />
               <Capability icon={Workflow} label="Push to EDR / NGFW / email" />
-              <Capability icon={ScrollText} label="Justification + audit on every call" />
             </ul>
+
+            <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-4">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                <Sparkles className="h-3.5 w-3.5" />
+                Bring reproducible verdicts into Claude
+              </div>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/65">
+                Connect Lookup as a remote MCP server and let your AI assistant triage indicators
+                with the same evidence and scoring as the app — one command.
+              </p>
+              <div className="mt-3 overflow-x-auto rounded-lg border border-foreground/10 bg-zinc-950 px-3 py-2 font-mono text-[12px] text-zinc-200">
+                <span className="text-zinc-500">$ </span>claude mcp add --transport http
+                intellescope-lookup <span className="text-emerald-400">&lt;url&gt;</span>
+              </div>
+            </div>
+
             <div>
               <Link
                 href="/docs/mcp"
                 className="inline-flex items-center gap-1.5 text-[15px] font-medium text-foreground hover:underline"
               >
-                Remote MCP in the guide <ArrowRight className="h-3.5 w-3.5" />
+                Connect Lookup to Claude <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div>
@@ -502,6 +658,9 @@ function Footer({
         <div className="flex flex-wrap items-center gap-5">
           <a href="#products" className="hover:text-foreground">
             Products
+          </a>
+          <a href="#velocity" className="hover:text-foreground">
+            Speed
           </a>
           <Link href="/pricing" className="hover:text-foreground">
             Pricing

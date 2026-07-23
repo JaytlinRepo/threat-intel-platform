@@ -2,6 +2,11 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 
 const KEY_PREFIX = "pk_live_";
 
+/** OAuth token prefixes — access, refresh, and single-use authorization code. */
+const OAUTH_ACCESS_PREFIX = "lat_";
+const OAUTH_REFRESH_PREFIX = "lrt_";
+const OAUTH_CODE_PREFIX = "lac_";
+
 function apiKeyPepper(): string | null {
   const raw = process.env.API_KEY_PEPPER?.trim();
   return raw || null;
@@ -45,4 +50,35 @@ export function generatePersonalApiKeyMaterial(): {
     prefix: `${KEY_PREFIX}…${suffix}`,
     secretHash: hashApiKeySecret(secret),
   };
+}
+
+/** Bearer token presented on the MCP endpoint that is an OAuth access token. */
+export function isOAuthAccessToken(value: string): boolean {
+  return (
+    value.startsWith(OAUTH_ACCESS_PREFIX) &&
+    value.length >= OAUTH_ACCESS_PREFIX.length + 24
+  );
+}
+
+/** Mint an opaque OAuth access token (`lat_…`) plus its at-rest hash. */
+export function generateOAuthAccessToken(): { token: string; tokenHash: string } {
+  const token = `${OAUTH_ACCESS_PREFIX}${randomBytes(32).toString("hex")}`;
+  return { token, tokenHash: hashApiKeySecret(token) };
+}
+
+/** Mint an opaque OAuth refresh token (`lrt_…`) plus its at-rest hash. */
+export function generateOAuthRefreshToken(): { token: string; tokenHash: string } {
+  const token = `${OAUTH_REFRESH_PREFIX}${randomBytes(32).toString("hex")}`;
+  return { token, tokenHash: hashApiKeySecret(token) };
+}
+
+/** Mint an opaque single-use authorization code (`lac_…`) plus its at-rest hash. */
+export function generateOAuthAuthorizationCode(): { code: string; codeHash: string } {
+  const code = `${OAUTH_CODE_PREFIX}${randomBytes(32).toString("hex")}`;
+  return { code, codeHash: hashApiKeySecret(code) };
+}
+
+/** Hash an OAuth token/code for lookup — reuses the peppered-HMAC scheme. */
+export function hashOAuthToken(value: string): string {
+  return hashApiKeySecret(value);
 }

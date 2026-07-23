@@ -51,13 +51,79 @@ Remote MCP is a **Pro / Max** capability. Free Lookup stays in the web app. On p
 
 ## Client setup
 
-Register as a remote Streamable HTTP MCP server in any compatible host:
+Lookup is a remote Streamable HTTP MCP server. Any compatible host connects with two
+values: the endpoint URL and your `pk_live_…` Bearer token (from Account → Connections →
+API & MCP). Have the token ready before you start.
+
+**Your endpoint URL.** Wherever the steps show `YOUR_HOST`, use the same domain you sign
+in on. On the hosted product that is `https://intellescope.io`, so the endpoint is
+`https://intellescope.io/api/lookup/mcp`. Self-hosted or white-label deployments substitute
+their own domain (set via `NEXT_PUBLIC_APP_URL` / `BRAND_DOMAIN`).
+
+### Connect to Claude Code
+
+Claude Code speaks remote HTTP MCP natively — add Lookup with one command:
+
+```bash
+claude mcp add --transport http intellescope-lookup \
+  https://intellescope.io/api/lookup/mcp \
+  --header "Authorization: Bearer pk_live_YOUR_TOKEN"
+
+# confirm it registered and the tools are live
+claude mcp list
+```
+
+Then, inside a session, ask Claude to use it — e.g. *"use intellescope-lookup to triage
+203.0.113.45."* It calls the tools directly and returns the ranked verdict with evidence.
+
+### Connect to Claude Desktop
+
+Claude Desktop runs MCP servers as local commands, so bridge to the remote endpoint with
+`mcp-remote`. Open **Settings → Developer → Edit Config**, add the entry to
+`claude_desktop_config.json`, then restart Claude Desktop:
 
 ```json
 {
   "mcpServers": {
     "intellescope-lookup": {
-      "url": "https://YOUR_HOST/api/lookup/mcp",
+      "command": "npx",
+      "args": [
+        "-y", "mcp-remote",
+        "https://intellescope.io/api/lookup/mcp",
+        "--header", "Authorization: Bearer pk_live_YOUR_TOKEN"
+      ]
+    }
+  }
+}
+```
+
+The Lookup tools then appear in the MCP tools menu. Requires Node.js (for `npx`).
+
+### Connect to ChatGPT
+
+ChatGPT connects to remote MCP servers through **custom connectors** (Pro, Business, and
+Enterprise plans):
+
+1. Open **Settings → Connectors → Create** (enable it under **Settings → Connectors →
+   Advanced** first if needed).
+2. Name it `Intellescope Lookup` and set the MCP server URL to
+   `https://intellescope.io/api/lookup/mcp` (your sign-in domain).
+3. For authentication, choose the token / API-key option and supply your `pk_live_…` token
+   as the Bearer credential, then create the connector.
+4. Enable the connector in a chat (plus / tools menu) and ask ChatGPT to look up an
+   indicator — it calls the Lookup tools directly.
+
+The token still enforces your Pro / Max plan limits regardless of which assistant calls it.
+
+### Any other MCP client
+
+Hosts that accept a remote HTTP MCP URL directly take the same two values:
+
+```json
+{
+  "mcpServers": {
+    "intellescope-lookup": {
+      "url": "https://intellescope.io/api/lookup/mcp",
       "headers": {
         "Authorization": "Bearer pk_live_YOUR_TOKEN"
       }
