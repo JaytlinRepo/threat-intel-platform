@@ -81,8 +81,20 @@ export function LookupMcpGuideSection() {
         <p className="text-[15px] leading-relaxed text-foreground/80">
           You&apos;ll need a <strong className="font-medium text-foreground">Pro or Max</strong>{" "}
           plan to connect (Free stays in the web app), and your usual daily limits still apply.
-          It takes two things: the address below and a token you create in your account.
+          There are two ways to connect:
         </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-foreground/80">
+          <li>
+            <strong className="font-medium text-foreground">Sign in (no token)</strong> — in Claude
+            Desktop or claude.ai, add the address below as a connector, then sign in and approve. No
+            token to copy or paste. This is the easiest path for Claude.
+          </li>
+          <li>
+            <strong className="font-medium text-foreground">Token</strong> — create a token in your
+            account and paste it into the assistant. Use this for Claude Code, ChatGPT, and other MCP
+            tools.
+          </li>
+        </ul>
         <p className="text-[14px] text-foreground/70">
           Address (the &ldquo;server URL&rdquo;):{" "}
           <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[13px]">
@@ -167,6 +179,49 @@ export function LookupMcpGuideSection() {
           </p>
         </div>
 
+        <h4 className="pt-2 text-[15px] font-medium text-foreground">
+          Connect to Claude Desktop or claude.ai — sign in, no token
+        </h4>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          This is the simplest way to connect Claude: you paste the address, then sign in to
+          Lookup and approve — there&apos;s no token to create or copy.
+        </p>
+        <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-foreground/75">
+          <li>
+            In <strong className="font-medium text-foreground">Claude Desktop</strong> open{" "}
+            <strong className="font-medium text-foreground">Settings → Connectors</strong>; in{" "}
+            <strong className="font-medium text-foreground">claude.ai</strong> open{" "}
+            <strong className="font-medium text-foreground">Settings → Connectors</strong> in your
+            browser. Choose <strong className="font-medium text-foreground">Add custom connector</strong>.
+          </li>
+          <li>
+            Name it <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">Intellescope</code>{" "}
+            and paste the address as the server URL:{" "}
+            <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">
+              {MCP_ENDPOINT}
+            </code>
+            .
+          </li>
+          <li>
+            A browser window opens on Intellescope. Sign in with your{" "}
+            <strong className="font-medium text-foreground">Pro or Max</strong> account and click{" "}
+            <strong className="font-medium text-foreground">Approve</strong> to let Claude run
+            lookups as you.
+          </li>
+          <li>
+            You&apos;re connected — the Lookup tools appear in Claude. Ask it to check an indicator,
+            e.g. <em>&ldquo;use Intellescope to triage 203.0.113.45.&rdquo;</em>
+          </li>
+        </ol>
+        <p className="text-[14px] leading-relaxed text-foreground/75">
+          The connection runs as your account and counts against your plan&apos;s daily limits,
+          just like the web app. You can review or revoke connected assistants anytime under{" "}
+          <Link href="/lookup/account/connections?section=api" className="underline hover:text-foreground">
+            Account → Connections → API &amp; MCP
+          </Link>
+          .
+        </p>
+
         <h4 className="pt-2 text-[15px] font-medium text-foreground">Connect to Claude Code</h4>
         <p className="text-[14px] leading-relaxed text-foreground/75">
           Add Lookup with a single command in your terminal. Paste your token where it says{" "}
@@ -189,9 +244,11 @@ claude mcp list`}
           tools directly and shows the ranked verdict with its evidence.
         </p>
 
-        <h4 className="pt-2 text-[15px] font-medium text-foreground">Connect to Claude Desktop</h4>
+        <h4 className="pt-2 text-[15px] font-medium text-foreground">
+          Connect to Claude Desktop with a token (alternative)
+        </h4>
         <p className="text-[14px] leading-relaxed text-foreground/75">
-          In Claude Desktop, open{" "}
+          Prefer a token over signing in — or automating the config? In Claude Desktop, open{" "}
           <strong className="font-medium text-foreground">Settings → Developer → Edit Config</strong>{" "}
           and paste the block below into the file that opens (
           <code className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono text-[12px]">claude_desktop_config.json</code>

@@ -26,9 +26,20 @@ import {
   type McpConnectionTest,
 } from "@/lib/ide/mcp-actions";
 import type { McpServerRecord } from "@/lib/ide/mcp-server-repository";
+import { ideListConnectedAppsAction } from "@/lib/ide/lookup-api-token-actions";
+import type { ConnectedApp } from "@/lib/persistence/repositories/oauth";
 
 const inputClass =
   "w-full rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-[13px] text-foreground placeholder:text-foreground/35 focus:outline-none focus:border-foreground/25";
+
+/** Anthropic's Claude sunburst mark, in currentColor. */
+function ClaudeMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M12 2.4c.34 0 .62.26.65.6l.5 5.34 3.36-4.17a.65.65 0 0 1 1.06.75l-2.5 4.76 4.8-2.4a.65.65 0 0 1 .63 1.13l-4.7 2.6 5.32.53a.65.65 0 0 1 0 1.3l-5.32.53 4.7 2.6a.65.65 0 0 1-.63 1.13l-4.8-2.4 2.5 4.76a.65.65 0 0 1-1.06.75l-3.36-4.17-.5 5.34a.65.65 0 0 1-1.3 0l-.5-5.34-3.36 4.17a.65.65 0 0 1-1.06-.75l2.5-4.76-4.8 2.4a.65.65 0 0 1-.63-1.13l4.7-2.6-5.32-.53a.65.65 0 0 1 0-1.3l5.32-.53-4.7-2.6a.65.65 0 0 1 .63-1.13l4.8 2.4-2.5-4.76a.65.65 0 0 1 1.06-.75l3.36 4.17.5-5.34c.03-.34.31-.6.65-.6Z" />
+    </svg>
+  );
+}
 
 export function AccountConnectorsGallery() {
   const [connectors, setConnectors] = useState<ResearchConnectorView[] | null>(null);
@@ -43,12 +54,20 @@ export function AccountConnectorsGallery() {
   const [test, setTest] = useState<McpConnectionTest | null>(null);
   const [busy, setBusy] = useState<"test" | "add" | null>(null);
   const [mcpError, setMcpError] = useState<string | null>(null);
+  // undefined = still loading, null = no Claude connection, ConnectedApp = live.
+  const [claudeApp, setClaudeApp] = useState<ConnectedApp | null | undefined>(undefined);
 
   useEffect(() => {
     void ideListResearchConnectorsAction()
       .then(setConnectors)
       .catch(() => setConnectors([]));
     void ideListMcpServersAction().then(setServers).catch(() => setServers([]));
+    void ideListConnectedAppsAction()
+      .then((apps) => {
+        const claude = apps.find((a) => /claude/i.test(a.clientName ?? ""));
+        setClaudeApp(claude ?? null);
+      })
+      .catch(() => setClaudeApp(null));
   }, []);
 
   async function toggle(connector: ResearchConnectorView) {
@@ -166,6 +185,50 @@ export function AccountConnectorsGallery() {
             <Plus className="h-3.5 w-3.5" />
             Add MCP
           </button>
+        )}
+      </div>
+
+      <div className="mt-4 flex items-center gap-3 rounded-lg border border-white/[0.08] bg-foreground/[0.02] p-3">
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
+            claudeApp
+              ? "bg-emerald-400/[0.12] text-emerald-500 dark:text-emerald-300"
+              : "bg-foreground/[0.06] text-foreground/50"
+          }`}
+        >
+          <ClaudeMark className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-foreground">Claude</span>
+            <span className="text-[10px] uppercase tracking-wide text-foreground/40">
+              MCP client
+            </span>
+          </div>
+          <p className="mt-0.5 text-[12px] leading-snug text-foreground/60">
+            {claudeApp
+              ? `Claude is connected to your account${
+                  claudeApp.lastUsedAt
+                    ? ` — last used ${new Date(claudeApp.lastUsedAt).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })}`
+                    : ""
+                }.`
+              : "Add Intellescope as a connector in Claude Desktop or claude.ai to research indicators from Claude."}
+          </p>
+        </div>
+        {claudeApp === undefined ? (
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-foreground/40" />
+        ) : claudeApp ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-400/[0.08] px-2.5 py-1 text-[11px] text-emerald-600 dark:text-emerald-200/90">
+            <Check className="h-3 w-3" />
+            Connected
+          </span>
+        ) : (
+          <span className="inline-flex shrink-0 items-center rounded-md border border-foreground/12 px-2.5 py-1 text-[11px] text-foreground/50">
+            Not connected
+          </span>
         )}
       </div>
 
