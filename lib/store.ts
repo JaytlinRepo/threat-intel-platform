@@ -1557,6 +1557,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
       let auditEntry: AuditEntry | undefined;
       let platformEvent: PlatformEvent | undefined;
+      let nextEvents = s.events;
       if (manual) {
         auditEntry = {
           id: `a_${Math.random().toString(36).slice(2, 10)}`,
@@ -1568,7 +1569,7 @@ export const useStore = create<StoreState>((set, get) => ({
           resourceId: indicatorId,
           justification: `Vendor refresh · ${evidenceCreated} new claim${evidenceCreated === 1 ? "" : "s"}`,
         };
-        platformEvent = appendEvent(s.events, {
+        nextEvents = appendEvent(s.events, {
           kind: "indicator.enriched",
           actorId: s.currentUserId,
           scope: { kind: "indicator", id: indicatorId },
@@ -1578,7 +1579,8 @@ export const useStore = create<StoreState>((set, get) => ({
             claimsAttached: evidenceCreated,
             durationMs: enrichment.durationMs,
           },
-        })[0];
+        });
+        platformEvent = nextEvents[0];
         syncPayload = { auditEntry, platformEvent };
       }
 
@@ -1599,19 +1601,7 @@ export const useStore = create<StoreState>((set, get) => ({
           ? [...s.evidence, ...applied.newEvidence]
           : s.evidence,
         audit: auditEntry ? [auditEntry, ...s.audit] : s.audit,
-        events: manual
-          ? appendEvent(s.events, {
-              kind: "indicator.enriched",
-              actorId: s.currentUserId,
-              scope: { kind: "indicator", id: indicatorId },
-              payload: {
-                indicatorId,
-                sourcesQueried: enrichment.sources.length,
-                claimsAttached: evidenceCreated,
-                durationMs: enrichment.durationMs,
-              },
-            })
-          : s.events,
+        events: nextEvents,
       };
     });
 
@@ -1648,7 +1638,7 @@ export const useStore = create<StoreState>((set, get) => ({
       resourceKind: "indicator",
       resourceId: id,
     };
-    const platformEvent = appendEvent(s.events, {
+    const nextEvents = appendEvent(s.events, {
       kind: "indicator.promoted",
       actorId: s.currentUserId,
       scope: { kind: "indicator", id },
@@ -1657,21 +1647,13 @@ export const useStore = create<StoreState>((set, get) => ({
         fromState: previous.state,
         toState: "published",
       },
-    })[0];
+    });
+    const platformEvent = nextEvents[0];
 
     set({
       indicators: s.indicators.map((i) => (i.id === id ? { ...i, state: "published" } : i)),
       audit: [auditEntry, ...s.audit],
-      events: appendEvent(s.events, {
-        kind: "indicator.promoted",
-        actorId: s.currentUserId,
-        scope: { kind: "indicator", id },
-        payload: {
-          indicatorId: id,
-          fromState: previous.state,
-          toState: "published",
-        },
-      }),
+      events: nextEvents,
     });
 
     void syncPromoteIndicator({
@@ -1696,7 +1678,7 @@ export const useStore = create<StoreState>((set, get) => ({
       resourceKind: "indicator",
       resourceId: id,
     };
-    const platformEvent = appendEvent(s.events, {
+    const nextEvents = appendEvent(s.events, {
       kind: "indicator.deprecated",
       actorId: s.currentUserId,
       scope: { kind: "indicator", id },
@@ -1705,21 +1687,13 @@ export const useStore = create<StoreState>((set, get) => ({
         fromState: previous.state,
         toState: "deprecated",
       },
-    })[0];
+    });
+    const platformEvent = nextEvents[0];
 
     set({
       indicators: s.indicators.map((i) => (i.id === id ? { ...i, state: "deprecated" } : i)),
       audit: [auditEntry, ...s.audit],
-      events: appendEvent(s.events, {
-        kind: "indicator.deprecated",
-        actorId: s.currentUserId,
-        scope: { kind: "indicator", id },
-        payload: {
-          indicatorId: id,
-          fromState: previous.state,
-          toState: "deprecated",
-        },
-      }),
+      events: nextEvents,
     });
 
     void syncDeprecateIndicator({
@@ -1760,7 +1734,7 @@ export const useStore = create<StoreState>((set, get) => ({
       resourceId: input.indicatorId,
       justification: `${input.controlKind}:${input.outcome}`,
     };
-    const platformEvent = appendEvent(s.events, {
+    const nextEvents = appendEvent(s.events, {
       kind: "disposition.received",
       actorId: s.currentUserId,
       scope: { kind: "indicator", id: input.indicatorId },
@@ -1770,22 +1744,13 @@ export const useStore = create<StoreState>((set, get) => ({
         bypassCause: input.bypassCause,
         verdictScoreAtTime: input.verdictScoreAtTime,
       },
-    })[0];
+    });
+    const platformEvent = nextEvents[0];
 
     set({
       dispositions: [disposition, ...s.dispositions],
       audit: [auditEntry, ...s.audit],
-      events: appendEvent(s.events, {
-        kind: "disposition.received",
-        actorId: s.currentUserId,
-        scope: { kind: "indicator", id: input.indicatorId },
-        payload: {
-          indicatorId: input.indicatorId,
-          outcome: input.outcome,
-          bypassCause: input.bypassCause,
-          verdictScoreAtTime: input.verdictScoreAtTime,
-        },
-      }),
+      events: nextEvents,
     });
 
     void syncRecordDisposition({
