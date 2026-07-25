@@ -40,6 +40,8 @@ export {
   ideMalwareDossierAction,
   ideGetMalwareSessionAction,
   ideMalwareAssessmentAction,
+  ideThreatActorDossierAction,
+  ideThreatActorAssessmentAction,
   ideRefreshEnrichmentAction,
   EnrichmentRefreshCooldownError,
   ideGetSessionAction,

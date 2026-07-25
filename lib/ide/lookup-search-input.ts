@@ -5,6 +5,7 @@ import { extractIocsFromText } from "@/lib/agent/attachments";
 import { refangIndicatorValue } from "@/lib/indicator-normalize";
 import { isValidCveId, normalizeCveId } from "@/lib/platform-feeds/cve-id";
 import { isMalwareQueryCandidate } from "@/lib/ide/malware-detect";
+import { isThreatActorQueryCandidate } from "@/lib/ide/threat-actor-detect";
 
 /**
  * Turn pasted clipboard text into a lookup-ready value, or `null` to let the
@@ -62,13 +63,15 @@ export function collectLookupSegments(raw: string): string[] {
   return [...completedSegments, ...(active ? [active] : [])];
 }
 
-/** Split mixed input into CVE dossier ids, malware-family queries, and IOC values. */
+/** Split mixed input into CVE ids, threat-actor queries, malware queries, and IOC values. */
 export function partitionLookupSegments(segments: string[]): {
   cveIds: string[];
+  threatActorQueries: string[];
   malwareQueries: string[];
   indicatorValues: string[];
 } {
   const cveIds: string[] = [];
+  const threatActorQueries: string[] = [];
   const malwareQueries: string[] = [];
   const indicatorValues: string[] = [];
   const seenCves = new Set<string>();
@@ -82,6 +85,12 @@ export function partitionLookupSegments(segments: string[]): {
       cveIds.push(cveId);
       continue;
     }
+    // Actor designators (APT29, UNC2452, G0016, …) are unambiguous — route them
+    // to the actor dossier BEFORE the looser malware heuristic can claim them.
+    if (isThreatActorQueryCandidate(trimmed)) {
+      threatActorQueries.push(trimmed);
+      continue;
+    }
     // Freeform name (no dot / multi-word, not an IOC) → candidate malware family;
     // the server confirms it against the ThreatFox catalog.
     if (isMalwareQueryCandidate(trimmed)) {
@@ -90,7 +99,30 @@ export function partitionLookupSegments(segments: string[]): {
     }
     indicatorValues.push(trimmed);
   }
-  return { cveIds, malwareQueries, indicatorValues };
+  return { cveIds, threatActorQueries, malwareQueries, indicatorValues };
+}
+
+/** What a typed query will open — drives the command-palette type badge/icon. */
+export type LookupQueryKind = "cve" | "actor" | "malware" | "indicator" | "mixed" | "empty";
+
+/**
+ * Classify a raw search query for the palette typeahead. Reuses the same
+ * detection precedence as {@link partitionLookupSegments} (CVE → actor → malware
+ * → indicator) so the badge matches what Enter actually opens. Mixed input (more
+ * than one bucket, e.g. a comma-separated list) reports "mixed".
+ */
+export function classifyLookupQuery(raw: string): LookupQueryKind {
+  const segments = collectLookupSegments(raw);
+  if (segments.length === 0) return "empty";
+  const { cveIds, threatActorQueries, malwareQueries, indicatorValues } =
+    partitionLookupSegments(segments);
+  const buckets: LookupQueryKind[] = [
+    cveIds.length > 0 ? "cve" : null,
+    threatActorQueries.length > 0 ? "actor" : null,
+    malwareQueries.length > 0 ? "malware" : null,
+    indicatorValues.length > 0 ? "indicator" : null,
+  ].filter((b): b is LookupQueryKind => b !== null);
+  return buckets.length === 1 ? buckets[0]! : "mixed";
 }
 
 export function lookupSegmentKey(raw: string): string | null {

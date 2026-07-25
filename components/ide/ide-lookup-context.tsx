@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import type { ideCompareAction } from "@/lib/ide/actions";
 import type { CveDossier } from "@/lib/ide/cve-dossier";
 import type { MalwareDossier } from "@/lib/ide/malware-dossier";
+import type { ThreatActorDossier } from "@/lib/ide/threat-actor-dossier";
 import type { IdeBulkLookupRow } from "@/lib/ide/bulk-lookup";
 import type { IdeHistoryEntry } from "@/lib/ide/history-entry";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
@@ -44,6 +45,13 @@ export type WorkspaceTab =
       sessionId: string | null;
       title: string;
       dossier: MalwareDossier;
+    }
+  | {
+      id: string;
+      kind: "actor";
+      sessionId: string | null;
+      title: string;
+      dossier: ThreatActorDossier;
     };
 
 export type BulkCollectionMutationResult =
@@ -88,6 +96,8 @@ export interface IdeLookupContextValue {
   openCveDossier: (cveId: string) => Promise<void>;
   /** Open a malware-family dossier tab from search or an indicator pivot. */
   openMalwareDossier: (query: string) => Promise<void>;
+  /** Open a threat-actor dossier tab from search or an indicator pivot. */
+  openThreatActorDossier: (query: string) => Promise<void>;
   refreshSessionEnrichment: (sessionId: string) => Promise<void>;
   openBulkHistory: (entryId: string) => void;
   removeFromHistory: (entry: IdeHistoryEntry) => Promise<void>;

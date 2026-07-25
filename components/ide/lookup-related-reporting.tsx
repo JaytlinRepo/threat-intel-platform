@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Newspaper } from "lucide-react";
 import { agentWebSearchAction } from "@/lib/agent/web-search-actions";
+import { ideMalwareFamilyAliasesAction } from "@/lib/ide/lookup-actions";
 import { extractIndicatorAssociations } from "@/lib/agent/research-tools/indicator-associations";
+import {
+  narrowRelatedReporting,
+  type ReportingNeedle,
+} from "@/lib/agent/research-tools/related-reporting-relevance";
 import type { AgentWebCitation } from "@/lib/agent/types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 
@@ -27,18 +32,34 @@ function hostnameOf(url: string): string | null {
  * results, so clean indicators stay uncluttered.
  */
 export function LookupRelatedReporting({ enrichment }: { enrichment: EnrichmentResult }) {
-  const { query, topic } = useMemo(() => {
-    const families = extractIndicatorAssociations(enrichment).malwareFamilies;
-    const family = families[0]?.family;
+  const { query, topic, needles, families } = useMemo(() => {
+    const { malwareFamilies, cves } = extractIndicatorAssociations(enrichment);
+    const indicatorValue = enrichment.indicatorValue;
+    const familyNames = malwareFamilies.map((m) => m.family);
+
+    // A citation is only kept if it names one of THESE specific entities. Tier 0
+    // (the indicator value itself) is the strongest corroboration — someone else
+    // reported THIS thing. Tier 1 is the attributed threat written up under its
+    // own name (malware family or an exploited CVE). Generic behavior words are
+    // deliberately absent: they would refill the strip with noise.
+    const built: ReportingNeedle[] = [{ value: indicatorValue, tier: 0 }];
+    for (const family of familyNames) built.push({ value: family, tier: 1 });
+    for (const { cveId } of cves) built.push({ value: cveId, tier: 1 });
+
+    const family = familyNames[0];
     if (family) {
       return {
         topic: family,
+        needles: built,
+        families: familyNames,
         query: `latest ${family} advisories and threat reports`,
       };
     }
     return {
-      topic: enrichment.indicatorValue,
-      query: `${enrichment.indicatorValue} threat intel and advisories`,
+      topic: indicatorValue,
+      needles: built,
+      families: familyNames,
+      query: `${indicatorValue} threat intel and advisories`,
     };
   }, [enrichment]);
 
@@ -49,11 +70,27 @@ export function LookupRelatedReporting({ enrichment }: { enrichment: EnrichmentR
     let cancelled = false;
     setStatus("loading");
     setItems([]);
-    void agentWebSearchAction({ query })
-      .then((res) => {
+    // Run the search and the family-alias resolution together: aliases widen the
+    // tier-1 needles so coverage written under a family's other name (Escobar →
+    // Aberebot) still matches. Aliases are best-effort — an empty result just
+    // leaves the un-expanded needles.
+    void Promise.all([
+      agentWebSearchAction({ query }),
+      families.length > 0
+        ? ideMalwareFamilyAliasesAction({ families }).catch(() => [] as string[])
+        : Promise.resolve([] as string[]),
+    ])
+      .then(([res, aliases]) => {
         if (cancelled) return;
-        // Only surface real reporting — skip deterministic portal/search-hub links.
-        setItems(res.ok && res.live ? (res.citations ?? []).slice(0, MAX_ITEMS) : []);
+        const expanded: ReportingNeedle[] = [
+          ...needles,
+          ...aliases.map((value) => ({ value, tier: 1 })),
+        ];
+        // Only surface real reporting — skip deterministic portal/search-hub
+        // links, then keep only citations that actually name this indicator or
+        // its attributed topic (drops generic vendor landing pages).
+        const live = res.ok && res.live ? res.citations ?? [] : [];
+        setItems(narrowRelatedReporting(live, { needles: expanded, limit: MAX_ITEMS }));
       })
       .catch(() => {
         if (!cancelled) setItems([]);
@@ -64,7 +101,7 @@ export function LookupRelatedReporting({ enrichment }: { enrichment: EnrichmentR
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [query, needles, families]);
 
   // Nothing to show and no longer searching → render nothing (keeps clean
   // indicators from carrying an empty section).

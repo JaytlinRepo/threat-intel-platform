@@ -84,6 +84,23 @@ describe("tag-library", () => {
     );
   });
 
+  it("explains curated threat-actor glossary entries", () => {
+    expect(explainTag("Sandworm").category).toBe("threat-actor");
+    expect(explainTag("Sandworm").description).toMatch(/NotPetya|GRU/i);
+    expect(explainTag("APT41").description).toMatch(/Double Dragon|Wicked Panda/i);
+    expect(explainTag("scattered-spider").description).toMatch(/social engineering/i);
+    expect(hasTagExplanation("mustang-panda")).toBe(true);
+  });
+
+  it("resolves threat-actor aliases to canonical glossary copy", () => {
+    // explainTag keeps the queried slug as `.tag` but resolves the alias to the
+    // canonical entry's copy, so assert on the description it folds onto.
+    expect(explainTag("Fancy Bear").description).toMatch(/Fancy Bear|Forest Blizzard/i);
+    expect(explainTag("Cl0p").description).toMatch(/MOVEit|TA505/i);
+    expect(explainTag("Wicked Panda").description).toMatch(/Double Dragon|Wicked Panda/i);
+    expect(explainTag("Octo Tempest").description).toMatch(/social engineering|SIM/i);
+  });
+
   it("falls back for unknown tenant tags", () => {
     const custom = explainTag("my-custom-campaign");
     expect(custom.origin).toBe("tenant");
@@ -99,7 +116,7 @@ describe("tag-library", () => {
 
   it("predicts prefix matches for the active token", () => {
     const library = buildTagLibrary();
-    const hits = predictTags("co", { library, exclude: [], limit: 5 });
+    const hits = predictTags("co", { library, exclude: [], limit: 8 });
     expect(hits.some((h) => h.tag === "command-and-control")).toBe(true);
   });
 

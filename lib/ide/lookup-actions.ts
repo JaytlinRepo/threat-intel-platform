@@ -19,7 +19,7 @@ import {
   revokeLookupShare,
 } from "./lookup-share-repository";
 import { getCatalogEntry } from "@/lib/integration-catalog";
-import type { IndicatorType } from "@/lib/types";
+import type { IndicatorType, ThreatGroup } from "@/lib/types";
 import { buildIdeOpenContext } from "./open-context";
 import { inferMitreTechniquesFromEnrichment } from "./mitre-infer";
 import {
@@ -37,6 +37,19 @@ import { buildCveDossier, loadLinkedIndicatorsFromDb, type CveDossier } from "./
 import { generateCveAssessment, type CveAssessment } from "./cve-assessment";
 import { buildMalwareDossier, type MalwareDossier } from "./malware-dossier";
 import { generateMalwareAssessment } from "./malware-assessment";
+import {
+  buildThreatActorDossier,
+  type ThreatActorDossier,
+  type ThreatActorLinkedIndicator,
+} from "./threat-actor-dossier";
+import { generateThreatActorAssessment } from "./threat-actor-assessment";
+import { listThreatGroupsForApi } from "@/lib/persistence/repositories/threat-groups";
+import { getDb } from "@/lib/db/transaction-context";
+import {
+  getMalwareCatalog,
+  normalizeMalwareName,
+  resolveMalwareFamily,
+} from "@/lib/enrichment/malware-catalog";
 import {
   deleteCveLookupSession,
   getCveLookupSession,
@@ -362,6 +375,93 @@ export async function ideMalwareAssessmentAction(input: {
   const dossier = await buildMalwareDossier(input.query, { apiKey });
   if (!dossier.found) return null;
   return generateMalwareAssessment(dossier);
+}
+
+/** Load tenant-curated actors (for motivation/origin overlay) under RLS. */
+async function loadTenantThreatGroups(tenantId: string): Promise<ThreatGroup[]> {
+  return withTenantContext(tenantId, async () => {
+    const { rows } = await listThreatGroupsForApi(tenantId, { limit: 500 });
+    return rows;
+  });
+}
+
+/** Tenant indicators tagged with the resolved actor's group id (RLS-scoped). */
+async function loadActorLinkedIndicators(
+  tenantId: string,
+  groupId: string
+): Promise<ThreatActorLinkedIndicator[]> {
+  return withTenantContext(tenantId, async () => {
+    const rows = await getDb().indicator.findMany({
+      where: { threatGroupIds: { has: groupId }, deletedAt: null },
+      select: { id: true, type: true, value: true },
+      take: 50,
+    });
+    return rows.map((row) => ({
+      indicatorId: row.id,
+      type: row.type as IndicatorType,
+      value: row.value,
+    }));
+  });
+}
+
+/** Search by threat actor — MITRE ATT&CK group index + tenant curation overlay.
+ *  Actors are CONTEXT, never scored; lookups are ephemeral (no persisted session). */
+export async function ideThreatActorDossierAction(input: {
+  query: string;
+}): Promise<{ dossier: ThreatActorDossier; sessionId: string | null }> {
+  const { ctx } = await requireIdeSession();
+  const localGroups = await loadTenantThreatGroups(ctx.tenantId);
+  const dossier = await buildThreatActorDossier(input.query, {
+    localGroups,
+    loadLinkedIndicators: (groupId) => loadActorLinkedIndicators(ctx.tenantId, groupId),
+  });
+  return { dossier, sessionId: null };
+}
+
+/** On-demand AI assessment for a threat actor — web-search grounded synthesis. */
+export async function ideThreatActorAssessmentAction(input: {
+  query: string;
+}): Promise<CveAssessment | null> {
+  const { ctx } = await requireIdeSession();
+  const localGroups = await loadTenantThreatGroups(ctx.tenantId);
+  const dossier = await buildThreatActorDossier(input.query, {
+    localGroups,
+    loadLinkedIndicators: (groupId) => loadActorLinkedIndicators(ctx.tenantId, groupId),
+  });
+  if (!dossier.found) return null;
+  return generateThreatActorAssessment(dossier);
+}
+
+/**
+ * Alternate names for attributed malware families, from the ThreatFox catalog
+ * (data-driven, not a hand-kept map). Lets "Related reporting" also match
+ * coverage written under a family's alias — e.g. an indicator attributed to
+ * "Escobar" still matches an advisory that only says "Aberebot". Returns the
+ * printable + every alias, minus the name we already have. Empty when the
+ * abuse.ch key is unset or the family is unknown — the caller degrades to the
+ * un-expanded needles.
+ */
+export async function ideMalwareFamilyAliasesAction(input: {
+  families: string[];
+}): Promise<string[]> {
+  if (input.families.length === 0) return [];
+  try {
+    const { ctx } = await requireIdeSession();
+    const apiKey = await resolveAbuseChKey(ctx.tenantId);
+    const catalog = await getMalwareCatalog({ apiKey });
+    const out = new Set<string>();
+    for (const family of input.families) {
+      const entry = resolveMalwareFamily(family, catalog);
+      if (!entry) continue;
+      const have = normalizeMalwareName(family);
+      for (const name of [entry.printable, ...entry.aliases]) {
+        if (normalizeMalwareName(name) !== have) out.add(name);
+      }
+    }
+    return [...out];
+  } catch {
+    return [];
+  }
 }
 
 export async function ideRefreshEnrichmentAction(

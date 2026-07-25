@@ -219,6 +219,113 @@ export const OPEN_SOURCE_TAG_LIBRARY: TagLibraryEntry[] = [
     description:
       "Microsoft’s name for the actor behind the 2020 SolarWinds campaign (overlaps with APT29 / Midnight Blizzard tracking).",
   },
+  {
+    tag: "apt41",
+    label: "APT41",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "China-linked group (aka Double Dragon, Barium, Wicked Panda) that blends state-directed espionage with financially motivated intrusions.",
+  },
+  {
+    tag: "apt1",
+    label: "APT1",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "China-linked espionage group (aka Comment Crew), publicly attributed to PLA Unit 61398 in Mandiant’s 2013 report.",
+  },
+  {
+    tag: "sandworm",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Russia GRU-linked group (aka Voodoo Bear, TeleBots) known for destructive operations including NotPetya and attacks on Ukraine’s power grid.",
+  },
+  {
+    tag: "turla",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Russia-linked espionage group (aka Snake, Venomous Bear, Waterbug) noted for stealthy long-running intrusions against government and diplomatic targets.",
+  },
+  {
+    tag: "kimsuky",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "DPRK-linked espionage group (aka Velvet Chollima) that targets policy, research, and think-tank organizations through spearphishing.",
+  },
+  {
+    tag: "muddywater",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Iran-linked espionage group (aka Static Kitten, Mercury) tied to Iran’s intelligence ministry and campaigns across the Middle East.",
+  },
+  {
+    tag: "charming-kitten",
+    label: "Charming Kitten",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Iran-linked group (aka APT35, Phosphorus, Mint Sandstorm) focused on credential phishing against journalists, academics, and dissidents.",
+  },
+  {
+    tag: "scattered-spider",
+    label: "Scattered Spider",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Financially motivated group (aka UNC3944, Octo Tempest, Muddled Libra) known for aggressive social engineering, SIM swaps, and help-desk impersonation.",
+  },
+  {
+    tag: "wizard-spider",
+    label: "Wizard Spider",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Russia-based crimeware group behind TrickBot, Ryuk, and Conti operations, blending banking malware with big-game ransomware.",
+  },
+  {
+    tag: "conti",
+    label: "Conti",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Ransomware-as-a-service operation (overlapping Wizard Spider) responsible for high-impact enterprise extortion before its 2022 breakup.",
+  },
+  {
+    tag: "lockbit",
+    label: "LockBit",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Prolific ransomware-as-a-service operation run as an affiliate program, among the most active extortion brands until 2024 law-enforcement action.",
+  },
+  {
+    tag: "gamaredon",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Russia FSB-linked group (aka Primitive Bear, Shuckworm) that runs high-volume espionage campaigns almost exclusively against Ukraine.",
+  },
+  {
+    tag: "mustang-panda",
+    label: "Mustang Panda",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "China-linked espionage group (aka Bronze President, Earth Preta) targeting government, NGO, and diplomatic entities with PlugX and lure documents.",
+  },
+  {
+    tag: "clop",
+    label: "Cl0p",
+    origin: "misp",
+    category: "threat-actor",
+    description:
+      "Extortion group (linked to TA505) known for mass exploitation of managed-file-transfer flaws such as MOVEit and GoAnywhere for data theft.",
+  },
   // OTX / community malware & infra labels
   {
     tag: "c2",
@@ -963,6 +1070,7 @@ const TAG_ALIASES: Record<string, string> = {
   scanner: "scanning",
   scanners: "scanners",
   portscan: "port-scan",
+  bruteforce: "brute-force",
   "background-noise": "internet-noise",
   malwarebazaar: "malware-bazaar",
   malware_download: "malware-download",
@@ -970,9 +1078,41 @@ const TAG_ALIASES: Record<string, string> = {
   "cozy-bear": "apt29",
   "midnight-blizzard": "apt29",
   "actor-apt29": "apt29",
+  "fancy-bear": "apt28",
+  "forest-blizzard": "apt28",
+  "wicked-panda": "apt41",
+  "double-dragon": "apt41",
+  barium: "apt41",
+  "comment-crew": "apt1",
+  "voodoo-bear": "sandworm",
+  telebots: "sandworm",
+  "venomous-bear": "turla",
+  "velvet-chollima": "kimsuky",
+  "static-kitten": "muddywater",
+  apt35: "charming-kitten",
+  phosphorus: "charming-kitten",
+  "mint-sandstorm": "charming-kitten",
+  unc3944: "scattered-spider",
+  "octo-tempest": "scattered-spider",
+  "muddled-libra": "scattered-spider",
+  "bronze-president": "mustang-panda",
+  "earth-preta": "mustang-panda",
+  "primitive-bear": "gamaredon",
+  shuckworm: "gamaredon",
+  cl0p: "clop",
   exfil: "exfiltration",
   ek: "exploit-kit",
 };
+
+/**
+ * Alias-resolved, normalized slug for a raw tag. Folds case/format variants
+ * (BRUTE-FORCE, brute-force, bruteforce) and known synonyms (cozy-bear → apt29)
+ * onto one canonical key so the display path can dedupe honestly.
+ */
+export function canonicalTag(rawTag: string): string {
+  const tag = normalizeIndicatorTag(rawTag);
+  return TAG_ALIASES[tag] ?? tag;
+}
 
 const ORIGIN_RANK: Record<TagLibraryOrigin, number> = {
   tenant: 0,

@@ -32,6 +32,7 @@ export function LookupCopyAsButton({
             verdictChip: session.verdictChip,
             evidence: session.verdictEvidence,
             sources: session.verdictSources,
+            notes: session.notes,
           }),
           format
         )

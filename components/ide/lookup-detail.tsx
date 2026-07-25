@@ -77,6 +77,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
     [session.verdictSources]
   );
 
+
   const openContext = session.enrichment
     ? buildIdeOpenContext({
         indicatorType: session.indicatorType,

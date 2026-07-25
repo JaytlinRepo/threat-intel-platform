@@ -2,27 +2,45 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, Home, Search, Settings } from "lucide-react";
+import { ArrowRight, Bug, Clock, Crosshair, Home, Search, ShieldAlert, Settings } from "lucide-react";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ideHistoryEntryLabel } from "@/lib/ide/history-entry";
 import { LOOKUP_OPEN_PALETTE_EVENT } from "@/lib/ide/lookup-hotkeys";
-import { pastedLookupValue } from "@/lib/ide/lookup-search-input";
+import { classifyLookupQuery, pastedLookupValue } from "@/lib/ide/lookup-search-input";
 import { cn } from "@/lib/utils";
 
 interface PaletteItem {
   id: string;
   label: string;
   hint?: string;
-  icon: "lookup" | "history" | "home" | "settings";
+  /** Optional type pill (e.g. "Threat actor") shown before the hint. */
+  badge?: string;
+  icon: "lookup" | "actor" | "malware" | "cve" | "history" | "home" | "settings";
   run: () => void;
 }
 
 const ICONS = {
   lookup: Search,
+  actor: Crosshair,
+  malware: Bug,
+  cve: ShieldAlert,
   history: Clock,
   home: Home,
   settings: Settings,
 } as const;
+
+/** Type-aware chrome for the "run lookup" palette item — matches what Enter opens. */
+const RUN_LOOKUP_KIND: Record<
+  string,
+  { icon: PaletteItem["icon"]; badge?: string }
+> = {
+  cve: { icon: "cve", badge: "CVE" },
+  actor: { icon: "actor", badge: "Threat actor" },
+  malware: { icon: "malware", badge: "Malware" },
+  indicator: { icon: "lookup", badge: "Indicator" },
+  mixed: { icon: "lookup", badge: "Multiple" },
+  empty: { icon: "lookup" },
+};
 
 /**
  * ⌘K / Ctrl+K command palette for the Lookup workspace: run a lookup, jump to a
@@ -75,11 +93,13 @@ export function LookupCommandPalette() {
     const out: PaletteItem[] = [];
 
     if (q.length > 0) {
+      const kind = RUN_LOOKUP_KIND[classifyLookupQuery(q)] ?? RUN_LOOKUP_KIND.empty!;
       out.push({
         id: "run-lookup",
         label: `Look up “${q}”`,
         hint: "Enter",
-        icon: "lookup",
+        badge: kind.badge,
+        icon: kind.icon,
         run: () => void lookup.runLookup(q),
       });
     }
@@ -199,6 +219,11 @@ export function LookupCommandPalette() {
                 >
                   <Icon className="h-4 w-4 shrink-0 text-foreground/45" />
                   <span className="min-w-0 flex-1 truncate text-[13px]">{item.label}</span>
+                  {item.badge && (
+                    <span className="shrink-0 rounded-full border border-foreground/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-foreground/55">
+                      {item.badge}
+                    </span>
+                  )}
                   {item.hint && (
                     <span className="shrink-0 text-[10px] uppercase tracking-widest text-foreground/40">
                       {item.hint}

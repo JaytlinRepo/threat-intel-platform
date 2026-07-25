@@ -15,6 +15,7 @@ import {
   predictTags,
   type TagLibraryEntry,
 } from "@/lib/tag-library";
+import { narrowIndicatorTags } from "@/lib/indicator-tag-display";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Plus } from "lucide-react";
@@ -22,19 +23,38 @@ import { Plus } from "lucide-react";
 export function IndicatorTagsList({
   tags,
   emptyLabel = "No tags yet.",
+  limit = 6,
 }: {
   tags: string[];
   emptyLabel?: string;
+  limit?: number;
 }) {
-  if (tags.length === 0) {
+  const [expanded, setExpanded] = useState(false);
+  const { visible, hidden } = useMemo(
+    () => narrowIndicatorTags(tags, limit),
+    [tags, limit]
+  );
+
+  if (visible.length === 0) {
     return <span className="text-[13px] text-foreground/65">{emptyLabel}</span>;
   }
 
+  const shown = expanded ? [...visible, ...hidden] : visible;
+
   return (
     <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
-      {tags.map((tag) => (
+      {shown.map((tag) => (
         <IndicatorTagChip key={tag} tag={tag} />
       ))}
+      {hidden.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="inline-flex items-center rounded-full border border-foreground/15 px-2 py-0.5 text-[11px] uppercase tracking-widest text-foreground/60 transition-colors hover:border-foreground/30 hover:text-foreground"
+        >
+          {expanded ? "Show less" : `+${hidden.length} more`}
+        </button>
+      )}
     </div>
   );
 }

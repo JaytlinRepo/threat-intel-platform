@@ -16,6 +16,7 @@ const SAMPLE: LookupExport = {
   score: 219,
   severity: "medium",
   confidence: 0.62,
+  notes: null,
   generatedAt: "2026-07-17T00:00:00.000Z",
   sources: ["ThreatFox", "AbuseIPDB"],
   claims: [
@@ -73,7 +74,7 @@ describe("lookupExportToCsv", () => {
   it("emits a header and one row per claim, quoting commas", () => {
     const lines = rowsOf(lookupExportToCsv(SAMPLE));
     expect(lines[0]).toBe(
-      "indicator,type,score,severity,confidence,signal,source,claim_type,claim,asserted_at"
+      "indicator,type,score,severity,confidence,notes,signal,source,claim_type,claim,asserted_at"
     );
     expect(lines).toHaveLength(3); // header + 2 claims
     const csv2 = lookupExportToCsv({
@@ -179,5 +180,47 @@ describe("formatLookupExport", () => {
     expect(formatLookupExport(SAMPLE, "markdown")).toContain("## 203.91.75.89");
     expect(formatLookupExport(SAMPLE, "csv")).toContain("indicator,type,score");
     expect(JSON.parse(formatLookupExport(SAMPLE, "stix")).type).toBe("bundle");
+  });
+});
+
+describe("analyst notes travel with the artifact", () => {
+  const WITH_NOTES: LookupExport = {
+    ...SAMPLE,
+    notes: "Escalated to tier-2. Owning team notified.",
+  };
+
+  it("carries the notes into Markdown", () => {
+    const md = lookupExportToMarkdown(WITH_NOTES);
+    expect(md).toContain("### Analyst notes");
+    expect(md).toContain("Escalated to tier-2.");
+  });
+
+  it("omits the notes block when absent", () => {
+    const md = lookupExportToMarkdown(SAMPLE);
+    expect(md).not.toContain("Analyst notes");
+  });
+
+  it("carries the notes into a CSV column", () => {
+    const csv = lookupExportToCsv(WITH_NOTES);
+    expect(csv).toContain("Escalated to tier-2. Owning team notified.");
+  });
+
+  it("appends the notes to the STIX description", () => {
+    const indicator = JSON.parse(
+      lookupExportToStix(WITH_NOTES, () => "id")
+    ).objects[0];
+    expect(indicator.description).toContain("Analyst notes: Escalated to tier-2.");
+  });
+
+  it("buildLookupExport trims/normalizes whitespace-only notes to null", () => {
+    const data = buildLookupExport({
+      value: "203.91.75.89",
+      indicatorType: "ip",
+      verdictChip: { score: 219, confidence: 0.62, severity: "medium" },
+      evidence: [],
+      sources: [],
+      notes: "   ",
+    });
+    expect(data.notes).toBeNull(); // whitespace-only notes normalize to null
   });
 });

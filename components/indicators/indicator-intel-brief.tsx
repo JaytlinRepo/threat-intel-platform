@@ -231,7 +231,6 @@ export function IndicatorIntelBrief({
             </ul>
           </div>
         )}
-
       </div>
     </Wrapper>
   );

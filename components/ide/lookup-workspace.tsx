@@ -2,7 +2,16 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Bug, ChevronDown, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
+import {
+  Bug,
+  ChevronDown,
+  Columns2,
+  Crosshair,
+  ListChecks,
+  Search,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
 import {
   KindMeta,
@@ -41,6 +50,11 @@ const MalwareDossierPanel = dynamic(
   () => import("@/components/ide/malware-dossier-panel").then((m) => m.MalwareDossierPanel),
   { loading: () => <LookupDetailSkeleton />, ssr: false }
 );
+const ThreatActorDossierPanel = dynamic(
+  () =>
+    import("@/components/ide/threat-actor-dossier-panel").then((m) => m.ThreatActorDossierPanel),
+  { loading: () => <LookupDetailSkeleton />, ssr: false }
+);
 const LookupBulkResults = dynamic(
   () => import("@/components/ide/lookup-bulk-results").then((m) => m.LookupBulkResults),
   { loading: () => <LookupBulkSkeleton />, ssr: false }
@@ -63,6 +77,7 @@ const TAB_ICONS = {
   bulk: ListChecks,
   cve: ShieldAlert,
   malware: Bug,
+  actor: Crosshair,
 } as const;
 
 export function LookupWorkspace() {
@@ -421,9 +436,11 @@ export function LookupWorkspace() {
                     ? `cve-${activeTab.sessionId}`
                     : activeTab.kind === "malware"
                       ? `malware-${activeTab.sessionId ?? activeTab.title}`
-                      : activeTab.kind === "lookup"
-                        ? `lookup-${activeTab.sessionId}`
-                        : activeTab.id
+                      : activeTab.kind === "actor"
+                        ? `actor-${activeTab.title}`
+                        : activeTab.kind === "lookup"
+                          ? `lookup-${activeTab.sessionId}`
+                          : activeTab.id
                 }
                 className={cn(
                   "absolute inset-0",
@@ -435,6 +452,9 @@ export function LookupWorkspace() {
                 {activeTab.kind === "lookup" && <LookupDetail session={activeTab.session} />}
                 {activeTab.kind === "cve" && <CveDossierPanel dossier={activeTab.dossier} />}
                 {activeTab.kind === "malware" && <MalwareDossierPanel dossier={activeTab.dossier} />}
+                {activeTab.kind === "actor" && (
+                  <ThreatActorDossierPanel dossier={activeTab.dossier} />
+                )}
                 {activeTab.kind === "compare" && <IdeCompareResults result={activeTab.result} />}
                 {activeTab.kind === "bulk" && (
                   <LookupBulkResults

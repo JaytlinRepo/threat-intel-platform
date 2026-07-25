@@ -22,6 +22,8 @@ export interface LookupExport {
   score: number | null; // 0..1000
   severity: Bucket | null;
   confidence: number | null; // 0..1
+  /** Analyst notes captured on the lookup, so the decision travels with the artifact. */
+  notes: string | null;
   claims: LookupExportClaim[];
   sources: string[];
   generatedAt: string; // ISO
@@ -77,6 +79,12 @@ export function lookupExportToMarkdown(data: LookupExport): string {
   }
   lines.push("");
 
+  if (data.notes) {
+    lines.push("### Analyst notes");
+    lines.push(data.notes);
+    lines.push("");
+  }
+
   const claims = orderExportClaims(data.claims);
   if (claims.length > 0) {
     lines.push("| Signal | Source | Claim |");
@@ -106,6 +114,7 @@ export function lookupExportToCsv(data: LookupExport): string {
       label: "confidence",
       value: () => (data.confidence == null ? "" : Math.round(data.confidence * 100)),
     },
+    { key: "notes", label: "notes", value: () => data.notes ?? "" },
     { key: "signal", label: "signal", value: (c) => c.signal },
     { key: "source", label: "source", value: (c) => c.source },
     { key: "claim_type", label: "claim_type", value: (c) => c.claimType },
@@ -161,6 +170,7 @@ export function lookupExportToStix(
       data.severity
     )}, confidence ${confidenceLabel(data.confidence)}.`,
     data.sources.length > 0 ? `Sources: ${data.sources.join(", ")}.` : "",
+    data.notes ? `Analyst notes: ${data.notes}` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -199,6 +209,7 @@ export function buildLookupExport(input: {
   verdictChip: { score: number; confidence: number; severity: Bucket } | null;
   evidence: Evidence[];
   sources: Source[];
+  notes?: string | null;
   generatedAt?: string;
 }): LookupExport {
   const sourceNames = new Map(input.sources.map((s) => [s.id, s.name]));
@@ -211,12 +222,14 @@ export function buildLookupExport(input: {
       signal: ev.signal,
       assertedAt: ev.assertedAt,
     }));
+  const notes = input.notes?.trim();
   return {
     value: input.value,
     indicatorType: input.indicatorType,
     score: input.verdictChip?.score ?? null,
     severity: input.verdictChip?.severity ?? null,
     confidence: input.verdictChip?.confidence ?? null,
+    notes: notes ? notes : null,
     claims,
     sources: input.sources.map((s) => s.name),
     generatedAt: input.generatedAt ?? new Date().toISOString(),
