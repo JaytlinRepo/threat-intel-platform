@@ -103,7 +103,7 @@ export function IndicatorReportModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[min(96vh,1100px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl"
+        className="flex max-h-[min(96vh,1100px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-foreground/[0.08] bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-foreground/10 px-4 py-2.5">

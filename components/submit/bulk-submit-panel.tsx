@@ -236,7 +236,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-6 md:p-8">
         <div>
           <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">
             Shared context
@@ -345,7 +345,7 @@ export function BulkSubmitPanel({ user }: { user: User }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-foreground/10 bg-card p-6 md:p-8 space-y-4">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-6 md:p-8 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-[13px] uppercase tracking-[0.18em] text-foreground/70">

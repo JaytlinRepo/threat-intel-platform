@@ -132,10 +132,21 @@ export const LOOKUP_MCP_TOOLS: McpToolDef[] = [
   },
   {
     name: "list_lookup_history",
-    description: "List recent Lookup sessions for the authenticated account.",
+    description:
+      "List recent Lookup sessions for the authenticated account. Optionally filter by a substring of the indicator value (matches the history sidebar's search). Does not bill usage.",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        query: {
+          type: "string",
+          description:
+            "Optional case-insensitive substring — returns only sessions whose indicator value contains it (e.g. \"45.148\").",
+        },
+        limit: {
+          type: "number",
+          description: "Optional max rows to return (default 50, hard cap 50)",
+        },
+      },
     },
   },
   {
@@ -328,7 +339,19 @@ export async function callLookupMcpTool(
       }
       case "list_lookup_history": {
         const rows = await performLookupHistory(actor);
-        return textResult({ data: toLookupMcpHistory(rows) });
+        // Filter + cap in-memory over the same default page the history sidebar
+        // loads, so `query` matches the panel's substring search exactly.
+        const query = typeof args.query === "string" ? args.query.trim().toLowerCase() : "";
+        const filtered = query
+          ? rows.filter((row) =>
+              (row.normalizedValue || row.value).toLowerCase().includes(query)
+            )
+          : rows;
+        const limit =
+          typeof args.limit === "number" && Number.isFinite(args.limit)
+            ? Math.max(1, Math.min(50, Math.floor(args.limit)))
+            : filtered.length;
+        return textResult({ data: toLookupMcpHistory(filtered.slice(0, limit)) });
       }
       case "get_lookup_report": {
         const sessionId =

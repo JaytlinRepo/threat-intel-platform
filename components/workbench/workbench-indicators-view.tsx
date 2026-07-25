@@ -49,7 +49,7 @@ export function WorkbenchIndicatorsView() {
 
   if (!canRead(currentUser)) {
     return (
-      <div className="rounded-xl border border-foreground/10 bg-card p-8 text-center">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-8 text-center">
         <p className="text-[15px] font-medium text-foreground">Read access required</p>
         <p className="mt-2 text-[14px] text-foreground/70">
           Your account does not have permission to view indicators. Contact your tenant admin.
@@ -84,7 +84,7 @@ export function WorkbenchIndicatorsView() {
           <button
             type="button"
             onClick={() => setFacetsCollapsed(false)}
-            className="hidden lg:flex sticky top-4 self-start h-fit flex-col items-center gap-2 rounded-lg border border-foreground/10 bg-card px-2 py-2.5 text-foreground/70 hover:border-foreground/20 hover:text-foreground"
+            className="hidden lg:flex sticky top-4 self-start h-fit flex-col items-center gap-2 rounded-lg border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-2 py-2.5 text-foreground/70 hover:border-foreground/20 hover:text-foreground"
             aria-label="Show filters"
           >
             <PanelLeft className="h-4 w-4" />
@@ -115,7 +115,7 @@ export function WorkbenchIndicatorsView() {
             <button
               type="button"
               onClick={() => setFacetsCollapsed(false)}
-              className="lg:hidden inline-flex items-center gap-2 rounded-lg border border-foreground/10 bg-card px-3 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/20"
+              className="lg:hidden inline-flex items-center gap-2 rounded-lg border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-3 py-1.5 text-[13px] text-foreground/80 hover:border-foreground/20"
             >
               <PanelLeft className="h-4 w-4" />
               Show filters

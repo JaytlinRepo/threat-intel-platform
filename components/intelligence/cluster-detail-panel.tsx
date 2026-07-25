@@ -127,7 +127,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
 
       <ClusterGraph cluster={cluster} indicators={indicators} threatGroup={tg} />
 
-      <section className="rounded-xl border border-foreground/10 bg-card p-5">
+      <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
         <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           Indicators · {members.length}
         </div>
@@ -225,7 +225,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
         </CollapsibleSection>
       )}
 
-      <section className="rounded-xl border border-foreground/5 bg-card/40 p-5">
+      <section className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-5">
         <h3 className="text-[15px] font-medium text-foreground">What this cluster is</h3>
         <ul className="mt-3 space-y-1.5 text-[14px] text-foreground/75">
           <li className="flex items-start gap-2">
@@ -279,7 +279,7 @@ function CollapsibleSection({
   return (
     <section
       className={cn(
-        "rounded-xl border border-foreground/10 bg-card overflow-hidden",
+        "rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent overflow-hidden",
         className
       )}
     >

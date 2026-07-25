@@ -182,7 +182,7 @@ export function IndicatorThreatActorSection({
     return (
       <div
         className={cn(
-          "rounded-lg border border-foreground/10 bg-card px-3 py-2.5",
+          "rounded-lg border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-3 py-2.5",
           className
         )}
       >
@@ -221,7 +221,7 @@ export function IndicatorThreatActorSection({
   return (
     <section
       className={cn(
-        "space-y-4 rounded-xl border border-foreground/10 bg-card p-4",
+        "space-y-4 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4",
         className
       )}
     >

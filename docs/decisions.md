@@ -912,3 +912,39 @@ Library-first enrichment (7-day Postgres vendor cache) remains the happy path; s
 **Not:** raising the global timeout for every vendor (would stall the whole parallel enrichment fan-out), or treating OTX hangs as missing API keys / Azure cache misses. Fresh cache reads soft-expire only (no delete-on-read) so stale fallback can still find the row after TTL.
 
 **Discipline tests:** Per-tenant vendor cache for stale reads; no invented claims when the library has nothing.
+
+---
+
+## 38 · Universal UI vocabulary: glass toggles, soft tabs, muted kind meta (2026-07-23)
+
+**The call:** One product control language, owned by `components/design-system/`:
+
+| Role | Primitive | Use for |
+|---|---|---|
+| Toggle / segment | `LiquidGlassTrack` via `SegmentedControl` | Exclusive toggles only (day range, scope, create-mode, window) |
+| Section / guide tabs | `SOFT_TAB_*` / `softTabItemClass` | Lookup detail, account nav, docs/news guides — **not** liquid glass |
+| Document chrome | `SESSION_TAB_*` / `sessionTabItemClass` | Open Lookup sessions and multi-document strips (underline) |
+| Open-ended view menu | Dropdown / current-view trigger | Side-rail view switchers that may grow (History / Feeds / Skills / …) |
+| Kind / type meta | `KindMeta` / `KIND_META_CLASS` | `CVE`, `Malware`, indicator-type labels in lists |
+| Severity | `ScoreChip` or `SeverityScoreMeta` | Score display only |
+| Search / filter field | `SEARCH_FIELD_SHELL_*` (+ input / icon / kbd) | Soft rounded-xl shell — **not** liquid glass |
+| Dense list row | `LIST_ROW_*` / `listRowClass` | History, feeds, collections, similar rails |
+| Panel surface | `BRAND_PANEL_*` | Raised cards and account sections |
+| Rail / canvas / well | `SURFACE_RAIL_*`, `SURFACE_CANVAS_*`, `SURFACE_WELL_*` | Side rails, app canvas, inset note wells |
+| Dense work card | `SURFACE_CARD_*` / `surfaceCardClass` | Workbench, cases, intelligence, ops panels — replaces raw `bg-card` boxes |
+| Modal shell | `SURFACE_MODAL_CLASS` | Dialogs / overlays over scrims |
+
+**Hard rules**
+
+- No pastel / sky / violet kind pills.
+- No third tab language (no local magenta `rounded-md` section tabs outside `SOFT_TAB_*`).
+- Liquid glass is for **toggles only** (`SegmentedControl`). It is **not** for navigation tabs, section tabs, search fields, or panel backgrounds.
+- Equal-width glass pills are never used as tab strips. Open-ended side-rail views use a current-view dropdown.
+- Severity color never appears on kind text.
+- Search fields share one chrome recipe (default vs compact); do not invent per-panel input borders.
+- List active state is soft fill + inset hairline ring — not a second colored chip system.
+- Rails use `SURFACE_RAIL_*`; Lookup/account raised cards use `BRAND_PANEL_*`; dense enterprise panels use `SURFACE_CARD_*`. Do not invent a fourth `bg-card` border recipe.
+
+**Why:** Docs, insights, Lookup detail tabs, workspace session tabs, and history kind chips had drifted into four visual systems. Analysts (and buyers 45–60) read inconsistency as unfinished product. Primitives first, then migrate surfaces — do not invent one-off chips per panel. Glass on tab strips also fails to scale past a few labels.
+
+**What would flip this:** A deliberate second density language for enterprise workbench queues would need its own named primitive and an update here — not silent local CSS.

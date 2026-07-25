@@ -91,7 +91,7 @@ export function IntegrationRunSyncCard({
 
   if (!user) {
     return (
-      <section className="rounded-xl border border-foreground/10 bg-card p-4 text-[14px] text-foreground/70">
+      <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 text-[14px] text-foreground/70">
         Loading analyst context…
       </section>
     );
@@ -99,7 +99,7 @@ export function IntegrationRunSyncCard({
 
   if (isDr && !pullsObservations) {
     return (
-      <section className="rounded-xl border border-foreground/10 bg-card p-4 space-y-3">
+      <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 space-y-3">
         <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">Outbound (push)</div>
         <p className="text-[13px] text-foreground/85">
           {entry.displayName} accepts indicator-block commands the platform sends when a verdict
@@ -147,7 +147,7 @@ export function IntegrationRunSyncCard({
   }
 
   return (
-    <section className="rounded-xl border border-foreground/10 bg-card p-4 space-y-3">
+    <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">
           {pullsObservations ? "Inbound (partner observations)" : "Run sync"}

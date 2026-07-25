@@ -1,12 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import {
-  APP_SEGMENT_GROUP,
-  APP_SEGMENT_ITEM,
-  APP_SEGMENT_ITEM_ACTIVE,
-  APP_SEGMENT_ITEM_IDLE,
-} from "@/components/dashboard/dashboard-typography";
+import { GlassTabs } from "@/components/design-system";
 
 export type SegmentOption<T extends string> = {
   value: T;
@@ -28,28 +22,17 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div
-      role="group"
+    <GlassTabs
       aria-label={ariaLabel}
-      className={cn(APP_SEGMENT_GROUP, className)}
-    >
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => onChange(option.value)}
-            aria-pressed={active}
-            className={cn(
-              APP_SEGMENT_ITEM,
-              active ? APP_SEGMENT_ITEM_ACTIVE : APP_SEGMENT_ITEM_IDLE
-            )}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+      role="group"
+      size="compact"
+      className={className}
+      value={value}
+      onChange={onChange}
+      items={options.map((option) => ({
+        id: option.value,
+        label: option.label,
+      }))}
+    />
   );
 }

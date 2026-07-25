@@ -117,7 +117,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
 
       {/* Status transition toolbar */}
       {ACTIVE_STATUSES.has(c.status) && (
-        <div className="rounded-xl border border-foreground/10 bg-card p-3">
+        <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-3">
           <SectionLabel>Resolve</SectionLabel>
           <div className="mt-2 flex flex-wrap gap-2">
             <ResolutionButton
@@ -150,7 +150,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
       )}
 
       {/* Summary */}
-      <div className="rounded-xl border border-foreground/10 bg-card p-5">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
         <SectionLabel>Summary</SectionLabel>
         <p className="mt-2 text-[15px] leading-relaxed text-foreground/80">{c.summary}</p>
         {c.resolutionNote && (
@@ -180,7 +180,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
 
       {/* Template hints */}
       {template && (
-        <div className="rounded-xl border border-foreground/5 bg-card/40 p-5">
+        <div className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-5">
           <SectionLabel>Template · {template.name}</SectionLabel>
           <p className="mt-1 text-[13px] text-foreground/70">{template.tagline}</p>
           <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -227,7 +227,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
       )}
 
       {/* Indicators */}
-      <div className="rounded-xl border border-foreground/10 bg-card p-5">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
         <SectionLabel>Indicators · {caseIndicators.length}</SectionLabel>
         <ul className="mt-3 space-y-2">
           {caseIndicators.map((i) => {
@@ -256,7 +256,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
 
       {/* Actions taken */}
       {c.actions && c.actions.length > 0 && (
-        <div className="rounded-xl border border-foreground/10 bg-card p-5">
+        <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
           <SectionLabel>Actions taken · {c.actions.length}</SectionLabel>
           <ul className="mt-3 space-y-2">
             {c.actions.map((a) => {
@@ -285,7 +285,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
       )}
 
       {/* Analyst notes */}
-      <div className="rounded-xl border border-foreground/10 bg-card p-5">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
         <div className="flex items-center justify-between">
           <SectionLabel>Notes · {(c.notes ?? []).length}</SectionLabel>
         </div>
@@ -336,7 +336,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
 
       {/* Timeline */}
       {c.timeline && c.timeline.length > 0 && (
-        <div className="rounded-xl border border-foreground/10 bg-card p-5">
+        <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
           <SectionLabel>Evidence timeline</SectionLabel>
           <ol className="mt-3 space-y-2 border-l border-foreground/10 pl-4">
             {[...c.timeline]

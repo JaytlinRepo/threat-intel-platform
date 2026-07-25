@@ -19,9 +19,12 @@ import {
   workbenchTabHref,
   workbenchTabPath,
 } from "@/lib/workbench-tabs";
-import { BRAND_PANEL_CLASS } from "@/components/design-system/brand-surface";
-import { Input } from "@/components/ui/input";
-import { CornerDownLeft, X } from "lucide-react";
+import {
+  SEARCH_FIELD_ICON_CLASS,
+  SEARCH_FIELD_INPUT_CLASS,
+  SEARCH_FIELD_SHELL_CLASS,
+} from "@/components/design-system";
+import { CornerDownLeft, Search, X } from "lucide-react";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 import {
   WorkbenchQueryProvider,
@@ -65,47 +68,49 @@ function WorkbenchLayoutInner({ children }: { children: React.ReactNode }) {
         </TooltipInfo>
       </div>
 
-      <div className={cn(BRAND_PANEL_CLASS, "p-1.5")}>
-        <div className="flex items-center gap-2">
-          <Input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submit();
-              }
-              if (e.key === "Escape") {
-                e.preventDefault();
-                clearDraft();
-              }
-            }}
-            placeholder={workbenchSearchPlaceholder(pathname)}
-            className="h-10 min-w-0 flex-1 border-0 bg-transparent pl-3 pr-2 text-[14px] focus-visible:ring-0 focus-visible:ring-offset-0"
-          />
-          {draft && (
-            <div className="flex shrink-0 items-center gap-1.5 pr-1">
-              <button
-                onClick={clearDraft}
-                className="rounded-full p-1 text-foreground/65 hover:text-foreground"
-                aria-label="Clear query"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={submit}
-                className="inline-flex items-center gap-1.5 rounded-full border border-foreground/30 bg-foreground/[0.04] dark:bg-black/20 px-3 py-1 text-[13px] text-foreground hover:border-foreground/60"
-              >
-                Search
-                <CornerDownLeft className="h-3 w-3" />
-              </button>
-            </div>
-          )}
-        </div>
-        <WorkbenchSearchUnderstanding active={searchFocused} />
+      <div className={SEARCH_FIELD_SHELL_CLASS}>
+        <Search className={SEARCH_FIELD_ICON_CLASS} aria-hidden />
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submit();
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              clearDraft();
+            }
+          }}
+          placeholder={workbenchSearchPlaceholder(pathname)}
+          className={SEARCH_FIELD_INPUT_CLASS}
+          aria-label="Workbench search"
+        />
+        {draft && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="rounded-md p-1 text-foreground/65 hover:text-foreground"
+              aria-label="Clear query"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={submit}
+              className="inline-flex items-center gap-1.5 rounded-md border border-foreground/20 bg-background/60 px-2.5 py-1 text-[12px] text-foreground hover:border-foreground/40"
+            >
+              <CornerDownLeft className="h-3 w-3" />
+              Search
+            </button>
+          </div>
+        )}
       </div>
+      <WorkbenchSearchUnderstanding active={searchFocused} />
 
       <nav role="tablist" className={APP_SUBNAV}>
         {WORKBENCH_TABS.map((t) => {

@@ -242,7 +242,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       onClick={onClose}
     >
       <div
-        className="mt-24 w-full max-w-3xl overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl"
+        className="mt-24 w-full max-w-3xl overflow-hidden rounded-xl border border-foreground/[0.08] bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {

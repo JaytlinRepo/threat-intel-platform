@@ -174,7 +174,7 @@ export function IndicatorRecommendationCard({
   const topReason = recommendation.reasons[0]?.text;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-foreground/10 bg-card">
+    <section className="overflow-hidden rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

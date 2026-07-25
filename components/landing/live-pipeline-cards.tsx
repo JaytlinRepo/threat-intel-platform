@@ -1,12 +1,12 @@
-// Landing ingest + disposition previews — real seeded connector pull counts and
-// closed-loop disposition outcomes for the featured indicator, rendered from
-// lib/landing-preview. Same data the Integrations hub and indicator Activity
-// tab show; no invented figures.
+// Landing ingest + pivot previews — real seeded connector pull counts and the
+// related-indicator pivots the AI surfaces for the featured indicator, rendered
+// from lib/landing-preview. Same data the Integrations hub and the indicator
+// Related panel show; no invented figures.
 
-import { CheckCircle2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type {
-  LandingDispositionRow,
   LandingIngestRow,
+  LandingPivotPreview,
 } from "@/lib/landing-preview";
 import type { IntegrationCategory, IntegrationStatus } from "@/lib/types";
 
@@ -58,51 +58,78 @@ export function LiveIngestCard({ rows }: { rows: LandingIngestRow[] }) {
   );
 }
 
-const OUTCOME_TONE: Record<string, string> = {
-  blocked: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-  bypassed: "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-300",
-  no_encounter: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
-  false_positive: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
-  pending: "border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 text-foreground/70",
-};
+function scoreTone(score: number): string {
+  if (score >= 800) return "border-red-400/30 bg-red-400/10 text-red-700 dark:text-red-300";
+  if (score >= 500)
+    return "border-orange-400/30 bg-orange-400/10 text-orange-700 dark:text-orange-300";
+  if (score >= 200)
+    return "border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-300";
+  return "border-foreground/10 bg-foreground/[0.04] text-foreground/70";
+}
 
-export function LiveDispositionCard({ rows }: { rows: LandingDispositionRow[] }) {
+export function LivePivotCard({ pivot }: { pivot: LandingPivotPreview }) {
   return (
     <div>
-      <div className="text-xs text-foreground/70">Closed-loop control outcomes</div>
-      <div className="mt-4 space-y-2.5">
-        {rows.map((row, index) => (
+      <div className="flex items-center justify-between text-xs text-foreground/70">
+        <span>Related indicators · pivot from this verdict</span>
+        <span className="font-mono tabular-nums text-foreground/55">
+          {pivot.totalDistinct} linked
+        </span>
+      </div>
+
+      <div className="mt-3 rounded-lg border border-white/[0.06] bg-foreground/[0.03] px-3 py-2.5">
+        <div className="text-[12px] uppercase tracking-widest text-foreground/55">Pivoting from</div>
+        <div className="mt-0.5 font-mono text-[14px] text-foreground">{pivot.fromValue}</div>
+        <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] uppercase tracking-widest">
+          {pivot.threatGroup && (
+            <span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-primary">
+              {pivot.threatGroup}
+            </span>
+          )}
+          {pivot.campaign && (
+            <span className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-foreground/65">
+              {pivot.campaign}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-2.5 space-y-2.5">
+        {pivot.rows.map((row, index) => (
           <div
-            key={`${row.controlKind}-${index}`}
+            key={`${row.indicatorValue}-${index}`}
             className="rounded-lg border border-white/[0.06] bg-foreground/[0.03] px-3 py-2.5"
           >
             <div className="flex items-center gap-3">
-              {row.outcome === "blocked" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-              ) : (
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-              )}
-              <div className="text-[15px] font-medium uppercase tracking-widest text-foreground">
-                {row.controlKind.replace(/_/g, " ")}
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-mono text-[14px] text-foreground">
+                  {row.indicatorValue}
+                </div>
+                <div className="text-[12px] uppercase tracking-widest text-foreground/65">
+                  {row.indicatorType}
+                </div>
               </div>
               <span
-                className={`ml-auto rounded border px-1.5 py-0.5 text-[12px] uppercase tracking-widest ${
-                  OUTCOME_TONE[row.outcome] ?? OUTCOME_TONE.pending
-                }`}
+                className={`ml-auto shrink-0 rounded border px-1.5 py-0.5 font-mono text-[13px] tabular-nums ${scoreTone(
+                  row.score
+                )}`}
               >
-                {row.outcome.replace(/_/g, " ")}
+                {row.score}
               </span>
             </div>
-            <div className="mt-2 flex items-center gap-2 pl-7 text-[12px] text-foreground/70">
-              <span className="font-mono tabular-nums">
-                {row.encounterCount} enc · {row.blockCount} blk
-              </span>
-              {row.bypassCause && (
-                <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 uppercase tracking-widest text-amber-800 dark:text-amber-300">
-                  {row.bypassCause.replace(/_/g, " ")}
-                </span>
-              )}
-            </div>
+            {row.relations.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5 pl-7">
+                {row.relations.map((relation) => (
+                  <span
+                    key={relation}
+                    className="rounded border border-foreground/10 bg-foreground/[0.04] px-1.5 py-0.5 text-[11px] uppercase tracking-widest text-foreground/65"
+                  >
+                    {relation}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

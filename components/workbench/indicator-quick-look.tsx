@@ -50,7 +50,7 @@ export function IndicatorQuickLook({ indicatorId, onClose }: IndicatorQuickLookP
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl rounded-xl border border-foreground/10 bg-card shadow-2xl"
+        className="relative w-full max-w-2xl rounded-xl border border-foreground/[0.08] bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-foreground/10 px-4 py-2.5">

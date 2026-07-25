@@ -83,7 +83,7 @@ export function CustomClusterBuilder() {
   }
 
   return (
-    <section className="rounded-xl border border-foreground/10 bg-card/60">
+    <section className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 px-4 py-3">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-foreground/70" />

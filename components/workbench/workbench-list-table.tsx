@@ -76,7 +76,7 @@ export function WorkbenchScrollTable({
   return (
     <div
       className={cn(
-        "flex min-w-0 w-full flex-col rounded-lg border border-foreground/10 bg-card",
+        "flex min-w-0 w-full flex-col rounded-lg border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent",
         !paged && "max-h-[calc(100vh-14rem)] overflow-hidden",
         className
       )}

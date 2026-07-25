@@ -1,9 +1,10 @@
 import { EntityLink } from "@/components/shell/entity-overlay";
-import { ScoreChip } from "@/components/design-system";
+import { ScoreChip, SURFACE_CARD_CLASS } from "@/components/design-system";
 import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { verdictChipProps } from "@/lib/scoring";
 import type { Evidence, Indicator, Source } from "@/lib/types";
 import { Eye } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function IntelligenceSectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -23,7 +24,7 @@ export function IntelligenceDetailStat({
   icon?: React.ComponentType<{ className?: string }>;
 }) {
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-4">
+    <div className={cn(SURFACE_CARD_CLASS, "p-4")}>
       <div className="flex items-center justify-between">
         <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">{label}</span>
         {Icon && <Icon className="h-3.5 w-3.5 text-foreground/70" />}

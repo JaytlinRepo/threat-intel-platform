@@ -57,7 +57,7 @@ export function NewCaseTemplateGrid({
   }
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-4 space-y-3">
+    <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-[15px] font-medium text-foreground">Start from a template</h3>

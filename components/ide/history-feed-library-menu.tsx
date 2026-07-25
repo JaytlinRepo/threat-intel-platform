@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, History, Loader2, Plus, Rss, Search, Trash2, BookMarked } from "lucide-react";
+import { Check, ChevronDown, Loader2, Plus, Search, Trash2 } from "lucide-react";
 import {
   ideAddCustomFeedAction,
   ideDiscoverFeedsByPhraseAction,
@@ -18,6 +18,10 @@ import {
   type IdeSidebarView,
 } from "@/components/ide/ide-panel-layout-context";
 import {
+  SEARCH_FIELD_INPUT_COMPACT_CLASS,
+  SEARCH_FIELD_SHELL_COMPACT_CLASS,
+} from "@/components/design-system";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -25,25 +29,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-const VIEW_LABEL: Record<IdeSidebarView, string> = {
-  history: "History",
-  feed_library: "Feed library",
-  skills: "Skills",
-};
-
 type DiscoverCandidate = ThreatIntelRssFeed & { source?: "catalog" | "web" };
 
 function looksLikeFeedInputUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;
   if (/^https?:\/\//i.test(trimmed)) return true;
-  // bare host / path that isn't a multi-word phrase
   if (/\s/.test(trimmed)) return false;
   return /^(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(trimmed);
 }
 
 /**
- * Sidebar header title + view switcher. Choosing a view replaces the left rail.
+ * Sidebar view switcher — menu, not equal-width glass pills.
+ * Glass tabs don't scale past a few fixed segments in a narrow rail;
+ * a current-view trigger + list grows cleanly as views are added.
  * Feed library only appears after the connector is connected under Account → Connections.
  */
 export function HistorySidebarHeader() {
@@ -67,60 +66,55 @@ export function HistorySidebarHeader() {
     void refreshFeedLibraryConnected();
   }, [refreshFeedLibraryConnected]);
 
-  const menuTitle = feedLibraryConnected
-    ? "History, Feed library, or Skills"
-    : "History or Skills";
+  const items = useMemo(
+    () =>
+      [
+        { id: "history" as const, label: "History" },
+        ...(feedLibraryConnected
+          ? [{ id: "feed_library" as const, label: "Feeds" }]
+          : []),
+        { id: "skills" as const, label: "Skills" },
+      ] satisfies Array<{ id: IdeSidebarView; label: string }>,
+    [feedLibraryConnected]
+  );
+
+  const activeLabel = items.find((item) => item.id === sidebarView)?.label ?? "History";
 
   return (
-    <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-      <div className="min-w-0 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
-        {VIEW_LABEL[sidebarView]}
-      </div>
-      <DropdownMenu
-        onOpenChange={(open) => {
-          if (open) void refreshFeedLibraryConnected();
-        }}
-      >
+    <div className="mb-3 shrink-0">
+      <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label="Switch sidebar view"
-            title={menuTitle}
-            className="inline-flex h-5 w-5 items-center justify-center rounded text-foreground/65 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/80 data-[state=open]:bg-foreground/[0.06] dark:bg-black/40"
+            aria-label="Sidebar view"
+            className={cn(
+              "flex w-full items-center justify-between gap-2 rounded-xl border border-foreground/12",
+              "bg-foreground/[0.04] px-3 py-2 text-left text-[12.5px] font-medium text-foreground",
+              "transition-colors hover:border-foreground/20 hover:bg-foreground/[0.06]",
+              "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/25"
+            )}
           >
-            <ChevronDown className="h-3.5 w-3.5" />
+            <span className="min-w-0 truncate">{activeLabel}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground/45" aria-hidden />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="z-[100] min-w-[10.5rem] border-foreground/10 bg-popover p-1 text-foreground shadow-xl"
-        >
-          <DropdownMenuItem
-            className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
-            onSelect={() => setSidebarView("history")}
-          >
-            <History className="h-3.5 w-3.5 opacity-70" />
-            History
-            {sidebarView === "history" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
-          </DropdownMenuItem>
-          {feedLibraryConnected ? (
-            <DropdownMenuItem
-              className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
-              onSelect={() => setSidebarView("feed_library")}
-            >
-              <Rss className="h-3.5 w-3.5 opacity-70" />
-              Feed library
-              {sidebarView === "feed_library" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem
-            className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
-            onSelect={() => setSidebarView("skills")}
-          >
-            <BookMarked className="h-3.5 w-3.5 opacity-70" />
-            Skills
-            {sidebarView === "skills" ? <Check className="ml-auto h-3.5 w-3.5" /> : null}
-          </DropdownMenuItem>
+        <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[10rem]">
+          {items.map((item) => {
+            const active = item.id === sidebarView;
+            return (
+              <DropdownMenuItem
+                key={item.id}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between gap-2 text-[12.5px]",
+                  active && "bg-foreground/[0.06] font-medium"
+                )}
+                onSelect={() => setSidebarView(item.id)}
+              >
+                <span>{item.label}</span>
+                {active ? <Check className="h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden /> : null}
+              </DropdownMenuItem>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -181,12 +175,10 @@ export function HistoryFeedLibraryPanel() {
       isCustom: customIds.has(feed.id),
     });
 
-    // Your feeds: always every included feed (ignore browse search so the set stays visible).
     const yours = searchFeedLibraryCatalog("", customFeeds)
       .filter((feed) => included.has(feed.id))
       .map(annotate);
 
-    // Library: catalog + custom; search filters here. Included rows stay in Your feeds only.
     const library = searchFeedLibraryCatalog(filterQuery, customFeeds)
       .filter((feed) => !included.has(feed.id))
       .map(annotate);
@@ -323,22 +315,24 @@ export function HistoryFeedLibraryPanel() {
             void findFeeds();
           }}
         >
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              if (statusMessage) setStatusMessage(null);
-            }}
-            placeholder="Search, phrase, or URL…"
-            className="min-w-0 flex-1 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-1.5 text-[12px] text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/20"
-          />
+          <div className={cn(SEARCH_FIELD_SHELL_COMPACT_CLASS, "min-w-0 flex-1")}>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                if (statusMessage) setStatusMessage(null);
+              }}
+              placeholder="Search, phrase, or URL…"
+              className={SEARCH_FIELD_INPUT_COMPACT_CLASS}
+            />
+          </div>
           <button
             type="submit"
             disabled={findBusy || query.trim().length < 2}
             title="Find feeds"
             aria-label="Find feeds"
-            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-foreground/10 bg-foreground/[0.05] dark:bg-black/30 text-foreground/80 hover:bg-foreground/[0.08] disabled:opacity-50"
+            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl border border-foreground/12 bg-foreground/[0.04] text-foreground/80 hover:bg-foreground/[0.08] disabled:opacity-50"
           >
             {findBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -389,8 +383,7 @@ export function HistoryFeedLibraryPanel() {
               </div>
               {yourFeeds.length === 0 ? (
                 <p className="px-2 py-1 text-[12px] leading-snug text-foreground/50">
-                  Nothing included yet. Check feeds in the library below — those power agent article
-                  search.
+                  Nothing included yet. Check feeds in the library below.
                 </p>
               ) : (
                 <ul className="space-y-0.5">
@@ -496,7 +489,7 @@ function FeedLibraryRow({
           title="Remove custom feed"
           onClick={onRemoveCustom}
           disabled={busy}
-          className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground/45 hover:bg-foreground/[0.06] hover:text-red-600 dark:hover:text-red-700 dark:text-red-300/80 disabled:opacity-50"
+          className="mt-1.5 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-foreground/45 hover:bg-foreground/[0.06] hover:text-red-600 disabled:opacity-50 dark:text-red-300/80 dark:hover:text-red-300"
         >
           <Trash2 className="h-3 w-3" />
         </button>

@@ -15,7 +15,12 @@ import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessm
 import { LookupReproducibility } from "@/components/ide/lookup-reproducibility";
 import { LookupCalibrationHint } from "@/components/ide/lookup-calibration-hint";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
-import { ScoreChip } from "@/components/design-system";
+import {
+  ScoreChip,
+  SURFACE_WELL_CLASS,
+  softTabItemDetailClass,
+} from "@/components/design-system";
+import { cn } from "@/lib/utils";
 import { IndicatorTraitsStrip } from "@/components/indicators/indicator-traits-strip";
 import { IndicatorTagsList } from "@/components/indicators/indicator-curation-fields";
 import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-brief";
@@ -33,7 +38,6 @@ import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { withReportSensitivity } from "@/lib/indicator-report";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import type { Sensitivity } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 type DetailTab = "overview" | "intelligence" | "attack" | "reports";
 
@@ -255,12 +259,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
             role="tab"
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors duration-150",
-              activeTab === tab.id
-                ? "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] text-foreground ring-1 ring-inset ring-foreground/[0.06]"
-                : "text-foreground/60 hover:text-foreground"
-            )}
+            className={softTabItemDetailClass(activeTab === tab.id)}
           >
             {tab.label}
           </button>
@@ -314,7 +313,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 }}
                 onBlur={() => void saveNotes()}
                 rows={4}
-                className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05] dark:bg-black/30"
+                className={`w-full px-3 py-2 text-[14px] placeholder:text-foreground/40 ${SURFACE_WELL_CLASS}`}
                 placeholder="Analyst notes for this lookup — saved to your account."
               />
               {notesStatus === "saved" && (

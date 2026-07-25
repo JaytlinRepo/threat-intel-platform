@@ -10,17 +10,19 @@
 import { computeScoreConfidence, computeVerdict } from "./scoring";
 import { formatVerdictScore } from "./verdict-display";
 import { computeSourceAgreement, type SourceAgreement } from "./source-agreement";
+import { computeRelatedIndicators } from "./indicator-relations";
 import {
   seedIndicators,
   seedEvidence,
   seedSources,
-  seedDispositions,
   seedIntegrations,
+  seedThreatGroups,
+  seedCampaigns,
+  seedClusterDefinitions,
 } from "./seed";
 import type {
-  BypassCause,
   ClaimType,
-  DispositionOutcome,
+  Indicator,
   IntegrationCategory,
   IntegrationStatus,
   SourceCategory,
@@ -31,6 +33,7 @@ import type {
 const FEATURED_INDICATOR_ID = "ind_001";
 const MAX_DECOMPOSITION_ROWS = 5;
 const MAX_INGEST_ROWS = 4;
+const MAX_PIVOT_ROWS = 4;
 
 export interface LandingDecompositionRow {
   claimType: ClaimType;
@@ -69,18 +72,26 @@ export interface LandingIngestRow {
   status: IntegrationStatus;
 }
 
-export interface LandingDispositionRow {
-  controlKind: string;
-  outcome: DispositionOutcome;
-  bypassCause?: BypassCause;
-  encounterCount: number;
-  blockCount: number;
+export interface LandingPivotRow {
+  indicatorValue: string;
+  indicatorType: string;
+  score: number;
+  relations: string[];
+}
+
+export interface LandingPivotPreview {
+  fromValue: string;
+  fromType: string;
+  threatGroup: string | null;
+  campaign: string | null;
+  totalDistinct: number;
+  rows: LandingPivotRow[];
 }
 
 export interface LandingPreview {
   verdict: LandingVerdictPreview;
   ingest: LandingIngestRow[];
-  dispositions: LandingDispositionRow[];
+  pivot: LandingPivotPreview;
 }
 
 function sourcesById() {
@@ -155,22 +166,91 @@ function buildIngestPreview(): LandingIngestRow[] {
     }));
 }
 
-function buildDispositionPreview(): LandingDispositionRow[] {
-  return seedDispositions
-    .filter((d) => d.indicatorId === FEATURED_INDICATOR_ID)
-    .map((d) => ({
-      controlKind: d.controlKind,
-      outcome: d.outcome,
-      bypassCause: d.bypassCause,
-      encounterCount: d.encounterCount,
-      blockCount: d.blockCount,
-    }));
+// Pivot preview — "from this verdict, where does the analyst go next?" The AI
+// surfaces the tenant's own indicators that share attribution or campaign with
+// the featured indicator, each with its own honest verdict score. Derived from
+// computeRelatedIndicators over the real seed, so the relations shown are the
+// same ones the workbench pivots on. We deliberately keep only the actor and
+// campaign relations — the analyst-judgment pivots — and drop raw cluster
+// co-occurrence, which is enumeration noise (it links unrelated actors that
+// merely share an IOC-list) and would be indefensible next to a defensible
+// verdict. No invented links.
+function buildPivotPreview(): LandingPivotPreview {
+  const indicator = seedIndicators.find((i) => i.id === FEATURED_INDICATOR_ID);
+  if (!indicator) {
+    throw new Error(`Landing preview indicator ${FEATURED_INDICATOR_ID} missing from seed`);
+  }
+
+  const byId = sourcesById();
+  const related = computeRelatedIndicators(
+    indicator,
+    seedIndicators,
+    seedEvidence,
+    byId,
+    seedThreatGroups,
+    seedClusterDefinitions
+  );
+
+  const groupNameById = new Map(seedThreatGroups.map((g) => [g.id, g.canonicalName]));
+  const campaignNameById = new Map(seedCampaigns.map((c) => [c.id, c.name]));
+
+  const threatGroupSet = new Set(related.sameThreatGroup.map((i) => i.id));
+  const campaignSet = new Set(related.sameCampaign.map((i) => i.id));
+
+  // Union of the actor + campaign pivots, ordered actor → campaign, de-duplicated.
+  const seen = new Set<string>();
+  const orderedPeers: Indicator[] = [];
+  for (const bucket of [related.sameThreatGroup, related.sameCampaign]) {
+    for (const peer of bucket) {
+      if (seen.has(peer.id)) continue;
+      seen.add(peer.id);
+      orderedPeers.push(peer);
+    }
+  }
+
+  const rows = orderedPeers.slice(0, MAX_PIVOT_ROWS).map((peer): LandingPivotRow => {
+    const peerEvidence = seedEvidence.filter(
+      (e) => e.subjectKind === "indicator" && e.subjectId === peer.id
+    );
+    const peerVerdict = computeVerdict(peer, peerEvidence, byId);
+
+    const relations: string[] = [];
+    if (threatGroupSet.has(peer.id)) {
+      const shared = peer.threatGroupIds.find((g) => indicator.threatGroupIds.includes(g));
+      relations.push(`Same actor · ${shared ? groupNameById.get(shared) ?? shared : "shared"}`);
+    }
+    if (campaignSet.has(peer.id)) {
+      const shared = peer.campaignIds.find((c) => indicator.campaignIds.includes(c));
+      relations.push(
+        `Same campaign · ${shared ? campaignNameById.get(shared) ?? shared : "shared"}`
+      );
+    }
+
+    return {
+      indicatorValue: peer.value,
+      indicatorType: peer.type,
+      score: formatVerdictScore(peerVerdict.score),
+      relations,
+    };
+  });
+
+  const primaryGroupId = indicator.threatGroupIds[0];
+  const primaryCampaignId = indicator.campaignIds[0];
+
+  return {
+    fromValue: indicator.value,
+    fromType: indicator.type,
+    threatGroup: primaryGroupId ? groupNameById.get(primaryGroupId) ?? null : null,
+    campaign: primaryCampaignId ? campaignNameById.get(primaryCampaignId) ?? null : null,
+    totalDistinct: seen.size,
+    rows,
+  };
 }
 
 export function buildLandingPreview(): LandingPreview {
   return {
     verdict: buildVerdictPreview(),
     ingest: buildIngestPreview(),
-    dispositions: buildDispositionPreview(),
+    pivot: buildPivotPreview(),
   };
 }

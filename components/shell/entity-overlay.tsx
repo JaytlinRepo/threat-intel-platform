@@ -373,7 +373,7 @@ function EntityQuickLook({
     >
       <div
         className={cn(
-          "flex w-full flex-col overflow-hidden rounded-xl border border-foreground/10 bg-card shadow-2xl",
+          "flex w-full flex-col overflow-hidden rounded-xl border border-foreground/[0.08] bg-card shadow-2xl",
           OVERLAY_WIDTH[target.kind],
           OVERLAY_HEIGHT[target.kind]
         )}

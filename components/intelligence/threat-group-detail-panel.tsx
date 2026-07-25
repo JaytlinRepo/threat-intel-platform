@@ -114,7 +114,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       {!isEditing && (
         <>
       {group.aliases.length > 0 && (
-        <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
           <IntelligenceSectionLabel>Also known as</IntelligenceSectionLabel>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {group.aliases.map((a) => (
@@ -131,7 +131,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       )}
 
       {(group.attackTechniques?.length ?? 0) > 0 && (
-        <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
           <IntelligenceSectionLabel>
             Known ATT&amp;CK techniques · {group.attackTechniques!.length}
           </IntelligenceSectionLabel>
@@ -169,7 +169,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         />
       </section>
 
-      <section className="rounded-xl border border-foreground/10 bg-card p-5">
+      <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
         <IntelligenceSectionLabel>Campaigns · {groupCampaigns.length}</IntelligenceSectionLabel>
         {groupCampaigns.length === 0 ? (
           <p className="mt-3 text-[14px] text-foreground/70">
@@ -193,7 +193,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         )}
       </section>
 
-      <section className="rounded-xl border border-foreground/10 bg-card p-5">
+      <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
         <div className="flex items-baseline justify-between">
           <IntelligenceSectionLabel>Indicators · {rankedIndicators.length}</IntelligenceSectionLabel>
           {rankedIndicators.length > 0 && (
@@ -220,7 +220,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       </section>
 
       {contributingSources.length > 0 && (
-        <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
           <IntelligenceSectionLabel>
             Who&apos;s reporting on this · {contributingSources.length}
           </IntelligenceSectionLabel>
@@ -251,7 +251,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
       )}
 
       {relatedCases.length > 0 && (
-        <section className="rounded-xl border border-foreground/10 bg-card p-5">
+        <section className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
           <IntelligenceSectionLabel>
             Cases that touch this group · {relatedCases.length}
           </IntelligenceSectionLabel>
@@ -276,7 +276,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         </section>
       )}
 
-      <section className="rounded-xl border border-foreground/5 bg-card/40 p-5">
+      <section className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-5">
         <div className="flex items-start gap-3">
           <Network className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
           <div>

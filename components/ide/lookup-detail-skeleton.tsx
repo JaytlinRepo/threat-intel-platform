@@ -12,9 +12,9 @@ const DISPLAY_NAME_BY_KIND = new Map(
 );
 
 function stageCopy(elapsedSeconds: number): string {
-  if (elapsedSeconds < 6) return "Querying vendors in parallel…";
+  if (elapsedSeconds < 6) return "Pulling data in parallel…";
   if (elapsedSeconds < 20) return "Normalizing evidence and building the verdict…";
-  return "Still working — some vendor APIs respond slowly. Hang tight.";
+  return "Still working. Some sources respond slowly, hang tight.";
 }
 
 /**

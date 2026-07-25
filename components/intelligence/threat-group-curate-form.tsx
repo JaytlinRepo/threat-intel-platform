@@ -65,7 +65,7 @@ export function ThreatGroupCurateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-foreground/10 bg-card p-5 space-y-4"
+      className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5 space-y-4"
     >
       <div className="space-y-1.5">
         <Label htmlFor="tg-canonical-name" className="text-[13px] text-foreground/80">

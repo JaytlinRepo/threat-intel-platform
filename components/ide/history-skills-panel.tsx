@@ -16,6 +16,12 @@ import {
   type Skill,
   type SkillsState,
 } from "@/lib/ide/skill-model";
+import {
+  SEARCH_FIELD_ICON_COMPACT_CLASS,
+  SEARCH_FIELD_INPUT_COMPACT_CLASS,
+  SEARCH_FIELD_SHELL_COMPACT_CLASS,
+} from "@/components/design-system";
+import { cn } from "@/lib/utils";
 
 /** Full-rail Skills directory (replaces History when selected). */
 export function HistorySkillsPanel() {
@@ -103,10 +109,10 @@ export function HistorySkillsPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="relative shrink-0 px-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-3 w-3 -translate-y-1/2 text-foreground/40" />
+      <div className={cn(SEARCH_FIELD_SHELL_COMPACT_CLASS, "shrink-0")}>
+        <Search className={SEARCH_FIELD_ICON_COMPACT_CLASS} aria-hidden />
         <input
-          className="w-full rounded border border-foreground/10 bg-transparent py-1 pl-7 pr-2 text-[12px] text-foreground placeholder:text-foreground/35 focus:outline-none"
+          className={SEARCH_FIELD_INPUT_COMPACT_CLASS}
           placeholder="Search skills…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

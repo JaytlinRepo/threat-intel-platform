@@ -52,16 +52,19 @@ export const DASHBOARD_TAB_LABEL = "text-[13px] font-medium";
 export const DASHBOARD_TAB_SUB =
   "text-[11px] uppercase tracking-[0.1em] text-foreground/65";
 
-/** Segmented control (window, scope, mode) */
+/** @deprecated Prefer SegmentedControl for toggles; soft-tabs for nav (decisions §38). */
 export const APP_SEGMENT_GROUP =
   "inline-flex items-center rounded-md border border-foreground/12 bg-transparent p-0.5";
 
+/** @deprecated Prefer SegmentedControl / soft-tabs (decisions §38). */
 export const APP_SEGMENT_ITEM =
   "rounded-sm px-3 py-1 text-[13px] transition-colors";
 
+/** @deprecated Prefer SegmentedControl / soft-tabs (decisions §38). */
 export const APP_SEGMENT_ITEM_ACTIVE =
   "bg-foreground/[0.08] dark:bg-black/30 font-medium text-foreground";
 
+/** @deprecated Prefer SegmentedControl / soft-tabs (decisions §38). */
 export const APP_SEGMENT_ITEM_IDLE =
   "text-foreground/70 hover:text-foreground";
 

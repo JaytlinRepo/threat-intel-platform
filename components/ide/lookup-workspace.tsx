@@ -4,6 +4,22 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Bug, ChevronDown, Columns2, ListChecks, Search, ShieldAlert, X } from "lucide-react";
 import { BrandAmbientWash } from "@/components/design-system/brand-surface";
+import {
+  KindMeta,
+  LIST_EMPTY_CLASS,
+  LIST_ROW_REMOVE_CLASS,
+  LIST_STACK_CLASS,
+  SEARCH_FIELD_CLEAR_CLASS,
+  SEARCH_FIELD_ICON_COMPACT_CLASS,
+  SEARCH_FIELD_INPUT_COMPACT_CLASS,
+  SEARCH_FIELD_SHELL_COMPACT_CLASS,
+  SESSION_TAB_STRIP_CLASS,
+  SURFACE_DIVIDER_CLASS,
+  SURFACE_RAIL_CLASS,
+  SeverityScoreMeta,
+  listRowClass,
+  sessionTabItemClass,
+} from "@/components/design-system";
 import { useIdePanelLayout } from "@/components/ide/ide-panel-layout-context";
 import {
   HistoryFeedLibraryPanel,
@@ -39,7 +55,7 @@ import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { LookupCommandPalette } from "@/components/ide/lookup-command-palette";
 import { ideHistoryEntryLabel } from "@/lib/ide/history-entry";
 import { useLookupHotkeys } from "@/lib/ide/lookup-hotkeys";
-import { cn } from "@/lib/utils";
+import { cn, relativeTime } from "@/lib/utils";
 
 const TAB_ICONS = {
   lookup: Search,
@@ -158,7 +174,7 @@ export function LookupWorkspace() {
         <LookupWelcomePanel />
       </Suspense>
       {historyOpen ? (
-          <aside className="flex h-full min-h-0 w-56 shrink-0 flex-col overflow-hidden border-r border-foreground/10 p-3">
+          <aside className={cn(SURFACE_RAIL_CLASS, "w-[16.5rem] px-3 py-3.5")}>
             <HistorySidebarHeader />
             {showFeedLibrary ? (
               <HistoryFeedLibraryPanel />
@@ -166,31 +182,31 @@ export function LookupWorkspace() {
               <HistorySkillsPanel />
             ) : (
               <>
-            {historyLines.length > 6 && (
-              <div className="relative mb-2 shrink-0">
-                <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-foreground/65" />
+            {historyLines.length > 0 && (
+              <div className={cn(SEARCH_FIELD_SHELL_COMPACT_CLASS, "relative mb-3 shrink-0")}>
+                <Search className={SEARCH_FIELD_ICON_COMPACT_CLASS} aria-hidden />
                 <input
                   value={historyQuery}
                   onChange={(e) => setHistoryQuery(e.target.value)}
                   placeholder="Filter history…"
                   aria-label="Filter history"
-                  className="w-full rounded-md bg-foreground/[0.04] py-1.5 pl-7 pr-6 text-[12px] text-foreground outline-none placeholder:text-foreground/65 focus:bg-foreground/[0.06]"
+                  className={SEARCH_FIELD_INPUT_COMPACT_CLASS}
                 />
                 {historyQuery && (
                   <button
                     type="button"
                     onClick={() => setHistoryQuery("")}
                     aria-label="Clear filter"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-foreground/65 hover:text-foreground"
+                    className={SEARCH_FIELD_CLEAR_CLASS}
                   >
                     <X className="h-3 w-3" />
                   </button>
                 )}
               </div>
             )}
-            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+            <ul className={LIST_STACK_CLASS}>
               {filteredHistoryLines.length === 0 && historyQuery && (
-                <li className="px-2 py-1.5 text-[12px] text-foreground/65">
+                <li className="px-2 py-2 text-[12px] leading-snug text-foreground/60">
                   No history matches “{historyQuery}”.
                 </li>
               )}
@@ -203,50 +219,49 @@ export function LookupWorkspace() {
                       : tabs.some((tab) => tab.kind === "lookup" && tab.sessionId === row.id);
                 const RowIcon =
                   row.kind === "cve" ? ShieldAlert : row.kind === "malware" ? Bug : Search;
+                const severity =
+                  row.kind === "indicator" ? row.verdictChip?.severity : undefined;
 
                 return (
-                  <li key={`${row.kind}:${row.id}`} className="group flex items-center gap-1">
+                  <li key={`${row.kind}:${row.id}`} className="group relative flex items-stretch gap-0.5">
                     <button
                       type="button"
                       onClick={() => void openHistoryEntry(row.entry)}
-                      className={cn(
-                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-foreground/[0.06]",
-                        isOpen ? "text-foreground" : "text-foreground/75"
-                      )}
+                      className={listRowClass(isOpen)}
                     >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <RowIcon className="h-3 w-3 shrink-0 opacity-60" />
-                        <span className="min-w-0 truncate font-mono">{row.label}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <RowIcon
+                          className={cn(
+                            "h-3.5 w-3.5 shrink-0",
+                            isOpen ? "text-foreground/65" : "text-foreground/45"
+                          )}
+                        />
+                        <span className="min-w-0 truncate font-mono text-[12.5px] tracking-tight text-foreground">
+                          {row.label}
+                        </span>
                       </span>
-                      {row.kind === "indicator" && row.verdictChip && (
-                        <span className="mt-0.5 block font-mono text-[11px] tabular-nums text-foreground/50">
-                          {Math.round(row.verdictChip.score)}
-                          <span className="ml-1.5 uppercase tracking-wider">
-                            {row.verdictChip.severity === "benign"
-                              ? "Benign"
-                              : row.verdictChip.severity === "unknown"
-                                ? "—"
-                                : row.verdictChip.severity}
-                          </span>
+                      <span className="mt-1 flex min-w-0 items-center gap-1.5 pl-[22px]">
+                        {row.kind === "indicator" && row.verdictChip ? (
+                          <SeverityScoreMeta
+                            score={row.verdictChip.score}
+                            severity={severity ?? "unknown"}
+                          />
+                        ) : row.kind === "cve" ? (
+                          <KindMeta>CVE</KindMeta>
+                        ) : row.kind === "malware" ? (
+                          <KindMeta>Malware</KindMeta>
+                        ) : null}
+                        <span className="truncate text-[11px] text-foreground/50">
+                          {relativeTime(row.at)}
                         </span>
-                      )}
-                      {row.kind === "cve" && (
-                        <span className="mt-0.5 block text-[11px] uppercase tracking-wider text-foreground/50">
-                          CVE
-                        </span>
-                      )}
-                      {row.kind === "malware" && (
-                        <span className="mt-0.5 block text-[11px] uppercase tracking-wider text-foreground/50">
-                          Malware
-                        </span>
-                      )}
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void removeFromHistory(row.entry)}
                       aria-label={`Remove ${row.label} from history`}
                       title="Remove from history"
-                      className="shrink-0 rounded-md p-1 text-foreground/65 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
+                      className={LIST_ROW_REMOVE_CLASS}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -254,23 +269,23 @@ export function LookupWorkspace() {
                 );
               })}
               {historyLines.length === 0 && (
-                <li className="px-2 py-1.5 text-[12px] text-foreground/65">
+                <li className={LIST_EMPTY_CLASS}>
                   {ctx.historyError ? (
-                    <span className="text-red-700 dark:text-red-300/80">Couldn't load history.</span>
+                    <span className="text-red-700 dark:text-red-300/85">Couldn't load history.</span>
                   ) : (
-                    "No lookups yet."
+                    "Lookups you run stay here."
                   )}
                 </li>
               )}
             </ul>
 
-            <div className="my-3 shrink-0 border-t border-white/[0.06]" />
+            <div className={cn(SURFACE_DIVIDER_CLASS, "my-3")} />
 
             <button
               type="button"
               onClick={toggleCollections}
               aria-expanded={!collectionsCollapsed}
-              className="mb-2 flex shrink-0 items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-foreground/50 transition-colors hover:text-foreground/75"
+              className="mb-2 flex w-full shrink-0 items-center gap-1.5 rounded-lg border border-foreground/[0.08] bg-foreground/[0.03] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/55 transition-colors hover:border-foreground/15 hover:bg-foreground/[0.05] hover:text-foreground/75"
             >
               <ChevronDown
                 className={cn(
@@ -279,29 +294,37 @@ export function LookupWorkspace() {
                 )}
               />
               Collections
+              {collectionLines.length > 0 ? (
+                <span className="ml-auto font-mono text-[11px] font-normal tabular-nums text-foreground/40">
+                  {collectionLines.length}
+                </span>
+              ) : null}
             </button>
             {!collectionsCollapsed && (
-            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+            <ul className={LIST_STACK_CLASS}>
               {collectionLines.map((row) => {
                 const isOpen = tabs.some((tab) => tab.kind === "bulk" && tab.id === row.id);
 
                 return (
-                  <li key={row.id} className="group flex items-center gap-1">
+                  <li key={row.id} className="group relative flex items-stretch gap-0.5">
                     <button
                       type="button"
                       onClick={() => openBulkHistory(row.id)}
-                      className={cn(
-                        "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-foreground/[0.06]",
-                        isOpen ? "text-foreground" : "text-foreground/75"
-                      )}
+                      className={listRowClass(isOpen)}
                     >
-                      <span className="flex items-center gap-1.5 truncate">
-                        <ListChecks className="h-3 w-3 shrink-0 opacity-60" />
-                        <span className="truncate">{row.title}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <ListChecks
+                          className={cn(
+                            "h-3 w-3 shrink-0",
+                            isOpen ? "text-foreground/55" : "text-foreground/40"
+                          )}
+                        />
+                        <span className="truncate text-[12px]">{row.title}</span>
                       </span>
-                      <span className="mt-0.5 block text-[11px] text-foreground/50">
+                      <span className="mt-1 block pl-[18px] text-[10px] text-foreground/45">
                         {row.results.length} indicators
                         {row.failed > 0 ? ` · ${row.failed} failed` : ""}
+                        <span className="text-foreground/35"> · {relativeTime(row.createdAt)}</span>
                       </span>
                     </button>
                     <button
@@ -309,7 +332,7 @@ export function LookupWorkspace() {
                       onClick={() => removeCollection(row.id)}
                       aria-label={`Remove ${row.title} from collections`}
                       title="Remove from collections"
-                      className="shrink-0 rounded-md p-1 text-foreground/65 opacity-0 hover:bg-foreground/[0.06] hover:text-red-700 dark:text-red-300/80 group-hover:opacity-100"
+                      className={LIST_ROW_REMOVE_CLASS}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -317,7 +340,7 @@ export function LookupWorkspace() {
                 );
               })}
               {collectionLines.length === 0 && (
-                <li className="px-2 py-1.5 text-[12px] text-foreground/55">
+                <li className="px-2 py-1.5 text-[12px] leading-snug text-foreground/50">
                   Bulk lookups you run are saved here.
                 </li>
               )}
@@ -339,20 +362,12 @@ export function LookupWorkspace() {
           )}
 
           {tabs.length > 0 && (
-            <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/[0.06] px-4 md:px-6">
+            <div className={SESSION_TAB_STRIP_CLASS}>
               {tabs.map((tab) => {
                 const Icon = TAB_ICONS[tab.kind];
                 const active = tab.id === activeId;
                 return (
-                  <div
-                    key={tab.id}
-                    className={cn(
-                      "group flex shrink-0 items-center gap-1.5 border-b-2 py-2 pl-2 pr-1 text-[13px] transition-colors",
-                      active
-                        ? "border-foreground text-foreground"
-                        : "border-transparent text-foreground/55 hover:text-foreground"
-                    )}
-                  >
+                  <div key={tab.id} className={sessionTabItemClass(active)}>
                     <button
                       type="button"
                       onClick={() => activateTab(tab.id)}

@@ -76,7 +76,7 @@ export function PlatformIntegrationVendorCard({
   const hasDraft = Object.values(config).some((v) => v.trim().length > 0);
 
   return (
-    <article className="rounded-xl border border-foreground/10 bg-card p-5">
+    <article className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-[16px] font-medium text-foreground">{vendor.displayName}</h3>

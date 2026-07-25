@@ -44,7 +44,7 @@ export function IndicatorFullView({ param, tab }: { param: string; tab?: Indicat
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to inventory
       </Link>
-      <div className="rounded-xl border border-foreground/10 bg-card">
+      <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent">
         <IndicatorDetailPanel id={resolvedId} initialTab={tab} onTabChange={onTabChange} />
       </div>
     </div>

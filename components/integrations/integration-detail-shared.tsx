@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { SURFACE_CARD_CLASS } from "@/components/design-system";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
+import { cn } from "@/lib/utils";
 
 export function IntegrationsBackLink({
   href = "/profile/integrations",
@@ -72,7 +74,7 @@ export function IntegrationMappingSection({
 }) {
   if (Object.keys(mapping).length === 0) return null;
   return (
-    <section className="rounded-xl border border-foreground/10 bg-card p-5">
+    <section className={cn(SURFACE_CARD_CLASS, "p-5")}>
       <div className="flex items-center gap-2">
         <h3 className="text-[15px] font-medium text-foreground">{title}</h3>
         <TooltipInfo>{description}</TooltipInfo>

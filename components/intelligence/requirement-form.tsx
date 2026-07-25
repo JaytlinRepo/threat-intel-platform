@@ -55,7 +55,7 @@ export function RequirementForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-foreground/10 bg-card p-5">
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-5">
       <div className="space-y-1.5">
         <label className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
           Requirement title

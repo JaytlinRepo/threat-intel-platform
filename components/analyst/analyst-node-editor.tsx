@@ -127,7 +127,7 @@ export function AnalystNodeEditor({
       )}
 
       {node.kind === "entity" && node.entity && (
-        <div className="space-y-3 rounded-xl border border-foreground/10 bg-card p-4">
+        <div className="space-y-3 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4">
           <div className={APP_META_LABEL}>
             {ANALYST_ENTITY_KIND_LABEL[node.entity.entityKind]}
           </div>

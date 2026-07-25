@@ -10,6 +10,13 @@ import {
   searchDocs,
   type DocsSearchEntry,
 } from "@/lib/docs/search-index";
+import {
+  SEARCH_FIELD_CLEAR_CLASS,
+  SEARCH_FIELD_ICON_CLASS,
+  SEARCH_FIELD_INPUT_CLASS,
+  SEARCH_FIELD_KBD_CLASS,
+  SEARCH_FIELD_SHELL_CLASS,
+} from "@/components/design-system";
 import { cn } from "@/lib/utils";
 
 const DOCS_INDEX = buildDocsSearchIndex({ endpoints: DEVELOPER_API_ENDPOINTS });
@@ -94,8 +101,8 @@ export function DocsSearchBar({ className }: { className?: string }) {
       <label className="sr-only" htmlFor="docs-search">
         Search documentation
       </label>
-      <div className="flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/[0.03] px-4 py-2 focus-within:border-foreground/35">
-        <Search className="h-3.5 w-3.5 shrink-0 text-foreground/55" aria-hidden />
+      <div className={SEARCH_FIELD_SHELL_CLASS}>
+        <Search className={SEARCH_FIELD_ICON_CLASS} aria-hidden />
         <input
           ref={inputRef}
           id="docs-search"
@@ -118,7 +125,7 @@ export function DocsSearchBar({ className }: { className?: string }) {
               ? `${listId}-option-${activeIndex}`
               : undefined
           }
-          className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-foreground/45"
+          className={SEARCH_FIELD_INPUT_CLASS}
         />
         {query ? (
           <button
@@ -127,15 +134,13 @@ export function DocsSearchBar({ className }: { className?: string }) {
               setQuery("");
               inputRef.current?.focus();
             }}
-            className="rounded-full p-0.5 text-foreground/55 hover:text-foreground"
+            className={SEARCH_FIELD_CLEAR_CLASS}
             aria-label="Clear search"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <kbd className="hidden rounded-full border border-foreground/10 px-1.5 py-0.5 font-mono text-[10px] text-foreground/45 sm:inline">
-            ⌘K
-          </kbd>
+          <kbd className={SEARCH_FIELD_KBD_CLASS}>⌘K</kbd>
         )}
       </div>
 

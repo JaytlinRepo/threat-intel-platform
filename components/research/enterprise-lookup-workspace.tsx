@@ -1,74 +1,87 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, History, Rss, BookMarked } from "lucide-react";
-import { cn, relativeTime } from "@/lib/utils";
-import { useEnterpriseLookup } from "@/components/research/enterprise-lookup-provider";
-import { EnterpriseLookupDetail } from "@/components/research/enterprise-lookup-detail";
 import {
-  HistoryFeedLibraryPanel,
-} from "@/components/ide/history-feed-library-menu";
-import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
+  KindMeta,
+  LIST_STACK_CLASS,
+  SURFACE_CARD_CLASS,
+  SeverityScoreMeta,
+  listRowClass,
+} from "@/components/design-system";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Check, ChevronDown } from "lucide-react";
+import { cn, relativeTime } from "@/lib/utils";
+import { useEnterpriseLookup } from "@/components/research/enterprise-lookup-provider";
+import { EnterpriseLookupDetail } from "@/components/research/enterprise-lookup-detail";
+import { HistoryFeedLibraryPanel } from "@/components/ide/history-feed-library-menu";
+import { HistorySkillsPanel } from "@/components/ide/history-skills-panel";
 
 type SidebarView = "history" | "feed_library" | "skills";
 
-const VIEW_LABEL: Record<SidebarView, string> = {
-  history: "History",
-  feed_library: "Feed library",
-  skills: "Skills",
-};
+const SIDEBAR_VIEWS: Array<{ id: SidebarView; label: string }> = [
+  { id: "history", label: "History" },
+  { id: "feed_library", label: "Feeds" },
+  { id: "skills", label: "Skills" },
+];
 
 export function EnterpriseLookupWorkspace() {
   const { history, session, busy, error, openSession } = useEnterpriseLookup();
   const [sidebarView, setSidebarView] = useState<SidebarView>("history");
+  const activeLabel =
+    SIDEBAR_VIEWS.find((view) => view.id === sidebarView)?.label ?? "History";
 
   return (
     <div className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-      <aside className="flex max-h-[min(70vh,36rem)] flex-col rounded-lg border border-foreground/10 bg-foreground/[0.02] p-2.5">
-        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
-          <div className="min-w-0 text-[11px] uppercase tracking-[0.14em] text-foreground/50">
-            {VIEW_LABEL[sidebarView]}
-          </div>
+      <aside
+        className={cn(
+          SURFACE_CARD_CLASS,
+          "flex max-h-[min(70vh,36rem)] flex-col p-2.5"
+        )}
+      >
+        <div className="mb-2 shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label="Switch sidebar view"
-                title="History, Feed library, or Skills"
-                className="inline-flex h-5 w-5 items-center justify-center rounded text-foreground/65 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/80"
+                aria-label="Research sidebar"
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-xl border border-foreground/12",
+                  "bg-foreground/[0.04] px-3 py-2 text-left text-[12.5px] font-medium text-foreground",
+                  "transition-colors hover:border-foreground/20 hover:bg-foreground/[0.06]",
+                  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/25"
+                )}
               >
-                <ChevronDown className="h-3.5 w-3.5" />
+                <span className="min-w-0 truncate">{activeLabel}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground/45" aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              align="end"
-              className="z-[100] min-w-[10.5rem] border-foreground/10 bg-popover p-1 text-foreground shadow-xl"
+              align="start"
+              className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[10rem]"
             >
-              {(
-                [
-                  { id: "history", icon: History, label: "History" },
-                  { id: "feed_library", icon: Rss, label: "Feed library" },
-                  { id: "skills", icon: BookMarked, label: "Skills" },
-                ] as const
-              ).map((option) => (
-                <DropdownMenuItem
-                  key={option.id}
-                  className="cursor-pointer gap-2 text-[12px] focus:bg-foreground/[0.06] dark:bg-black/40 focus:text-foreground"
-                  onSelect={() => setSidebarView(option.id)}
-                >
-                  <option.icon className="h-3.5 w-3.5 opacity-70" />
-                  {option.label}
-                  {sidebarView === option.id ? (
-                    <Check className="ml-auto h-3.5 w-3.5" />
-                  ) : null}
-                </DropdownMenuItem>
-              ))}
+              {SIDEBAR_VIEWS.map((view) => {
+                const active = view.id === sidebarView;
+                return (
+                  <DropdownMenuItem
+                    key={view.id}
+                    className={cn(
+                      "flex cursor-pointer items-center justify-between gap-2 text-[12.5px]",
+                      active && "bg-foreground/[0.06] font-medium"
+                    )}
+                    onSelect={() => setSidebarView(view.id)}
+                  >
+                    <span>{view.label}</span>
+                    {active ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden />
+                    ) : null}
+                  </DropdownMenuItem>
+                );
+              })}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -82,7 +95,7 @@ export function EnterpriseLookupWorkspace() {
             Lookups stay here for you only — not tenant inventory.
           </p>
         ) : (
-          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+          <ul className={LIST_STACK_CLASS}>
             {history.map((row) => {
               const active = session?.id === row.id;
               return (
@@ -90,28 +103,23 @@ export function EnterpriseLookupWorkspace() {
                   <button
                     type="button"
                     onClick={() => void openSession(row.id)}
-                    className={cn(
-                      "w-full rounded-md px-2 py-1.5 text-left hover:bg-foreground/[0.04]",
-                      active && "bg-foreground/[0.06] dark:bg-black/40"
-                    )}
+                    className={listRowClass(active)}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-mono text-[12px] text-foreground">
-                          {row.normalizedValue}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-foreground/50">
-                          {row.indicatorType.replace(/_/g, " ")} ·{" "}
-                          {relativeTime(row.lastViewedAt)}
-                        </div>
-                      </div>
+                    <div className="truncate font-mono text-[12px] text-foreground">
+                      {row.normalizedValue}
+                    </div>
+                    <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                      <KindMeta>{row.indicatorType.replace(/_/g, " ")}</KindMeta>
+                      <span className="truncate text-[10px] text-foreground/45">
+                        {relativeTime(row.lastViewedAt)}
+                      </span>
                     </div>
                     {row.verdictChip ? (
-                      <div className="mt-0.5 font-mono text-[10px] tabular-nums text-foreground/50">
-                        {Math.round(row.verdictChip.score)}
-                        <span className="ml-1.5 uppercase tracking-wider">
-                          {row.verdictChip.severity}
-                        </span>
+                      <div className="mt-1">
+                        <SeverityScoreMeta
+                          score={row.verdictChip.score}
+                          severity={row.verdictChip.severity}
+                        />
                       </div>
                     ) : null}
                   </button>
@@ -122,7 +130,7 @@ export function EnterpriseLookupWorkspace() {
         )}
       </aside>
 
-      <section className="min-w-0 rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3 md:p-4">
+      <section className={cn(SURFACE_CARD_CLASS, "min-w-0 p-3 md:p-4")}>
         {error && (
           <p className="mb-3 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[13px] text-amber-950 dark:text-amber-100/90">
             {error}

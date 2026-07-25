@@ -46,7 +46,7 @@ export function CaseReportDraft({
   }
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-4">
+    <div className="rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-1.5">

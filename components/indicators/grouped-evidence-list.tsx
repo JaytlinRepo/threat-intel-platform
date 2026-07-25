@@ -78,7 +78,7 @@ function EvidenceGroup({
         </div>
         <div
           className={cn(
-            "rounded-xl border border-foreground/10 bg-card/40",
+            "rounded-xl border border-foreground/[0.06] bg-foreground/[0.02]",
             layout === "expanded" ? "p-5" : "p-4"
           )}
         >

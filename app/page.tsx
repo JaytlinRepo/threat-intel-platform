@@ -130,7 +130,7 @@ function Hero() {
               <span className="absolute inset-0 rounded-full bg-amber-500/80" />
               <span className="absolute inset-0 rounded-full bg-amber-500 animate-ping opacity-60" />
             </span>
-            Explainable verdicts · Reproducible scoring · Analyst-owned
+            AI-accelerated triage · Explainable verdicts · Analyst-owned
           </div>
 
           <h1 className="mt-12 max-w-4xl text-[48px] leading-[0.98] md:text-[88px] md:leading-[0.95] font-medium tracking-[-0.025em] text-foreground">
@@ -140,9 +140,8 @@ function Hero() {
           </h1>
 
           <p className="mt-8 max-w-xl text-[15px] leading-relaxed text-foreground/75">
-            The agent does the research and shows its evidence. Every indicator is scored the
-            same way every time — explainable, reproducible, and yours to act on. We surface the
-            decision with the evidence behind it; whether to enforce stays your call.
+            Hunt threats and defend faster than ever. AI built into your workflow weighs the
+            evidence and delivers a verdict you can trust.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
@@ -211,7 +210,7 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
               Threat intelligence · Verdict transparency
             </div>
             <h2 className="text-3xl md:text-4xl font-medium tracking-[-0.02em] text-foreground">
-              Every score is a paragraph you can read.
+              Every Score, Explained.
             </h2>
             <p className="text-foreground/70 leading-relaxed">
               Open any indicator and see exactly which evidence drove the verdict, weighted by
@@ -221,7 +220,7 @@ function ProductPreview({ verdict }: { verdict: LandingVerdictPreview }) {
             <ul className="space-y-2.5 text-sm text-foreground/80">
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-foreground shrink-0" />
-                <span>Internal observation is the strongest single relevance signal — volume is shown but never weighted.</span>
+                <span>Internal observation is the strongest single relevance signal. Volume is shown but never weighted.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-foreground shrink-0" />

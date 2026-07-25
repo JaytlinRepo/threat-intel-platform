@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { DispositionOutcomesChart } from "@/components/dashboard/disposition-outcomes-chart";
 import { MultiMetricChart } from "@/components/dashboard/multi-metric-chart";
 import { RankedBarChart } from "@/components/dashboard/ranked-bar-chart";
 import { StatTile } from "@/components/dashboard/stat-tile";
 import { ChartCard } from "@/components/dashboard/chart-interactive";
 import { CHART_ACCENT, chartInk } from "@/components/dashboard/chart-theme";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ExportMenu } from "@/components/export/export-menu";
 import { EmptyTab } from "@/components/workbench/indicator-detail-shared";
 import {
@@ -19,13 +20,10 @@ import {
   type IndicatorInsightsMetrics,
 } from "@/lib/indicator-insights";
 import type { MetricSeries } from "@/lib/dashboard-charts";
-import { cn } from "@/lib/utils";
 
 const OBSERVATION_WINDOWS = [7, 30, 60] as const;
 type ObservationWindow = (typeof OBSERVATION_WINDOWS)[number];
-
-const OBS_TOGGLE_PILL_BG = "#0B1018";
-const OBS_TOGGLE_PILL_LABEL = "#F3F4F4";
+type ObservationWindowId = `${ObservationWindow}`;
 
 function sliceSeriesToWindow(
   series: MetricSeries[],
@@ -130,111 +128,16 @@ function ObservationWindowToggle({
   value: ObservationWindow;
   onChange: (next: ObservationWindow) => void;
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
-  const [ready, setReady] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const activeIndex = OBSERVATION_WINDOWS.indexOf(value);
-
-  const syncIndicator = useCallback((index: number) => {
-    const track = trackRef.current;
-    const button = buttonRefs.current[index];
-    if (!track || !button) return;
-    setIndicator({ left: button.offsetLeft, width: button.offsetWidth });
-  }, []);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => setPrefersReducedMotion(media.matches);
-    syncMotion();
-    media.addEventListener("change", syncMotion);
-    return () => media.removeEventListener("change", syncMotion);
-  }, []);
-
-  useLayoutEffect(() => {
-    syncIndicator(activeIndex);
-    const frame = requestAnimationFrame(() => setReady(true));
-    return () => cancelAnimationFrame(frame);
-  }, [activeIndex, syncIndicator]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const onResize = () => syncIndicator(activeIndex);
-    const observer = new ResizeObserver(onResize);
-    observer.observe(track);
-    window.addEventListener("resize", onResize);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", onResize);
-    };
-  }, [activeIndex, syncIndicator]);
-
   return (
-    <div
-      ref={trackRef}
-      className={cn(
-        "relative isolate inline-flex items-center overflow-hidden rounded-full p-[3px]",
-        "border border-foreground/15",
-        "bg-white/55 dark:bg-white/[0.08]",
-        "shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_28px_-18px_rgba(0,0,0,0.35)]",
-        "backdrop-blur-xl backdrop-saturate-150"
-      )}
-      role="group"
+    <SegmentedControl
       aria-label="Observation day range"
-    >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/50 via-transparent to-black/[0.04] dark:from-white/15 dark:to-black/25"
-      />
-
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute top-[3px] bottom-[3px] left-0 z-0 rounded-full",
-          "shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_-8px_rgba(0,0,0,0.55)]",
-          "ring-1 ring-black/25",
-          ready && !prefersReducedMotion
-            ? "transition-[transform,width] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
-            : "transition-none"
-        )}
-        style={{
-          backgroundColor: OBS_TOGGLE_PILL_BG,
-          width: Math.max(indicator.width, 0),
-          transform: `translate3d(${indicator.left}px, 0, 0)`,
-          opacity: indicator.width > 0 ? 1 : 0,
-        }}
-      >
-        <span className="absolute inset-x-2 top-px h-px rounded-full bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-        <span className="absolute inset-0 rounded-full bg-[radial-gradient(120%_90%_at_50%_-30%,rgba(255,255,255,0.18),transparent_55%)]" />
-      </span>
-
-      {OBSERVATION_WINDOWS.map((days, index) => {
-        const active = value === days;
-        return (
-          <button
-            key={days}
-            type="button"
-            ref={(node) => {
-              buttonRefs.current[index] = node;
-            }}
-            onClick={() => {
-              onChange(days);
-              syncIndicator(index);
-            }}
-            className={cn(
-              "relative z-10 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors duration-300",
-              !active && "text-foreground/80 hover:text-foreground"
-            )}
-            style={active ? { color: OBS_TOGGLE_PILL_LABEL } : undefined}
-            aria-pressed={active}
-          >
-            {days}d
-          </button>
-        );
-      })}
-    </div>
+      value={String(value) as ObservationWindowId}
+      onChange={(id) => onChange(Number(id) as ObservationWindow)}
+      options={OBSERVATION_WINDOWS.map((days) => ({
+        value: String(days) as ObservationWindowId,
+        label: `${days}d`,
+      }))}
+    />
   );
 }
 

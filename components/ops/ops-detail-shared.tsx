@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { SURFACE_CARD_CLASS } from "@/components/design-system";
 import { TooltipInfo } from "@/components/ui/tooltip-info";
 
 export function OpsPageHeader({
@@ -65,7 +66,7 @@ export function OpsStatCard({
           ? "text-red-700 dark:text-red-300"
           : "text-foreground";
   return (
-    <div className="rounded-xl border border-foreground/10 bg-card p-4">
+    <div className={cn(SURFACE_CARD_CLASS, "p-4")}>
       <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-foreground/65">
         <Icon className="h-3.5 w-3.5" />
         {label}

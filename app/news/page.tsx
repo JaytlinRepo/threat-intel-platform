@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { NewsCategoryTabs } from "@/components/news/news-category-tabs";
 import { NewsChrome } from "@/components/news/news-chrome";
 import { BRAND_NAME } from "@/lib/brand";
 import {
-  NEWS_CATEGORIES,
   formatNewsCategory,
   formatNewsDate,
   isNewsCategory,
   listNewsByCategory,
   listNewsPosts,
   newsArticleHref,
-  newsIndexHref,
   type NewsCategory,
 } from "@/lib/news/posts";
 import { cn } from "@/lib/utils";
@@ -61,29 +60,9 @@ export default function NewsIndexPage({
           </p>
         </header>
 
-        <nav
-          className={cn(
-            "mt-10 inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-full p-[3px]",
-            "border border-foreground/15 bg-white/55 dark:bg-white/[0.08]",
-            "shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_28px_-18px_rgba(0,0,0,0.35)]",
-            "backdrop-blur-xl"
-          )}
-          aria-label="Filter by category"
-        >
-          <CategoryChip
-            href={newsIndexHref({ fromDocs })}
-            label="All"
-            isActive={!category}
-          />
-          {NEWS_CATEGORIES.map((entry) => (
-            <CategoryChip
-              key={entry}
-              href={newsIndexHref({ category: entry, fromDocs })}
-              label={formatNewsCategory(entry)}
-              isActive={category === entry}
-            />
-          ))}
-        </nav>
+        <div className="mt-10">
+          <NewsCategoryTabs category={category} fromDocs={fromDocs} />
+        </div>
 
         <ul className="mt-8 space-y-3">
           {posts.map((post) => (
@@ -128,31 +107,5 @@ export default function NewsIndexPage({
         ) : null}
       </main>
     </NewsChrome>
-  );
-}
-
-function CategoryChip({
-  href,
-  label,
-  isActive,
-}: {
-  href: string;
-  label: string;
-  isActive: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
-        isActive
-          ? "bg-[#0B1018] text-[#F3F4F4] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-          : "text-foreground/75 hover:text-foreground"
-      )}
-      style={isActive ? { color: "#F3F4F4" } : undefined}
-      aria-current={isActive ? "page" : undefined}
-    >
-      {label}
-    </Link>
   );
 }

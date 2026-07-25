@@ -5,11 +5,11 @@ import { ArrowRight } from "lucide-react";
 import { LiveVerdictCard } from "@/components/landing/live-verdict-card";
 import {
   LiveIngestCard,
-  LiveDispositionCard,
+  LivePivotCard,
 } from "@/components/landing/live-pipeline-cards";
 import type { LandingPreview } from "@/lib/landing-preview";
 
-type TabKey = "ingest" | "verdict" | "disposition";
+type TabKey = "ingest" | "verdict" | "pivot";
 
 interface TabDef {
   key: TabKey;
@@ -26,11 +26,11 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
   const tabs: TabDef[] = [
     {
       key: "ingest",
-      label: "Ingest",
-      sublabel: "Federate your sources",
+      label: "Pull",
+      sublabel: "AI gathers the data",
       headline: "Every Feed. One Evidence Stream.",
       body:
-        "Commercial, OSINT, ISAC, and internal telemetry land as typed evidence with source, confidence, and observation time. No flat IOC lists. Every claim is auditable from the moment it enters the platform.",
+        "Commercial, OSINT, ISAC, and internal telemetry land as typed evidence with source, confidence, and observation time. The AI pulls and organizes it the moment it arrives, so there are no flat IOC lists to sort by hand and every claim is auditable from the start.",
       mock: (
         <BrowserChrome>
           <LiveIngestCard rows={preview.ingest} />
@@ -39,11 +39,11 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
     },
     {
       key: "verdict",
-      label: "Verdict",
-      sublabel: "Score with evidence",
-      headline: "Every Score. A Paragraph You Can Read.",
+      label: "Assess",
+      sublabel: "AI scores the indicator",
+      headline: "Every Score, Explained.",
       body:
-        "Verdicts are computed from weighted evidence and shown with their decomposition — every signal, contribution, and recency multiplier. Mass scanners are explicit. Internal observation outweighs noise. Defensible by default.",
+        "The AI weighs every source and reasons out a verdict in seconds, then shows its work. You see each signal, its contribution, and the recency behind it. Mass scanners are called out, internal observation outweighs noise, and the same evidence always scores the same way. Defensible by default.",
       mock: (
         <BrowserChrome>
           <LiveVerdictCard verdict={preview.verdict} />
@@ -51,15 +51,15 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
       ),
     },
     {
-      key: "disposition",
-      label: "Disposition",
-      sublabel: "Close the loop",
-      headline: "Every Block. A Confirmed Outcome.",
+      key: "pivot",
+      label: "Pivot",
+      sublabel: "AI finds the next move",
+      headline: "Every Verdict. A Thread to Pull.",
       body:
-        "Push to EDR, NGFW, and email controls. Encounters, blocks, and bypass causes flow back to the same record — every bypass categorized by cause, so coverage gaps are visible instead of silent.",
+        "One indicator is rarely the whole story. The AI links this verdict to the rest of your tenant by shared actor, campaign, and infrastructure, each related indicator carrying its own scored verdict. You see where the threat spreads next, so one lookup turns into the full picture instead of a dead end.",
       mock: (
         <BrowserChrome>
-          <LiveDispositionCard rows={preview.dispositions} />
+          <LivePivotCard pivot={preview.pivot} />
         </BrowserChrome>
       ),
     },
@@ -70,9 +70,18 @@ export function PipelineTabs({ preview }: { preview: LandingPreview }) {
   return (
     <section id="pipeline" className="scroll-mt-24 border-b border-foreground/10 bg-background">
       <div className="mx-auto max-w-7xl px-6 md:px-14 py-20 md:py-28">
-        <h2 className="text-[44px] md:text-[64px] leading-[1.02] font-medium tracking-[-0.025em] text-foreground">
-          From Sighting to Block.
+        <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/[0.02] px-3 py-1 text-[13px] uppercase tracking-[0.18em] text-foreground/70">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+          AI in your workflow
+        </span>
+        <h2 className="mt-6 text-[44px] md:text-[64px] leading-[1.02] font-medium tracking-[-0.025em] text-foreground">
+          From Sighting to the Whole Picture.
         </h2>
+        <p className="mt-6 max-w-2xl text-base md:text-[17px] leading-relaxed text-foreground/70">
+          The same AI runs every step. It pulls your sources, scores the indicator, and links the
+          verdict to everything it touches, so one lookup becomes the whole picture instead of a
+          dead end. The call stays yours.
+        </p>
 
         {/* Tab row */}
         <div className="mt-12 md:mt-16 grid grid-cols-3 gap-0 border-b border-foreground/10">
