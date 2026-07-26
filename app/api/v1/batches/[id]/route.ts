@@ -10,7 +10,7 @@ export async function GET(
   const auth = await resolveOemAuth(request);
   if (auth instanceof NextResponse) return auth;
 
-  const job = getOemBatchJob(auth.tenantId, params.id);
+  const job = await getOemBatchJob(auth.tenantId, params.id);
   if (!job) return apiNotFound("Batch not found.");
 
   return withOemUsageHeaders(

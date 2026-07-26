@@ -68,6 +68,10 @@ model Tenant {
   oauthAuthorizationCodes     OAuthAuthorizationCode[]
   oauthAccessTokens           OAuthAccessToken[]
   oauthRefreshTokens          OAuthRefreshToken[]
+  oemVerdicts                 OemVerdict[]
+  oemBatchJobs                OemBatchJob[]
+  oemIdempotencyKeys          OemIdempotencyKey[]
+  oemUniqueObservables        OemUniqueObservable[]
 }
 
 model TenantAsset {
@@ -1142,4 +1146,68 @@ model OAuthRefreshToken {
 
   @@index([tenantId, userId])
   @@index([expiresAt])
+}
+
+/// OEM verdict product — durable across instances. Payload is OemVerdictProduct JSON.
+model OemVerdict {
+  id            String   @id
+  tenantId      String
+  observableKey String
+  type          String
+  value         String
+  payload       Json
+  score         Int
+  engineVersion String
+  computedAt    DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, observableKey])
+  @@index([tenantId, createdAt])
+}
+
+model OemBatchJob {
+  id          String    @id @default(cuid())
+  tenantId    String
+  status      String
+  items       Json
+  results     Json?
+  error       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model OemIdempotencyKey {
+  id        String   @id @default(cuid())
+  tenantId  String
+  key       String
+  status    Int
+  body      Json
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, createdAt])
+}
+
+/// Unique-observable hits for OEM monthly soft pools.
+model OemUniqueObservable {
+  id            String   @id @default(cuid())
+  tenantId      String
+  periodKey     String
+  observableKey String
+  firstSeenAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, periodKey, observableKey])
+  @@index([tenantId, periodKey])
 }

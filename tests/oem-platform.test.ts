@@ -20,9 +20,9 @@ describe("OEM unique-observable metering", () => {
     resetOemUniqueMeterForTests();
   });
 
-  it("meters uniques once per month and ignores repeats", () => {
-    const first = recordOemUniqueObservable({
-      tenantId: "t1",
+  it("meters uniques once per month and ignores repeats", async () => {
+    const first = await recordOemUniqueObservable({
+      tenantId: "tenant_sandbox_test",
       plan: "build",
       type: "ip",
       value: "203.0.113.10",
@@ -30,28 +30,31 @@ describe("OEM unique-observable metering", () => {
     expect(first.isNewUnique).toBe(true);
     expect(first.snapshot.uniqueUsed).toBe(1);
 
-    const repeat = recordOemUniqueObservable({
-      tenantId: "t1",
+    const repeat = await recordOemUniqueObservable({
+      tenantId: "tenant_sandbox_test",
       plan: "build",
-      type: "ip",
+      type: "IP",
       value: "203.0.113.10",
     });
     expect(repeat.isNewUnique).toBe(false);
     expect(repeat.snapshot.uniqueUsed).toBe(1);
   });
 
-  it("soft-caps with alerts at 80% without blocking", () => {
+  it("soft-caps with alerts at 80% without blocking", async () => {
     const limit = OEM_UNIQUE_OBSERVABLES_MONTHLY.developer;
     const target = Math.ceil(limit * 0.8);
     for (let i = 0; i < target; i++) {
-      recordOemUniqueObservable({
-        tenantId: "t2",
+      await recordOemUniqueObservable({
+        tenantId: "tenant_sandbox_t2",
         plan: "developer",
         type: "ip",
         value: `obs-${i}.example.test`,
       });
     }
-    const snap = buildOemUsageSnapshot({ tenantId: "t2", plan: "developer" });
+    const snap = await buildOemUsageSnapshot({
+      tenantId: "tenant_sandbox_t2",
+      plan: "developer",
+    });
     expect(snap.softCapped).toBe(true);
     expect(snap.alertAt80).toBe(true);
     expect(snap.uniqueUsed).toBe(target);
@@ -59,6 +62,27 @@ describe("OEM unique-observable metering", () => {
 
   it("normalizes observable keys", () => {
     expect(normalizeObservableKey("IP", " 1.2.3.4 ")).toBe("ip:1.2.3.4");
+  });
+});
+
+describe("OEM live vs sandbox builders", () => {
+  it("sandbox builder is only for synthetic path", () => {
+    const product = buildSandboxOemVerdict({ type: "ip", value: "198.51.100.1" });
+    expect(product.engineVersion).toBeTruthy();
+    expect(product.hypothesisLibraryVersion).toBeTruthy();
+    expect(product.hypotheses.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("canonicalize agrees for meter and stable id", async () => {
+    const { canonicalizeOemObservable, oemStableVerdictId } = await import(
+      "@/lib/oem/canonicalize"
+    );
+    const a = canonicalizeOemObservable("IP", "1.2.3.4");
+    const b = canonicalizeOemObservable("ip", "1.2.3.4");
+    expect(a?.observableKey).toBe(b?.observableKey);
+    expect(oemStableVerdictId("t1", a!.observableKey)).toBe(
+      oemStableVerdictId("t1", b!.observableKey)
+    );
   });
 });
 

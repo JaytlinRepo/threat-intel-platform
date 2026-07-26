@@ -1,15 +1,17 @@
 /**
- * Unique-observable metering for OEM tiers.
- * Repeat lookups of the same observable in the billing month do not burn quota.
- * Soft-cap: overage is countable for invoice; callers are never hard-blocked.
+ * Unique-observable metering for OEM tiers — durable for live tenants.
+ * Sandbox uses in-process sets (not billed).
  */
 
+import { getDb } from "@/lib/db/transaction-context";
+import { withTenantContext } from "@/lib/db/tenant-context";
 import {
   OEM_OVERAGE_USD,
   OEM_UNIQUE_OBSERVABLES_MONTHLY,
   normalizeOemPlan,
   type OemPlan,
 } from "./plans";
+import { normalizeObservableKey } from "./canonicalize";
 
 export interface OemUsageSnapshot {
   plan: OemPlan;
@@ -25,11 +27,10 @@ export interface OemUsageSnapshot {
   alertAt100: boolean;
 }
 
-/** In-process unique set — keyed tenantId|YYYY-MM|type:value. Survives a request; reset in tests. */
-const uniqueHits = new Map<string, Set<string>>();
+const sandboxHits = new Map<string, Set<string>>();
 
 export function resetOemUniqueMeterForTests(): void {
-  uniqueHits.clear();
+  sandboxHits.clear();
 }
 
 export function oemBillingMonthKey(now = new Date()): string {
@@ -42,59 +43,26 @@ export function oemPeriodBounds(now = new Date()): { start: Date; end: Date } {
   return { start, end };
 }
 
-function bucketKey(tenantId: string, now = new Date()): string {
+function sandboxBucketKey(tenantId: string, now = new Date()): string {
   return `${tenantId}|${oemBillingMonthKey(now)}`;
 }
 
-export function normalizeObservableKey(type: string, value: string): string {
-  return `${type.toLowerCase()}:${value.trim().toLowerCase()}`;
+function isSandboxTenant(tenantId: string): boolean {
+  return tenantId.startsWith("tenant_sandbox_");
 }
 
-/**
- * Record a unique-observable hit. Returns whether this was a *new* unique in the month
- * (billable) and the updated snapshot.
- */
-export function recordOemUniqueObservable(input: {
-  tenantId: string;
-  plan: OemPlan;
-  type: string;
-  value: string;
-  now?: Date;
-}): { isNewUnique: boolean; snapshot: OemUsageSnapshot } {
-  const now = input.now ?? new Date();
-  const key = bucketKey(input.tenantId, now);
-  let set = uniqueHits.get(key);
-  if (!set) {
-    set = new Set();
-    uniqueHits.set(key, set);
-  }
-  const obs = normalizeObservableKey(input.type, input.value);
-  const isNewUnique = !set.has(obs);
-  if (isNewUnique) set.add(obs);
-  return {
-    isNewUnique,
-    snapshot: buildOemUsageSnapshot({
-      tenantId: input.tenantId,
-      plan: input.plan,
-      now,
-    }),
-  };
-}
+export { normalizeObservableKey };
 
-export function buildOemUsageSnapshot(input: {
-  tenantId: string;
-  plan: OemPlan;
-  now?: Date;
-}): OemUsageSnapshot {
-  const plan = normalizeOemPlan(input.plan);
-  const now = input.now ?? new Date();
+function snapshotFromUsed(
+  plan: OemPlan,
+  used: number,
+  now: Date
+): OemUsageSnapshot {
   const { start, end } = oemPeriodBounds(now);
-  const used = uniqueHits.get(bucketKey(input.tenantId, now))?.size ?? 0;
   const limit = OEM_UNIQUE_OBSERVABLES_MONTHLY[plan];
   const remaining = Number.isFinite(limit) ? Math.max(0, limit - used) : null;
   const overageUnits = Number.isFinite(limit) ? Math.max(0, used - limit) : 0;
   const ratio = Number.isFinite(limit) && limit > 0 ? used / limit : 0;
-
   return {
     plan,
     periodStart: start.toISOString(),
@@ -110,7 +78,74 @@ export function buildOemUsageSnapshot(input: {
   };
 }
 
-/** Usage / rate-limit headers for OEM responses. Never use to hard-block. */
+export async function recordOemUniqueObservable(input: {
+  tenantId: string;
+  plan: OemPlan;
+  type: string;
+  value: string;
+  now?: Date;
+}): Promise<{ isNewUnique: boolean; snapshot: OemUsageSnapshot }> {
+  const now = input.now ?? new Date();
+  const plan = normalizeOemPlan(input.plan);
+  const obs = normalizeObservableKey(input.type, input.value);
+
+  if (isSandboxTenant(input.tenantId)) {
+    const key = sandboxBucketKey(input.tenantId, now);
+    let set = sandboxHits.get(key);
+    if (!set) {
+      set = new Set();
+      sandboxHits.set(key, set);
+    }
+    const isNewUnique = !set.has(obs);
+    if (isNewUnique) set.add(obs);
+    return { isNewUnique, snapshot: snapshotFromUsed(plan, set.size, now) };
+  }
+
+  const periodKey = oemBillingMonthKey(now);
+  return withTenantContext(input.tenantId, async () => {
+    try {
+      await getDb().oemUniqueObservable.create({
+        data: {
+          tenantId: input.tenantId,
+          periodKey,
+          observableKey: obs,
+        },
+      });
+      const used = await getDb().oemUniqueObservable.count({
+        where: { tenantId: input.tenantId, periodKey },
+      });
+      return { isNewUnique: true, snapshot: snapshotFromUsed(plan, used, now) };
+    } catch {
+      const used = await getDb().oemUniqueObservable.count({
+        where: { tenantId: input.tenantId, periodKey },
+      });
+      return { isNewUnique: false, snapshot: snapshotFromUsed(plan, used, now) };
+    }
+  });
+}
+
+export async function buildOemUsageSnapshot(input: {
+  tenantId: string;
+  plan: OemPlan;
+  now?: Date;
+}): Promise<OemUsageSnapshot> {
+  const plan = normalizeOemPlan(input.plan);
+  const now = input.now ?? new Date();
+
+  if (isSandboxTenant(input.tenantId)) {
+    const used = sandboxHits.get(sandboxBucketKey(input.tenantId, now))?.size ?? 0;
+    return snapshotFromUsed(plan, used, now);
+  }
+
+  const periodKey = oemBillingMonthKey(now);
+  return withTenantContext(input.tenantId, async () => {
+    const used = await getDb().oemUniqueObservable.count({
+      where: { tenantId: input.tenantId, periodKey },
+    });
+    return snapshotFromUsed(plan, used, now);
+  });
+}
+
 export function oemUsageHeaders(snapshot: OemUsageSnapshot): Record<string, string> {
   const headers: Record<string, string> = {
     "X-Intellescope-Usage-Plan": snapshot.plan,
@@ -124,6 +159,8 @@ export function oemUsageHeaders(snapshot: OemUsageSnapshot): Record<string, stri
   if (snapshot.uniqueRemaining != null) {
     headers["X-Intellescope-Usage-Unique-Remaining"] = String(snapshot.uniqueRemaining);
   }
-  if (snapshot.alertAt80) headers["X-Intellescope-Usage-Alert"] = snapshot.alertAt100 ? "100" : "80";
+  if (snapshot.alertAt80) {
+    headers["X-Intellescope-Usage-Alert"] = snapshot.alertAt100 ? "100" : "80";
+  }
   return headers;
 }

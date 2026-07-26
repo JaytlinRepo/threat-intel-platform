@@ -2,6 +2,7 @@
  * Shared helpers for OEM API routes: auth (incl. sandbox), usage headers, idempotency.
  */
 
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { resolveApiAuth } from "@/lib/api/resolve-auth";
 import { apiTooManyRequests, apiUnauthorized } from "@/lib/api/errors";
@@ -40,17 +41,22 @@ export function parseBearer(request: Request): string | null {
   return token || null;
 }
 
-/** Sandbox auth — isolated tenant id; never shares live tenant data. */
+/** Sandbox partition from full-token hash — not attacker-chosen contiguous bytes. */
+export function sandboxTenantIdForToken(token: string): string {
+  const digest = createHash("sha256").update(token).digest("hex").slice(0, 24);
+  return `tenant_sandbox_${digest}`;
+}
+
 export function sandboxAuthContext(token: string): ApiAuthContext & {
   oemPlan: OemPlan;
   sandbox: true;
 } {
-  const partition = token.slice(TEST_PREFIX.length, TEST_PREFIX.length + 12);
+  const tenantId = sandboxTenantIdForToken(token);
   return {
-    tenantId: `tenant_sandbox_${partition}`,
+    tenantId,
     userId: "user_sandbox",
     role: "developer",
-    keyId: `pak_sandbox_${partition}`,
+    keyId: `pak_${tenantId}`,
     canRead: true,
     canEdit: true,
     canSubmitIndicators: true,
@@ -91,7 +97,7 @@ export async function resolveOemAuth(
 ): Promise<OemAuthContext | NextResponse> {
   const token = parseBearer(request);
   if (isOemSandboxToken(token)) {
-    if (!checkApiRateLimit(`oem_sandbox:${token!.slice(0, 24)}`)) {
+    if (!checkApiRateLimit(`oem_sandbox:${createHash("sha256").update(token!).digest("hex").slice(0, 24)}`)) {
       return apiTooManyRequests("Sandbox rate limit exceeded. Retry after a minute.");
     }
     return sandboxAuthContext(token!);
@@ -104,27 +110,29 @@ export async function resolveOemAuth(
   return { ...auth, oemPlan, sandbox: false };
 }
 
-export function withOemUsageHeaders(
+export async function withOemUsageHeaders(
   response: NextResponse,
   auth: OemAuthContext,
   type?: string,
   value?: string
-): NextResponse {
+): Promise<NextResponse> {
   if (auth.sandbox) {
     response.headers.set("X-Intellescope-Sandbox", "1");
     return response;
   }
-  let snapshot = buildOemUsageSnapshot({
+  let snapshot = await buildOemUsageSnapshot({
     tenantId: auth.tenantId,
     plan: auth.oemPlan,
   });
   if (type && value) {
-    snapshot = recordOemUniqueObservable({
-      tenantId: auth.tenantId,
-      plan: auth.oemPlan,
-      type,
-      value,
-    }).snapshot;
+    snapshot = (
+      await recordOemUniqueObservable({
+        tenantId: auth.tenantId,
+        plan: auth.oemPlan,
+        type,
+        value,
+      })
+    ).snapshot;
   }
   for (const [key, val] of Object.entries(oemUsageHeaders(snapshot))) {
     response.headers.set(key, val);
@@ -140,24 +148,24 @@ export function readIdempotencyKey(request: Request): string | null {
   return request.headers.get("idempotency-key")?.trim() || null;
 }
 
-export function tryIdempotentReplay(
+export async function tryIdempotentReplay(
   auth: OemAuthContext,
   idempotencyKey: string | null
-): NextResponse | null {
+): Promise<NextResponse | null> {
   if (!idempotencyKey || auth.sandbox) return null;
-  const hit = getIdempotentResponse(auth.tenantId, idempotencyKey);
+  const hit = await getIdempotentResponse(auth.tenantId, idempotencyKey);
   if (!hit) return null;
   return NextResponse.json(hit.body, { status: hit.status });
 }
 
-export function saveIdempotent(
+export async function saveIdempotent(
   auth: OemAuthContext,
   idempotencyKey: string | null,
   status: number,
   body: unknown
-): void {
+): Promise<void> {
   if (!idempotencyKey || auth.sandbox) return;
-  putIdempotentResponse(auth.tenantId, idempotencyKey, status, body);
+  await putIdempotentResponse(auth.tenantId, idempotencyKey, status, body);
 }
 
 export { apiUnauthorized };

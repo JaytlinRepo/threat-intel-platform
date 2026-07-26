@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const snapshot = buildOemUsageSnapshot({
+  const snapshot = await buildOemUsageSnapshot({
     tenantId: auth.tenantId,
     plan: auth.oemPlan,
   });

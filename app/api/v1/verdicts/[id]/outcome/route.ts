@@ -24,7 +24,7 @@ export async function POST(
   const auth = await resolveOemAuth(request);
   if (auth instanceof NextResponse) return auth;
 
-  const product = getOemVerdict(auth.tenantId, params.id);
+  const product = await getOemVerdict(auth.tenantId, params.id);
   if (!product) return apiNotFound("Verdict not found.");
 
   const body = await parseApiJsonBody<OutcomeBody>(request);
@@ -37,7 +37,7 @@ export async function POST(
     );
   }
 
-  const recorded = recordOemVerdictOutcome({
+  const recorded = await recordOemVerdictOutcome({
     verdictId: params.id,
     outcome: outcome as LookupAnalystOutcome,
     note: body.note?.trim() || undefined,
@@ -48,6 +48,7 @@ export async function POST(
   return NextResponse.json({
     data: recorded,
     metered: false,
-    message: "Outcome recorded. This endpoint is free and does not consume unique-observable quota.",
+    message:
+      "Outcome recorded. This endpoint is free and does not consume unique-observable quota.",
   });
 }

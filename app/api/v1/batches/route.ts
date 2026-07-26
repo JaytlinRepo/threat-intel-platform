@@ -11,7 +11,8 @@ import {
   updateOemBatchJob,
   type OemBatchItemInput,
 } from "@/lib/oem/batch";
-import { buildSandboxOemVerdict } from "@/lib/oem/sandbox";
+import { canonicalizeOemObservable } from "@/lib/oem/canonicalize";
+import { computeOemVerdictProduct } from "@/lib/oem/compute-verdict";
 import { putOemVerdict } from "@/lib/oem/verdict-store";
 import { recordOemUniqueObservable } from "@/lib/oem/metering";
 
@@ -29,65 +30,57 @@ export async function POST(request: Request) {
   if (body instanceof Response) return body;
 
   const items = (body.items ?? [])
-    .map((item) => ({
-      type: String(item.type ?? "").trim(),
-      value: String(item.value ?? "").trim(),
-    }))
-    .filter((item) => item.type && item.value);
+    .map((item) => canonicalizeOemObservable(String(item.type ?? ""), String(item.value ?? "")))
+    .filter((item): item is NonNullable<typeof item> => item != null)
+    .map((item) => ({ type: item.type, value: item.value }));
 
   if (items.length === 0) {
-    return apiBadRequest("Body requires a non-empty items array.");
+    return apiBadRequest("Body requires a non-empty items array of valid observables.");
   }
   if (items.length > MAX_BATCH) {
     return apiBadRequest(`Batch limited to ${MAX_BATCH} items.`);
   }
 
-  const job = createOemBatchJob({ tenantId: auth.tenantId, items });
+  const job = await createOemBatchJob({ tenantId: auth.tenantId, items });
 
-  // Process asynchronously (microtask) so the client can poll.
+  // Persist status in DB so other instances can poll; process in-background.
   queueMicrotask(() => {
-    updateOemBatchJob(job.id, { status: "running" });
-    try {
-      const results = items.map((item) => {
-        const product = buildSandboxOemVerdict({
-          type: item.type,
-          value: item.value,
-          attributionRequired: attributionRequiredFor(auth),
-        });
-        if (!auth.sandbox) {
-          product.id = `verdict_${auth.tenantId.slice(0, 12)}_${Buffer.from(
-            `${item.type}:${item.value}`
-          )
-            .toString("hex")
-            .slice(0, 16)}`;
-          recordOemUniqueObservable({
+    void (async () => {
+      await updateOemBatchJob(auth.tenantId, job.id, { status: "running" });
+      try {
+        const results = [];
+        for (const item of items) {
+          const product = await computeOemVerdictProduct({
             tenantId: auth.tenantId,
-            plan: auth.oemPlan,
             type: item.type,
             value: item.value,
+            attributionRequired: attributionRequiredFor(auth),
+            sandbox: auth.sandbox,
           });
-        } else {
-          product.id = `verdict_${auth.tenantId.slice(0, 12)}_${Buffer.from(
-            `${item.type}:${item.value}`
-          )
-            .toString("hex")
-            .slice(0, 16)}`;
+          if (!auth.sandbox) {
+            await recordOemUniqueObservable({
+              tenantId: auth.tenantId,
+              plan: auth.oemPlan,
+              type: item.type,
+              value: item.value,
+            });
+          }
+          await putOemVerdict(auth.tenantId, product);
+          results.push(product);
         }
-        putOemVerdict(auth.tenantId, product);
-        return product;
-      });
-      updateOemBatchJob(job.id, {
-        status: "completed",
-        results,
-        completedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      updateOemBatchJob(job.id, {
-        status: "failed",
-        error: err instanceof Error ? err.message : String(err),
-        completedAt: new Date().toISOString(),
-      });
-    }
+        await updateOemBatchJob(auth.tenantId, job.id, {
+          status: "completed",
+          results,
+          completedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        await updateOemBatchJob(auth.tenantId, job.id, {
+          status: "failed",
+          error: err instanceof Error ? err.message : String(err),
+          completedAt: new Date().toISOString(),
+        });
+      }
+    })();
   });
 
   const response = NextResponse.json(

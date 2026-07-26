@@ -10,7 +10,8 @@ import {
   tryIdempotentReplay,
   withOemUsageHeaders,
 } from "@/lib/oem/api-helpers";
-import { buildSandboxOemVerdict } from "@/lib/oem/sandbox";
+import { canonicalizeOemObservable, oemStableVerdictId } from "@/lib/oem/canonicalize";
+import { computeOemVerdictProduct } from "@/lib/oem/compute-verdict";
 import { oemVerdictToStixOpinionNote } from "@/lib/oem/verdict-product";
 import { getOemVerdict, putOemVerdict } from "@/lib/oem/verdict-store";
 import type { AuditEntry, PlatformEvent } from "@/lib/types";
@@ -26,30 +27,36 @@ export async function POST(request: Request) {
   if (auth instanceof NextResponse) return auth;
 
   const idem = readIdempotencyKey(request);
-  const replay = tryIdempotentReplay(auth, idem);
+  const replay = await tryIdempotentReplay(auth, idem);
   if (replay) return withOemUsageHeaders(replay, auth);
 
   const body = await parseApiJsonBody<CreateVerdictBody>(request);
   if (body instanceof Response) return body;
 
-  const type = body.type?.trim();
-  const value = body.value?.trim();
-  if (!type || !value) {
-    return apiBadRequest("Body requires type and value.");
+  const canonical = canonicalizeOemObservable(body.type ?? "", body.value ?? "");
+  if (!canonical) {
+    return apiBadRequest("Body requires a valid type and value.");
   }
 
-  const stableId = `verdict_${auth.tenantId.slice(0, 12)}_${Buffer.from(`${type}:${value}`)
-    .toString("hex")
-    .slice(0, 16)}`;
-  const previous = getOemVerdict(auth.tenantId, stableId);
+  const previous = await getOemVerdict(
+    auth.tenantId,
+    oemStableVerdictId(auth.tenantId, canonical.observableKey)
+  );
 
-  const product = buildSandboxOemVerdict({
-    type,
-    value,
-    attributionRequired: attributionRequiredFor(auth),
-  });
-  product.id = stableId;
-  putOemVerdict(auth.tenantId, product);
+  let product;
+  try {
+    product = await computeOemVerdictProduct({
+      tenantId: auth.tenantId,
+      type: canonical.type,
+      value: canonical.value,
+      attributionRequired: attributionRequiredFor(auth),
+      sandbox: auth.sandbox,
+    });
+  } catch (err) {
+    return apiBadRequest(err instanceof Error ? err.message : String(err));
+  }
+
+  await putOemVerdict(auth.tenantId, product);
 
   if (!auth.sandbox) {
     const at = new Date().toISOString();
@@ -62,8 +69,8 @@ export async function POST(request: Request) {
       scope: { kind: "verdict", id: product.id },
       payload: {
         verdictId: product.id,
-        observableType: type,
-        observableValue: value,
+        observableType: canonical.type,
+        observableValue: canonical.value,
         score: product.verdict.score,
         engineVersion: product.engineVersion,
         previousScore: previous?.verdict.score,
@@ -93,9 +100,9 @@ export async function POST(request: Request) {
       ? { data: oemVerdictToStixOpinionNote(product), verdict: product }
       : { data: product };
 
-  saveIdempotent(auth, idem, 200, payload);
+  await saveIdempotent(auth, idem, 200, payload);
   const response = NextResponse.json(payload, { status: 200 });
-  return withOemUsageHeaders(response, auth, type, value);
+  return withOemUsageHeaders(response, auth, canonical.type, canonical.value);
 }
 
 export async function GET(request: Request) {

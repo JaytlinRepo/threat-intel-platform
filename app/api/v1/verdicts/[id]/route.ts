@@ -11,7 +11,7 @@ export async function GET(
   const auth = await resolveOemAuth(request);
   if (auth instanceof NextResponse) return auth;
 
-  const product = getOemVerdict(auth.tenantId, params.id);
+  const product = await getOemVerdict(auth.tenantId, params.id);
   if (!product) return apiNotFound("Verdict not found.");
 
   const url = new URL(request.url);

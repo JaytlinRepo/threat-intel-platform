@@ -1023,6 +1023,14 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 
 **Discipline tests:** Soft-cap never hard-blocks Platform; unlimited users; volume pool is monthly for overage; no AI narrative summaries; evidence remains append-only.
 
+### OEM hardening (2026-07-26 follow-up)
+
+- Live `POST /api/v1/verdicts` and batches call `runLookupEnrichment` + `buildLookupVerdict` — **never** `buildSandboxOemVerdict` for non-sandbox auth.
+- Sandbox (`pk_test_`) is the only synthetic path; partition is `sha256(token)` not client-chosen contiguous bytes.
+- Live OEM stores (verdicts, batches, idempotency, unique meters) are Postgres + RLS; sandbox stays in-process.
+- Observable keys and stable verdict ids share one canonical `type:value` (lowercased).
+- Platform overage metering uses `monthlyUsagePeriodStart` against `enterpriseIncludedUnits` monthly pools.
+
 ---
 
 ## 43 · OEM developer platform — unique observables, not calls (2026-07-26)
