@@ -37,6 +37,7 @@ import {
   assertUsageAllowed,
   recordUsageEvent,
 } from "./usage";
+import { normalizeIdePlan, planHistoryLimit, type IdePlan } from "./plans";
 import { buildIdeLookupReport } from "./report";
 import { parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
 import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
@@ -51,6 +52,8 @@ import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-gener
 export interface LookupActor {
   userId: string;
   tenantId: string;
+  /** When known (session / MCP), used for history retention and plan gates. */
+  plan?: IdePlan;
 }
 
 export async function runLookupEnrichment(
@@ -290,11 +293,14 @@ export async function performGetLookupSession(
 }
 
 export async function performLookupHistory(
-  actor: LookupActor
+  actor: LookupActor,
+  plan?: IdePlan
 ): Promise<LookupHistoryEntry[]> {
+  const limit = planHistoryLimit(normalizeIdePlan(plan ?? actor.plan));
   return listLookupHistory({
     tenantId: actor.tenantId,
     userId: actor.userId,
+    limit: Number.isFinite(limit) ? limit : 200,
   });
 }
 

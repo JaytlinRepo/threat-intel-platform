@@ -1,23 +1,46 @@
 /**
- * Enterprise platform list pricing — sales-led, per-seat.
- * Soft usage allotments (seats × tier quotas); excess is billed as overage, not blocked.
- * Separate Stripe prices from freemium Lookup — quotes / invoices / portal only.
+ * Platform list pricing — sales-led, volume + connector instances (not seats).
+ * Soft usage allotments; excess is billed as overage, never hard-blocked.
+ * Internal tier ids stay `pro` / `max` for Stripe/DB continuity:
+ *   pro  → Platform
+ *   max  → Platform Scale
  */
 
 import type { IdePlan, UsageKind } from "@/lib/ide/plans";
 import { planQuotaLimit } from "@/lib/ide/usage-math";
 import { stripeEnv } from "./env";
-import { PLAN_PRICING_USD, type BillingInterval } from "./pricing";
+import type { BillingInterval } from "./pricing";
 
 export type EnterpriseTier = Exclude<IdePlan, "free">;
 
-/** Per-seat licensed rates (Enterprise Pro is below Lookup Pro list). */
-export const ENTERPRISE_SEAT_PRICING_USD: Record<
+/** Customer-facing tier names. */
+export const PLATFORM_TIER_LABEL: Record<EnterpriseTier, string> = {
+  pro: "Platform",
+  max: "Platform Scale",
+};
+
+/** Annual list price (USD). Platform is annual-contract; monthly is list/12 for display. */
+export const PLATFORM_LIST_PRICING_USD: Record<
   EnterpriseTier,
   { monthly: number; annual: number }
 > = {
-  pro: { monthly: 30, annual: 150 },
-  max: { monthly: PLAN_PRICING_USD.max!.monthly, annual: PLAN_PRICING_USD.max!.annual },
+  pro: { monthly: 5_000, annual: 60_000 },
+  max: { monthly: 10_000, annual: 120_000 },
+};
+
+/** @deprecated Use PLATFORM_LIST_PRICING_USD — kept for older call sites. */
+export const ENTERPRISE_SEAT_PRICING_USD = PLATFORM_LIST_PRICING_USD;
+
+/** Soft included lookups / mo (pooled tenant-wide). */
+export const PLATFORM_LOOKUPS_MONTHLY: Record<EnterpriseTier, number> = {
+  pro: 25_000,
+  max: 100_000,
+};
+
+/** Soft included connector instances (active integrations). Infinity = unlimited. */
+export const PLATFORM_CONNECTOR_INSTANCES: Record<EnterpriseTier, number> = {
+  pro: 3,
+  max: Number.POSITIVE_INFINITY,
 };
 
 export type EnterpriseOverageKind =
@@ -26,14 +49,23 @@ export type EnterpriseOverageKind =
   | "report"
   | "manual_refresh";
 
-/** USD per unit above the soft included allotment (billed monthly via metered prices). */
+/** USD per originating lookup above the monthly pool (tier-specific for shared). */
+export const PLATFORM_SHARED_OVERAGE_USD: Record<EnterpriseTier, number> = {
+  pro: 0.2,
+  max: 0.15,
+};
+
+/** USD per unit for non-shared meters (same across tiers). */
 export const ENTERPRISE_OVERAGE_USD: Record<EnterpriseOverageKind, number> = {
-  /** Lookups + bulk rows + agent turns above seats × tier daily shared pool. */
   shared_usage: 0.2,
   brief: 0.1,
   report: 0.5,
   manual_refresh: 0.25,
 };
+
+export function platformSharedOverageUsd(tier: EnterpriseTier): number {
+  return PLATFORM_SHARED_OVERAGE_USD[tier];
+}
 
 const SEAT_PRICE_ENV_KEYS: Record<EnterpriseTier, Record<BillingInterval, string>> = {
   pro: {
@@ -100,7 +132,7 @@ export function isEnterpriseStripeCatalogConfigured(): boolean {
   return true;
 }
 
-/** Lookup freemium hard-caps; enterprise soft-includes and bills overage. */
+/** Lookup freemium hard-caps; Platform soft-includes and bills overage. */
 export function enterpriseUsageIsSoftCapped(
   productKind: string | null | undefined
 ): boolean {
@@ -125,18 +157,22 @@ export function overageKindForUsage(kind: UsageKind): EnterpriseOverageKind | nu
 }
 
 /**
- * Soft included units for a billing day (UTC) — seats × Lookup tier daily quota.
- * Unlimited tier quotas stay unlimited (no overage for that meter).
+ * Soft included units for the billing month — tenant-wide pool.
+ * Shared usage ignores seat count (unlimited users); other meters stay
+ * generous soft allotments derived from the legacy per-seat daily tables.
  */
 export function enterpriseIncludedUnits(
   tier: EnterpriseTier,
-  seats: number,
+  _seats: number,
   kind: UsageKind
 ): number {
-  const seatCount = Math.max(1, Math.floor(seats));
+  if (kind === "lookup" || kind === "bulk_row" || kind === "agent_message") {
+    return PLATFORM_LOOKUPS_MONTHLY[tier];
+  }
   const perSeat = planQuotaLimit(tier, kind);
   if (!Number.isFinite(perSeat)) return Number.POSITIVE_INFINITY;
-  return seatCount * perSeat;
+  // Soft allotment for briefs/reports/refresh — not the product headline meter.
+  return perSeat * 30;
 }
 
 export function enterpriseOverageUnits(included: number, used: number): number {
@@ -144,27 +180,37 @@ export function enterpriseOverageUnits(included: number, used: number): number {
   return Math.max(0, Math.floor(used) - Math.floor(included));
 }
 
+export function formatPlatformListPrice(
+  tier: EnterpriseTier,
+  interval: BillingInterval
+): string {
+  const amount = PLATFORM_LIST_PRICING_USD[tier][interval];
+  return interval === "monthly"
+    ? `$${amount.toLocaleString("en-US")} / mo`
+    : `$${amount.toLocaleString("en-US")} / yr`;
+}
+
+/** @deprecated Prefer formatPlatformListPrice */
 export function formatEnterpriseSeatPrice(
   tier: EnterpriseTier,
   interval: BillingInterval
 ): string {
-  const amount = ENTERPRISE_SEAT_PRICING_USD[tier][interval];
-  return interval === "monthly"
-    ? `$${amount} per seat / mo`
-    : `$${amount} per seat / yr`;
+  return formatPlatformListPrice(tier, interval);
 }
 
 export function formatEnterpriseSeatPriceOptions(tier: EnterpriseTier): string {
-  return `${formatEnterpriseSeatPrice(tier, "monthly")} · ${formatEnterpriseSeatPrice(tier, "annual")}`;
+  return `${formatPlatformListPrice(tier, "monthly")} · ${formatPlatformListPrice(tier, "annual")}`;
 }
 
+/** List ACV for quotes — seats no longer multiply (unlimited users). */
 export function enterpriseSeatListTotalUsd(
   tier: EnterpriseTier,
-  seats: number,
+  _seats: number,
   interval: BillingInterval
 ): number {
-  if (!Number.isFinite(seats) || seats < 1) {
-    throw new Error("Enterprise seat count must be at least 1");
-  }
-  return Math.floor(seats) * ENTERPRISE_SEAT_PRICING_USD[tier][interval];
+  return PLATFORM_LIST_PRICING_USD[tier][interval];
+}
+
+export function platformConnectorInstanceLimit(tier: EnterpriseTier): number {
+  return PLATFORM_CONNECTOR_INSTANCES[tier];
 }

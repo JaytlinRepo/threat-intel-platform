@@ -28,6 +28,7 @@ import { IndicatorIntelBrief } from "@/components/indicators/indicator-intel-bri
 import { ThinkingNarration } from "@/components/ui/thinking-narration";
 import { IndicatorReportButton } from "@/components/indicators/indicator-report-button";
 import { LookupCommunityRemarks } from "@/components/ide/lookup-community-remarks";
+import { LookupOutcomeCapture } from "@/components/ide/lookup-outcome-capture";
 import { LookupEnrichmentRefresh } from "@/components/ide/lookup-enrichment-refresh";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { useIdeBrief } from "@/components/ide/use-ide-brief";
@@ -349,6 +350,10 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 <p className="mt-2 text-[13px] text-foreground/60">{openContext.verdictLine}</p>
               </section>
             )}
+            <LookupOutcomeCapture
+              sessionId={session.id}
+              initialOutcome={session.analystOutcome}
+            />
             <LookupCommunityRemarks session={session} />
             <section>
               <h3 className="mb-2 text-[13px] uppercase tracking-[0.14em] text-foreground/55">
@@ -429,7 +434,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 Use <span className="text-foreground/90">Share link</span> under the indicator
                 value to create a public, read-only permalink anyone can open without signing in.
                 The snapshot uses this lookup&apos;s vendor findings and counts as a report toward
-                your daily limit. TLP:RED cannot be shared. Links expire in 90 days and can be
+                your daily limit. TLP:RED cannot be shared. Links never expire and can be
                 revoked anytime.
               </p>
             </div>

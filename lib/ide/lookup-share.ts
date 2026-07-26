@@ -4,12 +4,15 @@
  * The stored snapshot is a frozen, sanitized IndicatorReport (already free of
  * tenant identifiers). The unguessable token is the capability: anyone with the
  * link sees exactly this report and nothing else. TLP:RED is never shareable.
+ *
+ * Lookup permalinks do not expire (expiresAt null). Enterprise indicator-report
+ * shares still use shareExpiryFrom() / SHARE_EXPIRY_DAYS.
  */
 
 import type { IndicatorReport } from "@/lib/indicator-report";
 import type { IndicatorType } from "@/lib/types";
 
-/** Links expire after 90 days by default (owners can revoke sooner). */
+/** Default expiry for enterprise indicator-report shares (not Lookup). */
 export const SHARE_EXPIRY_DAYS = 90;
 
 export interface LookupShareSnapshot {
@@ -26,7 +29,8 @@ export interface LookupShareView {
   tlp: string;
   report: IndicatorReport;
   createdAt: string;
-  expiresAt: string;
+  /** Null when the link never expires (Lookup forever policy). */
+  expiresAt: string | null;
   viewCount: number;
 }
 

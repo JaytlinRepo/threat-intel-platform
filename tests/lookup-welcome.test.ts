@@ -24,7 +24,7 @@ describe("lookupWelcomeTemplate", () => {
       plan: "pro",
       checkoutStarted: true,
     });
-    expect(html).toContain("Pro");
+    expect(html).toContain("Analyst");
     expect(html).toMatch(/checkout/i);
   });
 });

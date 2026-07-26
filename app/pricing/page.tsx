@@ -5,7 +5,7 @@ import { BRAND_NAME } from "@/lib/brand";
 export const metadata: Metadata = {
   title: `Pricing · ${BRAND_NAME}`,
   description:
-    "Lookup Free, Pro, and Max for individual indicator research. Enterprise Pro and Max per seat for the full SOC platform.",
+    "Lookup Free and Analyst for individual indicator research. Platform and Platform Scale for the full SOC — volume-pooled, unlimited users.",
 };
 
 export default function PricingRoute() {

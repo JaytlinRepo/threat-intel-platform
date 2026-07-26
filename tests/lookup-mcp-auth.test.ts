@@ -117,6 +117,6 @@ describe("authenticateLookupApiRequest", () => {
     if (result.kind !== "response") return;
     expect(result.response.status).toBe(403);
     const body = (await result.response.json()) as { error: { message: string } };
-    expect(body.error.message.toLowerCase()).toMatch(/pro or max/);
+    expect(body.error.message.toLowerCase()).toMatch(/analyst/);
   });
 });

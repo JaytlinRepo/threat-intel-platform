@@ -298,6 +298,8 @@ interface StoreState {
     id: string,
     patch: Pick<Partial<Indicator>, "description" | "tags">
   ) => void;
+  /** Dual-control reviewer attestation on a material judgment. */
+  attestReviewerSignOff: (indicatorId: string, note?: string) => void;
   appendAudit: (a: Omit<AuditEntry, "id" | "at">) => void;
   addIndicatorReport: (input: {
     indicatorId: string;
@@ -1835,6 +1837,40 @@ export const useStore = create<StoreState>((set, get) => ({
       actorId: s.currentUserId,
       indicator: next,
       auditEntry,
+    });
+  },
+
+  attestReviewerSignOff: (indicatorId, note) => {
+    const s = get();
+    const previous = s.indicators.find((i) => i.id === indicatorId);
+    if (!previous) throw new Error("Indicator not found");
+    if (previous.reviewerSignOff) throw new Error("Already attested");
+    if (previous.submittedBy === s.currentUserId) {
+      throw new Error("Analyst who produced this judgment cannot also attest");
+    }
+    const attestedAt = new Date().toISOString();
+    const next: Indicator = {
+      ...previous,
+      reviewerSignOff: {
+        reviewerId: s.currentUserId,
+        attestedAt,
+        note: note?.trim() || undefined,
+      },
+    };
+    const auditEntry: AuditEntry = {
+      id: `a_${Math.random().toString(36).slice(2, 10)}`,
+      at: attestedAt,
+      actorId: s.currentUserId,
+      actorKind: "user",
+      action: "verdict.reviewer_attested",
+      resourceKind: "indicator",
+      resourceId: indicatorId,
+      justification: note?.trim() || undefined,
+      modelVersion: "v0.3.1",
+    };
+    set({
+      indicators: s.indicators.map((i) => (i.id === indicatorId ? next : i)),
+      audit: [auditEntry, ...s.audit],
     });
   },
 

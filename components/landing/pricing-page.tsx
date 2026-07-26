@@ -11,6 +11,7 @@ import {
   publicPriceParts,
   PUBLIC_ENTERPRISE_PLANS,
   PUBLIC_LOOKUP_PLANS,
+  PUBLIC_OEM_PLANS,
 } from "@/lib/marketing/pricing";
 import { productHref } from "@/lib/marketing/products";
 import type { BillingInterval } from "@/lib/stripe/pricing";
@@ -80,8 +81,8 @@ export function PricingPage() {
                 Start free. Scale when the work does.
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-foreground/70">
-                Lookup is self-serve. Enterprise is per seat for the full platform —
-                connectors, cases, and the investigation agent.
+                Lookup is self-serve. Platform is annual-contract for the full SOC —
+                volume-pooled lookups, unlimited users, soft overage.
               </p>
             </div>
           </div>
@@ -190,14 +191,14 @@ export function PricingPage() {
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
                 <p className="text-[13px] uppercase tracking-[0.18em] text-foreground/60">
-                  Enterprise
+                  Platform
                 </p>
                 <h2 className="mt-3 text-3xl font-medium tracking-[-0.02em] text-foreground">
-                  Per-seat platform for the SOC
+                  Volume and instances — not seats
                 </h2>
                 <p className="mt-3 text-[15px] leading-relaxed text-foreground/70">
-                  Per-seat licenses for the full platform. Soft usage allotments scale
-                  with seats; excess is metered overage — not a hard block mid-incident.
+                  Unlimited users. Soft lookup pools with overage alerts — never a hard
+                  block mid-incident. Sales-led onboarding.
                 </p>
               </div>
               <BillingIntervalToggle
@@ -235,7 +236,6 @@ export function PricingPage() {
                       <PriceHeadline
                         amount={amount}
                         interval={billingInterval}
-                        unit="seat"
                         savings={savings}
                       />
                     </p>
@@ -265,11 +265,73 @@ export function PricingPage() {
             <p className="mt-8 text-[13px] text-foreground/55">
               Prefer a walkthrough first?{" "}
               <Link href="/product/enterprise" className="text-foreground/80 hover:underline">
-                See Enterprise
+                See Platform
               </Link>{" "}
               or{" "}
               <Link href="/product/lookup" className="text-foreground/80 hover:underline">
                 explore Lookup
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+
+        <section className="border-b border-foreground/10">
+          <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+            <div className="max-w-2xl">
+              <p className="text-[13px] uppercase tracking-[0.18em] text-foreground/60">
+                Developer platform
+              </p>
+              <h2 className="mt-3 text-3xl font-medium tracking-[-0.02em] text-foreground">
+                Unique observables — not total calls
+              </h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-foreground/70">
+                OEM and API tiers meter distinct intelligence. Repeats are free. Soft overage
+                never hard-blocks. Redistribution rights are OEM-only.
+              </p>
+            </div>
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {PUBLIC_OEM_PLANS.map((plan) => (
+                <article
+                  key={plan.id}
+                  className={cn(
+                    "flex flex-col rounded-2xl border p-6",
+                    plan.featured
+                      ? "border-[hsl(var(--brand-cyan))]/35 bg-gradient-to-b from-[hsl(var(--brand-cyan)/0.08)] to-transparent"
+                      : "border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent"
+                  )}
+                >
+                  <h3 className="text-[20px] font-medium tracking-tight text-foreground">
+                    {plan.name}
+                  </h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-foreground/65">
+                    {plan.summary}
+                  </p>
+                  <p className="mt-5 text-[24px] font-medium tracking-tight text-foreground">
+                    {plan.priceLabel}
+                  </p>
+                  <ul className="mt-5 flex-1 space-y-2">
+                    {plan.features.map((feature) => (
+                      <li
+                        key={feature.label}
+                        className="flex items-start gap-2 text-[13px] text-foreground/80"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/55" />
+                        <span>{feature.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+            <p className="mt-8 text-[13px] text-foreground/55">
+              OpenAPI at{" "}
+              <Link href="/api/v1/openapi" className="text-foreground/80 hover:underline">
+                /api/v1/openapi
+              </Link>
+              . Deprecation policy at{" "}
+              <Link href="/docs/api/deprecation" className="text-foreground/80 hover:underline">
+                /docs/api/deprecation
               </Link>
               .
             </p>
@@ -286,7 +348,7 @@ export function PricingPage() {
           </Link>
           <div className="flex flex-wrap items-center gap-5">
             <Link href={productHref("enterprise")} className="hover:text-foreground">
-              Enterprise
+              Platform
             </Link>
             <Link href={productHref("lookup")} className="hover:text-foreground">
               Lookup

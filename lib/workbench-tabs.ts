@@ -13,7 +13,7 @@ export const WORKBENCH_TABS: { href: WorkbenchTabRoot; label: string }[] = [
   { href: "/workbench/groups", label: "Groups" },
   { href: "/workbench/campaigns", label: "Campaigns" },
   { href: "/workbench/events", label: "Events" },
-  { href: "/workbench/cases", label: "Cases" },
+  { href: "/workbench/cases", label: "Resolutions" },
 ];
 
 /** Resolve the tab root for the current pathname (detail routes stay on their tab). */

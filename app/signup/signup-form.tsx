@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 import { signUpAction } from "./actions";
 import { beginLookupOauthSignupAction } from "./google-actions";
 
-const PLAN_OPTIONS: IdePlan[] = ["free", "pro", "max"];
+const PLAN_OPTIONS: IdePlan[] = ["free", "pro"];
 
 export function SignupForm({
   googleEnabled,

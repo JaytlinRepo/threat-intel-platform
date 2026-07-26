@@ -20,7 +20,7 @@ import { lookupBillingPayPath } from "@/lib/lookup-product";
 import { formatPlanPrice, type BillingInterval } from "@/lib/stripe/pricing";
 import { cn } from "@/lib/utils";
 
-const PLAN_DETAILS: IdePlan[] = ["free", "pro", "max"];
+const PLAN_DETAILS: IdePlan[] = ["free", "pro"];
 
 type BillingContext = Awaited<ReturnType<typeof ideBillingContextAction>>;
 
@@ -137,7 +137,8 @@ export function PlanUpgradePanel({
       )}
 
       <ul className="mt-4 space-y-3">
-        {PLAN_DETAILS.map((planId) => {
+        {(currentPlan === "max" ? (["free", "pro", "max"] as IdePlan[]) : PLAN_DETAILS).map(
+          (planId) => {
           const isCurrent = planId === currentPlan;
           const isUpgrade = isIdePlanUpgrade(currentPlan, planId);
           const isDowngrade = isIdePlanDowngrade(currentPlan, planId);
@@ -210,7 +211,8 @@ export function PlanUpgradePanel({
               </div>
             </li>
           );
-        })}
+        }
+        )}
       </ul>
 
       {error && <p className="mt-4 text-[13px] text-red-800 dark:text-red-100/90">{error}</p>}

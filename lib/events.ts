@@ -139,6 +139,10 @@ export function formatEventSummary(event: PlatformEvent): string {
       const via = event.payload.connectorLabel ? ` via ${event.payload.connectorLabel}` : "";
       return `Vulnerability finding ingested: ${event.payload.cveId}${via}`;
     }
+    case "verdict.computed":
+      return `Verdict computed for ${event.payload.observableType}:${event.payload.observableValue} (score ${Math.round(event.payload.score)})`;
+    case "verdict.recomputed":
+      return `Verdict recomputed for ${event.payload.observableType}:${event.payload.observableValue} (score ${Math.round(event.payload.score)})`;
   }
 }
 

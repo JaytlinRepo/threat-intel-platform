@@ -1,15 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { findLookupShareByToken } from "@/lib/ide/lookup-share-repository";
+import {
+  findLookupShareByToken,
+  findLookupShareByTokenForMeta,
+} from "@/lib/ide/lookup-share-repository";
 import { BRAND_NAME } from "@/lib/brand";
 import { PageBrandHeader } from "@/components/shell/brand-mark";
 
 export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: { absolute: `Shared indicator report · ${BRAND_NAME}` },
-  robots: { index: false, follow: false },
-};
 
 function TlpBadge({ tlp }: { tlp: string }) {
   const color = /red/i.test(tlp)
@@ -33,8 +31,7 @@ function NotAvailable() {
       <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
         <h1 className="text-[22px] font-medium">This shared report isn&apos;t available</h1>
         <p className="max-w-md text-[14px] text-foreground/65">
-          The link may have been revoked, expired, or never existed. Ask whoever shared it for a
-          fresh link.
+          The link may have been revoked or never existed. Ask whoever shared it for a fresh link.
         </p>
         <Link
           href="/lookup"
@@ -45,6 +42,47 @@ function NotAvailable() {
       </main>
     </div>
   );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const { token } = await params;
+  const share = await findLookupShareByTokenForMeta(token);
+  if (!share) {
+    return {
+      title: { absolute: `Shared indicator report · ${BRAND_NAME}` },
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const score = share.report.verdict?.score;
+  const severity = share.report.verdict?.severityLabel;
+  const titleScore =
+    score != null ? `${severity ?? "Score"} ${score}` : share.report.headline.slice(0, 80);
+  const title = `${share.indicatorValue} · ${titleScore} · ${BRAND_NAME}`;
+  const description =
+    share.report.headline ||
+    `Shared Lookup verdict for ${share.indicatorValue} (${share.indicatorType}).`;
+
+  return {
+    title: { absolute: title },
+    description,
+    robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      siteName: BRAND_NAME,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
 }
 
 export default async function SharedLookupReportPage({

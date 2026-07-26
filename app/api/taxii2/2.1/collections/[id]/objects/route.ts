@@ -1,11 +1,15 @@
 import { resolveApiAuth } from "@/lib/api/resolve-auth";
 import { parseApiPagination } from "@/lib/api/pagination";
 import { listIndicatorsForApi } from "@/lib/persistence/repositories/indicators";
-import { toIndicator } from "@/lib/persistence/mappers";
+import { listSourcesForApi } from "@/lib/persistence/repositories/sources";
+import { toEvidence, toIndicator } from "@/lib/persistence/mappers";
 import { isPersistenceEnabled } from "@/lib/persistence/config";
 import { indicatorsToStixBundle } from "@/lib/stix/bundle";
 import { TAXII_COLLECTION_ID } from "@/lib/taxii/server";
+import { getDb } from "@/lib/db/transaction-context";
+import { withTenantContext } from "@/lib/db/tenant-context";
 import { NextResponse } from "next/server";
+import type { Evidence, Source } from "@/lib/types";
 
 export async function GET(
   request: Request,
@@ -28,11 +32,29 @@ export async function GET(
   const pagination = parseApiPagination(request);
   const page = await listIndicatorsForApi(auth.tenantId, pagination);
   const indicators = page.rows.map((row) => toIndicator(row.indicator));
+  const indicatorIds = indicators.map((i) => i.id);
+
+  const { evidence, sources } = await withTenantContext(auth.tenantId, async () => {
+    const evidenceRows =
+      indicatorIds.length === 0
+        ? []
+        : await getDb().evidence.findMany({
+            where: { tenantId: auth.tenantId, subjectId: { in: indicatorIds } },
+          });
+    const sourcePage = await listSourcesForApi(auth.tenantId, { limit: 200 });
+    const sourceById: Record<string, Source> = Object.fromEntries(
+      sourcePage.rows.map((s) => [s.id, s])
+    );
+    return {
+      evidence: evidenceRows.map(toEvidence) as Evidence[],
+      sources: sourceById,
+    };
+  });
 
   const bundle = indicatorsToStixBundle({
     indicators,
-    evidence: [],
-    sources: {},
+    evidence,
+    sources,
   });
 
   return NextResponse.json(

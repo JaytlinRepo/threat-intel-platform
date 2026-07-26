@@ -96,13 +96,17 @@ export async function authenticateLookupApiRequest(
     return {
       kind: "response",
       response: apiForbidden(
-        "API & MCP access requires a Pro or Max plan. Upgrade under Account → Usage, then authorize a token."
+        "API & MCP access requires the Analyst plan. Upgrade under Account → Usage, then authorize a token."
       ),
     };
   }
 
   return {
     kind: "ok",
-    actor: { userId: result.auth.userId, tenantId: result.auth.tenantId },
+    actor: {
+      userId: result.auth.userId,
+      tenantId: result.auth.tenantId,
+      plan: ctx.plan,
+    },
   };
 }

@@ -166,7 +166,17 @@ function termsSections(e: Entity): LegalSection[] {
       id: "acceptable-use",
       title: "Acceptable use",
       paragraphs: p(
-        "You may not: (a) attack or probe the Service without authorization; (b) upload malware or unlawful content; (c) reverse engineer except as permitted by law; (d) resell the Service without agreement; (e) use the Service to violate third-party rights."
+        "You may not: (a) attack or probe the Service without authorization; (b) upload malware or unlawful content; (c) reverse engineer except as permitted by law; (d) resell the Service without agreement; (e) use the Service to violate third-party rights.",
+        "Redistribution and white-labeling: Embedding or redistributing Intellescope verdicts, scores, dossiers, or STIX Opinion/Note objects into client-facing reports, products, or managed-service deliverables is prohibited on Developer, Build, and Volume API tiers unless your order form expressly grants redistribution rights (OEM tier). Free and Build tiers that permit embedding must retain the attribution “Powered by Intellescope” (or successor brand mark) on every displayed verdict. Silent omission of attribution or redistribution without an OEM grant is a material breach."
+      ),
+    },
+    {
+      id: "oem-api",
+      title: "Developer platform and OEM API",
+      paragraphs: p(
+        "API access is versioned under /api/v1 with a published OpenAPI document and deprecation policy at /docs/api/deprecation. Soft usage meters unique observables per month; overage is invoiced and does not hard-block serving.",
+        "Outcome write-back (POST /api/v1/verdicts/{id}/outcome) is free and unmetered. We encourage integrators to report resolutions so calibration improves for all customers.",
+        "Sandbox keys (pk_test_) return synthetic verdicts and do not consume unique-observable quota."
       ),
     },
     {

@@ -63,6 +63,15 @@ export interface IndicatorReport {
   /** Optional analyst brief carried from Lookup (narrative synthesis + bullets). */
   briefSummary?: string;
   briefBullets?: string[];
+  /** Scoring engine version pinned for this dossier. */
+  engineVersion?: string;
+  /** Analyst who produced the assessment. */
+  analystName?: string;
+  /** Reviewer who attested (when dual-control sign-off is present). */
+  reviewerName?: string;
+  reviewerAttestedAt?: string;
+  /** Compact Layer-1 rationale lines for the examiner PDF. */
+  rationaleLines?: string[];
 }
 
 /** Persisted snapshot when an analyst generates a report for an indicator. */
@@ -89,6 +98,9 @@ export interface BuildIndicatorReportInput {
   generatedAt?: string;
   /** TLP for this report; defaults to the indicator record sensitivity. */
   reportSensitivity?: Sensitivity;
+  analystName?: string;
+  reviewerName?: string;
+  reviewerAttestedAt?: string;
 }
 
 function humanIndicatorType(type: IndicatorType): string {
@@ -400,6 +412,18 @@ export function buildIndicatorReport(input: BuildIndicatorReportInput): Indicato
       indicator: input.indicator,
       sourceObservationRollup: input.sourceObservationRollup,
     }),
+    engineVersion: input.verdict.modelVersion,
+    analystName: input.analystName,
+    reviewerName: input.reviewerName,
+    reviewerAttestedAt: input.reviewerAttestedAt,
+    rationaleLines: input.verdict.decomposition
+      .slice()
+      .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+      .slice(0, 8)
+      .map((factor) => {
+        const sign = factor.contribution >= 0 ? "+" : "−";
+        return `${factor.claimType}: ${sign}${Math.abs(factor.contribution).toFixed(1)} · ${factor.explanation}`;
+      }),
   };
 }
 
@@ -501,7 +525,25 @@ function reportBodyHtml(report: IndicatorReport): string {
   </div>
   ${tlp ? `<div class="tlp-banner">${escapeHtml(tlp)}</div>` : ""}
   <h1>${escapeHtml(report.indicatorValue?.trim() || report.title)}</h1>
-  <div class="meta">Generated ${escapeHtml(formatReportTimestamp(report.generatedAt))}</div>
+  <div class="meta">Generated ${escapeHtml(formatReportTimestamp(report.generatedAt))}${
+    report.engineVersion ? ` · engine ${escapeHtml(report.engineVersion)}` : ""
+  }</div>
+  ${
+    report.analystName || report.reviewerName
+      ? `<div class="meta">${[
+          report.analystName ? `Analyst: ${escapeHtml(report.analystName)}` : null,
+          report.reviewerName
+            ? `Reviewer: ${escapeHtml(report.reviewerName)}${
+                report.reviewerAttestedAt
+                  ? ` (attested ${escapeHtml(formatReportTimestamp(report.reviewerAttestedAt))})`
+                  : ""
+              }`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}</div>`
+      : ""
+  }
 
   <div class="key-finding">
     <div class="key-finding-label">Key finding</div>
@@ -517,6 +559,13 @@ function reportBodyHtml(report: IndicatorReport): string {
   <h2>Maliciousness assessment</h2>
   <p>${escapeHtml(report.maliciousnessParagraph)}</p>
   ${bullets ? `<ul class="findings">${bullets}</ul>` : ""}
+  ${
+    report.rationaleLines && report.rationaleLines.length > 0
+      ? `<h2>Per-evidence rationale</h2><ul class="findings">${report.rationaleLines
+          .map((line) => `<li>${escapeHtml(line)}</li>`)
+          .join("")}</ul>`
+      : ""
+  }
 
   <h2>Environment relationship</h2>
   <p>${escapeHtml(report.environmentParagraph)}</p>

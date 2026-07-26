@@ -11,14 +11,18 @@ import {
 } from "@/lib/ide/lookup-share";
 
 describe("expiry", () => {
-  it("defaults to 90 days out and detects expiry", () => {
+  it("treats null expiresAt as never expired (Lookup forever)", () => {
+    expect(isShareExpired(null)).toBe(false);
+    expect(isShareExpired(undefined)).toBe(false);
+  });
+
+  it("still supports dated expiry for enterprise report shares", () => {
     const now = new Date("2026-07-09T00:00:00Z");
     const expiresAt = shareExpiryFrom(now);
     const days = (expiresAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000);
     expect(days).toBe(SHARE_EXPIRY_DAYS);
     expect(isShareExpired(expiresAt, now)).toBe(false);
     expect(isShareExpired(expiresAt, new Date("2026-11-01T00:00:00Z"))).toBe(true);
-    expect(isShareExpired(null)).toBe(false);
   });
 });
 

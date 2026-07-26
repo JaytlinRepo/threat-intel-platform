@@ -11,7 +11,9 @@ export const BILLING_INTERVAL_LABEL: Record<BillingInterval, string> = {
 /** Display prices in USD — must match Stripe product setup. */
 export const PLAN_PRICING_USD: Record<IdePlan, { monthly: number; annual: number } | null> = {
   free: null,
-  pro: { monthly: 40, annual: 200 },
+  // Analyst (internal id `pro`). Annual = 15% off.
+  pro: { monthly: 49, annual: 499 },
+  // Retired from sale — kept for grandfathered Max subscriptions.
   max: { monthly: 100, annual: 1000 },
 };
 

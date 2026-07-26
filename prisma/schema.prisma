@@ -147,6 +147,8 @@ model LookupSession {
   mitreTechniqueIds      String[]  @default([])
   inferredActivityClass  String?
   notes                  String?
+  /// Private analyst disposition: malicious | benign | false_positive | inconclusive.
+  analystOutcome         String?
   lastManualEnrichmentAt DateTime?
   createdAt              DateTime  @default(now())
   lastViewedAt           DateTime  @default(now())
@@ -680,8 +682,8 @@ model LookupCommunityRemark {
 /// read; owner operations filter by tenantId + userId in the application layer.
 /// snapshotJson is a frozen, sanitized IndicatorReport — no tenant identifiers.
 model LookupShareLink {
-  id             String   @id @default(cuid())
-  token          String   @unique
+  id             String    @id @default(cuid())
+  token          String    @unique
   tenantId       String
   userId         String
   sessionId      String
@@ -689,10 +691,11 @@ model LookupShareLink {
   indicatorValue String
   tlp            String
   snapshotJson   Json
-  revoked        Boolean  @default(false)
-  viewCount      Int      @default(0)
-  expiresAt      DateTime
-  createdAt      DateTime @default(now())
+  revoked        Boolean   @default(false)
+  viewCount      Int       @default(0)
+  /// Null = never expires (Lookup permalinks are forever until revoked).
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
 
   @@index([tenantId, userId, createdAt(sort: Desc)])
   @@index([sessionId])

@@ -44,7 +44,6 @@ export default function EnrollCustomerPage() {
   const [adminEmail, setAdminEmail] = useState("");
   const [seedMode, setSeedMode] = useState<"empty" | "demo">("empty");
   const [enterpriseTier, setEnterpriseTier] = useState<"pro" | "max">("pro");
-  const [enterpriseSeats, setEnterpriseSeats] = useState("1");
   const [billingInterval, setBillingInterval] = useState<"monthly" | "annual">(
     "annual"
   );
@@ -110,7 +109,7 @@ export default function EnrollCustomerPage() {
         adminEmail,
         seedMode,
         enterpriseTier,
-        enterpriseSeats: Math.max(1, Number.parseInt(enterpriseSeats, 10) || 1),
+        enterpriseSeats: 1,
         stripeCustomerId: stripeCustomerId.trim() || undefined,
         billingInterval,
         createStripeSubscription,
@@ -242,8 +241,8 @@ export default function EnrollCustomerPage() {
         </OpsFormField>
 
         <OpsFormField
-          label="Seat catalog"
-          hint="Per-seat Pro/Max list rates. Soft usage allotments; overages bill via Stripe meters."
+          label="Platform tier"
+          hint="List ACV · unlimited users · soft monthly lookup pools; overages bill via Stripe meters."
         >
           <div className="flex flex-wrap items-center gap-4 text-[14px] text-foreground">
             <label className="flex items-center gap-2">
@@ -253,7 +252,7 @@ export default function EnrollCustomerPage() {
                 checked={enterpriseTier === "pro"}
                 onChange={() => setEnterpriseTier("pro")}
               />
-              Enterprise Pro ({formatEnterpriseSeatPrice("pro", "monthly")})
+              Platform ({formatEnterpriseSeatPrice("pro", "annual")})
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -262,23 +261,14 @@ export default function EnrollCustomerPage() {
                 checked={enterpriseTier === "max"}
                 onChange={() => setEnterpriseTier("max")}
               />
-              Enterprise Max ({formatEnterpriseSeatPrice("max", "monthly")})
+              Platform Scale ({formatEnterpriseSeatPrice("max", "annual")})
             </label>
           </div>
         </OpsFormField>
 
-        <OpsFormField label="Seats" hint="Licensed seat count for included soft allotment">
-          <input
-            type="number"
-            min={1}
-            className={OPS_FORM_INPUT_CLASS}
-            value={enterpriseSeats}
-            onChange={(e) => setEnterpriseSeats(e.target.value)}
-            required
-          />
-        </OpsFormField>
+        <input type="hidden" name="enterpriseSeats" value="1" />
 
-        <OpsFormField label="Billing interval" hint="Licensed seat price cadence">
+        <OpsFormField label="Billing interval" hint="Contract cadence (annual is the default quote)">
           <div className="flex gap-4 text-[14px] text-foreground">
             <label className="flex items-center gap-2">
               <input
@@ -321,7 +311,7 @@ export default function EnrollCustomerPage() {
             onChange={(e) => setCreateStripeSubscription(e.target.checked)}
           />
           <span>
-            Create Stripe subscription now (licensed seats + metered overage items,
+            Create Stripe subscription now (Platform list price + metered overage items,
             invoice collection). Uncheck to enroll without billing.
           </span>
         </label>

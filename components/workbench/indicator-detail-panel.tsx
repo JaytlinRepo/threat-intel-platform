@@ -7,6 +7,7 @@ import type { IndicatorThreatActorContext } from "@/lib/indicator-threat-actor-c
 import { IndicatorAssociationsTab } from "@/components/indicators/indicator-associations-tab";
 import { IndicatorPanelHeader } from "@/components/indicators/indicator-panel-header";
 import { IndicatorReportModal } from "@/components/indicators/indicator-report-modal";
+import { IndicatorReviewerSignOff } from "@/components/indicators/indicator-reviewer-sign-off";
 import { IndicatorSplunkQueryTab } from "@/components/indicators/splunk-query-tab";
 import { IndicatorDetailActivityTab } from "@/components/workbench/indicator-detail-activity-tab";
 import { IndicatorDetailInsightsTab } from "@/components/workbench/indicator-detail-insights-tab";
@@ -214,6 +215,10 @@ export function IndicatorDetailPanel({
     .sort((a, b) => new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime());
 
   function handleGenerateReport(reportSensitivity = indicator.sensitivity) {
+    const analyst = users.find((u) => u.id === indicator.submittedBy);
+    const reviewer = indicator.reviewerSignOff
+      ? users.find((u) => u.id === indicator.reviewerSignOff!.reviewerId)
+      : null;
     const payload = buildIndicatorReport({
       indicator,
       verdict,
@@ -226,6 +231,9 @@ export function IndicatorDetailPanel({
       internalObsTotal,
       evidenceCount: evidence.length,
       reportSensitivity,
+      analystName: analyst?.fullName ?? user.fullName,
+      reviewerName: reviewer?.fullName,
+      reviewerAttestedAt: indicator.reviewerSignOff?.attestedAt,
     });
     const record = addIndicatorReport({
       indicatorId: indicator.id,
@@ -236,10 +244,11 @@ export function IndicatorDetailPanel({
     appendAudit({
       actorId: currentUserId,
       actorKind: "user",
-      action: "indicator.read",
+      action: "verdict.exported",
       resourceKind: "indicator",
       resourceId: indicator.id,
-      justification: "Generated single-indicator report",
+      justification: "Generated assessment dossier",
+      modelVersion: verdict.modelVersion,
     });
     setPreviewReport(record);
   }
@@ -300,7 +309,9 @@ export function IndicatorDetailPanel({
   const tabContent = (
     <>
       {activeTab === "overview" && (
-        <IndicatorDetailOverviewTab
+        <>
+          <IndicatorReviewerSignOff indicatorId={indicator.id} />
+          <IndicatorDetailOverviewTab
           indicator={indicator}
           groups={groups}
           campaigns={campaigns}
@@ -310,6 +321,7 @@ export function IndicatorDetailPanel({
           indicatorCveLinks={indicatorCveLinks}
           evidence={allEvidence}
         />
+        </>
       )}
 
       {activeTab === "associations" && (

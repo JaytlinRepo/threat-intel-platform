@@ -13,7 +13,7 @@ import { relativeTime, cn } from "@/lib/utils";
 import { Building2, Plus } from "lucide-react";
 
 const FILTERS: { id: CustomerListFilter; label: string }[] = [
-  { id: "enterprise", label: "Enterprise" },
+  { id: "enterprise", label: "Platform" },
   { id: "analyst_ide", label: "Lookup / IDE" },
   { id: "all", label: "All" },
 ];
@@ -22,7 +22,7 @@ function productLabel(row: CustomerSummary): string {
   if (row.productKind === "analyst_ide") {
     return row.idePlan ? `Lookup · ${row.idePlan}` : "Lookup / IDE";
   }
-  return "Enterprise";
+  return "Platform";
 }
 
 export default function CustomersPage() {

@@ -15,6 +15,8 @@ export interface LookupSessionRecord {
   mitreTechniqueIds: string[];
   inferredActivityClass: ActivityClass | null;
   notes: string | null;
+  /** Private disposition — what this lookup turned out to be. */
+  analystOutcome: string | null;
   lastManualEnrichmentAt: string | null;
   createdAt: string;
   lastViewedAt: string;
@@ -64,6 +66,7 @@ function mapRow(row: {
   mitreTechniqueIds: string[];
   inferredActivityClass: string | null;
   notes: string | null;
+  analystOutcome?: string | null;
   createdAt: Date;
   lastViewedAt: Date;
   lastManualEnrichmentAt?: Date | null;
@@ -78,6 +81,7 @@ function mapRow(row: {
     mitreTechniqueIds: row.mitreTechniqueIds,
     inferredActivityClass: (row.inferredActivityClass as ActivityClass | null) ?? null,
     notes: row.notes,
+    analystOutcome: row.analystOutcome ?? null,
     lastManualEnrichmentAt: row.lastManualEnrichmentAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     lastViewedAt: row.lastViewedAt.toISOString(),
@@ -119,6 +123,8 @@ export async function updateLookupSession(input: {
   /** Pass `null` to clear a stale brief (e.g. after enrichment is refreshed). */
   brief?: GenerateIndicatorBriefResponse | null;
   notes?: string;
+  /** Pass `null` to clear. */
+  analystOutcome?: string | null;
   mitreTechniqueIds?: string[];
   inferredActivityClass?: ActivityClass;
   lastManualEnrichmentAt?: Date | null;
@@ -140,6 +146,9 @@ export async function updateLookupSession(input: {
             }
           : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        ...(input.analystOutcome !== undefined
+          ? { analystOutcome: input.analystOutcome }
+          : {}),
         ...(input.mitreTechniqueIds !== undefined
           ? { mitreTechniqueIds: input.mitreTechniqueIds }
           : {}),
@@ -242,7 +251,7 @@ export async function listLookupHistory(input: {
   userId: string;
   limit?: number;
 }): Promise<LookupHistoryEntry[]> {
-  // History is indefinite across all plans and survives upgrades/downgrades.
+  // Retention is plan-scoped by the caller (Free = last 10; Analyst = full).
   // Sidebar only needs identity + timestamps — skip enrichment/brief payloads.
   return withTenantContext(input.tenantId, async () => {
     const rows = await getDb().lookupSession.findMany({

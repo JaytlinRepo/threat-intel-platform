@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import { buildEnterpriseSubscriptionItems } from "@/lib/stripe/enterprise-subscription";
 
-describe("enterprise subscription items", () => {
+describe("Platform subscription items", () => {
   const env = process.env;
 
   beforeEach(() => {
@@ -21,14 +21,14 @@ describe("enterprise subscription items", () => {
     process.env = env;
   });
 
-  it("builds licensed seat quantity plus four metered overage items", () => {
+  it("builds one Platform SKU plus four metered overage items (seats ignored)", () => {
     const items = buildEnterpriseSubscriptionItems({
       tier: "pro",
       seats: 8,
       billingInterval: "annual",
     });
     expect(items).toEqual([
-      { price: "price_pro_yr", quantity: 8 },
+      { price: "price_pro_yr", quantity: 1 },
       { price: "price_ov_shared" },
       { price: "price_ov_brief" },
       { price: "price_ov_report" },
@@ -36,13 +36,13 @@ describe("enterprise subscription items", () => {
     ]);
   });
 
-  it("uses monthly seat price when interval is monthly", () => {
+  it("uses monthly list price when interval is monthly", () => {
     const items = buildEnterpriseSubscriptionItems({
       tier: "max",
       seats: 2,
       billingInterval: "monthly",
     });
-    expect(items[0]).toEqual({ price: "price_max_mo", quantity: 2 });
+    expect(items[0]).toEqual({ price: "price_max_mo", quantity: 1 });
     expect(items).toHaveLength(5);
   });
 });

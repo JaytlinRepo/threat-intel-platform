@@ -45,6 +45,7 @@ function makeSession(overrides: Partial<LookupSessionWithVerdict> = {}): LookupS
     mitreTechniqueIds: [],
     inferredActivityClass: "scanning",
     notes: null,
+      analystOutcome: null,
     createdAt: "2026-07-01T00:00:00Z",
     lastViewedAt: "2026-07-01T00:00:00Z",
     lastManualEnrichmentAt: null,

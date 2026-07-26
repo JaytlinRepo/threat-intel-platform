@@ -38,11 +38,11 @@ export const CORE_PRODUCTS: readonly CoreProduct[] = [
   {
     slug: "enterprise",
     iconKey: "enterprise",
-    name: "Enterprise",
-    eyebrow: "For the whole SOC",
-    tagline: "The evidence-first platform your team investigates in.",
+    name: "Platform",
+    eyebrow: "For regulated CTI & SOC",
+    tagline: "Defensible verdicts your team can hand to an examiner.",
     summary:
-      "The full operational layer. Connect your stack, let the agent do the research, and work every indicator to a decision you can defend — multi-tenant, audit-logged, and yours to enforce.",
+      "The operational layer priced on volume and instances — not seats. Connect your stack, work every indicator to a decision you can defend, with audit, isolation, and calibration built in.",
     features: [
       {
         title: "Investigate with an agent, not alone",
@@ -53,22 +53,22 @@ export const CORE_PRODUCTS: readonly CoreProduct[] = [
         body: "SIEM, EDR, firewalls, email gateways, and feeds connect through one hub. Pull encounters in, push indicators out, and see which controls caught a threat and which missed it — with monitored health, not a bespoke script per vendor.",
       },
       {
-        title: "A case for every indicator",
-        body: "Hand it an indicator and get back a worked case: the evidence, who agreed, the related infrastructure, and the recommended next move — with the reasoning attached.",
+        title: "Resolution capture, not a ticket queue",
+        body: "Close the loop on what an indicator turned out to be. Platform is for assessment defensibility and calibration — not ticketing or SOAR playbooks.",
       },
       {
         title: "Built for accountability",
-        body: "Every action is tenant-scoped, justification-tagged, and audit-logged. Enforcement stays your team's call. SOC 2 Type II, ISO 27001, and GDPR aligned.",
+        body: "Immutable audit, version-pinned scoring, reviewer sign-off, and dossier export. Enforcement stays your team's call. SOC 2 Type II, ISO 27001, and GDPR aligned.",
       },
     ],
     highlights: [
+      "Unlimited users · volume-pooled lookups",
       "Connector catalog for SIEM, EDR, NGFW, feeds & ISACs",
-      "In-app investigation agent with human approval",
-      "Desktop research browser the agent can read",
-      "Typed events, webhooks & tenant-scoped API",
+      "Audit, SSO/SCIM, dedicated tenant isolation",
+      "Typed events, webhooks, TAXII & tenant-scoped API",
     ],
     appHref: "/home",
-    appLabel: "Open the platform",
+    appLabel: "Open Platform",
   },
   {
     slug: "lookup",

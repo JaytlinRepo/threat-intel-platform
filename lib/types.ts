@@ -88,6 +88,15 @@ export interface Indicator {
   deletedAt?: string;
   /** Uploaded report / source document this indicator was imported with (if any). */
   sourceDocumentId?: string;
+  /**
+   * Dual-control attestation — reviewer signs off on the material judgment.
+   * Analyst produces; reviewer attests; both recorded for regulated buyers.
+   */
+  reviewerSignOff?: {
+    reviewerId: string;
+    attestedAt: string;
+    note?: string;
+  };
 }
 
 /** Tenant vulnerability — materialized from platform corpora when linked to an indicator. */
@@ -629,7 +638,11 @@ export type AuditAction =
   | "threat_group.update"
   | "campaign.update"
   | "campaign.delete"
-  | "integration.push";
+  | "integration.push"
+  | "verdict.viewed"
+  | "verdict.exported"
+  | "verdict.overridden"
+  | "verdict.reviewer_attested";
 
 export interface AuditEntry {
   id: string;
@@ -641,6 +654,8 @@ export interface AuditEntry {
   resourceId: string;
   justification?: string;
   sourceIp?: string;
+  /** Scoring engine version when the action concerns a verdict. */
+  modelVersion?: string;
 }
 
 // Platform event log — analyst-facing companion to AuditEntry. Audit answers
@@ -655,7 +670,8 @@ export type EventScopeKind =
   | "source"
   | "integration"
   | "service_principal"
-  | "webhook";
+  | "webhook"
+  | "verdict";
 
 export interface EventScope {
   kind: EventScopeKind;
@@ -678,7 +694,9 @@ export type EventKind =
   | "service_principal.revoked"
   | "webhook.added"
   | "webhook.removed"
-  | "vulnerability.ingested";
+  | "vulnerability.ingested"
+  | "verdict.computed"
+  | "verdict.recomputed";
 
 export interface IndicatorSubmittedPayload {
   indicatorId: string;
@@ -750,6 +768,15 @@ export interface VulnerabilityIngestedPayload {
   connectorLabel?: string;
 }
 
+export interface VerdictComputedPayload {
+  verdictId: string;
+  observableType: string;
+  observableValue: string;
+  score: number;
+  engineVersion: string;
+  previousScore?: number;
+}
+
 export type PlatformEvent =
   | ({ kind: "indicator.submitted"; payload: IndicatorSubmittedPayload } & EventEnvelope)
   | ({ kind: "indicator.promoted"; payload: IndicatorPromotedPayload } & EventEnvelope)
@@ -766,7 +793,9 @@ export type PlatformEvent =
   | ({ kind: "service_principal.revoked"; payload: ServicePrincipalPayload } & EventEnvelope)
   | ({ kind: "webhook.added"; payload: WebhookPayload } & EventEnvelope)
   | ({ kind: "webhook.removed"; payload: WebhookPayload } & EventEnvelope)
-  | ({ kind: "vulnerability.ingested"; payload: VulnerabilityIngestedPayload } & EventEnvelope);
+  | ({ kind: "vulnerability.ingested"; payload: VulnerabilityIngestedPayload } & EventEnvelope)
+  | ({ kind: "verdict.computed"; payload: VerdictComputedPayload } & EventEnvelope)
+  | ({ kind: "verdict.recomputed"; payload: VerdictComputedPayload } & EventEnvelope);
 
 interface EventEnvelope {
   id: string;

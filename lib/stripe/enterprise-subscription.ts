@@ -1,5 +1,6 @@
 /**
- * Sales-led Enterprise subscription bootstrap: licensed seats + metered overage items.
+ * Sales-led Platform subscription bootstrap: one licensed SKU + metered overage items.
+ * Seats no longer multiply price (unlimited users); quantity is always 1.
  */
 
 import type Stripe from "stripe";
@@ -36,21 +37,22 @@ export interface EnterpriseSubscriptionItemsInput {
   billingInterval?: BillingInterval;
 }
 
-/** Pure builder — licensed seat qty + metered overage add-ons (no qty). */
+/** Pure builder — one Platform SKU + metered overage add-ons (no qty on meters). */
 export function buildEnterpriseSubscriptionItems(
   input: EnterpriseSubscriptionItemsInput
 ): Stripe.SubscriptionCreateParams.Item[] {
   const interval = normalizeBillingInterval(input.billingInterval);
-  const seats = Math.max(1, Math.floor(input.seats));
   const seatPriceId = enterpriseSeatPriceId(input.tier, interval);
   if (!seatPriceId) {
     throw new Error(
-      `No Enterprise ${input.tier} seat price configured for ${interval}`
+      `No Platform ${input.tier} list price configured for ${interval}`
     );
   }
 
+  // `seats` is ignored for billing qty (unlimited users); kept on the input for schema continuity.
+  void input.seats;
   const items: Stripe.SubscriptionCreateParams.Item[] = [
-    { price: seatPriceId, quantity: seats },
+    { price: seatPriceId, quantity: 1 },
   ];
 
   for (const kind of OVERAGE_KINDS) {
@@ -244,7 +246,7 @@ async function syncEnterpriseSubscriptionItems(
 }
 
 /**
- * Create or update an Enterprise subscription with seat qty + overage meters.
+ * Create or update a Platform subscription with list SKU + overage meters.
  * Idempotent per tenantId metadata on the Stripe customer.
  */
 export async function ensureEnterpriseSubscription(

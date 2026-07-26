@@ -27,6 +27,9 @@ import {
   EnrichmentRefreshCooldownError,
 } from "@/lib/enrichment/refresh-cooldown";
 import {
+  normalizeLookupAnalystOutcome,
+} from "./lookup-analyst-outcome";
+import {
   deleteLookupSession,
   getLookupSession,
   updateLookupSession,
@@ -142,7 +145,7 @@ export async function ideHistoryAction(): Promise<IdeHistoryEntry[]> {
     const indicators = await performLookupHistory({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
-    });
+    }, ctx.plan);
     const cves = await listCveLookupHistory({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
@@ -521,6 +524,26 @@ export async function ideSaveNotesAction(sessionId: string, notes: string): Prom
     sessionId,
     userId: session.userId,
     notes,
+  });
+}
+
+export async function ideSaveAnalystOutcomeAction(
+  sessionId: string,
+  outcome: string | null
+): Promise<void> {
+  const { session, ctx } = await requireIdeSession();
+  const normalized =
+    outcome === null || outcome === ""
+      ? null
+      : normalizeLookupAnalystOutcome(outcome);
+  if (outcome && outcome !== "" && !normalized) {
+    throw new Error("Choose a valid outcome");
+  }
+  await updateLookupSession({
+    tenantId: ctx.tenantId,
+    sessionId,
+    userId: session.userId,
+    analystOutcome: normalized,
   });
 }
 

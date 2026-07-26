@@ -506,7 +506,7 @@ function ResultsList({
 const KIND_LABEL: Record<ResultKind, string> = {
   workbench_search: "Workbench",
   indicator: "Indicators",
-  case: "Cases",
+  case: "Resolutions",
   threat_group: "Threat actors",
   source: "Sources",
   ir: "Intelligence requirements",

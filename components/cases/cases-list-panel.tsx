@@ -65,8 +65,8 @@ export function CasesListPanel({
   return (
     <section className="space-y-4 min-w-0">
       <WorkbenchEntityHeader
-        title="Investigations in progress"
-        tooltip='A case groups multiple indicators into a single investigation — e.g. "Phishing campaign against finance team · 14 indicators." Open one when an incident needs structured notes, evidence timeline, and a resolution. Indicators on their own do not need a case.'
+        title="Resolution capture"
+        tooltip='Capture what an indicator (or related set) turned out to be — for calibration and defensibility. Not a ticket queue or SOAR workspace. Open a case when you need a resolution state, notes, and evidence timeline tied to the judgment.'
         filteredCount={filtered.length}
         totalCount={cases.length}
         noun="cases"
@@ -102,8 +102,8 @@ export function CasesListPanel({
       {cases.length === 0 ? (
         <EmptyState
           icon={Briefcase}
-          title="No cases yet"
-          description="Cases group indicators into investigations. Create one when you need structured notes and a resolution path — often after your first feed sync surfaces priorities."
+          title="No resolutions yet"
+          description="Use cases to record the outcome of an assessment — true positive, false positive, benign, or scope change — so team calibration has ground truth. Not for ticketing or playbook orchestration."
           action={{ label: "New case", onClick: () => setShowNew(true) }}
           className="mt-2"
         />

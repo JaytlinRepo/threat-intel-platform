@@ -442,7 +442,7 @@ export function LookupProvider({
     async (values: string[]) => {
       if (!bulkAllowed) {
         setError(
-          "Bulk lookup requires the Pro or Max plan — upgrade to look up multiple indicators at once."
+          "Bulk lookup requires the Analyst plan — upgrade to look up multiple indicators at once."
         );
         return;
       }

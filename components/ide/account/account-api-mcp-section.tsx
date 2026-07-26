@@ -136,7 +136,7 @@ export function AccountApiMcpSection() {
         <p className="text-[13px] leading-relaxed text-foreground/70">
           Remote MCP only works after a Lookup account holder signs in and authorizes access.
           Sign in (or create an account), then return here to issue a token. API access requires
-          Pro or Max.
+          Analyst.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -219,9 +219,9 @@ export function AccountApiMcpSection() {
 
       {!apiAllowed ? (
         <section className="rounded-xl border border-foreground/10 p-4 space-y-3">
-          <h2 className="text-[15px] font-medium text-foreground">Pro or Max required</h2>
+          <h2 className="text-[15px] font-medium text-foreground">Analyst required</h2>
           <p className="text-[13px] leading-relaxed text-foreground/70">
-            Personal API tokens and remote MCP are included with Pro and Max. Your current plan is{" "}
+            Personal API tokens and remote MCP are included with Analyst. Your current plan is{" "}
             <strong className="font-medium text-foreground">Free</strong>. Upgrade to authorize
             remote clients.
           </p>
@@ -230,7 +230,7 @@ export function AccountApiMcpSection() {
               href={LOOKUP_BILLING_PAY_PATH}
               className="inline-flex items-center rounded-md border border-foreground/15 bg-foreground/[0.06] dark:bg-black/40 px-3 py-2 text-[13px] text-foreground hover:bg-foreground/[0.1]"
             >
-              Upgrade to Pro or Max
+              Upgrade to Analyst
             </Link>
             <Link
               href={LOOKUP_ACCOUNT_USAGE_PATH}

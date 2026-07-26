@@ -1,6 +1,8 @@
 /**
  * Persistence for lookup share links. Public read is by token only; owner
  * operations (create / list / revoke) always scope to tenantId + userId.
+ *
+ * Lookup links never expire (expiresAt null) until the owner revokes them.
  */
 
 import { randomBytes } from "node:crypto";
@@ -9,7 +11,6 @@ import type { IndicatorType } from "@/lib/types";
 import type { IndicatorReport } from "@/lib/indicator-report";
 import {
   isShareExpired,
-  shareExpiryFrom,
   type LookupShareSnapshot,
   type LookupShareView,
 } from "./lookup-share";
@@ -19,6 +20,10 @@ function generateShareToken(): string {
   return randomBytes(24).toString("base64url");
 }
 
+function expiresAtIso(expiresAt: Date | null): string | null {
+  return expiresAt ? expiresAt.toISOString() : null;
+}
+
 export interface LookupShareSummary {
   token: string;
   indicatorType: IndicatorType;
@@ -26,7 +31,7 @@ export interface LookupShareSummary {
   tlp: string;
   revoked: boolean;
   createdAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   viewCount: number;
 }
 
@@ -37,7 +42,6 @@ export async function createLookupShare(input: {
   snapshot: LookupShareSnapshot;
 }): Promise<LookupShareSummary> {
   const token = generateShareToken();
-  const expiresAt = shareExpiryFrom();
   const row = await prisma.lookupShareLink.create({
     data: {
       token,
@@ -48,7 +52,7 @@ export async function createLookupShare(input: {
       indicatorValue: input.snapshot.indicatorValue,
       tlp: input.snapshot.tlp,
       snapshotJson: input.snapshot.report as unknown as object,
-      expiresAt,
+      expiresAt: null,
     },
   });
   return {
@@ -58,21 +62,39 @@ export async function createLookupShare(input: {
     tlp: row.tlp,
     revoked: row.revoked,
     createdAt: row.createdAt.toISOString(),
-    expiresAt: row.expiresAt.toISOString(),
+    expiresAt: expiresAtIso(row.expiresAt),
     viewCount: row.viewCount,
   };
 }
 
 /** Public read — returns null when the token is unknown, revoked, or expired. */
 export async function findLookupShareByToken(token: string): Promise<LookupShareView | null> {
+  return loadLookupShareByToken(token, { incrementView: true });
+}
+
+/**
+ * Metadata / OG reads — same visibility rules, but do not bump viewCount
+ * (Slack/Teams/Jira unfurl would otherwise inflate counts).
+ */
+export async function findLookupShareByTokenForMeta(
+  token: string
+): Promise<LookupShareView | null> {
+  return loadLookupShareByToken(token, { incrementView: false });
+}
+
+async function loadLookupShareByToken(
+  token: string,
+  options: { incrementView: boolean }
+): Promise<LookupShareView | null> {
   if (!token) return null;
   const row = await prisma.lookupShareLink.findUnique({ where: { token } });
   if (!row || row.revoked || isShareExpired(row.expiresAt)) return null;
 
-  // Best-effort view counter; never block the render on it.
-  void prisma.lookupShareLink
-    .update({ where: { token }, data: { viewCount: { increment: 1 } } })
-    .catch(() => undefined);
+  if (options.incrementView) {
+    void prisma.lookupShareLink
+      .update({ where: { token }, data: { viewCount: { increment: 1 } } })
+      .catch(() => undefined);
+  }
 
   return {
     token: row.token,
@@ -81,7 +103,7 @@ export async function findLookupShareByToken(token: string): Promise<LookupShare
     tlp: row.tlp,
     report: row.snapshotJson as unknown as IndicatorReport,
     createdAt: row.createdAt.toISOString(),
-    expiresAt: row.expiresAt.toISOString(),
+    expiresAt: expiresAtIso(row.expiresAt),
     viewCount: row.viewCount,
   };
 }
@@ -102,7 +124,7 @@ export async function listLookupShares(
     tlp: row.tlp,
     revoked: row.revoked,
     createdAt: row.createdAt.toISOString(),
-    expiresAt: row.expiresAt.toISOString(),
+    expiresAt: expiresAtIso(row.expiresAt),
     viewCount: row.viewCount,
   }));
 }
@@ -138,7 +160,7 @@ export async function findActiveShareForSession(
     tlp: row.tlp,
     revoked: row.revoked,
     createdAt: row.createdAt.toISOString(),
-    expiresAt: row.expiresAt.toISOString(),
+    expiresAt: expiresAtIso(row.expiresAt),
     viewCount: row.viewCount,
   };
 }

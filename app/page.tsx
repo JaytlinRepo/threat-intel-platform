@@ -494,7 +494,7 @@ function DeveloperAPI({ verdict }: { verdict: LandingVerdictPreview }) {
             </h2>
             <p className="text-foreground/70 leading-relaxed">
               Subscribe to typed verdict and disposition events and wire them into the tools you
-              already run — SOAR, EDR, ticketing — or build new analyst surfaces in days, not
+              already run — EDR, NGFW, SIEM — or build new analyst surfaces in days, not
               quarters. Every action is tenant-scoped, justification-tagged, and audit-logged, and
               enforcement stays a decision your team makes.
             </p>

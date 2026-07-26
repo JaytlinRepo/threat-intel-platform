@@ -948,3 +948,118 @@ Library-first enrichment (7-day Postgres vendor cache) remains the happy path; s
 **Why:** Docs, insights, Lookup detail tabs, workspace session tabs, and history kind chips had drifted into four visual systems. Analysts (and buyers 45–60) read inconsistency as unfinished product. Primitives first, then migrate surfaces — do not invent one-off chips per panel. Glass on tab strips also fails to scale past a few labels.
 
 **What would flip this:** A deliberate second density language for enterprise workbench queues would need its own named primitive and an update here — not silent local CSS.
+
+## 41 · Lookup is proof, travel, and conversion (2026-07-26)
+
+**Scope:** Freemium Lookup (`analyst_ide`) only. Platform volume pricing is §42.
+
+**The call:** Lookup’s job is proof, travel, and conversion — not revenue. Features that don’t serve one of those three stay off this surface (cases / dashboards / reporting belong to Platform).
+
+### Travel
+- Permalinks at `/lookup/shared/<token>` are **forever** (`expiresAt` null) until revoked. Viewing never meters. Creating a share still uses report quota.
+- Share pages ship an **OG image** that renders the verdict (score / severity / headline) for Slack / Teams / Jira unfurls. Meta reads do not bump `viewCount`.
+
+### Funnel
+- One private **outcome-capture** field on the session (`analystOutcome`: malicious / benign / false_positive / inconclusive). Distinct from community remarks and from the internal calibration ledger.
+
+### Pricing (Lookup)
+| | Free | Analyst (`pro` id) |
+|---|---|---|
+| Price | $0 | **$49/mo** · **$499/yr** (15% off) |
+| Lookups | **40/mo**, **10/day max** | **600/mo** |
+| Overage | — | **$0.15** contract; opt-in, cap defaults to zero (hard-block until enabled; Stripe meter TBD) |
+| Refresh | 0 | 20/day |
+| Bulk / API+MCP / CSV+STIX | — | Yes |
+| History | Last **10** | Full |
+| Decomposition | Full | Full |
+
+**Max is retired** from sale and signup; existing Max tenants stay grandfathered. Internal plan id for Analyst remains `pro` for Stripe/DB continuity.
+
+**Meter rule:** originating a lookup burns quota; viewing a permalink does not.
+
+**Platform isolation:** Platform volume pools and soft-cap rules are §42 — they do not inherit Lookup’s freemium monthly numbers.
+
+**Deferred (explicitly skipped this pass):** competing hypotheses matrix, mounting `SourceAgreementBar`, honest abstention, engine/hypothesis-library version pinned onto the share token.
+
+**Discipline tests:** No gating of verdict reasoning behind payment; meter volume and convenience only; no enterprise plan rename.
+
+---
+
+## 42 · Platform is volume + instances, not seats (2026-07-26)
+
+**Scope:** Sales-led Platform (`productKind: enterprise`). Lookup freemium stays §41.
+
+**Rename:** Customer-facing name is **Platform** / **Platform Scale**. Internal ids stay `pro` / `max` and `productKind: "enterprise"` for Stripe/DB continuity. Marketing copy says Platform; code paths may still say enterprise.
+
+### Pricing (list ACV)
+
+| | Platform (`pro`) | Platform Scale (`max`) |
+|---|---|---|
+| List | **$60K / yr** ($5K / mo display) | **$120K / yr** ($10K / mo display) |
+| Users | **Unlimited** | **Unlimited** |
+| Lookups | **25,000 / mo** pooled | **100,000 / mo** pooled |
+| Shared overage | **$0.20** / lookup | **$0.15** / lookup |
+| Connectors | **3** instances | **Unlimited** |
+| Soft-cap | Never hard-block mid-incident; meter overage | Same |
+
+Seats no longer multiply price or included lookups. Ops enrollment still stores `enterpriseSeats: 1` for schema continuity.
+
+### Defensibility
+
+- Audit lifecycle includes `verdict.viewed` / `exported` / `overridden` / `reviewer_attested`, with optional `modelVersion` on the audit row.
+- Dual-control **reviewer sign-off** on indicators (producer ≠ attestor).
+- Dossier export pins **engine version** and records analyst + reviewer attestation.
+
+### Calibration
+
+- Team › Calibration surfaces Brier / reliability bins from resolved dispositions (outcome ledger metrics), plus per-analyst quality.
+
+### Cases = resolution capture
+
+- Cases stay as the place to record what an indicator turned out to be (feeds calibration).
+- Not positioned as ticketing, SOAR, or general case management. UI copy reflects resolution capture.
+
+**Deferred:** Module packaging / design-partner $32K commercial terms (sales/ops).
+
+**Discipline tests:** Soft-cap never hard-blocks Platform; unlimited users; volume pool is monthly for overage; no AI narrative summaries; evidence remains append-only.
+
+---
+
+## 43 · OEM developer platform — unique observables, not calls (2026-07-26)
+
+**Scope:** Sales/API reach layer for MSSPs and product embeds. Distinct from Lookup (§41) and Platform (§42).
+
+**The call:** One MSSP contract should be worth fifty Team subscriptions. The product is the **versioned verdict object**, not a nice CRUD API. Meter **unique observables / month**; soft-cap forever; charge redistribution rights at OEM.
+
+### Contract
+
+| Surface | Rule |
+|---|---|
+| REST | `/api/v1/verdicts`, batches, usage, outcome; OpenAPI at `/api/v1/openapi` |
+| Deprecation | Written policy at `/docs/api/deprecation` — no Tuesday breaks |
+| Verdict object | score/confidence, hypotheses, evidence+retrieval, engine + hyp-lib versions, `computed_at`, `cache_age`, permalink; STIX 2.1 Opinion + Note |
+| Batch | Async submit / poll / results |
+| Webhooks | `verdict.computed` / `verdict.recomputed` actually dispatch |
+| Usage | Response headers + `GET /api/v1/usage` |
+| Idempotency | `Idempotency-Key` on writes |
+| Sandbox | `pk_test_…` synthetic verdicts, no quota |
+
+### Pricing (unique observables / mo)
+
+| | Developer | Build | Volume | OEM |
+|---|---|---|---|---|
+| Price | $0 | $500/mo | $2,500/mo | $25–250K/yr |
+| Uniques | 1,000 | 10,000 | 100,000 | Negotiated |
+| Overage | — | $0.06 | $0.03 | Tiered |
+| Attribution | ✓ | ✓ | — | — |
+| Redistribution | ✗ | ✗ | ✗ | ✓ |
+
+**Moat:** `POST /api/v1/verdicts/{id}/outcome` is free and unmetered.
+
+**Reach:** TAXII 2.1 (evidence-backed), Lookup MCP, OpenCTI OSS connector (`connectors/opencti/`), Python SDK (`sdk/python/`).
+
+**Cut:** GraphQL, websocket streaming, native connectors beyond the OpenCTI reference.
+
+**Legal:** Terms prohibit redistribution below OEM; attribution required on Developer/Build embeds.
+
+**Discipline tests:** Never hard-block OEM overage; outcome POST unmetered; unique meter ignores repeats; Platform/Lookup numbers stay isolated.

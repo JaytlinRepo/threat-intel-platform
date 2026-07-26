@@ -82,7 +82,7 @@ export default function ServicePrincipalsPage() {
             Service principals
           </h2>
           <TooltipInfo>
-            Non-human API access for integrations and SOAR playbooks that run without a human
+            Non-human API access for connectors and automation that run without a human
             session. Every action a principal takes is audit-logged under its name — never the human
             who created it. Scope each one to the smallest role that works.
           </TooltipInfo>

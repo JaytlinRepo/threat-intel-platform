@@ -24,7 +24,7 @@
     "planSuffix": "Plan {{plan}}",
     "countHint": "{{used}} de {{limit}} usados",
     "planFree": "Gratis",
-    "planPro": "Pro",
+    "planPro": "Analyst",
     "planMax": "Max"
   },
   "account": {

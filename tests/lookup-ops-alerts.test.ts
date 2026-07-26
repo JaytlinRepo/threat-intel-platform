@@ -34,9 +34,9 @@ describe("lookup lifecycle ops templates", () => {
       checkoutStarted: true,
     });
     expect(subject).toContain("analyst@example.com");
-    expect(subject).toContain("Pro");
+    expect(subject).toContain("Analyst");
     expect(html).toContain("They’re in");
-    expect(html).toContain("Pro");
+    expect(html).toContain("Analyst");
     expect(html).not.toContain("JSON.stringify");
     expect(html).not.toMatch(/"tenantId"/);
   });

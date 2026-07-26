@@ -20,5 +20,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "types/**/*.ts"],
-  "exclude": ["node_modules", "worker.ts", "scripts"]
+  "exclude": ["node_modules", "worker.ts", "scripts", "**/* 2.ts", "**/* 2.tsx", "**/* 2.js", "**/* 2.mjs"]
 }

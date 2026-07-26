@@ -60,6 +60,8 @@ function MeterBar({
 
 function UsageMeterBars({ summary, compact }: { summary: UsageSummary; compact?: boolean }) {
   const { t } = useLocale();
+  const showDaily =
+    Number.isFinite(summary.dailySharedLimit) && summary.dailySharedLimit < Number.POSITIVE_INFINITY;
   return (
     <div className={compact ? "space-y-2" : "space-y-3"}>
       {!compact ? (
@@ -72,10 +74,18 @@ function UsageMeterBars({ summary, compact }: { summary: UsageSummary; compact?:
           </span>
         </div>
       ) : null}
+      {showDaily ? (
+        <MeterBar
+          label="Lookups today"
+          used={summary.dailySharedUsed}
+          limit={summary.dailySharedLimit}
+          compact={compact}
+        />
+      ) : null}
       <MeterBar
-        label={t("usage.usage")}
-        used={summary.sharedUsed}
-        limit={summary.sharedLimit}
+        label={showDaily ? "Lookups this month" : t("usage.usage")}
+        used={summary.monthlySharedUsed}
+        limit={summary.monthlySharedLimit}
         compact={compact}
       />
       <MeterBar

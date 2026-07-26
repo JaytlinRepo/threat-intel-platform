@@ -18,9 +18,13 @@ function planBadge(plan: IdePlan): string {
 
 function planQuotaLine(plan: IdePlan): string {
   const limits = IDE_PLAN_LIMITS[plan];
-  const lookups =
-    Number.isFinite(limits.lookups) ? String(limits.lookups) : "Unlimited";
-  return `${lookups} lookups / day`;
+  const monthly = Number.isFinite(limits.lookupsMonthly)
+    ? String(limits.lookupsMonthly)
+    : "Unlimited";
+  if (Number.isFinite(limits.lookupsDailyMax)) {
+    return `${monthly} lookups / mo · ${limits.lookupsDailyMax}/day max`;
+  }
+  return `${monthly} lookups / mo`;
 }
 
 function detailRow(label: string, value: string): string {

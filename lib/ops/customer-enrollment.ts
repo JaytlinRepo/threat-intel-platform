@@ -40,16 +40,17 @@ export interface EnrollCustomerInput {
   seedMode: "empty" | "demo";
   /** Initial password for the tenant admin. Omit to auto-generate a temporary one. */
   adminPassword?: string;
-  /** Enterprise Pro/Max seat catalog. Defaults to Pro × 1 when omitted. */
+  /** Platform / Platform Scale catalog. Defaults to Platform when omitted. */
   enterpriseTier?: EnterpriseTier;
+  /** Schema continuity only — billing ignores seat count (unlimited users). */
   enterpriseSeats?: number;
-  /** Existing Stripe customer for seat + overage billing. */
+  /** Existing Stripe customer for Platform list + overage billing. */
   stripeCustomerId?: string;
-  /** Seat billing interval for the Enterprise subscription. */
+  /** Billing interval for the Platform subscription. */
   billingInterval?: "monthly" | "annual";
   /**
    * When true (default if catalog configured), create/update Stripe subscription
-   * with licensed seats + metered overage items (send_invoice).
+   * with one Platform SKU + metered overage items (send_invoice).
    */
   createStripeSubscription?: boolean;
 }

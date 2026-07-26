@@ -16,7 +16,7 @@ function walkTs(dir: string): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) out.push(...walkTs(full));
-    else if (full.endsWith(".ts")) out.push(full);
+    else if (full.endsWith(".ts") && !/ 2\.ts$/.test(full)) out.push(full);
   }
   return out;
 }

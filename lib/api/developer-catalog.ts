@@ -161,4 +161,53 @@ export const DEVELOPER_API_ENDPOINTS: DeveloperApiEndpoint[] = [
     summary: "Export the authenticated user's personal data (GDPR Art. 15).",
     permission: "settings.read",
   },
+  {
+    method: "POST",
+    path: "/api/v1/verdicts",
+    summary: "Compute an OEM verdict for one observable (unique-observable meter).",
+    permission: "indicator.read",
+    notes: "Headers: Idempotency-Key. Body: type, value, format?=json|stix. Sandbox: pk_test_.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/verdicts/:id",
+    summary: "Retrieve a previously computed OEM verdict.",
+    permission: "indicator.read",
+  },
+  {
+    method: "POST",
+    path: "/api/v1/verdicts/:id/outcome",
+    summary: "Report resolution outcome — free, unmetered.",
+    permission: "indicator.read",
+  },
+  {
+    method: "POST",
+    path: "/api/v1/batches",
+    summary: "Submit an async batch of observables (202 + poll).",
+    permission: "indicator.read",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/batches/:id",
+    summary: "Poll batch job status.",
+    permission: "indicator.read",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/batches/:id/results",
+    summary: "Retrieve completed batch verdicts.",
+    permission: "indicator.read",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/usage",
+    summary: "Unique-observable usage for the current billing month.",
+    permission: "indicator.read",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/openapi",
+    summary: "Published OpenAPI 3.0 document (unauthenticated).",
+    permission: "settings.read",
+  },
 ];

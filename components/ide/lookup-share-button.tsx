@@ -160,7 +160,7 @@ export function LookupShareButton({
           Revoke
         </button>
       </div>
-      <p className="text-[11px] text-foreground/45">Public, read-only · expires in 90 days.</p>
+      <p className="text-[11px] text-foreground/45">Public, read-only · never expires.</p>
       {error && <p className="text-[11px] text-red-700 dark:text-red-200/80">{error}</p>}
     </div>
   );

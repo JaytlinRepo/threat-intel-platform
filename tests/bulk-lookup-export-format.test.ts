@@ -32,6 +32,7 @@ const rows: IdeBulkLookupRow[] = [
       mitreTechniqueIds: [],
       inferredActivityClass: "c2",
       notes: null,
+      analystOutcome: null,
       lastManualEnrichmentAt: null,
       createdAt: "2026-07-22T00:00:00.000Z",
       lastViewedAt: "2026-07-22T00:00:00.000Z",

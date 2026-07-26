@@ -23,6 +23,7 @@ import {
   monthlyUsagePeriodStart,
   quotaExceeded,
   sharedUsageUsed,
+  startOfUtcDay,
   usagePeriodStartForPlan,
   type UsageSummary,
 } from "./usage-math";
@@ -167,15 +168,26 @@ export async function countTenantUsageInPeriod(
 export async function getUsageSummaryForUser(userId: string): Promise<UsageSummary | null> {
   const ctx = await getIdeTenantContext(userId);
   if (!ctx) return null;
+  const dayStart = startOfUtcDay();
+  const monthStart = monthlyUsagePeriodStart(ctx.usagePeriodStart);
   const windowStart = usagePeriodStartForPlan(ctx.plan, ctx.usagePeriodStart);
-  const used =
+  const count =
     enterpriseUsageIsSoftCapped(ctx.productKind)
-      ? await countTenantUsageInPeriod(ctx.tenantId, windowStart)
-      : await countUsageInPeriod(ctx.tenantId, ctx.userId, windowStart);
+      ? (start: Date) => countTenantUsageInPeriod(ctx.tenantId, start)
+      : (start: Date) => countUsageInPeriod(ctx.tenantId, ctx.userId, start);
+
+  const [windowUsed, dailyUsed, monthlyUsed] = await Promise.all([
+    count(windowStart),
+    count(dayStart),
+    count(monthStart),
+  ]);
+
   return buildUsageSummary({
     plan: ctx.plan,
     periodStart: windowStart,
-    used,
+    used: windowUsed,
+    dailyUsed,
+    monthlyUsed,
   });
 }
 
@@ -339,11 +351,12 @@ async function maybeReportEnterpriseOverage(input: {
     return;
   }
 
-  const dayStart = usagePeriodStartForPlan(tier, ctx.usagePeriodStart);
-  const dayUsed = await countTenantUsageInPeriod(input.tenantId, dayStart);
+  // Platform pools are monthly (lookups) or soft monthly allotments (other meters).
+  const periodStart = monthlyUsagePeriodStart(ctx.usagePeriodStart);
+  const periodUsed = await countTenantUsageInPeriod(input.tenantId, periodStart);
   const usedAfter = isSharedUsageKind(input.kind)
-    ? sharedUsageUsed(dayUsed)
-    : dayUsed[input.kind] ?? 0;
+    ? sharedUsageUsed(periodUsed)
+    : periodUsed[input.kind] ?? 0;
   const usedBefore = usedAfter - input.quantity;
   const included = enterpriseIncludedUnits(
     tier,

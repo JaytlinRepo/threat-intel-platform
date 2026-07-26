@@ -14,7 +14,7 @@ describe("lookup customer notification templates", () => {
     });
     expect(tpl.subject).toMatch(/plan updated/i);
     expect(tpl.text).toMatch(/free/i);
-    expect(tpl.text).toMatch(/pro/i);
+    expect(tpl.text).toMatch(/analyst/i);
     expect(tpl.html).not.toMatch(/^\s*\{/);
     expect(tpl.text).not.toMatch(/^\s*\{/);
   });

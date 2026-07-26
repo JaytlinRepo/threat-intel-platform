@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { EnrolledCustomerResult } from "@/lib/ops/customer-enrollment";
+import { PLATFORM_TIER_LABEL } from "@/lib/stripe/enterprise-pricing";
 import { CheckCircle2, Copy } from "lucide-react";
 
 export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResult }) {
   const [copied, setCopied] = useState(false);
+  const tierLabel = result.enterpriseTier
+    ? PLATFORM_TIER_LABEL[result.enterpriseTier]
+    : null;
 
   function copySummary() {
     const text = [
@@ -16,9 +20,7 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
       `Demo user ID (if using demo login): ${result.adminUserId}`,
       `Login: ${result.loginUrl}`,
       `Seed: ${result.seedMode}`,
-      result.enterpriseTier
-        ? `Catalog: Enterprise ${result.enterpriseTier.toUpperCase()} × ${result.enterpriseSeats ?? 1} seats`
-        : null,
+      tierLabel ? `Catalog: ${tierLabel} (unlimited users)` : null,
       result.stripeCustomerId ? `Stripe customer: ${result.stripeCustomerId}` : null,
       result.stripeSubscriptionId
         ? `Stripe subscription: ${result.stripeSubscriptionId}${
@@ -67,14 +69,10 @@ export function EnrollCustomerSuccess({ result }: { result: EnrolledCustomerResu
               </a>
             </dd>
           </div>
-          {result.enterpriseTier && (
+          {tierLabel && (
             <div>
-              <dt className="text-foreground/60">Seat catalog</dt>
-              <dd className="text-foreground">
-                Enterprise {result.enterpriseTier === "max" ? "Max" : "Pro"} ·{" "}
-                {result.enterpriseSeats ?? 1} seat
-                {(result.enterpriseSeats ?? 1) === 1 ? "" : "s"}
-              </dd>
+              <dt className="text-foreground/60">Platform catalog</dt>
+              <dd className="text-foreground">{tierLabel} · unlimited users</dd>
             </div>
           )}
           {result.stripeSubscriptionId && (
