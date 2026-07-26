@@ -91,7 +91,7 @@ export function LookupDetailSkeleton({
             <div key={label} className="h-8 w-24 rounded-md bg-foreground/[0.05] dark:bg-black/30" />
           ))}
         </div>
-        <div className="space-y-3 rounded-lg border border-white/[0.06] bg-foreground/[0.02] p-4">
+        <div className="space-y-3 rounded-lg border border-white/[0.06] p-4">
           <div className="h-3 w-28 rounded bg-foreground/[0.08]" />
           <div className="h-4 w-full rounded bg-foreground/[0.06] dark:bg-black/40" />
           <div className="h-4 w-11/12 rounded bg-foreground/[0.06] dark:bg-black/40" />

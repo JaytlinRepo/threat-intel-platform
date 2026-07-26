@@ -35,7 +35,7 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link
           href={`/workbench/cases?selected=${encodeURIComponent(link.id)}`}
-          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
@@ -49,7 +49,7 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link
           href={`/intelligence/requirements/${encodeURIComponent(link.id)}`}
-          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
@@ -63,7 +63,7 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
       <li>
         <Link
           href={`/workbench/campaigns?q=${encodeURIComponent(link.label)}`}
-          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
@@ -78,7 +78,7 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
         <EntityLink
           kind={entityKind}
           id={link.id}
-          className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]"
+          className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2 hover:bg-foreground/[0.04]"
         >
           {body}
           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/55" />
@@ -88,7 +88,7 @@ function ContextLinkRow({ link }: { link: ContextLink }) {
   }
 
   return (
-    <li className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2">
+    <li className="rounded-lg border border-foreground/10 px-3 py-2">
       {body}
     </li>
   );

@@ -148,7 +148,7 @@ export function DocsSearchBar({ className }: { className?: string }) {
         <div
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-background shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)]"
+          className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-foreground/[0.08] bg-background shadow-xl"
         >
           {results.length === 0 ? (
             <p className="px-3 py-3 text-[13px] text-foreground/65">No matching topics.</p>

@@ -24,7 +24,7 @@ export function AccountUsageSection({
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {usage.kind === "loading" && (
-        <div className="flex items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 text-[14px] text-foreground/70 lg:col-span-2">
+        <div className="flex items-center gap-2 rounded-xl border border-foreground/10 p-4 text-[14px] text-foreground/70 lg:col-span-2">
           <Loader2 className="h-4 w-4 animate-spin text-foreground/55" />
           {t("account.loadingUsage")}
         </div>
@@ -47,7 +47,7 @@ export function AccountUsageSection({
         </div>
       )}
       {usage.kind === "unavailable" && (
-        <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 lg:col-span-2">
+        <div className="rounded-xl border border-foreground/10 p-4 lg:col-span-2">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("account.planUsageTitle")}
           </h2>

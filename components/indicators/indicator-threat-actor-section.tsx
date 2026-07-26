@@ -148,7 +148,7 @@ function ThreatActorBody({ context }: { context: IndicatorThreatActorContext }) 
       )}
 
       {context.attributions.some((a) => a.group.motivation.toLowerCase().includes("espionage")) && (
-        <div className="flex items-start gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-[12px] text-foreground/70">
+        <div className="flex items-start gap-2 rounded-lg border border-foreground/10 px-3 py-2 text-[12px] text-foreground/70">
           <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/65" />
           <span>
             Nation-state or state-aligned espionage actors prioritize long-dwell access and

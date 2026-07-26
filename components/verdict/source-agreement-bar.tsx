@@ -31,7 +31,7 @@ export function SourceAgreementBar({ agreement }: SourceAgreementBarProps) {
   const contradiction = sourceAgreementHasContradiction(agreement);
 
   return (
-    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3">
+    <div className="rounded-lg border border-foreground/10 p-3">
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-[13px] text-foreground/85">
           {directionalCount > 0

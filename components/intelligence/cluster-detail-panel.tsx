@@ -177,7 +177,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
             {cluster.discoverySignals.map((sig) => (
               <li
                 key={sig.kind + sig.label}
-                className="flex items-start justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2"
+                className="flex items-start justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2"
               >
                 <span className="text-[13px] text-foreground/85">{sig.label}</span>
                 <span className="shrink-0 font-mono text-[12px] text-violet-200/80">
@@ -209,7 +209,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
               return (
                 <li
                   key={eid}
-                  className="rounded-md border border-foreground/12 bg-foreground/[0.02] px-3 py-2.5 text-[13px]"
+                  className="rounded-lg border border-foreground/12 px-3 py-2.5 text-[13px]"
                 >
                   <div className="font-mono text-[12px] text-foreground/55">{eid}</div>
                   <div className="mt-1 text-foreground/85">{row.claimValue}</div>
@@ -225,7 +225,7 @@ export function ClusterDetailPanel({ id }: { id: string }) {
         </CollapsibleSection>
       )}
 
-      <section className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-5">
+      <section className="rounded-xl border border-foreground/[0.06] p-5">
         <h3 className="text-[15px] font-medium text-foreground">What this cluster is</h3>
         <ul className="mt-3 space-y-1.5 text-[14px] text-foreground/75">
           <li className="flex items-start gap-2">

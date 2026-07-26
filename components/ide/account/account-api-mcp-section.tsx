@@ -131,7 +131,7 @@ export function AccountApiMcpSection() {
 
   if (!signedIn) {
     return (
-      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+      <section className="rounded-xl border border-foreground/10 p-4 space-y-3">
         <h2 className="text-[15px] font-medium text-foreground">Authorization required</h2>
         <p className="text-[13px] leading-relaxed text-foreground/70">
           Remote MCP only works after a Lookup account holder signs in and authorizes access.
@@ -158,7 +158,7 @@ export function AccountApiMcpSection() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+      <section className="rounded-xl border border-foreground/10 p-4 space-y-3">
         <h2 className="text-[15px] font-medium text-foreground">Lookup MCP server</h2>
         <p className="text-[13px] leading-relaxed text-foreground/70">
           Connect any remote MCP client to research indicators with your Lookup account.
@@ -180,7 +180,7 @@ export function AccountApiMcpSection() {
       </section>
 
       {connectedApps.length > 0 ? (
-        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+        <section className="rounded-xl border border-foreground/10 p-4 space-y-3">
           <h2 className="text-[15px] font-medium text-foreground">Connected apps</h2>
           <p className="text-[13px] leading-relaxed text-foreground/70">
             Apps you connected over OAuth (Claude Desktop, Claude.ai, and other MCP clients). Each
@@ -218,7 +218,7 @@ export function AccountApiMcpSection() {
       ) : null}
 
       {!apiAllowed ? (
-        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-3">
+        <section className="rounded-xl border border-foreground/10 p-4 space-y-3">
           <h2 className="text-[15px] font-medium text-foreground">Pro or Max required</h2>
           <p className="text-[13px] leading-relaxed text-foreground/70">
             Personal API tokens and remote MCP are included with Pro and Max. Your current plan is{" "}
@@ -274,7 +274,7 @@ export function AccountApiMcpSection() {
           {error ? <p className="text-[13px] text-red-700 dark:text-red-300/90">{error}</p> : null}
         </section>
       ) : (
-        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 space-y-4">
+        <section className="rounded-xl border border-foreground/10 p-4 space-y-4">
           <h2 className="text-[15px] font-medium text-foreground">Authorize access</h2>
           <p className="text-[13px] leading-relaxed text-foreground/70">
             Creating a token is an authorization step: you allow remote MCP clients that present the

@@ -83,7 +83,7 @@ export function MatchRuleEditor({
   }
 
   return (
-    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-4 space-y-4">
+    <div className="rounded-lg border border-foreground/10 p-4 space-y-4">
       <div className="flex items-center gap-2">
         <span className="text-[11px] uppercase tracking-widest text-foreground/55">
           Combinator

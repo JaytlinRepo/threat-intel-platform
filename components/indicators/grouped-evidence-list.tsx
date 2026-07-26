@@ -78,7 +78,7 @@ function EvidenceGroup({
         </div>
         <div
           className={cn(
-            "rounded-xl border border-foreground/[0.06] bg-foreground/[0.02]",
+            "rounded-xl border border-foreground/[0.06]",
             layout === "expanded" ? "p-5" : "p-4"
           )}
         >
@@ -91,7 +91,7 @@ function EvidenceGroup({
   }
 
   return (
-    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02]">
+    <div className="rounded-lg border border-foreground/10">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

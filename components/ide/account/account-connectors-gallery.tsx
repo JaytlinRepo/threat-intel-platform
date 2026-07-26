@@ -154,7 +154,7 @@ export function AccountConnectorsGallery() {
   const hasServers = (servers?.length ?? 0) > 0;
 
   return (
-    <div id="mcp-connections" className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4 scroll-mt-6">
+    <div id="mcp-connections" className="rounded-xl border border-foreground/10 p-4 scroll-mt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -188,7 +188,7 @@ export function AccountConnectorsGallery() {
         )}
       </div>
 
-      <div className="mt-4 flex items-center gap-3 rounded-lg border border-white/[0.08] bg-foreground/[0.02] p-3">
+      <div className="mt-4 flex items-center gap-3 rounded-lg border border-white/[0.08] p-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
             claudeApp
@@ -243,7 +243,7 @@ export function AccountConnectorsGallery() {
           {connectors.map((connector) => (
             <li
               key={connector.id}
-              className="flex flex-col rounded-lg border border-white/[0.08] bg-foreground/[0.02] p-3"
+              className="flex flex-col rounded-lg border border-white/[0.08] p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -287,7 +287,7 @@ export function AccountConnectorsGallery() {
           {servers.map((s) => (
             <li
               key={s.id}
-              className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-foreground/[0.02] px-3 py-2"
+              className="flex items-center gap-3 rounded-lg border border-white/[0.08] px-3 py-2"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">

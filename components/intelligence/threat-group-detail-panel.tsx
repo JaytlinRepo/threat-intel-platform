@@ -178,7 +178,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         ) : (
           <ul className="mt-3 space-y-2">
             {groupCampaigns.map((c) => (
-              <li key={c.id} className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3">
+              <li key={c.id} className="rounded-lg border border-foreground/10 p-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <div className="text-[15px] font-medium text-foreground">{c.name}</div>
                   <span className="text-[12px] text-foreground/70">
@@ -228,7 +228,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
             {contributingSources.map(({ source, count }) => (
               <li
                 key={source.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2"
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] text-foreground">{source.name}</div>
@@ -276,7 +276,7 @@ export function ThreatGroupDetailPanel({ id }: { id: string }) {
         </section>
       )}
 
-      <section className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-5">
+      <section className="rounded-xl border border-foreground/[0.06] p-5">
         <div className="flex items-start gap-3">
           <Network className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
           <div>

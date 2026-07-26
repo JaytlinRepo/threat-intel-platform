@@ -37,7 +37,7 @@ export function CollapsibleSection({
   return (
     <section
       className={cn(
-        "rounded-lg border border-foreground/10 bg-foreground/[0.02] overflow-hidden",
+        "rounded-lg border border-foreground/10 overflow-hidden",
         className
       )}
     >

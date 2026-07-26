@@ -385,7 +385,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-foreground/10 bg-foreground/[0.03] px-5 py-2.5 text-[13px] text-foreground/70">
+        <div className="flex items-center justify-between border-t border-foreground/10 px-5 py-2.5 text-[13px] text-foreground/70">
           <div className="flex items-center gap-3">
             <span>
               <kbd className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono text-[12px]">

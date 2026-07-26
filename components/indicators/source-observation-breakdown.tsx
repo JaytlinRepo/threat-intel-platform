@@ -33,11 +33,11 @@ export function SourceObservationBreakdown({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-md border border-foreground/10",
+        "overflow-hidden rounded-lg border border-foreground/10",
         className
       )}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-4 gap-y-0 border-b border-foreground/10 bg-foreground/[0.02] px-4 py-2 text-[11px] uppercase tracking-widest text-foreground/55">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-4 gap-y-0 border-b border-foreground/10 px-4 py-2 text-[11px] uppercase tracking-widest text-foreground/55">
         <div>Source</div>
         <div className="text-right">Observations</div>
         <div className="text-right min-w-[7.5rem]">First in network</div>

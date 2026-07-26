@@ -308,7 +308,7 @@ export function IndicatorRecommendationCard({
           </div>
 
           {challenging && (
-            <div className="space-y-3 rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 p-3">
+            <div className="space-y-3 rounded-lg border border-foreground/10 p-3">
               <p className="text-[13px] text-foreground/75">
                 Explain why you disagree. Your rationale and evidence trail attach to the case
                 note.

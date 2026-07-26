@@ -22,7 +22,7 @@ export function IndicatorMitreTechniques({
           </span>
         </div>
       )}
-      <div className={embedded ? "space-y-2" : "space-y-2 rounded-md border border-foreground/10 bg-foreground/[0.02] p-3"}>
+      <div className={embedded ? "space-y-2" : "space-y-2 rounded-lg border border-foreground/10 p-3"}>
         {grouped.map(({ tactic, techniques }) => (
           <div key={tactic} className="space-y-1">
             <div className="text-[11px] uppercase tracking-widest text-foreground/55">

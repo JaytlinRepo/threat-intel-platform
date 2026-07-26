@@ -10,25 +10,27 @@ import { cn } from "@/lib/utils";
 export const SURFACE_CANVAS_CLASS = "bg-transparent text-foreground";
 
 /**
- * Side rail (Lookup history). Frosted wash + hairline — not a raised card,
+ * Side rail (Lookup history). Flows into the canvas as one continuous surface —
+ * no fill wash, just a hairline divider for structure. Not a raised card,
  * not liquid glass (glass is for the view switcher inside the rail).
  */
 export const SURFACE_RAIL_CLASS = cn(
   "relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden",
-  "border-r border-foreground/[0.1]",
-  "bg-gradient-to-b from-foreground/[0.06] via-foreground/[0.025] to-transparent",
-  "dark:from-white/[0.05] dark:via-white/[0.02] dark:to-transparent",
-  "backdrop-blur-[2px]"
+  "border-r border-foreground/[0.06]"
 );
 
 /** Sticky chrome strip over content (account nav host, etc.). */
 export const SURFACE_STICKY_CHROME_CLASS =
   "sticky top-0 z-10 bg-background/80 backdrop-blur-sm";
 
-/** Inset well for notes / secondary inputs inside a panel. */
+/**
+ * Notes / secondary input inside a panel. Flows white with a hairline edge —
+ * no gray fill, so the field reads as part of one continuous surface.
+ */
 export const SURFACE_WELL_CLASS = cn(
-  "rounded-lg bg-foreground/[0.03] dark:bg-black/30",
-  "outline-none focus:bg-foreground/[0.05]"
+  "rounded-lg border border-foreground/[0.1] bg-transparent",
+  "outline-none transition-colors focus:border-foreground/25 focus:bg-foreground/[0.02]",
+  "dark:border-white/[0.1]"
 );
 
 /** Section divider inside a rail or panel. */

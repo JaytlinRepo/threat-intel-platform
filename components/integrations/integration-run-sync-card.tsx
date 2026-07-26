@@ -230,7 +230,7 @@ function IntegrationWatchlistSyncNote({
   const summary = watchlistSyncSummary(kind, watchlists);
   if (!summary || summary.watchlistCount === 0) {
     return (
-      <div className="rounded-md border border-dashed border-foreground/15 bg-foreground/[0.02] px-3 py-2.5 text-[12px] text-foreground/70">
+      <div className="rounded-lg border border-dashed border-foreground/15 px-3 py-2.5 text-[12px] text-foreground/70">
         No watchlists yet — create a watchlist alert from a saved search on the Indicators tab to
         drive {kind === "greynoise" ? "IP enrichment" : "entity lookups"} on sync.
       </div>

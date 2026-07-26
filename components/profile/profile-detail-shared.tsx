@@ -75,7 +75,7 @@ export function ProfileMetricTile({
   value: string | number;
 }) {
   return (
-    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-4 py-3">
+    <div className="rounded-lg border border-foreground/10 px-4 py-3">
       <div className="text-[12px] uppercase tracking-[0.14em] text-foreground/65">{label}</div>
       <div className="mt-1 font-mono text-[18px] tabular-nums text-foreground">{value}</div>
     </div>

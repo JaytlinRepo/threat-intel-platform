@@ -12,6 +12,7 @@ import {
   type LookupCommunityRemarkRecord,
   type LookupRemarkKind,
 } from "@/lib/ide/community-remarks";
+import { BRAND_PANEL_CLASS, SURFACE_WELL_CLASS } from "@/components/design-system";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { cn, relativeTime } from "@/lib/utils";
 
@@ -112,7 +113,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
         </p>
       </div>
 
-      <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-4 space-y-3">
+      <div className={cn(BRAND_PANEL_CLASS, "p-4 space-y-3")}>
         <div className="flex flex-wrap gap-2">
           {LOOKUP_REMARK_KINDS.map((kind) => (
             <button
@@ -134,8 +135,8 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={4}
-          placeholder="What did you observe? Include activity type, ports, campaign context, or why you believe it is benign — at least 40 characters."
-          className="w-full rounded-lg bg-foreground/[0.03] px-3 py-2 text-[14px] outline-none placeholder:text-foreground/40 focus:bg-foreground/[0.05] dark:bg-black/30"
+          placeholder="What did you observe? Include activity type, ports, campaign context, or why you believe it is benign. At least 40 characters."
+          className={cn(SURFACE_WELL_CLASS, "w-full px-3 py-2 text-[14px] placeholder:text-foreground/40")}
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <label className="block text-[12px] text-foreground/55">
@@ -144,7 +145,7 @@ export function LookupCommunityRemarks({ session }: { session: LookupSessionWith
               type="date"
               value={observedAt}
               onChange={(e) => setObservedAt(e.target.value)}
-              className="mt-1 block rounded-md border border-foreground/10 bg-foreground/[0.03] px-2 py-1.5 text-[13px] text-foreground"
+              className="mt-1 block rounded-md border border-foreground/10 bg-transparent px-2 py-1.5 text-[13px] text-foreground outline-none transition-colors focus:border-foreground/25"
             />
           </label>
           <div className="flex items-center gap-3">

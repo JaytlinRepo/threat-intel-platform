@@ -9,6 +9,7 @@ import {
   buildLookupLoginUrl,
 } from "@/lib/lookup-product";
 import { cn } from "@/lib/utils";
+import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
 
 export const metadata: Metadata = {
   title: `Documentation · ${LOOKUP_PRODUCT_NAME} · ${BRAND_NAME}`,
@@ -29,7 +30,7 @@ export default function DocsPage() {
   return (
       <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[240px_1fr] lg:py-16">
         <aside className="lg:sticky lg:top-32 lg:self-start">
-          <div className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-4 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]">
+          <div className={`rounded-2xl border border-foreground/[0.08] ${BRAND_CARD_WASH_BG_CLASS} p-4 shadow-[0_10px_28px_-22px_hsl(var(--brand-magenta)/0.18)]`}>
           <p className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
             Documentation
           </p>
@@ -285,7 +286,7 @@ export default function DocsPage() {
             </ul>
           </DocSection>
 
-          <section className="rounded-2xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent p-6 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)]">
+          <section className={`rounded-2xl border border-foreground/[0.08] ${BRAND_CARD_WASH_BG_CLASS} p-6 shadow-[0_14px_40px_-24px_hsl(var(--brand-magenta)/0.45)]`}>
             <h3 className="text-[18px] font-medium text-foreground">Ready to research?</h3>
             <p className="mt-2 text-[14px] text-foreground/70">
               Open Lookup or create an account to follow this guide in the product.

@@ -265,7 +265,7 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
           return (
             <li
               key={d.dimension}
-              className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-2.5"
+              className="rounded-lg border border-foreground/10 p-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[13px] text-foreground">{d.dimension}</span>
@@ -311,7 +311,7 @@ function Layer2Aggregation({ verdict }: { verdict: Verdict }) {
       </ul>
 
       {collapsed > 0 && (
-        <p className="mt-3 rounded-md border border-foreground/5 bg-foreground/[0.02] p-2.5 text-[12px] leading-relaxed text-foreground/70">
+        <p className="mt-3 rounded-lg border border-foreground/5 p-2.5 text-[12px] leading-relaxed text-foreground/70">
           When several sources are really pulling from the same place, they only get
           counted once. That&apos;s why {a.rawN} findings here count as{" "}
           {a.effectiveN.toFixed(2)} — so a claim repeated by many feeds doesn&apos;t
@@ -440,7 +440,7 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
         />
       </div>
 
-      <p className="mt-3 rounded-md border border-foreground/5 bg-foreground/[0.02] p-2.5 text-[12px] leading-relaxed text-foreground/70">
+      <p className="mt-3 rounded-lg border border-foreground/5 p-2.5 text-[12px] leading-relaxed text-foreground/70">
         Nothing here is a black box. Every number can be traced back to its source, and
         if new evidence comes in, the score recalculates automatically.
       </p>
@@ -464,7 +464,7 @@ function Section({
 }) {
   const [open, setOpen] = useState(!!defaultOpen);
   return (
-    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02]">
+    <div className="rounded-lg border border-foreground/10">
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left hover:bg-foreground/[0.02]"
@@ -497,7 +497,7 @@ function Stat({
   accent?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-2.5">
+    <div className="rounded-lg border border-foreground/10 p-2.5">
       <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/70">{label}</div>
       <div
         className={

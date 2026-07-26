@@ -127,7 +127,7 @@ function VendorPanel({ panel }: { panel: VendorDisplayPanel }) {
             return (
               <div
                 key={claim.externalId}
-                className="rounded-md border border-foreground/10 bg-foreground/[0.03] px-2.5 py-2 text-[13px] text-foreground/85"
+                className="rounded-lg border border-foreground/10 px-2.5 py-2 text-[13px] text-foreground/85"
               >
                 {row.summary}
                 <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-foreground/65">

@@ -28,12 +28,12 @@ export const APP_SUBNAV = "flex flex-wrap items-stretch gap-0.5";
 export const APP_SUBNAV_TAB =
   "relative flex min-h-[2.25rem] items-center rounded-md px-3 py-1.5 text-[13px] transition-colors";
 
-/** Active tab — Landing/Lookup magenta→cyan wash, dialed for work chrome */
+/** Active tab — soft-pill fill (decisions §38: section nav is soft pills, not glass/gradient) */
 export const APP_SUBNAV_TAB_ACTIVE =
-  "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)] text-foreground font-medium ring-1 ring-inset ring-foreground/[0.06]";
+  "bg-foreground/[0.08] text-foreground font-medium";
 
 export const APP_SUBNAV_TAB_IDLE =
-  "text-foreground/70 hover:bg-foreground/[0.04] hover:text-foreground";
+  "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground";
 
 /** Supporting sentences under section titles */
 export const DASHBOARD_LEAD = "text-[14px] leading-relaxed text-foreground/82";

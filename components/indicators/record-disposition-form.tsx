@@ -53,7 +53,7 @@ export function RecordDispositionForm({
 
   return (
     <form
-      className="space-y-3 rounded-md border border-foreground/10 bg-foreground/[0.02] p-4"
+      className="space-y-3 rounded-lg border border-foreground/10 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({

@@ -153,7 +153,7 @@ function PastelPanel({ children }: { children: React.ReactNode }) {
   // Was a warm pastel mesh — flipped to a calm dark inset matching the Maze
   // aesthetic. No gradient; hairline border on a near-base surface.
   return (
-    <div className="relative rounded-[20px] border border-foreground/10 bg-foreground/[0.02] p-8 md:p-12">
+    <div className="relative rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-8 md:p-12">
       {children}
     </div>
   );

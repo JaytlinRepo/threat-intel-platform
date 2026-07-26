@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyValueButton } from "@/components/ui/copy-value-button";
 import { LookupGraphMiniCard } from "@/components/ide/lookup-graph-mini-card";
 import { SourceResourcesView } from "@/components/enrichment/source-resources-view";
@@ -17,6 +17,7 @@ import { LookupCalibrationHint } from "@/components/ide/lookup-calibration-hint"
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import {
   ScoreChip,
+  SOFT_TAB_DETAIL_STRIP_CLASS,
   SURFACE_WELL_CLASS,
   softTabItemDetailClass,
 } from "@/components/design-system";
@@ -33,7 +34,16 @@ import { useIdeBrief } from "@/components/ide/use-ide-brief";
 import { ideGenerateReportAction, ideSaveNotesAction } from "@/lib/ide/actions";
 import { buildIdeOpenContext } from "@/lib/ide/open-context";
 import { describeLookupEnrichmentFreshness } from "@/lib/ide/lookup-freshness";
-import { LOOKUP_COPY_INDICATOR_EVENT, LOOKUP_TAB_EVENT } from "@/lib/ide/lookup-hotkeys";
+import {
+  LOOKUP_COPY_INDICATOR_EVENT,
+  LOOKUP_EXPORT_EVENT,
+  LOOKUP_FOCUS_NOTES_EVENT,
+  LOOKUP_TAB_EVENT,
+} from "@/lib/ide/lookup-hotkeys";
+import {
+  buildLookupExport,
+  formatLookupExport,
+} from "@/lib/ide/lookup-export";
 import type { LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import { withReportSensitivity } from "@/lib/indicator-report";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -60,6 +70,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
   );
   const [reportSensitivity, setReportSensitivity] = useState<Sensitivity>("TLP:AMBER");
   const [notesStatus, setNotesStatus] = useState<"saved" | "error" | null>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   const {
     brief,
     synthesisLoading,
@@ -87,7 +98,8 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
       })
     : null;
 
-  // Keyboard shortcuts (see useLookupHotkeys): 1-4 switch tabs, c copies the value.
+  // Keyboard shortcuts (see useLookupHotkeys): 1-4 switch tabs, c copies the
+  // value, e copies the assessment export, n jumps to the notes field.
   useEffect(() => {
     function onTab(event: Event) {
       const index = (event as CustomEvent<{ index: number }>).detail?.index;
@@ -98,13 +110,49 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
     function onCopy() {
       void copyTextToClipboard(session.normalizedValue);
     }
+    function onExport() {
+      const markdown = formatLookupExport(
+        buildLookupExport({
+          value: session.normalizedValue,
+          indicatorType: session.indicatorType,
+          verdictChip: session.verdictChip,
+          evidence: session.verdictEvidence,
+          sources: session.verdictSources,
+          notes,
+        }),
+        "markdown"
+      );
+      void copyTextToClipboard(markdown);
+    }
+    function onFocusNotes() {
+      // Notes live on the Overview tab; switch there before focusing so the
+      // field is mounted, then focus on the next frame.
+      setActiveTab("overview");
+      requestAnimationFrame(() => {
+        const field = notesRef.current;
+        if (!field) return;
+        field.scrollIntoView({ behavior: "smooth", block: "center" });
+        field.focus();
+      });
+    }
     window.addEventListener(LOOKUP_TAB_EVENT, onTab);
     window.addEventListener(LOOKUP_COPY_INDICATOR_EVENT, onCopy);
+    window.addEventListener(LOOKUP_EXPORT_EVENT, onExport);
+    window.addEventListener(LOOKUP_FOCUS_NOTES_EVENT, onFocusNotes);
     return () => {
       window.removeEventListener(LOOKUP_TAB_EVENT, onTab);
       window.removeEventListener(LOOKUP_COPY_INDICATOR_EVENT, onCopy);
+      window.removeEventListener(LOOKUP_EXPORT_EVENT, onExport);
+      window.removeEventListener(LOOKUP_FOCUS_NOTES_EVENT, onFocusNotes);
     };
-  }, [session.normalizedValue]);
+  }, [
+    session.normalizedValue,
+    session.indicatorType,
+    session.verdictChip,
+    session.verdictEvidence,
+    session.verdictSources,
+    notes,
+  ]);
 
   async function saveNotes() {
     try {
@@ -252,7 +300,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
         </div>
       )}
 
-      <nav role="tablist" className="mt-5 flex items-center gap-1 overflow-x-auto">
+      <nav role="tablist" className={cn("mt-5", SOFT_TAB_DETAIL_STRIP_CLASS)}>
         {DETAIL_TABS.map((tab) => (
           <button
             key={tab.id}
@@ -307,6 +355,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 Your notes
               </h3>
               <textarea
+                ref={notesRef}
                 value={notes}
                 onChange={(e) => {
                   setNotes(e.target.value);
@@ -315,7 +364,7 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                 onBlur={() => void saveNotes()}
                 rows={4}
                 className={`w-full px-3 py-2 text-[14px] placeholder:text-foreground/40 ${SURFACE_WELL_CLASS}`}
-                placeholder="Analyst notes for this lookup — saved to your account."
+                placeholder="Analyst notes for this lookup, saved to your account."
               />
               {notesStatus === "saved" && (
                 <p className="mt-1.5 text-[12px] text-foreground/55">Saved.</p>

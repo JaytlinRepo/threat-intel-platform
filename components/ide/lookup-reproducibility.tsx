@@ -41,7 +41,7 @@ export function LookupReproducibility({ verdict }: { verdict: Verdict }) {
         />
       </button>
       {open && params && (
-        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-foreground/[0.08] bg-foreground/[0.02] px-3 py-2 font-mono text-[11px] text-foreground/75 sm:grid-cols-3">
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-foreground/[0.08] px-3 py-2 font-mono text-[11px] text-foreground/75 sm:grid-cols-3">
           {HIGHLIGHT_KEYS.map((key) => {
             const value = params[key];
             if (value === undefined) return null;

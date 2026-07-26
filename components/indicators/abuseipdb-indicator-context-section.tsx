@@ -100,7 +100,7 @@ export function AbuseIPDBIndicatorContextSection({
             {context.reports.map((report, index) => (
               <li
                 key={`${report.reportedAt}:${index}`}
-                className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2"
+                className="rounded-lg border border-foreground/10 px-3 py-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">

@@ -9,7 +9,7 @@ export function AccountSupportFaq() {
   const { t } = useLocale();
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+    <div className="rounded-xl border border-foreground/10 p-4">
       <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
         {t("account.faq.title")}
       </h2>

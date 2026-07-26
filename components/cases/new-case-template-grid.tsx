@@ -78,7 +78,7 @@ export function NewCaseTemplateGrid({
           <li key={t.kind}>
             <button
               onClick={() => create(t.kind)}
-              className="w-full text-left rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.04]"
+              className="w-full text-left rounded-lg border border-foreground/10 p-3 transition-colors hover:border-foreground/20 hover:bg-foreground/[0.04]"
             >
               <div className="text-[15px] font-medium text-foreground">{t.name}</div>
               <p className="mt-0.5 text-[13px] text-foreground/70 leading-snug">{t.tagline}</p>

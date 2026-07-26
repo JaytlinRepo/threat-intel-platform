@@ -68,7 +68,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
   );
 
   const rowClass =
-    "flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 hover:bg-foreground/[0.04]";
+    "flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2 hover:bg-foreground/[0.04]";
 
   if (link.kind === "case") {
     return (
@@ -114,7 +114,7 @@ function PlatformLinkRow({ link }: { link: ContextLink }) {
     );
   }
   return (
-    <li className="rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2">{body}</li>
+    <li className="rounded-lg border border-foreground/10 px-3 py-2">{body}</li>
   );
 }
 
@@ -149,7 +149,7 @@ export function IndicatorIntelBrief({
   const Wrapper = embedded ? "div" : "section";
 
   return (
-    <Wrapper className={embedded ? undefined : "rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden"}>
+    <Wrapper className={embedded ? undefined : "rounded-xl border border-foreground/10 overflow-hidden"}>
       {!embedded && (
         <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
           <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
@@ -184,7 +184,7 @@ export function IndicatorIntelBrief({
         )}
 
         {profile.conditionalDisposition.length > 0 && (
-          <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5">
+          <div className="rounded-lg border border-foreground/10 px-3 py-2.5">
             <div className="mb-1.5 text-[11px] uppercase tracking-widest text-foreground/55">
               Where this matters most
             </div>

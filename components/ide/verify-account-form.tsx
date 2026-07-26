@@ -193,7 +193,7 @@ export function VerifyAccountForm() {
           <p className="mt-4 text-center text-[13px] text-foreground/80">{message}</p>
         )}
 
-        <section className="mt-8 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+        <section className="mt-8 rounded-xl border border-foreground/10 p-5">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Email</h2>
           <p className="mt-2 text-[14px] text-foreground/75">
             We can send a link to <strong>{email}</strong>.
@@ -213,7 +213,7 @@ export function VerifyAccountForm() {
           </button>
         </section>
 
-        <section className="mt-4 rounded-xl border border-foreground/10 bg-foreground/[0.03] p-5">
+        <section className="mt-4 rounded-xl border border-foreground/10 p-5">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Phone</h2>
 
           {!hasPhone ? (

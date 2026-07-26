@@ -13,7 +13,7 @@ export const LIST_ROW_CLASS = cn(
 );
 
 export const LIST_ROW_ACTIVE_CLASS =
-  "bg-foreground/[0.09] text-foreground ring-1 ring-inset ring-foreground/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]";
+  "bg-foreground/[0.05] text-foreground ring-1 ring-inset ring-foreground/[0.06]";
 
 export const LIST_ROW_IDLE_CLASS = "text-foreground/85";
 

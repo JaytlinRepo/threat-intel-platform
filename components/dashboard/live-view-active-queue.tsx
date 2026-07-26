@@ -247,7 +247,7 @@ export function LiveViewActiveQueue({
           />
         </div>
       ) : queue.length === 0 ? (
-        <div className="mt-3 rounded-lg border border-dashed border-foreground/15 bg-foreground/[0.03] px-4 py-6 text-center">
+        <div className="mt-3 rounded-lg border border-dashed border-foreground/15 px-4 py-6 text-center">
           <div className="text-[14px] font-medium text-foreground">Nothing in queue</div>
           <p className="mx-auto mt-1.5 max-w-md text-[13px] text-foreground/70">
             No indicators match the current filters. Clear partner or KEV filters, or open Workbench

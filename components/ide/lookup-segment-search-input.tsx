@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
+import {
+  SEARCH_FIELD_INPUT_COMPACT_CLASS,
+  SEARCH_FIELD_SHELL_COMPACT_CLASS,
+} from "@/components/design-system";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { ideSuggestLookupAction } from "@/lib/ide/actions";
 import {
@@ -190,7 +194,8 @@ export function LookupSegmentSearchInput({
   return (
     <form onSubmit={handleFormSubmit} className="space-y-1.5">
       <div ref={rootRef} className="relative">
-        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/45">
+        <div className={SEARCH_FIELD_SHELL_COMPACT_CLASS}>
+        <span className="pointer-events-none shrink-0 text-foreground/45">
           {icon}
         </span>
         <input
@@ -238,19 +243,21 @@ export function LookupSegmentSearchInput({
             highlightIndex >= 0 ? `bulk-add-suggest-${highlightIndex}` : undefined
           }
           className={cn(
-            "w-full rounded-md border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 py-2 pl-8 pr-9 text-[13px] text-foreground outline-none transition-[border-color,background-color] duration-150 placeholder:text-foreground/45 focus:border-foreground/25 focus:bg-foreground/[0.05] dark:bg-black/30 disabled:cursor-not-allowed disabled:opacity-50",
+            SEARCH_FIELD_INPUT_COMPACT_CLASS,
+            "disabled:cursor-not-allowed disabled:opacity-50",
             inputClassName
           )}
         />
         {showSpinner && (
-          <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center">
+          <div className="pointer-events-none flex shrink-0 items-center">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground/50" />
           </div>
         )}
+        </div>
         {showSuggestions && (
           <ul
             role="listbox"
-            className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-auto rounded-lg border border-foreground/10 bg-background py-1 shadow-xl"
+            className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-auto rounded-xl border border-foreground/[0.08] bg-background py-1 shadow-xl"
           >
             {suggestLoading && suggestions.length === 0 && (
               <li className="px-3 py-2 text-[13px] text-foreground/65">Loading matches…</li>

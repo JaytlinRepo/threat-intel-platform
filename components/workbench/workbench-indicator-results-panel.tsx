@@ -171,7 +171,7 @@ export function WorkbenchIndicatorResultsPanel({
       </div>
 
       {suppressedNoiseCount > 0 && focusOnThreats && !searchMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/75">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-foreground/10 px-3 py-2.5 text-[13px] text-foreground/75">
           <span>
             <span className="font-mono tabular-nums text-foreground">{suppressedNoiseCount}</span>{" "}
             internet-noise indicators hidden (mass scanners, vendor-benign noise without tenant

@@ -64,7 +64,7 @@ export function LookupChangeStrip({ session }: { session: LookupSessionWithVerdi
 
   return (
     <div
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-foreground/[0.08] bg-foreground/[0.03] px-3 py-2 text-[12px]"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-foreground/[0.08] px-3 py-2 text-[12px]"
       role="status"
     >
       <span className="inline-flex items-center gap-1.5 text-foreground/65">

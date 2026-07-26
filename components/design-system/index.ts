@@ -23,7 +23,11 @@ export { Sparkline } from "./sparkline";
 
 export {
   BrandAmbientWash,
+  BrandWashCard,
   BRAND_AMBIENT_WASH_STYLE,
+  BRAND_CARD_WASH_STYLE,
+  BRAND_CARD_WASH_BG_CLASS,
+  BRAND_WASH_CARD_CLASS,
   BRAND_PANEL_CLASS,
   BRAND_PANEL_SOFT_CLASS,
   brandPanelClass,
@@ -45,6 +49,7 @@ export { GlassTabs } from "./glass-tabs";
 export type { GlassTabItem } from "./glass-tabs";
 
 export {
+  SOFT_TAB_DETAIL_STRIP_CLASS,
   SOFT_TAB_ITEM_ACTIVE_CLASS,
   SOFT_TAB_ITEM_CLASS,
   SOFT_TAB_ITEM_DETAIL_ACTIVE_CLASS,

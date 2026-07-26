@@ -21,7 +21,7 @@ function AssetPill({ match }: { match: IndicatorOrgContext["matchedAssets"][numb
         : "Partner";
 
   return (
-    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-3 py-2">
+    <div className="rounded-lg border border-foreground/10 px-3 py-2">
       <div className="flex items-start gap-2">
         <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/55" />
         <div className="min-w-0">

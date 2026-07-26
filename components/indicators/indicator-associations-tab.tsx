@@ -108,7 +108,7 @@ function ClusterCard({
     .slice(0, CLUSTER_PEER_LIMIT);
 
   return (
-    <li className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3">
+    <li className="rounded-lg border border-foreground/[0.08] p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <EntityLink
           kind="cluster"
@@ -129,7 +129,7 @@ function ClusterCard({
               key={peer.id}
               kind="indicator"
               id={peer.id}
-              className="rounded bg-foreground/[0.05] dark:bg-black/30 px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
+              className="rounded bg-foreground/[0.04] px-2 py-0.5 font-mono text-[11px] text-foreground/80 hover:bg-foreground/[0.08]"
             >
               {peer.value}
             </EntityLink>
@@ -221,7 +221,7 @@ export function IndicatorAssociationsTab({
                 <EntityLink
                   kind="threat_group"
                   id={group.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 hover:bg-foreground/[0.04]"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.08] px-3 py-2.5 hover:bg-foreground/[0.04]"
                 >
                   <div className="min-w-0">
                     <div className="text-[14px] text-foreground">{group.canonicalName}</div>
@@ -236,7 +236,7 @@ export function IndicatorAssociationsTab({
               <li key={campaign.id}>
                 <Link
                   href={`/workbench/campaigns?q=${encodeURIComponent(campaign.name)}`}
-                  className="block rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 hover:bg-foreground/[0.04]"
+                  className="block rounded-lg border border-foreground/[0.08] px-3 py-2.5 hover:bg-foreground/[0.04]"
                 >
                   <div className="text-[14px] text-foreground">{campaign.name}</div>
                   <div className="mt-0.5 line-clamp-2 text-[12px] text-foreground/55">
@@ -265,7 +265,7 @@ export function IndicatorAssociationsTab({
                   <EntityLink
                     kind="indicator"
                     id={peer.id}
-                    className="block rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 hover:bg-foreground/[0.04]"
+                    className="block rounded-lg border border-foreground/[0.08] px-3 py-2.5 hover:bg-foreground/[0.04]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -276,7 +276,7 @@ export function IndicatorAssociationsTab({
                           {reasons.map((reason) => (
                             <span
                               key={reason}
-                              className="rounded-full border border-foreground/10 bg-foreground/[0.04] dark:bg-black/20 px-2 py-0.5 text-[11px] text-foreground/70"
+                              className="rounded-full border border-foreground/[0.08] bg-foreground/[0.04] px-2 py-0.5 text-[11px] text-foreground/70"
                             >
                               {reason}
                             </span>

@@ -138,7 +138,7 @@ export function LookupRelatedIndicators({
               type="button"
               onClick={() => pivot(peer.value)}
               disabled={!ctx || pivoting !== null}
-              className="group flex w-full min-w-0 items-center gap-2 rounded-md border border-white/[0.08] bg-foreground/[0.02] px-2.5 py-1.5 text-left transition-colors hover:border-sky-400/25 hover:bg-sky-500/[0.08] disabled:opacity-60"
+              className="group flex w-full min-w-0 items-center gap-2 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-left transition-colors hover:border-sky-400/25 hover:bg-sky-500/[0.08] disabled:opacity-60"
               title={`Look up ${peer.value}`}
             >
               <span className="shrink-0 rounded bg-foreground/[0.06] dark:bg-black/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground/65">

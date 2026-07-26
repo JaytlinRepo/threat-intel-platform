@@ -11,21 +11,21 @@ import { cn } from "@/lib/utils";
  */
 export const SEARCH_FIELD_SHELL_CLASS = cn(
   "flex w-full items-center gap-2.5 rounded-xl border border-foreground/12",
-  "bg-foreground/[0.04] px-3.5 py-2.5",
+  "bg-transparent px-3.5 py-2.5",
   "transition-[border-color,background-color] duration-150",
-  "hover:border-foreground/20 hover:bg-foreground/[0.06]",
-  "focus-within:border-foreground/25 focus-within:bg-foreground/[0.055]",
-  "dark:bg-white/[0.05]"
+  "hover:border-foreground/20",
+  "focus-within:border-foreground/25 focus-within:bg-foreground/[0.02]",
+  "dark:bg-transparent dark:focus-within:bg-white/[0.03]"
 );
 
 /** Dense rail / list filter — same vocabulary, tighter. */
 export const SEARCH_FIELD_SHELL_COMPACT_CLASS = cn(
   "flex w-full items-center gap-2 rounded-xl border border-foreground/12",
-  "bg-foreground/[0.04] px-2.5 py-1.5",
+  "bg-transparent px-2.5 py-1.5",
   "transition-[border-color,background-color] duration-150",
-  "hover:border-foreground/20 hover:bg-foreground/[0.06]",
-  "focus-within:border-foreground/25 focus-within:bg-foreground/[0.055]",
-  "dark:bg-white/[0.05]"
+  "hover:border-foreground/20",
+  "focus-within:border-foreground/25 focus-within:bg-foreground/[0.02]",
+  "dark:bg-transparent dark:focus-within:bg-white/[0.03]"
 );
 
 export const SEARCH_FIELD_INPUT_CLASS = cn(
@@ -59,12 +59,12 @@ export const SEARCH_FIELD_CLASS = cn(
 
 /** @deprecated Use SEARCH_FIELD_SHELL_COMPACT_CLASS + SEARCH_FIELD_INPUT_COMPACT_CLASS. */
 export const SEARCH_FIELD_COMPACT_CLASS = cn(
-  "w-full rounded-xl border border-foreground/12 bg-foreground/[0.04] py-1.5 pl-7 pr-7 text-[12.5px] text-foreground outline-none",
+  "w-full rounded-xl border border-foreground/12 bg-transparent py-1.5 pl-7 pr-7 text-[12.5px] text-foreground outline-none",
   "placeholder:text-foreground/45",
   "transition-colors",
-  "hover:border-foreground/20 hover:bg-foreground/[0.06]",
-  "focus:border-foreground/25 focus:bg-foreground/[0.055]",
-  "dark:bg-white/[0.05]"
+  "hover:border-foreground/20",
+  "focus:border-foreground/25 focus:bg-foreground/[0.02]",
+  "dark:bg-transparent dark:focus:bg-white/[0.03]"
 );
 
 /** @deprecated Alias of SEARCH_FIELD_SHELL_CLASS. */

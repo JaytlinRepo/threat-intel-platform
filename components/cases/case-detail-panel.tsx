@@ -180,7 +180,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
 
       {/* Template hints */}
       {template && (
-        <div className="rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-5">
+        <div className="rounded-xl border border-foreground/[0.06] p-5">
           <SectionLabel>Template · {template.name}</SectionLabel>
           <p className="mt-1 text-[13px] text-foreground/70">{template.tagline}</p>
           <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -264,7 +264,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
               return (
                 <li
                   key={a.id}
-                  className="flex items-start gap-3 rounded-md border border-foreground/10 bg-foreground/[0.02] p-2.5"
+                  className="flex items-start gap-3 rounded-lg border border-foreground/10 p-2.5"
                 >
                   <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" />
                   <div className="min-w-0 flex-1">
@@ -295,7 +295,7 @@ export function CaseDetailPanel({ c, onClose }: { c: Case; onClose: () => void }
             return (
               <li
                 key={n.id}
-                className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3"
+                className="rounded-lg border border-foreground/10 p-3"
               >
                 <div className="flex items-center justify-between gap-2 text-[12px] text-foreground/70">
                   <span className="font-medium text-foreground/80">

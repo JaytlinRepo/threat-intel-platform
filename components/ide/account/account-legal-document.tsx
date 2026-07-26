@@ -18,7 +18,7 @@ export function AccountLegalDocument({ documentId }: { documentId: LegalDocument
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+      <div className="rounded-xl border border-foreground/10 p-4">
         <h2 className="text-[18px] font-medium text-foreground">{meta.title}</h2>
         <p className="mt-2 text-[14px] leading-relaxed text-foreground/70">{meta.summary}</p>
         <p className="mt-2 font-mono text-[11px] text-foreground/50">
@@ -59,7 +59,7 @@ export function AccountLegalRelatedLinks({
   if (docs.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+    <div className="rounded-xl border border-foreground/10 p-4">
       <h3 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">{title}</h3>
       <ul className="mt-3 space-y-2">
         {docs.map((doc) => (

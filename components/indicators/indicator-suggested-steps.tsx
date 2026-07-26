@@ -41,7 +41,7 @@ function SuggestedStepRow({ step }: { step: IndicatorSuggestedStep }) {
   const accent = KIND_ACCENT[step.kind];
 
   return (
-    <li className="flex gap-3 rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5">
+    <li className="flex gap-3 rounded-lg border border-foreground/10 px-3 py-2.5">
       <div
         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${accent}`}
       >
@@ -78,7 +78,7 @@ export function IndicatorSuggestedSteps({
   if (steps.length === 0) return null;
 
   return (
-    <section className="rounded-xl border border-foreground/12 bg-foreground/[0.02] overflow-hidden">
+    <section className="rounded-xl border border-foreground/12 overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

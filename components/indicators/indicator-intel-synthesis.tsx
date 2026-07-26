@@ -39,7 +39,7 @@ export function IndicatorIntelSynthesis({
   return (
     <div className="space-y-3">
       {showThinkingInAssessment && (
-        <section className="rounded-xl border border-foreground/10 bg-foreground/[0.02] overflow-hidden">
+        <section className="rounded-xl border border-foreground/10 overflow-hidden">
           <div className="border-b border-foreground/12 px-4 py-3 md:px-5">
             <span className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
               Assessment

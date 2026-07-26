@@ -100,7 +100,7 @@ export function UsageMeterCompact({ summary }: { summary: UsageSummary }) {
 
 export function UsageMeter({ summary }: { summary: UsageSummary }) {
   return (
-    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+    <div className="rounded-xl border border-foreground/10 p-4">
       <UsageMeterBars summary={summary} />
     </div>
   );

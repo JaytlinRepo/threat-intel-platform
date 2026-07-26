@@ -36,7 +36,7 @@ export function WorkbenchInterpretationCallout({
   return (
     <div
       className={
-        "mt-2 rounded-md border bg-foreground/[0.02] p-3 text-[13px] " +
+        "mt-2 rounded-lg border p-3 text-[13px] " +
         (result.confidence === "medium" ? "border-amber-400/20" : "border-foreground/10")
       }
     >

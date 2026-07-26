@@ -13,7 +13,7 @@ export function AccountSupportSection() {
     <div className="space-y-4">
       <AccountSupportFaq />
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+        <div className="rounded-xl border border-foreground/10 p-4">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("account.supportHelpTitle")}
           </h2>
@@ -27,7 +27,7 @@ export function AccountSupportSection() {
             {t("account.contactSupport")}
           </a>
         </div>
-        <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+        <div className="rounded-xl border border-foreground/10 p-4">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">
             {t("account.enterpriseTitle")}
           </h2>

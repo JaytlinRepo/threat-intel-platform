@@ -27,7 +27,7 @@ export function IndicatorEnrichmentSection({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
+    <div className="space-y-3 rounded-lg border border-foreground/10 p-4">
       <div className="flex flex-wrap items-center justify-end gap-3">
         <Button
           type="button"

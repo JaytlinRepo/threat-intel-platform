@@ -9,6 +9,42 @@ import { LOOKUP_OPEN_PALETTE_EVENT } from "@/lib/ide/lookup-hotkeys";
 import { classifyLookupQuery, pastedLookupValue } from "@/lib/ide/lookup-search-input";
 import { cn } from "@/lib/utils";
 
+/** A ready-to-run lookup pulled from the OS clipboard when the palette opens. */
+interface ClipboardSuggestion {
+  value: string;
+  badge?: string;
+  icon: PaletteItem["icon"];
+}
+
+/**
+ * Peek the clipboard once on palette open (the open action is the user gesture,
+ * so no permission prompt in a secure context) and offer it as a one-Enter
+ * lookup. Deliberately conservative: only unambiguous, strictly-validated kinds
+ * (indicators + CVEs) are offered — the malware/actor heuristics are fuzzy
+ * enough that arbitrary copied prose would produce a bogus suggestion. Returns
+ * null on any failure (denied, unfocused, empty, or not a clean IOC/CVE) so the
+ * palette silently falls back to its normal behavior.
+ */
+async function readClipboardSuggestion(): Promise<ClipboardSuggestion | null> {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.readText) return null;
+  let text: string;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    return null;
+  }
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  // pastedLookupValue refangs a defanged token / extracts IOCs from a paragraph;
+  // it returns null for a clean single token, so fall back to the raw text.
+  const value = pastedLookupValue(text) ?? trimmed;
+  if (!value || value.length > 512) return null;
+  const kind = classifyLookupQuery(value);
+  if (kind !== "indicator" && kind !== "cve") return null;
+  const chrome = RUN_LOOKUP_KIND[kind]!;
+  return { value, badge: chrome.badge, icon: chrome.icon };
+}
+
 interface PaletteItem {
   id: string;
   label: string;
@@ -53,19 +89,43 @@ export function LookupCommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
+  const [clipboardSuggestion, setClipboardSuggestion] = useState<ClipboardSuggestion | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pendingQueryRef = useRef("");
+  const openRef = useRef(false);
 
   useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    // Kick the clipboard read from WITHIN the open gesture (keydown / dispatched
+    // click), not the post-paint effect — browsers require the transient user
+    // activation to still be live when readText() is called, and an effect one
+    // task later can lose it. Fire-and-forget; null result just means no ghost.
+    function beginClipboardRead(seeded: string) {
+      if (seeded) {
+        setClipboardSuggestion(null);
+      } else {
+        void readClipboardSuggestion().then(setClipboardSuggestion);
+      }
+    }
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && (event.key === "k" || event.key === "K")) {
         event.preventDefault();
         pendingQueryRef.current = "";
-        setOpen((v) => !v);
+        const next = !openRef.current;
+        openRef.current = next;
+        if (next) beginClipboardRead("");
+        else setClipboardSuggestion(null);
+        setOpen(next);
       }
     }
     function onOpenEvent(event: Event) {
-      pendingQueryRef.current = (event as CustomEvent<{ query?: string }>).detail?.query ?? "";
+      const seeded = (event as CustomEvent<{ query?: string }>).detail?.query ?? "";
+      pendingQueryRef.current = seeded;
+      openRef.current = true;
+      beginClipboardRead(seeded);
       setOpen(true);
     }
     window.addEventListener("keydown", onKeyDown);
@@ -83,6 +143,10 @@ export function LookupCommandPalette() {
       setHighlight(0);
       // focus after the dialog paints
       requestAnimationFrame(() => inputRef.current?.focus());
+    } else {
+      // The clipboard read is started from the open gesture (see the listener
+      // effect); here we only clear a stale suggestion when the palette closes.
+      setClipboardSuggestion(null);
     }
   }, [open]);
 
@@ -138,6 +202,11 @@ export function LookupCommandPalette() {
 
   if (!open || !lookup) return null;
 
+  // Show the clipboard value as a dim, Tab-acceptable suggestion in the empty
+  // input (rendered via the placeholder, so it aligns exactly with typed text
+  // and vanishes the moment the user types).
+  const showGhost = query.length === 0 && clipboardSuggestion !== null;
+
   function choose(index: number) {
     const item = items[index];
     if (!item) return;
@@ -176,7 +245,13 @@ export function LookupCommandPalette() {
               setHighlight(0);
             }}
             onKeyDown={(event) => {
-              if (event.key === "ArrowDown") {
+              if (event.key === "Tab" && showGhost) {
+                // Accept the clipboard-derived suggestion into the query; the
+                // user still presses Enter to run it (or edits first).
+                event.preventDefault();
+                setQuery(clipboardSuggestion!.value);
+                setHighlight(0);
+              } else if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setHighlight((h) => Math.min(h + 1, items.length - 1));
               } else if (event.key === "ArrowUp") {
@@ -190,10 +265,25 @@ export function LookupCommandPalette() {
                 setOpen(false);
               }
             }}
-            placeholder="Search indicators, history, actions…"
+            placeholder={showGhost ? clipboardSuggestion!.value : "Search indicators, history, actions…"}
             aria-label="Command palette search"
             className="w-full bg-transparent py-3 text-[14px] text-foreground outline-none placeholder:text-foreground/40"
           />
+          {showGhost && (
+            <span className="flex shrink-0 items-center gap-1.5 pl-2">
+              {clipboardSuggestion!.badge && (
+                <span className="rounded-full border border-foreground/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-foreground/55">
+                  {clipboardSuggestion!.badge}
+                </span>
+              )}
+              <span className="text-[10px] uppercase tracking-widest text-foreground/40">
+                From clipboard
+              </span>
+              <kbd className="rounded-md border border-foreground/15 bg-foreground/[0.04] px-1.5 py-0.5 text-[11px] font-medium text-foreground/70">
+                Tab
+              </kbd>
+            </span>
+          )}
         </div>
         <ul className="max-h-[50vh] overflow-y-auto py-1">
           {items.length === 0 && (

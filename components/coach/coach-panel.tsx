@@ -160,7 +160,7 @@ function ReferenceResolution({ assessment }: { assessment: CoachAssessment }) {
         {assessment.resolvedReferences.map((r, idx) => (
           <li
             key={`r-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] p-2 text-[13px]"
+            className="flex items-center justify-between gap-2 rounded-lg border border-foreground/10 p-2 text-[13px]"
           >
             <span className="text-foreground/80">
               <span className="font-mono">"{r.mention}"</span> →{" "}

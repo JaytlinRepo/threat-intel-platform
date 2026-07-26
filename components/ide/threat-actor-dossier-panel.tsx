@@ -120,13 +120,13 @@ export function ThreatActorDossierPanel({ dossier }: { dossier: ThreatActorDossi
         {group.origin || group.motivation || typeof group.active === "boolean" ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {group.origin ? (
-              <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3">
+              <div className="rounded-lg border border-foreground/10 p-3">
                 <p className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">Origin</p>
                 <p className="mt-1 text-[15px] font-medium text-foreground">{group.origin}</p>
               </div>
             ) : null}
             {group.motivation ? (
-              <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3">
+              <div className="rounded-lg border border-foreground/10 p-3">
                 <p className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">
                   Motivation
                 </p>
@@ -134,7 +134,7 @@ export function ThreatActorDossierPanel({ dossier }: { dossier: ThreatActorDossi
               </div>
             ) : null}
             {typeof group.active === "boolean" ? (
-              <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-3">
+              <div className="rounded-lg border border-foreground/10 p-3">
                 <p className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">Status</p>
                 <p className="mt-1 text-[15px] font-medium text-foreground">
                   {group.active ? "Active" : "Inactive"}
@@ -224,7 +224,7 @@ export function ThreatActorDossierPanel({ dossier }: { dossier: ThreatActorDossi
               {linkedIndicators.map((i) => (
                 <li
                   key={i.indicatorId}
-                  className="flex flex-wrap items-center gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2"
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-foreground/10 px-3 py-2"
                 >
                   <button
                     type="button"

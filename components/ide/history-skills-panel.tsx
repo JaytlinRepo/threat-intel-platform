@@ -128,7 +128,7 @@ export function HistorySkillsPanel() {
             {state.skills.map((skill) => (
               <li
                 key={skill.id}
-                className="group rounded-md border border-white/[0.06] bg-foreground/[0.02] px-2 py-1.5"
+                className="group rounded-lg border border-white/[0.06] px-2 py-1.5"
               >
                 <div className="flex items-start gap-1">
                   <BookMarked className="mt-0.5 h-3 w-3 shrink-0 text-foreground/45" />
@@ -171,7 +171,7 @@ export function HistorySkillsPanel() {
           return (
             <li
               key={entry.id}
-              className="rounded-md border border-white/[0.06] bg-foreground/[0.02] px-2 py-1.5"
+              className="rounded-lg border border-white/[0.06] px-2 py-1.5"
             >
               <div className="flex items-start gap-1">
                 <div className="min-w-0 flex-1">

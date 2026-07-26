@@ -24,17 +24,21 @@ export const SOFT_TAB_ITEM_ACTIVE_CLASS =
 export const SOFT_TAB_ITEM_IDLE_CLASS =
   "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground";
 
-/** Lookup detail / dossier section tabs (slightly larger + brand wash when active). */
-export const SOFT_TAB_ITEM_DETAIL_CLASS =
-  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] transition-colors duration-150";
+/**
+ * Detail-panel section tabs (Lookup dossier, indicator detail, etc.) — an
+ * underline strip: minimal border-bottom active indicator, no fill or gradient.
+ * Pair with SOFT_TAB_DETAIL_STRIP_CLASS on the container for the baseline rule.
+ */
+export const SOFT_TAB_DETAIL_STRIP_CLASS =
+  "flex items-center gap-1 overflow-x-auto border-b border-foreground/[0.08]";
 
-export const SOFT_TAB_ITEM_DETAIL_ACTIVE_CLASS = cn(
-  "bg-gradient-to-b from-[hsl(var(--brand-magenta)/0.12)] to-[hsl(var(--brand-cyan)/0.06)]",
-  "text-foreground ring-1 ring-inset ring-foreground/[0.06]"
-);
+export const SOFT_TAB_ITEM_DETAIL_CLASS =
+  "group inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-[14px] transition-colors";
+
+export const SOFT_TAB_ITEM_DETAIL_ACTIVE_CLASS = "border-foreground text-foreground";
 
 export const SOFT_TAB_ITEM_DETAIL_IDLE_CLASS =
-  "text-foreground/60 hover:text-foreground";
+  "border-transparent text-foreground/60 hover:text-foreground";
 
 export function softTabItemClass(
   active: boolean,

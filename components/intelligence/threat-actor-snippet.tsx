@@ -23,7 +23,7 @@ export function ThreatActorSnippet({ group }: ThreatActorSnippetProps) {
     <EntityLink
       kind="threat_group"
       id={group.id}
-      className="block rounded-md border border-foreground/10 bg-foreground/[0.03] p-3 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
+      className="block rounded-lg border border-foreground/10 p-3 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.05]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">

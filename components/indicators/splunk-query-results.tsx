@@ -52,7 +52,7 @@ function SplunkResultsTable({ row }: { row: SplunkIndicatorQueryRow }) {
     <div className="overflow-x-auto rounded-md border border-foreground/10">
       <table className="w-full min-w-[28rem] text-left text-[11px]">
         <thead>
-          <tr className="border-b border-foreground/10 bg-foreground/[0.03]">
+          <tr className="border-b border-foreground/10">
             {columns.map((col) => (
               <th
                 key={col}

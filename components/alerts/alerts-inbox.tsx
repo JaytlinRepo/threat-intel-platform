@@ -60,7 +60,7 @@ export function AlertsInbox({
   const overflow = visible.length - COLLAPSED_COUNT;
 
   return (
-    <section className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+    <section className="rounded-xl border border-foreground/10 p-4">
       <div className="flex items-center gap-2">
         <h2 className="text-[15px] font-medium text-foreground">Needs your attention</h2>
         <TooltipInfo>
@@ -88,7 +88,7 @@ export function AlertsInbox({
           return (
             <li
               key={alert.id}
-              className="rounded-lg border border-foreground/12 bg-foreground/[0.02] px-3 py-2.5 transition-colors hover:border-foreground/20"
+              className="rounded-lg border border-foreground/12 px-3 py-2.5 transition-colors hover:border-foreground/20"
             >
               <div className="flex items-start gap-2.5">
                 <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", style.dot)} aria-hidden />

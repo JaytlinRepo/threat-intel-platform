@@ -293,7 +293,7 @@ function ChartBody({
 }) {
   if (indicators.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-foreground/15 bg-foreground/[0.02] px-3 py-6 text-center text-[13px] text-foreground/65">
+      <p className="rounded-xl border border-dashed border-foreground/15 px-3 py-6 text-center text-[13px] text-foreground/65">
         No indicators in scope. Add indicators to IRE (Inbox) or switch to full inventory.
       </p>
     );

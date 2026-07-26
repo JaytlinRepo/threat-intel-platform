@@ -41,7 +41,7 @@ export function VirusTotalIndicatorContextSection({
             {context.peers.map((peer) => (
               <li
                 key={`${peer.type}:${peer.value}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-foreground/10 px-3 py-2"
               >
                 <div className="min-w-0">
                   {peer.inventoryId ? (

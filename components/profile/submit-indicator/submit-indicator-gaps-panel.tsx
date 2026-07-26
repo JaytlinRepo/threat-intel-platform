@@ -48,9 +48,9 @@ export function SubmitIndicatorGapsPanel({
             <li
               key={g.id}
               className={cn(
-                "rounded-md border p-4 transition-colors",
+                "rounded-lg border p-4 transition-colors",
                 g.markedUnknown || (g.answer ?? "").trim()
-                  ? "border-foreground/10 bg-foreground/[0.02]"
+                  ? "border-foreground/10"
                   : "border-amber-400/20 bg-amber-400/[0.04]"
               )}
             >

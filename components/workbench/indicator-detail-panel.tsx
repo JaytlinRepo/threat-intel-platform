@@ -17,6 +17,7 @@ import { useIndicatorDetailContext } from "@/components/workbench/use-indicator-
 import { type IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { buildIndicatorReport, type IndicatorReportRecord } from "@/lib/indicator-report";
 import { canEdit, canUser } from "@/lib/rbac";
+import { SOFT_TAB_DETAIL_STRIP_CLASS, softTabItemDetailClass } from "@/components/design-system";
 import { cn } from "@/lib/utils";
 
 const EMPTY_THREAT_ACTOR_CONTEXT: IndicatorThreatActorContext = {
@@ -279,7 +280,7 @@ export function IndicatorDetailPanel({
     <nav
       id="indicator-detail-tabs"
       role="tablist"
-      className="flex scroll-mt-3 items-center gap-1 overflow-x-auto border-b border-foreground/10"
+      className={cn("scroll-mt-3", SOFT_TAB_DETAIL_STRIP_CLASS)}
     >
       {visibleTabs.map((tab) => (
         <button
@@ -288,20 +289,9 @@ export function IndicatorDetailPanel({
           role="tab"
           aria-selected={activeTab === tab.id}
           onClick={() => selectTab(tab.id)}
-          className={cn(
-            "inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-[14px] transition-colors -mb-px",
-            activeTab === tab.id
-              ? "border-foreground text-foreground"
-              : "border-transparent text-foreground/70 hover:text-foreground"
-          )}
+          className={softTabItemDetailClass(activeTab === tab.id, "-mb-px")}
         >
           {tab.label}
-          {activeTab === tab.id && (
-            <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400"
-              aria-hidden
-            />
-          )}
         </button>
       ))}
     </nav>

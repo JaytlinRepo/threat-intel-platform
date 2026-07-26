@@ -42,7 +42,7 @@ export function LookupRelatedCves({ enrichment }: { enrichment: EnrichmentResult
                 disabled={!ctx || busy || Boolean(opening)}
                 onClick={() => open(row.cveId)}
                 className={cn(
-                  "group flex w-full items-start gap-2 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-left transition-colors",
+                  "group flex w-full items-start gap-2 rounded-lg border border-foreground/10 px-3 py-2 text-left transition-colors",
                   "hover:border-foreground/20 hover:bg-foreground/[0.05]",
                   "disabled:cursor-wait disabled:opacity-70"
                 )}

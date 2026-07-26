@@ -29,7 +29,7 @@ export function IndicatorRelatedVulnerabilities({
   if (links.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
+    <div className="rounded-lg border border-foreground/10 p-4">
       <div className="mb-3 flex items-center gap-2">
         <ShieldAlert className="h-3.5 w-3.5 text-foreground/70" />
         <div className="text-[12px] uppercase tracking-[0.18em] text-foreground/70">

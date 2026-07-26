@@ -84,7 +84,7 @@ export function IndicatorDetailActivityTab({
           <div className="space-y-4">
             {environmentSeen.inEnvironment && (
               <div
-                className="space-y-1 rounded-md border border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 text-[13px] text-foreground/85"
+                className="space-y-1 rounded-lg border border-foreground/[0.08] px-3 py-2.5 text-[13px] text-foreground/85"
                 title={ENVIRONMENT_SEEN_TOOLTIP}
               >
                 <div className="text-[11px] uppercase tracking-widest text-foreground/65">
@@ -126,13 +126,13 @@ export function IndicatorDetailActivityTab({
           title="Partner observations"
           subtitle={
             hubView
-              ? "Cross-partner rollup — hub operators only."
+              ? "Cross-partner rollup, hub operators only."
               : "Observation in your partner workspace."
           }
           defaultOpen
         >
           {hubView && hubRollup ? (
-            <ul className="divide-y divide-foreground/[0.06] rounded-md border border-foreground/10">
+            <ul className="divide-y divide-foreground/[0.06] rounded-lg border border-foreground/[0.08]">
               {hubRollup.breakdown.map((row) => (
                 <li
                   key={row.workspaceId}
@@ -168,10 +168,10 @@ export function IndicatorDetailActivityTab({
               ))}
             </ul>
           ) : localObs ? (
-            <div className="rounded-md border border-foreground/10 bg-foreground/[0.03] px-4 py-3 text-[14px]">
+            <div className="rounded-lg border border-foreground/[0.08] px-4 py-3 text-[14px]">
               {localObs.observed ? (
                 <p className="text-foreground">
-                  Observed in your network —{" "}
+                  Observed in your network,{" "}
                   <span className="font-mono tabular-nums">{localObs.encounterCount}</span>{" "}
                   encounters
                   {localObs.firstObservedAt && (
@@ -204,7 +204,7 @@ export function IndicatorDetailActivityTab({
         >
           <ul className="space-y-2">
             {dispositions.map((d) => (
-              <li key={d.id} className="rounded-md border border-foreground/10 bg-foreground/[0.03] p-3">
+              <li key={d.id} className="rounded-lg border border-foreground/[0.08] p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="text-[12px] uppercase tracking-widest">
                     {d.controlKind}

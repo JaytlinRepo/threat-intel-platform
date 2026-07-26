@@ -21,14 +21,14 @@ export function MatchRuleDisplay({ rule, threatGroups }: MatchRuleDisplayProps) 
 
   if (rule.conditions.length === 0) {
     return (
-      <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3 text-[13px] text-foreground/65">
+      <div className="rounded-lg border border-foreground/10 p-3 text-[13px] text-foreground/65">
         No conditions — this rule matches nothing. An admin needs to add at least one condition.
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border border-foreground/10 bg-foreground/[0.02] p-3 text-[13px]">
+    <div className="rounded-lg border border-foreground/10 p-3 text-[13px]">
       <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-foreground/55">
         <span>Combinator</span>
         <span className="rounded border border-foreground/10 bg-card px-1.5 py-0.5 font-mono normal-case tracking-normal text-foreground/85">

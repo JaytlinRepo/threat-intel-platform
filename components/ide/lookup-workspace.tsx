@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Bug,
@@ -67,8 +67,13 @@ import { LookupIdleView } from "@/components/ide/lookup-idle-view";
 import { LookupWelcomePanel } from "@/components/ide/lookup-welcome-panel";
 import { useIdeLookup } from "@/components/ide/ide-lookup-context";
 import { LookupCommandPalette } from "@/components/ide/lookup-command-palette";
+import { LookupShortcutsOverlay } from "@/components/ide/lookup-shortcuts-overlay";
 import { ideHistoryEntryLabel } from "@/lib/ide/history-entry";
-import { useLookupHotkeys } from "@/lib/ide/lookup-hotkeys";
+import {
+  LOOKUP_NAV_EVENT,
+  LOOKUP_SHORTCUTS_EVENT,
+  useLookupHotkeys,
+} from "@/lib/ide/lookup-hotkeys";
 import { cn, relativeTime } from "@/lib/utils";
 
 const TAB_ICONS = {
@@ -108,6 +113,11 @@ export function LookupWorkspace() {
     });
 
   const [historyQuery, setHistoryQuery] = useState("");
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Frozen j/k walk order. History re-sorts by lastViewedAt each time you open
+  // an entry, so we pin a stable id sequence and only rebuild it when the set
+  // of indicators actually changes (a new lookup, or one removed).
+  const navOrderRef = useRef<string[]>([]);
 
   useLookupHotkeys();
 
@@ -160,6 +170,51 @@ export function LookupWorkspace() {
     [collections]
   );
 
+  // Keyboard triage loop: j/k step through the indicator history without
+  // reaching for the mouse; ? toggles the shortcuts cheatsheet.
+  useEffect(() => {
+    function onNav(event: Event) {
+      const dir = (event as CustomEvent<{ dir: number }>).detail?.dir;
+      if (dir !== 1 && dir !== -1) return;
+      if (!ctx) return;
+      const rows = filteredHistoryLines.filter((row) => row.kind === "indicator");
+      if (rows.length === 0) return;
+      const rowById = new Map(rows.map((row) => [row.id, row]));
+      const active = ctx.tabs.find((tab) => tab.id === ctx.activeId);
+      const activeSessionId = active?.kind === "lookup" ? active.sessionId : undefined;
+
+      // Reuse the pinned order while the indicator set is unchanged; rebuild
+      // (from the current, freshly-sorted view) when membership shifts.
+      const pinned = navOrderRef.current;
+      const membershipStable =
+        pinned.length === rows.length && pinned.every((id) => rowById.has(id));
+      const order = membershipStable ? pinned : rows.map((row) => row.id);
+      navOrderRef.current = order;
+
+      const currentIndex = activeSessionId ? order.indexOf(activeSessionId) : -1;
+      // From no active indicator, j starts at the top and k at the bottom.
+      const nextIndex =
+        currentIndex === -1
+          ? dir === 1
+            ? 0
+            : order.length - 1
+          : Math.min(Math.max(currentIndex + dir, 0), order.length - 1);
+      const target = rowById.get(order[nextIndex]);
+      if (target && target.id !== activeSessionId) {
+        ctx.openHistoryEntry(target.entry);
+      }
+    }
+    function onShortcuts() {
+      setShortcutsOpen((prev) => !prev);
+    }
+    window.addEventListener(LOOKUP_NAV_EVENT, onNav);
+    window.addEventListener(LOOKUP_SHORTCUTS_EVENT, onShortcuts);
+    return () => {
+      window.removeEventListener(LOOKUP_NAV_EVENT, onNav);
+      window.removeEventListener(LOOKUP_SHORTCUTS_EVENT, onShortcuts);
+    };
+  }, [ctx, filteredHistoryLines]);
+
   if (!ctx) return null;
 
   const {
@@ -185,6 +240,7 @@ export function LookupWorkspace() {
   return (
     <div className="relative flex min-h-0 flex-1">
       <LookupCommandPalette />
+      <LookupShortcutsOverlay open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Suspense fallback={null}>
         <LookupWelcomePanel />
       </Suspense>

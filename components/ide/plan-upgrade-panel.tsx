@@ -102,7 +102,7 @@ export function PlanUpgradePanel({
   }
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-4">
+    <div className="rounded-xl border border-foreground/10 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[13px] uppercase tracking-[0.14em] text-foreground/55">Your plan</h2>
@@ -151,7 +151,7 @@ export function PlanUpgradePanel({
                 "rounded-lg border px-3 py-3",
                 isCurrent
                   ? "border-[hsl(var(--brand-cyan))]/35 bg-[hsl(var(--brand-cyan))]/[0.06]"
-                  : "border-foreground/10 bg-card/40"
+                  : "border-foreground/[0.08]"
               )}
             >
               <div className="flex items-start justify-between gap-3">
