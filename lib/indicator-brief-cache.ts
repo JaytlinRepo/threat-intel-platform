@@ -5,9 +5,32 @@ import type {
   IndicatorBriefSource,
 } from "./indicator-brief-types";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
+import type { IndicatorType } from "./types";
 
-/** Align with vendor enrichment reuse window. */
+/** Default reuse window (fallback + client freshness). Aligns with vendor
+ *  enrichment reuse. Per-type overrides live in {@link indicatorBriefTtlMs}. */
 export const INDICATOR_BRIEF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+// Reuse windows keyed by IOC volatility, not a flat week. A file's behaviour is
+// immutable (hash → long cache, a pure cost win); network infra churns (ip/domain
+// → short cache, a FRESHNESS win — the flat week was serving week-stale reputation
+// on the most volatile types). Email falls back to the default. Missing types also
+// fall back, so adding an IndicatorType can't silently under-cache.
+const INDICATOR_BRIEF_TTL_BY_TYPE: Partial<Record<IndicatorType, number>> = {
+  hash_sha256: 30 * DAY_MS,
+  hash_md5: 30 * DAY_MS,
+  domain: 24 * HOUR_MS,
+  url: 24 * HOUR_MS,
+  ip: 12 * HOUR_MS,
+};
+
+/** Reuse window for a brief of the given IOC type (falls back to the flat default). */
+export function indicatorBriefTtlMs(type: IndicatorType): number {
+  return INDICATOR_BRIEF_TTL_BY_TYPE[type] ?? INDICATOR_BRIEF_TTL_MS;
+}
 
 export const INDICATOR_BRIEF_STORAGE_PREFIX = "tip:indicator-brief:";
 

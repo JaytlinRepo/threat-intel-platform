@@ -1,7 +1,8 @@
 import { getDb } from "@/lib/db/transaction-context";
-import { INDICATOR_BRIEF_TTL_MS } from "@/lib/indicator-brief-cache";
+import { indicatorBriefTtlMs } from "@/lib/indicator-brief-cache";
 import type { IndicatorBriefCacheEntry } from "@/lib/indicator-brief-cache";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
+import type { IndicatorType } from "@/lib/types";
 
 export async function getPersistedIndicatorBrief(
   tenantId: string,
@@ -25,6 +26,7 @@ export async function getPersistedIndicatorBrief(
 export async function savePersistedIndicatorBrief(
   tenantId: string,
   indicatorId: string,
+  indicatorType: IndicatorType,
   result: GenerateIndicatorBriefResponse
 ): Promise<void> {
   const cachedAt = new Date().toISOString();
@@ -35,7 +37,7 @@ export async function savePersistedIndicatorBrief(
     stepsSource: result.stepsSource,
     cachedAt,
   };
-  const expiresAt = new Date(Date.now() + INDICATOR_BRIEF_TTL_MS);
+  const expiresAt = new Date(Date.now() + indicatorBriefTtlMs(indicatorType));
   await getDb().indicatorBriefCache.upsert({
     where: { tenantId_indicatorId: { tenantId, indicatorId } },
     create: {

@@ -27,12 +27,14 @@ describe("planVendorEnrichmentTools", () => {
 
   it("standard hash plan skips shodan and premium vendors", () => {
     const plan = planVendorEnrichmentTools({ indicatorType: "hash_sha256", mode: "standard" });
-    // CIRCL hashlookup is a keyless known-good reference tool, so it runs in standard plans.
+    // CIRCL hashlookup is a keyless known-good reference tool, and Hatching Triage
+    // is the first-party detonation verdict — both run in standard hash plans.
     expect(plan.selectedKinds).toEqual([
       "virustotal",
       "alienvault_otx",
       "abuse_ch",
       "circl_hashlookup",
+      "hatching_triage",
     ]);
   });
 

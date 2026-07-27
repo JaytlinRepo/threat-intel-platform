@@ -40,7 +40,12 @@ describe("developer API catalog", () => {
     for (const example of DEVELOPER_API_EXAMPLES) {
       expect(example.python).toContain("import requests");
       expect(example.python).toContain("Bearer");
-      expect(example.python).toContain(example.path.replace(":id", ""));
+      // The snippet must reference the endpoint. Split on the :id placeholder so
+      // mid-path params (e.g. /verdicts/:id/outcome) check both segments rather
+      // than a broken double-slash target.
+      for (const segment of example.path.split(":id")) {
+        if (segment) expect(example.python).toContain(segment);
+      }
       expect(example.responseBody).toBeTruthy();
       expect(example.responseStatus).toBeGreaterThanOrEqual(200);
     }

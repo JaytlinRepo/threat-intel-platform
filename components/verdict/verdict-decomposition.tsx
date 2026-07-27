@@ -346,7 +346,6 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
   const additiveSubtotal =
     a.base +
     a.evidenceDelta +
-    a.hashVendorConsensusBonus +
     a.internalObservationBonus +
     a.cveLinkBonus +
     a.unanimousMaliciousBonus;
@@ -383,15 +382,6 @@ function Layer3Assembly({ verdict }: { verdict: Verdict }) {
             indent
           />
         ))}
-        {a.hashVendorConsensusBonus > 0 && (
-          <AssemblyRow
-            label="Antivirus agreement"
-            value={a.hashVendorConsensusBonus}
-            signed
-            note="many antivirus engines flagged this same file — strong agreement counts for more"
-            accent="amber"
-          />
-        )}
         {a.internalObservationBonus > 0 && (
           <AssemblyRow
             label="Seen in your own data"
@@ -698,10 +688,25 @@ function describeAdjustment(
       label: "Raised — a trusted source confirmed it",
       note: "a high-trust source named this directly, so it shouldn't sit below its band",
     };
-  if (a.hashCriticalFloor != null)
+  if (a.maliciousEvidenceFloor != null)
+    return (a.maliciousFloorCorroborators ?? 0) >= 2
+      ? {
+          label: "Raised — malicious evidence agrees",
+          note: "two independent kinds of evidence (antivirus engines and a sandbox detonation) both flag this file, so it reads as critical",
+        }
+      : {
+          label: "Raised — first-party malicious evidence",
+          note: "the file itself is flagged (antivirus consensus or an observed malicious detonation), so it shouldn't sit below its band",
+        };
+  if (a.ipReputationFloor != null)
     return {
-      label: "Raised — antivirus engines strongly agree",
-      note: "the file itself is flagged by multiple engines, so it reads as critical",
+      label: "Raised — independent reputation agrees",
+      note: "high-confidence abuse reports, strong multi-engine detection, and a malicious internet-scanning classification all agree on this IP",
+    };
+  if (a.ipCorroboratedFloor != null)
+    return {
+      label: "Raised — corroborated reputation",
+      note: "enough independent reputation sources agree this IP is worth investigating, even if one sensor disagrees",
     };
   if (a.dropperUrlFloor != null)
     return {

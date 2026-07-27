@@ -70,6 +70,12 @@ export function buildEnrichmentPullConfig(
         lookupType: type,
         lookupValue: value,
       };
+    case "hatching_triage":
+      return {
+        ...base,
+        lookupType: type,
+        lookupValue: value,
+      };
     case "rdap":
     case "crt_sh":
     case "openphish":

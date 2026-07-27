@@ -6,7 +6,7 @@
 import { vi } from "vitest";
 import { splunkEsAdapter } from "@/lib/connectors/splunk-es";
 import { useStore } from "@/lib/store";
-import { computeVerdict } from "@/lib/scoring";
+import { computeIndicatorVerdict } from "@/lib/indicator-verdict";
 import { computeRelevance } from "@/lib/relevance";
 import { computeIRMatches } from "@/lib/ir-match";
 import { computeIndicatorCveSignal } from "@/lib/vulnerabilities/cve-indicator-signals";
@@ -96,7 +96,14 @@ export function rankAndAlert(): { aboveFloor: AboveFloorRow[]; alerts: Intellige
         evidence: s.evidence,
         tenantAssets,
       });
-      const verdict = computeVerdict(i, ev, sources, new Date(), { cveScoreBonus: cveSignal?.scoreBonus });
+      const verdict = computeIndicatorVerdict(
+        i,
+        ev,
+        sources,
+        null,
+        new Date(),
+        cveSignal
+      );
       const irMatches = computeIRMatches(i, irs, groups, cveContext);
       const relevance = computeRelevance({
         indicator: i,

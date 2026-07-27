@@ -70,6 +70,12 @@
       "azureSecret": "google-safe-browsing-api-key",
       "kinds": ["google_safe_browsing"],
       "signupUrl": "https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com"
+    },
+    {
+      "envVar": "HATCHING_TRIAGE_API_KEY",
+      "azureSecret": "hatching-triage-api-key",
+      "kinds": ["hatching_triage"],
+      "signupUrl": "https://tria.ge/account"
     }
   ]
 }

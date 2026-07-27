@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeVerdictConfidence } from "@/lib/verdict-confidence-explain";
-import { computeVerdictAsOf } from "@/lib/scoring";
+import { computeVerdictAsOf, scoreConfidencePct } from "@/lib/scoring";
 import type { Source } from "@/lib/types";
 import { makeEvidence, makeIndicator, makeSource, NOW } from "./fixtures";
 
@@ -80,11 +80,20 @@ describe("describeVerdictConfidence", () => {
     );
     expect(verdict.assembly.cleanConsensusCertainty).toBe(true);
     expect(verdict.assembly.benignConsensusCeiling).toBeNull();
+    // A dominant clean majority raises CONFIDENCE, not completeness: coverage stays
+    // honest (one reputation dimension of the several expected → thin), while the
+    // clean majority keeps confidence high. It must not manufacture full coverage.
+    expect(verdict.completeness).toBeLessThan(1);
+    expect(verdict.flaggedLowConfidence).toBe(false);
+    expect(scoreConfidencePct(verdict)).toBeGreaterThanOrEqual(80);
     const text = describeVerdictConfidence(verdict);
     expect(text).toMatch(/overwhelming clean AV majority/i);
-    // Certainty-driven completeness must NOT be reported as literal source coverage.
+    // Completeness is NOT overstated as full — the explainer reports honest partial
+    // coverage, never "treated as complete" or a literal 100%.
     expect(text).not.toMatch(/100% of expected sources present/i);
-    expect(text).toMatch(/treated as complete/i);
+    expect(text).not.toMatch(/treated as complete/i);
+    expect(text).toMatch(/coverage stays honestly partial/i);
+    expect(text).toMatch(/of expected sources present/i);
   });
 
   it("explains a flagged low-confidence score as partial coverage, not activity type", () => {

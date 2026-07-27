@@ -82,6 +82,39 @@ const PAGE = {
   hasMore: true,
 };
 
+/** Shared OEM verdict product mock — reused by verdict + batch-result examples. */
+const SAMPLE_VERDICT = {
+  id: "ver_9f2c17a4",
+  observable: { type: "ip", value: "45.148.10.141" },
+  verdict: {
+    score: 696,
+    bucket: "high",
+    confidence: 0.86,
+    uncertaintyLow: 640,
+    uncertaintyHigh: 742,
+    completeness: 0.9,
+  },
+  hypotheses: [],
+  evidence: [
+    {
+      claimType: "reputation_assertion",
+      claimSummary: "210k abuse reports — SSH brute-force, all blocked",
+      signal: "supporting",
+      sourceId: "src_abuseipdb",
+      sourceName: "AbuseIPDB",
+      observedAt: "2026-07-25T22:00:00.000Z",
+      retrievedAt: "2026-07-26T12:00:00.000Z",
+    },
+  ],
+  engineVersion: "v0.3.1",
+  hypothesisLibraryVersion: "hyp-lib-2026.07",
+  computedAt: "2026-07-26T12:00:00.000Z",
+  cacheAge: 0,
+  permalink: "https://YOUR_TENANT_HOST/v/ver_9f2c17a4",
+  attributionRequired: true,
+  attributionText: "Verdict by Intellescope",
+};
+
 export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
   {
     method: "GET",
@@ -624,6 +657,172 @@ export const DEVELOPER_API_EXAMPLES: DeveloperApiExample[] = [
           createdAt: "2026-07-01T00:00:00.000Z",
         },
       ],
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/verdicts",
+    title: "Compute a verdict",
+    description:
+      "Computes an OEM verdict for one observable and bills a unique-observable if new this month. Send Idempotency-Key to make retries safe. Sandbox keys (pk_test_) return synthetic verdicts and never bill. Use format: \"stix\" for a STIX 2.1 Opinion note.",
+    python: pythonJson("POST", "/api/v1/verdicts", {
+      type: "ip",
+      value: "45.148.10.141",
+    }),
+    requestHeaders: { "Idempotency-Key": "b7c1f0a2-6e3d-4a19-9f4e-2c8a1d0b5e77" },
+    requestBody: { type: "ip", value: "45.148.10.141", format: "json" },
+    responseStatus: 200,
+    responseBody: { data: SAMPLE_VERDICT },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/verdicts/:id",
+    title: "Retrieve a verdict",
+    description:
+      "Fetches a previously computed verdict by id. Re-reads are free — they do not consume unique-observable quota.",
+    python: pythonGet("/api/v1/verdicts/ver_9f2c17a4"),
+    responseStatus: 200,
+    responseBody: { data: SAMPLE_VERDICT },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/verdicts/:id/outcome",
+    title: "Report an outcome",
+    description:
+      "Report how the verdict resolved in your environment. Free and unmetered — this closed-loop signal improves calibration.",
+    python: pythonJson("POST", "/api/v1/verdicts/ver_9f2c17a4/outcome", {
+      outcome: "malicious",
+      note: "Blocked at the mail gateway.",
+    }),
+    requestBody: { outcome: "malicious", note: "Blocked at the mail gateway." },
+    responseStatus: 200,
+    responseBody: {
+      data: {
+        verdictId: "ver_9f2c17a4",
+        outcome: "malicious",
+        note: "Blocked at the mail gateway.",
+        reportedAt: "2026-07-26T13:00:00.000Z",
+        reporterTenantId: "tnt_acme",
+      },
+      metered: false,
+      message:
+        "Outcome recorded. This endpoint is free and does not consume unique-observable quota.",
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/batches",
+    title: "Submit a batch",
+    description:
+      "Queues an async batch of observables and returns 202 with a poll URL. Each unique observable in the batch meters the same as a single verdict.",
+    python: pythonJson("POST", "/api/v1/batches", {
+      items: [
+        { type: "ip", value: "45.148.10.141" },
+        { type: "domain", value: "malware-c2.example" },
+      ],
+    }),
+    requestBody: {
+      items: [
+        { type: "ip", value: "45.148.10.141" },
+        { type: "domain", value: "malware-c2.example" },
+      ],
+    },
+    responseStatus: 202,
+    responseBody: {
+      data: {
+        id: "batch_7c3d10f2",
+        status: "queued",
+        createdAt: "2026-07-26T13:05:00.000Z",
+        itemCount: 2,
+        poll: "/api/v1/batches/batch_7c3d10f2",
+        results: "/api/v1/batches/batch_7c3d10f2/results",
+      },
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/batches/:id",
+    title: "Poll batch status",
+    description:
+      "Poll for job status. A worker that stalls for 15 minutes is reaped to failed so a job never hangs forever.",
+    python: pythonGet("/api/v1/batches/batch_7c3d10f2"),
+    responseStatus: 200,
+    responseBody: {
+      data: {
+        id: "batch_7c3d10f2",
+        status: "completed",
+        createdAt: "2026-07-26T13:05:00.000Z",
+        updatedAt: "2026-07-26T13:05:12.000Z",
+        completedAt: "2026-07-26T13:05:12.000Z",
+        itemCount: 2,
+        resultCount: 2,
+        error: null,
+      },
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/batches/:id/results",
+    title: "Retrieve batch results",
+    description: "Returns the completed verdict products once status is completed.",
+    python: pythonGet("/api/v1/batches/batch_7c3d10f2/results"),
+    responseStatus: 200,
+    responseBody: {
+      data: [
+        SAMPLE_VERDICT,
+        {
+          ...SAMPLE_VERDICT,
+          id: "ver_4b8e02d1",
+          observable: { type: "domain", value: "malware-c2.example" },
+          permalink: "https://YOUR_TENANT_HOST/v/ver_4b8e02d1",
+        },
+      ],
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/usage",
+    title: "Check usage",
+    description:
+      "Unique-observable usage for the current billing month. Soft-capped — you are never hard-blocked; overage bills per unit above the pool.",
+    python: pythonGet("/api/v1/usage"),
+    responseStatus: 200,
+    responseBody: {
+      data: {
+        plan: "build",
+        periodStart: "2026-07-01T00:00:00.000Z",
+        periodEnd: "2026-08-01T00:00:00.000Z",
+        uniqueUsed: 6482,
+        uniqueLimit: 10000,
+        uniqueRemaining: 3518,
+        overageUnits: 0,
+        overageUsdPerUnit: 0.06,
+        softCapped: true,
+        alertAt80: false,
+        alertAt100: false,
+        features: {
+          webhooks: true,
+          sla: null,
+          attributionRequired: true,
+          redistributionRights: false,
+        },
+      },
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/openapi",
+    title: "Fetch the OpenAPI document",
+    description:
+      "Published OpenAPI 3.0 spec for the whole v1 surface. Public — the Authorization header is optional here.",
+    python: pythonGet("/api/v1/openapi"),
+    responseStatus: 200,
+    responseBody: {
+      openapi: "3.0.3",
+      info: { title: "Intellescope API", version: "v1" },
+      paths: {
+        "/api/v1/verdicts": { post: { summary: "Compute an OEM verdict" } },
+      },
     },
   },
 ];

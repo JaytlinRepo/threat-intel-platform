@@ -119,30 +119,55 @@ export function ipReputationWeightMultiplier(
   indicatorType: IndicatorType,
   ev: Evidence,
   scope: ScoringScope,
-  context?: { attributeCorroboration?: boolean }
+  context?: { attributeCorroboration?: boolean; corroborated?: boolean }
 ): number {
   if (scope !== "external" || indicatorType !== "ip") return 1;
 
   const claimText = ev.claimValue;
 
   if (ev.signal === "supporting" && ev.claimType === "reputation_assertion") {
+    // Corroboration gate: a STRONG single-vendor row earns its full multiplier only
+    // when the independent-dimension threshold is met (2 strong OR 3 moderate dims,
+    // `assessCorroboration`) or structured attribution corroborates it. A lone strong
+    // vendor is gated to loneStrongVendorMultiplier — the rubric's "lead, not verdict"
+    // (1.3.0), expressed by composition instead of a global multiplier cut.
+    const corroborated =
+      (context?.corroborated ?? false) || (context?.attributeCorroboration ?? false);
+    const params = getScoringParams();
     const stats = parseVtDetectionFromClaim(claimText);
     if (stats && stats.total > 0) {
       const flagged = stats.malicious + stats.suspicious;
       const ratio = flagged / stats.total;
       if (ratio >= getVtStrongMaliciousRatio()) {
-        return getScoringParams().ipStrongVtMultiplier;
+        return corroborated ? params.ipStrongVtMultiplier : params.loneStrongVendorMultiplier;
       }
       // Corroborated minority VT: structured threat attribution names this IP so
       // the weak-band detection is a true positive. Requires malicious > 0.
       // Uncorroborated weak-band stays at 1 — partial lift regresses calibration
       // (stray 1–2 detections on otherwise-benign IPs).
       if (context?.attributeCorroboration && stats.malicious > 0) {
-        return getScoringParams().ipStrongVtMultiplier;
+        return params.ipStrongVtMultiplier;
       }
     }
+    // AbuseIPDB single-vendor gating (rubric 1.3.0, provisional):
+    //  • lone SUBMAXIMAL (75–99%) → gated to loneStrongVendorMultiplier (LOW). This
+    //    preserves "the 62": a strong-but-not-maxed single vendor is a lead, not a
+    //    verdict.
+    //  • lone MAXIMAL (100%) → NOT gated. A single vendor at maximum confidence is
+    //    "investigate", not "ignore" — it reaches MEDIUM (band guaranteed by the
+    //    lone-maximal reputation floor; this multiplier just doesn't cut it to 1).
+    //    The rubric and the oracle track (mal_strong: confirmed-malicious lone-100
+    //    IOC) agree it must still flag.
+    //  • 50% tier is a weak signal (not a strong dimension) and stays ungated.
+    const abuseMatch = claimText.match(/AbuseIPDB:\s*(\d+)% abuse confidence/i);
+    const abusePct = abuseMatch ? Number(abuseMatch[1]) : null;
     const abuseStrength = abuseipdbMaliciousStrength(claimText);
-    if (abuseStrength > 0) return abuseStrength;
+    if (abuseStrength > 0) {
+      if (abusePct !== null && abusePct >= 75 && abusePct < 100 && !corroborated) {
+        return params.loneStrongVendorMultiplier;
+      }
+      return abuseStrength;
+    }
     return 1;
   }
 

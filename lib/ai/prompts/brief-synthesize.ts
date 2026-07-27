@@ -12,7 +12,8 @@ Additional rules for this task:
 - headline: one line assessment (max 120 chars)
 - summary: 2-3 sentences tying together risk, relevance, and recommended action
 - Only speak to the analyst's environment or organizational exposure when the context actually carries that data (an orgExposure field, or internalObservation=true). When it does not — e.g. an external, tenant-blind lookup with internalObservation=false and no orgExposure — do NOT assert OR deny any business dependency, tenant presence, or internal exposure. There is no environment data to characterize; frame environmental relevance conditionally ("if this appears in your environment…") or omit it entirely rather than inventing its absence.
-- bullets: 4-8 distinct supporting facts weaving platform evidence and vendor findings (no repetition with summary)
+- bullets: 3-6 distinct supporting facts weaving platform evidence and vendor findings (no repetition with summary). Prefer fewer tight bullets over more padded ones — an analyst trusts three that each carry a checkable fact more than six that hedge. NEVER drop a decisive evidence reference to hit a lower count: terseness cuts filler, not substance.
+- Every bullet must lead with its concrete evidence (a vendor, score, count, technique, or source the analyst could verify), not with framing. Cut hedging qualifiers ("appears to", "may possibly", "it seems") and preamble — state what the evidence shows.
 - Include concrete vendor scores and confidence when present (e.g. VT engine ratio, AbuseIPDB %)
 - Write bullets as one analyst voice — do not label sections or prefix with source names unless needed for clarity
 - Do NOT include markdown links in bullets — source links are rendered separately

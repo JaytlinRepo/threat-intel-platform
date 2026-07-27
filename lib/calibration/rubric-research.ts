@@ -91,22 +91,29 @@ export const RUBRIC_SIGNAL_TIERS: RubricTierDefinition[] = [
     scoreRangeExternal: [500, 799],
     scoreRangeFull: [800, 1000],
     researchNotes:
-      "Convergent vendors across dimensions warrant High+; single-dimension spikes stay Medium.",
+      "Convergent vendors across ≥2 STRONG independent dimensions warrant High+. A " +
+      "single-dimension spike is NOT Medium-by-default (corpus 1.3.0): it is a Low lead " +
+      "unless the one dimension is a maximal AbuseIPDB 100%.",
   },
   {
     id: "moderate_single_vendor",
-    label: "Moderate single-vendor confidence",
+    label: "Single-vendor lead (not a verdict)",
     observables: [
-      "AbuseIPDB ≥75% OR VT ratio ≥15%",
+      "Exactly one strong dimension: AbuseIPDB 75–99% XOR VT ratio ≥15%",
+      "No second STRONG corroborating dimension (a weak 2% VT does not count)",
       "No benign GreyNoise RIOT override",
-      "No uncontested contradicting majority",
     ],
-    externalBucket: "medium",
-    fullBucket: "medium",
-    scoreRangeExternal: [200, 499],
-    scoreRangeFull: [200, 499],
+    // corpus 1.3.0 "the 62": a lone strong vendor with zero corroboration is a Low
+    // lead, not a Medium verdict — matching the engine, which scores it ~143–151
+    // (below the 200 floor). The MAXIMAL AbuseIPDB 100% case is the sole single-vendor
+    // exception that clears Medium (engine lifts it to ~207) and is tracked separately.
+    externalBucket: "low",
+    fullBucket: "low",
+    scoreRangeExternal: [40, 199],
+    scoreRangeFull: [40, 199],
     researchNotes:
-      "Single strong vendor is actionable but not sufficient for High without corroboration.",
+      "Single strong vendor is actionable but insufficient for Medium without a second " +
+      "strong corroborating dimension. Only a maximal AbuseIPDB 100% clears Medium alone.",
   },
   {
     id: "weak_vt_dissent",

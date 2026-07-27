@@ -35,6 +35,7 @@ function caseFromEvidence(input: {
     expectedScoreRange: rubric.scoreRange,
     rationale: rubric.rationale,
     hardConstraints: rubric.hardConstraints,
+    labelProvenance: "rubric",
   };
 }
 
@@ -158,7 +159,7 @@ function hashVtCases(): CalibrationCase[] {
   const cases: CalibrationCase[] = [];
   const variants = [
     { suffix: "weak", m: 2, s: 0, h: 61, expected: "low" as const },
-    { suffix: "strong", m: 45, s: 2, h: 16, expected: "critical" as const },
+    { suffix: "strong", m: 45, s: 2, h: 16, expected: "high" as const },
   ];
   for (const variant of variants) {
     const id = `syn_hash_vt_${variant.suffix}`;
@@ -183,7 +184,15 @@ function hashVtCases(): CalibrationCase[] {
       ...calibrationCase,
       expectedBucket: variant.expected,
       expectedScoreRange:
-        variant.expected === "low" ? [1, 199] : [800, 1000],
+        variant.expected === "low" ? [1, 199] : [500, 799],
+      // strong-lone-VT → HIGH is the parity floor: one INDEPENDENT malicious
+      // dimension (AV consensus) floors to high, never critical — reaching
+      // critical requires a SECOND independent dimension (e.g. a malicious
+      // detonation). This label was previously "critical", pinned to the retired
+      // flat hashVendorConsensusBonus step; the pre-documented "diff here when the
+      // step-bonus retires" has now landed. Rubric-native judgment for strong-
+      // single-vendor is "medium"; the floor lifts it one band to high.
+      labelProvenance: "rubric_override",
     });
   }
   return cases;
@@ -234,6 +243,7 @@ function multiSourceSplitCases(): CalibrationCase[] {
         calibrationCase.expectedBucket = "low";
         calibrationCase.expectedScoreRange = [1, 199];
         calibrationCase.rationale = "Full scope without tenant telemetry — vendor-only dampening";
+        calibrationCase.labelProvenance = "rubric_override";
       }
       cases.push(calibrationCase);
     }
@@ -291,6 +301,7 @@ function tenantConfirmedCases(): CalibrationCase[] {
         expectedBucket: "high",
         expectedScoreRange: [500, 799],
         rationale: "Tenant-confirmed with vendor context — high assembly",
+        labelProvenance: "rubric_override",
       });
     } else {
       cases.push(fullCase);
@@ -360,6 +371,7 @@ function abuseVtGridCases(): CalibrationCase[] {
         expectedBucket: rubric.bucket,
         expectedScoreRange: rubric.scoreRange,
         rationale: rubric.rationale,
+        labelProvenance: "rubric",
       });
     }
   }
@@ -417,6 +429,7 @@ function abuseVtInternalGridCases(): CalibrationCase[] {
       expectedBucket: combo.label === "hot" ? "high" : "high",
       expectedScoreRange: [500, 799],
       rationale: "Internal observation with vendor enrichment",
+      labelProvenance: "rubric_override",
     });
   }
   return cases;
@@ -500,8 +513,138 @@ function gnOverlayCases(): CalibrationCase[] {
       expectedBucket: rubric.bucket,
       expectedScoreRange: rubric.scoreRange,
       rationale: rubric.rationale,
+      // gnOverlay refinements (benign→low, max+malicious→high) are analyst
+      // judgment layered on the rubric, not engine-matching pins.
+      labelProvenance: "rubric",
     });
   }
+  return cases;
+}
+
+// Explicit regression guards for the two shipped, corpus-invisible IP failure
+// modes surfaced while building the composable-reputation floor. These are pinned
+// with HARD constraints (not just bucket labels) so a future refactor cannot
+// silently reintroduce either defect — a bucket flip alone might not move the
+// aggregate accuracy past its gate threshold, but a hard-constraint violation
+// fails the gate outright.
+function ipFloorRegressionGuards(): CalibrationCase[] {
+  const cases: CalibrationCase[] = [];
+
+  // Blind spot #1 — fin7 shape: two independent strong reputation dimensions
+  // (AbuseIPDB ≥90% + strong VT) corroborated by GreyNoise-MALICIOUS, no
+  // contradiction, not a scanner. The engine used to cap this documented-attacker
+  // shape at medium (~432 in the decayed gate view); the IP composable-reputation
+  // floor lifts it to high. must_high_external fails hard if the floor is removed.
+  {
+    const id = "syn_regression_fin7_shape";
+    const indicator = makeCalibrationIndicator({ id, type: "ip", value: "185.220.101.77" });
+    const evidence = [
+      makeCalibrationEvidence({
+        id: `${id}_abuse`,
+        subjectId: id,
+        sourceId: "src_abuseipdb",
+        claimType: "reputation_assertion",
+        claimValue: abuseipdbClaim(91, 91),
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeCalibrationEvidence({
+        id: `${id}_vt`,
+        subjectId: id,
+        sourceId: "src_vt",
+        claimType: "reputation_assertion",
+        claimValue: vtReputationClaim(16, 1, 74),
+        signal: "supporting",
+        sourceConfidence: 0.85,
+      }),
+      makeCalibrationEvidence({
+        id: `${id}_gn`,
+        subjectId: id,
+        sourceId: "src_greynoise",
+        claimType: "greynoise_classification",
+        claimValue: greynoiseClaim("malicious"),
+        signal: "supporting",
+        sourceConfidence: 0.82,
+      }),
+    ];
+    const rubric = deriveMatrixExpectedBucket({
+      abusePct: 91,
+      vtMalicious: 16,
+      vtSuspicious: 1,
+      vtTotal: 91,
+      gnTone: "malicious",
+      scope: "external",
+    });
+    cases.push({
+      id,
+      indicator,
+      evidence,
+      sources: CALIBRATION_SOURCES,
+      scope: "external",
+      expectedBucket: rubric.bucket,
+      expectedScoreRange: rubric.scoreRange,
+      rationale: `[regression:fin7] ${rubric.rationale}`,
+      hardConstraints: ["must_high_external"],
+      labelProvenance: "rubric",
+    });
+  }
+
+  // Blind spot #2 — abuse + GreyNoise-benign: a high-abuse IP that GreyNoise
+  // classifies BENIGN (a contradicting stance), NOT flagged isMassScanner. Two
+  // invariants are pinned here:
+  //  • The floor's explicit scanner gate: GreyNoise-benign is a contradicting
+  //    stance, so the composable-reputation floor must NOT fire — background
+  //    radiation must never be floored to high (no_high_external). This holds
+  //    WITHOUT relying on the isMassScanner flag (it's false here), proving the
+  //    contradicting-stance gate carries the protection.
+  //  • The piece-1 anti-collapse fix: GreyNoise-benign must suppress as
+  //    contradicting weight, not collapse the 100% abuse volume to benign — the
+  //    low (non-benign) bucket label guards that direction.
+  {
+    const id = "syn_regression_abuse_gn_benign";
+    const indicator = makeCalibrationIndicator({ id, type: "ip", value: "45.148.10.222" });
+    const evidence = [
+      makeCalibrationEvidence({
+        id: `${id}_abuse`,
+        subjectId: id,
+        sourceId: "src_abuseipdb",
+        claimType: "reputation_assertion",
+        claimValue: abuseipdbClaim(100, 100),
+        signal: "supporting",
+        sourceConfidence: 1,
+      }),
+      makeCalibrationEvidence({
+        id: `${id}_gn`,
+        subjectId: id,
+        sourceId: "src_greynoise",
+        claimType: "greynoise_classification",
+        claimValue: greynoiseClaim("benign"),
+        signal: "contradicting",
+        sourceConfidence: 0.9,
+      }),
+    ];
+    const rubric = deriveMatrixExpectedBucket({
+      abusePct: 100,
+      vtMalicious: 0,
+      vtSuspicious: 0,
+      vtTotal: 91,
+      gnTone: "benign",
+      scope: "external",
+    });
+    cases.push({
+      id,
+      indicator,
+      evidence,
+      sources: CALIBRATION_SOURCES,
+      scope: "external",
+      expectedBucket: rubric.bucket,
+      expectedScoreRange: rubric.scoreRange,
+      rationale: `[regression:abuse-gn-benign] ${rubric.rationale}`,
+      hardConstraints: ["no_high_external"],
+      labelProvenance: "rubric",
+    });
+  }
+
   return cases;
 }
 
@@ -530,6 +673,7 @@ function duplicateScopeVariants(baseCases: CalibrationCase[], prefix: string): C
       expectedScoreRange: rubric.scoreRange,
       rationale: rubric.rationale,
       hardConstraints: rubric.hardConstraints,
+      labelProvenance: "rubric",
     });
   }
   return variants;
@@ -588,6 +732,7 @@ function flagVariantCases(): CalibrationCase[] {
           expectedBucket: "medium",
           expectedScoreRange: [200, 350],
           rationale: "Mass-scanner flagged host with strong abuse reports",
+          labelProvenance: "rubric_override",
         });
         continue;
       }
@@ -695,6 +840,7 @@ function comboMatrixCases(): CalibrationCase[] {
           expectedBucket: rubric.bucket,
           expectedScoreRange: rubric.scoreRange,
           rationale: rubric.rationale,
+          labelProvenance: "rubric",
         });
       }
     }
@@ -720,5 +866,6 @@ export function buildSyntheticCalibrationCorpus(): CalibrationCase[] {
     ...gnOverlayCases(),
     ...flagVariantCases(),
     ...feedOnlyCases(),
+    ...ipFloorRegressionGuards(),
   ];
 }

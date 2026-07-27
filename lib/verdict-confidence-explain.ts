@@ -19,15 +19,16 @@ export function describeVerdictConfidence(verdict: Verdict): string {
   const sources = verdict.aggregation.effectiveN;
   const sourcesText = `${sources.toFixed(sources < 10 ? 1 : 0)} independent source${sources === 1 ? "" : "s"}`;
 
-  // Completeness is forced to full when a decisive clean consensus (benign-consensus
-  // ceiling or a dominant clean AV majority) is the driver — so the coverage % is
-  // certainty, not a literal count of expected sources present. Say so, otherwise
-  // the explainer misreports "100% of expected sources present".
+  // Completeness is forced to full only when the absence of signal is itself
+  // decisive knowledge — a benign-consensus floor (score collapses to benign) or a
+  // known-infrastructure identity. There the coverage % is certainty, not a literal
+  // source count. A DOMINANT CLEAN AV MAJORITY is different: it raises CONFIDENCE,
+  // not completeness — the clean majority is decisive about the score even though
+  // coverage of the expected sources is genuinely thin, so we report that split
+  // honestly ("confidence high, coverage partial") rather than overstating coverage.
   const knownInfra = verdict.assembly.knownInfraCeiling != null;
   const certaintyDriven =
-    verdict.assembly.benignConsensusCeiling != null ||
-    verdict.assembly.cleanConsensusCertainty ||
-    knownInfra;
+    verdict.assembly.benignConsensusCeiling != null || knownInfra;
 
   let driver: string;
   if (verdict.assembly.benignConsensusCeiling != null) {
@@ -35,7 +36,7 @@ export function describeVerdictConfidence(verdict: Verdict): string {
       "high because detection-grade sources classify it clean and the malicious signals are soft attribution/community noise — the low score is a confident benign verdict, not thin data";
   } else if (verdict.assembly.cleanConsensusCertainty) {
     driver =
-      "high because an overwhelming clean AV majority is decisive about the true state — completeness reads full from that certainty, not from every expected source returning data";
+      "high because an overwhelming clean AV majority is decisive about the true state — that certainty holds even though few of the expected sources returned data (confidence is high, coverage stays honestly partial)";
   } else if (knownInfra) {
     driver =
       "high because this is known shared infrastructure (a public resolver, DNS/NTP host, or captive-portal check host) — the soft external signals are reputation noise on shared infra, so the low score is a confident relevance call, not thin data";

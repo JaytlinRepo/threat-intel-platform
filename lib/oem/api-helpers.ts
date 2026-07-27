@@ -120,20 +120,23 @@ export async function withOemUsageHeaders(
     response.headers.set("X-Intellescope-Sandbox", "1");
     return response;
   }
-  let snapshot = await buildOemUsageSnapshot({
-    tenantId: auth.tenantId,
-    plan: auth.oemPlan,
-  });
-  if (type && value) {
-    snapshot = (
-      await recordOemUniqueObservable({
-        tenantId: auth.tenantId,
-        plan: auth.oemPlan,
-        type,
-        value,
-      })
-    ).snapshot;
-  }
+  // When recording a unique observable, recordOemUniqueObservable already
+  // returns a fresh snapshot (its own COUNT) — so only run the standalone
+  // buildOemUsageSnapshot COUNT on the non-metered path to avoid a wasted query.
+  const snapshot =
+    type && value
+      ? (
+          await recordOemUniqueObservable({
+            tenantId: auth.tenantId,
+            plan: auth.oemPlan,
+            type,
+            value,
+          })
+        ).snapshot
+      : await buildOemUsageSnapshot({
+          tenantId: auth.tenantId,
+          plan: auth.oemPlan,
+        });
   for (const [key, val] of Object.entries(oemUsageHeaders(snapshot))) {
     response.headers.set(key, val);
   }

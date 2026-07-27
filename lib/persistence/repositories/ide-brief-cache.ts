@@ -2,7 +2,7 @@
 // Accessed via the raw client (no tenant RLS), like VendorEnrichmentCache.
 
 import { prisma } from "@/lib/db/client";
-import { INDICATOR_BRIEF_TTL_MS } from "@/lib/indicator-brief-cache";
+import { indicatorBriefTtlMs } from "@/lib/indicator-brief-cache";
 import { normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import type { GenerateIndicatorBriefResponse } from "@/lib/indicator-brief-generate";
 import type { IndicatorType } from "@/lib/types";
@@ -66,7 +66,7 @@ export async function upsertIdeBriefCache(input: {
     source: input.result.source,
     stepsSource: input.result.stepsSource,
   };
-  const expiresAt = new Date(Date.now() + INDICATOR_BRIEF_TTL_MS);
+  const expiresAt = new Date(Date.now() + indicatorBriefTtlMs(input.indicatorType));
   await prisma.ideBriefCache.upsert({
     where: {
       indicatorType_indicatorValue: { indicatorType: input.indicatorType, indicatorValue: normalized },

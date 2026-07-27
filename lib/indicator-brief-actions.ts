@@ -8,6 +8,7 @@ import {
   type GenerateIndicatorBriefResponse,
 } from "@/lib/ai/brief-service";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
+import type { IndicatorType } from "./types";
 import type { IndicatorBriefToolContext } from "./indicator-brief-types";
 import type { IndicatorBriefCacheEntry } from "./indicator-brief-cache";
 import { isPersistenceEnabled, bootstrapTenantId } from "./persistence/config";
@@ -76,7 +77,12 @@ export async function runIndicatorBriefGenerationAction(
   if (isPersistenceEnabled()) {
     try {
       await withTenantContext(tenantId, () =>
-        savePersistedIndicatorBrief(tenantId, indicatorId, result)
+        savePersistedIndicatorBrief(
+          tenantId,
+          indicatorId,
+          toolContext.indicator.type as IndicatorType,
+          result
+        )
       );
     } catch (error) {
       console.warn("Indicator brief cache write skipped:", error);

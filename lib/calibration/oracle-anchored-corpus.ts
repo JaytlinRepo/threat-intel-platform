@@ -28,6 +28,12 @@ import type { Evidence, Indicator, Source } from "../types";
 
 export type OracleDisposition = "confirmed_malicious" | "confirmed_benign";
 
+/** The specific held-out feed that supplied the LABEL. All abuse.ch products
+ *  reveal as `src_abuse_ch`, so `revealingSources` alone can't tell Feodo from
+ *  URLhaus from MalwareBazaar — this can, which is what the laundering audit
+ *  needs (redistribution overlap is per-product). `toplist` is the benign side. */
+export type OracleLabelFeed = "feodo" | "malwarebazaar" | "urlhaus" | "toplist";
+
 export interface OracleAnchoredSnapshotCase {
   id: string;
   indicator: Indicator;
@@ -37,7 +43,91 @@ export interface OracleAnchoredSnapshotCase {
   oracleDisposition: OracleDisposition;
   /** Which held-out oracle feed(s) revealed it (audit / provenance). */
   revealingSources: string[];
+  /** Which product supplied the label (finer-grained than revealingSources). */
+  labelFeed?: OracleLabelFeed;
+  /** Surviving SCORING sources with a CONFIRMED redistribution path to the
+   *  labeling feed — a vendor PROVEN to ingest it (e.g. VirusTotal ⊃ abuse.ch).
+   *  Their signal may be the oracle laundered back in, not independent. The
+   *  leakage guard strips the oracle source DIRECTLY, but can't un-launder a
+   *  91-engine aggregate, so the row is kept and the case excluded from the
+   *  OPTIMISTIC independent subset. */
+  laundryRiskSources?: string[];
+  /** Surviving SCORING sources with a SUSPECTED (unproven) redistribution path —
+   *  a threat-aggregation/report source that COULD echo the abuse.ch label but is
+   *  not confirmed to (AbuseIPDB reporters, OTX, phishing feeds, etc.). Excluded
+   *  from the STRICT independent subset. Conservatism here cuts toward honesty:
+   *  an unmapped overlap must LOWER the claimable-independent number, not inflate
+   *  it — so unverified redistribution is treated as launderable, bounded. */
+  suspectedLaundrySources?: string[];
   capturedAt: string;
+}
+
+/** Per-feed ground-truth reliability. Feodo is an active-C2 blocklist (curated,
+ *  high-confidence); MalwareBazaar is community-SUBMITTED samples (variable);
+ *  URLhaus is reported URLs that are often stale by capture time. Treating all
+ *  three as equivalent truth over-weights the weaker labels — accuracy is
+ *  reported per feed AND these weights expose the label-quality asymmetry. */
+export const ORACLE_FEED_RELIABILITY: Record<OracleLabelFeed, number> = {
+  feodo: 0.95,
+  malwarebazaar: 0.7,
+  urlhaus: 0.65,
+  toplist: 0.9,
+};
+
+/** `independentDimension` values that are FIRST-PARTY OBSERVATIONS: the source
+ *  derives its signal by directly observing the IOC (scanning it, detonating it,
+ *  seeing it in own telemetry, reading a registry / cert log / known-good set),
+ *  so it CANNOT be echoing a third-party threat-list label. Any dimension NOT
+ *  here is a threat-intel aggregation/report that could redistribute an abuse.ch
+ *  listing → treated as suspected-launderable for the strict bound. */
+const FIRST_PARTY_DIMENSIONS: ReadonlySet<string> = new Set([
+  "internet_scanning", // GreyNoise / Shodan — own sensor grid
+  "sandbox", // own detonation
+  "internal", // own SIEM / EDR telemetry
+  "certificate_transparency", // crt.sh — factual cert logs
+  "domain_registration", // RDAP — factual registry
+  "known_good_hashset", // CIRCL — NSRL/distro reference (argues benign)
+  "tor_exit", // factual membership
+  "nvd_metadata",
+  "epss",
+  "cisa_kev",
+]);
+
+/** `independentDimension` values PROVEN to redistribute the abuse.ch feeds — a
+ *  hit here is a confirmed laundering path (VirusTotal ingests Feodo / URLhaus /
+ *  MalwareBazaar as first-party contributors). */
+const CONFIRMED_REDISTRIBUTOR_DIMENSIONS: ReadonlySet<string> = new Set([
+  "av_aggregator",
+]);
+
+function isFirstPartyDimension(dimension: string): boolean {
+  return (
+    FIRST_PARTY_DIMENSIONS.has(dimension) ||
+    dimension.startsWith("human_analyst_")
+  );
+}
+
+/** Split a case's surviving scoring sources into confirmed / suspected
+ *  redistribution paths for the labeling feed. Benign top-list membership is not
+ *  re-derived by any scoring vendor, so benign cases carry no laundering risk. */
+export function classifyLaunderRisk(c: OracleAnchoredSnapshotCase): {
+  confirmed: string[];
+  suspected: string[];
+} {
+  if (c.oracleDisposition === "confirmed_benign" || c.labelFeed === "toplist") {
+    return { confirmed: [], suspected: [] };
+  }
+  const confirmed: string[] = [];
+  const suspected: string[] = [];
+  for (const [id, src] of Object.entries(c.sources)) {
+    const dim = src.independentDimension;
+    if (CONFIRMED_REDISTRIBUTOR_DIMENSIONS.has(dim)) {
+      confirmed.push(id);
+    } else if (!isFirstPartyDimension(dim)) {
+      suspected.push(id);
+    }
+  }
+  return { confirmed, suspected };
 }
 
 export interface OracleAnchoredSnapshot {
@@ -83,6 +173,7 @@ export function oracleAnchoredCasesFrom(
         : ([0, SCORE_FLOOR_MEDIUM - 1] as [number, number]),
       hardConstraints: [malicious ? "must_not_low_external" : "must_low_external"],
       rationale: `Oracle-anchored (${c.oracleDisposition} via ${c.revealingSources.join(", ") || "oracle"})`,
+      labelProvenance: "oracle_observed",
     };
   });
 }
@@ -108,6 +199,55 @@ export interface OracleGroundTruthMetrics {
     score: number;
     rationale: string;
   }>;
+}
+
+export interface OraclePerFeedMetrics {
+  /** Label-quality weight for this feed (see ORACLE_FEED_RELIABILITY). */
+  labelReliability: number;
+  total: number;
+  /** Direction accuracy over just this feed's cases (null if the feed is empty).
+   *  Reported per feed because Feodo C2, MalwareBazaar submissions, and URLhaus
+   *  reports are NOT equivalent ground truth — a blended number hides that. */
+  directionAccuracy: number | null;
+}
+
+/** One laundering-independence bound. Carries its class composition so a high
+ *  `directionAccuracy` computed over a positives-FREE subset (benign specificity
+ *  in disguise — the pilot's trap) is visibly distinguishable from a real one. */
+export interface OracleIndependentBound {
+  /** Cases in this independent subset. */
+  total: number;
+  /** Malicious cases in the subset — the POSITIVES that make the number mean
+   *  something. Zero here ⇒ the subset can only measure benign specificity. */
+  malicious: number;
+  benign: number;
+  /** Direction accuracy over the subset. Null ONLY when `total === 0` (no cases
+   *  at all). Distinct from `maliciousRecall` being null. */
+  directionAccuracy: number | null;
+  /** Recall over the independent MALICIOUS cases — the number that actually
+   *  matters (can the engine flag malicious IOCs from evidence independent of the
+   *  label?). Null when `malicious === 0` (no positives): a null here with a
+   *  non-null `directionAccuracy` means the accuracy is benign-only. */
+  maliciousRecall: number | null;
+}
+
+export interface OracleIndependenceMetrics extends OracleGroundTruthMetrics {
+  /** Cases carrying a CONFIRMED redistribution path (a scoring vendor PROVEN to
+   *  ingest the labeling feed, e.g. VirusTotal ⊃ abuse.ch). */
+  launderedCases: number;
+  /** Cases carrying only a SUSPECTED (unproven) redistribution path — a threat-
+   *  aggregation source that COULD echo the label but isn't confirmed to. */
+  suspectedLaunderedCases: number;
+  /** OPTIMISTIC bound: excludes only CONFIRMED redistributors, ASSUMING no further
+   *  overlap. A ceiling on honest independence — read the composition, not just
+   *  the accuracy. */
+  optimistic: OracleIndependentBound;
+  /** STRICT bound: only first-party-observation evidence (excludes confirmed AND
+   *  suspected). The honest floor — often positives-free, which is the truthful
+   *  "can't demonstrate independent detection yet" signal. */
+  strict: OracleIndependentBound;
+  /** Direction accuracy broken down by labeling feed (label-quality asymmetry). */
+  perFeed: Record<OracleLabelFeed, OraclePerFeedMetrics>;
 }
 
 /**
@@ -159,5 +299,112 @@ export function evaluateOracleGroundTruth(
     benignSpecificity: benign === 0 ? null : benignHit / benign,
     directionAccuracy: total === 0 ? 1 : (maliciousHit + benignHit) / total,
     misses,
+  };
+}
+
+/** Score one snapshot case with the live pipeline; return whether the model got
+ *  the flagged/not-flagged direction right against oracle truth. */
+function scoreCaseDirection(
+  c: OracleAnchoredSnapshotCase,
+  generatedAt: string,
+  now?: string
+): boolean {
+  const scored = oracleAnchoredCasesFrom({ generatedAt, cases: [c] })[0];
+  const result = evaluateCalibrationCase(scored, now);
+  const isMalicious = c.oracleDisposition === "confirmed_malicious";
+  const flagged = result.score >= SCORE_FLOOR_MEDIUM;
+  return isMalicious ? flagged : !flagged;
+}
+
+/**
+ * Direction accuracy PLUS the laundering-aware independence split, reported as
+ * TWO bounds instead of one number resting on an assumption of no further
+ * overlap:
+ *  - OPTIMISTIC excludes only CONFIRMED redistributors (VT ⊃ abuse.ch) → ceiling.
+ *  - STRICT keeps only first-party-observation evidence → honest floor.
+ * Also breaks accuracy down per labeling feed, because Feodo / MalwareBazaar /
+ * URLhaus are not equivalent ground truth. Classification is derived from each
+ * case's surviving `sources` (their `independentDimension`), so it is robust to
+ * older snapshots that predate the stamped `suspectedLaundrySources` field.
+ */
+export function evaluateOracleIndependence(
+  snapshot: OracleAnchoredSnapshot = loadOracleAnchoredSnapshot(),
+  now?: string
+): OracleIndependenceMetrics {
+  const cases = oracleAnchoredCasesFrom(snapshot);
+  const base = evaluateOracleGroundTruth(cases, now);
+
+  let launderedCases = 0;
+  let suspectedLaunderedCases = 0;
+
+  type BoundAcc = { total: number; malicious: number; benign: number; dirHit: number; malHit: number };
+  const mkBound = (): BoundAcc => ({ total: 0, malicious: 0, benign: 0, dirHit: 0, malHit: 0 });
+  const optimistic = mkBound();
+  const strict = mkBound();
+  const addToBound = (b: BoundAcc, isMalicious: boolean, correct: boolean) => {
+    b.total += 1;
+    if (isMalicious) {
+      b.malicious += 1;
+      if (correct) b.malHit += 1; // correct on a malicious case == flagged
+    } else {
+      b.benign += 1;
+    }
+    if (correct) b.dirHit += 1;
+  };
+  const finalizeBound = (b: BoundAcc): OracleIndependentBound => ({
+    total: b.total,
+    malicious: b.malicious,
+    benign: b.benign,
+    directionAccuracy: b.total === 0 ? null : b.dirHit / b.total,
+    maliciousRecall: b.malicious === 0 ? null : b.malHit / b.malicious,
+  });
+
+  const perFeedAcc = new Map<OracleLabelFeed, { total: number; hit: number }>();
+
+  for (const c of snapshot.cases) {
+    const { confirmed, suspected } = classifyLaunderRisk(c);
+    const correct = scoreCaseDirection(c, snapshot.generatedAt, now);
+    const isMalicious = c.oracleDisposition === "confirmed_malicious";
+
+    if (confirmed.length > 0) launderedCases += 1;
+    else if (suspected.length > 0) suspectedLaunderedCases += 1;
+
+    // Optimistic: excluded only when a CONFIRMED redistributor survives.
+    if (confirmed.length === 0) {
+      addToBound(optimistic, isMalicious, correct);
+      // Strict: kept only when NO redistribution path (confirmed or suspected).
+      if (suspected.length === 0) addToBound(strict, isMalicious, correct);
+    }
+
+    const feed = c.labelFeed;
+    if (feed) {
+      const agg = perFeedAcc.get(feed) ?? { total: 0, hit: 0 };
+      agg.total += 1;
+      if (correct) agg.hit += 1;
+      perFeedAcc.set(feed, agg);
+    }
+  }
+
+  const perFeed = Object.fromEntries(
+    (Object.keys(ORACLE_FEED_RELIABILITY) as OracleLabelFeed[]).map((feed) => {
+      const agg = perFeedAcc.get(feed);
+      return [
+        feed,
+        {
+          labelReliability: ORACLE_FEED_RELIABILITY[feed],
+          total: agg?.total ?? 0,
+          directionAccuracy: agg && agg.total > 0 ? agg.hit / agg.total : null,
+        },
+      ];
+    })
+  ) as Record<OracleLabelFeed, OraclePerFeedMetrics>;
+
+  return {
+    ...base,
+    launderedCases,
+    suspectedLaunderedCases,
+    optimistic: finalizeBound(optimistic),
+    strict: finalizeBound(strict),
+    perFeed,
   };
 }

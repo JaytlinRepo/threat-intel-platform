@@ -21,7 +21,7 @@
  * Pure + deterministic — no network, no DB — so it's fully unit-testable.
  */
 
-import { hasVendorBenignSignal } from "@/lib/scoring-signals";
+import { hasVendorBenignSignal, isVendorEvidence } from "@/lib/scoring-signals";
 import { isHashIndicatorType, meaningfulHashDetection } from "@/lib/scoring-hash";
 import { getVtStrongMaliciousRatio, parseVtAnalysisStatsFromClaim } from "@/lib/vt-reputation";
 import type { ClaimType, Evidence, IndicatorType, Source } from "@/lib/types";
@@ -60,6 +60,34 @@ function isDominantCleanVt(ev: Evidence, indicatorType: IndicatorType | undefine
   const ratio = flagged / total;
   // A sub-strong minority against a dominant clean majority.
   return ratio < getVtStrongMaliciousRatio() && clean / total >= VT_BENIGN_MIN_CLEAN_SHARE;
+}
+
+/**
+ * A SCORE-COLLAPSING clean verdict — a NON-GreyNoise detection-grade contradicting
+ * signal (a vendor AV / reputation "we looked and it's clean"). This is what may
+ * collapse a score to the benign floor.
+ *
+ * GreyNoise "benign" is DELIBERATELY EXCLUDED. In GreyNoise's taxonomy "benign"
+ * means "known scanner," NOT "harmless": Censys and Shodan are benign-classified
+ * yet legitimately noisy, and a compromised host running a scanner is BOTH benign-
+ * classified AND actively malicious. So a GreyNoise-benign row is a SUPPRESSION
+ * signal on high-volume noise (it still carries contradicting weight and, via the
+ * connector-stamped `isMassScanner` flag, trips the mass-scanner ceiling) — it must
+ * never establish a benign STANCE that collapses a real-abuse IP (e.g. 300k blocked
+ * brute-force reports) to ~0. Without this exclusion, `hasVendorBenignSignal` counts
+ * any GreyNoise-benign row as a detection-grade clean verdict and a 100%-AbuseIPDB
+ * IP reads as clean.
+ */
+function hasScoreCollapsingCleanVerdict(
+  evidence: Evidence[],
+  sources: Record<string, Source>
+): boolean {
+  return evidence.some((e) => {
+    if (e.signal !== "contradicting") return false;
+    if (e.claimType === "greynoise_classification") return false; // scanner suppressor, not a benign stance
+    const source = sources[e.sourceId];
+    return e.claimType === "reputation_assertion" && isVendorEvidence(e, source);
+  });
 }
 
 /** Claim types that represent a direct detection/observation of maliciousness,
@@ -174,6 +202,10 @@ export function assessBenignConsensus(
   const vendorBenign = hasVendorBenignSignal(evidence, sources);
   const dominantCleanVt = evidence.some((e) => isDominantCleanVt(e, indicatorType));
   const authoritativeBenign = vendorBenign || dominantCleanVt;
+  // Score-collapsing clean verdict EXCLUDES GreyNoise-benign (known-scanner ≠
+  // harmless). GreyNoise-benign remains a suppressor via contradicting weight and
+  // the mass-scanner ceiling, but never collapses the score to the benign floor.
+  const scoreCollapsingClean = hasScoreCollapsingCleanVerdict(evidence, sources);
   const supporting = evidence.filter((e) => e.signal === "supporting");
 
   const authoritativeMalicious =
@@ -186,10 +218,12 @@ export function assessBenignConsensus(
   const crowdMaliciousShare =
     supporting.length === 0 ? 0 : softSupporting.length / supporting.length;
 
-  // Score-collapsing suppression requires a detection-grade CONTRADICTING stance.
-  // A clean AV majority alone never floors the score — see dominantCleanConsensus.
+  // Score-collapsing suppression requires a NON-GreyNoise detection-grade
+  // CONTRADICTING stance. A clean AV majority alone never floors the score (see
+  // dominantCleanConsensus); a GreyNoise-benign row alone never floors it either
+  // (known-scanner ≠ harmless — it suppresses via the mass-scanner ceiling instead).
   const noiseDominated =
-    vendorBenign && !authoritativeMalicious && supporting.length > 0;
+    scoreCollapsingClean && !authoritativeMalicious && supporting.length > 0;
 
   // Confidence-only signal: overwhelming clean AV majority, nothing malicious that
   // is authoritative. Decisive about the true state without collapsing the score.

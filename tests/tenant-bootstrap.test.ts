@@ -77,6 +77,7 @@ describe("integration catalog", () => {
       "tor_exit",
       "google_safe_browsing",
       "circl_hashlookup",
+      "hatching_triage",
     ]);
   });
 });

@@ -18,8 +18,17 @@ export function isHashIndicatorType(type: IndicatorType): boolean {
   return type === "hash_sha256" || type === "hash_md5";
 }
 
-/** External completeness schema for hashes — reputation is the enrichment baseline. */
-export const HASH_EXTERNAL_EXPECTED_EVIDENCE: ClaimType[] = ["reputation_assertion"];
+/** External completeness schema for hashes. Reputation (VirusTotal AV consensus)
+ *  is the enrichment baseline; a sandbox detonation is the second expected
+ *  dimension. Listing it here means a hash with ONLY a VT pull reads as
+ *  incomplete (completeness 0.5), so the engine can express uncertainty on a
+ *  hash it hasn't seen detonated — reputation alone is no longer treated as
+ *  complete knowledge. Score-neutral (completeness drives confidence/uncertainty,
+ *  not the raw score). */
+export const HASH_EXTERNAL_EXPECTED_EVIDENCE: ClaimType[] = [
+  "reputation_assertion",
+  "sandbox_detonation",
+];
 
 export function hashEvidenceCoefficient(
   indicatorType: IndicatorType,
@@ -60,10 +69,13 @@ export function parseVtDetectionFromClaim(claimValue: string): VtDetectionStats 
 }
 
 /** The bar at which a VirusTotal hash detection is a real malicious consensus
- *  rather than one or two aggressive/heuristic false positives. Shared by the
- *  consensus bonus and the hash critical floor so they always agree on what
- *  counts as "flagged." A benign file rarely clears both a ≥3-engine count and
- *  an ≥8% ratio; a genuinely malicious sample clears them trivially. */
+ *  rather than one or two aggressive/heuristic false positives. A benign file
+ *  rarely clears both a ≥3-engine count and an ≥8% ratio; a genuinely malicious
+ *  sample clears them trivially. This is the "av_consensus" dimension of the
+ *  composable malicious-evidence floor (scoring-assembly-adjustments.ts) — one
+ *  meaningful VT detection is one INDEPENDENT corroborating dimension, at parity
+ *  with a malicious sandbox detonation. Thin/heuristic VT below this bar does NOT
+ *  corroborate. */
 const HASH_MEANINGFUL_MIN_ENGINES = 3;
 const HASH_MEANINGFUL_MIN_RATIO = 0.08;
 
@@ -77,43 +89,11 @@ export function meaningfulHashDetection(ev: Evidence): boolean {
   return flagged >= HASH_MEANINGFUL_MIN_ENGINES && ratio >= HASH_MEANINGFUL_MIN_RATIO;
 }
 
-/**
- * Assembly bonus when a hash has strong vendor AV consensus — hashes are treated
- * as high-stakes IOCs and a lone VirusTotal pull should move the needle.
- */
-export function hashVendorConsensusBonus(
-  indicatorType: IndicatorType,
-  scoringEvidence: Evidence[],
-  scope: ScoringScope
-): number {
-  if (scope !== "external" || !isHashIndicatorType(indicatorType)) return 0;
-
-  let bestBonus = 0;
-  for (const ev of scoringEvidence) {
-    if (!meaningfulHashDetection(ev)) continue;
-    const stats = parseVtDetectionFromClaim(ev.claimValue)!;
-    const flagged = stats.malicious + stats.suspicious;
-    const ratio = flagged / stats.total;
-    const bonus = Math.min(750, Math.round(450 + flagged * 4 + ratio * 200));
-    bestBonus = Math.max(bestBonus, bonus);
-  }
-
-  return bestBonus;
-}
-
-/**
- * True when a file hash carries a MEANINGFUL malicious AV detection (≥3 flagging
- * engines AND ≥8% of the panel, per meaningfulHashDetection) that should floor the
- * verdict to CRITICAL. Note this is the "meaningful" bar, not a full-panel
- * majority — a benign file rarely clears both thresholds, while real malware clears
- * them trivially. A hash is the malicious artifact itself — unlike an IP/domain
- * there's no shared-infrastructure ambiguity — so a genuine detection is a
- * near-certain verdict. The caller must still gate on the absence of a benign
- * ceiling and of any contradicting stance (e.g. an NSRL known-good row) — this only
- * reports the presence of a malicious detection, not the net verdict, so clean
- * files and known-good stay safe.
- */
-export function hasHashCriticalConsensus(
+/** True when any row on this hash is a meaningful VT detection — the presence of
+ *  the AV-consensus dimension for the composable malicious-evidence floor. Only
+ *  hashes in external scope; the caller still gates on benign ceiling / no
+ *  contradiction so clean files and NSRL known-good stay safe. */
+export function hasMeaningfulHashDetection(
   indicatorType: IndicatorType,
   scoringEvidence: Evidence[],
   scope: ScoringScope

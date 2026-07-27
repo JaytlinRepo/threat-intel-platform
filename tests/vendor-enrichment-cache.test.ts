@@ -35,21 +35,45 @@ describe("vendorEnrichmentCacheKey", () => {
 });
 
 describe("vendorCacheExpiresAt", () => {
+  const claim = {
+    externalId: "x",
+    indicatorType: "ip" as const,
+    indicatorValue: "1.2.3.4",
+    claimType: "reputation_assertion" as const,
+    claimSummary: "test",
+    sourceConfidence: 0.5,
+    observedAt: "2026-01-01T00:00:00.000Z",
+    assertedAt: "2026-01-01T00:00:00.000Z",
+    signal: "neutral" as const,
+  };
+  const hoursUntil = (d: Date) => (d.getTime() - Date.now()) / (60 * 60 * 1000);
+
   it("uses shorter TTL for empty claim sets", () => {
     const empty = vendorCacheExpiresAt([]);
-    const withClaims = vendorCacheExpiresAt([
-      {
-        externalId: "x",
-        indicatorType: "ip",
-        indicatorValue: "1.2.3.4",
-        claimType: "reputation_assertion",
-        claimSummary: "test",
-        sourceConfidence: 0.5,
-        observedAt: "2026-01-01T00:00:00.000Z",
-        assertedAt: "2026-01-01T00:00:00.000Z",
-        signal: "neutral",
-      },
-    ]);
+    const withClaims = vendorCacheExpiresAt([claim]);
     expect(withClaims.getTime() - empty.getTime()).toBeGreaterThan(0);
+  });
+
+  it("caches immutable file hashes for 30 days", () => {
+    expect(hoursUntil(vendorCacheExpiresAt([claim], undefined, "hash_sha256"))).toBeCloseTo(720, 0);
+    expect(hoursUntil(vendorCacheExpiresAt([claim], undefined, "hash_md5"))).toBeCloseTo(720, 0);
+  });
+
+  it("caches volatile IP/domain/URL indicators for 24 hours", () => {
+    expect(hoursUntil(vendorCacheExpiresAt([claim], undefined, "ip"))).toBeCloseTo(24, 0);
+    expect(hoursUntil(vendorCacheExpiresAt([claim], undefined, "domain"))).toBeCloseTo(24, 0);
+    expect(hoursUntil(vendorCacheExpiresAt([claim], undefined, "url"))).toBeCloseTo(24, 0);
+  });
+
+  it("falls through to the 7-day default for types without an override (email)", () => {
+    expect(hoursUntil(vendorCacheExpiresAt([claim], undefined, "email"))).toBeCloseTo(168, 0);
+  });
+
+  it("lets an immutable-evidence kind override win over the IOC type", () => {
+    // A sandbox detonation of a hash is 90d — the kind claim beats the 30d type default.
+    expect(hoursUntil(vendorCacheExpiresAt([claim], "hatching_triage", "hash_sha256"))).toBeCloseTo(
+      24 * 90,
+      0
+    );
   });
 });

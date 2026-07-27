@@ -11,11 +11,11 @@ import {
 import {
   hashEvidenceCoefficient,
   hashReputationWeightMultiplier,
-  hashVendorConsensusBonus,
   HASH_EXTERNAL_EXPECTED_EVIDENCE,
 } from "./scoring-hash";
 import { ipEvidenceCoefficient, ipReputationWeightMultiplier } from "./scoring-ip";
 import { domainReputationWeightMultiplier } from "./scoring-domain";
+import { assessCorroboration } from "./scoring-corroboration";
 import { applySourceConsensusToEvidenceDelta } from "./scoring-consensus";
 import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvidence } from "./scoring-signals";
 import { CURATED_FEED_RELIABILITY } from "./scoring-benign-consensus";
@@ -28,7 +28,9 @@ import {
   applyBenignConsensusAdjustments,
   applyDropperUrlFloor,
   applyAuthoritativeFloors,
-  applyHashCriticalFloor,
+  applyMaliciousEvidenceFloor,
+  applyIpMaliciousReputationFloor,
+  applyIpCorroboratedReputationFloor,
   applyFailedDispositionDampener,
   SCORE_FLOOR_MEDIUM,
   SCORE_FLOOR_HIGH,
@@ -243,6 +245,18 @@ export interface ContributionContext {
    *  ANY source including a community OTX pulse. Like `curatedMalwareAttribution`
    *  it only lifts an EXISTING weak vendor detection, never a bare attribute. */
   attributeCorroboration?: boolean;
+  /** Count of INDEPENDENT strong malicious dimensions in the evidence set (distinct
+   *  vendor families: strong VT, AbuseIPDB ≥75%, GreyNoise-malicious, curated
+   *  malware_association, OpenPhish/GSB verdict). The scored row is itself one
+   *  dimension. See scoring-corroboration.ts. */
+  independentStrongDimensions?: number;
+  /** True when the evidence clears the independent-dimension corroboration
+   *  threshold: 2 independent STRONG dims OR 3 independent MODERATE-or-above dims
+   *  (`assessCorroboration`). The strong-single-vendor multiplier applies in FULL
+   *  only when this (or attribute corroboration) holds; a lone strong vendor is
+   *  gated down to `loneStrongVendorMultiplier`. Weighted by independence dimension,
+   *  not by vendor/engine/report count. See scoring-corroboration.ts. */
+  corroborated?: boolean;
 }
 
 // Layer 1: signed contribution for one evidence record.
@@ -269,12 +283,14 @@ export function computeContribution(
     indicatorType != null
       ? ipReputationWeightMultiplier(indicatorType, ev, scope, {
           attributeCorroboration: context?.attributeCorroboration ?? false,
+          corroborated: context?.corroborated ?? false,
         })
       : 1;
   const domainWeightMultiplier =
     indicatorType != null
       ? domainReputationWeightMultiplier(indicatorType, ev, scope, {
           attributeCorroboration: context?.attributeCorroboration ?? false,
+          corroborated: context?.corroborated ?? false,
         })
       : 1;
 
@@ -571,10 +587,17 @@ function assembleVerdict(
   // existing weak vendor detection, never a bare attribute (see the multipliers).
   const attributeCorroboration =
     curatedMalwareAttribution || hasStructuredThreatAttribution(scoringEvidence);
+  // Corroboration gate: do the INDEPENDENT malicious dimensions clear the
+  // threshold (2 strong OR 3 moderate)? The strong-single-vendor multiplier only
+  // fires in full when corroborated (or attribution corroborates) — a lone strong
+  // vendor is a lead, not a verdict (rubric 1.3.0). Weighted by independence
+  // dimension, not by vendor/engine/report count (VT's 90 engines = one dimension).
+  const corroboration = assessCorroboration(scoringEvidence, sources);
   const factors = scoringEvidence.map((ev) =>
     computeContribution(ev, sources[ev.sourceId], now, scope, indicator.type, {
       curatedMalwareAttribution,
       attributeCorroboration,
+      corroborated: corroboration.corroborated,
     })
   );
   let completeness = computeCompleteness(indicator, scoringEvidence, scope);
@@ -598,8 +621,6 @@ function assembleVerdict(
     breakdown,
     coefficient: evidenceCoefficient,
   });
-  const hashConsensusBonus =
-    hashVendorConsensusBonus(indicator.type, scoringEvidence, scope) * sourceConsensusMultiplier;
   const internalObservationBonus =
     scope === "external" ? 0 : indicator.internalObservation ? params.internalObservationBonus : 0;
   const cveLinkBonus = Math.max(0, Math.min(80, options?.cveScoreBonus ?? 0));
@@ -617,7 +638,6 @@ function assembleVerdict(
   let raw =
     base +
     evidenceDelta +
-    hashConsensusBonus +
     internalObservationBonus +
     cveLinkBonus +
     unanimousMaliciousBonus;
@@ -675,7 +695,12 @@ function assembleVerdict(
   raw = authoritativeFloorsResult.raw;
   const authoritativeVerdictFloor = authoritativeFloorsResult.authoritativeVerdictFloor;
 
-  const hashCriticalFloorResult = applyHashCriticalFloor({
+  // Composable malicious-evidence floor — a hash reaches its band from the number
+  // of INDEPENDENT first-party malicious dimensions present (meaningful VT
+  // consensus and/or a malicious sandbox detonation), at parity: one dimension →
+  // high, two independent → critical. Replaces the old flat VT bonus + separate
+  // hash-critical and detonation floors. Gated on benign ceiling / contradiction.
+  const maliciousEvidenceFloorResult = applyMaliciousEvidenceFloor({
     raw,
     indicator,
     scoringEvidence,
@@ -683,8 +708,43 @@ function assembleVerdict(
     contradictingStances,
     benignConsensusCeiling,
   });
-  raw = hashCriticalFloorResult.raw;
-  const hashCriticalFloor = hashCriticalFloorResult.hashCriticalFloor;
+  raw = maliciousEvidenceFloorResult.raw;
+  const maliciousEvidenceFloor = maliciousEvidenceFloorResult.maliciousEvidenceFloor;
+  const maliciousFloorCorroborators = maliciousEvidenceFloorResult.maliciousFloorCorroborators;
+
+  // IP composable malicious-REPUTATION floor — the IP analogue of the hash floor,
+  // but conservative (reputation, not observation): three INDEPENDENT reputation
+  // dimensions must agree the IP is actively malicious — AbuseIPDB high-confidence
+  // abuse + a strong VT multi-engine detection + GreyNoise MALICIOUS — to floor to
+  // HIGH (never critical). GreyNoise-malicious is the explicit scanner gate that
+  // separates a documented attacker (fin7) from benign background radiation.
+  const ipReputationFloorResult = applyIpMaliciousReputationFloor({
+    raw,
+    indicator,
+    scoringEvidence,
+    scope,
+    contradictingStances,
+    benignConsensusCeiling,
+  });
+  raw = ipReputationFloorResult.raw;
+  const ipReputationFloor = ipReputationFloorResult.ipReputationFloor;
+  const ipReputationFloorDimensions = ipReputationFloorResult.ipReputationFloorDimensions;
+
+  // IP corroborated-reputation MEDIUM floor — the softer sibling of the HIGH floor.
+  // Lifts to MEDIUM ("investigate", a lead) when the independent-dimension threshold
+  // is met (2 strong OR 3 moderate dims, `assessCorroboration` — a dissenting benign
+  // scanner does NOT veto here, unlike the HIGH floor) OR a lone MAXIMAL AbuseIPDB
+  // (100%) row is present. Lone submaximal (75–99%) stays LOW ("the 62").
+  const ipCorroboratedFloorResult = applyIpCorroboratedReputationFloor({
+    raw,
+    indicator,
+    scoringEvidence,
+    scope,
+    benignConsensusCeiling,
+    corroborated: corroboration.corroborated,
+  });
+  raw = ipCorroboratedFloorResult.raw;
+  const ipCorroboratedFloor = ipCorroboratedFloorResult.ipCorroboratedFloor;
 
   // Read EVERY active AbuseIPDB report row (collapse would keep only one),
   // reusing the active set already computed for scoring.
@@ -700,7 +760,8 @@ function assembleVerdict(
     tenantThreat,
     curatedMalwareAttribution,
     authoritativeVerdictFloor,
-    hashCriticalFloor,
+    maliciousEvidenceFloor,
+    ipReputationFloor,
     benignConsensusCeiling,
     isMassScannerNoise,
     params,
@@ -723,19 +784,24 @@ function assembleVerdict(
   const torExitCeiling = torExitCeilingResult.torExitCeiling;
 
   const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, raw));
-  const uncertainty = uncertaintyWithCompleteness(baseUncertainty, completeness, score);
+  // A dominant clean-AV consensus is a decisive read of the score even on thin
+  // coverage, so the band is tight and the low-confidence flag stays off — but
+  // this rides on cleanConsensusCertainty, NOT on inflating completeness (which
+  // must keep reporting honest coverage). certaintyCompleteness is the local
+  // "how sure are we of this score" input; `completeness` remains true coverage.
+  const certaintyCompleteness = cleanConsensusCertainty ? 1 : completeness;
+  const uncertainty = uncertaintyWithCompleteness(baseUncertainty, certaintyCompleteness, score);
   const low = Math.max(SCORE_MIN, score - uncertainty / 2);
   const high = Math.min(SCORE_MAX, score + uncertainty / 2);
 
   const flaggedLowConfidence =
-    completeness < 0.5 && score < SCORE_FLOOR_HIGH;
+    completeness < 0.5 && score < SCORE_FLOOR_HIGH && !cleanConsensusCertainty;
 
   const assembly: AssemblyBreakdown = {
     base,
     evidenceDelta,
     internalObservationBonus,
     cveLinkBonus,
-    hashVendorConsensusBonus: hashConsensusBonus,
     unanimousMaliciousBonus,
     sourceConsensusMultiplier,
     massScannerCeiling,
@@ -744,7 +810,11 @@ function assembleVerdict(
     benignConsensusCeiling,
     dropperUrlFloor,
     authoritativeVerdictFloor,
-    hashCriticalFloor,
+    maliciousEvidenceFloor,
+    maliciousFloorCorroborators,
+    ipReputationFloor,
+    ipReputationFloorDimensions,
+    ipCorroboratedFloor,
     cleanConsensusCertainty,
     dispositionDampener,
     finalScore: score,
@@ -848,7 +918,12 @@ export function computeScoreConfidence(verdict: Verdict): number {
     flaggedLowConfidence,
   } = verdict;
 
-  const coverage = completeness;
+  // Coverage feeds confidence, but a dominant clean-AV consensus is a decisive
+  // read even when coverage is thin — its certainty rides on cleanConsensusCertainty
+  // rather than on completeness (which stays honest at true coverage). This is the
+  // "confidence, not completeness" split: the analyst sees low completeness AND high
+  // confidence — "the evidence we have is clear, we don't have much of it."
+  const coverage = assembly.cleanConsensusCertainty ? 1 : completeness;
   const bandWidth = (uncertaintyHigh - uncertaintyLow) / SCORE_MAX;
   const tightness = 1 - Math.min(1, bandWidth * 1.25);
   const grounding = Math.min(1, aggregation.effectiveN / 2);
@@ -865,6 +940,19 @@ export function computeScoreConfidence(verdict: Verdict): number {
 
   if (flaggedLowConfidence) {
     confidence *= 0.75;
+  }
+
+  // Confidence coupling for the composable malicious-evidence floor: when a hash's
+  // band was SET by the floor (maliciousEvidenceFloor non-null), the certainty of
+  // that band is bounded by how many INDEPENDENT dimensions corroborated it. A
+  // single-dimension floor (one VT consensus OR one detonation) is a real but
+  // single-source assertion — it must not read as near-certain; two independent
+  // dimensions agreeing lift the cap. This keeps parity with the score itself:
+  // reaching critical needs corroboration, and so does high confidence in it.
+  if (assembly.maliciousEvidenceFloor != null) {
+    const floorConfidenceCap =
+      (assembly.maliciousFloorCorroborators ?? 0) >= 2 ? 0.75 : 0.55;
+    confidence = Math.min(confidence, floorConfidenceCap);
   }
 
   // Cap by how accurate the model actually is at this bucket — you can't be more

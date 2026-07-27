@@ -22,6 +22,35 @@ import {
 const DEFAULT_SUCCESS_TTL_HOURS = 168; // 7 days
 const DEFAULT_EMPTY_TTL_HOURS = 6;
 
+// Per-kind long-lived success TTL. Sandbox-detonation evidence is a property of the
+// file bytes: immutable, context-free, and cross-tenant-safe — the same hash
+// detonates the same way forever. So its report is cacheable for MONTHS, not the
+// 7-day vendor default (a re-detonation is wasted compute and a wasted API call).
+// Overridable per-kind via VENDOR_CACHE_TTL_HOURS_<KIND> without disturbing the
+// global default the volatile vendors use.
+const DETONATION_SUCCESS_TTL_HOURS = 24 * 90; // 90 days
+const KIND_SUCCESS_TTL_HOURS: Partial<Record<IntegrationKind, number>> = {
+  hatching_triage: DETONATION_SUCCESS_TTL_HOURS,
+};
+
+// Per-IOC-type success TTL. Freshness need is a property of what the indicator IS,
+// not which vendor answered: a file hash's behavior is immutable (30d), while an IP
+// or domain can be reassigned or fast-fluxed within hours, so a week-old verdict on
+// one is a wrong verdict (24h). A flat TTL over-caches the volatile and under-caches
+// the immutable. Types absent from this table fall through to the global default
+// (email → 7d). Overridable per-type via VENDOR_CACHE_TTL_HOURS_TYPE_<TYPE> without
+// disturbing the global default. A per-kind override (immutable evidence like a
+// sandbox detonation) still wins over this — it's a stronger immutability claim.
+const HASH_SUCCESS_TTL_HOURS = 24 * 30; // 30 days — file behavior is immutable
+const VOLATILE_SUCCESS_TTL_HOURS = 24; // IP / domain / URL — reassignment & fast-flux
+const INDICATOR_TYPE_SUCCESS_TTL_HOURS: Partial<Record<IndicatorType, number>> = {
+  hash_sha256: HASH_SUCCESS_TTL_HOURS,
+  hash_md5: HASH_SUCCESS_TTL_HOURS,
+  ip: VOLATILE_SUCCESS_TTL_HOURS,
+  domain: VOLATILE_SUCCESS_TTL_HOURS,
+  url: VOLATILE_SUCCESS_TTL_HOURS,
+};
+
 export function isVendorEnrichmentCacheEnabled(): boolean {
   if (process.env.VENDOR_ENRICHMENT_CACHE === "0") return false;
   return isDatabaseConfigured();
@@ -35,14 +64,40 @@ export function isWeeklyVendorCacheWriteMode(): boolean {
   return true;
 }
 
-function ttlHoursForResult(claims: NormalizedClaim[]): number {
-  const emptyHours = Number(process.env.VENDOR_CACHE_EMPTY_TTL_HOURS ?? DEFAULT_EMPTY_TTL_HOURS);
-  const successHours = Number(process.env.VENDOR_CACHE_TTL_HOURS ?? DEFAULT_SUCCESS_TTL_HOURS);
-  return claims.length > 0 ? successHours : emptyHours;
+function ttlHoursForResult(
+  claims: NormalizedClaim[],
+  kind?: IntegrationKind,
+  indicatorType?: IndicatorType
+): number {
+  if (claims.length === 0) {
+    return Number(process.env.VENDOR_CACHE_EMPTY_TTL_HOURS ?? DEFAULT_EMPTY_TTL_HOURS);
+  }
+  // A kind with a long-lived success TTL (immutable evidence) wins over everything —
+  // it's the strongest immutability claim — and stays tunable via VENDOR_CACHE_TTL_HOURS_<KIND>.
+  const kindOverride = kind ? KIND_SUCCESS_TTL_HOURS[kind] : undefined;
+  if (kindOverride !== undefined) {
+    const kindEnv = process.env[`VENDOR_CACHE_TTL_HOURS_${kind!.toUpperCase()}`];
+    return Number(kindEnv ?? kindOverride);
+  }
+  // Otherwise freshness follows what the indicator IS (hash immutable, IP/domain volatile),
+  // tunable per-type via VENDOR_CACHE_TTL_HOURS_TYPE_<TYPE>. Types not in the table
+  // (email) fall through to the global default.
+  const typeOverride = indicatorType
+    ? INDICATOR_TYPE_SUCCESS_TTL_HOURS[indicatorType]
+    : undefined;
+  if (typeOverride !== undefined) {
+    const typeEnv = process.env[`VENDOR_CACHE_TTL_HOURS_TYPE_${indicatorType!.toUpperCase()}`];
+    return Number(typeEnv ?? typeOverride);
+  }
+  return Number(process.env.VENDOR_CACHE_TTL_HOURS ?? DEFAULT_SUCCESS_TTL_HOURS);
 }
 
-export function vendorCacheExpiresAt(claims: NormalizedClaim[]): Date {
-  const hours = ttlHoursForResult(claims);
+export function vendorCacheExpiresAt(
+  claims: NormalizedClaim[],
+  kind?: IntegrationKind,
+  indicatorType?: IndicatorType
+): Date {
+  const hours = ttlHoursForResult(claims, kind, indicatorType);
   return new Date(Date.now() + hours * 60 * 60 * 1000);
 }
 
@@ -115,7 +170,7 @@ export async function writeVendorEnrichmentCache(input: {
   if (!isVendorEnrichmentCacheEnabled()) return;
   const indicatorValue = normalizeIndicatorValue(input.indicatorType, input.indicatorValue);
   const cacheKey = vendorEnrichmentCacheKey(input.kind, input.pullConfig);
-  const expiresAt = vendorCacheExpiresAt(input.claims);
+  const expiresAt = vendorCacheExpiresAt(input.claims, input.kind, input.indicatorType);
 
   if (isWeeklyVendorCacheWriteMode()) {
     writeStagingVendorCache({

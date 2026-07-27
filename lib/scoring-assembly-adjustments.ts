@@ -17,8 +17,10 @@ import {
   knownInfrastructure,
   specialUseName,
 } from "./special-use-classification";
-import { hasHashCriticalConsensus } from "./scoring-hash";
+import { hasMeaningfulHashDetection, isHashIndicatorType } from "./scoring-hash";
+import { detonationEvidenceGrade } from "./scoring-detonation";
 import { abuseipdbFailedBlockedBruteforce, abuseipdbFailedBlockedMidImpact } from "./scoring-ip";
+import { parseVtAnalysisStatsFromClaim, resolveVtReputationSignal } from "./vt-reputation";
 import {
   classifyAbuseIPDBActivityFromReportClaims,
   hasSevereBlockedActivity,
@@ -159,7 +161,7 @@ export function applyKnownInfraCeiling(input: {
 // present — "Not present in Tor Project exit list…" must NOT match.
 const TOR_EXIT_POSITIVE_MARKER = /\bTor exit\b|\bPresent in Tor Project exit list\b/i;
 
-function isTorExitIndicator(evidence: Evidence[]): boolean {
+export function isTorExitIndicator(evidence: Evidence[]): boolean {
   return evidence.some((ev) => TOR_EXIT_POSITIVE_MARKER.test(ev.claimValue));
 }
 
@@ -236,10 +238,16 @@ export function applyBenignConsensusAdjustments(input: {
     // Overwhelming clean AV majority (e.g. 89-of-91 vendors "not bad") with only a
     // sub-threshold minority flag. Those 89 vendors are decisive about the true
     // state, so confidence should read high — but a real minority still flags it,
-    // so we do NOT floor the score. Confidence only: full completeness + exempt the
-    // per-bucket model cap (see computeScoreConfidence). Score is left untouched.
+    // so we do NOT floor the score. This raises CONFIDENCE only, never completeness:
+    // agreement among the sources we have is a different quantity from coverage of
+    // the sources we'd want. One dimension (VT) agreeing with itself, however many
+    // engines fire, is not comprehensive coverage — so completeness stays at its
+    // honest value and cleanConsensusCertainty carries the confidence boost
+    // downstream (tight band + no low-confidence flag + exempt the per-bucket model
+    // cap; see computeScoreConfidence / uncertaintyWithCompleteness). Reporting
+    // completeness=1 here overstated coverage and let a user muting the dissenting
+    // source manufacture a "certain" verdict on thinner evidence. Score is untouched.
     cleanConsensusCertainty = true;
-    completeness = 1;
   }
   return { raw, completeness, benignConsensusCeiling, cleanConsensusCertainty };
 }
@@ -304,34 +312,262 @@ export function applyAuthoritativeFloors(input: {
   return { raw, authoritativeVerdictFloor };
 }
 
-// Hash critical floor — a file hash with a MEANINGFUL malicious AV consensus
-// (≥3 flagging engines AND ≥8% of the panel — see meaningfulHashDetection) is the
-// malicious artifact itself, not shared infra: there's no benign explanation the
-// way a busy IP/domain has. So it should land in "critical", never merely "high",
-// regardless of how the consensus math lands. The bar is "meaningful" (a benign
-// file rarely clears both), not a full-panel majority. Gated like the
-// authoritative floor: skip when a benign ceiling applied or any source
-// contradicts (e.g. an NSRL known-good row), so benign still wins.
-export function applyHashCriticalFloor(input: {
+// Unified composable malicious-evidence floor — the single hash floor that
+// replaces the old flat hash vendor-consensus bonus, the hash-critical floor, and
+// the standalone detonation floor. It treats the two kinds of first-party
+// malicious hash evidence as PARITY dimensions:
+//   • av_consensus — a MEANINGFUL VirusTotal detection (≥3 engines AND ≥8% of the
+//     panel, per meaningfulHashDetection). Thin/heuristic VT does NOT qualify.
+//   • detonation   — a MALICIOUS sandbox detonation with observed behavior or an
+//     extracted C2 config (detonationEvidenceGrade). Evasion-only runs do NOT
+//     qualify — they observed nothing, so they corroborate nothing.
+//
+// The floor is COMPOSED from the number of INDEPENDENT corroborating dimensions,
+// not from a flat per-mechanism step:
+//   • 1 independent malicious dimension  → HIGH     (500)
+//   • 2 independent malicious dimensions → CRITICAL (800)
+//   • formula: min(SCORE_MAX, SCORE_FLOOR_HIGH + 300·(corroborators−1))
+//   • a suspicious-only detonation (no confirmed-malicious dimension) → MEDIUM (200)
+//
+// Parity is the whole point (the flagged inversion): a lone VT consensus and a
+// lone malicious detonation BOTH reach exactly HIGH and no further — reaching
+// CRITICAL requires two INDEPENDENT kinds of evidence agreeing, so no single
+// mechanism can flat-step a hash to critical on its own. Gated exactly like the
+// floors it replaces: hash type, external scope, no benign ceiling, no
+// contradicting stance (an NSRL known-good row keeps a clean file safe).
+//
+// Returns the corroborator count so confidence can be COUPLED to it downstream —
+// a single-dimension floor is a real but single-source assertion and must not read
+// as near-certain (see computeScoreConfidence).
+export function applyMaliciousEvidenceFloor(input: {
   raw: number;
   indicator: Indicator;
   scoringEvidence: Evidence[];
   scope: ScoringScope;
   contradictingStances: number;
   benignConsensusCeiling: number | null;
-}): { raw: number; hashCriticalFloor: number | null } {
-  let raw = input.raw;
-  let hashCriticalFloor: number | null = null;
+}): {
+  raw: number;
+  maliciousEvidenceFloor: number | null;
+  maliciousFloorCorroborators: number | null;
+} {
+  const raw = input.raw;
+  const noFloor = {
+    raw,
+    maliciousEvidenceFloor: null,
+    maliciousFloorCorroborators: null,
+  };
   if (
-    input.benignConsensusCeiling === null &&
-    input.contradictingStances === 0 &&
-    raw < SCORE_FLOOR_CRITICAL &&
-    hasHashCriticalConsensus(input.indicator.type, input.scoringEvidence, input.scope)
+    !isHashIndicatorType(input.indicator.type) ||
+    input.scope !== "external" ||
+    input.benignConsensusCeiling !== null
   ) {
-    hashCriticalFloor = raw;
-    raw = SCORE_FLOOR_CRITICAL;
+    return noFloor;
   }
-  return { raw, hashCriticalFloor };
+
+  // Count the INDEPENDENT malicious-evidence dimensions present on this hash.
+  let corroborators = 0;
+  if (hasMeaningfulHashDetection(input.indicator.type, input.scoringEvidence, input.scope)) {
+    corroborators += 1;
+  }
+  const detGrade = detonationEvidenceGrade(input.indicator.type, input.scoringEvidence);
+  if (detGrade === "malicious") corroborators += 1;
+
+  const contradicted = input.contradictingStances !== 0;
+  let floorScore: number | null = null;
+  if (contradicted) {
+    // A credible known-good contradiction (e.g. an NSRL hashset-membership row)
+    // must keep a genuinely CLEAN file safe — but it must NOT fully veto a
+    // MEANINGFUL multi-engine detection or a confirmed-malicious detonation, or a
+    // signed / weaponized-known-good sample collapses to the benign floor. Such
+    // authoritative-malicious evidence holds at MEDIUM (one band below the
+    // uncontested HIGH): the contradiction CAPS the band, it doesn't erase the
+    // detection. Thin/heuristic evidence stays below the meaningfulHashDetection
+    // bar and yields no floor here, so a truly clean file with a spurious 1-2
+    // engine flag + a known-good row still scores benign. A suspicious-only
+    // detonation under contradiction is too weak to overcome the known-good row.
+    if (corroborators >= 1) floorScore = SCORE_FLOOR_MEDIUM;
+  } else if (corroborators >= 1) {
+    floorScore = Math.min(
+      SCORE_FLOOR_CRITICAL + 200, // SCORE_MAX (1000) — the ceiling of the scale.
+      SCORE_FLOOR_HIGH + 300 * (corroborators - 1)
+    );
+  } else if (detGrade === "suspicious") {
+    // Only a suspicious detonation — a weak signal, not confirmed-malicious.
+    floorScore = SCORE_FLOOR_MEDIUM;
+  }
+
+  if (floorScore === null || raw >= floorScore) {
+    // No qualifying evidence, or the additive score already clears the floor —
+    // report the corroborators only when the floor actually SET the band (below),
+    // so confidence coupling never fires on a naturally-high score.
+    return noFloor;
+  }
+  return {
+    raw: floorScore,
+    maliciousEvidenceFloor: raw,
+    maliciousFloorCorroborators: corroborators,
+  };
+}
+
+// IP composable malicious-reputation floor — the IP analogue of the hash
+// malicious-evidence floor, but for REPUTATION rather than first-party
+// observation. An IP has no equivalent of a sandbox detonation the platform ran
+// itself; every IP signal is a third party's reputation assertion. So this floor
+// is deliberately more conservative than the hash one: it never reaches critical
+// (reputation, however corroborated, is softer than an observed detonation) and
+// it fires only when THREE genuinely independent reputation dimensions agree that
+// this IP is actively malicious:
+//   • community_reports  — AbuseIPDB high-confidence abuse (≥ IP_FLOOR_ABUSE_MIN_PCT)
+//   • av_aggregator      — a STRONG VirusTotal multi-engine detection (≥ vtStrongRatio)
+//   • internet_scanning  — GreyNoise classifies the IP MALICIOUS (not a benign scanner)
+//
+// The GreyNoise-malicious requirement is the explicit scanner gate the review
+// called for: it is what distinguishes a documented attacker (fin7/lookup-hot:
+// 90%+ abuse + strong VT + GreyNoise-malicious) from internet background
+// radiation. A benign mass scanner reads GreyNoise-benign, which lands as a
+// CONTRADICTING stance — so both the isMassScanner flag AND contradictingStances
+// gate below independently keep this floor off scanners; we do not rely on the
+// weight arithmetic landing right. The two strong reputation dimensions
+// (abuse + VT) are the "two independent strong dimensions" of the composability
+// principle; GreyNoise-malicious is the corroborator that resolves the
+// scanner-vs-attacker ambiguity in the malicious direction.
+//
+// Gated exactly like the hash floor (external scope, no benign ceiling, no
+// contradicting stance) plus the IP-specific !isMassScanner check. The trigger
+// set is a strict subset of the analyst rubric's "high" matrix cell
+// (abusePct ≥ 90 AND strong VT AND GreyNoise malicious → high), so any case this
+// lifts is one the rubric already labels high — it can only close divergences,
+// never open them. Floors to HIGH only; a case that already scores ≥ HIGH is
+// untouched (raw >= floor short-circuits).
+const IP_FLOOR_ABUSE_MIN_PCT = 90;
+
+function abuseConfidencePct(claimValue: string): number | null {
+  const match = claimValue.match(/AbuseIPDB:\s*(\d+)% abuse confidence/i);
+  return match ? Number(match[1]) : null;
+}
+
+export function applyIpMaliciousReputationFloor(input: {
+  raw: number;
+  indicator: Indicator;
+  scoringEvidence: Evidence[];
+  scope: ScoringScope;
+  contradictingStances: number;
+  benignConsensusCeiling: number | null;
+}): {
+  raw: number;
+  ipReputationFloor: number | null;
+  ipReputationFloorDimensions: number | null;
+} {
+  const raw = input.raw;
+  const noFloor = {
+    raw,
+    ipReputationFloor: null,
+    ipReputationFloorDimensions: null,
+  };
+  if (
+    input.indicator.type !== "ip" ||
+    input.scope !== "external" ||
+    input.benignConsensusCeiling !== null ||
+    input.indicator.isMassScanner ||
+    input.contradictingStances !== 0
+  ) {
+    return noFloor;
+  }
+
+  let strongAbuse = false;
+  let strongVt = false;
+  let greynoiseMalicious = false;
+  for (const ev of input.scoringEvidence) {
+    if (ev.signal !== "supporting") continue;
+    if (ev.claimType === "reputation_assertion") {
+      const abusePct = abuseConfidencePct(ev.claimValue);
+      if (abusePct !== null) {
+        if (abusePct >= IP_FLOOR_ABUSE_MIN_PCT) strongAbuse = true;
+        continue;
+      }
+      const stats = parseVtAnalysisStatsFromClaim(ev.claimValue);
+      if (stats && resolveVtReputationSignal(stats).consensusBand === "strong") {
+        strongVt = true;
+      }
+    } else if (ev.claimType === "greynoise_classification") {
+      if (/GreyNoise:\s*malicious/i.test(ev.claimValue)) greynoiseMalicious = true;
+    }
+  }
+
+  // All three independent dimensions must agree. Two strong reputation dimensions
+  // (abuse + VT) corroborated by GreyNoise-malicious → the documented-attacker
+  // shape. Anything short of all three is left to the additive score / other
+  // floors (a lone strong vendor is intentionally NOT floored — that's "the 62").
+  if (!strongAbuse || !strongVt || !greynoiseMalicious) return noFloor;
+
+  const floorScore = SCORE_FLOOR_HIGH;
+  if (raw >= floorScore) return noFloor;
+  return {
+    raw: floorScore,
+    ipReputationFloor: raw,
+    ipReputationFloorDimensions: 3,
+  };
+}
+
+// IP corroborated-reputation MEDIUM floor — the softer sibling of the HIGH floor
+// above. Where that floor demands the exact documented-attacker triple (abuse≥90 +
+// strong VT + GreyNoise-malicious, no dissent → HIGH), this one lifts to MEDIUM
+// ("investigate", a lead) in the two cases the HIGH floor deliberately leaves on
+// the table but which must NOT read as LOW (corpus 1.7.0, provisional):
+//
+//   (a) CORROBORATED reputation — 2 independent STRONG dims OR 3 independent
+//       MODERATE-or-above dims agree the IP is malicious (`assessCorroboration`).
+//       Unlike the HIGH floor this does NOT bail on a contradicting stance: a lone
+//       benign GreyNoise sensor must not veto two strong malicious vendors. That is
+//       exactly syn_split_3v1 (AbuseIPDB 88% + strong VT, one benign GreyNoise) —
+//       previously a false-negative LOW (83).
+//   (b) LONE MAXIMAL AbuseIPDB (100%) — a single vendor at MAXIMUM confidence is a
+//       lead worth investigating, not noise. Lone SUBMAXIMAL (75–99%) is left to the
+//       additive score (stays LOW — "the 62"); only a maxed 100% is floored. The
+//       oracle track (mal_strong: confirmed-malicious lone-100 IOC) agrees it flags.
+//
+// Same guards as the HIGH floor MINUS the contradicting-stance bail: external IP,
+// no benign/mass-scanner ceiling, not a mass scanner. Floors to MEDIUM only; a case
+// already ≥ MEDIUM (incl. one the HIGH floor just lifted) short-circuits.
+export function applyIpCorroboratedReputationFloor(input: {
+  raw: number;
+  indicator: Indicator;
+  scoringEvidence: Evidence[];
+  scope: ScoringScope;
+  benignConsensusCeiling: number | null;
+  corroborated: boolean;
+}): {
+  raw: number;
+  ipCorroboratedFloor: number | null;
+} {
+  const raw = input.raw;
+  const noFloor = { raw, ipCorroboratedFloor: null };
+  if (
+    input.indicator.type !== "ip" ||
+    input.scope !== "external" ||
+    input.benignConsensusCeiling !== null ||
+    input.indicator.isMassScanner
+  ) {
+    return noFloor;
+  }
+
+  let loneMaximalAbuse = false;
+  if (!input.corroborated) {
+    for (const ev of input.scoringEvidence) {
+      if (ev.signal !== "supporting" || ev.claimType !== "reputation_assertion") continue;
+      if (abuseConfidencePct(ev.claimValue) === 100) {
+        loneMaximalAbuse = true;
+        break;
+      }
+    }
+  }
+
+  if (!input.corroborated && !loneMaximalAbuse) return noFloor;
+
+  const floorScore = SCORE_FLOOR_MEDIUM;
+  if (raw >= floorScore) return noFloor;
+  return { raw: floorScore, ipCorroboratedFloor: raw };
 }
 
 // Failed-disposition dampener — the AbuseIPDB report comments identify the
@@ -369,7 +605,11 @@ export function applyFailedDispositionDampener(input: {
   tenantThreat: boolean;
   curatedMalwareAttribution: boolean;
   authoritativeVerdictFloor: number | null;
-  hashCriticalFloor: number | null;
+  maliciousEvidenceFloor: number | null;
+  /** IP reputation floor — three independent reputation dimensions already agreed
+   *  this IP is actively malicious; a failed-brute-force disposition must not then
+   *  undo that corroborated verdict (parity with the hash maliciousEvidenceFloor). */
+  ipReputationFloor: number | null;
   benignConsensusCeiling: number | null;
   /** Mass-scanner noise — failed-disposition dampener must not fight the ceiling. */
   isMassScannerNoise: boolean;
@@ -421,7 +661,8 @@ export function applyFailedDispositionDampener(input: {
     !input.tenantThreat &&
     !input.curatedMalwareAttribution &&
     input.authoritativeVerdictFloor === null &&
-    input.hashCriticalFloor === null &&
+    input.maliciousEvidenceFloor === null &&
+    input.ipReputationFloor === null &&
     input.benignConsensusCeiling === null &&
     !input.isMassScannerNoise &&
     (lowImpactFailed || midImpactFailed)

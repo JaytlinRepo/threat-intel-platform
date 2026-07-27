@@ -219,6 +219,9 @@ export function buildLiveCalibrationCases(limit = 100): CalibrationCase[] {
       expectedBucket: rubric.bucket,
       expectedScoreRange: rubric.scoreRange,
       rationale: `Live snapshot: ${candidate.label}`,
+      // "Live" is a value-provenance label only: the IOC VALUES are real, but the
+      // evidence is fixture-shaped and the LABEL is rubric-derived. Not observed.
+      labelProvenance: "rubric",
     });
   }
   return cases;

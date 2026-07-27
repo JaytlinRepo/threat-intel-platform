@@ -40,6 +40,7 @@ function tierCase(input: {
     expectedScoreRange: rubric.scoreRange,
     rationale: `[${tier.id}] ${tier.label}: ${rubric.rationale}`,
     hardConstraints: input.hardConstraints ?? rubric.hardConstraints,
+    labelProvenance: "rubric",
   };
 }
 

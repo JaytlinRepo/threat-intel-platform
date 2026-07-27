@@ -49,6 +49,8 @@ describe("prisma migrations", () => {
       "20260721220000_platform_corpus",
       "20260723120000_lookup_oauth",
       "20260726160000_lookup_share_forever_outcome",
+      "20260726180000_oem_durable_stores",
+      "20260726190000_oem_verdict_outcomes",
     ]);
   });
 

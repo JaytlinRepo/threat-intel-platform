@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   parseVtDetectionFromClaim,
-  hashVendorConsensusBonus,
+  meaningfulHashDetection,
   hashReputationWeightMultiplier,
 } from "@/lib/scoring-hash";
 import { computeCompleteness, computeVerdict, bucketFromScore } from "@/lib/scoring";
@@ -34,7 +34,7 @@ describe("parseVtDetectionFromClaim", () => {
 });
 
 describe("hash external scoring", () => {
-  it("treats vendor reputation as the external completeness baseline for hashes", () => {
+  it("treats reputation + detonation as the external completeness schema for hashes", () => {
     const indicator = makeIndicator({
       type: "hash_sha256",
       value: "8cbd47119356081e70fc023d3ac78af560651e7932636adeca7bec96b09e0e95",
@@ -49,10 +49,12 @@ describe("hash external scoring", () => {
         signal: "supporting",
       }),
     ];
-    expect(computeCompleteness(indicator, evidence, "external")).toBe(1);
+    // Reputation is present but sandbox_detonation is not — 1 of 2 expected → 0.5.
+    // A hash the engine hasn't seen detonated is no longer treated as complete.
+    expect(computeCompleteness(indicator, evidence, "external")).toBe(0.5);
   });
 
-  it("scores strong lone VirusTotal hash consensus as critical", () => {
+  it("floors a strong lone VirusTotal hash consensus to HIGH (one independent dimension, parity)", () => {
     const indicator = makeIndicator({
       type: "hash_sha256",
       value: "8cbd47119356081e70fc023d3ac78af560651e7932636adeca7bec96b09e0e95",
@@ -74,13 +76,16 @@ describe("hash external scoring", () => {
       NOW,
       { scoringScope: "external" }
     );
-    expect(verdict.score).toBeGreaterThanOrEqual(800);
-    expect(bucketFromScore(verdict.score)).toBe("critical");
-    expect(verdict.assembly.hashVendorConsensusBonus).toBeGreaterThan(400);
-    expect(verdict.flaggedLowConfidence).toBe(false);
+    // Single malicious dimension (AV consensus, no detonation) → HIGH, not critical.
+    // Reaching critical now requires a SECOND independent dimension to corroborate.
+    expect(verdict.score).toBeGreaterThanOrEqual(500);
+    expect(verdict.score).toBeLessThan(800);
+    expect(bucketFromScore(verdict.score)).toBe("high");
+    expect(verdict.assembly.maliciousEvidenceFloor).not.toBeNull();
+    expect(verdict.assembly.maliciousFloorCorroborators).toBe(1);
   });
 
-  it("does not apply hash consensus bonus to IPs with lone VirusTotal reputation", () => {
+  it("does not apply the malicious-evidence floor to IPs with lone VirusTotal reputation", () => {
     const indicator = makeIndicator({ type: "ip" });
     const evidence = [
       makeEvidence({
@@ -99,7 +104,7 @@ describe("hash external scoring", () => {
       NOW,
       { scoringScope: "external" }
     );
-    expect(verdict.assembly.hashVendorConsensusBonus).toBe(0);
+    expect(verdict.assembly.maliciousEvidenceFloor).toBeNull();
     expect(verdict.score).toBeLessThan(700);
   });
 
@@ -113,13 +118,14 @@ describe("hash external scoring", () => {
     expect(hashReputationWeightMultiplier("ip", ev, "external")).toBe(1);
   });
 
-  it("hashVendorConsensusBonus ignores weak engine counts", () => {
+  it("meaningfulHashDetection ignores weak engine counts", () => {
     const ev = makeEvidence({
       claimType: "reputation_assertion",
       claimValue: "VirusTotal: 1 malicious · 0 suspicious · 62 harmless (63 engines)",
       signal: "supporting",
     });
-    expect(hashVendorConsensusBonus("hash_sha256", [ev], "external")).toBe(0);
+    // 1 engine / 63 is below the ≥3-engine AND ≥8% bar — not a corroborating dimension.
+    expect(meaningfulHashDetection(ev)).toBe(false);
   });
 
   // A CIRCL/NSRL known-good hit emits a `contradicting` reputation row so a
@@ -171,10 +177,12 @@ describe("hash external scoring", () => {
       { scoringScope: "external" }
     );
     // The benign-consensus (noise-domination) ceiling must NOT fire. The known-good
-    // row deliberately skips the hash-critical floor (so this is NOT force-critical),
-    // but the real VT detection keeps the score elevated at medium rather than
-    // collapsing to the benign floor (~5).
+    // contradiction CAPS the malicious-evidence floor one band down (it doesn't erase
+    // the meaningful 20/70 detection), so this holds at MEDIUM — elevated above the
+    // benign floor (~5) but below the uncontested lone-VT HIGH.
     expect(verdict.assembly.benignConsensusCeiling).toBeNull();
-    expect(verdict.score).toBeGreaterThan(200);
+    expect(bucketFromScore(verdict.score)).toBe("medium");
+    expect(verdict.assembly.maliciousEvidenceFloor).not.toBeNull();
+    expect(verdict.assembly.maliciousFloorCorroborators).toBe(1);
   });
 });

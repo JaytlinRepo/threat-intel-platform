@@ -1,6 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { computeVerdict } from "@/lib/scoring";
-import { withScoringParams } from "@/lib/scoring-params";
+import {
+  DEFAULT_SCORING_PARAMS,
+  resetScoringParams,
+  setScoringParams,
+  withScoringParams,
+} from "@/lib/scoring-params";
+
+// Mechanism-test pin — decouples the dampener/Tor-ceiling TRANSFORM tests from the
+// live calibration magnitude. The 1.7.0 params re-fit (checkpoint a) halved the IP
+// coefficients, so the fixtures below — built to compose to a CRITICAL raw so the
+// transform has something to pull DOWN — now top out at high via a floor, leaving
+// the dampener/ceiling with no critical input to act on. These are UNIT tests of the
+// transform, not of the calibration point, so they pin a regime where the evidence
+// reaches critical again. (Coefficients here are illustrative pre-refit magnitudes,
+// NOT a proposed calibration.) withScoringParams calls inside a test compose on top.
+const MECH_PIN = {
+  ipExternalCoefficient: 18,
+  ipStrongVtMultiplier: 6,
+  abuseipdb100Multiplier: 7,
+} as const;
 import {
   abuseipdbFailedBlockedBruteforce,
   abuseipdbFailedBlockedMidImpact,
@@ -55,22 +74,26 @@ describe("ipReputationWeightMultiplier", () => {
     expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(1.85);
   });
 
-  it("boosts supporting AbuseIPDB high-confidence reputation", () => {
+  it("boosts supporting AbuseIPDB MAXIMAL (100%) reputation ungated (lone-maximal → flags)", () => {
+    // Lone maximal is NOT cut by the corroboration gate — a single vendor at max
+    // confidence is "investigate", not "ignore" (rubric 1.3.0 + oracle mal_strong).
     const ev = makeEvidence({
       claimType: "reputation_assertion",
       signal: "supporting",
       claimValue: "AbuseIPDB: 100% abuse confidence · 182 reports (90d)",
     });
-    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(7); // retuned from 5
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(4); // abuseipdb100Multiplier (was 7)
   });
 
-  it("boosts supporting AbuseIPDB high-confidence reputation below certainty", () => {
+  it("gates lone SUBMAXIMAL (75–99%) AbuseIPDB reputation to the lone-vendor multiplier", () => {
+    // 87% is strong-but-not-maxed and uncorroborated → gated to loneStrongVendorMultiplier
+    // (a lead, not a verdict — preserves "the 62"). Was a flat strong multiplier pre-gate.
     const ev = makeEvidence({
       claimType: "reputation_assertion",
       signal: "supporting",
       claimValue: "AbuseIPDB: 87% abuse confidence · 42 reports (90d)",
     });
-    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(5); // retuned from 3.75
+    expect(ipReputationWeightMultiplier("ip", ev, "external")).toBe(1); // loneStrongVendorMultiplier
   });
 
   it("leaves weak-band minority VT unboosted when uncorroborated", () => {
@@ -96,7 +119,7 @@ describe("ipReputationWeightMultiplier", () => {
     // malware_association — see scoring.ts) rather than the curated flag alone.
     expect(
       ipReputationWeightMultiplier("ip", ev, "external", { attributeCorroboration: true })
-    ).toBe(6); // ipStrongVtMultiplier
+    ).toBe(1.5); // ipStrongVtMultiplier (retuned from 6)
   });
 });
 
@@ -212,7 +235,7 @@ describe("clean multi-vendor IP scoring", () => {
 
     expect(verdict.score).toBe(0);
     expect(verdict.assembly.evidenceDelta).toBe(0);
-    expect(verdict.assembly.hashVendorConsensusBonus).toBe(0);
+    expect(verdict.assembly.maliciousEvidenceFloor).toBeNull();
     expect(verdict.decomposition.every((factor) => factor.contribution < 0)).toBe(true);
   });
 
@@ -333,13 +356,16 @@ describe("clean multi-vendor IP scoring", () => {
       scoringScope: "external",
     });
 
-    // Markers corroborate → VT contribution jumps toward the strong multiplier.
-    // Score lift is less than contribution lift because assembly is non-linear.
+    // Markers corroborate → VT contribution is lifted from the lone-vendor baseline
+    // (multiplier 1) to the STRONG multiplier. Assert against the param itself rather
+    // than a magic number, so the post-1.7.0 retune (ipStrongVtMultiplier 6→1.5) can't
+    // silently collide with a hard-coded boundary.
     expect(withOtx.score).toBeGreaterThan(withoutOtx.score);
     const vtAlone = withoutOtx.decomposition.find((f) => f.sourceId === vt.id)?.contribution ?? 0;
     const vtCorroborated =
       withOtx.decomposition.find((f) => f.sourceId === vt.id)?.contribution ?? 0;
-    expect(vtCorroborated).toBeGreaterThan(vtAlone * 1.5);
+    expect(vtCorroborated).toBeGreaterThan(vtAlone);
+    expect(vtCorroborated).toBeCloseTo(vtAlone * DEFAULT_SCORING_PARAMS.ipStrongVtMultiplier, 4);
   });
 
   it("scores 100% AbuseIPDB consensus in the medium band", () => {
@@ -435,6 +461,11 @@ describe("abuseipdbFailedBlockedMidImpact", () => {
 });
 
 describe("failed-disposition score dampener", () => {
+  // Pin the critical-reaching regime for the whole block (see MECH_PIN). The veto
+  // test (curated C2 → dampener null) is magnitude-independent and still holds.
+  beforeAll(() => setScoringParams(MECH_PIN));
+  afterAll(() => resetScoringParams());
+
   const otx = makeSource({
     id: "src_alienvault_otx",
     name: "AlienVault OTX",
@@ -663,11 +694,19 @@ describe("failed-disposition score dampener", () => {
     const evidence = criticalFailedWebAppEvidence();
     const sources = { [vt.id]: vt, [abuse.id]: abuse, [greynoise.id]: greynoise };
 
-    const withDampener = computeVerdict(indicator, evidence, sources, NOW, {
-      scoringScope: "external",
-    });
-    const withoutDampener = withScoringParams({ dispositionFailedMidMultiplier: 1 }, () =>
+    // This fixture's VT is stronger (20 malicious vs the brute fixture's 14), so at
+    // the describe-level MECH_PIN coefficient its uncapped raw sits high enough that
+    // the MILDER 0.75× dampener (vs brute's 0.5×) can't pull it under 800. Lower the
+    // external coefficient just for this case so the raw lands in the band where the
+    // transform is observable — the point here is the 0.75× tier drops critical→high,
+    // not the exact magnitude (that's the calibration corpus's job, not this unit).
+    const WEB_PIN = { ipExternalCoefficient: 16 } as const;
+    const withDampener = withScoringParams(WEB_PIN, () =>
       computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" })
+    );
+    const withoutDampener = withScoringParams(
+      { ...WEB_PIN, dispositionFailedMidMultiplier: 1 },
+      () => computeVerdict(indicator, evidence, sources, NOW, { scoringScope: "external" })
     );
 
     // Undamped this IP is critical; the milder dampener drops it to high.
@@ -701,6 +740,11 @@ describe("failed-disposition score dampener", () => {
 });
 
 describe("Tor-exit ceiling", () => {
+  // Pin the critical-reaching regime for the whole block (see MECH_PIN). The non-Tor
+  // and curated-C2 cases assert torExitCeiling null, which is magnitude-independent.
+  beforeAll(() => setScoringParams(MECH_PIN));
+  afterAll(() => resetScoringParams());
+
   // Strongly-malicious reputation with a Tor-exit marker but NO curated dedicated-
   // malice verdict — the 107.189.30.69 / shared-exit shape. The AbuseIPDB network-
   // telemetry claim carries the "Tor exit" marker (from data.isTor) that the scorer

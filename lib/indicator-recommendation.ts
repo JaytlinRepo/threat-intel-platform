@@ -13,6 +13,7 @@ import {
   isMassScannerWithoutInternalObservation,
   verdictPresentation,
 } from "@/lib/indicator-verdict";
+import { isTorExitIndicator } from "@/lib/scoring-assembly-adjustments";
 import {
   SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
@@ -85,6 +86,14 @@ export function computeIndicatorRecommendation(
   const tenantVendorConflict = tenantVendorThreatConflict(indicator, evidence, sources);
   const highRiskActivity = HIGH_RISK_ACTIVITY.has(indicator.activityClass);
   const massScannerNoise = isMassScannerWithoutInternalObservation(indicator);
+  // Shared, dual-use infrastructure: a Tor exit relays thousands of privacy-seeking
+  // users alongside any attack traffic, so a hard block has broad collateral. Only
+  // treat as collateral-sensitive when the score sits in the HIGH band — a Tor exit
+  // that reached CRITICAL did so by bypassing the tor-exit ceiling (authoritative
+  // hard verdict / tenant telemetry = confirmed dedicated malicious infra, e.g. an
+  // APT29 relay), where a block IS warranted.
+  const torExitCollateral =
+    isTorExitIndicator(evidence) && verdict.score < SCORE_FLOOR_CRITICAL;
   const presentation = verdictPresentation(indicator, verdict, evidence);
 
   let action: RecommendationAction;
@@ -114,14 +123,25 @@ export function computeIndicatorRecommendation(
   if (tenantVendorConflict && action === "block") {
     action = "monitor";
   }
+  if (torExitCollateral && !tenantThreat && action === "block") {
+    action = "monitor";
+  }
 
   let confidencePct = Math.round(
     Math.min(92, Math.max(35, computeScoreConfidence(verdict) * 100))
   );
-  if (verdict.score >= SCORE_FLOOR_CRITICAL) {
-    confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_CRITICAL);
-  } else if (verdict.score >= SCORE_FLOOR_HIGH) {
-    confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_HIGH);
+  // Band floors below must not override the composable malicious-evidence confidence
+  // coupling: a single-dimension hash floor is capped at 55% in computeScoreConfidence,
+  // and recommendation confidence must stay consistent with the score chip.
+  const singleDimensionMaliciousFloor =
+    verdict.assembly.maliciousEvidenceFloor != null &&
+    (verdict.assembly.maliciousFloorCorroborators ?? 0) < 2;
+  if (!singleDimensionMaliciousFloor) {
+    if (verdict.score >= SCORE_FLOOR_CRITICAL) {
+      confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_CRITICAL);
+    } else if (verdict.score >= SCORE_FLOOR_HIGH) {
+      confidencePct = Math.max(confidencePct, CONFIDENCE_FLOOR_HIGH);
+    }
   }
   if (orgContext?.criticalServiceHit) {
     confidencePct = Math.min(95, confidencePct + 5);
@@ -205,6 +225,11 @@ export function computeIndicatorRecommendation(
     reasons.push({
       id: "mass-scanner-detail",
       text: "Classified mass scanner — suppressed unless seen inside your network",
+    });
+  } else if (torExitCollateral) {
+    reasons.push({
+      id: "tor-exit-collateral",
+      text: "Tor exit — shared infrastructure; blocking the node hits every user behind it. Monitor and scope to the observed session, not the IP",
     });
   } else if (orgContext && orgContext.matchedAssets.length > 0) {
     reasons.push({

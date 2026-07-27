@@ -24,6 +24,7 @@ import { openphishAdapter } from "./openphish";
 import { googleSafeBrowsingAdapter } from "./google-safe-browsing";
 import { circlHashlookupAdapter } from "./circl-hashlookup";
 import { torExitAdapter } from "./tor-exit";
+import { hatchingTriageAdapter } from "./hatching-triage";
 
 const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   // Pull (threat-intel → platform)
@@ -42,6 +43,7 @@ const REGISTRY: Partial<Record<IntegrationKind, Adapter>> = {
   google_safe_browsing: googleSafeBrowsingAdapter,
   circl_hashlookup: circlHashlookupAdapter,
   tor_exit: torExitAdapter,
+  hatching_triage: hatchingTriageAdapter,
   // D&R — outbound push + partner observation pull
   splunk_es: splunkEsAdapter,
   defender_xdr: defenderAdapter,

@@ -1,6 +1,7 @@
 // Senior-analyst maliciousness rubric — rule-derived expected buckets for calibration.
 
 import { parseVtDetectionFromClaim } from "../scoring-hash";
+import { detonationEvidenceGrade } from "../scoring-detonation";
 import {
   SCORE_FLOOR_CRITICAL,
   SCORE_FLOOR_HIGH,
@@ -194,23 +195,73 @@ export function deriveExpectedBucket(input: {
     };
   }
 
-  if (
-    (supportingSources >= 3 && contradictingSources === 0) ||
-    (supportingSources >= 2 && abusePct >= ABUSEIPDB_MODERATE_MIN_PCT && contradictingSources === 0) ||
-    (supportingSources >= 2 && hasStrongVtReputation(scopedEvidence) && contradictingSources === 0) ||
-    (abusePct >= 100 && supportingSources >= 1 && hasCampaignOrMalwareContext(scopedEvidence))
-  ) {
-    const bucket: Bucket =
-      abusePct >= 100 && supportingSources >= 2 && contradictingSources === 0 ? "high" : "medium";
+  // "The 62" (corpus changelog 2026-07-26): raw supportingSources counts a WEAK second
+  // vendor (e.g. a 2% VT ratio) as a corroborating "dimension", manufacturing a false
+  // Medium. Corroboration must be measured in STRONG, independent dimensions — a strong
+  // single vendor plus a trace second signal is still one load-bearing dimension.
+  const strongAbuse = abusePct >= ABUSEIPDB_MODERATE_MIN_PCT;
+  const strongVt = hasStrongVtReputation(scopedEvidence);
+  const campaignContext = hasCampaignOrMalwareContext(scopedEvidence);
+  const gnMalicious = scopedEvidence.some(
+    (ev) =>
+      ev.claimType === "greynoise_classification" &&
+      ev.signal === "supporting" &&
+      greynoiseTone(ev.claimValue) === "malicious"
+  );
+  const strongDimensions =
+    (strongAbuse ? 1 : 0) + (strongVt ? 1 : 0) + (campaignContext ? 1 : 0) + (gnMalicious ? 1 : 0);
+
+  // Behavioral OBSERVATION is not reputation. A confirmed-malicious sandbox
+  // detonation is DIRECT evidence of malicious execution (dropped payload / C2 /
+  // persistence) — categorically stronger than any vendor's community opinion, so
+  // it clears the reputation single-vendor rule below entirely. This mirrors the
+  // engine's composable malicious-evidence floor (scoring-detonation.ts): ONE
+  // independent malicious dimension → high, a SECOND independent dimension →
+  // critical; a suspicious detonation is a medium-only signal. It reuses the SAME
+  // reader the scorer uses (detonationEvidenceGrade) so writer/scorer/rubric never
+  // drift. Justification is the analyst principle (observation ≠ reputation), not
+  // "where the engine lands" — a rule written for reputation must not be applied to
+  // observation, which is the trap this branch exists to avoid. Evasion-shaped
+  // detonations (malicious verdict, nothing observed) grade null and fall through.
+  const detGrade = detonationEvidenceGrade(indicator.type, scopedEvidence);
+  if (detGrade === "malicious") {
+    const secondDimension = strongAbuse || strongVt || gnMalicious;
+    const bucket: Bucket = secondDimension && contradictingSources === 0 ? "critical" : "high";
     return {
       bucket,
       scoreRange: BUCKET_RANGES[bucket],
-      rationale: "Strong multi-source or high-confidence abuse consensus",
+      rationale:
+        secondDimension && contradictingSources === 0
+          ? "Malicious detonation + a second independent malicious dimension (parity floor → critical)"
+          : "Confirmed-malicious sandbox detonation — first-party behavioral proof (parity floor → high)",
+      hardConstraints,
+    };
+  }
+  if (detGrade === "suspicious") {
+    return {
+      bucket: "medium",
+      scoreRange: BUCKET_RANGES.medium,
+      rationale: "Suspicious sandbox detonation — behavioral signal short of confirmed malice",
       hardConstraints,
     };
   }
 
-  if (abusePct >= ABUSEIPDB_MODERATE_MIN_PCT || hasStrongVtReputation(scopedEvidence)) {
+  if (
+    (supportingSources >= 3 && contradictingSources === 0) ||
+    (strongDimensions >= 2 && contradictingSources === 0) ||
+    (abusePct >= 100 && supportingSources >= 1 && campaignContext)
+  ) {
+    const bucket: Bucket =
+      abusePct >= 100 && strongDimensions >= 2 && contradictingSources === 0 ? "high" : "medium";
+    return {
+      bucket,
+      scoreRange: BUCKET_RANGES[bucket],
+      rationale: "Strong multi-source consensus (≥2 corroborating strong dimensions)",
+      hardConstraints,
+    };
+  }
+
+  if (strongAbuse || strongVt) {
     if (contradictingSources > 0) {
       return {
         bucket: "low",
@@ -219,10 +270,23 @@ export function deriveExpectedBucket(input: {
         hardConstraints,
       };
     }
+    // A single strong vendor dimension with ZERO corroboration is a lead, not a Medium
+    // verdict. Only a MAXIMAL AbuseIPDB community signal (100%) clears Medium on its own;
+    // a lone AbuseIPDB 75–99% or a lone strong VT ratio is Low. This matches the engine's
+    // deliberate retune, which lifts only 100% abuse above the Medium floor, not 75/87% —
+    // the naive "single strong vendor → Medium" grid label was the labels-vs-engine gap.
+    if (abusePct >= 100) {
+      return {
+        bucket: "medium",
+        scoreRange: BUCKET_RANGES.medium,
+        rationale: "Maximal single-vendor AbuseIPDB (100%) — actionable without corroboration",
+        hardConstraints,
+      };
+    }
     return {
-      bucket: "medium",
-      scoreRange: BUCKET_RANGES.medium,
-      rationale: "Strong single vendor signal (AbuseIPDB ≥75% or VT ≥15%)",
+      bucket: "low",
+      scoreRange: [40, 199],
+      rationale: "Strong single vendor without corroboration (AbuseIPDB 75–99% or lone VT ≥15%)",
       hardConstraints,
     };
   }
@@ -362,10 +426,13 @@ export function deriveMatrixExpectedBucket(input: {
   }
 
   if (strongVt && input.abusePct >= 15 && input.gnTone !== "benign") {
+    // "The 62": strong VT ratio with only weak/moderate abuse (15–54%) is a single
+    // load-bearing dimension, not corroboration — the ≥55% corroboration case is
+    // handled above. Lone strong VT is a Low lead, not a Medium verdict.
     return {
-      bucket: "medium",
-      scoreRange: BUCKET_RANGES.medium,
-      rationale: "Matrix: strong VT ratio",
+      bucket: "low",
+      scoreRange: [40, 199],
+      rationale: "Matrix: lone strong VT ratio without corroborating abuse",
     };
   }
 
@@ -378,10 +445,22 @@ export function deriveMatrixExpectedBucket(input: {
   }
 
   if (input.abusePct >= ABUSEIPDB_MODERATE_MIN_PCT && input.gnTone !== "benign") {
+    // "The 62": a lone AbuseIPDB signal (VT not strong, GN not malicious — those
+    // corroborated cases are handled above) is a single strong dimension. Only a
+    // MAXIMAL AbuseIPDB 100% clears Medium on its own (matching the engine's retune,
+    // which lifts 100% to ~207 but leaves 75/87% below the floor); 75–99% is a Low
+    // lead pending corroboration.
+    if (input.abusePct >= 100) {
+      return {
+        bucket: "medium",
+        scoreRange: BUCKET_RANGES.medium,
+        rationale: "Matrix: maximal AbuseIPDB (100%) without corroboration",
+      };
+    }
     return {
-      bucket: "medium",
-      scoreRange: BUCKET_RANGES.medium,
-      rationale: "Matrix: AbuseIPDB ≥75% without benign GN override",
+      bucket: "low",
+      scoreRange: [40, 199],
+      rationale: "Matrix: lone AbuseIPDB 75–99% without corroboration",
     };
   }
 

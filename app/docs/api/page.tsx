@@ -14,6 +14,13 @@ import {
 } from "@/lib/api/developer-catalog";
 import { BRAND_NAME } from "@/lib/brand";
 import { BRAND_CARD_WASH_BG_CLASS } from "@/components/design-system/brand-surface";
+import {
+  OEM_FEATURES,
+  OEM_PLAN_LABEL,
+  type OemPlan,
+} from "@/lib/oem/plans";
+
+const OEM_PLAN_ORDER: OemPlan[] = ["developer", "build", "volume", "oem"];
 
 export const metadata: Metadata = {
   title: `API v1 · Developer docs · ${BRAND_NAME}`,
@@ -24,6 +31,7 @@ const TOC = [
   { id: "overview", label: "Overview" },
   { id: "auth", label: "Authentication" },
   { id: "conventions", label: "Conventions" },
+  { id: "licensing", label: "Licensing & attribution" },
   { id: "errors", label: "Errors" },
   { id: "endpoints", label: "Endpoint catalog" },
   { id: "examples", label: "Mock requests & responses" },
@@ -154,6 +162,68 @@ headers = {
                 <code className="font-mono text-[12px]">context</code>.
               </li>
             </ul>
+          </section>
+
+          <section id="licensing" className="scroll-mt-28 space-y-4">
+            <h3 className="text-[20px] font-medium text-foreground">
+              Licensing &amp; attribution
+            </h3>
+            <p className="max-w-2xl text-[14px] leading-relaxed text-foreground/75">
+              Verdicts returned by the API are licensed for use inside your own product or
+              workflow (an OEM embed — you surface our verdicts in your app). Two obligations
+              apply and vary by plan — the verdict payload carries{" "}
+              <code className="font-mono text-[12px]">attributionRequired</code> and{" "}
+              <code className="font-mono text-[12px]">attributionText</code> so you can enforce
+              them programmatically.
+            </p>
+            <ul className="space-y-3 text-[14px] leading-relaxed text-foreground/75">
+              <li>
+                <strong className="font-medium text-foreground/90">Attribution required</strong>{" "}
+                — wherever you surface a verdict to an end user, display the accompanying{" "}
+                <code className="font-mono text-[12px]">attributionText</code> (default{" "}
+                <em>&ldquo;Verdict by {BRAND_NAME}&rdquo;</em>) visibly next to it. The{" "}
+                <code className="font-mono text-[12px]">permalink</code> field should remain
+                reachable. Applies to Developer and Build embeds; waived on Volume and OEM.
+              </li>
+              <li>
+                <strong className="font-medium text-foreground/90">No redistribution rights</strong>{" "}
+                — you may embed verdicts in your product, but reselling, syndicating, or
+                white-labeling them as a standalone data feed to third parties is not permitted
+                below the OEM tier. The OEM tier — for resellers such as MSSPs (managed security
+                service providers) that surface verdicts under their own brand — grants
+                redistribution and white-label rights under a negotiated agreement.
+              </li>
+            </ul>
+            <div className="overflow-x-auto rounded-xl border border-foreground/10 bg-foreground/[0.02]">
+              <table className="w-full min-w-[420px] text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-foreground/10 text-foreground/60">
+                    <th className="px-4 py-3 font-medium">Plan</th>
+                    <th className="px-4 py-3 font-medium">Attribution required</th>
+                    <th className="px-4 py-3 font-medium">Redistribution rights</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-foreground/[0.06]">
+                  {OEM_PLAN_ORDER.map((plan) => (
+                    <tr key={plan} className="text-foreground/80">
+                      <td className="px-4 py-3 font-medium text-foreground">
+                        {OEM_PLAN_LABEL[plan]}
+                      </td>
+                      <td className="px-4 py-3">
+                        {OEM_FEATURES[plan].attributionRequired ? "Required" : "Waived"}
+                      </td>
+                      <td className="px-4 py-3">
+                        {OEM_FEATURES[plan].redistributionRights ? "Granted" : "Not permitted"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[13px] leading-relaxed text-foreground/60">
+              These terms summarize the licensing tiers; the binding terms are in your service
+              agreement.
+            </p>
           </section>
 
           <section id="errors" className="scroll-mt-28 space-y-4">

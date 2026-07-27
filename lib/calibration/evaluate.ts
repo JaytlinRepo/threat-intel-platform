@@ -3,6 +3,7 @@
 import { computeVerdict, SCORE_FLOOR_CRITICAL, SCORE_FLOOR_HIGH, SCORE_FLOOR_MEDIUM } from "../scoring";
 import { resetScoringParams, setScoringParams, type ScoringParams } from "../scoring-params";
 import { scoreInBucket } from "./analyst-rubric";
+import { CALIBRATION_NOW } from "./fixtures";
 import type {
   CalibrationCase,
   CalibrationEvaluationResult,
@@ -35,6 +36,11 @@ function checkHardConstraints(
         violations.push("must_high_full");
       }
     }
+    if (constraint === "must_high_external" && calibrationCase.scope === "external") {
+      if (bucket !== "high" && bucket !== "critical" && score < SCORE_FLOOR_HIGH) {
+        violations.push("must_high_external");
+      }
+    }
     if (constraint === "must_benign_external" && calibrationCase.scope === "external") {
       if (score !== 0 || bucket !== "benign") {
         violations.push("must_benign_external");
@@ -65,7 +71,14 @@ function scoreInExpectedRange(score: number, range?: [number, number]): boolean 
 
 export function evaluateCalibrationCase(
   calibrationCase: CalibrationCase,
-  now: string = new Date().toISOString()
+  // PINNED CLOCK: default to CALIBRATION_NOW, not wall-clock. The corpus evidence
+  // is dated CALIBRATION_NOW; scoring it against `new Date()` applied a growing
+  // time-decay (≈41 days by 2026-07-26) that made the gate a measurement
+  // instrument WITH A CLOCK IN IT — today's bucketAccuracy was not comparable to
+  // last week's because the decay, not the engine or corpus, had moved. Pinning
+  // makes every pre/post number in corpus-version.ts a like-for-like comparison.
+  // Decay behaviour is covered separately (see tests/calibration-decay.test.ts).
+  now: string = CALIBRATION_NOW
 ): CalibrationEvaluationResult {
   const verdict = computeVerdict(
     calibrationCase.indicator,
@@ -102,7 +115,7 @@ export function evaluateCalibrationCorpus(
     setScoringParams(options.params);
   }
 
-  const now = options?.now ?? new Date().toISOString();
+  const now = options?.now ?? CALIBRATION_NOW;
   const results = cases.map((calibrationCase) => evaluateCalibrationCase(calibrationCase, now));
   const disagreements = results.filter(
     (result) =>
@@ -125,6 +138,15 @@ export function evaluateCalibrationCorpus(
     0
   );
 
+  const provenanceMix: CalibrationMetrics["provenanceMix"] = {
+    rubric: 0,
+    rubric_override: 0,
+    oracle_observed: 0,
+  };
+  for (const calibrationCase of cases) {
+    provenanceMix[calibrationCase.labelProvenance ?? "rubric"] += 1;
+  }
+
   resetScoringParams();
 
   return {
@@ -134,15 +156,22 @@ export function evaluateCalibrationCorpus(
     hardConstraintViolations,
     confusion,
     disagreements,
+    provenanceMix,
   };
 }
 
 export function formatCalibrationReport(metrics: CalibrationMetrics): string {
+  const observedShare =
+    metrics.total === 0 ? 0 : (metrics.provenanceMix.oracle_observed / metrics.total) * 100;
   const lines = [
     `Calibration corpus: ${metrics.total} cases`,
     `Bucket accuracy: ${(metrics.bucketAccuracy * 100).toFixed(1)}%`,
     `Score-range accuracy: ${(metrics.rangeAccuracy * 100).toFixed(1)}%`,
     `Hard-constraint violations: ${metrics.hardConstraintViolations}`,
+    `Label provenance: ${metrics.provenanceMix.rubric} rubric · ` +
+      `${metrics.provenanceMix.rubric_override} rubric-override · ` +
+      `${metrics.provenanceMix.oracle_observed} observed ` +
+      `(${observedShare.toFixed(1)}% of accuracy measures reality, rest measures the rubric)`,
     "",
     "Top disagreements:",
   ];

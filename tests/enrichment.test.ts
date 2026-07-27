@@ -95,6 +95,7 @@ describe("applicableEnrichmentKinds", () => {
       "recorded_future",
       "misp",
       "circl_hashlookup",
+      "hatching_triage",
     ]);
     expect(applicableEnrichmentKinds("email")).toEqual([]);
   });
@@ -408,6 +409,30 @@ describe("enrichIndicator — vendor HTTP (mocked)", () => {
     });
 
     expect(result.sources.some((s) => s.status === "error")).toBe(true);
+    expect(result.claims).toHaveLength(0);
+  });
+
+  it("skips a fixture-capable adapter with no credentials BEFORE it can emit a demo fixture", async () => {
+    // ORDERING CONTRACT: the orchestrator's hasAdapterCredentials gate returns
+    // "skipped" before adapter.pull() runs — and the Hatching Triage fixtureResult
+    // (a representative demo claim) only fires INSIDE pull() when no apiKey is set.
+    // If that ordering ever inverts, keyless snapshot/oracle runs would ingest a
+    // FABRICATED detonation claim as if it were real first-party evidence. A
+    // skipped status with zero claims proves the credential gate wins the race.
+    const result = await enrichIndicator({
+      tenantId: "t_test",
+      indicatorType: "hash_sha256",
+      indicatorValue: "a".repeat(64),
+      toolPlanMode: "targeted",
+      targetKinds: ["hatching_triage"],
+      bypassCache: true,
+      resolveCredentials: () => ({}), // no apiKey → must skip, not fixture
+    });
+
+    const triage = result.sources.find((s) => s.kind === "hatching_triage");
+    expect(triage).toBeDefined();
+    expect(triage!.status).toBe("skipped");
+    expect(triage!.claims).toEqual([]);
     expect(result.claims).toHaveLength(0);
   });
 });

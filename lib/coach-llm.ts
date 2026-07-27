@@ -23,9 +23,10 @@ Evaluate the analyst's context-of-observation narrative. You NEVER:
 - rewrite or suggest replacement text for their narrative
 - recommend blocking or approving the submission
 
-Return ONLY valid JSON:
+Return ONLY valid JSON. Emit the fields in this exact order — assess coverage and
+write your observations FIRST, then let "score" follow from that analysis (do not
+decide the number before you have worked through coverage):
 {
-  "score": number 0-100,
   "coverage": [
     { "question": string, "addressed": boolean, "suggestion": string (only when addressed is false) }
   ],
@@ -37,7 +38,8 @@ Return ONLY valid JSON:
       "matchKind": "exact" | "alias" | "fuzzy"
     }
   ],
-  "unresolvedReferences": string[] (capitalized entity-like terms mentioned but not in catalog)
+  "unresolvedReferences": string[] (capitalized entity-like terms mentioned but not in catalog),
+  "score": number 0-100 (must reflect the coverage and observations above)
 }
 
 Coverage MUST use these exact question strings in order:

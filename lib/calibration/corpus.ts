@@ -16,7 +16,13 @@ export function loadLiveSnapshotCases(): CalibrationCase[] {
   try {
     const raw = readFileSync(LIVE_SNAPSHOT_PATH, "utf8");
     const parsed = JSON.parse(raw) as { cases: CalibrationCase[] };
-    return parsed.cases ?? [];
+    // The committed snapshot predates labelProvenance; its labels were written by
+    // buildLiveCalibrationCases (rubric on fixture evidence). Stamp explicitly so
+    // every case in the gate carries an honest provenance rather than defaulting.
+    return (parsed.cases ?? []).map((c) => ({
+      ...c,
+      labelProvenance: c.labelProvenance ?? "rubric",
+    }));
   } catch {
     return [];
   }

@@ -22,6 +22,15 @@ export interface ScoringParams {
   torExitCeiling: number;
   ipExternalCoefficient: number;
   ipStrongVtMultiplier: number;
+  /** Multiplier for a STRONG single-vendor reputation row (strong VT, or AbuseIPDB
+   *  ≥75%) when it is NOT corroborated by a 2nd independent strong dimension.
+   *  Replaces the full strong-vendor multiplier in the lone case so the engine
+   *  expresses the rubric's "single strong vendor → LOW; corroboration required for
+   *  Medium+" (corpus 1.3.0) by COMPOSITION rather than by a blunt global cut to the
+   *  strong multipliers (which also under-scored corroborated cases — 1.7.0 blocker
+   *  i). Held at 1 (no amplification — the row still counts at its base reputation
+   *  weight) as a principled, non-searched constant: a lone lead is a lead. */
+  loneStrongVendorMultiplier: number;
   hashExternalCoefficient: number;
   hashReputationMultiplier: number;
   domainWeakBaseMultiplier: number;
@@ -56,31 +65,42 @@ export interface ScoringParams {
   dispositionFailedMidFloor: number;
 }
 
-// Retuned 2026-07-16 via scripts/calibrate-scoring.ts (per-bucket-targeted search)
-// to correct systematic under-scoring of strong single-vendor signals — a maxed
-// AbuseIPDB / strong VT report now clears the medium floor instead of reading
-// "low". Corpus bucket accuracy 76.2% → 91.2% (per-bucket: low 0.90, medium 0.95,
-// high 0.97, critical 1.0; 0 hard-constraint violations). Changed lines carry the
-// prior value in-comment.
+// Re-fit 2026-07-27 (corpus 1.7.0) via scripts/calibrate-scoring.ts — the FIRST
+// genuine coordinate search on this corpus. The prior "2026-07-16 retune to 91.2%"
+// was FICTION: the harness reset the param override before scoring every candidate
+// (evaluateCalibrationCorpus resets on entry, harness didn't pass params through),
+// so its search was inert and those multipliers were hand-edited, not searched.
+// See corpus-version.ts 1.7.0 for the git proof.
+//
+// These values are fit against ZERO-DECAY evidence (pinned clock) and close the
+// defect-#4 over-scoring asymmetry (234-over/29-under → 11/40; bucket acc 0.476 →
+// 0.896; 0 hard-constraint violations). DEV CHECKPOINT ONLY — NOT prod-ready: they
+// lean on applyIpMaliciousReputationFloor for 20 corroborated IP cases (ipExternalCoeff
+// halving), under-score at realistic evidence ages (0.896@0d → 0.729@30d), and drop
+// syn_split_3v1 to a false-negative low. The corroboration gate + an age-distribution
+// re-fit (with half-lives as search params) are the sequenced fixes. Changed lines
+// carry the prior value in-comment.
 export const DEFAULT_SCORING_PARAMS: ScoringParams = {
-  evidenceCoefficient: 12,
+  evidenceCoefficient: 10, // was 12
   internalObservationBonus: 520,
   massScannerCeiling: 350,
   knownInfraCeiling: 150,
   torExitCeiling: 780,
-  ipExternalCoefficient: 16,
-  ipStrongVtMultiplier: 6, // was 4.6
+  ipExternalCoefficient: 8, // was 16
+  ipStrongVtMultiplier: 1.5, // was 6
+  loneStrongVendorMultiplier: 1, // corroboration gate — lone strong vendor is not amplified
+
   hashExternalCoefficient: 9,
   hashReputationMultiplier: 2,
-  domainWeakBaseMultiplier: 3.5, // was 2
+  domainWeakBaseMultiplier: 3.5,
   domainWeakRatioScale: 6,
-  domainStrongVtMultiplier: 8, // was 6.2
-  neutralSourceOpposeWeight: 0.35,
+  domainStrongVtMultiplier: 2, // was 8
+  neutralSourceOpposeWeight: 0.35, // search moved to 0.15 but it was inert slack; kept at default
   vtStrongMaliciousRatio: 0.15,
   unanimousMaliciousAgreementBoost: 30,
-  abuseipdb100Multiplier: 7, // was 5
-  abuseipdb75Multiplier: 5, // was 3.75
-  abuseipdb50Multiplier: 2.4, // was 1.8
+  abuseipdb100Multiplier: 4, // was 7
+  abuseipdb75Multiplier: 2, // was 5
+  abuseipdb50Multiplier: 2.6, // was 2.4
   dispositionFailedMultiplier: 0.5,
   dispositionFailedFloor: 200,
   dispositionFailedMidMultiplier: 0.75,

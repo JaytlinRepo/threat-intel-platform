@@ -18,10 +18,12 @@ import { stripOracleEvidence, stripOracleSources } from "../outcome-ledger/ledge
 import { seedSources } from "../seed";
 import type { EnrichmentResult } from "../enrichment/types";
 import type { IndicatorType, Source } from "../types";
-import type {
-  OracleAnchoredSnapshot,
-  OracleAnchoredSnapshotCase,
-  OracleDisposition,
+import {
+  classifyLaunderRisk,
+  type OracleAnchoredSnapshot,
+  type OracleAnchoredSnapshotCase,
+  type OracleDisposition,
+  type OracleLabelFeed,
 } from "./oracle-anchored-corpus";
 
 const SOURCES_BY_ID: Record<string, Source> = Object.fromEntries(
@@ -33,6 +35,8 @@ export interface OracleIocCandidate {
   value: string;
   disposition: OracleDisposition;
   revealingSources: string[];
+  /** Which held-out product supplied the label — drives the laundering audit. */
+  labelFeed: OracleLabelFeed;
 }
 
 export interface BuildOracleSnapshotDeps {
@@ -83,14 +87,28 @@ export async function buildOracleAnchoredCase(
     )
   );
 
-  return {
+  const baseCase: OracleAnchoredSnapshotCase = {
     id: `oracle_${candidate.type}_${candidate.value}`,
     indicator: merged.indicator,
     evidence,
     sources,
     oracleDisposition: candidate.disposition,
     revealingSources: candidate.revealingSources,
+    labelFeed: candidate.labelFeed,
     capturedAt,
+  };
+
+  // Laundering audit (two-bound): surviving scoring sources that could carry the
+  // oracle label back in. `confirmed` = a vendor PROVEN to ingest the feed (VT ⊃
+  // abuse.ch); `suspected` = a threat-aggregation source that COULD echo it but
+  // isn't proven to. Both are STAMPED for provenance, but the metric derives from
+  // each case's surviving sources at eval time, so old snapshots still classify.
+  const { confirmed, suspected } = classifyLaunderRisk(baseCase);
+
+  return {
+    ...baseCase,
+    laundryRiskSources: confirmed,
+    suspectedLaundrySources: suspected,
   };
 }
 

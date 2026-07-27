@@ -297,6 +297,7 @@ export const PLATFORM_ENRICHMENT_KINDS: readonly IntegrationKind[] = [
   "tor_exit",
   "google_safe_browsing",
   "circl_hashlookup",
+  "hatching_triage",
 ];
 
 export function isPlatformEnrichmentKind(kind: IntegrationKind): boolean {
@@ -478,6 +479,11 @@ const KIND_SOURCE_ID: Partial<Record<IntegrationKind, string>> = {
   abuse_ch: "src_abuse_ch",
   openphish: "src_openphish",
   tor_exit: "src_tor_exit",
+  // The seeded detonation source is named semantically (src_sandbox, dimension
+  // "sandbox"), NOT src_hatching_triage — so the src_<kind> fall-through would
+  // dangle. An explicit map is what makes live detonation evidence attribute to a
+  // first-party sandbox source (and thus count toward the oracle strict bound).
+  hatching_triage: "src_sandbox",
   defender_xdr: "src_internal_edr",
   crowdstrike_falcon: "src_internal_edr",
   splunk_es: "src_internal_siem",

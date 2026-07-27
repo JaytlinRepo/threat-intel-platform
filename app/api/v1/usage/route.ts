@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolveOemAuth, withOemUsageHeaders } from "@/lib/oem/api-helpers";
+import { resolveOemAuth } from "@/lib/oem/api-helpers";
 import { buildOemUsageSnapshot, oemUsageHeaders } from "@/lib/oem/metering";
 import { OEM_FEATURES, OEM_OVERAGE_USD, OEM_UNIQUE_OBSERVABLES_MONTHLY } from "@/lib/oem/plans";
 
@@ -33,8 +33,10 @@ export async function GET(request: Request) {
       overageUsdPerUnit: OEM_OVERAGE_USD[auth.oemPlan],
     },
   });
+  // Headers derive from the snapshot we already built above — no need to call
+  // withOemUsageHeaders (which would run a second, redundant COUNT).
   for (const [key, val] of Object.entries(oemUsageHeaders(snapshot))) {
     response.headers.set(key, val);
   }
-  return withOemUsageHeaders(response, auth);
+  return response;
 }

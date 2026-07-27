@@ -68,7 +68,7 @@ export function AssociationAlertsBanner() {
         {alerts.map((alert) => (
           <div
             key={alert.id}
-            className="flex items-start gap-3 rounded-xl border border-foreground/[0.08] bg-gradient-to-b from-foreground/[0.03] to-transparent px-4 py-3"
+            className="flex items-start gap-3 rounded-xl border border-foreground/[0.08] bg-card px-4 py-3"
           >
             <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-foreground/65" />
             <div className="min-w-0 flex-1">

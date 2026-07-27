@@ -249,8 +249,6 @@ export interface AssemblyBreakdown {
   internalObservationBonus: number;
   /** CVE linkage urgency bonus when indicator is tied to KEV / exploitation context. */
   cveLinkBonus: number;
-  /** Hash AV-consensus bonus when vendor engines strongly flag the file. */
-  hashVendorConsensusBonus: number;
   /** Slight boost when every directional source agrees malicious (≥2, none oppose). */
   unanimousMaliciousBonus: number;
   /** Layer-3 dampening when sources split on malicious vs clean (1.0 = unanimous). */
@@ -279,12 +277,35 @@ export interface AssemblyBreakdown {
    *  named this indicator. A single authoritative determination shouldn't sit
    *  below its band just because it lacks a second corroborating stance. */
   authoritativeVerdictFloor: number | null;
-  /** Hash critical floor — pre-floor score raised to the critical band because a
-   *  file hash carried a MEANINGFUL AV consensus (≥3 flagging engines AND ≥8% of a
-   *  real panel — see meaningfulHashDetection). The hash is the malicious artifact
-   *  itself, so it should never read below critical when the engines meaningfully
-   *  agree. */
-  hashCriticalFloor: number | null;
+  /** Composable malicious-evidence floor — pre-floor score raised because a file
+   *  hash carried first-party malicious evidence: a MEANINGFUL VT AV consensus
+   *  (≥3 engines AND ≥8% of the panel) and/or a MALICIOUS sandbox detonation
+   *  (observed behavior or extracted C2). The band is set by the number of
+   *  INDEPENDENT such dimensions — one → high (500), two → critical (800) — so no
+   *  single mechanism can flat-step a hash to critical. Null when the floor did
+   *  not set the band. */
+  maliciousEvidenceFloor: number | null;
+  /** How many INDEPENDENT malicious-evidence dimensions produced the floor above
+   *  (1 = single VT consensus or single detonation → high; 2 = both agree →
+   *  critical). Null when the floor did not fire. Confidence is coupled to this: a
+   *  single-dimension floor caps confidence lower than a corroborated one. */
+  maliciousFloorCorroborators: number | null;
+  /** IP composable malicious-REPUTATION floor — pre-floor score raised to HIGH
+   *  because an IP carried three INDEPENDENT agreeing reputation dimensions:
+   *  AbuseIPDB high-confidence abuse (≥90%), a STRONG VirusTotal multi-engine
+   *  detection, and a GreyNoise MALICIOUS classification (not a benign scanner).
+   *  Caps at high — reputation is softer than first-party observation, so unlike
+   *  the hash floor it never reaches critical. Null when the floor did not fire. */
+  ipReputationFloor: number | null;
+  /** How many INDEPENDENT reputation dimensions produced the IP floor above
+   *  (always 3 when it fires). Null when the floor did not fire. */
+  ipReputationFloorDimensions: number | null;
+  /** IP corroborated-reputation MEDIUM floor — pre-floor score raised to MEDIUM
+   *  ("investigate") because either the independent-dimension corroboration
+   *  threshold was met (2 strong OR 3 moderate dims, tolerating a dissenting benign
+   *  scanner) or a lone MAXIMAL AbuseIPDB (100%) row was present. Softer than
+   *  ipReputationFloor (medium, not high). Null when the floor did not fire. */
+  ipCorroboratedFloor: number | null;
   /** True when an overwhelming clean AV majority (e.g. 89-of-91 vendors "not bad")
    *  established high certainty about the true state. Does NOT change the score —
    *  a real minority flag keeps it — but lifts confidence (full completeness +

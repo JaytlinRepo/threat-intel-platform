@@ -18,7 +18,7 @@ export function domainReputationWeightMultiplier(
   indicatorType: IndicatorType,
   ev: Evidence,
   scope: ScoringScope,
-  context?: { attributeCorroboration?: boolean }
+  context?: { attributeCorroboration?: boolean; corroborated?: boolean }
 ): number {
   if (scope !== "external" || !isDomainLikeIndicatorType(indicatorType)) return 1;
   if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") return 1;
@@ -30,7 +30,14 @@ export function domainReputationWeightMultiplier(
   const ratio = flagged / stats.total;
   if (flagged < 1) return 1;
   if (ratio >= getVtStrongMaliciousRatio()) {
-    return getScoringParams().domainStrongVtMultiplier;
+    // Corroboration gate (see scoring-ip.ts): full strong-VT boost only when a 2nd
+    // independent strong dimension agrees or attribution corroborates; a lone strong
+    // vendor is gated to loneStrongVendorMultiplier ("lead, not verdict", rubric 1.3.0).
+    const corroborated =
+      (context?.corroborated ?? false) || (context?.attributeCorroboration ?? false);
+    return corroborated
+      ? getScoringParams().domainStrongVtMultiplier
+      : getScoringParams().loneStrongVendorMultiplier;
   }
 
   // Corroborated minority VT: structured threat attribution (named family /

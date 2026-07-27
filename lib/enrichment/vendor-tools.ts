@@ -161,6 +161,15 @@ export const VENDOR_ENRICHMENT_TOOLS: readonly VendorEnrichmentToolDef[] = [
     roles: ["reputation"],
     provides: ["reputation_assertion"],
   },
+  {
+    kind: "hatching_triage",
+    toolName: "hatching_triage_detonation",
+    description:
+      "Automated malware-sandbox detonation report (Hatching Triage / tria.ge) for a file hash — first-party behavioral verdict from what the sample DID when executed (signatures, extracted C2 config, ATT&CK), not borrowed AV consensus. A hit carries detonation behaviors; a miss is silence.",
+    indicatorTypes: ["hash_sha256", "hash_md5"],
+    roles: ["malware_intel"],
+    provides: ["sandbox_detonation"],
+  },
 ] as const;
 
 const TOOL_BY_KIND = new Map(VENDOR_ENRICHMENT_TOOLS.map((tool) => [tool.kind, tool]));

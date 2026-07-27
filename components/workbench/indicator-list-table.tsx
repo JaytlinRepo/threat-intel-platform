@@ -31,14 +31,14 @@ export interface IndicatorListTableProps {
 
 function headerClass(id: IndicatorListColumnId): string {
   const base =
-    "bg-card px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/50 whitespace-nowrap";
+    "sticky top-0 z-10 border-b border-foreground/10 bg-card/95 px-2.5 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/55 backdrop-blur-sm whitespace-nowrap";
   if (id === "value") return `${base} w-full pl-3`;
   if (id === "score" || id === "decision") return `${base} pr-3 text-right`;
   return base;
 }
 
 function cellClass(id: IndicatorListColumnId): string {
-  const base = "px-2.5 py-1.5 align-middle";
+  const base = "px-2.5 py-2.5 align-middle";
   if (id === "value") return `${base} max-w-0 pl-3`;
   if (id === "score" || id === "decision") return `${base} whitespace-nowrap pr-3 text-right`;
   if (
@@ -225,7 +225,7 @@ export function IndicatorListTable({
   return (
     <table className="w-full text-left text-[13px]">
       <thead>
-        <tr className="border-b border-foreground/10 bg-card">
+        <tr>
           {visibleColumns.map((id) => (
             <th key={id} className={headerClass(id)}>
               {INDICATOR_LIST_COLUMN_LABELS[id]}
@@ -233,7 +233,7 @@ export function IndicatorListTable({
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-foreground/[0.06]">
+      <tbody>
         {rows.map((indicator) => {
           const ev = evidenceByIndicatorId.get(indicator.id) ?? [];
           const verdict = computeIndicatorVerdict(indicator, ev, sourcesById);
@@ -248,7 +248,10 @@ export function IndicatorListTable({
           };
 
           return (
-            <tr key={indicator.id} className="transition-colors hover:bg-foreground/[0.03]">
+            <tr
+              key={indicator.id}
+              className="border-b border-foreground/[0.06] bg-card transition-colors hover:bg-[hsl(var(--brand-cyan)/0.07)] hover:shadow-[inset_2px_0_0_hsl(var(--brand-cyan))]"
+            >
               {visibleColumns.map((id) => (
                 <td key={id} className={cellClass(id)}>
                   {renderCell(id, indicator, ctx)}

@@ -45,17 +45,18 @@ export function buildSeedAnchorCases(): CalibrationCase[] {
         sources: SOURCES_BY_ID,
         scope: effectiveScope,
       });
+      const overrideHit = overrides[`seed_${indicator.id}_${effectiveScope}`];
       cases.push({
         id: `seed_${indicator.id}_${effectiveScope}`,
         indicator,
         evidence,
         sources: SOURCES_BY_ID,
         scope: effectiveScope,
-        expectedBucket: overrides[`seed_${indicator.id}_${effectiveScope}`]?.bucket ?? rubric.bucket,
-        expectedScoreRange:
-          overrides[`seed_${indicator.id}_${effectiveScope}`]?.scoreRange ?? rubric.scoreRange,
+        expectedBucket: overrideHit?.bucket ?? rubric.bucket,
+        expectedScoreRange: overrideHit?.scoreRange ?? rubric.scoreRange,
         rationale: rubric.rationale,
         hardConstraints: rubric.hardConstraints,
+        labelProvenance: overrideHit ? "rubric_override" : "rubric",
       });
     }
   }
