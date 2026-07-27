@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth } from "@/lib/auth/resolve-tenant";
+import { requireSessionForSensitiveRoutes } from "@/lib/security/production-hardening";
 import { generateChartInsight } from "@/lib/dashboard-chart-insight-llm";
 import type { ChartInsightPayload } from "@/lib/dashboard-chart-insight-types";
 
@@ -15,9 +16,8 @@ const ALLOWED_KINDS = new Set<ChartInsightPayload["kind"]>([
 ]);
 
 export async function POST(request: Request) {
-  const hasAuthSecret = Boolean(process.env.AUTH_SECRET?.trim());
   const auth = await getSessionAuth();
-  if (hasAuthSecret && !auth) {
+  if (requireSessionForSensitiveRoutes() && !auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
