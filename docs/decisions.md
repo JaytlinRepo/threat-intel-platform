@@ -729,6 +729,12 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 
 **Date:** 2026-07-14
 
+> **Superseded by §42 (2026-07-26).** The per-seat pricing below (`$30/$100 per seat`)
+> is historical. Platform is now flat volume pricing (**$60K / $120K per yr**) and seats
+> no longer multiply price or included usage. The soft-overage mechanics and the
+> `productKind=enterprise` Stripe wiring described here still hold; only the seat-based
+> price envelope changed. See §42 for the current numbers.
+
 **The call:** Enterprise billing stays **sales-led** (quotes / invoices / portal — no self-serve signup checkout). Catalog SKUs:
 
 - **Enterprise Pro** and **Enterprise Max** licensed **per seat**. Enterprise Pro is `$30 per seat / mo` · `$150 per seat / yr` (below Lookup Pro list); Enterprise Max matches Lookup Max (`$100 per seat / mo` · `$1000 per seat / yr`).
@@ -1030,6 +1036,9 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 - Live OEM stores (verdicts, batches, idempotency, unique meters) are Postgres + RLS; sandbox stays in-process.
 - Observable keys and stable verdict ids share one canonical `type:value` (lowercased).
 - Platform overage metering uses `monthlyUsagePeriodStart` against `enterpriseIncludedUnits` monthly pools.
+- Meter create-then-count treats only Prisma **P2002** as duplicate; other DB errors surface (no silent under-count).
+- Batch poll reaps `running` jobs stalled longer than 15m; workers heartbeat after each item. Not a real queue — escalate before high volume.
+- Verdict outcomes append to `OemVerdictOutcome` (no payload RMW).
 
 ---
 

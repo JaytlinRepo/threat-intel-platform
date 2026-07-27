@@ -126,3 +126,35 @@ describe("OEM OpenAPI + webhooks", () => {
     expect(webhookEventTypeForPlatformEvent("verdict.recomputed")).toBe("verdict.recomputed");
   });
 });
+
+describe("OEM batch stuck reaper (sandbox)", () => {
+  it("marks stalled running jobs failed on poll", async () => {
+    const {
+      createOemBatchJob,
+      updateOemBatchJob,
+      getOemBatchJob,
+      resetOemBatchesForTests,
+      OEM_BATCH_STUCK_ERROR,
+      OEM_BATCH_STUCK_MS,
+    } = await import("@/lib/oem/batch");
+    resetOemBatchesForTests();
+
+    const job = await createOemBatchJob({
+      tenantId: "tenant_sandbox_reaper",
+      items: [{ type: "ip", value: "1.1.1.1" }],
+    });
+
+    const realNow = Date.now;
+    try {
+      const base = realNow();
+      Date.now = () => base;
+      await updateOemBatchJob("tenant_sandbox_reaper", job.id, { status: "running" });
+      Date.now = () => base + OEM_BATCH_STUCK_MS + 1;
+      const polled = await getOemBatchJob("tenant_sandbox_reaper", job.id);
+      expect(polled?.status).toBe("failed");
+      expect(polled?.error).toBe(OEM_BATCH_STUCK_ERROR);
+    } finally {
+      Date.now = realNow;
+    }
+  });
+});

@@ -3,6 +3,7 @@
  * Sandbox uses in-process sets (not billed).
  */
 
+import { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db/transaction-context";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import {
@@ -115,11 +116,17 @@ export async function recordOemUniqueObservable(input: {
         where: { tenantId: input.tenantId, periodKey },
       });
       return { isNewUnique: true, snapshot: snapshotFromUsed(plan, used, now) };
-    } catch {
-      const used = await getDb().oemUniqueObservable.count({
-        where: { tenantId: input.tenantId, periodKey },
-      });
-      return { isNewUnique: false, snapshot: snapshotFromUsed(plan, used, now) };
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        const used = await getDb().oemUniqueObservable.count({
+          where: { tenantId: input.tenantId, periodKey },
+        });
+        return { isNewUnique: false, snapshot: snapshotFromUsed(plan, used, now) };
+      }
+      throw err;
     }
   });
 }

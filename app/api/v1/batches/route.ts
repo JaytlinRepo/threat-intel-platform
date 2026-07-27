@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   const job = await createOemBatchJob({ tenantId: auth.tenantId, items });
 
   // Persist status in DB so other instances can poll; process in-background.
+  // Heartbeat after each item so a long batch is not reaped as stuck-running.
   queueMicrotask(() => {
     void (async () => {
       await updateOemBatchJob(auth.tenantId, job.id, { status: "running" });
@@ -67,10 +68,18 @@ export async function POST(request: Request) {
           }
           await putOemVerdict(auth.tenantId, product);
           results.push(product);
+          // Clear any false-positive reaper fields if a concurrent poll raced us.
+          await updateOemBatchJob(auth.tenantId, job.id, {
+            status: "running",
+            results: [...results],
+            error: null,
+            completedAt: null,
+          });
         }
         await updateOemBatchJob(auth.tenantId, job.id, {
           status: "completed",
           results,
+          error: null,
           completedAt: new Date().toISOString(),
         });
       } catch (err) {

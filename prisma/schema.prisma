@@ -72,6 +72,7 @@ model Tenant {
   oemBatchJobs                OemBatchJob[]
   oemIdempotencyKeys          OemIdempotencyKey[]
   oemUniqueObservables        OemUniqueObservable[]
+  oemVerdictOutcomes          OemVerdictOutcome[]
 }
 
 model TenantAsset {
@@ -1162,7 +1163,8 @@ model OemVerdict {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  outcomes OemVerdictOutcome[]
 
   @@unique([tenantId, observableKey])
   @@index([tenantId, createdAt])
@@ -1210,4 +1212,21 @@ model OemUniqueObservable {
 
   @@unique([tenantId, periodKey, observableKey])
   @@index([tenantId, periodKey])
+}
+
+/// Append-only OEM outcome write-backs (avoids RMW races on OemVerdict.payload).
+model OemVerdictOutcome {
+  id                String   @id @default(cuid())
+  tenantId          String
+  verdictId         String
+  outcome           String
+  note              String?
+  reportedAt        DateTime @default(now())
+  reporterTenantId  String
+
+  tenant  Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  verdict OemVerdict @relation(fields: [verdictId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, verdictId])
+  @@index([verdictId, reportedAt])
 }

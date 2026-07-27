@@ -1,5 +1,6 @@
 /**
  * Durable OEM verdict store (Postgres + RLS). Sandbox stays in-process only.
+ * Outcomes append to OemVerdictOutcome (no read-modify-write on payload).
  */
 
 import { Prisma } from "@prisma/client";
@@ -91,10 +92,11 @@ export async function getOemVerdict(
 export async function recordOemVerdictOutcome(
   input: OemVerdictOutcome
 ): Promise<OemVerdictOutcome> {
-  // Outcomes ride on the verdict row for now (append into payload.outcomes via
-  // a side table would be next). Persist as Json metadata on a dedicated note
-  // by storing alongside sandbox list for sandbox; for live, append to payload.
   if (isSandboxTenant(input.reporterTenantId)) {
+    const product = sandboxVerdicts.get(input.verdictId);
+    if (!product || product.ownerTenantId !== input.reporterTenantId) {
+      throw new Error("Verdict not found");
+    }
     sandboxOutcomes.unshift(input);
     return input;
   }
@@ -104,16 +106,42 @@ export async function recordOemVerdictOutcome(
       where: { tenantId: input.reporterTenantId, id: input.verdictId },
     });
     if (!row) throw new Error("Verdict not found");
-    const product = row.payload as unknown as OemVerdictProduct & {
-      outcomes?: OemVerdictOutcome[];
-    };
-    const outcomes = [...(product.outcomes ?? []), input];
-    await getDb().oemVerdict.update({
-      where: { id: row.id },
+
+    await getDb().oemVerdictOutcome.create({
       data: {
-        payload: { ...product, outcomes } as unknown as Prisma.InputJsonValue,
+        tenantId: input.reporterTenantId,
+        verdictId: input.verdictId,
+        outcome: input.outcome,
+        note: input.note ?? null,
+        reportedAt: new Date(input.reportedAt),
+        reporterTenantId: input.reporterTenantId,
       },
     });
   });
   return input;
+}
+
+export async function listOemVerdictOutcomes(
+  tenantId: string,
+  verdictId: string
+): Promise<OemVerdictOutcome[]> {
+  if (isSandboxTenant(tenantId)) {
+    return sandboxOutcomes.filter(
+      (o) => o.verdictId === verdictId && o.reporterTenantId === tenantId
+    );
+  }
+
+  return withTenantContext(tenantId, async () => {
+    const rows = await getDb().oemVerdictOutcome.findMany({
+      where: { tenantId, verdictId },
+      orderBy: { reportedAt: "asc" },
+    });
+    return rows.map((row) => ({
+      verdictId: row.verdictId,
+      outcome: row.outcome as LookupAnalystOutcome,
+      note: row.note ?? undefined,
+      reportedAt: row.reportedAt.toISOString(),
+      reporterTenantId: row.reporterTenantId,
+    }));
+  });
 }
