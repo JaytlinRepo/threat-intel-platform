@@ -246,13 +246,21 @@ export function LookupPivotCompletions({
         return 0;
       });
       const priorCount = children.filter((c) => c.prior).length;
+      // A hash isn't infrastructure — it's a file seen ON the infra — so "shares
+      // this infrastructure" mis-describes it. When the lone peer is a hash, say
+      // "associated" instead. Mixed / multi-peer sets keep the infra wording.
+      const loneHashPeer =
+        peers.length === 1 &&
+        (peers[0].type === "hash_sha256" || peers[0].type === "hash_md5");
       list.push({
         key: "peer",
         kind: "peer",
         summary:
           priorCount > 0
             ? `${peers.length} share this infrastructure · ${priorCount} already scored`
-            : `${peers.length} ${peers.length === 1 ? "indicator shares" : "indicators share"} this infrastructure`,
+            : loneHashPeer
+              ? "1 hash associated"
+              : `${peers.length} ${peers.length === 1 ? "indicator shares" : "indicators share"} this infrastructure`,
         children,
       });
     }

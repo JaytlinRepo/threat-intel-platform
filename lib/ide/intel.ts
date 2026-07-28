@@ -8,8 +8,10 @@ import {
 } from "@/lib/indicator-intel-profile";
 import { buildIndicatorTraits, type IndicatorTrait } from "@/lib/indicator-traits";
 import { enrichmentTagsFromResult } from "@/lib/enrichment/format";
+import { curateLookupTags } from "./lookup-tags";
 import { virustotalContextFromEnrichment } from "@/lib/enrichment/virustotal-display";
 import { abuseipdbContextFromEnrichment } from "@/lib/enrichment/abuseipdb-display";
+import { detonationContextFromEnrichment } from "@/lib/enrichment/detonation-display";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { LookupSessionRecord } from "./lookup-repository";
 
@@ -46,14 +48,21 @@ export interface LookupIntelBundle {
 export function buildLookupIntel(session: LookupSessionRecord): LookupIntelBundle {
   if (!session.enrichment) return { traits: [], tags: [], intelProfile: null };
 
+  const isHash =
+    session.indicatorType === "hash_sha256" || session.indicatorType === "hash_md5";
+
   const virustotalContext = virustotalContextFromEnrichment(session.enrichment, []);
   const abuseipdbContext =
     session.indicatorType === "ip" ? abuseipdbContextFromEnrichment(session.enrichment) : null;
+  const detonationContext = isHash
+    ? detonationContextFromEnrichment(session.enrichment)
+    : null;
 
   const traits = buildIndicatorTraits({
     indicatorType: session.indicatorType,
     virustotalContext,
     abuseipdbContext,
+    detonationContext,
   });
 
   // Surface domain age (RDAP) as an always-visible header trait.
@@ -76,11 +85,12 @@ export function buildLookupIntel(session: LookupSessionRecord): LookupIntelBundl
     enrichment: session.enrichment,
     virustotalContext,
     abuseipdbContext,
+    detonationContext,
   });
 
   return {
     traits,
-    tags: enrichmentTagsFromResult(session.enrichment),
+    tags: curateLookupTags(enrichmentTagsFromResult(session.enrichment)),
     intelProfile,
   };
 }

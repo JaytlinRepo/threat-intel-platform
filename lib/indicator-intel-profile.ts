@@ -3,6 +3,7 @@
 
 import type { AbuseIPDBIndicatorContext } from "./connectors/abuseipdb-types";
 import type { VirusTotalIndicatorContext } from "./enrichment/virustotal-display";
+import type { DetonationIndicatorContext } from "./enrichment/detonation-display";
 import type { EnrichmentResult } from "./enrichment/types";
 import type { IndicatorOpenContext } from "./indicator-open-context";
 import type { IndicatorSuggestedStep } from "./indicator-suggested-actions";
@@ -58,6 +59,7 @@ export function buildIndicatorIntelProfile(input: {
   enrichmentLoading?: boolean;
   virustotalContext?: VirusTotalIndicatorContext | null;
   abuseipdbContext?: AbuseIPDBIndicatorContext | null;
+  detonationContext?: DetonationIndicatorContext | null;
 }): IndicatorIntelProfile {
   const {
     openContext,
@@ -67,6 +69,7 @@ export function buildIndicatorIntelProfile(input: {
     enrichmentLoading,
     virustotalContext,
     abuseipdbContext,
+    detonationContext,
   } = input;
 
   const external = buildExternalIntelSummary({
@@ -75,6 +78,7 @@ export function buildIndicatorIntelProfile(input: {
     enrichment,
     virustotalContext,
     abuseipdbContext,
+    detonationContext,
     enrichmentLines: openContext.enrichmentLines,
   });
 

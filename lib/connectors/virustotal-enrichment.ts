@@ -26,6 +26,27 @@ export interface VirusTotalEntityMetadata {
   // ("was true then, is it true now") axis, previously unpopulated on the hash class.
   firstSubmissionDate?: string;
   registrar?: string;
+  // File-specific (VT /files) — populated only for hash indicators. These are the
+  // file report fields VT returns beyond the engine tally: identity (type, name),
+  // the crowd's threat label, code-signing status, and named crowd detections.
+  typeDescription?: string;
+  fileSize?: number;
+  meaningfulName?: string;
+  /** popular_threat_classification.suggested_threat_label, e.g. "trojan.asyncrat/msil". */
+  threatLabel?: string;
+  /** popular_threat_classification.popular_threat_name top-voted family, e.g. "asyncrat".
+   *  The crowd's ranked family name — cleaner + more pivotable than the compound
+   *  threatLabel. Distinct axis from behavioral (sandbox) family attribution. */
+  malwareFamily?: string;
+  /** True only when the file carries a valid Authenticode signature. */
+  signatureVerified?: boolean;
+  signerName?: string;
+  /** crowdsourced_yara_results rule names, deduped + capped. */
+  yaraRuleNames?: string[];
+  /** sigma_analysis_results rule titles, deduped + capped. */
+  sigmaRuleTitles?: string[];
+  /** Per-sandbox verdicts from VT's own detonations, e.g. "Zenbox: malicious (AsyncRAT)". */
+  sandboxVerdicts?: string[];
 }
 
 export interface VirusTotalAssociatedIndicator {
@@ -65,6 +86,45 @@ interface VTEntityResponse {
       network?: string;
       total_votes?: { harmless?: number; malicious?: number };
       registrar?: string;
+      // File-specific (VT /files) — present only on hash entities.
+      type_description?: string;
+      type_tags?: string[];
+      size?: number;
+      magic?: string;
+      meaningful_name?: string;
+      names?: string[];
+      popular_threat_classification?: {
+        suggested_threat_label?: string;
+        popular_threat_category?: Array<{ count?: number; value?: string }>;
+        popular_threat_name?: Array<{ count?: number; value?: string }>;
+      };
+      signature_info?: {
+        verified?: string;
+        product?: string;
+        description?: string;
+        signers?: string;
+        subject?: string;
+      };
+      crowdsourced_yara_results?: Array<{
+        rule_name?: string;
+        ruleset_name?: string;
+        author?: string;
+        description?: string;
+      }>;
+      sigma_analysis_results?: Array<{
+        rule_title?: string;
+        rule_level?: string;
+        rule_source?: string;
+      }>;
+      sandbox_verdicts?: Record<
+        string,
+        {
+          category?: string;
+          sandbox_name?: string;
+          malware_classification?: string[];
+          malware_names?: string[];
+        }
+      >;
     };
   };
 }
@@ -293,6 +353,90 @@ function communityReputationClaim(
   };
 }
 
+/** Dedupe (case-insensitive), drop blanks, cap to `limit`. */
+function cappedUnique(values: Array<string | undefined>, limit: number): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    const v = raw?.trim();
+    if (!v) continue;
+    const key = v.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(v);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** VT's per-sandbox verdicts collapsed to "Sandbox: category (Family)" strings. */
+function extractSandboxVerdicts(
+  verdicts: VTEntityResponse["data"]["attributes"]["sandbox_verdicts"]
+): string[] {
+  if (!verdicts) return [];
+  const out: string[] = [];
+  for (const [key, v] of Object.entries(verdicts)) {
+    const category = v.category?.trim();
+    if (!category || category === "harmless" || category === "undetected") continue;
+    const name = (v.sandbox_name ?? key).trim();
+    const family = cappedUnique(v.malware_names ?? v.malware_classification ?? [], 2);
+    const familyPart = family.length > 0 ? ` (${family.join(", ")})` : "";
+    out.push(`${name}: ${category}${familyPart}`);
+  }
+  return out.slice(0, 3);
+}
+
+function extractFileMetadata(
+  attrs: VTEntityResponse["data"]["attributes"]
+): Pick<
+  VirusTotalEntityMetadata,
+  | "typeDescription"
+  | "fileSize"
+  | "meaningfulName"
+  | "threatLabel"
+  | "malwareFamily"
+  | "signatureVerified"
+  | "signerName"
+  | "yaraRuleNames"
+  | "sigmaRuleTitles"
+  | "sandboxVerdicts"
+> {
+  const threatLabel = attrs.popular_threat_classification?.suggested_threat_label?.trim();
+  // Top-voted crowd family name (popular_threat_name is count-ranked but not
+  // guaranteed sorted — pick the highest count defensively).
+  const malwareFamily = (attrs.popular_threat_classification?.popular_threat_name ?? [])
+    .filter((n): n is { count?: number; value: string } => Boolean(n.value?.trim()))
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))[0]
+    ?.value.trim();
+  const sig = attrs.signature_info;
+  const signatureVerified = sig?.verified?.trim().toLowerCase() === "signed";
+  const signerName = signatureVerified
+    ? sig?.signers?.trim() || sig?.subject?.trim() || sig?.product?.trim() || undefined
+    : undefined;
+  const yaraRuleNames = cappedUnique(
+    (attrs.crowdsourced_yara_results ?? []).map((r) => r.rule_name),
+    5
+  );
+  const sigmaRuleTitles = cappedUnique(
+    (attrs.sigma_analysis_results ?? []).map((r) => r.rule_title),
+    5
+  );
+  const sandboxVerdicts = extractSandboxVerdicts(attrs.sandbox_verdicts);
+
+  return {
+    typeDescription: attrs.type_description?.trim() || undefined,
+    fileSize: typeof attrs.size === "number" ? attrs.size : undefined,
+    meaningfulName: attrs.meaningful_name?.trim() || attrs.names?.[0]?.trim() || undefined,
+    threatLabel: threatLabel || undefined,
+    malwareFamily: malwareFamily || undefined,
+    signatureVerified: signatureVerified || undefined,
+    signerName,
+    yaraRuleNames: yaraRuleNames.length > 0 ? yaraRuleNames : undefined,
+    sigmaRuleTitles: sigmaRuleTitles.length > 0 ? sigmaRuleTitles : undefined,
+    sandboxVerdicts: sandboxVerdicts.length > 0 ? sandboxVerdicts : undefined,
+  };
+}
+
 function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | undefined {
   const attrs = body.data.attributes;
   const lastAnalysisDate = attrs.last_analysis_date
@@ -302,7 +446,10 @@ function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | und
     ? new Date(attrs.first_submission_date * 1000).toISOString()
     : undefined;
 
-  const hasGeo =
+  const file = extractFileMetadata(attrs);
+  const hasFileMeta = Object.values(file).some((v) => v != null);
+
+  const hasData =
     attrs.country ||
     attrs.continent ||
     attrs.asn ||
@@ -312,9 +459,10 @@ function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | und
     attrs.reputation != null ||
     attrs.total_votes ||
     lastAnalysisDate ||
-    firstSubmissionDate;
+    firstSubmissionDate ||
+    hasFileMeta;
 
-  if (!hasGeo) return undefined;
+  if (!hasData) return undefined;
 
   return {
     entityType: body.data.type,
@@ -333,6 +481,7 @@ function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | und
     lastAnalysisDate,
     firstSubmissionDate,
     registrar: attrs.registrar,
+    ...file,
   };
 }
 

@@ -6,8 +6,14 @@ import {
   virustotalContextFromEvidence,
   type VirusTotalIndicatorContext,
 } from "./enrichment/virustotal-display";
+import {
+  detonationBehaviorLabels,
+  type DetonationIndicatorContext,
+} from "./enrichment/detonation-display";
 import { formatCountryLabel } from "./country-codes";
 import type { Evidence, Indicator, IndicatorType } from "./types";
+
+const HASH_TYPES: ReadonlySet<IndicatorType> = new Set(["hash_sha256", "hash_md5"]);
 
 export interface IndicatorTrait {
   id: string;
@@ -76,8 +82,9 @@ export function buildIndicatorTraits(input: {
   indicatorType: IndicatorType;
   virustotalContext?: VirusTotalIndicatorContext | null;
   abuseipdbContext?: AbuseIPDBIndicatorContext | null;
+  detonationContext?: DetonationIndicatorContext | null;
 }): IndicatorTrait[] {
-  const { indicatorType, virustotalContext, abuseipdbContext } = input;
+  const { indicatorType, virustotalContext, abuseipdbContext, detonationContext } = input;
   const traits: IndicatorTrait[] = [];
   const seen = new Set<string>();
 
@@ -146,6 +153,80 @@ export function buildIndicatorTraits(input: {
 
   if (abuseipdbContext?.isTor) {
     pushTrait(traits, seen, { id: "tor", label: "Tor", value: "Exit node" });
+  }
+
+  // File identity from VirusTotal's /files report — hash-only header attributes
+  // (type, the crowd's threat label, code-signing). These are the static-report
+  // counterpart to the behavioral detonation traits below.
+  if (HASH_TYPES.has(indicatorType) && vtMeta) {
+    if (vtMeta.typeDescription) {
+      pushTrait(traits, seen, {
+        id: "file-type",
+        label: "File type",
+        value: vtMeta.typeDescription,
+      });
+    }
+    if (vtMeta.threatLabel) {
+      pushTrait(traits, seen, {
+        id: "threat-label",
+        label: "Threat label",
+        value: vtMeta.threatLabel,
+      });
+    }
+    // Crowd-voted family (VT static report). Suppressed when a sandbox detonation
+    // yields a behavioral family below — that's the higher-signal attribution and
+    // showing both would be a redundant "Family" row.
+    const hasDetonationFamily =
+      (detonationContext?.families.length ?? 0) > 0 && HASH_TYPES.has(indicatorType);
+    if (vtMeta.malwareFamily && !hasDetonationFamily) {
+      pushTrait(traits, seen, {
+        id: "malware-family",
+        label: "Family",
+        value: vtMeta.malwareFamily,
+      });
+    }
+    // Only surface signing when the file IS validly signed — unsigned is the
+    // unremarkable default for malware and would be noise on every hash.
+    if (vtMeta.signatureVerified) {
+      pushTrait(traits, seen, {
+        id: "signature",
+        label: "Signed",
+        value: vtMeta.signerName ?? "Valid signature",
+      });
+    }
+  }
+
+  // Sandbox detonation — the hash's behavioral dimension, parity with AbuseIPDB
+  // on IPs. Only hashes are detonatable, so this never fires on other types.
+  if (detonationContext && HASH_TYPES.has(indicatorType)) {
+    const verdictLabel =
+      detonationContext.verdict === "malicious"
+        ? "Malicious"
+        : detonationContext.verdict === "suspicious"
+          ? "Suspicious"
+          : "No malicious behavior";
+    pushTrait(traits, seen, {
+      id: "detonation",
+      label: "Detonation",
+      value: verdictLabel,
+    });
+
+    const behaviorLabels = detonationBehaviorLabels(detonationContext.behaviors);
+    if (behaviorLabels.length > 0) {
+      pushTrait(traits, seen, {
+        id: "detonation-behaviors",
+        label: "Behaviors",
+        value: behaviorLabels.join(" · "),
+      });
+    }
+
+    if (detonationContext.families.length > 0) {
+      pushTrait(traits, seen, {
+        id: "detonation-family",
+        label: "Family",
+        value: detonationContext.families.slice(0, 3).join(", "),
+      });
+    }
   }
 
   return traits;

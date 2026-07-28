@@ -10,6 +10,8 @@ import {
 import { classifyAbuseIPDBActivity } from "@/lib/connectors/abuseipdb-activity";
 import type { AbuseIPDBReportRow } from "@/lib/connectors/abuseipdb-types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
+import { detonationContextFromEnrichment } from "@/lib/enrichment/detonation-display";
+import { stampDetonationSummary } from "@/lib/scoring-detonation";
 
 function report(comment: string, categoryNames: string[] = []): AbuseIPDBReportRow {
   return { reportedAt: new Date().toISOString(), comment, categoryIds: [], categoryNames };
@@ -88,6 +90,159 @@ describe("buildExternalIntelSummary", () => {
     // "18 of 91 flagged malicious or suspicious".
     expect(summary.bullets[0]).toContain("16 malicious · 2 suspicious");
     expect(summary.bullets[0]).not.toContain("flagged malicious or suspicious");
+  });
+
+  it("says 'flagged malicious' when a genuine VT split has zero suspicious", () => {
+    const summary = buildExternalIntelSummary({
+      indicatorType: "hash_sha256",
+      indicatorValue: "a".repeat(64),
+      virustotalContext: {
+        metadataSummary: "VirusTotal: 38 malicious · 0 suspicious · 21 harmless (59 engines)",
+        peers: [],
+      },
+    });
+    expect(summary.bullets[0]).toContain("38 of 59 VirusTotal engines flagged malicious");
+    expect(summary.bullets[0]).not.toContain("malicious or suspicious");
+  });
+
+  it("keeps 'malicious or suspicious' for the bare VT ratio form (no split)", () => {
+    // The ratio numerator is a COMBINED flagged count — relabeling it "malicious"
+    // would overclaim, so this form must stay hedged.
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "203.0.113.20",
+      virustotalContext: {
+        metadataSummary: "VT: 12/72 detections.",
+        peers: [],
+      },
+    });
+    // The ratio branch renders "12 of 72 VirusTotal engines ..."; ensure it did
+    // NOT get relabeled to the split-only "flagged malicious" wording.
+    expect(summary.bullets[0]).toContain("12 of 72 VirusTotal engines");
+    expect(summary.bullets[0]).not.toMatch(/flagged malicious\./);
+  });
+
+  it("surfaces a malicious sandbox detonation as a first-class hash bullet", () => {
+    const summary = buildExternalIntelSummary({
+      indicatorType: "hash_sha256",
+      indicatorValue: "b".repeat(64),
+      virustotalContext: { metadataSummary: "VT: 40/72 detections.", peers: [] },
+      detonationContext: {
+        grade: "malicious",
+        verdict: "malicious",
+        behaviors: ["payload_drop", "c2", "persistence"],
+        families: ["asyncrat"],
+        c2IocCount: 1,
+        vendorLabel: "Hatching Triage",
+      },
+    });
+    const detBullet = summary.bullets.find((b) => /sandbox detonation/i.test(b));
+    expect(detBullet).toContain("malicious");
+    expect(detBullet).toContain("dropped payload");
+    expect(detBullet).toContain("extracted C2");
+    expect(detBullet).toContain("asyncrat");
+  });
+
+  it("notes absence of detonation when a hash has VT detections but no sandbox run", () => {
+    const summary = buildExternalIntelSummary({
+      indicatorType: "hash_sha256",
+      indicatorValue: "c".repeat(64),
+      virustotalContext: { metadataSummary: "VT: 40/72 detections.", peers: [] },
+      detonationContext: null,
+    });
+    expect(summary.bullets.some((b) => /No sandbox detonation on file/i.test(b))).toBe(true);
+  });
+
+  it("surfaces VirusTotal file-report facts (YARA/Sigma/sandbox/filename) as hash bullets", () => {
+    const summary = buildExternalIntelSummary({
+      indicatorType: "hash_sha256",
+      indicatorValue: "e".repeat(64),
+      virustotalContext: {
+        metadata: {
+          entityType: "file",
+          yaraRuleNames: ["Detects_AsyncRAT", "MSIL_Suspicious"],
+          sigmaRuleTitles: ["Suspicious PowerShell Encoded Command"],
+          sandboxVerdicts: ["Zenbox: malicious (AsyncRAT)"],
+          meaningfulName: "invoice.exe",
+        },
+        metadataSummary: "VT: 40/72 detections.",
+        peers: [],
+      },
+      detonationContext: null,
+    });
+    const joined = summary.bullets.join("\n");
+    expect(joined).toContain("Crowdsourced YARA matches: Detects_AsyncRAT, MSIL_Suspicious");
+    expect(joined).toContain("Sigma rule matches: Suspicious PowerShell Encoded Command");
+    expect(joined).toContain("VirusTotal sandbox verdicts: Zenbox: malicious (AsyncRAT)");
+    expect(joined).toContain("Observed filename: invoice.exe");
+  });
+
+  it("does not surface VirusTotal file-report facts for non-hash indicators", () => {
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "8.8.8.8",
+      virustotalContext: {
+        metadata: {
+          entityType: "file",
+          yaraRuleNames: ["Detects_AsyncRAT"],
+          meaningfulName: "invoice.exe",
+        },
+        metadataSummary: "VT: 0/72 detections.",
+        peers: [],
+      },
+    });
+    const joined = summary.bullets.join("\n");
+    expect(joined).not.toContain("Crowdsourced YARA");
+    expect(joined).not.toContain("Observed filename");
+  });
+
+  it("does not emit the raw stamped detonation summary as a duplicate bullet", () => {
+    const enrichment: EnrichmentResult = {
+      indicatorType: "hash_sha256",
+      indicatorValue: "d".repeat(64),
+      sources: [
+        {
+          kind: "hatching_triage",
+          displayName: "Hatching Triage",
+          vendor: "Hatching",
+          status: "success",
+          claims: [
+            {
+              externalId: "hatchingtriage:1",
+              indicatorType: "hash_sha256",
+              indicatorValue: "d".repeat(64),
+              claimType: "sandbox_detonation",
+              claimSummary: stampDetonationSummary({
+                vendorLabel: "Hatching Triage",
+                verdict: "malicious",
+                behaviors: ["payload_drop", "c2"],
+                families: ["asyncrat"],
+                c2IocCount: 1,
+                score: 10,
+              }),
+              sourceConfidence: 0.9,
+              observedAt: "2026-07-01T00:00:00.000Z",
+              assertedAt: "2026-07-01T00:00:00.000Z",
+              signal: "supporting",
+            },
+          ],
+        },
+      ],
+      claims: [],
+      filledClaimTypes: ["sandbox_detonation"],
+      durationMs: 1,
+    };
+    const detonationContext = detonationContextFromEnrichment(enrichment);
+    const summary = buildExternalIntelSummary({
+      indicatorType: "hash_sha256",
+      indicatorValue: "d".repeat(64),
+      enrichment,
+      detonationContext,
+    });
+    // The structured detonation bullet is present, and the canonical machine tail
+    // is NOT leaked into any bullet.
+    expect(summary.bullets.some((b) => /sandbox detonation/i.test(b))).toBe(true);
+    expect(summary.bullets.every((b) => !b.includes("[[det"))).toBe(true);
   });
 
   it("summarizes high-confidence AbuseIPDB findings", () => {
