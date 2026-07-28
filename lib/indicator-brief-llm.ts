@@ -7,11 +7,33 @@ import { toolContextForLlm } from "./indicator-brief-types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
 import { isBriefGenerationAborted } from "./indicator-brief-abort";
 import { isAzureOpenAiConfigured } from "./server/azure-openai";
+import { checkBriefGrounding } from "./indicator-brief-grounding";
 
 interface LlmBriefPayload {
   headline?: unknown;
   summary?: unknown;
   bullets?: unknown;
+}
+
+// Observability for the grounding gate. A silent fallback to the deterministic
+// brief hides how often the model inflates — so the layer's trustworthiness would
+// be invisible right when someone (an OEM, an auditor) asks for it. Keep a
+// process-local running tally so every rejection logs the rate, not just the
+// event. Coarse by design (no metrics backend); the ratio is the point.
+let groundingChecksTotal = 0;
+let groundingRejections = 0;
+
+/** Current grounding rejection rate (rejections / checks) for this process. */
+export function briefGroundingRejectionRate(): {
+  checks: number;
+  rejections: number;
+  rate: number;
+} {
+  return {
+    checks: groundingChecksTotal,
+    rejections: groundingRejections,
+    rate: groundingChecksTotal === 0 ? 0 : groundingRejections / groundingChecksTotal,
+  };
 }
 
 function clampText(value: unknown, maxLen: number): string {
@@ -80,7 +102,26 @@ export async function generateIndicatorBriefWithAzure(
     });
 
     const parsed = JSON.parse(content) as unknown;
-    return parseAgentBriefPayload(parsed, ctx.sourceLinks);
+    const brief = parseAgentBriefPayload(parsed, ctx.sourceLinks);
+    if (!brief) return null;
+
+    // Inflation is a bug class, not a copy nit: reject a summary that asserts a
+    // detection/corroboration claim the bullets don't carry, or a malicious count
+    // above VirusTotal's real figure. Caller falls back to the deterministic
+    // (never-inflating) brief.
+    const grounding = checkBriefGrounding(brief, ctx);
+    groundingChecksTotal += 1;
+    if (!grounding.grounded) {
+      groundingRejections += 1;
+      const pct = ((groundingRejections / groundingChecksTotal) * 100).toFixed(1);
+      console.warn(
+        `[indicator-brief-llm] rejected ungrounded synthesis ` +
+          `(${groundingRejections}/${groundingChecksTotal}, ${pct}% rejected): ` +
+          grounding.violations.join("; ")
+      );
+      return null;
+    }
+    return brief;
   } catch (error) {
     if (isBriefGenerationAborted(error)) throw error;
     console.error("[indicator-brief-llm] Azure synthesis failed:", error);
