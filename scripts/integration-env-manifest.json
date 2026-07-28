@@ -76,6 +76,12 @@
       "azureSecret": "hatching-triage-api-key",
       "kinds": ["hatching_triage"],
       "signupUrl": "https://tria.ge/account"
+    },
+    {
+      "envVar": "PULSEDIVE_API_KEY",
+      "azureSecret": "pulsedive-api-key",
+      "kinds": [],
+      "signupUrl": "https://pulsedive.com/account"
     }
   ]
 }
