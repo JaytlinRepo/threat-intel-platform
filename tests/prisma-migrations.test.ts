@@ -51,7 +51,17 @@ describe("prisma migrations", () => {
       "20260726160000_lookup_share_forever_outcome",
       "20260726180000_oem_durable_stores",
       "20260726190000_oem_verdict_outcomes",
+      "20260728120000_tenant_asset_composite_pk",
     ]);
+  });
+
+  it("TenantAsset composite PK is (tenantId, id) — not global id", () => {
+    const sql = readFileSync(
+      join(dir, "20260728120000_tenant_asset_composite_pk/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('DROP CONSTRAINT "TenantAsset_pkey"');
+    expect(sql).toContain('PRIMARY KEY ("tenantId", "id")');
   });
 
   it("baseline creates core tenant tables", () => {

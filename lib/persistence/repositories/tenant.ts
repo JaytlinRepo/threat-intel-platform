@@ -226,7 +226,12 @@ export async function replaceTenantCore(tenantId: string, bundle: TenantDataBund
   if (bundle.tenantAssets.length > 0) {
     for (const asset of bundle.tenantAssets) {
       await getDb().tenantAsset.upsert({
-        where: { id: asset.id },
+        where: {
+          tenantId_id: {
+            tenantId,
+            id: asset.id,
+          },
+        },
         create: tenantAssetUpsertData(tenantId, asset),
         update: tenantAssetUpsertData(tenantId, asset),
       });

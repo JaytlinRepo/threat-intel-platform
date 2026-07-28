@@ -882,7 +882,7 @@ Cheapest analytical win already on disk: **Tor exit list** — oracle/bulk downl
 
 ### Instant
 
-Library-first enrichment (7-day Postgres vendor cache) remains the happy path; session reopen skips re-enrich. The overview mounts `LookupInstantAssessment` from the derived intel profile immediately; optional brief synthesis continues asynchronously and replaces it when ready. Freshness is labeled from `libraryFetchedAt` / `fromVendorLibrary` — there is no Redis Lookup verdict cache.
+Library-first enrichment (7-day Postgres vendor cache) remains the happy path; session reopen skips re-enrich. The **score chip / glance / reproducibility** chrome is instant from the session. The Assessment card holds thinking narration until brief synthesis finishes, then reveals the full brief **once** — it does not mount `LookupInstantAssessment` facts under thinking and swap later (that progressive flash was rejected). Soft-timeout interim deterministic reveals are ignored in `useIdeBrief` for the same reason; the scheduler still awaits Azure and paints on final result or error. Freshness is labeled from `libraryFetchedAt` / `fromVendorLibrary` — there is no Redis Lookup verdict cache.
 
 ### One-glance why
 
@@ -1122,3 +1122,15 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 **Precedent — and the more telling half:** `computeTemporalShape` (`lib/scoring-temporal.ts`) already clamped its age with `Math.max(0, …)`. So one temporal axis handled future dates correctly while the score-affecting one did not — the non-score-affecting display path was safe and the path that actually moves the verdict was the exposed one. The clamp mirrors the existing precedent rather than inventing a new rule.
 
 **Verification:** regression test asserts a future-`observedAt` row yields `recencyMultiplier === 1` and an identical contribution to a now-observed row. Full calibration gate stays green (corpus-neutral — no corpus/seed row carries a future `observedAt`, so no score moved); the exposure was on live third-party data, which the corpus does not contain — itself a reason the harness never caught it.
+
+---
+
+## 47 · `TenantAsset` primary key is `(tenantId, id)`, not global `id` (2026-07-28)
+
+**Bug:** Asset ids are `asset_<slug(externalId)>` with no tenant component (`stableAssetId` in `lib/connectors/apply-tenant-assets.ts`), but `TenantAsset.id` was a **global** primary key. Two tenants ingesting the same vendor `externalId` mapped to the same physical row. Under FORCE'd RLS on a shared Postgres, tenant B's `upsert` (`INSERT … ON CONFLICT (id) DO UPDATE`) could not see or update tenant A's row, so Postgres raised — failing B's connector sync because of A's data (cross-tenant availability interference). Deterministic on the ServiceNow fixture path: every tenant emits identical `snow_fixture_*` external ids, and `servicenow_cmdb` is in `SCHEDULED_CONNECTOR_KINDS`.
+
+**Decision:** Composite primary key `@@id([tenantId, id])`. Keep `stableAssetId` as the per-tenant logical id (in-memory store and CMDB merge already treat id as tenant-local). Drop the redundant `@@unique([tenantId, id])` and the separate `tenantId` index (the composite PK prefixes `tenantId`). Upserts use Prisma's `tenantId_id` compound where. No row rewrite — existing rows keep their ids; the constraint change only allows the same logical id once per tenant.
+
+**Why not embed tenant in the id string:** Would churn every store reference and break idempotent merge against already-persisted ids. The composite PK is the smaller, correct fix for shared co-tenancy; dedicated-DB-per-tenant deployments were already safe but are not the only target the RLS path serves.
+
+**Surfaced by:** routine review PR #28 (`docs/reviews/2026-07-28-persistence-db.md`).

@@ -8,6 +8,7 @@ type AssetWithExternal = TenantAsset & {
   externalSource?: string;
 };
 
+/** Logical id within a tenant — not globally unique (composite PK; decisions §47). */
 function stableAssetId(externalId: string): string {
   const slug = externalId.replace(/[^a-z0-9]+/gi, "_").slice(0, 48);
   return `asset_${slug}`;

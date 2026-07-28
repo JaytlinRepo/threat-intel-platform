@@ -26,7 +26,7 @@ export async function upsertTenantAssetsFromPull(
   // which ids were already present to report created vs updated).
   const ids = input.incoming.map((row) => assetIdForExternalId(row.externalId));
   const existingRows = await getDb().tenantAsset.findMany({
-    where: { id: { in: ids } },
+    where: { tenantId: ctx.tenantId, id: { in: ids } },
     select: { id: true },
   });
   const existingIds = new Set(existingRows.map((row) => row.id));
@@ -47,7 +47,12 @@ export async function upsertTenantAssetsFromPull(
     };
 
     await getDb().tenantAsset.upsert({
-      where: { id },
+      where: {
+        tenantId_id: {
+          tenantId: ctx.tenantId,
+          id,
+        },
+      },
       create: tenantAssetUpsertData(ctx.tenantId, asset, {
         externalSource: input.externalSource,
         externalId: row.externalId,

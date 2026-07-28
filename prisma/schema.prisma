@@ -76,7 +76,9 @@ model Tenant {
 }
 
 model TenantAsset {
-  id              String   @id
+  /// Logical asset id within a tenant (`asset_<slug(externalId)>`). Not globally unique —
+  /// two tenants may share the same id for the same vendor externalId (decisions §47).
+  id              String
   tenantId        String
   name            String
   kind            String
@@ -91,8 +93,7 @@ model TenantAsset {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  @@unique([tenantId, id])
-  @@index([tenantId])
+  @@id([tenantId, id])
 }
 
 model User {

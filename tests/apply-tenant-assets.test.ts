@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { applyTenantAssets } from "@/lib/connectors/apply-tenant-assets";
+import {
+  applyTenantAssets,
+  assetIdForExternalId,
+} from "@/lib/connectors/apply-tenant-assets";
 import { seedTenantAssets } from "@/lib/seed-org-assets";
 
 describe("applyTenantAssets", () => {
+  it("derives a stable logical id from externalId (tenant-agnostic by design)", () => {
+    expect(assetIdForExternalId("snow_fixture_asset_web_01")).toBe(
+      "asset_snow_fixture_asset_web_01"
+    );
+    expect(assetIdForExternalId("snow_fixture_asset_web_01")).toBe(
+      assetIdForExternalId("snow_fixture_asset_web_01")
+    );
+  });
+
   it("merges incoming CMDB rows into tenant inventory", () => {
     const result = applyTenantAssets({
       existing: seedTenantAssets.slice(0, 1),
