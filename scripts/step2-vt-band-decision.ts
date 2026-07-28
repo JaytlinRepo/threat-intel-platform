@@ -48,7 +48,14 @@ const STRONG_MIN_RATIO = 0.15;
 const withoutVt = (evidence: Evidence[]): Evidence[] =>
   evidence.filter((e) => e.sourceId !== VT_SOURCE_ID);
 
-function vtRatioOf(evidence: Evidence[]): { mal: number; total: number } | null {
+// Return BOTH numerators. The engine's meaningfulHashDetection/strongHashDetection
+// band on flagged = malicious + suspicious (scoring-hash.ts), so `flagged` is the
+// axis the thresholds actually fire on. `mal` (malicious-only) is retained to
+// quantify the drift between the two — an earlier version of this script banded on
+// mal-only, which is NOT the engine's axis and understates every ratio.
+function vtRatioOf(
+  evidence: Evidence[]
+): { mal: number; flagged: number; total: number } | null {
   const rep = evidence.find(
     (e) => e.claimType === "reputation_assertion" && /VirusTotal:/i.test(e.claimValue)
   );
@@ -56,18 +63,31 @@ function vtRatioOf(evidence: Evidence[]): { mal: number; total: number } | null 
   const s = parseVtAnalysisStatsFromClaim(rep.claimValue);
   if (!s) return null;
   const total = s.malicious + s.suspicious + s.harmless + s.undetected;
-  return total > 0 ? { mal: s.malicious, total } : null;
+  return total > 0 ? { mal: s.malicious, flagged: s.malicious + s.suspicious, total } : null;
 }
 
 interface Row {
   sha: string;
   vtMal: number | null;
+  vtFlagged: number | null; // malicious + suspicious (the engine's numerator)
   vtTotal: number | null;
-  ratio: number | null;
-  band: "none" | "weak" | "meaningful" | "strong";
+  ratio: number | null; // ENGINE axis: flagged/total
+  malRatio: number | null; // malicious-only axis (the old, wrong axis) — drift check
+  band: "none" | "weak" | "meaningful" | "strong"; // on the engine axis
+  malBand: "none" | "weak" | "meaningful" | "strong"; // on the malicious-only axis
   detonation: boolean; // MALICIOUS detonation dimension present
   full: number;
   blind: number;
+}
+
+function bandOf(flagged: number, total: number): Row["band"] {
+  if (flagged === 0 || total === 0) return "none";
+  const ratio = flagged / total;
+  return ratio >= STRONG_MIN_RATIO
+    ? "strong"
+    : ratio >= MEANINGFUL_MIN_RATIO
+      ? "meaningful"
+      : "weak";
 }
 
 async function main() {
@@ -121,31 +141,31 @@ async function main() {
     }).score;
 
     const vt = vtRatioOf(built.evidence);
-    const ratio = vt ? vt.mal / vt.total : null;
-    const band: Row["band"] =
-      ratio === null || vt?.mal === 0
-        ? "none"
-        : ratio >= STRONG_MIN_RATIO
-          ? "strong"
-          : ratio >= MEANINGFUL_MIN_RATIO
-            ? "meaningful"
-            : "weak";
+    // ENGINE axis: flagged (malicious+suspicious) / total. malicious-only kept for drift.
+    const ratio = vt ? vt.flagged / vt.total : null;
+    const malRatio = vt ? vt.mal / vt.total : null;
+    const band: Row["band"] = vt ? bandOf(vt.flagged, vt.total) : "none";
+    const malBand: Row["band"] = vt ? bandOf(vt.mal, vt.total) : "none";
     const detonation = detonationEvidenceGrade("hash_sha256", built.evidence) === "malicious";
 
     rows.push({
       sha: sha256,
       vtMal: vt?.mal ?? null,
+      vtFlagged: vt?.flagged ?? null,
       vtTotal: vt?.total ?? null,
       ratio,
+      malRatio,
       band,
+      malBand,
       detonation,
       full,
       blind,
     });
 
+    const moved = band !== malBand ? ` MOVED ${malBand}->${band}` : "";
     console.log(
-      `  ${sha256.slice(0, 12)} vt=${vt ? `${vt.mal}/${vt.total} (${(ratio! * 100).toFixed(0)}%)` : "n/a"} ` +
-        `band=${band.padEnd(10)} det=${detonation ? "MAL" : "-"} full=${String(full).padStart(4)} blind=${String(blind).padStart(4)}`
+      `  ${sha256.slice(0, 12)} vt=${vt ? `${vt.flagged}/${vt.total} (${(ratio! * 100).toFixed(0)}%) [mal ${vt.mal} = ${(malRatio! * 100).toFixed(0)}%]` : "n/a"} ` +
+        `band=${band.padEnd(10)} det=${detonation ? "MAL" : "-"} full=${String(full).padStart(4)} blind=${String(blind).padStart(4)}${moved}`
     );
   }
 
@@ -165,7 +185,7 @@ async function main() {
   console.log(`\nDETONATION CO-OCCURRENCE (malicious Triage dim alongside VT):`);
   console.log(`  ${detCount}/${n} (${pct(detCount, n)})`);
 
-  console.log(`\nVT DETECTION-RATIO DISTRIBUTION:`);
+  console.log(`\nVT DETECTION-RATIO DISTRIBUTION (ENGINE axis: flagged = malicious+suspicious):`);
   for (const b of ["none", "weak", "strong", "meaningful"] as const) {
     const rs = rows.filter((r) => r.band === b);
     const withDet = rs.filter((r) => r.detonation).length;
@@ -176,6 +196,31 @@ async function main() {
       : ">=15% (strong band)";
     console.log(`  ${label.padEnd(24)} : ${rs.length.toString().padStart(2)}  (${withDet} have detonation backup)`);
   }
+
+  // NUMERATOR RECONCILIATION: the article's band distribution was measured on a
+  // malicious-only axis; the engine bands on malicious+suspicious. Combined >= mal
+  // always, so every sample's ratio can only rise. Report what MOVED band under the
+  // correct (engine) axis, and whether the "empty 8-15% band" claim survives it.
+  const movedRows = rows.filter((r) => r.band !== r.malBand);
+  console.log(`\nNUMERATOR RECONCILIATION (malicious-only axis -> engine flagged axis):`);
+  console.log(`  samples that CHANGED band under the correct axis : ${movedRows.length}/${n}`);
+  for (const r of movedRows) {
+    console.log(
+      `    ${r.sha.slice(0, 12)} ${r.malBand}(${(r.malRatio! * 100).toFixed(0)}% mal) -> ${r.band}(${(r.ratio! * 100).toFixed(0)}% flagged)  det=${r.detonation ? "MAL" : "-"} full=${r.full}`
+    );
+  }
+  // Two claims from the article, re-checked on the engine axis:
+  const marginalOnEngine = rows.filter((r) => r.band === "meaningful");
+  const marginalNoDetBackup = marginalOnEngine.filter((r) => !r.detonation);
+  const weakMisses = rows.filter((r) => r.band === "weak"); // still-<8% on engine axis = genuine misses
+  const weakThatWereWeak = rows.filter((r) => r.malBand === "weak");
+  const weakNowFlagged = weakThatWereWeak.filter((r) => r.band !== "weak");
+  console.log(`\n  EMPTY-BAND CLAIM on engine axis:`);
+  console.log(`    in 8-15% MARGINAL band (engine axis)          : ${marginalOnEngine.length}  (${marginalNoDetBackup.length} without detonation backup)`);
+  console.log(`  MISS RE-CHECK (the <8% "misses"):`);
+  console.log(`    were <8% on malicious-only axis              : ${weakThatWereWeak.length}`);
+  console.log(`    ...of those NOW >=8% on engine axis (flagged): ${weakNowFlagged.length}  <- no longer misses; engine would flag`);
+  console.log(`    still genuinely <8% on engine axis (misses)  : ${weakMisses.length}`);
 
   // The population the band-split would downgrade actionable->investigate:
   // in the marginal 8-15% band AND no detonation backup AND currently actionable.

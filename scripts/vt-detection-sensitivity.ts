@@ -36,7 +36,7 @@
 import { fetchVirusTotalEnrichment } from "../lib/connectors/virustotal-enrichment";
 import { claimsToEvidence, kindFromClaimExternalId } from "../lib/enrichment/evidence";
 import { canonicalizeIndicator } from "../lib/indicator-normalize";
-import { computeVerdict } from "../lib/scoring";
+import { computeVerdict, scoreConfidencePct } from "../lib/scoring";
 import { seedSources } from "../lib/seed";
 import {
   parseVtAnalysisStatsFromClaim,
@@ -178,7 +178,7 @@ async function main() {
   let firstInvestigate: number | null = null;
   let firstActionable: number | null = null;
 
-  console.log("   k/T     ratio   band        signal        conf   score   flags");
+  console.log("   k/T     ratio   band        signal        srcConf  score  confPct  flags");
   for (const k of sweep) {
     const variant = withMaliciousCount(evidence, base, k);
     const verdict = computeVerdict(indicator, variant, SOURCES, NOW, {
@@ -188,6 +188,7 @@ async function main() {
     const band =
       k === 0 ? "clean" : ratio >= strongRatio ? "strong" : k >= meaningfulEngineBar ? "meaningful" : "weak";
     const repEv = variant.find((e) => e.claimType === "reputation_assertion")!;
+    const confPct = scoreConfidencePct(verdict);
     const flags = [
       verdict.score >= THRESHOLD_INVESTIGATE ? "INVESTIGATE" : "",
       verdict.score >= THRESHOLD_ACTIONABLE ? "ACTIONABLE" : "",
@@ -195,7 +196,7 @@ async function main() {
     if (firstInvestigate === null && verdict.score >= THRESHOLD_INVESTIGATE) firstInvestigate = k;
     if (firstActionable === null && verdict.score >= THRESHOLD_ACTIONABLE) firstActionable = k;
     console.log(
-      `   ${String(k).padStart(2)}/${total}  ${(ratio * 100).toFixed(1).padStart(5)}%  ${band.padEnd(10)}  ${String(repEv.signal).padEnd(12)}  ${repEv.sourceConfidence.toFixed(2)}   ${String(verdict.score).padStart(4)}   ${flags}`
+      `   ${String(k).padStart(2)}/${total}  ${(ratio * 100).toFixed(1).padStart(5)}%  ${band.padEnd(10)}  ${String(repEv.signal).padEnd(12)}  ${repEv.sourceConfidence.toFixed(2)}     ${String(verdict.score).padStart(4)}   ${String(confPct).padStart(3)}%    ${flags}`
     );
   }
 
