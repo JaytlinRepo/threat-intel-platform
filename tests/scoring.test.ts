@@ -284,6 +284,29 @@ describe("Layer 1 · per-evidence contribution", () => {
     expect(s.recencyMultiplier).toBeGreaterThanOrEqual(0.1);
   });
 
+  it("clamps a future observedAt to freshest, never amplifying above 1.0", () => {
+    // A source's first/last-seen can land slightly ahead of our scoring instant
+    // (vendor clock skew / a "last seen" stamped forward). Without the clamp,
+    // `Math.pow(0.5, negativeDays) > 1` would silently amplify the row above a
+    // fresh observation. The clamp caps recency at 1.0 (freshest), matching a
+    // now-observed row exactly. This is distinct from the as-of assertedAt replay
+    // boundary, which still drops future assertions in selectActiveEvidence.
+    const source = makeSource();
+    const nowObserved = computeContribution(
+      makeEvidence({ observedAt: NOW.toISOString() }),
+      source,
+      NOW
+    );
+    const futureObserved = computeContribution(
+      makeEvidence({ observedAt: new Date(NOW.getTime() + 3 * 24 * 3600 * 1000).toISOString() }),
+      source,
+      NOW
+    );
+    expect(futureObserved.recencyMultiplier).toBe(1);
+    expect(futureObserved.recencyMultiplier).toBe(nowObserved.recencyMultiplier);
+    expect(futureObserved.contribution).toBe(nowObserved.contribution);
+  });
+
   it("attaches a human-readable explanation", () => {
     const source = makeSource({ name: "Mandiant" });
     const ev = makeEvidence({ claimType: "sandbox_detonation" });

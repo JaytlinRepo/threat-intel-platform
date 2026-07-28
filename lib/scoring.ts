@@ -228,7 +228,16 @@ export type ScoringScope = "full" | "external";
 
 function recencyMultiplier(observedAt: string, claimType: ClaimType, now: Date): number {
   const observed = new Date(observedAt).getTime();
-  const days = (now.getTime() - observed) / (1000 * 60 * 60 * 24);
+  // Clamp age at 0. `observedAt` is the source's own first/last-seen; vendor clock
+  // skew or a "last seen" stamped slightly ahead of our scoring instant would make
+  // `days` negative, and `Math.pow(0.5, negative) > 1` would silently AMPLIFY the
+  // row above a fresh observation (and, depending on its sign, deflate or inflate
+  // the verdict) — a future-date artifact that masks the real measurement. Clamping
+  // treats a future `observedAt` as freshest (multiplier 1.0), never amplified.
+  // Mirrors the Math.max(0, …) clamp in computeTemporalShape. NOTE: this is the
+  // observedAt recency axis only — the as-of REPLAY boundary is enforced separately
+  // on assertedAt in selectActiveEvidence, so this clamp does not weaken replay.
+  const days = Math.max(0, (now.getTime() - observed) / (1000 * 60 * 60 * 24));
   const halfLife = RECENCY_HALF_LIFE[claimType] ?? 90;
   // Exponential decay; floor at 0.1 so very old evidence doesn't vanish entirely.
   return Math.max(0.1, Math.pow(0.5, days / halfLife));
