@@ -21,6 +21,10 @@ export interface VirusTotalEntityMetadata {
   communityReputation?: number;
   communityVotes?: { harmless: number; malicious: number };
   lastAnalysisDate?: string;
+  // First time VT ever saw this entity (files: first_submission_date). Distinct
+  // from lastAnalysisDate: first-submission vs last-analysis is the temporal-shape
+  // ("was true then, is it true now") axis, previously unpopulated on the hash class.
+  firstSubmissionDate?: string;
   registrar?: string;
 }
 
@@ -44,6 +48,7 @@ interface VTEntityResponse {
     type: string;
     attributes: {
       last_analysis_date?: number;
+      first_submission_date?: number;
       last_modification_date?: number;
       last_analysis_stats?: {
         malicious: number;
@@ -293,6 +298,9 @@ function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | und
   const lastAnalysisDate = attrs.last_analysis_date
     ? new Date(attrs.last_analysis_date * 1000).toISOString()
     : undefined;
+  const firstSubmissionDate = attrs.first_submission_date
+    ? new Date(attrs.first_submission_date * 1000).toISOString()
+    : undefined;
 
   const hasGeo =
     attrs.country ||
@@ -303,7 +311,8 @@ function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | und
     attrs.registrar ||
     attrs.reputation != null ||
     attrs.total_votes ||
-    lastAnalysisDate;
+    lastAnalysisDate ||
+    firstSubmissionDate;
 
   if (!hasGeo) return undefined;
 
@@ -322,6 +331,7 @@ function extractMetadata(body: VTEntityResponse): VirusTotalEntityMetadata | und
         }
       : undefined,
     lastAnalysisDate,
+    firstSubmissionDate,
     registrar: attrs.registrar,
   };
 }
