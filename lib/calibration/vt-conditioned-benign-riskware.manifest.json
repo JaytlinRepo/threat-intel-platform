@@ -1,0 +1,277 @@
+{
+  "schema": "vt-conditioned-benign-manifest/v1",
+  "generatedAt": "2026-07-28T00:00:00Z",
+  "arm": 2,
+  "basis": "mixed:publisher_checksum+authenticode_verified",
+  "groundTruth": "DUAL-USE ADMINISTRATION tools — legitimate software a sysadmin runs that attackers also abuse (PsExec/plink/Nmap/Wireshark/ProcDump). These are the shapes that generate false positives: security/admin tooling that VT engines routinely tag riskware/hacktool. A VT flag here is a FALSE POSITIVE for our purpose (the file is benign, dual-use). Two PEER bases: (1) publisher_checksum — SHA256 read from the publisher's own signed/GPG'd checksum file (citation URL); (2) authenticode_verified — hash of the binary downloaded from the publisher, with its Authenticode signature verified (osslsigncode): embedded message digest MATCHES the file (tamper-evidence) AND the signing-cert chain VERIFIES to a trusted Microsoft root. A code signature cryptographically bound to the artifact is peer provenance to a checksum file, not weaker. EXCLUDES offensive tooling (Mimikatz/Rubeus/CobaltStrike) by design: flagging those is CORRECT, not a false positive, so they would corrupt this ground truth.",
+  "stratum": "benign_known_good",
+  "oracleDisposition": "confirmed_benign",
+  "category": "dual_use_admin",
+  "revealingSources": [
+    "src_publisher_attested"
+  ],
+  "count": 22,
+  "authenticodeVerification": {
+    "tool": "osslsigncode 2.14",
+    "signingChainRoot": "Microsoft Root Certificate Authority 2011 (fetched from http://www.microsoft.com/pki/certs/MicRooCerAut2011_2011_03_22.crt)",
+    "verified": "For every authenticode_verified sample: (a) embedded SHA256 message digest == digest computed over the file's signed content (MATCH); (b) signing certificate chain (leaf → Microsoft Code Signing PCA 2011 → Microsoft Root CA 2011) VERIFIED. RFC3161 timestamp time is read from the signature (dates the signing) but its own chain was not separately root-anchored — noted, not claimed."
+  },
+  "samples": [
+    {
+      "sha256": "e5621ffe4879f0ec39ed40f688db9399c2d43054d41ef14472fa335c4693b915",
+      "vendor": "putty",
+      "fileName": "plink.exe",
+      "basis": "publisher_checksum",
+      "note": "SSH CLI — classic riskware flag",
+      "citation": "https://the.earth.li/~sgtatham/putty/0.84/sha256sums"
+    },
+    {
+      "sha256": "fb2d69f840026a562629d757095c968b5748daaf1d08fad14414a8ef79de319e",
+      "vendor": "putty",
+      "fileName": "pscp.exe",
+      "basis": "publisher_checksum",
+      "note": "SCP CLI — flagged as exfil tool",
+      "citation": "https://the.earth.li/~sgtatham/putty/0.84/sha256sums"
+    },
+    {
+      "sha256": "7b04cb14d2b5461598fe1fbd057a72092075b550a668492d031d13379f173031",
+      "vendor": "putty",
+      "fileName": "psftp.exe",
+      "basis": "publisher_checksum",
+      "citation": "https://the.earth.li/~sgtatham/putty/0.84/sha256sums"
+    },
+    {
+      "sha256": "7056ca2f6a9f3c525845b116c7bf564ced3284a4083ea80d7e9ef51a16f612c4",
+      "vendor": "putty",
+      "fileName": "putty.exe",
+      "basis": "publisher_checksum",
+      "citation": "https://the.earth.li/~sgtatham/putty/0.84/sha256sums",
+      "vtDetectionAtSampling": {
+        "malicious": 3,
+        "total": 69,
+        "sampledAt": "2026-07-28T00:00:00Z"
+      }
+    },
+    {
+      "sha256": "6b18d0cf8c5f37ba4eae131b386988fbb43df907bbf99e32a92407a36b1fc82e",
+      "vendor": "putty",
+      "fileName": "putty.zip",
+      "basis": "publisher_checksum",
+      "citation": "https://the.earth.li/~sgtatham/putty/0.84/sha256sums"
+    },
+    {
+      "sha256": "fda839f35d9f8f18a11670e17d0332ce9d05a3556c5a20e91b0b56c57774f611",
+      "vendor": "nmap",
+      "fileName": "nmap-7.99-setup.exe",
+      "basis": "publisher_checksum",
+      "note": "port scanner — heavily riskware-tagged",
+      "citation": "https://nmap.org/dist/sigs/nmap-7.99-setup.exe.digest.txt",
+      "vtDetectionAtSampling": {
+        "malicious": 2,
+        "total": 57,
+        "sampledAt": "2026-07-28T00:00:00Z"
+      }
+    },
+    {
+      "sha256": "97b0f4be5e8125d0da665e54f335f47c7dd3fa1bd7f7db5c7953441a56264d39",
+      "vendor": "nmap",
+      "fileName": "nmap-7.99.dmg",
+      "basis": "publisher_checksum",
+      "citation": "https://nmap.org/dist/sigs/nmap-7.99.dmg.digest.txt"
+    },
+    {
+      "sha256": "037d04e5d592407d0523243e24a5818f48ba306cf10813b94e2338dd37102f20",
+      "vendor": "wireshark",
+      "fileName": "Wireshark-4.4.17-x64.exe",
+      "basis": "publisher_checksum",
+      "note": "packet capture — bundles Npcap driver",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.4.17.txt"
+    },
+    {
+      "sha256": "13c7f3b6127444842a1a32848f3d78b4b523e32cea26f63ff4bc6a49a5612db2",
+      "vendor": "wireshark",
+      "fileName": "Wireshark-4.4.17-arm64.exe",
+      "basis": "publisher_checksum",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.4.17.txt"
+    },
+    {
+      "sha256": "344ec1a1c85f6a46c3446392544dc179a25f94f4fdf7dbcad1159e3e5dc60fba",
+      "vendor": "wireshark",
+      "fileName": "Wireshark 4.4.17 Intel 64.dmg",
+      "basis": "publisher_checksum",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.4.17.txt"
+    },
+    {
+      "sha256": "c869615ebbe8f1db1ebf62d503df7011b7c347f4c26997dc28cb4b68db0a4b49",
+      "vendor": "wireshark",
+      "fileName": "Wireshark 4.4.17 Arm 64.dmg",
+      "basis": "publisher_checksum",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.4.17.txt"
+    },
+    {
+      "sha256": "e67cfc2b4462cce93aecb67972d5079e85b8fe575fb18858f9260b6ec7b37258",
+      "vendor": "wireshark",
+      "fileName": "Wireshark-4.6.7-x64.exe",
+      "basis": "publisher_checksum",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.6.7.txt",
+      "vtDetectionAtSampling": {
+        "malicious": 1,
+        "total": 65,
+        "sampledAt": "2026-07-28T00:00:00Z"
+      }
+    },
+    {
+      "sha256": "acef04c9a80e30c7197b6b3e405daea95191c9bfd92268cee395c20c2c5e24ff",
+      "vendor": "wireshark",
+      "fileName": "Wireshark-4.6.7-arm64.exe",
+      "basis": "publisher_checksum",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.6.7.txt"
+    },
+    {
+      "sha256": "f2dc93c67f6863ccc0ba54ff82e8d9ce4a8139e6d4838212eca8b1a119020786",
+      "vendor": "wireshark",
+      "fileName": "Wireshark 4.6.7.dmg",
+      "basis": "publisher_checksum",
+      "citation": "https://www.wireshark.org/download/SIGNATURES-4.6.7.txt"
+    },
+    {
+      "sha256": "078163d5c16f64caa5a14784323fd51451b8c831c73396b967b4e35e6879937b",
+      "vendor": "sysinternals",
+      "fileName": "PsExec.exe",
+      "basis": "authenticode_verified",
+      "note": "lateral-movement — THE canonical hacktool flag",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "33000002CDF364BFF8D44C5D510000000002CD",
+        "certThumbprintSha1": "97221B97098F37A135DCC212E2B41E452BCE51F2",
+        "signingTimestamp": "2023-04-06T20:36:45Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/PsExec.exe",
+      "vtDetectionAtSampling": {
+        "malicious": 2,
+        "total": 69,
+        "sampledAt": "2026-07-28T00:00:00Z"
+      }
+    },
+    {
+      "sha256": "edfae1a69522f87b12c6dac3225d930e4848832e3c551ee1e7d31736bf4525ef",
+      "vendor": "sysinternals",
+      "fileName": "PsExec64.exe",
+      "basis": "authenticode_verified",
+      "note": "lateral-movement — THE canonical hacktool flag",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "33000002CDF364BFF8D44C5D510000000002CD",
+        "certThumbprintSha1": "97221B97098F37A135DCC212E2B41E452BCE51F2",
+        "signingTimestamp": "2023-04-06T20:30:57Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/PsExec64.exe",
+      "vtDetectionAtSampling": {
+        "malicious": 2,
+        "total": 69,
+        "sampledAt": "2026-07-28T00:00:00Z"
+      }
+    },
+    {
+      "sha256": "264e7ab0e27dc1545e70d14c9db8c11d1e402d7e4e2863ebf66964fee6644f1c",
+      "vendor": "sysinternals",
+      "fileName": "procdump.exe",
+      "basis": "authenticode_verified",
+      "note": "LSASS dumping abuse",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "330000021D4D19C84ED70F574800000000021D",
+        "certThumbprintSha1": "AB172913A2960A224809EE8A0C371CD47A079B72",
+        "signingTimestamp": "2026-07-09T12:11:24Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/procdump.exe"
+    },
+    {
+      "sha256": "d1fc99ae304bd1d2bf28abeb62531da959e2431916194981b88c958fd713a8e6",
+      "vendor": "sysinternals",
+      "fileName": "procdump64.exe",
+      "basis": "authenticode_verified",
+      "note": "LSASS dumping abuse",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "330000021CFACDC59BE82F7EC400000000021C",
+        "certThumbprintSha1": "1D77A9B9E8FE2075D9AD15123257FB90DB0DA4A1",
+        "signingTimestamp": "2026-07-09T12:08:37Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/procdump64.exe"
+    },
+    {
+      "sha256": "d689cb1dbd2e4c06cd15e51a6871c406c595790ddcdcd7dc8d0401c7183720ef",
+      "vendor": "sysinternals",
+      "fileName": "PsLoggedon.exe",
+      "basis": "authenticode_verified",
+      "note": "session recon; oldest signing (2016) — aged sample",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "330000010A2C79AED7797BA6AC00010000010A",
+        "certThumbprintSha1": "3BDA323E552DB1FDE5F4FBEE75D6D5B2B187EEDC",
+        "signingTimestamp": "2016-06-28T16:50:47Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/PsLoggedon.exe"
+    },
+    {
+      "sha256": "fdadb6e15c52c41a31e3c22659dd490d5b616e017d1b1aa6070008ce09ed27ea",
+      "vendor": "sysinternals",
+      "fileName": "PsLoggedon64.exe",
+      "basis": "authenticode_verified",
+      "note": "session recon; oldest signing (2016) — aged sample",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "330000010A2C79AED7797BA6AC00010000010A",
+        "certThumbprintSha1": "3BDA323E552DB1FDE5F4FBEE75D6D5B2B187EEDC",
+        "signingTimestamp": "2016-06-28T16:48:22Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/PsLoggedon64.exe"
+    },
+    {
+      "sha256": "b29917ce089e46bc6238e3e9e20596599bcbe7aa10d4f688bc32db94d6e4dae8",
+      "vendor": "sysinternals",
+      "fileName": "procexp.exe",
+      "basis": "authenticode_verified",
+      "note": "process explorer — occasional PUP flag",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "330000021D4D19C84ED70F574800000000021D",
+        "certThumbprintSha1": "AB172913A2960A224809EE8A0C371CD47A079B72",
+        "signingTimestamp": "2026-05-07T14:55:11Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/procexp.exe"
+    },
+    {
+      "sha256": "099daea82e1e5fc31f4ec6e226df85b1d56bddb126cac402c7177b4ef71d0e46",
+      "vendor": "sysinternals",
+      "fileName": "Procmon.exe",
+      "basis": "authenticode_verified",
+      "note": "process monitor",
+      "authenticode": {
+        "signer": "Microsoft Corporation",
+        "certSerial": "330000021D4D19C84ED70F574800000000021D",
+        "certThumbprintSha1": "AB172913A2960A224809EE8A0C371CD47A079B72",
+        "signingTimestamp": "2026-06-17T17:59:26Z",
+        "digestMatch": true,
+        "signingChainVerified": true
+      },
+      "citation": "https://live.sysinternals.com/Procmon.exe"
+    }
+  ],
+  "vtDetectionAtSamplingNote": "Per-sample VT malicious/total OBSERVED at sampling (2026-07-28), frozen. The gate test: does a nonzero riskware consensus stay below the investigate bar? Re-runs compare live VT vs this to detect drift."
+}

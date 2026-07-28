@@ -23,7 +23,9 @@
  * needs arm 2 — ~20 riskware-adjacent hashes (Nmap, Wireshark, PsExec/Sysinternals,
  * packed/protected binaries, days-old samples) — before it means anything.
  *
- * Run:  node --env-file=.env.local --import tsx scripts/backtest-vt-benign.ts
+ * Run:  node --env-file=.env.local --import tsx scripts/backtest-vt-benign.ts [manifest.json]
+ *       Defaults to arm 1 (vt-conditioned-benign.manifest.json); pass a second
+ *       manifest (arm 2: riskware-adjacent) to score that stratum instead.
  * Env:  VIRUSTOTAL_API_KEY (required), VT_DELAY_MS (default 16000 — free-tier is
  *       4 lookups/min; lower it if the key is a premium tier).
  */
@@ -48,10 +50,14 @@ import type { Evidence, IntegrationKind, Source } from "../lib/types";
 import type { NormalizedClaim } from "../lib/connectors/types";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MANIFEST_PATH = path.resolve(
+const DEFAULT_MANIFEST = path.resolve(
   __dirname,
   "../lib/calibration/vt-conditioned-benign.manifest.json"
 );
+/** Optional CLI arg selects the arm's manifest; defaults to arm 1. */
+const MANIFEST_PATH = process.argv[2]
+  ? path.resolve(process.cwd(), process.argv[2])
+  : DEFAULT_MANIFEST;
 
 interface BenignSample {
   sha256: string;
@@ -65,6 +71,8 @@ interface BenignManifest {
   oracleDisposition: "confirmed_benign";
   revealingSources: string[];
   count: number;
+  /** 1 = mainstream known-good, 2 = riskware-adjacent dual-use. Cosmetic label only. */
+  arm?: number;
   samples: BenignSample[];
 }
 
@@ -162,7 +170,7 @@ async function main() {
 
   const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as BenignManifest;
   console.log(
-    `\nVT-only benign backtest · arm 1/2 · ${manifest.count} hashes · basis=${manifest.basis}`
+    `\nVT-only benign backtest · arm ${manifest.arm ?? 1}/2 · ${manifest.count} hashes · basis=${manifest.basis}`
   );
   console.log(`bars: investigate≥${THRESHOLD_INVESTIGATE}  actionable≥${THRESHOLD_ACTIONABLE}`);
   console.log(`spacing: ${delayMs}ms between VT lookups\n`);
