@@ -38,24 +38,32 @@ export function claimsToEvidence(
   });
 }
 
+/** Vendor-enrichment externalId prefix → integration kind. A connector that
+ *  emits a claim whose externalId prefix is absent here has its claim silently
+ *  dropped by `vendorClaimsFromEnrichment`, so it never becomes evidence
+ *  (see tests/enrichment-wiring-consistency.test.ts for the coverage guard).
+ *  NOTE: the platform-corpus namespace (`corpus:*`) is deliberately NOT here —
+ *  those claims route through a separate path, not this vendor-evidence map. */
+export const CLAIM_EXTERNAL_ID_PREFIX_TO_KIND: Readonly<Record<string, IntegrationKind>> = {
+  greynoise: "greynoise",
+  abuseipdb: "abuseipdb",
+  virustotal: "virustotal",
+  mandiant: "mandiant",
+  recordedfuture: "recorded_future",
+  shodan: "shodan",
+  otx: "alienvault_otx",
+  abusech: "abuse_ch",
+  misp: "misp",
+  rdap: "rdap",
+  crtsh: "crt_sh",
+  openphish: "openphish",
+  gsb: "google_safe_browsing",
+  circlhashlookup: "circl_hashlookup",
+  hatchingtriage: "hatching_triage",
+};
+
 /** Infer integration kind from normalized claim externalId prefix. */
 export function kindFromClaimExternalId(externalId: string): IntegrationKind | null {
   const prefix = externalId.split(":")[0];
-  const map: Record<string, IntegrationKind> = {
-    greynoise: "greynoise",
-    abuseipdb: "abuseipdb",
-    virustotal: "virustotal",
-    mandiant: "mandiant",
-    recordedfuture: "recorded_future",
-    shodan: "shodan",
-    otx: "alienvault_otx",
-    abusech: "abuse_ch",
-    misp: "misp",
-    rdap: "rdap",
-    crtsh: "crt_sh",
-    openphish: "openphish",
-    gsb: "google_safe_browsing",
-    circlhashlookup: "circl_hashlookup",
-  };
-  return map[prefix] ?? null;
+  return CLAIM_EXTERNAL_ID_PREFIX_TO_KIND[prefix] ?? null;
 }

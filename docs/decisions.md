@@ -1080,3 +1080,17 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 **Legal:** Terms prohibit redistribution below OEM; attribution required on Developer/Build embeds.
 
 **Discipline tests:** Never hard-block OEM overage; outcome POST unmetered; unique meter ignores repeats; Platform/Lookup numbers stay isolated.
+
+---
+
+## 44 · Detonation evidence was silently dropped before scoring (2026-07-27)
+
+**Bug (production):** Every hash lookup carrying a Hatching Triage detonation report was dropping that report — the highest-weight non-internal evidence available — before it ever reached the scorer. `vendorClaimsFromEnrichment` filters claims through `kindFromClaimExternalId(externalId)`, and the prefix map in `lib/enrichment/evidence.ts` had no `hatchingtriage` entry, so every `hatching_triage` claim resolved to `null` and was filtered out. The adapter was registered, unit-tested, and its source (`src_sandbox`) seeded — but its claims never survived to become evidence.
+
+**Why fixtures missed it:** `scoring-detonation.test.ts` builds `Evidence` rows directly, bypassing the `externalId → kind → sourceId` wiring entirely. It was green before and after the fix.
+
+**Fix:** Added `hatchingtriage: "hatching_triage"` to the prefix map (refactored the inline map into an exported `CLAIM_EXTERNAL_ID_PREFIX_TO_KIND`). Added the structural guard that would have caught it — the missing sibling of the existing `sourceIdForKind` guard — in `tests/enrichment-wiring-consistency.test.ts`: for every platform enrichment kind, a representative claim must survive `vendorClaimsFromEnrichment` and resolve to a seeded source.
+
+**Impact:** With the fix, oracle-track measurement over 50 fresh MalwareBazaar hashes shows 94% strict-independent malicious recall with VirusTotal blind on all 50 — the first non-null strict-independent number in this line of work.
+
+**Flagged, deliberately out of scope:** the `corpus:*` namespace (tor_exit + Class-A abuse.ch/feodo/urlhaus/threatfox/openphish/malwarebazaar) is likewise unmapped in this prefix map and routes through a separate path, so corpus-membership claims also never become scored evidence. Same bug class, but it's a scoring-methodology question (the oracle abuse.ch leakage-strip was partly vacuous for corpus-labeled cases), not a wiring typo. Excluded from the guard via a documented `CORPUS_NAMESPACE_KINDS` list pending a scoping decision.

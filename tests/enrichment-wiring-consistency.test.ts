@@ -29,8 +29,20 @@ import {
   vendorEnrichmentToolsForType,
 } from "@/lib/enrichment/vendor-tools";
 import { buildEnrichmentPullConfig } from "@/lib/enrichment/pull-config";
+import {
+  CLAIM_EXTERNAL_ID_PREFIX_TO_KIND,
+  kindFromClaimExternalId,
+} from "@/lib/enrichment/evidence";
+import { vendorClaimsFromEnrichment } from "@/lib/enrichment/apply";
 import { seedSources } from "@/lib/seed";
-import type { IndicatorType } from "@/lib/types";
+import type { EnrichmentResult } from "@/lib/enrichment/types";
+import type { IndicatorType, IntegrationKind } from "@/lib/types";
+
+// Platform-corpus kinds emit `corpus:<id>:...` externalIds and route through a
+// SEPARATE path (lib/platform-corpus), not the vendor-evidence prefix map. They
+// are excluded from the vendor externalId→kind round-trip below on purpose. See
+// the CLAIM_EXTERNAL_ID_PREFIX_TO_KIND doc comment.
+const CORPUS_NAMESPACE_KINDS: readonly IntegrationKind[] = ["tor_exit"];
 
 // The indicator types the platform actually enriches. `email` is deliberately
 // deferred (ENRICHMENT_BY_TYPE.email = []) until non-MISP coverage exists, even
@@ -132,6 +144,61 @@ describe("enrichment fan-out wiring consistency", () => {
       expect(
         seededIds.has(sourceId),
         `sourceIdForKind(${kind}) = ${sourceId}, which is not a seeded Source — its evidence attributes to a source with no reliability/independentDimension`
+      ).toBe(true);
+    }
+  });
+
+  it("every vendor enrichment kind has an externalId prefix that resolves back to it", () => {
+    // The MISSING sibling of the sourceIdForKind guard. A connector's claim only
+    // becomes evidence if its externalId prefix round-trips through
+    // kindFromClaimExternalId (vendorClaimsFromEnrichment drops the rest). This
+    // is the exact gap that silently dropped every hatching_triage detonation:
+    // registered, unit-tested, sourceId seeded — but no `hatchingtriage` prefix
+    // in the map, so the claim never survived to scoring.
+    const resolvableKinds = new Set(Object.values(CLAIM_EXTERNAL_ID_PREFIX_TO_KIND));
+    for (const kind of PLATFORM_ENRICHMENT_KINDS) {
+      if (CORPUS_NAMESPACE_KINDS.includes(kind)) continue;
+      expect(
+        resolvableKinds.has(kind),
+        `${kind} is a vendor enrichment kind but no externalId prefix in CLAIM_EXTERNAL_ID_PREFIX_TO_KIND resolves to it — vendorClaimsFromEnrichment will drop its claims before they become evidence`
+      ).toBe(true);
+    }
+  });
+
+  it("every mapped externalId prefix resolves to a real seeded Source (full chain)", () => {
+    // Close the whole chain the way a real claim travels:
+    //   externalId prefix → kindFromClaimExternalId → sourceIdForKind → seed.
+    // A representative claim per prefix must (a) survive vendorClaimsFromEnrichment
+    // and (b) attribute to a seeded source with reliability/independentDimension.
+    const seededIds = new Set(seedSources.map((s) => s.id));
+    for (const [prefix, kind] of Object.entries(CLAIM_EXTERNAL_ID_PREFIX_TO_KIND)) {
+      expect(kindFromClaimExternalId(`${prefix}:sample:value`)).toBe(kind);
+
+      const claim = {
+        externalId: `${prefix}:sample:value`,
+        indicatorType: "ip" as IndicatorType,
+        indicatorValue: "203.0.113.50",
+        claimType: "reputation_assertion",
+        claimSummary: `${prefix} sample`,
+        sourceConfidence: 0.9,
+        observedAt: new Date().toISOString(),
+        assertedAt: new Date().toISOString(),
+        signal: "supporting" as const,
+        hints: {},
+      };
+      const enrichment = {
+        sources: [{ kind, displayName: kind, vendor: kind, status: "success", claims: [claim] }],
+        claims: [claim],
+      } as unknown as EnrichmentResult;
+
+      const survived = vendorClaimsFromEnrichment(enrichment);
+      expect(
+        survived.some((c) => c.externalId === claim.externalId),
+        `a ${prefix} claim did not survive vendorClaimsFromEnrichment`
+      ).toBe(true);
+      expect(
+        seededIds.has(sourceIdForKind(kind)),
+        `sourceIdForKind(${kind}) = ${sourceIdForKind(kind)} is not seeded`
       ).toBe(true);
     }
   });
