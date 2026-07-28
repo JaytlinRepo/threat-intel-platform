@@ -1,0 +1,288 @@
+{
+  "schema": "vt-conditioned-benign-manifest/v1",
+  "generatedAt": "2026-07-28T00:00:00Z",
+  "basis": "official_publisher_checksum",
+  "groundTruth": "Each SHA256 is taken from the software publisher's own signed/published checksum file (citation URL). 'confirmed_benign' means officially-released legitimate software. CIRCL/NSRL status is a SECONDARY tag, not the gate: NSRL skews to older Windows software so most current installers miss (see circlConfirmed count).",
+  "stratum": "benign_known_good",
+  "oracleDisposition": "confirmed_benign",
+  "revealingSources": [
+    "src_toplist"
+  ],
+  "circlConfirmed": 3,
+  "count": 39,
+  "samples": [
+    {
+      "sha256": "65273beed27b2df543b68b65630ba525cfbad8df2b12035732b2dff87d6664e7",
+      "vendor": "debian",
+      "fileName": "debian-13.6.0-amd64-netinst.iso",
+      "circl": "circl_miss",
+      "citation": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS"
+    },
+    {
+      "sha256": "bf893e365330f94e10a263131797c266017f8ca6c8adef85149959e66daa445c",
+      "vendor": "debian",
+      "fileName": "debian-edu-13.6.0-amd64-netinst.iso",
+      "circl": "circl_miss",
+      "citation": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS"
+    },
+    {
+      "sha256": "7fdf67bd49d4e9f3a2f34aadc5d03b7d9558d153c63a4f212c08100237589685",
+      "vendor": "firefox",
+      "fileName": "Firefox 126.0.dmg",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/126.0/SHA256SUMS"
+    },
+    {
+      "sha256": "af516f0222361a311e83de8ca9a27a99653b2c0a00a6653e25ab59046a44d128",
+      "vendor": "firefox",
+      "fileName": "Firefox 127.0.2.dmg",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/127.0.2/SHA256SUMS"
+    },
+    {
+      "sha256": "d0341bae660b826fdf6a352355f462495b9a64a3a7b0f953ab85025d6ddbda05",
+      "vendor": "firefox",
+      "fileName": "Firefox 128.0.dmg",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/128.0/SHA256SUMS"
+    },
+    {
+      "sha256": "633cba212eaa3dbac03aeaa3f7e2c8bb5e53e05d14e95360fe6e5ae9838499fc",
+      "vendor": "firefox",
+      "fileName": "Firefox Setup 126.0.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/126.0/SHA256SUMS"
+    },
+    {
+      "sha256": "aa20d3d8f755f13db6091665439f310a850a86cd06d326c8db449ebacfa50051",
+      "vendor": "firefox",
+      "fileName": "Firefox Setup 127.0.2.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/127.0.2/SHA256SUMS"
+    },
+    {
+      "sha256": "b818f19bc63064f63779ee76bbde299a685002787cd521d2009e212efca16eee",
+      "vendor": "firefox",
+      "fileName": "Firefox Setup 127.0.2.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/127.0.2/SHA256SUMS"
+    },
+    {
+      "sha256": "ef55a7f48bab44b8246b72a5fe81d32b36c7e30d6bfc282cc0e3753dc298286d",
+      "vendor": "firefox",
+      "fileName": "Firefox Setup 128.0.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/128.0/SHA256SUMS"
+    },
+    {
+      "sha256": "b19b75f691024f0e6ca879dc22e7fcc79c1cdcdb79a1c4968dbf96d74abf28e1",
+      "vendor": "firefox",
+      "fileName": "Firefox Setup 128.0.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/128.0/SHA256SUMS"
+    },
+    {
+      "sha256": "f029b9dd18e1955fa1391cfaac2fdbe338343ddff59eeb1f4b2f509cc01b4584",
+      "vendor": "firefox",
+      "fileName": "firefox-126.0.tar.bz2",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/126.0/SHA256SUMS"
+    },
+    {
+      "sha256": "9e200146236e2403d4be088b49a6c8de3294ff1aa000ebf385d42c593207954b",
+      "vendor": "firefox",
+      "fileName": "firefox-127.0.2.tar.bz2",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/127.0.2/SHA256SUMS"
+    },
+    {
+      "sha256": "825248c30801f7b8cb271cd9725a699c0b3d68bdc176d58a46af5032ede4dcc5",
+      "vendor": "firefox",
+      "fileName": "firefox-127.0.2.tar.bz2",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/127.0.2/SHA256SUMS"
+    },
+    {
+      "sha256": "dce89cff7286c1bd4dd906fb9123e6136f1a1ecb7a6d674c53566c319cc85c4d",
+      "vendor": "firefox",
+      "fileName": "firefox-128.0.tar.bz2",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/128.0/SHA256SUMS"
+    },
+    {
+      "sha256": "58a080e199dfda2a4ac182f964acba1431f76a02587679e2fee6de45d3cbc12b",
+      "vendor": "firefox",
+      "fileName": "firefox-128.0.tar.bz2",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/firefox/releases/128.0/SHA256SUMS"
+    },
+    {
+      "sha256": "2646c338d2c5ecabba4f745fc315d6fdfbb7e01b5badecc154ad27dda00325fc",
+      "vendor": "nodejs",
+      "fileName": "node-v20.15.0-darwin-arm64.tar.gz",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v20.15.0/SHASUMS256.txt"
+    },
+    {
+      "sha256": "4f57f7828e6adb9f6bc77932f10e316cca68b0f160c82b21d9a2c7647c7f10bf",
+      "vendor": "nodejs",
+      "fileName": "node-v20.15.0-linux-x64.tar.xz",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v20.15.0/SHASUMS256.txt"
+    },
+    {
+      "sha256": "01e2c034467a324a33e778c81f2808dff13d289eaa9307d3e9b06c171e4d932d",
+      "vendor": "nodejs",
+      "fileName": "node-v20.15.0.tar.gz",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v20.15.0/SHASUMS256.txt"
+    },
+    {
+      "sha256": "7602384855f1e169b60e51c360e5a2c672b89a19ccda0199ce4675d68fefaaf2",
+      "vendor": "nodejs",
+      "fileName": "node-v22.5.1-darwin-arm64.tar.gz",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v22.5.1/SHASUMS256.txt"
+    },
+    {
+      "sha256": "9d4747dbbc1a91b1324f43c77e13eeddc4d4c54685665540cd7b7ad82e1b2fbc",
+      "vendor": "nodejs",
+      "fileName": "node-v22.5.1-linux-x64.tar.xz",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v22.5.1/SHASUMS256.txt"
+    },
+    {
+      "sha256": "71b74712aa5c6587c428b39d9ec9aa013bfcfa38a2a0ed8e68b3922dda1b69f4",
+      "vendor": "nodejs",
+      "fileName": "node-v22.5.1-win-x64.zip",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v22.5.1/SHASUMS256.txt"
+    },
+    {
+      "sha256": "c86df5e925f8d3f492a8a7b62a2a972271a9f718e6595a679f001f312f53863e",
+      "vendor": "nodejs",
+      "fileName": "node-v22.5.1-x64.msi",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v22.5.1/SHASUMS256.txt"
+    },
+    {
+      "sha256": "4a1b383f6036def4bb183f18e71a10b58784db269f9953618418bbaf47692972",
+      "vendor": "nodejs",
+      "fileName": "node-v22.5.1.tar.gz",
+      "circl": "circl_miss",
+      "citation": "https://nodejs.org/dist/v22.5.1/SHASUMS256.txt"
+    },
+    {
+      "sha256": "36ccfd6c58b594b0ab47c1ca0a1b3d0362e10dff3027569002dc6f5699da10b6",
+      "vendor": "thunderbird",
+      "fileName": "Thunderbird 115.12.0.dmg",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/thunderbird/releases/115.12.0/SHA256SUMS"
+    },
+    {
+      "sha256": "fae658a543f9b8b26324996874f1a2cfe1fed9830fb112a0576787d0eaf8ba9a",
+      "vendor": "thunderbird",
+      "fileName": "Thunderbird Setup 115.12.0.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/thunderbird/releases/115.12.0/SHA256SUMS"
+    },
+    {
+      "sha256": "9fe38ad4af42ce417072c212b50f4a9eb604408e5af3261ad24a705342d51326",
+      "vendor": "thunderbird",
+      "fileName": "Thunderbird Setup 115.12.0.exe",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/thunderbird/releases/115.12.0/SHA256SUMS"
+    },
+    {
+      "sha256": "0f7d9c70b5e5acb553ecf2a930dfb524e1994fb1514065d98b9d6a2c08938e2d",
+      "vendor": "thunderbird",
+      "fileName": "thunderbird-115.12.0.tar.bz2",
+      "circl": "circl_miss",
+      "citation": "https://ftp.mozilla.org/pub/thunderbird/releases/115.12.0/SHA256SUMS"
+    },
+    {
+      "sha256": "faabcf33ae53976d2b8207a001ff32f4e5daae013505ac7188c9ea63988f8328",
+      "vendor": "ubuntu",
+      "fileName": "ubuntu-24.04.3-desktop-amd64.iso",
+      "circl": "circl_miss",
+      "citation": "https://releases.ubuntu.com/24.04/SHA256SUMS"
+    },
+    {
+      "sha256": "c3514bf0056180d09376462a7a1b4f213c1d6e8ea67fae5c25099c6fd3d8274b",
+      "vendor": "ubuntu",
+      "fileName": "ubuntu-24.04.3-live-server-amd64.iso",
+      "circl": "circl_miss",
+      "citation": "https://releases.ubuntu.com/24.04/SHA256SUMS"
+    },
+    {
+      "sha256": "3a4c9877b483ab46d7c3fbe165a0db275e1ae3cfe56a5657e5a47c2f99a99d1e",
+      "vendor": "ubuntu",
+      "fileName": "ubuntu-24.04.4-desktop-amd64.iso",
+      "circl": "circl_miss",
+      "citation": "https://releases.ubuntu.com/24.04/SHA256SUMS"
+    },
+    {
+      "sha256": "e907d92eeec9df64163a7e454cbc8d7755e8ddc7ed42f99dbc80c40f1a138433",
+      "vendor": "ubuntu",
+      "fileName": "ubuntu-24.04.4-live-server-amd64.iso",
+      "circl": "circl_miss",
+      "citation": "https://releases.ubuntu.com/24.04/SHA256SUMS"
+    },
+    {
+      "sha256": "ba575f153d357eaf3fdbf446b9b93a12ced87c35887cdd83ad4281733eb86602",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.18-win64.exe",
+      "circl": "circl_miss",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.18/win64/vlc-3.0.18-win64.exe.sha256"
+    },
+    {
+      "sha256": "409e0cb6f80c840aefa6f7f48d168b3cce63eb1bb1a67b44929f6d6dd1bc8fe5",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.19-win64.exe",
+      "circl": "nsrl_confirmed",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.19/win64/vlc-3.0.19-win64.exe.sha256"
+    },
+    {
+      "sha256": "a4dc1441fcab8e2b90c62974ce5399bb88acbf6c70d54f21c6158d9fb1fba279",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.20-intel64.dmg",
+      "circl": "circl_miss",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.20/macosx/vlc-3.0.20-intel64.dmg.sha256"
+    },
+    {
+      "sha256": "d8055b6643651ca5b9ad58c438692a481483657f3f31624cdfa68b92e8394a57",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.20-win64.exe",
+      "circl": "circl_miss",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.20/win64/vlc-3.0.20-win64.exe.sha256"
+    },
+    {
+      "sha256": "15dd65bf6489da9ec6a67f5585c74c40a58993acff41a82958a916dd74178044",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.21-arm64.dmg",
+      "circl": "circl_miss",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.21/macosx/vlc-3.0.21-arm64.dmg.sha256"
+    },
+    {
+      "sha256": "d431fd051c3dc7af02bd313c6d05d90cf604b70ed3ec5bba6fd4c49ef3e638d9",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.21-intel64.dmg",
+      "circl": "circl_miss",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.21/macosx/vlc-3.0.21-intel64.dmg.sha256"
+    },
+    {
+      "sha256": "4bd03202b6633f9611b3fc8757880a9b2b38c7c0c40ed6bcbefec71c0099d493",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.21-win32.exe",
+      "circl": "nsrl_confirmed",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.21/win32/vlc-3.0.21-win32.exe.sha256"
+    },
+    {
+      "sha256": "9742689a50e96ddc04d80ceff046b28da2beefd617be18166f8c5e715ec60c59",
+      "vendor": "vlc",
+      "fileName": "vlc-3.0.21-win64.exe",
+      "circl": "nsrl_confirmed",
+      "citation": "https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.exe.sha256"
+    }
+  ]
+}
