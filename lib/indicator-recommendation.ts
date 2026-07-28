@@ -158,7 +158,17 @@ export function computeIndicatorRecommendation(
   if (tenantVendorConflict) {
     confidencePct = Math.max(confidencePct, 55);
   } else if (vendorBenign && action === "allow" && !tenantThreat) {
-    confidencePct = Math.min(68, Math.max(confidencePct, confidencePct + 6));
+    // Vendor-benign allow: nudge confidence up a touch. Normally cap at 68 so a
+    // thin "no vendor flagged it" allow reads moderate, not authoritative. BUT
+    // when the score chip itself is riding a certain clean consensus
+    // (cleanConsensusCertainty — a dominant, unanimous clean AV read), the chip
+    // shows high confidence; flattening the recommendation to 68 would contradict
+    // it (the "must stay consistent with the score chip" contract above). In that
+    // case let the allow confidence track the chip instead of capping it.
+    const cleanConsensusCertain = verdict.assembly.cleanConsensusCertainty === true;
+    confidencePct = cleanConsensusCertain
+      ? Math.min(92, Math.max(confidencePct, confidencePct + 6))
+      : Math.min(68, Math.max(confidencePct, confidencePct + 6));
   }
 
   const reasons: RecommendationReason[] = [];
