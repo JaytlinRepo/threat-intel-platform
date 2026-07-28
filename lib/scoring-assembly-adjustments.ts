@@ -17,7 +17,13 @@ import {
   knownInfrastructure,
   specialUseName,
 } from "./special-use-classification";
-import { hasMeaningfulHashDetection, isHashIndicatorType } from "./scoring-hash";
+import {
+  dominantHashDetection,
+  HASH_STRONG_MIN_RATIO,
+  hasMeaningfulHashDetection,
+  hasStrongHashDetection,
+  isHashIndicatorType,
+} from "./scoring-hash";
 import { detonationEvidenceGrade } from "./scoring-detonation";
 import { abuseipdbFailedBlockedBruteforce, abuseipdbFailedBlockedMidImpact } from "./scoring-ip";
 import { parseVtAnalysisStatsFromClaim, resolveVtReputationSignal } from "./vt-reputation";
@@ -35,6 +41,24 @@ type ScoringScope = "full" | "external";
 export const SCORE_FLOOR_MEDIUM = 200;
 export const SCORE_FLOOR_HIGH = 500;
 export const SCORE_FLOOR_CRITICAL = 800;
+
+/** Ceiling of the lone-strong-consensus ramp. A single AV-consensus dimension is a
+ *  real but single-source assertion, so it stays inside the HIGH band [500, 800):
+ *  parity says only a SECOND independent dimension reaches critical (800). This
+ *  ceiling is set below 800 with headroom so a heavy lone consensus reads near the
+ *  top of HIGH without ever tipping the bucket. */
+const LONE_STRONG_AV_CEILING = 750;
+
+/** Map a lone strong AV-consensus detection ratio to a score within the HIGH band.
+ *  500 at the strong-band floor (15%), climbing linearly to LONE_STRONG_AV_CEILING
+ *  at a fully-flagged panel (100%). This resolves the flatness defect: before, every
+ *  strong lone consensus from 15% to 100% floored to a flat 500; now the score
+ *  tracks the strength of the consensus while preserving the parity ceiling. */
+function rampLoneStrongAv(ratio: number): number {
+  const span = 1 - HASH_STRONG_MIN_RATIO;
+  const t = Math.max(0, Math.min(1, (ratio - HASH_STRONG_MIN_RATIO) / span));
+  return Math.round(SCORE_FLOOR_HIGH + (LONE_STRONG_AV_CEILING - SCORE_FLOOR_HIGH) * t);
+}
 
 /** A supporting `malware_association` from a source at least this reliable is a
  *  curated threat-feed attribution (abuse.ch/ThreatFox 0.72, Mandiant, MISP, RF),
@@ -328,6 +352,10 @@ export function applyAuthoritativeFloors(input: {
 //   • 2 independent malicious dimensions → CRITICAL (800)
 //   • formula: min(SCORE_MAX, SCORE_FLOOR_HIGH + 300·(corroborators−1))
 //   • a suspicious-only detonation (no confirmed-malicious dimension) → MEDIUM (200)
+//   • EXCEPTION (band-split): a LONE av_consensus dimension that is only MARGINAL
+//     (meaningful ≥8% but not strong ≥15%) → MEDIUM (200), i.e. investigate not
+//     actionable. Measured empty-band finding; see loneMarginalAv below. A lone
+//     STRONG (≥15%) consensus, and any 2-dimension case, are unaffected.
 //
 // Parity is the whole point (the flagged inversion): a lone VT consensus and a
 // lone malicious detonation BOTH reach exactly HIGH and no further — reaching
@@ -350,12 +378,14 @@ export function applyMaliciousEvidenceFloor(input: {
   raw: number;
   maliciousEvidenceFloor: number | null;
   maliciousFloorCorroborators: number | null;
+  maliciousFloorSourceConfidence: number | null;
 } {
   const raw = input.raw;
   const noFloor = {
     raw,
     maliciousEvidenceFloor: null,
     maliciousFloorCorroborators: null,
+    maliciousFloorSourceConfidence: null,
   };
   if (
     !isHashIndicatorType(input.indicator.type) ||
@@ -367,14 +397,41 @@ export function applyMaliciousEvidenceFloor(input: {
 
   // Count the INDEPENDENT malicious-evidence dimensions present on this hash.
   let corroborators = 0;
-  if (hasMeaningfulHashDetection(input.indicator.type, input.scoringEvidence, input.scope)) {
-    corroborators += 1;
-  }
+  const hasAvConsensus = hasMeaningfulHashDetection(
+    input.indicator.type,
+    input.scoringEvidence,
+    input.scope
+  );
+  if (hasAvConsensus) corroborators += 1;
   const detGrade = detonationEvidenceGrade(input.indicator.type, input.scoringEvidence);
   if (detGrade === "malicious") corroborators += 1;
 
+  // Band-split within the av_consensus dimension. A meaningful VT detection that is
+  // NOT strong (≥3 engines but only 8–15% of the panel) is a MARGINAL consensus. As
+  // the SOLE malicious dimension it floors to investigate (MEDIUM/200), not
+  // actionable (HIGH/500): measured across 120 fresh+aged MalwareBazaar hashes, the
+  // 8–15% band holds ~0 real malware without a second (detonation) dimension, while
+  // correlated heuristic FPs do live there — so the downgrade costs 0 measured
+  // recall and reclaims precision. A strong (≥15%) lone consensus, and ANY case with
+  // a second independent dimension (which composes to CRITICAL regardless of band),
+  // are unchanged.
+  const loneMarginalAv =
+    corroborators === 1 &&
+    hasAvConsensus &&
+    !hasStrongHashDetection(input.indicator.type, input.scoringEvidence, input.scope);
+
+  // A lone STRONG av_consensus is the sole malicious dimension AND clears the
+  // ≥15% strong band — the case whose score was formerly flat at 500 regardless of
+  // how heavy the consensus was. It now ramps within HIGH by detection ratio, and
+  // carries the VT source confidence forward so confidence tracks it too.
+  const loneStrongAv = corroborators === 1 && hasAvConsensus && !loneMarginalAv;
+  const dominant = loneStrongAv
+    ? dominantHashDetection(input.indicator.type, input.scoringEvidence, input.scope)
+    : null;
+
   const contradicted = input.contradictingStances !== 0;
   let floorScore: number | null = null;
+  let floorSourceConfidence: number | null = null;
   if (contradicted) {
     // A credible known-good contradiction (e.g. an NSRL hashset-membership row)
     // must keep a genuinely CLEAN file safe — but it must NOT fully veto a
@@ -387,6 +444,16 @@ export function applyMaliciousEvidenceFloor(input: {
     // engine flag + a known-good row still scores benign. A suspicious-only
     // detonation under contradiction is too weak to overcome the known-good row.
     if (corroborators >= 1) floorScore = SCORE_FLOOR_MEDIUM;
+  } else if (loneMarginalAv) {
+    // Sole malicious dimension is a marginal 8–15% VT consensus → investigate, not
+    // actionable (the band-split; see the comment above).
+    floorScore = SCORE_FLOOR_MEDIUM;
+  } else if (loneStrongAv) {
+    // Sole malicious dimension is a STRONG (≥15%) VT consensus → HIGH, ramped by
+    // detection ratio within the band (500 at 15% → sub-critical ceiling at 100%)
+    // instead of a flat 500. Confidence rides the VT source confidence downstream.
+    floorScore = rampLoneStrongAv(dominant?.ratio ?? HASH_STRONG_MIN_RATIO);
+    floorSourceConfidence = dominant?.sourceConfidence ?? null;
   } else if (corroborators >= 1) {
     floorScore = Math.min(
       SCORE_FLOOR_CRITICAL + 200, // SCORE_MAX (1000) — the ceiling of the scale.
@@ -407,6 +474,7 @@ export function applyMaliciousEvidenceFloor(input: {
     raw: floorScore,
     maliciousEvidenceFloor: raw,
     maliciousFloorCorroborators: corroborators,
+    maliciousFloorSourceConfidence: floorSourceConfidence,
   };
 }
 

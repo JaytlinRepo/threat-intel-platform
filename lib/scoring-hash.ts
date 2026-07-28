@@ -79,6 +79,19 @@ export function parseVtDetectionFromClaim(claimValue: string): VtDetectionStats 
 const HASH_MEANINGFUL_MIN_ENGINES = 3;
 const HASH_MEANINGFUL_MIN_RATIO = 0.08;
 
+/** The ratio at which a meaningful VT hash detection is a STRONG malicious
+ *  consensus rather than a MARGINAL one. Measured across 120 fresh+aged
+ *  MalwareBazaar hashes (scripts/step2-vt-band-decision.ts + step2-vt-band-aged.ts):
+ *  real malware clusters at ≥15% (or sits unflagged <8%), while the 8–15% band is a
+ *  no-man's-land that both malicious and benign populations avoid — the ~0 real
+ *  malware that lands there arrives with a malicious detonation for a second
+ *  dimension. Correlated heuristic FPs (one signature source wearing several hats)
+ *  DO populate 8–15%, so a LONE detection in this band is investigate-grade, not
+ *  actionable-grade. See applyMaliciousEvidenceFloor for the band-split it drives.
+ *  Exported because it is also the LOWER anchor of the lone-strong-consensus score
+ *  ramp (500 at this ratio → sub-critical ceiling at 100%). */
+export const HASH_STRONG_MIN_RATIO = 0.15;
+
 /** True when this evidence row is a meaningful malicious VT hash detection. */
 export function meaningfulHashDetection(ev: Evidence): boolean {
   if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") return false;
@@ -87,6 +100,18 @@ export function meaningfulHashDetection(ev: Evidence): boolean {
   const flagged = stats.malicious + stats.suspicious;
   const ratio = flagged / stats.total;
   return flagged >= HASH_MEANINGFUL_MIN_ENGINES && ratio >= HASH_MEANINGFUL_MIN_RATIO;
+}
+
+/** True when this evidence row is a STRONG malicious VT hash detection (≥3 engines
+ *  AND ≥15% of the panel) — the band where real malware clusters. A meaningful
+ *  detection that is NOT strong sits in the marginal 8–15% band. */
+export function strongHashDetection(ev: Evidence): boolean {
+  if (ev.claimType !== "reputation_assertion" || ev.signal !== "supporting") return false;
+  const stats = parseVtDetectionFromClaim(ev.claimValue);
+  if (!stats || stats.total === 0) return false;
+  const flagged = stats.malicious + stats.suspicious;
+  const ratio = flagged / stats.total;
+  return flagged >= HASH_MEANINGFUL_MIN_ENGINES && ratio >= HASH_STRONG_MIN_RATIO;
 }
 
 /** True when any row on this hash is a meaningful VT detection — the presence of
@@ -100,4 +125,51 @@ export function hasMeaningfulHashDetection(
 ): boolean {
   if (scope !== "external" || !isHashIndicatorType(indicatorType)) return false;
   return scoringEvidence.some(meaningfulHashDetection);
+}
+
+/** True when any row on this hash is a STRONG VT detection (≥15% of panel) — the
+ *  actionable-grade AV-consensus band. A hash that is meaningful but not strong
+ *  sits in the marginal 8–15% band and floors one band lower when it is the sole
+ *  malicious dimension (see applyMaliciousEvidenceFloor). */
+export function hasStrongHashDetection(
+  indicatorType: IndicatorType,
+  scoringEvidence: Evidence[],
+  scope: ScoringScope
+): boolean {
+  if (scope !== "external" || !isHashIndicatorType(indicatorType)) return false;
+  return scoringEvidence.some(strongHashDetection);
+}
+
+export interface HashDetectionSignal {
+  /** flagged (malicious + suspicious) / total engines — the band axis. */
+  ratio: number;
+  /** VirusTotal reputation source confidence for that row (climbs with the number
+   *  of deciding engines, ~0.5 → 0.95). This is the underlying certainty the floor
+   *  mechanism otherwise discards; the malicious-evidence floor threads it into
+   *  confidence so a lone strong consensus reads sharper than a barely-strong one. */
+  sourceConfidence: number;
+}
+
+/** The DOMINANT meaningful VT detection on this hash (highest flagged ratio), with
+ *  its source confidence. Returns null when no meaningful detection is present.
+ *  Used by applyMaliciousEvidenceFloor to RAMP a lone strong consensus within the
+ *  HIGH band by its ratio, and to couple confidence to the VT source confidence
+ *  rather than a flat cap. */
+export function dominantHashDetection(
+  indicatorType: IndicatorType,
+  scoringEvidence: Evidence[],
+  scope: ScoringScope
+): HashDetectionSignal | null {
+  if (scope !== "external" || !isHashIndicatorType(indicatorType)) return null;
+  let best: HashDetectionSignal | null = null;
+  for (const ev of scoringEvidence) {
+    if (!meaningfulHashDetection(ev)) continue;
+    const stats = parseVtDetectionFromClaim(ev.claimValue);
+    if (!stats || stats.total === 0) continue;
+    const ratio = (stats.malicious + stats.suspicious) / stats.total;
+    if (!best || ratio > best.ratio) {
+      best = { ratio, sourceConfidence: ev.sourceConfidence };
+    }
+  }
+  return best;
 }

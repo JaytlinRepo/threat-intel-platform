@@ -53,6 +53,7 @@ const verdict = makeVerdict({
     authoritativeVerdictFloor: null,
     maliciousEvidenceFloor: null,
     maliciousFloorCorroborators: null,
+    maliciousFloorSourceConfidence: null,
     ipReputationFloor: null,
     ipReputationFloorDimensions: null,
     ipCorroboratedFloor: null,

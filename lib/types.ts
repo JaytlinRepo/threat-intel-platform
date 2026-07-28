@@ -197,6 +197,94 @@ export interface Source {
   description: string;
 }
 
+/** The four disposition hypotheses — the "what kind of thing is this" axis,
+ *  orthogonal to the severity score. See lib/scoring-disposition.ts. */
+export type DispositionClass =
+  | "adversary_controlled"
+  | "compromised_legitimate_host"
+  | "historically_compromised"
+  | "benign_misattributed";
+
+export interface DispositionAssessment {
+  /** Which of the four hypotheses the evidence confidently supports. */
+  class: DispositionClass;
+  /** A short, headline-grade characterization — NOT a paragraph. */
+  headline: string;
+  /** Up to three ranked, deduped driver facts. Narrowed, never a data dump. */
+  drivers: string[];
+}
+
+/** Temporal shape of a verdict — the explicit TIME structure of its evidence,
+ *  so "was bad once" and "is bad now" don't collapse into one scalar. Derived
+ *  purely from observation timestamps; never changes the score. See
+ *  lib/scoring-temporal.ts. */
+export interface TemporalShape {
+  /** Earliest observation across all active evidence (ISO). */
+  firstSeen: string | null;
+  /** Latest observation across all active evidence (ISO). */
+  lastSeen: string | null;
+  /** Bounds of MALICIOUS (supporting-direction) observations (ISO). */
+  firstMaliciousAt: string | null;
+  lastMaliciousAt: string | null;
+  /** Freshest CLEAN (contradicting-direction) observation (ISO). */
+  lastCleanAt: string | null;
+  /** The scoring instant this shape was computed against (ISO). */
+  asOf: string;
+  /** Whole days between the last malicious observation and asOf; null if none. */
+  maliciousAgeDays: number | null;
+  /** True when the freshest clean read is strictly newer than the last malicious
+   *  observation — the malicious signal is historical, superseded in time. */
+  cleanSupersedesMalicious: boolean;
+}
+
+/** Affirmative remediation — a broad detection-grade clean scan that post-dates
+ *  the last malicious observation is positive evidence a past compromise was
+ *  cleared, not merely a passive absence. Hosts only; never changes the score.
+ *  See lib/scoring-remediation.ts. */
+export interface RemediationSignal {
+  /** Engines that returned harmless in the clearing scan (breadth of the absence). */
+  clearingPanel: number;
+  /** ISO of the affirmative clean read that cleared the indicator. */
+  clearedAt: string;
+  /** ISO of the last malicious observation this clean read superseded. */
+  supersededDetectionAt: string;
+  /** Whole days the indicator has scanned clean since being cleared. */
+  cleanForDays: number;
+}
+
+/**
+ * Entity-legitimacy prior — a read-only "how established is this host" axis,
+ * orthogonal to severity. A domain's registration age is the single legitimacy
+ * signal that actually flows into the pure engine (via the RDAP whois_record
+ * connector); ASN stability, DNS/mail posture, and commercial top-lists are NOT
+ * observed today, so this axis deliberately reads ONLY domain maturity and never
+ * invents the rest. Two confident postures; null in the ambiguous middle.
+ *
+ *   - established          — long on record (≥ ESTABLISHED_MIN_DAYS). Weighs
+ *                            AGAINST adversary-ownership: attacker infrastructure
+ *                            is typically freshly registered, not a decade-old
+ *                            domain. Corroborates a victim/historical reading.
+ *   - recently_registered  — freshly registered (≤ RECENT_MAX_DAYS). A classic
+ *                            phishing/malware tell; weighs toward suspicion.
+ *
+ * Purely descriptive: never changes the score. The age SIGNAL already nudges the
+ * score inside the RDAP connector; this axis only reads the whois_record back and
+ * names the posture — it does not double-count.
+ */
+export type EntityLegitimacyClass = "established" | "recently_registered";
+
+export interface EntityLegitimacy {
+  class: EntityLegitimacyClass;
+  /** One-line posture headline. */
+  headline: string;
+  /** Two-or-three narrowed drivers, not prose. */
+  drivers: string[];
+  /** ISO day (YYYY-MM-DD) the domain was registered. */
+  registeredAt: string;
+  /** Whole days on record as of the scoring clock. */
+  domainAgeDays: number;
+}
+
 export interface Verdict {
   indicatorId: string;
   score: number; // 0..1000
@@ -215,6 +303,24 @@ export interface Verdict {
    *  point — together with modelVersion and the evidence, re-derives the exact
    *  score later (reproducible verdict / audit replay). */
   scoringParams?: ScoringParams;
+  /** SECOND axis, orthogonal to the severity score: what KIND of thing this is
+   *  (adversary-controlled / compromised-legitimate-host / historically-
+   *  compromised-remediated / benign-misattributed). Null when no hypothesis
+   *  confidently applies — the severity bucket is then the whole story. Purely
+   *  descriptive: it never changes the score. See lib/scoring-disposition.ts. */
+  disposition?: DispositionAssessment | null;
+  /** Temporal shape — first/last-seen span and the malicious-vs-clean time
+   *  structure of the evidence. Purely descriptive; never changes the score.
+   *  Null when there is no evidence to shape. See lib/scoring-temporal.ts. */
+  temporal?: TemporalShape | null;
+  /** Affirmative remediation signal — a broad clean scan superseding a prior
+   *  detection on a host. Null when absent. Descriptive; never changes the score.
+   *  See lib/scoring-remediation.ts. */
+  remediation?: RemediationSignal | null;
+  /** Entity-legitimacy prior — domain-maturity posture (established vs freshly
+   *  registered). Null when age is unknown or in the ambiguous middle band.
+   *  Descriptive; never changes the score. See lib/scoring-legitimacy.ts. */
+  legitimacy?: EntityLegitimacy | null;
 }
 
 export interface AggregationBreakdown {
@@ -236,8 +342,13 @@ export interface AggregationDimension {
   dimension: string;
   factors: number;       // how many factors fell into this bucket
   topContribution: number; // strongest factor's signed contribution (counts at 1.0×)
-  discountedTotal: number; // total after 1.0, 0.5, 0.25, ... discounting
+  discountedTotal: number; // total after 1.0, 0.5, 0.25, ... discounting AND cross-dimension correlation discount
   effectiveN: number;     // 1 + 0.5 + 0.25 + ... = how many "independent" votes this dimension produced
+  /** Cross-dimension de-corroboration applied 0..1: how much this malicious-direction
+   *  dimension was discounted because it correlates (Source.agreementWith) with a
+   *  stronger same-direction dimension already counted — two feeds that trace to the
+   *  same upstream reporting are one vote, not two. 0 (or absent) = counted in full. */
+  correlationDiscount?: number;
 }
 
 export interface AssemblyBreakdown {
@@ -290,6 +401,12 @@ export interface AssemblyBreakdown {
    *  critical). Null when the floor did not fire. Confidence is coupled to this: a
    *  single-dimension floor caps confidence lower than a corroborated one. */
   maliciousFloorCorroborators: number | null;
+  /** VirusTotal source confidence of the dominant detection when the floor was set
+   *  by a LONE STRONG AV consensus (climbs ~0.5 → 0.95 with the deciding-engine
+   *  count). Threaded so confidence tracks the underlying consensus strength within
+   *  the single-dimension cap instead of pinning flat. Null unless a lone strong
+   *  consensus set the band. */
+  maliciousFloorSourceConfidence: number | null;
   /** IP composable malicious-REPUTATION floor — pre-floor score raised to HIGH
    *  because an IP carried three INDEPENDENT agreeing reputation dimensions:
    *  AbuseIPDB high-confidence abuse (≥90%), a STRONG VirusTotal multi-engine

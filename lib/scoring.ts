@@ -21,6 +21,11 @@ import { hasTenantThreatSignal, vendorEvidenceWeight, filterExternalScoringEvide
 import { CURATED_FEED_RELIABILITY } from "./scoring-benign-consensus";
 import { isExternallyUnobservableForScoring } from "./ip-classification";
 import { refreshVtReputationEvidence } from "./vt-reputation";
+import { attributesOnlyToVictimInfra } from "./malware-family-infra";
+import { classifyDisposition } from "./scoring-disposition";
+import { computeTemporalShape } from "./scoring-temporal";
+import { computeRemediationSignal } from "./scoring-remediation";
+import { computeEntityLegitimacy } from "./scoring-legitimacy";
 import {
   applyMassScannerCeiling,
   applyKnownInfraCeiling,
@@ -102,10 +107,29 @@ const OTX_FALSE_POSITIVE_MARKER_RE = /community false-positive flags/i;
  * shared-infrastructure types: an IP/domain/url with attribution but no vendor
  * detection stays low, because a busy VPN swept into a C2 pulse must not be
  * convicted on prevalence alone.
+ *
+ * Victim-versus-operator sign flip: for an apex-domain / URL subject, an
+ * attribution whose ONLY named family operates on COMPROMISED legitimate hosts
+ * (Gootloader, Magecart, SocGholish, …) does NOT corroborate. Such a family's
+ * artifact lives at a path on a hijacked site; the domain is the casualty, not
+ * the adversary's infrastructure, so "associated with Gootloader" is evidence of
+ * victimhood, not maliciousness. The flip is scoped to domain/url (a hash IS the
+ * artifact; an IP association is handled elsewhere) and only fires when the family
+ * is confidently victim-model with no operator/phase-dependent family also present.
  */
-export function hasStructuredThreatAttribution(evidence: Evidence[]): boolean {
+export function hasStructuredThreatAttribution(
+  evidence: Evidence[],
+  subjectType?: IndicatorType
+): boolean {
+  const victimInfraSubject = subjectType === "domain" || subjectType === "url";
   return evidence.some((ev) => {
     if (ev.signal === "contradicting") return false;
+    // Victim-infra sign flip: on a domain/url, an attribution to a family that
+    // only operates on compromised legitimate hosts is not corroboration — it
+    // points at the host being a victim, not adversary infrastructure.
+    if (victimInfraSubject && attributesOnlyToVictimInfra(ev.claimValue)) {
+      return false;
+    }
     if (STRUCTURED_ATTRIBUTION_CLAIMS.has(ev.claimType)) return true;
     // Marker-based (OTX) attribution rides on neutral rows. An explicit community
     // false-positive flag on the same pulse is real pushback — never let its threat
@@ -280,7 +304,24 @@ export function computeContribution(
   const baseWeight = CLAIM_WEIGHTS[ev.claimType] ?? 5;
   const recency = recencyMultiplier(ev.observedAt, ev.claimType, now);
   const reliability = source.reliability;
-  const direction = ev.signal === "supporting" ? 1 : ev.signal === "contradicting" ? -1 : 0;
+  // Victim-infra sign flip (Layer 1): on a domain/url subject, a structured
+  // attribution (malware/campaign/technique) whose named family ONLY operates on
+  // compromised legitimate hosts (Gootloader, Magecart, …) is evidence of
+  // victimhood, not maliciousness — so it contributes nothing to the malicious
+  // score. Scoped to attribution claim types: a vendor's own reputation detection
+  // still stands regardless of the family it names.
+  const victimInfraAttribution =
+    (indicatorType === "domain" || indicatorType === "url") &&
+    ev.signal === "supporting" &&
+    STRUCTURED_ATTRIBUTION_CLAIMS.has(ev.claimType) &&
+    attributesOnlyToVictimInfra(ev.claimValue);
+  const direction = victimInfraAttribution
+    ? 0
+    : ev.signal === "supporting"
+      ? 1
+      : ev.signal === "contradicting"
+        ? -1
+        : 0;
   const transitivePenalty = ev.isTransitive ? 0.4 : 1.0;
   const sourceConfidence = ev.sourceConfidence;
   const externalOnly = scope === "external";
@@ -424,6 +465,32 @@ function uncertaintyWithCompleteness(
   return Math.min(500, baseUncertainty + bonus);
 }
 
+/** Declared correlation between two sources from the §4.2 agreementWith matrix,
+ *  read symmetrically (either source may name the other). 0 when uncorrelated. */
+function pairCorrelation(a: string, b: string, sources: Record<string, Source>): number {
+  if (a === b) return 0;
+  const ab = sources[a]?.agreementWith?.[b] ?? 0;
+  const ba = sources[b]?.agreementWith?.[a] ?? 0;
+  return Math.max(0, Math.min(1, Math.max(ab, ba)));
+}
+
+/** Strongest declared correlation between any source in one dimension and any in
+ *  another — how much the two dimensions echo each other's upstream reporting. */
+function maxPairCorrelation(
+  aSourceIds: string[],
+  bSourceIds: string[],
+  sources: Record<string, Source>
+): number {
+  let max = 0;
+  for (const a of aSourceIds) {
+    for (const b of bSourceIds) {
+      const c = pairCorrelation(a, b, sources);
+      if (c > max) max = c;
+    }
+  }
+  return max;
+}
+
 // Layer 2: aggregate with independence weighting — discounts correlated sources.
 // Returns full per-dimension breakdown so the UI can show what got collapsed and why.
 function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
@@ -453,9 +520,18 @@ function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
     (byDimension[dim] ||= []).push(f);
   }
 
-  const dimensions: AggregationDimension[] = [];
-  let weightedTotal = 0;
-  let effectiveN = 0;
+  // Per-dimension raw aggregate (within-dimension geometric discount only). The
+  // cross-dimension correlation discount is applied in a second pass below.
+  interface RawDimension {
+    dimension: string;
+    factors: number;
+    topContribution: number;
+    discountedTotal: number;
+    effectiveN: number;
+    /** Source ids that fell in this dimension — used for correlation lookup. */
+    sourceIds: string[];
+  }
+  const raw: RawDimension[] = [];
   for (const [dim, group] of Object.entries(byDimension)) {
     const sorted = [...group].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
     let discountedTotal = 0;
@@ -465,12 +541,51 @@ function aggregate(factors: VerdictFactor[], sources: Record<string, Source>): {
       discountedTotal += f.contribution * discount;
       dimEffectiveN += discount;
     });
-    dimensions.push({
+    raw.push({
       dimension: dim,
       factors: group.length,
       topContribution: sorted[0].contribution,
       discountedTotal,
       effectiveN: dimEffectiveN,
+      sourceIds: group.map((f) => f.sourceId),
+    });
+  }
+
+  // Cross-dimension de-corroboration: two feeds that trace to the same upstream
+  // reporting (declared via Source.agreementWith) are one vote, not two. Process
+  // MALICIOUS-direction dimensions strongest-first; each subsequent one is
+  // discounted by (1 − maxCorrelation) against the stronger same-direction
+  // dimensions already counted. Gated to positive (malicious) contributions ONLY,
+  // so this can only ever LOWER a score — never lift a benign one by thinning its
+  // clean corroboration. The strongest dimension is always the full-weight anchor.
+  const strongestFirst = [...raw].sort(
+    (a, b) => Math.abs(b.discountedTotal) - Math.abs(a.discountedTotal)
+  );
+  const acceptedMalicious: RawDimension[] = [];
+  const dimensions: AggregationDimension[] = [];
+  let weightedTotal = 0;
+  let effectiveN = 0;
+  for (const d of strongestFirst) {
+    let correlationDiscount = 0;
+    if (d.discountedTotal > 0) {
+      for (const prior of acceptedMalicious) {
+        correlationDiscount = Math.max(
+          correlationDiscount,
+          maxPairCorrelation(d.sourceIds, prior.sourceIds, sources)
+        );
+      }
+      acceptedMalicious.push(d);
+    }
+    const keep = 1 - correlationDiscount;
+    const discountedTotal = d.discountedTotal * keep;
+    const dimEffectiveN = d.effectiveN * keep;
+    dimensions.push({
+      dimension: d.dimension,
+      factors: d.factors,
+      topContribution: d.topContribution,
+      discountedTotal,
+      effectiveN: dimEffectiveN,
+      ...(correlationDiscount > 0 ? { correlationDiscount } : {}),
     });
     weightedTotal += discountedTotal;
     effectiveN += dimEffectiveN;
@@ -584,18 +699,25 @@ function assembleVerdict(
   // ThreatFox, Mandiant, MISP) naming this indicator to a malware family / active
   // C2. It lifts an otherwise weak-band minority VT detection out of "noise"
   // (the weak band discounts UNcorroborated minority VT, which can be FPs).
+  const victimInfraSubject = indicator.type === "domain" || indicator.type === "url";
   const curatedMalwareAttribution = scoringEvidence.some(
     (ev) =>
       ev.claimType === "malware_association" &&
       ev.signal === "supporting" &&
-      (sources[ev.sourceId]?.reliability ?? 0) >= CURATED_MALWARE_ATTRIBUTION_RELIABILITY
+      (sources[ev.sourceId]?.reliability ?? 0) >= CURATED_MALWARE_ATTRIBUTION_RELIABILITY &&
+      // Victim-infra sign flip: a curated feed naming an apex-domain / URL to a
+      // family that only operates on compromised legitimate hosts (Gootloader,
+      // Magecart, …) attributes VICTIMHOOD, not maliciousness — it must not lift a
+      // weak-band minority detection the way an active-C2 attribution would.
+      !(victimInfraSubject && attributesOnlyToVictimInfra(ev.claimValue))
   );
   // Broader attribute corroboration: any structured threat attribution present —
   // named family / adversary / campaign / ATT&CK — including a community OTX pulse
   // that packs it into a neutral reputation row. Corroboration-only: it lifts an
   // existing weak vendor detection, never a bare attribute (see the multipliers).
   const attributeCorroboration =
-    curatedMalwareAttribution || hasStructuredThreatAttribution(scoringEvidence);
+    curatedMalwareAttribution ||
+    hasStructuredThreatAttribution(scoringEvidence, indicator.type);
   // Corroboration gate: do the INDEPENDENT malicious dimensions clear the
   // threshold (2 strong OR 3 moderate)? The strong-single-vendor multiplier only
   // fires in full when corroborated (or attribution corroborates) — a lone strong
@@ -720,6 +842,8 @@ function assembleVerdict(
   raw = maliciousEvidenceFloorResult.raw;
   const maliciousEvidenceFloor = maliciousEvidenceFloorResult.maliciousEvidenceFloor;
   const maliciousFloorCorroborators = maliciousEvidenceFloorResult.maliciousFloorCorroborators;
+  const maliciousFloorSourceConfidence =
+    maliciousEvidenceFloorResult.maliciousFloorSourceConfidence;
 
   // IP composable malicious-REPUTATION floor — the IP analogue of the hash floor,
   // but conservative (reputation, not observation): three INDEPENDENT reputation
@@ -821,6 +945,7 @@ function assembleVerdict(
     authoritativeVerdictFloor,
     maliciousEvidenceFloor,
     maliciousFloorCorroborators,
+    maliciousFloorSourceConfidence,
     ipReputationFloor,
     ipReputationFloorDimensions,
     ipCorroboratedFloor,
@@ -832,6 +957,45 @@ function assembleVerdict(
   // TIP v2 engine shadow (lib/engine/) is shelved locally and not on the
   // committed tree — do not import it here until that module ships. Live scoring
   // must stay green without it.
+
+  // Temporal shape — the explicit time structure of the evidence (first/last-seen
+  // span, malicious-vs-clean sub-spans). Derived over the full ACTIVE set (pre-
+  // collapse) so a still-on-record old detection bounds the malicious span even
+  // after a fresher clean read wins scoring. Purely descriptive; never changes
+  // the score.
+  const temporal = computeTemporalShape(activeEvidence, now);
+
+  // Affirmative remediation — a broad detection-grade clean scan that post-dates
+  // the last detection is positive evidence a past compromise was cleared, not a
+  // passive absence. Hosts only; purely descriptive, never changes the score.
+  const remediation = computeRemediationSignal(activeEvidence, temporal, indicator.type, now);
+
+  // Entity legitimacy — the orthogonal "how established is this host" axis, read
+  // from domain registration age (whois_record). Purely descriptive; never
+  // changes the score. Null when age is unknown or in the ambiguous middle band.
+  const legitimacy = computeEntityLegitimacy(activeEvidence, indicator.type, now);
+
+  // Disposition — the orthogonal "what KIND of thing is this" axis. Purely
+  // descriptive: read-only over the already-assembled signals, never changes the
+  // score. Null when no hypothesis confidently applies.
+  const disposition = classifyDisposition({
+    indicatorType: indicator.type,
+    scoringEvidence,
+    sources,
+    score,
+    curatedMalwareAttribution,
+    benignConsensusCeiling,
+    cleanConsensusCertainty,
+    ipReputationFloor,
+    ipCorroboratedFloor,
+    maliciousEvidenceFloor,
+    authoritativeVerdictFloor,
+    dropperUrlFloor,
+    maliciousStances,
+    contradictingStances,
+    temporal,
+    remediation,
+  });
 
   return {
     indicatorId: indicator.id,
@@ -846,6 +1010,10 @@ function assembleVerdict(
     modelVersion: "v0.3.1",
     flaggedLowConfidence,
     scoringParams: snapshotScoringParams(),
+    disposition,
+    temporal,
+    remediation,
+    legitimacy,
   };
 }
 
@@ -959,9 +1127,35 @@ export function computeScoreConfidence(verdict: Verdict): number {
   // dimensions agreeing lift the cap. This keeps parity with the score itself:
   // reaching critical needs corroboration, and so does high confidence in it.
   if (assembly.maliciousEvidenceFloor != null) {
-    const floorConfidenceCap =
-      (assembly.maliciousFloorCorroborators ?? 0) >= 2 ? 0.75 : 0.55;
-    confidence = Math.min(confidence, floorConfidenceCap);
+    const corroborators = assembly.maliciousFloorCorroborators ?? 0;
+    const srcConf = assembly.maliciousFloorSourceConfidence;
+    if (corroborators >= 2) {
+      // Two independent dimensions agree — the corroborated ceiling.
+      confidence = Math.min(confidence, 0.75);
+    } else if (srcConf != null) {
+      // Lone STRONG AV consensus. Its certainty is governed by HOW strong the
+      // consensus is, not by completeness — the same "the evidence we have is
+      // clear, we just don't have much of it" split as cleanConsensusCertainty,
+      // but for a malicious majority. So confidence TRACKS the VT source confidence
+      // (which climbs ~0.5 → 0.95 with the deciding-engine count and was otherwise
+      // discarded) instead of pinning flat at the thin-coverage base. Mapped to
+      // [0.55, 0.72] and PINNED: a heavy consensus reads sharper, a barely-strong
+      // one softer, and every lone dimension stays BELOW the two-dimension 0.75 so
+      // corroboration still buys the higher ceiling (parity).
+      //
+      // NOTE — within the strong band this reads near-flat BY DESIGN, not as an
+      // unfinished ramp. VT's source confidence saturates there (an 11/70 and a
+      // 70/70 consensus are both "overwhelming" to that single source), so the
+      // SCORE ramps with consensus strength while CONFIDENCE — certainty about one
+      // source — does not. Score varies because the evidence does; confidence holds
+      // because the source's certainty about it holds. That flatness is honest.
+      const t = Math.max(0, Math.min(1, (srcConf - 0.5) / (0.95 - 0.5)));
+      confidence = 0.55 + (0.72 - 0.55) * t;
+    } else {
+      // Single dimension with no threaded source confidence (a lone detonation, or a
+      // marginal consensus floored to MEDIUM) — the flat single-source cap.
+      confidence = Math.min(confidence, 0.55);
+    }
   }
 
   // Cap by how accurate the model actually is at this bucket — you can't be more
