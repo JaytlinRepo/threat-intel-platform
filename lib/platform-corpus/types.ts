@@ -51,6 +51,21 @@ export const CORPUS_DISPLAY_NAME: Record<PlatformCorpusId, string> = {
   tor_exit: "Tor Project exit list",
 };
 
+/** Corpus id → the enrichment kind (and thus seeded Source) its claims attribute
+ *  to. This is the forward of `corporaForEnrichmentKind` and the link that lets a
+ *  `corpus:<id>:...` externalId resolve through `kindFromClaimExternalId` into
+ *  scored evidence. abuse.ch is one Source (`src_abuse_ch`) across its four feeds;
+ *  that id is an ORACLE_SOURCE_ID, so mapping it here is what finally gives the
+ *  oracle abuse.ch leakage-strip something to strip. */
+export const CORPUS_ID_TO_KIND: Record<PlatformCorpusId, IntegrationKind> = {
+  feodo: "abuse_ch",
+  urlhaus: "abuse_ch",
+  malwarebazaar: "abuse_ch",
+  threatfox: "abuse_ch",
+  openphish: "openphish",
+  tor_exit: "tor_exit",
+};
+
 /** Which Class A corpora can answer a given enrichment kind + indicator type. */
 export function corporaForEnrichmentKind(
   kind: IntegrationKind,

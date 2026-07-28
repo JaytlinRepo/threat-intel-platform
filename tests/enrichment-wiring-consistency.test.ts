@@ -34,15 +34,20 @@ import {
   kindFromClaimExternalId,
 } from "@/lib/enrichment/evidence";
 import { vendorClaimsFromEnrichment } from "@/lib/enrichment/apply";
+import { CORPUS_ID_TO_KIND } from "@/lib/platform-corpus/types";
 import { seedSources } from "@/lib/seed";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { IndicatorType, IntegrationKind } from "@/lib/types";
 
-// Platform-corpus kinds emit `corpus:<id>:...` externalIds and route through a
-// SEPARATE path (lib/platform-corpus), not the vendor-evidence prefix map. They
-// are excluded from the vendor externalId→kind round-trip below on purpose. See
-// the CLAIM_EXTERNAL_ID_PREFIX_TO_KIND doc comment.
-const CORPUS_NAMESPACE_KINDS: readonly IntegrationKind[] = ["tor_exit"];
+// Every kind an externalId can resolve to becoming evidence — the union of the
+// leading-prefix map AND the platform-corpus namespace, which carries its kind in
+// the SECOND segment (`corpus:<id>:...`). tor_exit is corpus-ONLY (no direct
+// prefix), so before corpus was wired here it was the one kind with no path to
+// evidence at all. Nothing is excluded from the round-trip anymore.
+const RESOLVABLE_KINDS: ReadonlySet<IntegrationKind> = new Set<IntegrationKind>([
+  ...Object.values(CLAIM_EXTERNAL_ID_PREFIX_TO_KIND),
+  ...Object.values(CORPUS_ID_TO_KIND),
+]);
 
 // The indicator types the platform actually enriches. `email` is deliberately
 // deferred (ENRICHMENT_BY_TYPE.email = []) until non-MISP coverage exists, even
@@ -148,19 +153,16 @@ describe("enrichment fan-out wiring consistency", () => {
     }
   });
 
-  it("every vendor enrichment kind has an externalId prefix that resolves back to it", () => {
+  it("every vendor enrichment kind has an externalId that resolves back to it", () => {
     // The MISSING sibling of the sourceIdForKind guard. A connector's claim only
-    // becomes evidence if its externalId prefix round-trips through
-    // kindFromClaimExternalId (vendorClaimsFromEnrichment drops the rest). This
-    // is the exact gap that silently dropped every hatching_triage detonation:
-    // registered, unit-tested, sourceId seeded — but no `hatchingtriage` prefix
-    // in the map, so the claim never survived to scoring.
-    const resolvableKinds = new Set(Object.values(CLAIM_EXTERNAL_ID_PREFIX_TO_KIND));
+    // becomes evidence if its externalId round-trips through kindFromClaimExternalId
+    // (vendorClaimsFromEnrichment drops the rest). This is the exact gap that
+    // silently dropped every hatching_triage detonation AND every Class-A corpus
+    // claim (tor_exit had NO path to evidence at all — corpus-only, unmapped).
     for (const kind of PLATFORM_ENRICHMENT_KINDS) {
-      if (CORPUS_NAMESPACE_KINDS.includes(kind)) continue;
       expect(
-        resolvableKinds.has(kind),
-        `${kind} is a vendor enrichment kind but no externalId prefix in CLAIM_EXTERNAL_ID_PREFIX_TO_KIND resolves to it — vendorClaimsFromEnrichment will drop its claims before they become evidence`
+        RESOLVABLE_KINDS.has(kind),
+        `${kind} is a vendor enrichment kind but nothing (prefix map or corpus namespace) resolves an externalId to it — vendorClaimsFromEnrichment will drop its claims before they become evidence`
       ).toBe(true);
     }
   });
@@ -195,6 +197,50 @@ describe("enrichment fan-out wiring consistency", () => {
       expect(
         survived.some((c) => c.externalId === claim.externalId),
         `a ${prefix} claim did not survive vendorClaimsFromEnrichment`
+      ).toBe(true);
+      expect(
+        seededIds.has(sourceIdForKind(kind)),
+        `sourceIdForKind(${kind}) = ${sourceIdForKind(kind)} is not seeded`
+      ).toBe(true);
+    }
+  });
+
+  it("every corpus namespace id resolves to a real seeded Source (full chain)", () => {
+    // Same round-trip for the `corpus:<id>:...` namespace, using the REAL shape
+    // corpus claims emit (kind in the 2nd segment). This is the guard that would
+    // have caught the Class-A corpus drop: feodo/urlhaus/threatfox/malwarebazaar/
+    // openphish/tor_exit claims must survive vendorClaimsFromEnrichment and
+    // attribute to a seeded source. abuse.ch's four feeds collapse onto
+    // src_abuse_ch (an ORACLE_SOURCE_ID) on purpose.
+    const seededIds = new Set(seedSources.map((s) => s.id));
+    for (const [corpusId, kind] of Object.entries(CORPUS_ID_TO_KIND)) {
+      const externalId = `corpus:${corpusId}:hit:ip:203.0.113.50`;
+      expect(
+        kindFromClaimExternalId(externalId),
+        `corpus:${corpusId} externalId did not resolve to its kind`
+      ).toBe(kind);
+
+      const claim = {
+        externalId,
+        indicatorType: "ip" as IndicatorType,
+        indicatorValue: "203.0.113.50",
+        claimType: "reputation_assertion",
+        claimSummary: `${corpusId} corpus sample`,
+        sourceConfidence: 0.9,
+        observedAt: new Date().toISOString(),
+        assertedAt: new Date().toISOString(),
+        signal: "supporting" as const,
+        hints: {},
+      };
+      const enrichment = {
+        sources: [{ kind, displayName: kind, vendor: kind, status: "success", claims: [claim] }],
+        claims: [claim],
+      } as unknown as EnrichmentResult;
+
+      const survived = vendorClaimsFromEnrichment(enrichment);
+      expect(
+        survived.some((c) => c.externalId === externalId),
+        `a corpus:${corpusId} claim did not survive vendorClaimsFromEnrichment`
       ).toBe(true);
       expect(
         seededIds.has(sourceIdForKind(kind)),

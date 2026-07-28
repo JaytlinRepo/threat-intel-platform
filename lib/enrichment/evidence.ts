@@ -1,6 +1,7 @@
 import type { NormalizedClaim } from "../connectors/types";
 import { canonicalizeNormalizedClaim } from "../indicator-normalize";
 import { sourceIdForKind } from "../integration-catalog";
+import { CORPUS_ID_TO_KIND } from "../platform-corpus/types";
 import type { Evidence, IntegrationKind } from "../types";
 
 /** Map vendor claims to Evidence rows for a known indicator (submit path). */
@@ -42,8 +43,10 @@ export function claimsToEvidence(
  *  emits a claim whose externalId prefix is absent here has its claim silently
  *  dropped by `vendorClaimsFromEnrichment`, so it never becomes evidence
  *  (see tests/enrichment-wiring-consistency.test.ts for the coverage guard).
- *  NOTE: the platform-corpus namespace (`corpus:*`) is deliberately NOT here —
- *  those claims route through a separate path, not this vendor-evidence map. */
+ *  The platform-corpus namespace (`corpus:<id>:...`) is handled separately in
+ *  `kindFromClaimExternalId` because its kind lives in the SECOND segment, not
+ *  the `corpus` prefix — see CORPUS_ID_TO_KIND. (It was previously unmapped
+ *  everywhere, which silently dropped every Class-A corpus claim; decisions.md §45.) */
 export const CLAIM_EXTERNAL_ID_PREFIX_TO_KIND: Readonly<Record<string, IntegrationKind>> = {
   greynoise: "greynoise",
   abuseipdb: "abuseipdb",
@@ -62,8 +65,14 @@ export const CLAIM_EXTERNAL_ID_PREFIX_TO_KIND: Readonly<Record<string, Integrati
   hatchingtriage: "hatching_triage",
 };
 
-/** Infer integration kind from normalized claim externalId prefix. */
+/** Infer integration kind from a normalized claim externalId.
+ *  `corpus:<corpusId>:...` claims (feodo/urlhaus/threatfox/malwarebazaar/openphish/
+ *  tor_exit) carry their kind in the second segment and resolve via CORPUS_ID_TO_KIND;
+ *  everything else keys off the leading prefix. */
 export function kindFromClaimExternalId(externalId: string): IntegrationKind | null {
-  const prefix = externalId.split(":")[0];
-  return CLAIM_EXTERNAL_ID_PREFIX_TO_KIND[prefix] ?? null;
+  const segments = externalId.split(":");
+  if (segments[0] === "corpus") {
+    return CORPUS_ID_TO_KIND[segments[1] as keyof typeof CORPUS_ID_TO_KIND] ?? null;
+  }
+  return CLAIM_EXTERNAL_ID_PREFIX_TO_KIND[segments[0]] ?? null;
 }
