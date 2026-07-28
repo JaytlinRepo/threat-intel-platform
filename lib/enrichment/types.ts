@@ -35,4 +35,10 @@ export interface EnrichmentResult {
   fromVendorLibrary?: boolean;
   /** Which vendor tools were selected for this run (MCP-style plan). */
   toolPlan?: EnrichmentToolPlan;
+  /**
+   * Session-level probe stamps (e.g. `otx_associated_files_v1`). Used so Lookup
+   * recovery re-pulls once for missing OTX associations, then stops even when
+   * the vendor keeps erroring.
+   */
+  completedEnrichmentProbes?: string[];
 }

@@ -18,7 +18,7 @@ import { withTenantContext } from "@/lib/db/tenant-context";
 import { tenantMetaForId } from "@/lib/persistence/config";
 import { ensureTenant } from "@/lib/persistence/repositories/tenant";
 import { inferMitreTechniquesFromEnrichment } from "@/lib/ide/mitre-infer";
-import { lookupEnrichmentNeedsRecovery } from "@/lib/ide/lookup-enrichment";
+import { lookupEnrichmentNeedsRecovery, withOtxAssociatedFilesProbeMarked } from "@/lib/ide/lookup-enrichment";
 import {
   createLookupSession,
   findLookupSessionByValue,
@@ -135,9 +135,12 @@ export async function enterpriseLookupAction(input: {
     await assertUsageAllowed(session.userId, "lookup");
   }
 
-  const enrichment = await runEnrichment(tenantId, type, value, {
+  const enrichmentRaw = await runEnrichment(tenantId, type, value, {
     bypassCache: Boolean(input.refresh) || needsRecovery,
   });
+  const enrichment = needsRecovery
+    ? withOtxAssociatedFilesProbeMarked(enrichmentRaw)
+    : enrichmentRaw;
   const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
   const manualRefreshAt = isManualRefresh ? new Date() : undefined;
 

@@ -28,6 +28,13 @@ import {
 import { displayableClaimsForVendorUi } from "./vendor-display";
 import { enrichmentSourceTimeoutMs } from "./source-timeout";
 import { readVendorEnrichmentCacheStale } from "./cache";
+import {
+  buildAssociatedFileContextClaim,
+  fetchOtxAssociatedFileHashes,
+  lookupMalwareBazaarSignaturesForHashes,
+  stampOtxAssociatedFilesProbe,
+} from "./associated-file-context";
+import { platformEnvCredentialsForKind } from "../server/tenant-credentials";
 
 export { applicableEnrichmentKinds } from "./applicable-kinds";
 export {
@@ -103,12 +110,109 @@ async function enrichFromSourceWithTimeout(
   }
 }
 
+function otxTypeForIndicator(type: IndicatorType, value: string): string | null {
+  if (type === "ip") return value.includes(":") ? "IPv6" : "IPv4";
+  if (type === "domain") return "domain";
+  if (type === "url") return "url";
+  return null;
+}
+
+/** Backfill OTX /malware peers onto a stale library row (timeout fallback). */
+async function backfillOtxAssociatedFilesOnStaleClaims(input: {
+  claims: NormalizedClaim[];
+  indicatorType: IndicatorType;
+  indicatorValue: string;
+  resolveCredentials?: (kind: IntegrationKind) => Record<string, string>;
+  signal?: AbortSignal;
+}): Promise<NormalizedClaim[]> {
+  if (
+    input.indicatorType === "hash_sha256" ||
+    input.indicatorType === "hash_md5"
+  ) {
+    return stampOtxAssociatedFilesProbe(input.claims);
+  }
+  const otxType = otxTypeForIndicator(input.indicatorType, input.indicatorValue);
+  if (!otxType) return stampOtxAssociatedFilesProbe(input.claims);
+
+  const hasAssociated = input.claims.some(
+    (c) =>
+      c.claimType === "document_reference" &&
+      c.externalId.startsWith("otx:associated_files:")
+  );
+  let claims = input.claims;
+  if (!hasAssociated) {
+    const otxCreds =
+      input.resolveCredentials?.("alienvault_otx") ??
+      platformEnvCredentialsForKind("alienvault_otx");
+    const apiKey = otxCreds.apiKey?.trim();
+    if (apiKey) {
+      const files = await fetchOtxAssociatedFileHashes({
+        otxType,
+        value: input.indicatorValue,
+        apiKey,
+        signal: input.signal,
+      });
+      const fileClaim = buildAssociatedFileContextClaim({
+        subjectType: input.indicatorType,
+        subjectValue: input.indicatorValue,
+        files,
+        externalIdPrefix: "otx:associated_files",
+      });
+      if (fileClaim) claims = [...claims, fileClaim];
+    }
+  }
+
+  const abuseCreds =
+    input.resolveCredentials?.("abuse_ch") ?? platformEnvCredentialsForKind("abuse_ch");
+  const labelKey = abuseCreds.apiKey?.trim();
+  if (labelKey) {
+    const idx = claims.findIndex(
+      (c) =>
+        c.claimType === "document_reference" &&
+        c.externalId.startsWith("otx:associated_files:") &&
+        (c.hints?.associatedIndicators?.length ?? 0) > 0 &&
+        (c.hints?.malwareFamilies?.length ?? 0) === 0
+    );
+    if (idx >= 0) {
+      const claim = claims[idx]!;
+      const hashes = (claim.hints?.associatedIndicators ?? []).map((p) => p.value);
+      const familyByHash = await lookupMalwareBazaarSignaturesForHashes({
+        hashes,
+        apiKey: labelKey,
+        signal: input.signal,
+      });
+      if (familyByHash.size > 0) {
+        const files = (claim.hints?.associatedIndicators ?? []).map((peer) => ({
+          hash: peer.value,
+          type: peer.type,
+          observedAt: peer.observedAt ?? claim.observedAt,
+        }));
+        const rebuilt = buildAssociatedFileContextClaim({
+          subjectType: claim.indicatorType,
+          subjectValue: claim.indicatorValue,
+          files,
+          familyByHash,
+          externalIdPrefix: "otx:associated_files",
+        });
+        if (rebuilt) {
+          claims = [...claims];
+          claims[idx] = rebuilt;
+        }
+      }
+    }
+  }
+
+  return stampOtxAssociatedFilesProbe(claims);
+}
+
 /** Last-known-good vendor library row when live OTX (etc.) times out. */
 async function staleLibrarySourceResult(
   kind: IntegrationKind,
   input: {
     indicatorType: IndicatorType;
     indicatorValue: string;
+    resolveCredentials?: (kind: IntegrationKind) => Record<string, string>;
+    signal?: AbortSignal;
   }
 ): Promise<EnrichmentSourceResult | null> {
   const adapter = getAdapter(kind);
@@ -120,12 +224,24 @@ async function staleLibrarySourceResult(
     pullConfig: {},
   });
   if (!stale || stale.claims.length === 0) return null;
+
+  let claims = stale.claims;
+  if (kind === "alienvault_otx") {
+    claims = await backfillOtxAssociatedFilesOnStaleClaims({
+      claims,
+      indicatorType: input.indicatorType,
+      indicatorValue: input.indicatorValue,
+      resolveCredentials: input.resolveCredentials,
+      signal: input.signal,
+    });
+  }
+
   return {
     kind,
     displayName: adapter.descriptor.displayName,
     vendor: adapter.descriptor.vendor,
     status: "success",
-    claims: stale.claims,
+    claims,
     message: "Served from vendor library after live timeout.",
     libraryFetchedAt: stale.fetchedAt.toISOString(),
   };
@@ -263,6 +379,16 @@ async function enrichFromSource(
     greynoiseUnauthenticated ? {} : config,
     { greynoiseUnauthenticated }
   );
+  if (kind === "alienvault_otx") {
+    // Optional: label OTX-associated file hashes via MalwareBazaar (context only).
+    const abuseConfig = input.resolveCredentials
+      ? input.resolveCredentials("abuse_ch")
+      : enrichmentConfigForKind("abuse_ch", input.integrations ?? []);
+    const labelKey = abuseConfig.apiKey?.trim();
+    if (labelKey) {
+      pullConfig.associatedFileLabelApiKey = labelKey;
+    }
+  }
   if (kind === "greynoise" && input.indicatorType !== "ip") {
     return {
       kind,

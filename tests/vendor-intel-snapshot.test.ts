@@ -223,4 +223,70 @@ describe("formatOtxAssessmentBullet", () => {
     expect(otxBullet).toContain("Cobalt Strike");
     expect(otxBullet).not.toContain("Garbage Pulse");
   });
+
+  it("surfaces associated-file malware + date as Instant Assessment context", () => {
+    const hash =
+      "f7a8990967451895c005989eb9d865b1527b280fee281277e6febdd360e66297";
+    const enrichment: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "46.151.182.31",
+      sources: [
+        {
+          kind: "alienvault_otx",
+          displayName: "AlienVault OTX",
+          vendor: "AT&T",
+          status: "success",
+          claims: [
+            {
+              externalId: "otx:1",
+              indicatorType: "ip",
+              indicatorValue: "46.151.182.31",
+              claimType: "reputation_assertion",
+              claimSummary: "OTX: 43 community pulses",
+              sourceConfidence: 0.3,
+              observedAt: "2026-07-01T00:00:00.000Z",
+              assertedAt: "2026-07-01T00:00:00.000Z",
+              signal: "neutral",
+            },
+            {
+              externalId: "otx:associated_files:ip:46.151.182.31",
+              indicatorType: "ip",
+              indicatorValue: "46.151.182.31",
+              claimType: "document_reference",
+              claimSummary:
+                "Associated file f7a899096745…e66297 · seen 2026-05-30 · ConnectWise — co-occurrence context, not a verdict on this indicator",
+              sourceConfidence: 0.4,
+              observedAt: "2026-05-30T01:37:44.000Z",
+              assertedAt: "2026-05-30T01:37:44.000Z",
+              signal: "neutral",
+              hints: {
+                associatedIndicators: [
+                  {
+                    type: "hash_sha256",
+                    value: hash,
+                    relation: "associated file",
+                    observedAt: "2026-05-30T01:37:44",
+                    malwareFamily: "ConnectWise",
+                  },
+                ],
+                malwareFamilies: ["ConnectWise"],
+              },
+            },
+          ],
+        },
+      ],
+      claims: [],
+      filledClaimTypes: ["reputation_assertion", "document_reference"],
+      durationMs: 1,
+    };
+    const summary = buildExternalIntelSummary({
+      indicatorType: "ip",
+      indicatorValue: "46.151.182.31",
+      enrichment,
+    });
+    const fileBullet = summary.bullets.find((b) => /Associated file/i.test(b));
+    expect(fileBullet).toMatch(/seen 2026-05-30/);
+    expect(fileBullet).toMatch(/ConnectWise/);
+    expect(fileBullet).toMatch(/not a verdict/i);
+  });
 });

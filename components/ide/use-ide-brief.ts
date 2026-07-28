@@ -235,12 +235,17 @@ export function useIdeBrief(session: LookupSessionWithVerdict | null) {
       generationPromise: requestLookupBriefGeneration(sessionId),
       interimFallback: buildInterimResponse,
       isStale: () => cancelled || isStale(),
-      reveal: (result) =>
-        revealFromServer({
+      // Atomic Assessment: ignore soft-timeout interim reveals so InstantAssessment /
+      // deterministic facts never flash under thinking and then swap when Azure lands.
+      // Soft timeout still keeps awaiting the server; we only paint on final result or error.
+      reveal: (result, meta) => {
+        if (meta.interim) return;
+        return revealFromServer({
           brief: result.brief,
           source: result.source,
           thinkingTrace: result.thinkingTrace,
-        }),
+        });
+      },
       onGenerationError: () => {
         if (cancelled || isStale()) return;
         revealBrief({

@@ -4,6 +4,7 @@ import type { EnrichmentResult } from "./enrichment/types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
 import { isHashIndicatorType } from "./scoring-hash";
 import type { IndicatorType, IntegrationKind } from "./types";
+import { associatedFileAssessmentBullets } from "./enrichment/associated-file-context";
 
 export interface VendorEnrichmentBriefFact {
   vendor: string;
@@ -78,14 +79,24 @@ export function buildVendorEnrichmentBriefFacts(
   for (const source of enrichment.sources) {
     if (source.status !== "success" || source.claims.length === 0) continue;
 
-    const details = source.claims
-      .map((c) => c.claimSummary.replace(new RegExp(`^${source.displayName}:\\s*`, "i"), "").trim())
-      .filter(Boolean)
-      .slice(0, 4);
+    const details: string[] = [];
+    for (const claim of source.claims) {
+      if (claim.claimType === "document_reference") {
+        for (const line of associatedFileAssessmentBullets(claim)) {
+          details.push(line);
+        }
+        continue;
+      }
+      const cleaned = claim.claimSummary
+        .replace(new RegExp(`^${source.displayName}:\\s*`, "i"), "")
+        .trim();
+      if (cleaned) details.push(cleaned);
+    }
 
+    const capped = details.slice(0, 8);
     const externalId = source.claims[0]?.externalId;
     const summary =
-      details[0] ??
+      capped[0] ??
       source.message ??
       `${source.displayName} returned ${source.claims.length} claim${source.claims.length === 1 ? "" : "s"}.`;
 
@@ -94,7 +105,7 @@ export function buildVendorEnrichmentBriefFacts(
       kind: source.kind,
       status: source.status,
       summary,
-      details: details.length > 1 ? details.slice(1) : [],
+      details: capped.length > 1 ? capped.slice(1) : [],
       sourceHref: vendorSourceHref(source.kind, indicatorType, indicatorValue, externalId),
     });
   }

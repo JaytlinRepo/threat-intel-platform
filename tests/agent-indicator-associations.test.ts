@@ -85,6 +85,65 @@ describe("extractIndicatorAssociations", () => {
     expect(extractIndicatorAssociations(enrichmentWith({})).malwareFamilies).toHaveLength(0);
     expect(extractIndicatorAssociations(null).cves).toHaveLength(0);
   });
+
+  it("collects contextual families from associated-file document_reference hints", () => {
+    const enrichment = enrichmentWith({
+      sourceClaims: [
+        {
+          externalId: "otx:associated_files:ip:203.91.75.89",
+          indicatorType: "ip",
+          indicatorValue: "203.91.75.89",
+          claimType: "document_reference",
+          claimSummary:
+            "Associated files (1) · family labels: ConnectWise (associated file — not a verdict on this indicator)",
+          sourceConfidence: 0.4,
+          observedAt: NOW,
+          assertedAt: NOW,
+          signal: "neutral",
+          hints: {
+            associatedIndicators: [
+              {
+                type: "hash_sha256",
+                value: "f7a8990967451895c005989eb9d865b1527b280fee281277e6febdd360e66297",
+                relation: "associated file",
+              },
+            ],
+            malwareFamilies: ["ConnectWise"],
+          },
+        },
+      ],
+    });
+    const assoc = extractIndicatorAssociations(enrichment);
+    expect(assoc.malwareFamilies).toEqual([
+      expect.objectContaining({
+        family: "ConnectWise",
+        contextual: true,
+      }),
+    ]);
+  });
+
+  it("prefers scored malware_association over contextual label for the same family", () => {
+    const enrichment = enrichmentWith({
+      claims: [malwareClaim("ThreatFox: botnet_cc · ConnectWise (confidence 75%)")],
+      sourceClaims: [
+        {
+          externalId: "otx:associated_files:ip:203.91.75.89",
+          indicatorType: "ip",
+          indicatorValue: "203.91.75.89",
+          claimType: "document_reference",
+          claimSummary: "Associated files (1) · family labels: ConnectWise",
+          sourceConfidence: 0.4,
+          observedAt: NOW,
+          assertedAt: NOW,
+          signal: "neutral",
+          hints: { malwareFamilies: ["ConnectWise"] },
+        },
+      ],
+    });
+    const assoc = extractIndicatorAssociations(enrichment);
+    expect(assoc.malwareFamilies).toHaveLength(1);
+    expect(assoc.malwareFamilies[0]?.contextual).toBe(false);
+  });
 });
 
 describe("associated-ioc tool surfaces malware + CVE associations (the C2 case)", () => {

@@ -1,9 +1,17 @@
 // When a cached IDE lookup was stored without vendor keys, re-enrich once keys exist.
+// Also recovers sessions enriched before OTX associated-files shipped, and sessions
+// where OTX timed out / errored so /malware associations never landed.
 
 import { applicableEnrichmentKinds } from "@/lib/enrichment/orchestrator";
+import {
+  enrichmentMissingOtxAssociatedFilesProbe,
+  withOtxAssociatedFilesProbeMarked,
+} from "@/lib/enrichment/associated-file-context";
 import { isServerConfiguredForKind } from "@/lib/server/tenant-credentials";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
 import type { IndicatorType, IntegrationKind } from "@/lib/types";
+
+export { withOtxAssociatedFilesProbeMarked };
 
 const CREDENTIAL_SKIP_MESSAGE = /not available for this indicator right now/i;
 
@@ -41,6 +49,11 @@ export async function lookupEnrichmentNeedsRecovery(
   tenantId: string
 ): Promise<boolean> {
   if (!enrichment) return true;
+
+  // Sessions enriched before OTX associated-file context — reopen re-pulls once.
+  if (enrichmentMissingOtxAssociatedFilesProbe(enrichment, indicatorType)) {
+    if (await isServerConfiguredForKind(tenantId, "alienvault_otx")) return true;
+  }
 
   const skippedKinds = enrichmentCredentialSkippedKinds(enrichment, indicatorType);
   if (skippedKinds.length === 0) return false;

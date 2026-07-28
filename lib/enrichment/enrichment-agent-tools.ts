@@ -56,12 +56,23 @@ export function buildEnrichmentAgentToolContext(input: {
   const invoked: VendorEnrichmentToolInvocation[] = (input.enrichment?.sources ?? []).map(
     (source) => {
       const def = vendorEnrichmentToolForKind(source.kind);
+      const associatedFileLines = source.claims.flatMap((claim) =>
+        claim.claimType === "document_reference" &&
+        (claim.hints?.associatedIndicators?.length ?? 0) > 0
+          ? [claim.claimSummary]
+          : []
+      );
+      const primary = source.claims.find((c) => c.claimType === "reputation_assertion");
+      const summaryParts = [
+        primary?.claimSummary ?? source.claims[0]?.claimSummary,
+        ...associatedFileLines,
+      ].filter(Boolean);
       return {
         kind: source.kind,
         toolName: def?.toolName ?? source.kind,
         status: source.status,
         claimCount: source.claims.length,
-        summary: source.claims[0]?.claimSummary,
+        summary: summaryParts.join(" | ") || undefined,
         message: source.message,
       };
     }

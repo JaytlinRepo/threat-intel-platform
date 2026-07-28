@@ -12,6 +12,7 @@ import {
   vendorSourceHref,
 } from "./vendor-enrichment-brief";
 import { parseVtAnalysisStatsFromClaim } from "./vt-reputation";
+import { associatedFileAssessmentBullets } from "./enrichment/associated-file-context";
 
 export interface ExternalSourceLink {
   name: string;
@@ -370,6 +371,15 @@ export function buildExternalIntelSummary(input: {
         ? formatOtxAssessmentBullet(claim.claimSummary)
         : stripVendorPrefix(claim.claimSummary, source.displayName);
     pushBullet(bullets, seen, text);
+
+    // Associated-file co-occurrence (hash · date · family) — context for the
+    // Instant Assessment + agent, never treated as a malice verdict.
+    for (const fileClaim of source.claims) {
+      for (const line of associatedFileAssessmentBullets(fileClaim)) {
+        pushBullet(bullets, seen, line);
+      }
+    }
+
     const href = vendorSourceHref(
       source.kind,
       indicatorType,

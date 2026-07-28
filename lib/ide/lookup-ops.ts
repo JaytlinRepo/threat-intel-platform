@@ -40,7 +40,7 @@ import {
 import { normalizeIdePlan, planHistoryLimit, type IdePlan } from "./plans";
 import { buildIdeLookupReport } from "./report";
 import { parseLookupInput, shouldRunLookupEnrichment } from "./lookup-quota";
-import { lookupEnrichmentNeedsRecovery } from "./lookup-enrichment";
+import { lookupEnrichmentNeedsRecovery, withOtxAssociatedFilesProbeMarked } from "./lookup-enrichment";
 import {
   canSuggestLookupPrefix,
   mergeLookupSuggestions,
@@ -183,9 +183,12 @@ export async function performLookup(
     }
   }
 
-  const enrichment = await runLookupEnrichment(tenantId, type, value, {
+  const enrichmentRaw = await runLookupEnrichment(tenantId, type, value, {
     bypassCache: Boolean(input.refresh) || needsRecovery,
   });
+  const enrichment = needsRecovery
+    ? withOtxAssociatedFilesProbeMarked(enrichmentRaw)
+    : enrichmentRaw;
   const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
   const manualRefreshAt = isManualRefresh ? new Date() : undefined;
 
@@ -259,15 +262,16 @@ export async function performGetLookupSession(
   );
 
   if (needsRecovery) {
-    // Recovery only needs to backfill the vendor(s) that were credential-skipped
-    // and are now configured. Use the vendor cache (default) so already-successful
-    // vendors are served from the 7-day cache instantly; the skipped vendor was
-    // never cached, so it's the only one that actually hits the network.
-    const enrichment = await runLookupEnrichment(
+    // Re-pull missing credential vendors and/or OTX associated-file context.
+    // Bypass the vendor cache so stale reputation-only OTX rows are not reused
+    // without a fresh `/malware` pass.
+    const enrichmentRaw = await runLookupEnrichment(
       tenantId,
       existing.indicatorType,
-      existing.normalizedValue
+      existing.normalizedValue,
+      { bypassCache: true }
     );
+    const enrichment = withOtxAssociatedFilesProbeMarked(enrichmentRaw);
     const { activityClass, techniqueIds } = inferMitreTechniquesFromEnrichment(enrichment);
     const record = await updateLookupSession({
       tenantId,

@@ -16,6 +16,10 @@ export function vendorEnrichmentCacheKey(
       const age = pullConfig.maxAgeInDays ? `maxAge:${pullConfig.maxAgeInDays}` : "default";
       return pullConfig.verbose ? `${age}:verbose` : age;
     }
+    case "alienvault_otx":
+      // Bump when associated-file (/malware) claims join the lookup payload so
+      // older reputation-only cache rows are not served as complete OTX results.
+      return "associated_files_v1";
     default:
       return "default";
   }

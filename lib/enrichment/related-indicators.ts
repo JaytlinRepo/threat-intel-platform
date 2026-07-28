@@ -50,7 +50,8 @@ function looksLikeIp(value: string): boolean {
 
 /**
  * Collect distinct related indicators for the enriched subject — VirusTotal
- * passive-DNS peers, `passive_dns` claim links, and co-mention pairs parsed
+ * passive-DNS peers, `passive_dns` / `tls_observation` claim links,
+ * associated-file hashes (`document_reference`), and co-mention pairs parsed
  * from claim summaries. Deduped by type+value; the subject itself is excluded.
  */
 export function collectRelatedIndicators(enrichment: EnrichmentResult): RelatedIndicator[] {
@@ -78,11 +79,17 @@ export function collectRelatedIndicators(enrichment: EnrichmentResult): RelatedI
   }
 
   for (const source of enrichment.sources) {
-    if (source.status !== "success") continue;
+    // Associated-file claims can land on `empty` when they are the only OTX
+    // row (no pulses) — still collect peers for the graph / pivots.
+    if (source.status === "skipped" || source.status === "error") continue;
     for (const claim of source.claims) {
-      // passive_dns (co-resolution) and tls_observation (shared certificate) both
-      // surface sibling infrastructure worth pivoting to.
-      if (claim.claimType !== "passive_dns" && claim.claimType !== "tls_observation") continue;
+      // Sibling infrastructure (passive DNS / shared cert) and associated-file
+      // hashes (OTX /malware → document_reference) both surface as pivots.
+      const collectsAssociatedHints =
+        claim.claimType === "passive_dns" ||
+        claim.claimType === "tls_observation" ||
+        claim.claimType === "document_reference";
+      if (!collectsAssociatedHints) continue;
 
       for (const linked of claim.hints?.associatedIndicators ?? []) {
         push({
@@ -92,6 +99,10 @@ export function collectRelatedIndicators(enrichment: EnrichmentResult): RelatedI
           source: source.kind,
           relation: linked.relation ?? "linked",
         });
+      }
+
+      if (claim.claimType !== "passive_dns" && claim.claimType !== "tls_observation") {
+        continue;
       }
 
       const leftRight = claim.claimSummary.match(/:\s*(.+?)\s*↔\s*(.+)$/i);

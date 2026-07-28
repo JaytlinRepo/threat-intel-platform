@@ -1,9 +1,8 @@
 /**
  * Malware-family and CVE associations for an indicator, pulled from the evidence
- * already in its enrichment — the ThreatFox / MalwareBazaar `malware_association`
- * claims and the platform CVE references. This is what lets the Lookup agent
- * answer "is this associated with any malware or CVEs?" from the record it has,
- * instead of only listing passive-DNS peers.
+ * already in its enrichment — ThreatFox / MalwareBazaar `malware_association`
+ * claims, contextual family labels on associated-file `document_reference`
+ * claims (OTX → MalwareBazaar), and platform CVE references.
  */
 
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -13,6 +12,11 @@ export interface MalwareAssociation {
   family: string;
   /** The raw claim summary that named it (e.g. "ThreatFox: botnet_cc · Cobalt Strike"). */
   detail: string;
+  /**
+   * True when the family came from an associated file / co-occurrence path
+   * (context only — not a scored attribution that this IOC *is* that malware).
+   */
+  contextual?: boolean;
 }
 
 export interface CveAssociation {
@@ -52,13 +56,40 @@ export function extractIndicatorAssociations(
   if (!enrichment) return { malwareFamilies: [], cves: [] };
 
   const byFamily = new Map<string, MalwareAssociation>();
+
+  const remember = (row: MalwareAssociation) => {
+    const key = row.family.toLowerCase();
+    const existing = byFamily.get(key);
+    // Prefer a scored attribution over a contextual co-occurrence label.
+    if (existing && !existing.contextual && row.contextual) return;
+    if (!existing || (existing.contextual && !row.contextual)) {
+      byFamily.set(key, row);
+    }
+  };
+
   for (const claim of allClaims(enrichment)) {
-    if (claim.claimType !== "malware_association") continue;
-    const family = parseMalwareFamilyFromSummary(claim.claimSummary);
-    if (!family) continue;
-    const key = family.toLowerCase();
-    if (!byFamily.has(key)) {
-      byFamily.set(key, { family, detail: claim.claimSummary });
+    if (claim.claimType === "malware_association") {
+      const family = parseMalwareFamilyFromSummary(claim.claimSummary);
+      if (family) {
+        remember({ family, detail: claim.claimSummary, contextual: false });
+      }
+      continue;
+    }
+
+    // Associated-file context (OTX /malware → MalwareBazaar labels): unscored.
+    if (
+      claim.claimType === "document_reference" &&
+      (claim.hints?.malwareFamilies?.length ?? 0) > 0
+    ) {
+      for (const family of claim.hints!.malwareFamilies!) {
+        const trimmed = family.trim();
+        if (!trimmed) continue;
+        remember({
+          family: trimmed,
+          detail: claim.claimSummary,
+          contextual: true,
+        });
+      }
     }
   }
 

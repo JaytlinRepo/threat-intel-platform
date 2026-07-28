@@ -13,10 +13,12 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
+import { associatedFileAssessmentBullets } from "@/lib/enrichment/associated-file-context";
 
 // Enumeration segments the assessment shouldn't re-list — malware families,
 // adversaries, and ATT&CK techniques already surface as tags / on the Intel tab.
 // Keep the signal ("50 community pulses"), drop the label dumps.
+// Do NOT strip associated-file co-occurrence lines (hash · seen date · family).
 const TAG_SEGMENT_RE =
   /^(malware(?: families?)?|adversar(?:y|ies)|actors?|threat actors?|att&ck|techniques?|ttps?|campaigns?|famil(?:y|ies))\s*:/i;
 
@@ -132,6 +134,9 @@ export function IndicatorIntelBrief({
   if (!brief) return null;
 
   const externalBullets = profile.external.bullets;
+  const associatedFileBullets = (profile.enrichmentResult?.sources ?? [])
+    .filter((source) => source.status === "success" || source.status === "empty")
+    .flatMap((source) => source.claims.flatMap((claim) => associatedFileAssessmentBullets(claim)));
   const rawExternalLinks =
     profile.external.sourceLinks.length > 0 ? profile.external.sourceLinks : brief.sourceLinks;
   // One row per distinct source — the assessment cites them once, at the bottom.
@@ -141,10 +146,18 @@ export function IndicatorIntelBrief({
   // verdict). Bullets should be the terse, scannable facts — not a second, per-source
   // prose restatement of the same information. Prefer the deterministic vendor facts;
   // fall back to the brief's bullets only when there are no vendor facts (e.g. a
-  // web-research-only brief).
-  const bullets = (externalBullets.length > 0 ? externalBullets : brief.bullets).map(
-    stripTagSegments
-  );
+  // web-research-only brief). Always merge associated-file co-occurrence lines from
+  // enrichment so hash · date · family stay visible even when the Azure brief omitted them.
+  const baseBullets = externalBullets.length > 0 ? externalBullets : brief.bullets;
+  const seenBullet = new Set(baseBullets.map((b) => b.toLowerCase().replace(/\s+/g, " ").trim()));
+  const mergedBullets = [...baseBullets];
+  for (const line of associatedFileBullets) {
+    const key = line.toLowerCase().replace(/\s+/g, " ").trim();
+    if (!key || seenBullet.has(key)) continue;
+    seenBullet.add(key);
+    mergedBullets.push(line);
+  }
+  const bullets = mergedBullets.map(stripTagSegments);
 
   const Wrapper = embedded ? "div" : "section";
 

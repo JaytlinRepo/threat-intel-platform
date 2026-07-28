@@ -115,22 +115,29 @@ describe("assessOtxPulses — read, don't count; pulses are context, not a verdi
 });
 
 describe("alienvaultOtxAdapter lookup", () => {
+  /** Fresh Response per call — /general and /malware run in parallel. */
+  function otxFetchMock(generalBody: unknown, malwareBody: unknown = { data: [], count: 0 }) {
+    return vi.fn(async (url: string | URL | Request) => {
+      const href = String(url);
+      const body = href.includes("/malware") ? malwareBody : generalBody;
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+  }
+
   it("queries indicator general endpoint for enrichment", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          reputation: 2,
-          pulse_info: {
-            count: 3,
-            pulses: [
-              { name: "Phishing infra", tags: ["phishing"] },
-              { name: "C2 nodes", tags: ["c2"] },
-            ],
-          },
-        }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    );
+    const fetchMock = otxFetchMock({
+      reputation: 2,
+      pulse_info: {
+        count: 3,
+        pulses: [
+          { name: "Phishing infra", tags: ["phishing"] },
+          { name: "C2 nodes", tags: ["c2"] },
+        ],
+      },
+    });
 
     const result = await alienvaultOtxAdapter.pull({
       tenantId: "tenant_test",
@@ -140,7 +147,7 @@ describe("alienvaultOtxAdapter lookup", () => {
         lookupType: "domain",
         lookupValue: "evil.example",
       },
-      fetch: fetchMock,
+      fetch: fetchMock as typeof fetch,
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -155,20 +162,15 @@ describe("alienvaultOtxAdapter lookup", () => {
     // describes the threat pulses, NOT the FP. The summary must still carry the
     // FP marker so the scoring layer can refuse to treat the malware/ATT&CK
     // markers as corroboration for a weak vendor detection.
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          false_positive: [{ report: "reported as FP by community" }],
-          pulse_info: {
-            count: 3,
-            pulses: [
-              { name: "Emotet infra", malware_families: [{ id: "Emotet" }], attack_ids: [{ id: "T1071" }] },
-            ],
-          },
-        }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    );
+    const fetchMock = otxFetchMock({
+      false_positive: [{ report: "reported as FP by community" }],
+      pulse_info: {
+        count: 3,
+        pulses: [
+          { name: "Emotet infra", malware_families: [{ id: "Emotet" }], attack_ids: [{ id: "T1071" }] },
+        ],
+      },
+    });
 
     const result = await alienvaultOtxAdapter.pull({
       tenantId: "tenant_test",
@@ -178,7 +180,7 @@ describe("alienvaultOtxAdapter lookup", () => {
         lookupType: "ip",
         lookupValue: "203.0.113.7",
       },
-      fetch: fetchMock,
+      fetch: fetchMock as typeof fetch,
     });
 
     const claim = result.claims[0];
@@ -223,26 +225,21 @@ describe("alienvaultOtxAdapter lookup", () => {
   });
 
   it("keeps proper-noun adversary labels but drops paragraph prose, bare domains, and short fragments", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          pulse_info: {
-            count: 4,
-            pulses: [
-              { name: "actor pulse", adversary: "Lazarus Group" },
-              {
-                name: "prose pulse",
-                adversary:
-                  "Adversary Profile: Salt Typhoon Alignment The architectural gap identified by mudoSO mirrors the",
-              },
-              { name: "domain pulse", adversary: "pdfkit.net" },
-              { name: "fragment pulse", adversary: "pi" },
-            ],
+    const fetchMock = otxFetchMock({
+      pulse_info: {
+        count: 4,
+        pulses: [
+          { name: "actor pulse", adversary: "Lazarus Group" },
+          {
+            name: "prose pulse",
+            adversary:
+              "Adversary Profile: Salt Typhoon Alignment The architectural gap identified by mudoSO mirrors the",
           },
-        }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    );
+          { name: "domain pulse", adversary: "pdfkit.net" },
+          { name: "fragment pulse", adversary: "pi" },
+        ],
+      },
+    });
 
     const result = await alienvaultOtxAdapter.pull({
       tenantId: "tenant_test",
@@ -252,7 +249,7 @@ describe("alienvaultOtxAdapter lookup", () => {
         lookupType: "ip",
         lookupValue: "45.148.10.143",
       },
-      fetch: fetchMock,
+      fetch: fetchMock as typeof fetch,
     });
 
     const summary = result.claims[0]?.claimSummary ?? "";
@@ -287,5 +284,71 @@ describe("alienvaultOtxAdapter lookup", () => {
       expect.stringContaining(`/indicators/file/${REF.eicarSha256}/general`),
       expect.any(Object)
     );
+  });
+
+  it("pulls OTX /malware associated hashes as unscored document_reference context", async () => {
+    const hash =
+      "f7a8990967451895c005989eb9d865b1527b280fee281277e6febdd360e66297";
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const href = String(url);
+      if (href.includes("/malware")) {
+        return new Response(
+          JSON.stringify({
+            data: [{ hash, date: "2026-05-30T01:37:44" }],
+            count: 1,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      if (href.includes("mb-api.abuse.ch")) {
+        return new Response(
+          JSON.stringify({
+            query_status: "ok",
+            data: [{ sha256_hash: hash, signature: "ConnectWise" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          reputation: 0,
+          pulse_info: { count: 1, pulses: [{ name: "Honeypot feed", tags: ["scanner"] }] },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+
+    const result = await alienvaultOtxAdapter.pull({
+      tenantId: "tenant_test",
+      config: {
+        apiKey: "otx_test",
+        associatedFileLabelApiKey: "abuse_test",
+        enrichmentMode: "lookup",
+        lookupType: "ip",
+        lookupValue: "46.151.182.31",
+      },
+      fetch: fetchMock as typeof fetch,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/indicators/IPv4/46.151.182.31/malware"),
+      expect.any(Object)
+    );
+    const fileClaim = result.claims.find((c) => c.claimType === "document_reference");
+    expect(fileClaim?.signal).toBe("neutral");
+    expect(fileClaim?.hints?.associatedIndicators).toEqual([
+      {
+        type: "hash_sha256",
+        value: hash,
+        relation: "associated file",
+        observedAt: "2026-05-30T01:37:44",
+        malwareFamily: "ConnectWise",
+      },
+    ]);
+    expect(fileClaim?.hints?.malwareFamilies).toEqual(["ConnectWise"]);
+    expect(fileClaim?.claimSummary).toMatch(/seen 2026-05-30/);
+    expect(fileClaim?.claimSummary).toMatch(/ConnectWise/);
+    expect(fileClaim?.claimSummary).toMatch(/not a verdict/i);
+    expect(result.claims[0]?.hints?.enrichmentProbes).toContain("otx_associated_files_v1");
   });
 });

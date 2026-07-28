@@ -11,12 +11,12 @@ import { LookupReportPreviewDialog } from "@/components/ide/lookup-report-previe
 import { LookupShareButton } from "@/components/ide/lookup-share-button";
 import { LookupCopyAsButton } from "@/components/ide/lookup-copy-as-button";
 import { LookupChangeStrip } from "@/components/ide/lookup-change-strip";
-import { LookupInstantAssessment } from "@/components/ide/lookup-instant-assessment";
 import { LookupReproducibility } from "@/components/ide/lookup-reproducibility";
 import { LookupCalibrationHint } from "@/components/ide/lookup-calibration-hint";
 import { VerdictDecomposition } from "@/components/verdict/verdict-decomposition";
 import {
   ScoreChip,
+  BRAND_PANEL_CLASS,
   SOFT_TAB_DETAIL_STRIP_CLASS,
   SURFACE_WELL_CLASS,
   softTabItemDetailClass,
@@ -327,17 +327,23 @@ export function LookupDetail({ session }: { session: LookupSessionWithVerdict })
                     agentBrief={brief}
                   />
                 ) : (
-                  <LookupInstantAssessment
-                    profile={session.intelProfile}
-                    thinking={
-                      (thinkingActive || synthesisLoading) && thinkingLines.length > 0 ? (
+                  <section className={cn(BRAND_PANEL_CLASS, "p-4 md:p-5")}>
+                    <h3 className="text-[12px] uppercase tracking-[0.18em] text-foreground/65">
+                      Assessment
+                    </h3>
+                    {(thinkingActive || synthesisLoading) && thinkingLines.length > 0 ? (
+                      <div className="mt-3">
                         <ThinkingNarration
                           lines={thinkingLines}
                           active={thinkingActive || synthesisLoading}
                         />
-                      ) : undefined
-                    }
-                  />
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-[14px] text-foreground/60">
+                        Assembling assessment…
+                      </p>
+                    )}
+                  </section>
                 )}
               </div>
             ) : (

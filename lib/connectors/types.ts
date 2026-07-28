@@ -59,12 +59,28 @@ export interface NormalizedClaim {
     mitreTechniques?: string[];
     /** VirusTotal entity metadata (network_telemetry claims). */
     vtMetadata?: import("./virustotal-enrichment").VirusTotalEntityMetadata;
-    /** Linked IOCs from vendor relationships (passive_dns claims). */
+    /** Linked IOCs from vendor relationships (passive_dns, associated files, …). */
     associatedIndicators?: Array<{
       type: IndicatorType;
       value: string;
       relation?: string;
+      /** When the association was observed (e.g. OTX /malware `date`). */
+      observedAt?: string;
+      /** Optional family/tool label for this peer (context only). */
+      malwareFamily?: string;
     }>;
+    /**
+     * Contextual malware family labels (e.g. MalwareBazaar signature on an
+     * OTX-associated file). Display / association UI only — not a scored
+     * `malware_association` claim.
+     */
+    malwareFamilies?: string[];
+    /**
+     * Pipeline probes completed while building this claim (e.g.
+     * `otx_associated_files_v1`). Lets Lookup recover sessions enriched before
+     * a feature existed without re-pulling forever when the probe found nothing.
+     */
+    enrichmentProbes?: string[];
     /** AbuseIPDB verbose check payload (reputation / network / report claims). */
     abuseipdb?: import("./abuseipdb-types").AbuseIPDBIndicatorContext;
     /** Vendor IOC bundles tied to CVE exploitation context. */

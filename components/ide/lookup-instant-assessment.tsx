@@ -3,13 +3,15 @@ import { BRAND_PANEL_CLASS } from "@/components/design-system";
 import type { IndicatorIntelProfile } from "@/lib/indicator-intel-profile";
 import { cn } from "@/lib/utils";
 
-/** Vendor-sourced assessment shown immediately — before optional brief synthesis. */
+/** Vendor-sourced assessment used when brief synthesis is unavailable.
+ *  Lookup overview no longer mounts this under thinking — Assessment holds
+ *  narration until the full brief is ready, then reveals once (decisions §38). */
 export function LookupInstantAssessment({
   profile,
   thinking,
 }: {
   profile: IndicatorIntelProfile;
-  /** Brief-synthesis narration — belongs inside Assessment, not a sibling card. */
+  /** Optional narration — reserved for non-overview surfaces that still compose it. */
   thinking?: ReactNode;
 }) {
   const { headline, summary, verdictLine, glanceWhy } = profile.assessment;

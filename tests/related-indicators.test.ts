@@ -79,6 +79,92 @@ describe("collectRelatedIndicators", () => {
     expect(peers.every((p) => p.value !== "185.220.101.42")).toBe(true);
   });
 
+  it("surfaces OTX associated-file hashes from document_reference claims", () => {
+    const hash =
+      "f7a8990967451895c005989eb9d865b1527b280fee281277e6febdd360e66297";
+    const e: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "46.151.182.31",
+      durationMs: 1,
+      filledClaimTypes: ["document_reference"],
+      claims: [],
+      sources: [
+        {
+          kind: "alienvault_otx",
+          displayName: "AlienVault OTX",
+          vendor: "AlienVault",
+          status: "success",
+          claims: [
+            {
+              externalId: "otx:associated_files:ip:46.151.182.31",
+              indicatorType: "ip",
+              indicatorValue: "46.151.182.31",
+              claimType: "document_reference",
+              claimSummary: "Associated files (1) · family labels unresolved",
+              sourceConfidence: 0.4,
+              observedAt: "2026-05-30T01:37:44.000Z",
+              assertedAt: "2026-05-30T01:37:44.000Z",
+              signal: "neutral",
+              hints: {
+                associatedIndicators: [
+                  { type: "hash_sha256", value: hash, relation: "associated file" },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const peers = collectRelatedIndicators(e);
+    expect(peers).toEqual([
+      expect.objectContaining({
+        type: "hash_sha256",
+        value: hash,
+        source: "alienvault_otx",
+        relation: "associated file",
+      }),
+    ]);
+  });
+
+  it("still collects associated-file peers when OTX status is empty", () => {
+    const hash =
+      "f7a8990967451895c005989eb9d865b1527b280fee281277e6febdd360e66297";
+    const e: EnrichmentResult = {
+      indicatorType: "ip",
+      indicatorValue: "46.151.182.31",
+      durationMs: 1,
+      filledClaimTypes: ["document_reference"],
+      claims: [],
+      sources: [
+        {
+          kind: "alienvault_otx",
+          displayName: "AlienVault OTX",
+          vendor: "AlienVault",
+          status: "empty",
+          claims: [
+            {
+              externalId: "otx:associated_files:ip:46.151.182.31",
+              indicatorType: "ip",
+              indicatorValue: "46.151.182.31",
+              claimType: "document_reference",
+              claimSummary: "Associated file",
+              sourceConfidence: 0.4,
+              observedAt: "2026-05-30T01:37:44.000Z",
+              assertedAt: "2026-05-30T01:37:44.000Z",
+              signal: "neutral",
+              hints: {
+                associatedIndicators: [
+                  { type: "hash_sha256", value: hash, relation: "associated file" },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(collectRelatedIndicators(e)).toHaveLength(1);
+  });
+
   it("builds vendor relation graph URLs per indicator type", () => {
     expect(virustotalRelationsUrl("ip", "1.2.3.4")).toContain("/ip-address/1.2.3.4/relations");
     expect(virustotalRelationsUrl("domain", "evil.example")).toContain("/domain/evil.example/relations");

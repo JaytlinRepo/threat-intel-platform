@@ -127,6 +127,17 @@ describe("IDE brief synthesis guardrails (static)", () => {
     expect(betweenBeginAndSchedule).not.toMatch(/\bawait\b/);
   });
 
+  it("ignores soft-timeout interim reveals so Assessment paints once", () => {
+    expect(ideBriefHookSource).toContain("if (meta.interim) return;");
+  });
+
+  it("overview Assessment does not mount InstantAssessment under thinking", () => {
+    const lookupDetailSource = readSource("components/ide/lookup-detail.tsx");
+    expect(lookupDetailSource).not.toContain("LookupInstantAssessment");
+    expect(lookupDetailSource).toContain("ThinkingNarration");
+    expect(lookupDetailSource).toContain("IndicatorIntelBrief");
+  });
+
   it("only depends on sessionId for the synthesis effect (not session.brief)", () => {
     expect(ideBriefHookSource).toMatch(/}, \[sessionId\]\);/);
     expect(ideBriefHookSource).not.toMatch(/}, \[sessionId, session\?\.brief\]\);/);

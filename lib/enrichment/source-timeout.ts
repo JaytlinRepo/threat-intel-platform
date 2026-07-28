@@ -7,8 +7,8 @@
 import type { IntegrationKind } from "@/lib/types";
 
 const DEFAULT_SOURCE_TIMEOUT_MS = 12_000;
-/** AlienVault OTX — enough for one ~9s attempt + short retry before the outer cap. */
-const DEFAULT_OTX_SOURCE_TIMEOUT_MS = 20_000;
+/** AlienVault OTX — /general + /malware + optional MalwareBazaar labels. */
+const DEFAULT_OTX_SOURCE_TIMEOUT_MS = 28_000;
 
 function parseTimeoutMs(raw: string | undefined, fallback: number): number {
   const n = Number(raw);

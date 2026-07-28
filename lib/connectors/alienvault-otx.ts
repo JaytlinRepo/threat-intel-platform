@@ -21,6 +21,12 @@ import { AdapterError } from "./types";
 import { REF } from "../reference-iocs";
 import { isHashIndicatorType } from "../scoring-hash";
 import { withVendorEnrichmentCache, readVendorEnrichmentCacheStale } from "../enrichment/cache";
+import {
+  buildAssociatedFileContextClaim,
+  fetchOtxAssociatedFileHashes,
+  lookupMalwareBazaarSignaturesForHashes,
+  stampOtxAssociatedFilesProbe,
+} from "../enrichment/associated-file-context";
 
 const OTX_BASE = "https://otx.alienvault.com/api/v1";
 // A subscribed pulse can carry thousands of indicators (e.g. a large IOC-sharing
@@ -35,6 +41,11 @@ interface OtxConfig {
   lookupValue?: string;
   lookupType?: IndicatorType;
   enrichmentMode?: "lookup";
+  /**
+   * Optional MalwareBazaar / abuse.ch Auth-Key used only to label OTX-associated
+   * file hashes. Context for associations UI — never turns into a scored claim.
+   */
+  associatedFileLabelApiKey?: string;
 }
 
 interface OtxSubscribedResponse {
@@ -374,6 +385,7 @@ async function pullIndicatorGeneral(
       kind: "alienvault_otx",
       indicatorType: cfg.lookupType!,
       indicatorValue: value,
+      // Partition is kind-driven (`associated_files_v1`); empty config is fine.
       pullConfig: {},
       bypassCache: ctx.bypassVendorCache,
       fetch: async () => ({
@@ -381,9 +393,27 @@ async function pullIndicatorGeneral(
       }),
     });
 
+    // Older cache rows (pre associated-files) only have reputation — backfill
+    // /malware on read so Assessment + pivots see hashes without a forced refresh.
+    let claims = await ensureAssociatedFileClaims(cached.claims, {
+      otxType,
+      value,
+      lookupType: cfg.lookupType!,
+      apiKey: cfg.apiKey!,
+      fetch: http,
+      signal: ctx.signal,
+    });
+
+    claims = await attachAssociatedFileFamilyLabels(claims, {
+      apiKey: cfg.associatedFileLabelApiKey,
+      fetch: http,
+      signal: ctx.signal,
+    });
+    claims = stampOtxAssociatedFilesProbe(claims);
+
     return {
-      claims: cached.claims,
-      newestObservedAt: cached.claims[0]?.observedAt,
+      claims,
+      newestObservedAt: claims[0]?.observedAt ?? cached.claims[0]?.observedAt,
       ...(cached.fromCache
         ? { fromCache: true, libraryFetchedAt: cached.fetchedAt?.toISOString() }
         : {}),
@@ -397,9 +427,23 @@ async function pullIndicatorGeneral(
       pullConfig: {},
     });
     if (stale && stale.claims.length > 0) {
+      let claims = await ensureAssociatedFileClaims(stale.claims, {
+        otxType,
+        value,
+        lookupType: cfg.lookupType!,
+        apiKey: cfg.apiKey!,
+        fetch: http,
+        signal: ctx.signal,
+      });
+      claims = await attachAssociatedFileFamilyLabels(claims, {
+        apiKey: cfg.associatedFileLabelApiKey,
+        fetch: http,
+        signal: ctx.signal,
+      });
+      claims = stampOtxAssociatedFilesProbe(claims);
       return {
-        claims: stale.claims,
-        newestObservedAt: stale.claims[0]?.observedAt,
+        claims,
+        newestObservedAt: claims[0]?.observedAt ?? stale.claims[0]?.observedAt,
         fromCache: true,
         libraryFetchedAt: stale.fetchedAt.toISOString(),
       };
@@ -459,6 +503,18 @@ async function fetchOtxIndicatorClaim(
   signal: AbortSignal | undefined
 ): Promise<NormalizedClaim[]> {
   const url = `${OTX_BASE}/indicators/${otxType}/${encodeURIComponent(value)}/general`;
+  // Kick /malware in parallel with /general — associations must not wait on pulse JSON.
+  const associatedFilesPromise =
+    cfg.lookupType && !isHashIndicatorType(cfg.lookupType)
+      ? fetchOtxAssociatedFileHashes({
+          otxType,
+          value,
+          apiKey: cfg.apiKey!,
+          fetch: http,
+          signal,
+        })
+      : Promise.resolve([]);
+
   let res: Response;
   try {
     res = await fetchOtxGeneralOnce(url, cfg.apiKey!, http, signal);
@@ -473,6 +529,7 @@ async function fetchOtxIndicatorClaim(
     throw new AdapterError("auth", "OTX rejected the API key");
   }
   if (res.status === 404) {
+    await associatedFilesPromise.catch(() => undefined);
     return [];
   }
   if (res.status === 429) {
@@ -489,72 +546,176 @@ async function fetchOtxIndicatorClaim(
   const body = (await res.json()) as OtxGeneralResponse;
   const pulseCount = body.pulse_info?.count ?? 0;
   const falsePositive = (body.false_positive?.length ?? 0) > 0;
-  if (pulseCount === 0 && (body.reputation ?? 0) === 0 && !falsePositive) {
-    return [];
+  const now = new Date().toISOString();
+  const claims: NormalizedClaim[] = [];
+
+  const shouldEmitReputation =
+    pulseCount > 0 || (body.reputation ?? 0) !== 0 || falsePositive;
+
+  if (shouldEmitReputation) {
+    const pulses = body.pulse_info?.pulses ?? [];
+    const tags = pulses.flatMap((p) => p.tags ?? []).slice(0, 8);
+    const malwareFamilies = [
+      ...new Set(pulses.flatMap((pulse) => otxMalwareFamilyNames(pulse.malware_families))),
+    ].slice(0, 4);
+    const mitreTechniques = [
+      ...new Set(pulses.flatMap((pulse) => otxAttackIds(pulse.attack_ids))),
+    ].slice(0, 6);
+    const adversaries = [...new Set(otxAdversaryNames(pulses))].slice(0, 2);
+    const reputation = body.reputation ?? 0;
+
+    // Read the pulses (not just count them) + OTX's own validation/reputation/FP
+    // flags into an honest signal. OTX has no verdict; pulse membership is
+    // prevalence, so "supporting" requires real threat attribution and is capped low.
+    const assessment = assessOtxPulses({
+      pulses,
+      pulseCount,
+      reputation,
+      falsePositive,
+      validation: body.validation ?? [],
+      indicatorType: cfg.lookupType,
+    });
+
+    const geoParts = [body.country_name, body.city, body.asn].filter(Boolean);
+    const summaryParts = [
+      `${pulseCount} community pulse${pulseCount === 1 ? "" : "s"}`,
+      reputation > 0 ? `reputation ${reputation}` : undefined,
+      malwareFamilies.length > 0 ? `malware: ${malwareFamilies.join(", ")}` : undefined,
+      adversaries.length > 0 ? `adversary: ${adversaries.join(", ")}` : undefined,
+      mitreTechniques.length > 0 ? `ATT&CK: ${mitreTechniques.join(", ")}` : undefined,
+      // Pulse *names* stay out of claimSummary — they are noisy community titles that
+      // leak into assessment bullets. Structured markers above are enough for scoring
+      // corroboration (malware / adversary / ATT&CK) and display.
+      geoParts.length > 0 ? geoParts.join(" · ") : undefined,
+      assessment.note ?? undefined,
+      // Always surface a community FP flag, even on a neutral threat-linked row where
+      // the assessment note describes the threat pulses instead. Without this the
+      // scoring layer can't tell an FP-flagged pulse from a plain one and its markers
+      // would wrongly corroborate a weak vendor detection. (OTX_FALSE_POSITIVE_MARKER)
+      falsePositive && !(assessment.note === OTX_FALSE_POSITIVE_MARKER)
+        ? OTX_FALSE_POSITIVE_MARKER
+        : undefined,
+    ].filter(Boolean);
+
+    claims.push({
+      externalId: `otx:lookup:${otxType}:${value}`,
+      indicatorType: cfg.lookupType!,
+      indicatorValue: value,
+      claimType: "reputation_assertion",
+      claimSummary: `OTX: ${summaryParts.join(" · ")}`,
+      sourceConfidence: assessment.confidence,
+      observedAt: now,
+      assertedAt: now,
+      signal: assessment.signal,
+      hints: {
+        tags: [...new Set([...tags, ...malwareFamilies.map((name) => name.toLowerCase())])],
+        mitreTechniques,
+      },
+    });
   }
 
-  const pulses = body.pulse_info?.pulses ?? [];
-  const tags = pulses.flatMap((p) => p.tags ?? []).slice(0, 8);
-  const malwareFamilies = [
-    ...new Set(pulses.flatMap((pulse) => otxMalwareFamilyNames(pulse.malware_families))),
-  ].slice(0, 4);
-  const mitreTechniques = [
-    ...new Set(pulses.flatMap((pulse) => otxAttackIds(pulse.attack_ids))),
-  ].slice(0, 6);
-  const adversaries = [...new Set(otxAdversaryNames(pulses))].slice(0, 2);
-  const reputation = body.reputation ?? 0;
-  const now = new Date().toISOString();
-
-  // Read the pulses (not just count them) + OTX's own validation/reputation/FP
-  // flags into an honest signal. OTX has no verdict; pulse membership is
-  // prevalence, so "supporting" requires real threat attribution and is capped low.
-  const assessment = assessOtxPulses({
-    pulses,
-    pulseCount,
-    reputation,
-    falsePositive,
-    validation: body.validation ?? [],
-    indicatorType: cfg.lookupType,
+  // Associated file hashes are co-occurrence context (OTX /malware), not a
+  // malice vote on this indicator. Land as weight-0 document_reference — even
+  // when /general has nothing to say (no pulses / reputation).
+  const files = await associatedFilesPromise;
+  const fileClaim = buildAssociatedFileContextClaim({
+    subjectType: cfg.lookupType!,
+    subjectValue: value,
+    files,
+    externalIdPrefix: "otx:associated_files",
   });
+  if (fileClaim) claims.push(fileClaim);
 
-  const geoParts = [body.country_name, body.city, body.asn].filter(Boolean);
-  const summaryParts = [
-    `${pulseCount} community pulse${pulseCount === 1 ? "" : "s"}`,
-    reputation > 0 ? `reputation ${reputation}` : undefined,
-    malwareFamilies.length > 0 ? `malware: ${malwareFamilies.join(", ")}` : undefined,
-    adversaries.length > 0 ? `adversary: ${adversaries.join(", ")}` : undefined,
-    mitreTechniques.length > 0 ? `ATT&CK: ${mitreTechniques.join(", ")}` : undefined,
-    // Pulse *names* stay out of claimSummary — they are noisy community titles that
-    // leak into assessment bullets. Structured markers above are enough for scoring
-    // corroboration (malware / adversary / ATT&CK) and display.
-    geoParts.length > 0 ? geoParts.join(" · ") : undefined,
-    assessment.note ?? undefined,
-    // Always surface a community FP flag, even on a neutral threat-linked row where
-    // the assessment note describes the threat pulses instead. Without this the
-    // scoring layer can't tell an FP-flagged pulse from a plain one and its markers
-    // would wrongly corroborate a weak vendor detection. (OTX_FALSE_POSITIVE_MARKER)
-    falsePositive && !(assessment.note === OTX_FALSE_POSITIVE_MARKER)
-      ? OTX_FALSE_POSITIVE_MARKER
-      : undefined,
-  ].filter(Boolean);
+  return claims;
+}
 
-  const claim: NormalizedClaim = {
-    externalId: `otx:lookup:${otxType}:${value}`,
-    indicatorType: cfg.lookupType!,
-    indicatorValue: value,
-    claimType: "reputation_assertion",
-    claimSummary: `OTX: ${summaryParts.join(" · ")}`,
-    sourceConfidence: assessment.confidence,
-    observedAt: now,
-    assertedAt: now,
-    signal: assessment.signal,
-    hints: {
-      tags: [...new Set([...tags, ...malwareFamilies.map((name) => name.toLowerCase())])],
-      mitreTechniques,
-    },
-  };
+/**
+ * Fill MalwareBazaar family labels onto an existing associated-files claim.
+ * Still `document_reference` / neutral — associations UI only.
+ */
+async function ensureAssociatedFileClaims(
+  claims: NormalizedClaim[],
+  opts: {
+    otxType: string;
+    value: string;
+    lookupType: IndicatorType;
+    apiKey: string;
+    fetch: typeof fetch;
+    signal?: AbortSignal;
+  }
+): Promise<NormalizedClaim[]> {
+  if (isHashIndicatorType(opts.lookupType)) return claims;
+  const hasAssociated = claims.some(
+    (c) =>
+      c.claimType === "document_reference" &&
+      c.externalId.startsWith("otx:associated_files:")
+  );
+  if (hasAssociated) return claims;
 
-  return [claim];
+  const files = await fetchOtxAssociatedFileHashes({
+    otxType: opts.otxType,
+    value: opts.value,
+    apiKey: opts.apiKey,
+    fetch: opts.fetch,
+    signal: opts.signal,
+  });
+  const fileClaim = buildAssociatedFileContextClaim({
+    subjectType: opts.lookupType,
+    subjectValue: opts.value,
+    files,
+    externalIdPrefix: "otx:associated_files",
+  });
+  return fileClaim ? [...claims, fileClaim] : claims;
+}
+
+async function attachAssociatedFileFamilyLabels(
+  claims: NormalizedClaim[],
+  opts: {
+    apiKey?: string;
+    fetch: typeof fetch;
+    signal?: AbortSignal;
+  }
+): Promise<NormalizedClaim[]> {
+  if (!opts.apiKey?.trim()) return claims;
+  const idx = claims.findIndex(
+    (c) =>
+      c.claimType === "document_reference" &&
+      c.externalId.startsWith("otx:associated_files:") &&
+      (c.hints?.associatedIndicators?.length ?? 0) > 0
+  );
+  if (idx < 0) return claims;
+  const claim = claims[idx]!;
+  if ((claim.hints?.malwareFamilies?.length ?? 0) > 0) return claims;
+
+  const hashes = (claim.hints?.associatedIndicators ?? [])
+    .filter((peer) => peer.type === "hash_sha256" || peer.type === "hash_md5")
+    .map((peer) => peer.value);
+  if (hashes.length === 0) return claims;
+
+  const familyByHash = await lookupMalwareBazaarSignaturesForHashes({
+    hashes,
+    apiKey: opts.apiKey,
+    fetch: opts.fetch,
+    signal: opts.signal,
+  });
+  if (familyByHash.size === 0) return claims;
+
+  const files = (claim.hints?.associatedIndicators ?? []).map((peer) => ({
+    hash: peer.value,
+    type: peer.type,
+    observedAt: peer.observedAt ?? claim.observedAt,
+  }));
+  const rebuilt = buildAssociatedFileContextClaim({
+    subjectType: claim.indicatorType,
+    subjectValue: claim.indicatorValue,
+    files,
+    familyByHash,
+    externalIdPrefix: "otx:associated_files",
+  });
+  if (!rebuilt) return claims;
+  const next = [...claims];
+  next[idx] = rebuilt;
+  return next;
 }
 
 function otxMalwareFamilyNames(

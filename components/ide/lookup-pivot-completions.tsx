@@ -183,17 +183,24 @@ export function LookupPivotCompletions({
     const list: PivotGroup[] = [];
 
     if (families.length > 0) {
+      const allContextual = families.every((f) => f.contextual);
       list.push({
         key: "malware",
         kind: "malware",
         summary:
           families.length === 1
-            ? `Attributed to ${families[0].family}`
-            : `Attributed to ${families.length} malware families`,
+            ? allContextual
+              ? `Associated with ${families[0].family}`
+              : `Attributed to ${families[0].family}`
+            : allContextual
+              ? `Associated with ${families.length} malware families`
+              : `Attributed to ${families.length} malware families`,
         children: families.map((malware) => ({
           key: `malware:${malware.family.toLowerCase()}`,
           label: malware.family,
-          detail: "open family dossier",
+          detail: malware.contextual
+            ? "associated file context · open family dossier"
+            : "open family dossier",
           run: () => ctx?.openMalwareDossier(malware.family),
         })),
       });

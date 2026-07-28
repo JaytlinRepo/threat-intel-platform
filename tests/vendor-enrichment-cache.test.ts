@@ -32,6 +32,10 @@ describe("vendorEnrichmentCacheKey", () => {
     expect(vendorEnrichmentCacheKey("greynoise", { apiTier: "enterprise" })).toBe("enterprise");
     expect(vendorEnrichmentCacheKey("greynoise", {})).toBe("community");
   });
+
+  it("partitions OTX so associated-file payloads do not hit reputation-only cache", () => {
+    expect(vendorEnrichmentCacheKey("alienvault_otx", {})).toBe("associated_files_v1");
+  });
 });
 
 describe("vendorCacheExpiresAt", () => {
