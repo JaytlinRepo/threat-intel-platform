@@ -30,6 +30,7 @@ import {
 } from "./lookup-repository";
 import { buildLookupVerdict } from "./verdict";
 import { buildLookupIntel } from "./intel";
+import { briefMatchesEnrichment } from "./brief-snapshot";
 import { resolveLookupSessionMitre } from "./lookup-mitre";
 import { formatVerdictGlanceWhyFromEvidence } from "@/lib/verdict-glance";
 import { scheduleLookupLedgerSnapshot } from "@/lib/outcome-ledger/lookup-snapshot";
@@ -91,8 +92,22 @@ export function withLookupDerivedView(
   record: LookupSessionRecord
 ): LookupSessionWithVerdict {
   const mitre = resolveLookupSessionMitre(record);
+  // Single-source-of-truth: the verdict is always scored fresh from
+  // `record.enrichment`, so the brief rendered beside it must have been
+  // synthesized from that SAME snapshot. A persisted brief whose fingerprint
+  // doesn't match (e.g. written from a richer snapshot before a vendor was
+  // throttled) is dropped here so the UI regenerates it via ensureLookupBrief
+  // against the current facts — never a "block recommended" narrative next to a
+  // 0/low verdict. See lib/ide/brief-snapshot.ts.
+  const brief =
+    record.brief &&
+    record.enrichment &&
+    briefMatchesEnrichment(record.brief.enrichmentFingerprint, record.enrichment)
+      ? record.brief
+      : null;
   const normalized: LookupSessionRecord = {
     ...record,
+    brief,
     mitreTechniqueIds: mitre.mitreTechniqueIds,
     inferredActivityClass: mitre.inferredActivityClass,
   };

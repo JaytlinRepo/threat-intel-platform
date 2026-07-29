@@ -39,6 +39,13 @@ export type GenerateIndicatorBriefResponse = {
   source: IndicatorBriefSource;
   stepsSource: IndicatorBriefSource;
   configured: boolean;
+  /**
+   * Fingerprint of the enrichment snapshot this brief was synthesized from
+   * (see lib/ide/brief-snapshot.ts). Stamped only on the Lookup path so a cached
+   * brief is reused only when it matches the snapshot the verdict now scores.
+   * Optional: enterprise briefs and pre-invariant cache rows leave it undefined.
+   */
+  enrichmentFingerprint?: string;
 };
 
 /** Single server entry for IDE + enterprise indicator brief generation. */

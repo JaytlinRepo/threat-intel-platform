@@ -12,6 +12,9 @@ export interface IdeBriefCachePayload {
   suggestedSteps: GenerateIndicatorBriefResponse["suggestedSteps"];
   source: GenerateIndicatorBriefResponse["source"];
   stepsSource: GenerateIndicatorBriefResponse["stepsSource"];
+  /** Enrichment-snapshot fingerprint (see lib/ide/brief-snapshot.ts). Absent on
+   *  pre-invariant rows — the caller treats a missing fingerprint as a mismatch. */
+  enrichmentFingerprint?: string;
 }
 
 export function briefResponseFromIdeCache(
@@ -24,6 +27,7 @@ export function briefResponseFromIdeCache(
     stepsSource: payload.stepsSource,
     thinkingTrace: "",
     configured: payload.source === "azure" || payload.stepsSource === "azure",
+    enrichmentFingerprint: payload.enrichmentFingerprint,
   };
 }
 
@@ -65,6 +69,7 @@ export async function upsertIdeBriefCache(input: {
     suggestedSteps: input.result.suggestedSteps,
     source: input.result.source,
     stepsSource: input.result.stepsSource,
+    enrichmentFingerprint: input.result.enrichmentFingerprint,
   };
   const expiresAt = new Date(Date.now() + indicatorBriefTtlMs(input.indicatorType));
   await prisma.ideBriefCache.upsert({

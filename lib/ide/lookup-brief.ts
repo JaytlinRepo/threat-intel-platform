@@ -28,6 +28,7 @@ import {
   shouldPivotForThinSubject,
 } from "./brief-infrastructure-pivot";
 import { buildLookupRecommendation } from "./verdict";
+import { briefMatchesEnrichment, enrichmentBriefFingerprint } from "./brief-snapshot";
 
 /** Soft cap on the infrastructure pivot so it never blocks the brief. On a
  *  cache miss the peer enrichment keeps running server-side (warming the cache
@@ -68,9 +69,16 @@ export async function ensureLookupBrief(
   const record = await getLookupSession(tenantId, userId, sessionId);
   if (!record?.enrichment) throw new Error("Lookup session not found");
 
+  // Single-source-of-truth gate: a cached brief may only be reused when it was
+  // synthesized from the SAME enrichment snapshot the verdict now scores. Keyed
+  // on facts, not the indicator value — so a brief written from a richer snapshot
+  // can't render next to a verdict scored from a thinner one (see brief-snapshot).
+  const fingerprint = enrichmentBriefFingerprint(record.enrichment);
+
   if (
     record.brief &&
-    shouldReuseCachedBrief(record.brief.source, record.brief.stepsSource, isAzureOpenAiConfigured())
+    shouldReuseCachedBrief(record.brief.source, record.brief.stepsSource, isAzureOpenAiConfigured()) &&
+    briefMatchesEnrichment(record.brief.enrichmentFingerprint, record.enrichment)
   ) {
     return record.brief;
   }
@@ -78,7 +86,8 @@ export async function ensureLookupBrief(
   const cached = await getIdeBriefCache(record.indicatorType, record.normalizedValue);
   if (
     cached &&
-    shouldReuseCachedBrief(cached.source, cached.stepsSource, isAzureOpenAiConfigured())
+    shouldReuseCachedBrief(cached.source, cached.stepsSource, isAzureOpenAiConfigured()) &&
+    briefMatchesEnrichment(cached.enrichmentFingerprint, record.enrichment)
   ) {
     await updateLookupSession({ tenantId, sessionId, userId, brief: cached });
     return cached;
@@ -113,6 +122,7 @@ export async function ensureLookupBrief(
     source: "deterministic",
     stepsSource: "deterministic",
     configured: false,
+    enrichmentFingerprint: fingerprint,
   };
 
   // Briefs are an automatic part of a lookup (already metered), so they aren't
@@ -135,18 +145,24 @@ export async function ensureLookupBrief(
       }
     );
     if (generated) {
+      // Pin the synthesis to the snapshot it was written from so a later reopen
+      // reuses it only while the facts hold (see the fingerprint gate above).
+      const stamped: GenerateIndicatorBriefResponse = {
+        ...generated,
+        enrichmentFingerprint: fingerprint,
+      };
       // Persist every synthesis result (azure or deterministic) so revisiting the
       // lookup loads the brief without re-running the client hook race.
-      await updateLookupSession({ tenantId, sessionId, userId, brief: generated });
-      if (generated.source === "azure") {
+      await updateLookupSession({ tenantId, sessionId, userId, brief: stamped });
+      if (stamped.source === "azure") {
         await upsertIdeBriefCache({
           indicatorType: record.indicatorType,
           indicatorValue: record.normalizedValue,
-          result: generated,
+          result: stamped,
           lastFetchedByTenantId: tenantId,
         });
       }
-      return generated;
+      return stamped;
     }
   }
 
