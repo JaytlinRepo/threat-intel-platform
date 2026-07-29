@@ -138,6 +138,13 @@ describe("IDE brief synthesis guardrails (static)", () => {
     expect(lookupDetailSource).toContain("IndicatorIntelBrief");
   });
 
+  it("InstantAssessment refuses facts+thinking composition (belt-and-suspenders)", () => {
+    const instantSource = readSource("components/ide/lookup-instant-assessment.tsx");
+    expect(instantSource).toContain("if (thinking)");
+    // Facts path must not reintroduce a thinking slot under bullets / verdict.
+    expect(instantSource).not.toMatch(/verdictLine[\s\S]*\{thinking \?/);
+  });
+
   it("only depends on sessionId for the synthesis effect (not session.brief)", () => {
     expect(ideBriefHookSource).toMatch(/}, \[sessionId\]\);/);
     expect(ideBriefHookSource).not.toMatch(/}, \[sessionId, session\?\.brief\]\);/);

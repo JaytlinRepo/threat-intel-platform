@@ -166,7 +166,7 @@ describe("useIdeBrief", () => {
     expect(result.current.thinkingActive).toBe(false);
   });
 
-  it("upgrades to Azure when synthesis finishes after the soft timeout", async () => {
+  it("keeps thinking-only through soft timeout, then paints Azure once", async () => {
     vi.useFakeTimers();
     let resolveGeneration!: (value: GenerateIndicatorBriefResponse) => void;
     ensureBriefMock.mockImplementation(
@@ -187,16 +187,21 @@ describe("useIdeBrief", () => {
       await vi.advanceTimersByTimeAsync(INDICATOR_BRIEF_GENERATION_TIMEOUT_MS + 3_000);
     });
 
-    expect(result.current.brief?.headline).toBe("Block this IP");
-    expect(result.current.source).toBe("deterministic");
+    // Soft-timeout interim is ignored — no InstantAssessment / deterministic flash.
+    expect(result.current.brief).toBeNull();
+    expect(result.current.thinkingActive).toBe(true);
+    expect(result.current.synthesisLoading).toBe(true);
 
     await act(async () => {
       resolveGeneration(azureResult);
-      await vi.runAllTimersAsync();
+      // Reveal waits a short min-thinking delay — advance past it without
+      // draining the infinite holding-line timer loop.
+      await vi.advanceTimersByTimeAsync(5_000);
     });
 
     expect(result.current.brief?.headline).toBe("AI: Block this IP");
     expect(result.current.source).toBe("azure");
+    expect(result.current.thinkingActive).toBe(false);
   });
 
   it("does not downgrade Azure when the soft timeout fires later", async () => {
