@@ -27,6 +27,24 @@ export type NewsImage = {
   caption?: string;
 };
 
+/**
+ * Structured content blocks for long pieces that need headings and tables to
+ * stay scannable. A post supplies EITHER `body` (legacy flat paragraphs) or
+ * `sections` (blocks); the renderer prefers `sections` when present.
+ */
+export type NewsBlock =
+  | { kind: "heading"; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "image"; image: NewsImage }
+  | {
+      kind: "table";
+      columns: string[];
+      rows: string[][];
+      /** When true, the first column is a row header (left-aligned label). */
+      rowHeader?: boolean;
+      caption?: string;
+    };
+
 export type NewsPost = {
   slug: string;
   date: string;
@@ -35,9 +53,12 @@ export type NewsPost = {
   dek: string;
   /** Lead image shown under the header. */
   heroImage?: NewsImage;
-  /** Optional second image, placed after the second paragraph. */
+  /** Optional second image, placed after the second paragraph (legacy body only). */
   inlineImage?: NewsImage;
-  body: string[];
+  /** Legacy flat-paragraph body. Supply this OR `sections`. */
+  body?: string[];
+  /** Structured heading/paragraph/table/image blocks. Preferred for long pieces. */
+  sections?: NewsBlock[];
   highlights?: string[];
   links?: NewsPostLink[];
 };
@@ -46,41 +67,173 @@ export type NewsPost = {
 export const NEWS_POSTS: readonly NewsPost[] = [
   {
     slug: "measuring-hash-verdict-accuracy",
-    date: "2026-07-28",
+    date: "2026-07-29",
     category: "walkthrough",
-    title: "We measured our own hash verdicts. Here are the numbers.",
-    dek: "The method, the results, the boundary we found in our own scoring — including the parts that don't flatter us.",
+    title: "We measured our own hash verdicts, found three defects, and fixed them",
+    dek: "Three defects the measurement found in our own scoring, and what we changed to fix them — including the claims we had to retract.",
     heroImage: {
       src: "/news/proof.svg",
       alt: "Evidence from many sources measured against ground truth that doesn't touch the evidence.",
     },
-    inlineImage: {
-      src: "/news/see-why.svg",
-      alt: "A single input swept across its range to map exactly where the verdict changes.",
-      caption: "We held one real known-good file fixed and varied only its detection count — mapping the decision boundary directly, with no labeled data at all.",
-    },
-    body: [
-      "Ask a threat intelligence vendor how often their verdicts are right and you will not get a number. You will get a confidence score, a methodology page, and a customer logo wall. The accuracy question — when your platform says a hash is malicious, how often is it, and how often does it say so about software that isn't — is almost never answered, by anyone, publicly. We think that's the wrong posture for a product whose entire output is a judgment. So we measured ours, and this is the write-up: the method, the results, the boundary we found in our own scoring, and what we still can't tell you.",
-      "The hard part isn't measuring — it's not cheating. The obvious way to test a threat intel engine is to feed it known-bad indicators and count how many it flags. This is nearly worthless. If you label your test set from a public feed, and your engine's evidence includes vendors that ingest that same feed, then a \"correct\" verdict may only prove that two copies of the same source agree with each other. The label and the evidence share a lineage; you measure your own plumbing. The same trap exists on the benign side: label something \"known good\" because VirusTotal says it's clean, then score it using VirusTotal, and a clean result tells you nothing. So the first requirement was ground truth that does not touch the evidence.",
-      "For benign, we used publisher attestation. Every known-good hash came from either a publisher's own signed checksum file — Mozilla's SHA256SUMS, Node's SHASUMS256.txt, the Wireshark and PuTTY signature files, Debian and Ubuntu ISO checksums — or Authenticode chain verification, where we downloaded the binary from source, confirmed the embedded signature digest matched the file, and verified the signing chain to Microsoft Root CA 2011. A code signature is publisher attestation cryptographically bound to the artifact; we treat it as a peer basis to a checksum file, not a weaker one. Notably, we did not use NSRL as the basis: we checked it as a secondary signal and it confirmed only 3 of 39 current mainstream binaries — it skews heavily toward older Windows software. We also deliberately excluded offensive security tooling. If our engine flags Mimikatz or Cobalt Strike, that is correct behavior, not a false positive.",
-      "For malicious, we used MalwareBazaar — and here we have to be careful about what \"we measured\" even means. Our first passes sampled MalwareBazaar's live \"recent\" window, which rotates constantly: the exact hashes differ every run, so the numbers differ every run, and nothing tells you whether a change between two runs is our engine moving or the world moving. That is the same unpinned-instrument problem we warn analysts about, committed by us. So the citable measurement is a pinned corpus: 120 fresh submissions, frozen to disk with each sample's full condition at the moment we sampled it — first-seen date, family, the VirusTotal malicious / suspicious / harmless / undetected vector, the Triage detonation grade, and the resulting score, confidence and completeness. The manifest ships alongside this post. Re-run it in September and any drift is attributable, because the inputs are pinned and the pull is dated on both ends. We also ran an aged-sample arm — at least 21 days old, stratified by family and by whether the family operates on attacker-owned or victim infrastructure — but those figures came from the same rotating sampling and are not yet frozen the same way, so we are holding them until that corpus is pinned too.",
-      "Here is the finding that shaped the whole methodology: a single blended accuracy figure is misleading for any threat intel product, including ours. Most malware hashes are already known to VirusTotal, so scoring those correctly mostly demonstrates that we can read a VirusTotal response. The interesting question is what happens in the window where VT hasn't caught up — the fresh, the targeted, the not-yet-submitted. So every recall number is reported twice: full recall, the verdict with all evidence including VirusTotal; and VT-blind recall, the same case re-scored with VirusTotal's evidence removed entirely, isolating what the rest of the engine concludes on its own. We also report two thresholds, because they mean different things operationally: investigate is a score of 200 or higher — surfaced to an analyst — and actionable is 500 or higher, sufficient to act on.",
-      "Precision, across 61 known-good hashes: zero flagged, at either threshold, in both arms — 39 mainstream software hashes and 22 dual-use admin tools. Seven of the 39 returned no VirusTotal data at all, mostly Linux ISOs; we count those as abstentions rather than folding them into the pass rate, because \"we had nothing to say\" is not \"we correctly said clean.\" The honest true-negative count on arm one is 32, not 39. Five dual-use binaries drew at least one detection, but the heaviest real consensus we could source on legitimate software was PuTTY's GUI executable at 3 of 69 engines, which scored 43.7 — nowhere near the investigate bar.",
-      "Recall — and we are publishing three different numbers for it, on purpose. Our first pass reported 97% at investigate and 97% at actionable on the fresh arm. A second pass — same method, freshly pulled corpus — read 85% and 78%. Today's pinned run, 119 scored hashes of the 120 sampled (one carried no scorable evidence once the label source was stripped), reads 77% at investigate and 60% at actionable with full evidence, falling to 64% and 41% VT-blind. The first two numbers are not wrong; they are uncitable. They came from corpora that no longer exist, pulled from a window that had rotated by the next run — and the twenty-point spread between the best and the pinned figure at investigate is exactly the measurement noise that pinning removes. Read the progression correctly: this is not a product getting worse, it is an instrument getting honest. The same engine, unchanged, scored all three corpora; the only thing that moved was our willingness to freeze the ruler. Only the third number is attached to a corpus you can inspect, pulled 2026-07-28, so only the third is the one we will stand behind. Publishing all three is the point: the gap between them is a live demonstration of what every unpinned accuracy claim quietly hides.",
-      "A 77% investigate rate means 27 of 119 fresh samples did not clear the bar, and that number deserves a breakdown rather than a footnote, because two different stories hide inside it. We split the 27. For 21 of them, no source we query had anything to say yet: either no VirusTotal panel at all, or a panel that came back with zero detections, and no sandbox result either. Fifteen of those were fresh Mirai ELF variants — the kind of sample that exists for hours before anything fingerprints it. That is a coverage limit, not a scoring failure: on a stratum drawn deliberately from the newest submissions, a large share is genuinely invisible to everyone, us included. The other 6 are the honest scoring-side cases, where a signal existed and did not reach the bar. Four were suspicious-grade sandbox detonations, which we weight deliberately below a conclusive malicious detonation; two were one or two VirusTotal engines, beneath our three-engine noise floor. We think those calls are defensible — but they are calls, and they belong in the scoring column, not the coverage one. Stated the other way: of the 98 samples where any source carried a positive signal, 92 reached investigate — 94%. The 77% headline is what happens when you count the samples nothing had seen yet; the 94% is what happens when there was anything at all to score. On the population this product exists to serve, that distinction is the whole story.",
-      "That VT-blind actionable figure — 41% — is not a free-standing statistic. It equals, exactly, the rate at which a sandbox detonation returned a conclusive malicious grade: 49 of 119 hashes on both counts, and on the pinned corpus we confirmed it is not just the same rate but literally the same 49 hashes carrying both metrics. And the rate identity is not new: it held on our earlier unpinned arms too — 42% against 42% on one, 48% against 48% on another. A relationship that survives three independently sampled corpora and then resolves to exact set membership is not a coincidence in one sample; it is the architecture stating a fact about itself. With VirusTotal removed, sandbox behavior is the only evidence class in our model that independently reaches actionable on a file hash; nothing else gets there alone. That is the honest scope of our independent contribution on hashes — and it makes expanding detonation coverage the single highest-value evidence investment we can make on this indicator class, which is how we are now treating it. On the roughly 41% of samples where detonation is conclusive, we reach an actionable verdict without VirusTotal. On the rest, we do not.",
-      "Sampling has a structural weakness: you can only measure the cases you can find. Our benign set topped out at 4.3% detection consensus, which means it could not have produced a false positive regardless of how our engine behaved. A clean result on a population incapable of failing is arithmetic, not evidence. So we stopped sampling and did something else: we took a real known-good binary with its real evidence — ProcDump, genuinely 0 of 70 — held every attribute fixed, and varied only the VirusTotal detection count through the same code path the live enrichment uses, then recomputed. This maps the decision boundary directly, and requires no labeled data at all.",
-      "The sweep put the cliff in a stark place: 5 of 70 engines (7.1%) scored 47.6, but 6 of 70 (8.6%) jumped straight to 500 — and 11 of 70, and 70 of 70, all scored exactly 500 too. Three things fell out of this, and two of them were problems. The boundary tracks ratio, not count — we confirmed it on a second panel size, where 5 of 59 produced the identical cliff at 8.5%. The threshold was 8%, not 15%: our meaningful-detection gate fires at three or more engines and eight percent of panel, where we had assumed the operative threshold was the strong-detection band at 15%. And above the bar, all resolution was lost — a marginal six-engine detection scored identically to unanimous agreement across all seventy. That's wrong under any policy. Six detections at 8% is very often a cluster of correlated generic-heuristic signatures, one or two independent opinions wearing six hats; seventy is genuine multi-vendor confirmation. Collapsing both to the same number discards real information.",
-      "So we split the band. A lone marginal detection — meaningful at ≥8% of panel but not strong at ≥15%, with no second independent evidence dimension — now resolves to investigate rather than actionable. Strong lone consensus is unchanged. Any case with two independent dimensions is unchanged. One detail matters for honesty here: the gate counts engines that return malicious or suspicious, not malicious alone, because that ratio is what the code actually thresholds on. On this pinned malware population the distinction changed nothing — every sample's suspicious count was zero, so the two ratios were identical — but that is a property of an unambiguous-malware population, not of the gate. On adware, riskware, and lightly-packed installers the suspicious count is routinely nonzero and the two ratios diverge; the panel we quote has to be the one the engine uses, and precision on that mixed population is a blind spot we have not measured. Before shipping the split we priced its recall cost — and this is where we correct ourselves in public. Our first write-up called the 8–15% marginal band a \"no-man's-land.\" That was wrong, and we softened it once already to \"sparse — 2 of 120.\" The pinned corpus puts the honest figure higher still: 4 of 119 samples land in the marginal band. Two of them cleared actionable anyway, each carried there by a malicious sandbox detonation as a genuine second dimension — the split leaves those untouched. The other two are exactly the case the split exists for: a lone marginal detection with nothing behind it, now resolving to investigate rather than actionable. So the band is not empty and it is not a no-man's-land; it is sparse but real, and it holds precisely the lone-signal pattern the change was built to catch. Downgrading it cost zero actionable recall, because the only marginal-band cases that reached actionable did so on a second dimension the split does not touch.",
-      "Three limitations, stated plainly. Our precision figure is a floor, not a measurement: zero false positives across 61 hashes is a true statement about a population that could not have produced one. The false positives that worry us live in a population we could not source — packed and crypter-protected legitimate installers, older dual-use tools before vendor allowlisting caught up, remote-access software redistributed in abuse campaigns, signed drivers for gaming and overclocking utilities. Second, the band split cost us nothing, but it hasn't yet been shown to catch anything; the only two lone-marginal cases it touched in our sample were already below actionable, so this is a safe change, not a demonstrated improvement. Third, we have no lead-time claim on hashes, and probably never will — for a MalwareBazaar sample, our evidence and everyone else's begins when somebody submits the file. Lead time is a meaningful question for infrastructure, domains and IPs, where certificate transparency logs and passive DNS record activity before weaponization, and that's where we're measuring next.",
-      "Why publish this? Two reasons. The first is that a verdict you can't audit isn't worth much — we ask analysts to defend assessments to auditors, clients, and occasionally counsel, and a platform that contributes to those assessments should be able to state what its numbers mean, where its thresholds sit, and where it's blind. \"Reproducible\" and \"explainable\" are easy to put on a website; the test is whether the vendor will publish a figure that isn't flattering. The second is more practical: every number above came from finding something wrong. The 8% threshold was not where we thought it was. The resolution loss above the bar was invisible until we swept it. Measurement that only confirms what you believed isn't measurement. We'll publish the infrastructure numbers when we have them, including the ones that don't flatter us.",
+    sections: [
+      {
+        kind: "paragraph",
+        text: "Ask a threat intelligence platform how often its verdicts are right and you rarely get a number — you get a confidence score, a methodology page, and a customer list. The accuracy question is almost never answered publicly by anyone in the category: when this platform says a hash is malicious, how often is it, and how often does it say so about software that isn't? So we measured ours. Here is the method, the results, three defects it exposed in our own scoring, and the claims we had to retract along the way.",
+      },
+      { kind: "heading", text: "The hard part isn't measuring. It's not cheating." },
+      {
+        kind: "paragraph",
+        text: "Feed an engine known-bad indicators and count the hits, and you learn almost nothing. If you label your test set from a public feed and your engine's evidence includes vendors that ingest that same feed, a \"correct\" verdict may only prove that two copies of one source agree with each other. The label and the evidence share a lineage — you've measured your own plumbing. The same trap exists on the benign side. So the first requirement was ground truth that never touches the evidence.",
+      },
+      { kind: "heading", text: "Ground truth that doesn't leak" },
+      {
+        kind: "paragraph",
+        text: "Every benign hash came from publisher attestation — either the vendor's own signed checksum file (Mozilla's SHA256SUMS, Node's SHASUMS256.txt, Wireshark, PuTTY, Debian and Ubuntu ISO checksums) or Authenticode verification, downloading from source and verifying the signing chain to Microsoft Root CA 2011. We did not use NSRL: it confirmed only 3 of 39 current mainstream binaries, skewing heavily toward older Windows software. We also excluded offensive security tooling — flagging Mimikatz or a C2 framework is correct behavior, not a false positive.",
+      },
+      {
+        kind: "paragraph",
+        text: "Every malicious hash came from a public malware repository, pinned as a fixed corpus with each sample's condition recorded at sampling time — first-seen date, family, detection counts, sandbox verdict — so a future re-run can tell \"our engine changed\" apart from \"the world changed.\" That pinning is the subject of a correction later in this post.",
+      },
+      { kind: "heading", text: "Why we report two régimes, never one number" },
+      {
+        kind: "paragraph",
+        text: "Most malware hashes are already known to the major aggregator, so scoring those correctly mostly proves we can read an API response. What matters is the window where coverage hasn't caught up — fresh, targeted, not yet submitted. So every recall figure is reported twice: full (all evidence) and blind (the same case re-scored with the aggregator removed). Two thresholds, too: investigate is a score of 200+ (surfaced to an analyst); actionable is 500+ (sufficient to act on).",
+      },
+      { kind: "heading", text: "The numbers" },
+      {
+        kind: "paragraph",
+        text: "Precision: across 61 known-good hashes — 39 mainstream binaries and 22 dual-use admin tools — zero false positives at either threshold. Seven mainstream hashes returned no aggregator data (mostly Linux ISOs); we count those as abstentions, not clean passes, so the honest true-negative count is 32. The heaviest real consensus we could source on legitimate software was PuTTY's GUI executable at 3 of 69 engines — a score of 43.7, nowhere near the investigate bar.",
+      },
+      {
+        kind: "table",
+        caption: "Recall — 119 scored samples from a pinned corpus of 120.",
+        columns: ["", "Investigate", "Actionable"],
+        rowHeader: true,
+        rows: [
+          ["Full recall", "77% (92/119)", "60% (71/119)"],
+          ["Blind recall", "64%", "41%"],
+        ],
+      },
+      {
+        kind: "paragraph",
+        text: "That 77% is mostly a fact about the corpus. Of the 27 misses, 21 were coverage — no source had anything yet, and ~15 of those were fresh Linux IoT variants only hours old. Just 6 were scoring calls: four suspicious-grade sandbox results (weighted below malicious-grade) and two under our three-engine floor. The more useful number: of the 98 samples where any source carried a positive signal, 92 reached investigate — 94%.",
+      },
+      {
+        kind: "paragraph",
+        text: "Sandbox detonation co-occurred on 41% of samples (49 of 119) — the exact same rate, and the exact same 49 hashes, as blind actionable recall. That identity has now held across three independently sampled corpora. With the aggregator removed, sandbox behavior is the only evidence class that reaches actionable on a hash alone. That is the honest scope of our independent contribution, and it points straight at where our next evidence investment belongs.",
+      },
+      { kind: "heading", text: "Mapping our own decision boundary, with zero labels" },
+      {
+        kind: "paragraph",
+        text: "Sampling can only measure cases you can find — our benign set topped out at 4.3% detection consensus, a population incapable of producing a false positive. So we stopped sampling. We took a real known-good binary with its real evidence (ProcDump, genuinely 0 of 70), held every attribute fixed, and varied only the detection count through the same code path live enrichment uses. This maps the boundary directly, with no labeled data at all.",
+      },
+      {
+        kind: "image",
+        image: {
+          src: "/news/see-why.svg",
+          alt: "A single input swept across its range to map exactly where the verdict changes.",
+          caption: "One real known-good file held fixed, detection count swept — the decision boundary mapped directly, with no labeled data.",
+        },
+      },
+      {
+        kind: "table",
+        caption: "The sweep put the cliff at 8%, with all resolution lost above it.",
+        columns: ["Detections", "Ratio", "Score", "Confidence"],
+        rows: [
+          ["5 / 70", "7.1%", "47.6", "55%"],
+          ["6 / 70", "8.6%", "500", "52%"],
+          ["11 / 70", "15.7%", "500", "52%"],
+          ["70 / 70", "100%", "500", "52%"],
+        ],
+      },
+      {
+        kind: "paragraph",
+        text: "Three defects fell out of it — all invisible to sampling, because the populations that trigger them don't naturally occur.",
+      },
+      { kind: "heading", text: "Defect 1 — the threshold was not where we thought" },
+      {
+        kind: "paragraph",
+        text: "Our meaningful-detection gate fires at ≥3 engines and ≥8% of panel; we had assumed the operative threshold was the strong band at 15%. It wasn't — and the boundary tracks ratio, not count (5 of 59 produced the identical cliff at 8.5%). Worse, investigate and actionable were crossed simultaneously: a marginal six-engine detection went straight to actionable, with no investigate-first tier for hashes at all. So we split it — a lone marginal detection (≥8% but not ≥15%, with no second dimension) now resolves to investigate. We priced the recall cost against all 120 malicious samples first: zero. Malware doesn't populate that band; the marginal cases that reached actionable did so on a second dimension the split leaves untouched.",
+      },
+      { kind: "heading", text: "Defect 2 — all resolution was lost above the bar" },
+      {
+        kind: "paragraph",
+        text: "A marginal six-engine detection scored identically to unanimous agreement across all seventy — wrong under any policy. Six detections at 8% is often correlated generic-heuristic signatures, one or two opinions wearing six hats; seventy is genuine multi-vendor confirmation. A lone strong consensus now ramps by detection ratio instead of pinning flat, with a ceiling deliberately below critical so only a second independent dimension can reach critical.",
+      },
+      {
+        kind: "table",
+        caption: "Score now tracks consensus strength across the strong band. Full calibration gate green.",
+        columns: ["Ratio", "Before", "After"],
+        rowHeader: true,
+        rows: [
+          ["15.7%", "500", "502"],
+          ["42.9%", "500", "582"],
+          ["100%", "500", "750"],
+        ],
+      },
+      { kind: "heading", text: "Defect 3 — confidence was discarding information it already had" },
+      {
+        kind: "paragraph",
+        text: "Confidence sat flat at 52% across 8.6%, 15.7%, and 100% — even though the underlying source confidence climbs from 0.47 to 0.95 across that range, computed and then thrown away by a fixed cap. Verdict confidence for a lone dimension is now pinned to that source confidence (still below what a two-dimension case can reach), lifting from 55% to 68% in the strong band. It stays flat within the band on purpose: source confidence genuinely saturates there. The score varies because consensus strength varies; confidence doesn't, because certainty about that single source doesn't. All three fixes shipped together against a green calibration gate.",
+      },
+      { kind: "heading", text: "What actually improved" },
+      {
+        kind: "paragraph",
+        text: "None of this moved recall — that was the point. The fixes correct the shape of the verdict, not the count of hashes we catch: a lone strong consensus used to report the same score and the same confidence whether one band flagged it or all seventy did, and a marginal detection skipped the investigate tier entirely. After the fix, the score and confidence carry the information the evidence already contained, and recall on the pinned corpus is unchanged by design.",
+      },
+      {
+        kind: "table",
+        caption: "Three defects, one view. Recall held constant on purpose; the resolution is what improved.",
+        columns: ["", "Before", "After"],
+        rowHeader: true,
+        rows: [
+          ["Marginal detection (8–15%)", "Straight to actionable", "Investigate first"],
+          ["Score, strong band (16→100%)", "Flat 500", "502 → 750 by consensus"],
+          ["Confidence, strong band", "52–55%, flat", "Up to 68%, tracks source"],
+          ["Recall (pinned corpus)", "77% / 60%", "77% / 60%, unchanged"],
+        ],
+      },
+      { kind: "heading", text: "The corrections we had to publish about ourselves" },
+      {
+        kind: "paragraph",
+        text: "Our first measurement runs weren't reproducible, and we didn't notice for a while. The malware corpus was pulled live from a rotating feed, so each run drew a different population — three readings of \"the same\" metric. The engine was unchanged across all three; only the corpus moved. This isn't a product getting worse, it's an instrument getting honest — and it's why the pinned corpus ships with this post.",
+      },
+      {
+        kind: "table",
+        caption: "Same engine, three corpora. Only the pinned run is citable.",
+        columns: ["Run", "Investigate", "Actionable"],
+        rowHeader: true,
+        rows: [
+          ["First (unpinned)", "97%", "97%"],
+          ["Reconciliation (unpinned)", "85%", "78%"],
+          ["Pinned corpus (citable)", "77%", "60%"],
+        ],
+      },
+      {
+        kind: "paragraph",
+        text: "We also retracted a claim: an earlier version said the 8–15% band was empty. It isn't — the pinned corpus holds four of 119 there, two of them lone-signal cases. Sparse, not empty. And we found an inconsistency in our own reporting axis: our engine bands on malicious plus suspicious, while an early script counted malicious only. They coincided exactly here (suspicious counts were zero across all 120), but they diverge on adware, PUPs, and packed installers — the population where our precision blind spot lives.",
+      },
+      { kind: "heading", text: "What we still don't know" },
+      {
+        kind: "paragraph",
+        text: "Our precision figure is a floor, not a measurement — zero false positives across a population that couldn't have produced one. The FPs that worry us live in a population we couldn't source: packed legitimate installers, older dual-use tools before allowlisting, redistributed remote-access software, signed gaming and overclocking drivers. The band split cost nothing but hasn't been shown to catch anything. And our malicious corpus is Linux-IoT-heavy while our sandbox backend is Windows-oriented, so part of the 77% reflects samples our detonation path structurally can't reach. We have no lead-time claim on hashes, and likely never will — for a repository sample, everyone's evidence begins when someone submits the file. Lead time is a question for infrastructure — domains and IPs, where certificate transparency and passive DNS record activity before weaponization — and that's what we're measuring next.",
+      },
+      { kind: "heading", text: "Why publish this" },
+      {
+        kind: "paragraph",
+        text: "A verdict you can't audit isn't worth much. We ask analysts to defend assessments to auditors, clients, and occasionally counsel; a platform that contributes to those should be able to state what its numbers mean, where its thresholds sit, and where it's blind. \"Reproducible\" and \"explainable\" are easy to put on a website — the test is whether the vendor will publish a figure that isn't flattering, and a correction when they get one wrong. The measurement also paid for itself: every defect above was invisible to a 500-case internal suite, and holding real evidence fixed while sweeping one input found all three in an afternoon. Any team can run it against any scoring system — including the one you're currently using.",
+      },
+      {
+        kind: "paragraph",
+        text: "Method notes: benign ground truth is publisher checksums and Authenticode chains — never a detection aggregator, never NSRL. Malicious ground truth is a public-repository listing, pinned with each sample's condition at sampling. Blind figures remove aggregator evidence and re-score the same case. Both corpora ship with this post. Scoring is deterministic evidence algebra — the same evidence produces the same verdict, with no language model in the judgment path.",
+      },
     ],
     highlights: [
-      "Ground truth that doesn't leak: benign hashes from publisher checksums and Authenticode chains, never VirusTotal or NSRL; malicious from a pinned MalwareBazaar corpus — 120 hashes frozen to disk with each sample's condition at sampling, published as a manifest.",
-      "We publish three recall numbers for the same test — 97/97, 85/78, and the pinned 77/60. The first two came from a corpus that rotated between runs; only the pinned one is citable. The drop isn't the product getting worse, it's the instrument getting honest.",
-      "The 77% investigate rate breaks into 21 coverage misses (nothing had seen the sample yet — mostly fresh Mirai) and 6 scoring calls. When any source carried a positive signal, recall was 94% (92 of 98).",
-      "VT-blind actionable recall equals sandbox-detonation co-occurrence exactly — 49 of 119, 41%, the same 49 hashes — and the rate held across three independent corpora. Detonation is our entire independent actionable signal on hashes; expanding it is the highest-value evidence investment we can make.",
-      "We swept a real clean file's detection count to map the boundary directly, found the cliff at 8% with all resolution lost above it, and split the band at zero actionable recall cost.",
+      "Ground truth that doesn't leak: benign hashes from publisher checksums and Authenticode chains, never a detection aggregator, never NSRL; malicious from a pinned public-repository corpus of 120 hashes, frozen with each sample's condition at sampling and shipped alongside this post.",
+      "Precision: zero false positives across 61 known-good hashes — but it's a floor, not a measurement, because nothing in that population approached the 8% detection gate.",
+      "Recall on the pinned corpus: 77% investigate / 60% actionable full, 64% / 41% blind. The 77% breaks into 21 coverage misses (mostly fresh Linux IoT) and 6 scoring calls; where any source carried a signal, recall was 94% (92 of 98).",
+      "Blind actionable recall equals sandbox-detonation co-occurrence exactly — the same 49 of 119 hashes, an identity that held across three independent corpora. Detonation is our entire independent actionable signal on hashes.",
+      "Sweeping one real clean file's detection count mapped the boundary directly and exposed three defects — misplaced threshold, lost resolution above the bar, flat confidence — all three now fixed against a green calibration gate.",
     ],
     links: [
       { href: "/home", label: "See the platform" },

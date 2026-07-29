@@ -26,8 +26,23 @@ describe("news posts catalog", () => {
       expect(isNewsCategory(post.category)).toBe(true);
       expect(post.title.trim().length).toBeGreaterThan(0);
       expect(post.dek.trim().length).toBeGreaterThan(0);
-      expect(post.body.length).toBeGreaterThan(0);
-      expect(post.body.every((paragraph) => paragraph.trim().length > 0)).toBe(true);
+      const hasBody = (post.body?.length ?? 0) > 0;
+      const hasSections = (post.sections?.length ?? 0) > 0;
+      expect(hasBody || hasSections).toBe(true);
+      if (post.body) {
+        expect(post.body.every((paragraph) => paragraph.trim().length > 0)).toBe(true);
+      }
+      if (post.sections) {
+        for (const block of post.sections) {
+          if (block.kind === "heading" || block.kind === "paragraph") {
+            expect(block.text.trim().length).toBeGreaterThan(0);
+          }
+          if (block.kind === "table") {
+            expect(block.columns.length).toBeGreaterThan(0);
+            expect(block.rows.length).toBeGreaterThan(0);
+          }
+        }
+      }
 
       for (const image of [post.heroImage, post.inlineImage]) {
         if (!image) continue;
