@@ -5,6 +5,7 @@ import { sourceIdForKind } from "@/lib/integration-catalog";
 import { indicatorLookupKey, normalizeIndicatorValue } from "@/lib/indicator-normalize";
 import { reconcileIndicatorTenantSignals } from "@/lib/connectors/ingest-scoring";
 import { stableHexDigest } from "@/lib/stable-digest";
+import { externalEvidenceId } from "@/lib/external-evidence-id";
 import type { NormalizedWorkspaceObservation } from "./types";
 import type {
   DispositionOutcome,
@@ -110,9 +111,7 @@ export function telemetryEvidenceExternalId(input: {
   return `telemetry:${input.integrationId}:${input.workspaceId}:${input.indicatorType}:${input.indicatorValue}`;
 }
 
-export function externalEvidenceId(externalId: string): string {
-  return `ev_ext_${externalId.replace(/[^a-z0-9]+/gi, "_")}`;
-}
+export { externalEvidenceId };
 
 export function sourceConfidenceFromObservation(
   obs: Pick<NormalizedWorkspaceObservation, "encounterCount" | "dispositionOutcome">
