@@ -47,7 +47,7 @@ describe("applyNormalizedClaims", () => {
     expect(result.indicatorsCreated).toBe(1);
     expect(result.evidenceCreated).toBe(1);
     expect(result.indicatorsToCreate[0]?.value).toBe("198.51.100.10");
-    expect(result.evidenceToCreate[0]?.id).toBe("ev_ext_gn_1");
+    expect(result.evidenceToCreate[0]?.id).toMatch(/^ev_ext_gn_1_[0-9a-f]{8}$/);
     expect(result.integration.pullCount24h).toBe(11);
   });
 
@@ -170,5 +170,49 @@ describe("applyNormalizedClaims", () => {
     expect(second.indicatorsUpdated).toBe(1);
     expect(second.indicatorsCreated).toBe(0);
     expect(second.evidenceCreated).toBe(0);
+  });
+
+  it("keeps evidence for distinct indicators whose external ids differ only in punctuation", () => {
+    const result = applyNormalizedClaims(
+      { indicators: [], evidence: [], integration: baseIntegration },
+      {
+        integrationId: "int_test",
+        sourceId: "src_greynoise",
+        actorId: "u_priya",
+        claims: [
+          {
+            externalId: "rdap:foo.bar.com:registration",
+            indicatorType: "domain",
+            indicatorValue: "foo.bar.com",
+            claimType: "whois_record",
+            claimSummary: "Registered 2026-06-01",
+            sourceConfidence: 0.8,
+            observedAt: "2026-06-01T12:00:00.000Z",
+            assertedAt: "2026-06-01T12:00:00.000Z",
+            signal: "supporting",
+          },
+          {
+            externalId: "rdap:foo-bar.com:registration",
+            indicatorType: "domain",
+            indicatorValue: "foo-bar.com",
+            claimType: "whois_record",
+            claimSummary: "Registered 2026-06-02",
+            sourceConfidence: 0.8,
+            observedAt: "2026-06-02T12:00:00.000Z",
+            assertedAt: "2026-06-02T12:00:00.000Z",
+            signal: "supporting",
+          },
+        ],
+        outcome: "success",
+        durationMs: 50,
+      }
+    );
+
+    expect(result.indicatorsCreated).toBe(2);
+    // Both domains keep their own evidence — the two external ids collapse to the
+    // same readable slug, so a lossy id would drop the second claim here.
+    expect(result.evidenceCreated).toBe(2);
+    const evidenceIds = new Set(result.evidenceToCreate.map((e) => e.id));
+    expect(evidenceIds.size).toBe(2);
   });
 });
