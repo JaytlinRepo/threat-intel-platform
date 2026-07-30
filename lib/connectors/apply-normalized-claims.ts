@@ -3,6 +3,7 @@ import {
   reconcileIndicatorsAfterClaimIngest,
 } from "./ingest-scoring";
 import { internetNoiseTagsForVendorClaim } from "@/lib/indicator-noise";
+import { externalEvidenceId } from "@/lib/external-evidence-id";
 import {
   canonicalizeNormalizedClaim,
   indicatorLookupKey,
@@ -38,10 +39,6 @@ export interface ApplyNormalizedClaimsResult {
   integration: Integration;
   syncEvent: IntegrationSyncEvent;
   auditEntry: AuditEntry;
-}
-
-function externalEvidenceId(externalId: string): string {
-  return `ev_ext_${externalId.replace(/[^a-z0-9]+/gi, "_")}`;
 }
 
 function buildIndicatorIndex(indicators: Indicator[]): Map<string, Indicator> {

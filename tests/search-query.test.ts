@@ -65,6 +65,24 @@ describe("interpret() — natural language to structured query", () => {
     expect(r.query.scoreMin).toBe(500);
   });
 
+  it("binds 'medium severity' to score:>=200", () => {
+    const r = interpret("medium severity domains");
+    expect(r.query.scoreMin).toBe(200);
+  });
+
+  it("binds 'critical confidence' to score:>=800", () => {
+    const r = interpret("critical confidence hashes");
+    expect(r.query.scoreMin).toBe(800);
+  });
+
+  it("does not bind a score floor when 'medium'/'critical' appear only as a bare word", () => {
+    // A domain that contains 'medium' must not silently apply score:>=200,
+    // and 'critical infrastructure' phrasing must not apply score:>=800 —
+    // the severity binder requires a qualifier (confidence/risk/score/severity).
+    expect(interpret("medium.com").query.scoreMin).toBeUndefined();
+    expect(interpret("critical infrastructure sector domains").query.scoreMin).toBeUndefined();
+  });
+
   it("binds 'internally observed' to internal:true", () => {
     const r = interpret("indicators internally observed");
     expect(r.query.internalOnly).toBe(true);

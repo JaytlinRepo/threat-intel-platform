@@ -22,8 +22,6 @@ export function PatternsView() {
   const irs = useStore((s) => s.intelligenceRequirements);
   const groups = useStore((s) => s.threatGroups);
 
-  const cutoff = Date.now() - WINDOW_DAYS * DAY_MS;
-
   const overview = useMemo(
     () => computeWindowOverview(indicators, groups, WINDOW_DAYS),
     [indicators, groups]
@@ -43,6 +41,7 @@ export function PatternsView() {
   const { openIndicator } = useEntityOverlay();
 
   const irCoverage = useMemo(() => {
+    const cutoff = Date.now() - WINDOW_DAYS * DAY_MS;
     const activeIRs = irs.filter((ir) => ir.active);
     return activeIRs.map((ir) => {
       const matches = indicators.filter((i) => {
@@ -51,7 +50,7 @@ export function PatternsView() {
       }).length;
       return { ir, matches };
     });
-  }, [irs, indicators, groups, cutoff]);
+  }, [irs, indicators, groups]);
 
   return (
     <div className="space-y-4">

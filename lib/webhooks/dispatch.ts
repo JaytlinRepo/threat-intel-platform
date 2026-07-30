@@ -3,6 +3,7 @@ import type { PlatformEvent } from "@/lib/types";
 import { BRAND_NAME } from "@/lib/brand";
 import { defaultTenantId } from "@/lib/persistence/config";
 import { listWebhooks, recordWebhookDelivery } from "@/lib/persistence/repositories/webhooks";
+import { withTenantContext } from "@/lib/db/tenant-context";
 import { webhookEventTypeForPlatformEvent } from "./event-map";
 
 function signingSecret(): string | null {
@@ -25,7 +26,11 @@ export async function dispatchPlatformEventWebhooks(
   const webhookType = webhookEventTypeForPlatformEvent(event.kind);
   if (!webhookType) return;
 
-  const hooks = await listWebhooks(tenantId);
+  // Webhook rows are tenant-scoped under RLS, so the read must run inside the
+  // tenant context. Callers fire this after their own transaction has closed,
+  // so establish context here rather than relying on an ambient one. The HTTP
+  // delivery below stays outside the transaction.
+  const hooks = await withTenantContext(tenantId, () => listWebhooks(tenantId));
   const targets = hooks.filter(
     (h) => h.status === "active" && h.events.includes(webhookType)
   );
@@ -44,6 +49,7 @@ export async function dispatchPlatformEventWebhooks(
 
   await Promise.all(
     targets.map(async (hook) => {
+      let ok = false;
       try {
         const res = await fetch(hook.url, {
           method: "POST",
@@ -55,10 +61,13 @@ export async function dispatchPlatformEventWebhooks(
           body,
           signal: AbortSignal.timeout(10_000),
         });
-        await recordWebhookDelivery(tenantId, hook.id, res.ok);
+        ok = res.ok;
       } catch {
-        await recordWebhookDelivery(tenantId, hook.id, false);
+        ok = false;
       }
+      await withTenantContext(tenantId, () =>
+        recordWebhookDelivery(tenantId, hook.id, ok)
+      );
     })
   );
 }

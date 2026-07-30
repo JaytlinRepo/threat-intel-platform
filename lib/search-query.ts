@@ -569,13 +569,13 @@ function interpretNaturalLanguage(raw: string): InterpretationResult {
   } else if (numericScore) {
     query.scoreMin = Number(numericScore[1]);
     bindings.push({ token: numericScore[0], boundTo: `score:>=${numericScore[1]}` });
-  } else if (/critical(\s+confidence|\s+severity)?/.test(lower)) {
+  } else if (/critical\s*(confidence|risk|score|severity)|critical-risk|critical-severity/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_CRITICAL;
     bindings.push({ token: "critical severity", boundTo: `score:>=${SCORE_FLOOR_CRITICAL}` });
   } else if (/high\s*(confidence|risk|score|severity)|high-risk|high-severity/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_HIGH;
     bindings.push({ token: "high severity", boundTo: `score:>=${SCORE_FLOOR_HIGH}` });
-  } else if (/medium(\s+confidence|\s+severity)?/.test(lower)) {
+  } else if (/medium\s*(confidence|risk|score|severity)|medium-risk|medium-severity/.test(lower)) {
     query.scoreMin = SCORE_FLOOR_MEDIUM;
     bindings.push({ token: "medium severity", boundTo: `score:>=${SCORE_FLOOR_MEDIUM}` });
   }
