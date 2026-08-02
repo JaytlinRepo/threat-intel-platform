@@ -1,11 +1,25 @@
 import type { LookupHistoryEntry, LookupSessionWithVerdict } from "@/lib/ide/lookup-repository";
 import type { IndicatorReport } from "@/lib/indicator-report";
+import { buildIndicatorResponseGuidance } from "@/lib/lookup/indicator-response-guidance";
 
 const MAX_CLAIMS = 40;
 
 /** Compact session payload for MCP / external clients. */
 export function toLookupMcpSession(session: LookupSessionWithVerdict) {
   const enrichment = session.enrichment;
+  // Response guidance — the "what does this mean for me, and what do I do" layer,
+  // composed read-only from the finished verdict + enrichment. Every field is
+  // conditional; omitted entirely when there is no verdict to reason about.
+  const guidance = session.verdict
+    ? buildIndicatorResponseGuidance({
+        verdict: session.verdict,
+        enrichment,
+        indicatorType: session.indicatorType,
+        indicatorValue: session.normalizedValue,
+        glanceWhy: session.glanceWhy,
+        analystOutcome: session.analystOutcome,
+      })
+    : null;
   return {
     sessionId: session.id,
     type: session.indicatorType,
@@ -63,6 +77,9 @@ export function toLookupMcpSession(session: LookupSessionWithVerdict) {
         assertedAt: claim.assertedAt,
       })) ?? [],
     claimsTruncated: (enrichment?.claims.length ?? 0) > MAX_CLAIMS,
+    guidance,
+    /** Analyst's recorded disposition for this lookup (null until decided). */
+    analystOutcome: session.analystOutcome,
     lastViewedAt: session.lastViewedAt,
     createdAt: session.createdAt,
   };

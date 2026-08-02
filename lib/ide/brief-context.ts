@@ -22,6 +22,9 @@ export function buildIdeBriefToolContext(input: {
   recommendation?: IndicatorRecommendation | null;
   /** One-hop infrastructure corroboration for thin single-source subjects. */
   infrastructurePivot?: InfrastructurePivot | null;
+  /** Ranked response-guidance lines (composed from the verdict + enrichment) so
+   *  the synthesized brief reasons about "what this means for you / what to do". */
+  responseGuidance?: string[];
 }): IndicatorBriefToolContext {
   const vendorEnrichmentFacts = buildVendorEnrichmentBriefFacts(
     input.intelProfile.enrichmentResult,
@@ -64,6 +67,9 @@ export function buildIdeBriefToolContext(input: {
           },
       platformLinks: [],
       suggestedActions: input.intelProfile.suggestedSteps.map((s) => s.title).slice(0, 4),
+      ...(input.responseGuidance && input.responseGuidance.length > 0
+        ? { responseGuidance: input.responseGuidance }
+        : {}),
     },
     externalToolFacts: input.intelProfile.unifiedBullets.slice(0, 6),
     vendorEnrichmentFacts: vendorEnrichmentFacts,

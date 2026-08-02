@@ -27,8 +27,13 @@ import {
   infrastructurePivotBullets,
   shouldPivotForThinSubject,
 } from "./brief-infrastructure-pivot";
-import { buildLookupRecommendation } from "./verdict";
+import { buildLookupRecommendation, buildLookupVerdict } from "./verdict";
 import { briefMatchesEnrichment, enrichmentBriefFingerprint } from "./brief-snapshot";
+import { formatVerdictGlanceWhyFromEvidence } from "@/lib/verdict-glance";
+import {
+  buildIndicatorResponseGuidance,
+  responseGuidanceToLines,
+} from "@/lib/lookup/indicator-response-guidance";
 
 /** Soft cap on the infrastructure pivot so it never blocks the brief. On a
  *  cache miss the peer enrichment keeps running server-side (warming the cache
@@ -106,17 +111,41 @@ export async function ensureLookupBrief(
     intelProfile.enrichmentResult
   );
 
+  // Response guidance — the "what this means for you / what to do" layer, composed
+  // read-only from the freshly-scored verdict + enrichment. Score-neutral; folded
+  // into the deterministic bullets AND handed to the LLM synthesis tool context so
+  // both brief paths (and the MCP report that shares this function) carry the depth.
+  const verdictBundle = buildLookupVerdict(record);
+  const guidanceLines = verdictBundle
+    ? responseGuidanceToLines(
+        buildIndicatorResponseGuidance({
+          verdict: verdictBundle.verdict,
+          enrichment: record.enrichment,
+          indicatorType: record.indicatorType,
+          indicatorValue: record.normalizedValue,
+          glanceWhy: formatVerdictGlanceWhyFromEvidence(
+            verdictBundle.verdict,
+            Object.fromEntries(verdictBundle.sources.map((s) => [s.id, s])),
+            verdictBundle.evidence
+          ),
+          analystOutcome: record.analystOutcome,
+        })
+      )
+    : [];
+
   const deterministicBrief = buildDeterministicAgentBrief(intelProfile);
   const deterministic: GenerateIndicatorBriefResponse = {
-    brief: infrastructurePivot
-      ? {
-          ...deterministicBrief,
-          bullets: [
-            ...deterministicBrief.bullets,
-            ...infrastructurePivotBullets(infrastructurePivot),
-          ],
-        }
-      : deterministicBrief,
+    brief:
+      infrastructurePivot || guidanceLines.length > 0
+        ? {
+            ...deterministicBrief,
+            bullets: [
+              ...deterministicBrief.bullets,
+              ...(infrastructurePivot ? infrastructurePivotBullets(infrastructurePivot) : []),
+              ...guidanceLines,
+            ],
+          }
+        : deterministicBrief,
     suggestedSteps: [],
     thinkingTrace: "",
     source: "deterministic",
@@ -137,6 +166,7 @@ export async function ensureLookupBrief(
       intelProfile,
       recommendation: buildLookupRecommendation(record),
       infrastructurePivot,
+      responseGuidance: guidanceLines,
     });
     const generated = await runBriefGeneration(toolContext, []).catch(
       (error: unknown) => {

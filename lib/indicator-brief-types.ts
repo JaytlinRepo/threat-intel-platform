@@ -44,6 +44,10 @@ export interface IndicatorBriefToolContext {
     orgExposure?: string;
     platformLinks: Array<{ label: string; detail?: string }>;
     suggestedActions: string[];
+    /** Ranked "what this means for you / what to do" lines composed from the
+     *  verdict + enrichment (two-dimensional read, floor honesty, decisive
+     *  attribution thread, pivots, next steps). Score-neutral display context. */
+    responseGuidance?: string[];
     workflow?: {
       openCaseCount: number;
       matchedIrCount: number;
