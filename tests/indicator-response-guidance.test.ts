@@ -6,10 +6,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  assertReframeThreadCoherence,
   buildIndicatorResponseGuidance,
   responseGuidanceToLines,
   RESPONSE_GUIDANCE_VERSION,
 } from "@/lib/lookup/indicator-response-guidance";
+import type { DecisiveThread, SeverityReframe } from "@/lib/lookup/indicator-response-guidance";
 import type { AbuseIPDBIndicatorContext } from "@/lib/connectors/abuseipdb-types";
 import type { NormalizedClaim } from "@/lib/connectors/types";
 import type { EnrichmentResult } from "@/lib/enrichment/types";
@@ -150,21 +152,30 @@ describe("buildIndicatorResponseGuidance — rich 176.123.5.126-shaped case", ()
     expect(guidance.severityReframe!.targetingBreadth).toMatch(/40 reporters across 3 countries/);
   });
 
-  it("admits the band was pinned by the IP reputation floor, not composed", () => {
-    expect(guidance.floorHonesty).not.toBeNull();
-    expect(guidance.floorHonesty!.floor).toBe("ip_reputation_high");
-    expect(guidance.floorHonesty!.bucketLabel).toBe("High");
-    expect(guidance.floorHonesty!.line).toMatch(/pinned at High by rule/);
-    expect(guidance.floorHonesty!.line).toMatch(/not composed from evidence/);
+  it("states the band basis as policy: which dimensions agreed, the floor they set, and its limitation", () => {
+    expect(guidance.bandBasis).not.toBeNull();
+    expect(guidance.bandBasis!.floor).toBe("ip_reputation_high");
+    expect(guidance.bandBasis!.bucketLabel).toBe("High");
+    // Reads as stated intent, not confession — names the agreeing dimensions and
+    // the floor they set, with NO "overridden / not composed / bypassed" language.
+    expect(guidance.bandBasis!.line).toMatch(/independent reputation dimensions agree/);
+    expect(guidance.bandBasis!.line).toMatch(/sets a High floor/);
+    expect(guidance.bandBasis!.line).not.toMatch(/not composed|pinned by rule|override/i);
+    // The limitation is the whole value: agreement about noise is still not impact.
+    expect(guidance.bandBasis!.line).toMatch(/reputation and noise, not targeting or impact/);
+    expect(guidance.bandBasis!.line).toMatch(/reaching Critical requires evidence of impact/);
   });
 
-  it("surfaces OTX Cleo/LexiCom as a score-neutral decisive thread", () => {
+  it("surfaces OTX Cleo/LexiCom as a score-neutral decisive thread and NAMES them in the prompt", () => {
     expect(guidance.decisiveThread).not.toBeNull();
     expect(guidance.decisiveThread!.attribution).toEqual(
       expect.arrayContaining(["Cleo", "LexiCom", "ATT&CK T1190"])
     );
     expect(guidance.decisiveThread!.line).toMatch(/OTX community pulses/);
     expect(guidance.decisiveThread!.line).toMatch(/contributed nothing to the score/);
+    // The prompt must name the actual software, not just list generic technique IDs.
+    expect(guidance.decisiveThread!.line).toMatch(/Cleo/);
+    expect(guidance.decisiveThread!.line).toMatch(/LexiCom/);
   });
 
   it("emits passive-DNS and infrastructure pivots", () => {
@@ -210,6 +221,172 @@ describe("buildIndicatorResponseGuidance — rich 176.123.5.126-shaped case", ()
   });
 });
 
+describe("buildIndicatorResponseGuidance — OTX names sourced from freeform tags", () => {
+  // Faithful to the real 176.123.5.126 record: the OTX reputation claim does NOT
+  // stamp hints.malwareFamilies and has no `malware:` summary segment — the named
+  // campaign arrives as LOWERCASE freeform pulse tags (cleo, lexicom) mixed with
+  // generic category descriptors (file transfer software, vulnerability).
+  function taggedEnrichment(): EnrichmentResult {
+    const claims: NormalizedClaim[] = [
+      makeClaim({
+        externalId: "abuse_1",
+        claimType: "reputation_assertion",
+        claimSummary: "AbuseIPDB: 100% abuse confidence",
+        hints: { abuseipdb: abuseCtx },
+      }),
+      makeClaim({
+        externalId: "otx_tagged",
+        claimType: "ttp_observation",
+        claimSummary: "OTX: 3 community pulses · ATT&CK: T1190",
+        signal: "neutral",
+        sourceConfidence: 0.3,
+        hints: {
+          tags: ["cleo", "lexicom", "file transfer software", "vulnerability"],
+        },
+      }),
+    ];
+    return {
+      indicatorType: "ip",
+      indicatorValue: "176.123.5.126",
+      sources: [],
+      claims,
+      filledClaimTypes: [],
+      durationMs: 1,
+    };
+  }
+
+  const guidance = buildIndicatorResponseGuidance({
+    verdict: makeRichVerdict(),
+    enrichment: taggedEnrichment(),
+    indicatorType: "ip",
+    indicatorValue: "176.123.5.126",
+    analystOutcome: null,
+  });
+
+  it("keeps descriptors as context chips but names only software/campaign in the prompt", () => {
+    expect(guidance.decisiveThread).not.toBeNull();
+    const attribution = guidance.decisiveThread!.attribution;
+    // Full chip list keeps descriptors + the ATT&CK ID as context.
+    expect(attribution).toEqual(
+      expect.arrayContaining([
+        "cleo",
+        "lexicom",
+        "file transfer software",
+        "vulnerability",
+        "ATT&CK T1190",
+      ])
+    );
+    // The PROSE prompt names the candidate software, sourced from lowercase tags…
+    expect(guidance.decisiveThread!.line).toMatch(/cleo/);
+    expect(guidance.decisiveThread!.line).toMatch(/lexicom/);
+    // …but excludes generic category descriptors that would dilute "do you run X?".
+    expect(guidance.decisiveThread!.line).not.toMatch(/file transfer software/);
+    expect(guidance.decisiveThread!.line).not.toMatch(/vulnerability/);
+  });
+});
+
+describe("buildIndicatorResponseGuidance — brute-force honeypot pulse suppresses the thread", () => {
+  // Faithful to the live 45.148.10.141 record: a generic SSH-brute-force honeypot pulse
+  // whose only tags are a vendor detection label (#LowFi:BRUTE:Win32/Iminent), an
+  // activity phrase (SSH Brute-Force), defensive sensors (honeypot, cowrie, opencanary)
+  // and a bare protocol (ssh). NONE is software an analyst "runs" in the sense the
+  // prompt means — so no genuine named anchor survives and the decisive thread must
+  // abstain rather than dress sensor names as targeted exploitation. Reading it beside
+  // severityReframe ("opportunistic scanning, not targeted at you") is the whole point:
+  // individually defensible fields that would contradict each other in one payload.
+  function honeypotEnrichment(): EnrichmentResult {
+    const claims: NormalizedClaim[] = [
+      makeClaim({
+        externalId: "abuse_1",
+        claimType: "reputation_assertion",
+        claimSummary: "AbuseIPDB: 100% abuse confidence",
+        hints: { abuseipdb: abuseCtx },
+      }),
+      makeClaim({
+        externalId: "otx_honeypot",
+        claimType: "ttp_observation",
+        claimSummary: "OTX: malware: #LowFi:BRUTE:Win32/Iminent · ATT&CK: T1110",
+        signal: "neutral",
+        sourceConfidence: 0.3,
+        hints: {
+          tags: ["#LowFi:BRUTE:Win32/Iminent", "SSH Brute-Force", "honeypot", "ssh", "cowrie", "opencanary"],
+        },
+      }),
+    ];
+    return {
+      indicatorType: "ip",
+      indicatorValue: "45.148.10.141",
+      sources: [],
+      claims,
+      filledClaimTypes: [],
+      durationMs: 1,
+    };
+  }
+
+  const guidance = buildIndicatorResponseGuidance({
+    verdict: makeRichVerdict(),
+    enrichment: honeypotEnrichment(),
+    indicatorType: "ip",
+    indicatorValue: "45.148.10.141",
+    analystOutcome: null,
+  });
+
+  it("asserts untargeted scanning in the reframe", () => {
+    expect(guidance.severityReframe).not.toBeNull();
+    expect(guidance.severityReframe!.assertsUntargeted).toBe(true);
+    expect(guidance.severityReframe!.line).toMatch(/not targeted at you/);
+  });
+
+  it("suppresses the decisive thread — no genuine campaign anchor survives", () => {
+    // Empty means empty: sensor names / protocols / detection labels are not a thread.
+    expect(guidance.decisiveThread).toBeNull();
+  });
+
+  it("does not emit a self-contradicting payload (composed without throwing)", () => {
+    // The composer's coherence invariant would throw if a targeted thread rode along the
+    // untargeted reframe; getting here proves both axes agree.
+    expect(guidance.severityReframe!.assertsUntargeted).toBe(true);
+    expect(guidance.decisiveThread).toBeNull();
+  });
+});
+
+describe("assertReframeThreadCoherence (coherence invariant)", () => {
+  const untargetedReframe: SeverityReframe = {
+    actor: "malicious",
+    operationalSeverity: ["activity is opportunistic scanning / brute-force, not targeted at you"],
+    targetingBreadth: "1379 reporters across 7 countries — reported broadly, not just by you",
+    assertsUntargeted: true,
+    line: "Malicious actor, low operational severity to you: … not targeted at you.",
+  };
+
+  it("throws when an untargeted reframe rides with a thread that has no genuine anchor", () => {
+    const unanchoredThread: DecisiveThread = {
+      attribution: ["honeypot", "ssh", "cowrie"],
+      named: [],
+      line: "… treat this as potential targeted exploitation …",
+    };
+    expect(() => assertReframeThreadCoherence(untargetedReframe, unanchoredThread)).toThrow(
+      /coherence violation/i
+    );
+  });
+
+  it("does NOT throw on the coherent Cleo shape: untargeted reframe + a genuinely anchored thread", () => {
+    const anchoredThread: DecisiveThread = {
+      attribution: ["cleo", "lexicom", "file transfer software"],
+      named: ["cleo", "lexicom"],
+      line: "… if any of these — cleo, lexicom — matches your stack …",
+    };
+    // The conditional "IF you run Cleo" exception coexists with the default untargeted read.
+    expect(() => assertReframeThreadCoherence(untargetedReframe, anchoredThread)).not.toThrow();
+  });
+
+  it("does NOT throw when the reframe makes no untargeted claim", () => {
+    const neutralReframe: SeverityReframe = { ...untargetedReframe, assertsUntargeted: false };
+    const unanchoredThread: DecisiveThread = { attribution: ["x"], named: [], line: "…" };
+    expect(() => assertReframeThreadCoherence(neutralReframe, unanchoredThread)).not.toThrow();
+  });
+});
+
 describe("buildIndicatorResponseGuidance — disposition affordance", () => {
   it("labels the record step with a recorded outcome when present", () => {
     const guidance = buildIndicatorResponseGuidance({
@@ -239,9 +416,9 @@ describe("buildIndicatorResponseGuidance — thin/benign indicator (conditional 
     indicatorValue: "203.0.113.10",
   });
 
-  it("leaves severityReframe / floorHonesty / decisiveThread / temporal / disposition empty", () => {
+  it("leaves severityReframe / bandBasis / decisiveThread / temporal / disposition empty", () => {
     expect(guidance.severityReframe).toBeNull();
-    expect(guidance.floorHonesty).toBeNull();
+    expect(guidance.bandBasis).toBeNull();
     expect(guidance.decisiveThread).toBeNull();
     expect(guidance.temporal).toBeNull();
     expect(guidance.disposition).toBeNull();
