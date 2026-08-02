@@ -63,6 +63,45 @@ export interface ScoringParams {
   /** Higher floor for the MID-impact tier — a failed web-app/exploit IP stays at
    *  least high (not merely medium), pulled off the critical ceiling but no lower. */
   dispositionFailedMidFloor: number;
+
+  /** Per-independent-dimension multiplicative GAIN on the IP external evidence
+   *  coefficient, applied ONLY to malicious corroboration depth BEYOND the first
+   *  dimension (see ipExternalCoefficientGain / ipCorroborationDepth in scoring-ip.ts).
+   *  gain(depth) = 1 + this × max(0, depth − 1): depth ≤ 1 (a lone lead, or a benign
+   *  indicator with no malicious dimension) → 1.0 (no gain); each corroborating
+   *  independent dimension raises it linearly.
+   *
+   *  THIS IS THE CORROBORATION-CONDITIONAL LEVER the age/composition re-fit proved was
+   *  missing. The base ipExternalCoefficient is corroboration-BLIND — raising it to make
+   *  a 2-dimension case compose additively ALSO lifts lone 1-dimension cases, and the
+   *  compensating abuseipdb100 cut the search then makes drops lone-MAXIMAL AbuseIPDB
+   *  below the oracle floor (mal_strong maliciousRecall 0.5→0 — the rejected candidate).
+   *  This gain lets a search lift CORROBORATED composition (depth > 1) WITHOUT touching
+   *  lone-vendor or benign cases, so it can restore the 1→2→3-dimension gradient AND hold
+   *  oracle recall — the trade the flat coefficient could not escape. Composable by
+   *  construction: LINEAR in depth, no threshold step (a step would relocate the band
+   *  flatness the corroboration work exists to remove, not eliminate it).
+   *
+   *  STRUCTURAL DEFAULT = 0 → gain is 1.0 at every depth = the flat pre-fix coefficient,
+   *  so the engine is byte-identical and the calibration gate is unmoved until a re-fit
+   *  tunes it up. SEARCHED. */
+  ipCorroborationCoefficientGain: number;
+
+  /** Multiplicative stretch on the REPUTATION-family recency half-lives
+   *  (reputation_assertion 21d, community_reputation 14d). >1 slows decay, <1 speeds it.
+   *  The load-bearing decay lever for the IP path — defect #4 (over-scoring fresh
+   *  reputation) lives here. Default 1 = the RECENCY_HALF_LIFE table verbatim (no-op).
+   *  SEARCHED, but a MASKING HAZARD: a low value hides a fresh (0d) over-score from 0.5d
+   *  onward, which is how the last re-fit's 0d min-bucket crater (83→69%) went unseen. Any
+   *  search that moves this MUST report the per-age breakdown so the 0d column stays visible. */
+  reputationHalfLifeScale: number;
+  /** Multiplicative stretch on the TELEMETRY-family half-lives (network_telemetry 14d,
+   *  greynoise_classification 30d, passive_dns / resolution / tls_observation 30d).
+   *  Default 1 (no-op). SEARCHED. */
+  telemetryHalfLifeScale: number;
+  /** Multiplicative stretch on the sandbox_detonation half-life (60d) — behavior, not an
+   *  opinion; the hash-path tail lever. Default 1 (no-op). SEARCHED. */
+  detonationHalfLifeScale: number;
 }
 
 // Re-fit 2026-07-27 (corpus 1.7.0) via scripts/calibrate-scoring.ts — the FIRST
@@ -105,6 +144,12 @@ export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   dispositionFailedFloor: 200,
   dispositionFailedMidMultiplier: 0.75,
   dispositionFailedMidFloor: 500,
+
+  ipCorroborationCoefficientGain: 0, // no-op — flat IP external coefficient until a re-fit tunes it up.
+
+  reputationHalfLifeScale: 1, // no-op — reputation-family half-lives verbatim until a re-fit tunes it.
+  telemetryHalfLifeScale: 1, // no-op — telemetry-family half-lives verbatim until a re-fit tunes it.
+  detonationHalfLifeScale: 1, // no-op — sandbox_detonation half-life verbatim until a re-fit tunes it.
 };
 
 let activeParams: ScoringParams = { ...DEFAULT_SCORING_PARAMS };

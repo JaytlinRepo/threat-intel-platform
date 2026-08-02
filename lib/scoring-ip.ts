@@ -19,13 +19,53 @@ export function getIpExternalEvidenceCoefficient(): number {
 
 const REPUTATION_CONSENSUS_DECAY = 0.75;
 
+// A MODERATE independent dimension (weak-band VT, AbuseIPDB 50–74%) counts as half a
+// STRONG one toward the coefficient gain: present-but-submaximal agreement corroborates
+// less than a high-confidence determination, but three moderate vendors agreeing is
+// still real composition. Structural weight, not searched — the SEARCHED lever is the
+// per-dimension gain magnitude (ipCorroborationCoefficientGain), not what a dimension
+// is worth.
+const MODERATE_DIMENSION_COEFFICIENT_WEIGHT = 0.5;
+
+/**
+ * Effective independent-corroboration depth for the IP external coefficient gain.
+ * Strong dimensions count 1.0 each; moderate-only dimensions count
+ * MODERATE_DIMENSION_COEFFICIENT_WEIGHT each. `moderateDimensions` is moderate-OR-ABOVE
+ * (it already includes the strong dims), so the moderate-only surplus is the difference.
+ * A lone lead is depth 1 (or 1.5 with one moderate corroborator); depth grows SMOOTHLY
+ * with each corroborating dimension — the composability the fix turns on.
+ */
+export function ipCorroborationDepth(
+  strongDimensions: number,
+  moderateDimensions: number
+): number {
+  const moderateOnly = Math.max(0, moderateDimensions - strongDimensions);
+  return strongDimensions + MODERATE_DIMENSION_COEFFICIENT_WEIGHT * moderateOnly;
+}
+
+/**
+ * Multiplicative gain on the IP external evidence coefficient from independent
+ * corroboration. gain(depth) = 1 + g·max(0, depth − 1): a lone lead (depth ≤ 1) and a
+ * benign indicator (depth 0) get exactly 1.0 — no lift — while each corroborating
+ * dimension raises the coefficient linearly. This is what lets the base coefficient stay
+ * low (lone stays low, abuseipdb100 uncut → oracle recall held) while corroborated cases
+ * compose to a higher band by evidence math instead of a floor. Composable: linear, no
+ * threshold step. Default gain 0 → 1.0 everywhere = byte-identical to the flat coefficient.
+ */
+export function ipExternalCoefficientGain(depth: number): number {
+  const gainPerDim = getScoringParams().ipCorroborationCoefficientGain;
+  if (gainPerDim <= 0) return 1;
+  return 1 + gainPerDim * Math.max(0, depth - 1);
+}
+
 export function ipEvidenceCoefficient(
   indicatorType: IndicatorType,
   scope: ScoringScope,
-  defaultCoefficient: number
+  defaultCoefficient: number,
+  corroborationDepth = 0
 ): number {
   if (scope === "external" && indicatorType === "ip") {
-    return getIpExternalEvidenceCoefficient();
+    return getIpExternalEvidenceCoefficient() * ipExternalCoefficientGain(corroborationDepth);
   }
   return defaultCoefficient;
 }

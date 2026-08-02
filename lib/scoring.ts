@@ -13,7 +13,11 @@ import {
   hashReputationWeightMultiplier,
   HASH_EXTERNAL_EXPECTED_EVIDENCE,
 } from "./scoring-hash";
-import { ipEvidenceCoefficient, ipReputationWeightMultiplier } from "./scoring-ip";
+import {
+  ipEvidenceCoefficient,
+  ipReputationWeightMultiplier,
+  ipCorroborationDepth,
+} from "./scoring-ip";
 import { domainReputationWeightMultiplier } from "./scoring-domain";
 import { assessCorroboration } from "./scoring-corroboration";
 import { applySourceConsensusToEvidenceDelta } from "./scoring-consensus";
@@ -193,6 +197,23 @@ const RECENCY_HALF_LIFE: Record<ClaimType, number> = {
   corpus_absence: 7,
 };
 
+/** Which searchable family half-life scale (if any) stretches a claim type's decay.
+ *  Only the families the re-fit tunes are listed; every other claim type decays at
+ *  its RECENCY_HALF_LIFE verbatim (scale 1). The scales default to 1 (no-op), so this
+ *  map is inert until a re-fit sets a family scale ≠ 1. See scoring-params.ts. */
+const HALF_LIFE_SCALE_KEY: Partial<
+  Record<ClaimType, "reputationHalfLifeScale" | "telemetryHalfLifeScale" | "detonationHalfLifeScale">
+> = {
+  reputation_assertion: "reputationHalfLifeScale",
+  community_reputation: "reputationHalfLifeScale",
+  network_telemetry: "telemetryHalfLifeScale",
+  greynoise_classification: "telemetryHalfLifeScale",
+  passive_dns: "telemetryHalfLifeScale",
+  resolution: "telemetryHalfLifeScale",
+  tls_observation: "telemetryHalfLifeScale",
+  sandbox_detonation: "detonationHalfLifeScale",
+};
+
 // Expected evidence schema per indicator type — drives completeness (§4.3).
 export const EXPECTED_EVIDENCE: Record<IndicatorType, ClaimType[]> = {
   ip: [
@@ -262,7 +283,13 @@ function recencyMultiplier(observedAt: string, claimType: ClaimType, now: Date):
   // observedAt recency axis only — the as-of REPLAY boundary is enforced separately
   // on assertedAt in selectActiveEvidence, so this clamp does not weaken replay.
   const days = Math.max(0, (now.getTime() - observed) / (1000 * 60 * 60 * 24));
-  const halfLife = RECENCY_HALF_LIFE[claimType] ?? 90;
+  const baseHalfLife = RECENCY_HALF_LIFE[claimType] ?? 90;
+  // Family scale (default 1 = no-op) stretches the half-life for the re-fit-tuned
+  // families; >1 slows decay, <1 speeds it. A masking hazard for fresh over-scoring
+  // (see reputationHalfLifeScale doc) — the age-distribution harness is what guards it.
+  const scaleKey = HALF_LIFE_SCALE_KEY[claimType];
+  const scale = scaleKey ? getScoringParams()[scaleKey] : 1;
+  const halfLife = baseHalfLife * scale;
   // Exponential decay; floor at 0.1 so very old evidence doesn't vanish entirely.
   return Math.max(0.1, Math.pow(0.5, days / halfLife));
 }
@@ -736,10 +763,19 @@ function assembleVerdict(
 
   const params = getScoringParams();
   const base = SCORE_BASE;
+  // Corroboration-conditional IP coefficient: the gain applies ONLY to malicious
+  // corroboration depth beyond a lone lead, so raising it lifts corroborated composition
+  // without touching lone-vendor or benign cases (see ipExternalCoefficientGain). Depth
+  // reuses the same independent-dimension assessment as the multiplier gate — no new counter.
+  const corroborationDepth = ipCorroborationDepth(
+    corroboration.strongDimensions,
+    corroboration.moderateDimensions
+  );
   const evidenceCoefficient = ipEvidenceCoefficient(
     indicator.type,
     scope,
-    hashEvidenceCoefficient(indicator.type, scope, params.evidenceCoefficient)
+    hashEvidenceCoefficient(indicator.type, scope, params.evidenceCoefficient),
+    corroborationDepth
   );
   const {
     evidenceDelta,
