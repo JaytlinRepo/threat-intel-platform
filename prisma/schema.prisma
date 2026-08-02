@@ -657,12 +657,19 @@ model ModelCalibrationSample {
   bucket        String
   confidence    Float
   disposition   String // confirmed_malicious | confirmed_benign
+  /// Epistemic provenance of the label. "oracle" = a held-out authority feed
+  /// revealed the truth at T+N (delayed, objective). "analyst" = a human recorded
+  /// a disposition on a Lookup (immediate, judgment-based). Kept distinct so the
+  /// two label CLASSES never blend silently — the calibration reader opts in per
+  /// source (default: oracle-only). Existing rows backfill to "oracle".
+  labelSource   String    @default("oracle") // oracle | analyst
   leadTimeDays  Float?
   revealedAt    DateTime?
   createdAt     DateTime  @default(now())
 
   @@index([bucket])
   @@index([disposition])
+  @@index([labelSource])
 }
 
 /// Cross-tenant community remarks on Lookup indicators (VirusTotal-style comments).

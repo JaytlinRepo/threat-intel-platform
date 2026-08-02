@@ -106,6 +106,7 @@ import {
 } from "./lookup-ops";
 import { requireIdeSession } from "./actions-session";
 import { scheduleLookupLedgerSnapshot } from "@/lib/outcome-ledger/lookup-snapshot";
+import { scheduleAnalystCalibrationSample } from "@/lib/outcome-ledger/analyst-label";
 
 async function runEnrichment(
   tenantId: string,
@@ -539,12 +540,25 @@ export async function ideSaveAnalystOutcomeAction(
   if (outcome && outcome !== "" && !normalized) {
     throw new Error("Choose a valid outcome");
   }
+
+  // Read the prior state so we can tell first capture from a re-label.
+  const existing = await getLookupSession(ctx.tenantId, session.userId, sessionId);
+
   await updateLookupSession({
     tenantId: ctx.tenantId,
     sessionId,
     userId: session.userId,
     analystOutcome: normalized,
   });
+
+  // Calibration bridge: the FIRST time an analyst records a disposition, deposit
+  // it into the calibration corpus as an OBSERVED (non-rubric) label, tagged
+  // labelSource="analyst" so it never blends with the oracle-reveal stream.
+  // First-capture only — a later re-label doesn't re-emit (the anonymized sample
+  // can't be superseded), which keeps the cross-tenant table from being flooded.
+  if (existing && !existing.analystOutcome && normalized) {
+    scheduleAnalystCalibrationSample(withDerivedView(existing), normalized);
+  }
 }
 
 export async function ideListCommunityRemarksAction(input: {

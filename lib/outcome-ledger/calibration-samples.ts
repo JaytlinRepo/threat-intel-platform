@@ -14,6 +14,8 @@ import type { Bucket, IndicatorType } from "@/lib/types";
 import type { ScoringParams } from "@/lib/scoring-params";
 import type { LabeledOutcome, OutcomeDisposition } from "./ledger";
 
+export type CalibrationLabelSource = "oracle" | "analyst";
+
 export interface CalibrationSampleInput {
   indicatorType: string;
   scoredAt: Date;
@@ -21,6 +23,10 @@ export interface CalibrationSampleInput {
   bucket: string;
   confidence: number;
   disposition: "confirmed_malicious" | "confirmed_benign";
+  /** Epistemic provenance — "oracle" (held-out authority feed reveal) or
+   *  "analyst" (a human recorded a disposition). The two classes stay separable
+   *  so an analyst label never masquerades as an objective delayed-truth reveal. */
+  labelSource: CalibrationLabelSource;
   leadTimeDays: number | null;
   revealedAt: Date | null;
 }
@@ -38,9 +44,20 @@ const EMPTY_PARAMS = {} as ScoringParams;
  * calibration functions, which consume only score, bucket, scoredAt, confidence,
  * type, disposition and leadTimeDays. The synthesized `indicatorId`/`value` are
  * non-identifying placeholders (the sample's own row id / empty).
+ *
+ * Provenance-scoped: defaults to `labelSource="oracle"` so the calibration jobs
+ * keep consuming ONLY held-out delayed-truth reveals — analyst-recorded labels
+ * are captured in the same table but never silently enter global calibration.
+ * Pass `"analyst"` (or a broader filter) to opt into the human-labeled stream.
  */
-export async function loadCalibrationSamplesAsLabeled(limit = 200000): Promise<LabeledOutcome[]> {
-  const rows = await prisma.modelCalibrationSample.findMany({ take: limit });
+export async function loadCalibrationSamplesAsLabeled(
+  limit = 200000,
+  labelSource: CalibrationLabelSource = "oracle"
+): Promise<LabeledOutcome[]> {
+  const rows = await prisma.modelCalibrationSample.findMany({
+    where: { labelSource },
+    take: limit,
+  });
   return rows.map((row) => ({
     verdict: {
       tenantId: "",

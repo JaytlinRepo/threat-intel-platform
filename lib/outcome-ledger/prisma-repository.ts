@@ -178,6 +178,7 @@ export class PrismaOutcomeLedgerRepository implements OutcomeLedgerRepository {
         bucket: row.bucket,
         confidence: row.confidence,
         disposition: outcome.disposition as "confirmed_malicious" | "confirmed_benign",
+        labelSource: "oracle",
         leadTimeDays,
         revealedAt: outcome.revealedAt ? new Date(outcome.revealedAt) : null,
       }));
