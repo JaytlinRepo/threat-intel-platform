@@ -66,6 +66,64 @@ export type NewsPost = {
 /** Operator-authored posts go here (newest first). */
 export const NEWS_POSTS: readonly NewsPost[] = [
   {
+    slug: "the-clock-is-an-input",
+    date: "2026-07-30",
+    category: "walkthrough",
+    title: "The clock is an input: how an unpinned timestamp lied to us four times",
+    dek: "A scoring engine that weighs evidence by age has a second input besides the evidence — the clock. We hit the same bug four times before we named it, and every time it returned a plausible number instead of an error.",
+    sections: [
+      {
+        kind: "paragraph",
+        text: "If a verdict depends on how old the evidence is, then the instant you evaluate \"now\" is an input to the score, exactly like the evidence is. The difference is that everyone pins the evidence and almost nobody pins the clock. An input nobody pins will eventually lie — and because it produces a number rather than a crash, it lies quietly.",
+      },
+      {
+        kind: "paragraph",
+        text: "We caught this four times across one body of work, and it took the fourth to name the class. A calibration gate scored fixed-date test evidence against the wall clock, silently applying weeks of time-decay to frozen inputs; the accuracy figure drifted with the calendar and happened to peak — 0.95 against a true 0.48 — on the exact day we looked at it. A recall measurement read near-zero when the real rate was an order of magnitude higher. An enrichment loop sampled its clock before it ran. And a frozen evidence snapshot re-scored from 314 to 49, because the clock was sampled a few seconds before enrichment stamped the evidence, so the strongest rows were dated after the scoring instant and dropped.",
+      },
+      {
+        kind: "paragraph",
+        text: "The tell is that none of these threw an error. The filter that dropped the strong rows wasn't broken — discarding evidence asserted after the scoring instant is exactly what \"score as of time T\" means, and the historical-replay machinery depends on it. The bug was upstream every time: sampling T before the work that produced the evidence. A crash gets fixed the same day. A plausible-but-wrong number gets shipped, cited, and built upon.",
+      },
+      {
+        kind: "paragraph",
+        text: "The durable fix isn't to catch the drop; it's to make it impossible. Derive the clock from the data instead of from a separate wall-clock read: score at the newest evidence timestamp plus a hair, and no row can ever fall after the clock. Pin the clock in tests so this week's number is comparable to last week's. The lesson travels well beyond threat intelligence — if your system has a time parameter, the clock is an input: pin it, validate it, and never sample it before the work it measures.",
+      },
+    ],
+    links: [
+      {
+        href: "/news/malwarebazaar-listing-time-detection-gone",
+        label: "Related field note: what a vanished API field costs",
+      },
+    ],
+  },
+  {
+    slug: "malwarebazaar-listing-time-detection-gone",
+    date: "2026-07-30",
+    category: "walkthrough",
+    title: "Field note: MalwareBazaar's API no longer carries listing-time detection",
+    dek: "A short negative result for anyone reconstructing hash lead-time. The VirusTotal ratio recorded when a sample was listed is gone from the query API — zero of forty samples carried it. We're publishing the dead end so you don't have to find it yourself.",
+    sections: [
+      {
+        kind: "paragraph",
+        text: "We were reconstructing lead-time: not \"is this hash malicious today,\" but \"would we have flagged it at first-seen, before coverage caught up.\" Answering that honestly needs a point-in-time signal — what detection looked like the moment a sample was listed, not what it looks like now that every aggregator has had weeks to ingest it. The obvious source is MalwareBazaar, which records a first-seen date on every sample.",
+      },
+      {
+        kind: "paragraph",
+        text: "The first-seen date is still there. The listing-time detection ratio is not. Across 40 sampled entries, zero carried the VirusTotal figure that used to be recorded at submission. The query API returns current metadata; the historical detection panel — the one number that would tell you how thin coverage was on the day the sample appeared — is no longer exposed.",
+      },
+      {
+        kind: "paragraph",
+        text: "The consequence is worth stating plainly, because it's a trap. Score a MalwareBazaar sample \"as of first-seen\" without that field and you haven't replayed history — you've scored today's evidence and stapled a historical label onto it. Current vendor state reflects today's coverage, so the result looks like strong retroactive recall when it's really just present-day agreement. You can still get real value from first-seen — lead-time context, and strict-independent recall measured on evidence that doesn't launder the label — but you cannot reconstruct the detection panel as it stood at listing from this API. If you're building hash lead-time work on it, budget for that gap up front.",
+      },
+    ],
+    links: [
+      {
+        href: "/news/measuring-hash-verdict-accuracy",
+        label: "How we measure hash-verdict accuracy without cheating",
+      },
+    ],
+  },
+  {
     slug: "measuring-hash-verdict-accuracy",
     date: "2026-07-29",
     category: "walkthrough",
