@@ -60,6 +60,60 @@ function rampLoneStrongAv(ratio: number): number {
   return Math.round(SCORE_FLOOR_HIGH + (LONE_STRONG_AV_CEILING - SCORE_FLOOR_HIGH) * t);
 }
 
+// ── Within-band resolution (kills round-number clumping at floors/ceilings) ──
+// A floor or ceiling that fires must move the score INTO its band without
+// flattening every qualifying indicator onto the exact edge constant. Snapping to
+// the bare constant — every corroborated IP → exactly 500, every known-infra host
+// → exactly 150 — discards the additive ordering the evidence carried and produces
+// the tell-tale round-number clumping. Instead we carry the pre-adjustment raw as a
+// small deterministic offset INSIDE the band, bounded so it can NEVER cross into
+// the neighbouring band: band membership, and therefore every calibration-corpus
+// band assertion, is preserved by construction. This generalises rampLoneStrongAv
+// (which already did exactly this for the lone-strong-AV hash floor) to every
+// floor and ceiling. The offset is a fraction of the band, never a fixed step, so
+// it stays reproducible (a pure function of the pre-adjustment raw) and bounded.
+const BAND_RESOLUTION_HEADROOM = 60;
+const BAND_UPPER_EDGES = [SCORE_FLOOR_MEDIUM, SCORE_FLOOR_HIGH, SCORE_FLOOR_CRITICAL, 1000];
+const BAND_LOWER_EDGES = [0, SCORE_FLOOR_MEDIUM, SCORE_FLOOR_HIGH, SCORE_FLOOR_CRITICAL];
+
+function clamp01(x: number): number {
+  return Math.max(0, Math.min(1, x));
+}
+
+/** Exclusive upper edge of the band a floor at `score` lifts into (200→500, 500→800). */
+function bandEdgeAbove(score: number): number {
+  for (const edge of BAND_UPPER_EDGES) if (edge > score) return edge;
+  return 1000;
+}
+
+/** Inclusive lower edge of the band a ceiling at `score` caps into (350→200, 150→0). */
+function bandEdgeBelow(score: number): number {
+  let base = 0;
+  for (const edge of BAND_LOWER_EDGES) if (edge <= score) base = edge;
+  return base;
+}
+
+/** Lift `rawBelow` (the discarded sub-floor additive signal) to a score inside the
+ *  floor's band: at the floor edge when the evidence was weak, up to floor+headroom
+ *  when it was nearly enough on its own. Never reaches the next band. */
+function floorWithResolution(rawBelow: number, floorScore: number): number {
+  if (floorScore >= 1000) return floorScore;
+  const headroom = Math.min(BAND_RESOLUTION_HEADROOM, (bandEdgeAbove(floorScore) - floorScore) * 0.5);
+  const t = floorScore <= 0 ? 0 : clamp01(rawBelow / floorScore);
+  return Math.round(floorScore + headroom * t);
+}
+
+/** Cap `rawAbove` (which exceeded the ceiling) to a score inside the ceiling's band:
+ *  at the ceiling edge when the excess was large (noisier ⇒ nearer the cap), down to
+ *  ceiling−headroom when it was barely over. Never drops below the band. */
+function ceilingWithResolution(rawAbove: number, ceilingScore: number): number {
+  const headroom = Math.min(BAND_RESOLUTION_HEADROOM, (ceilingScore - bandEdgeBelow(ceilingScore)) * 0.5);
+  if (headroom <= 0) return ceilingScore;
+  const excess = Math.max(0, rawAbove - ceilingScore);
+  const t = ceilingScore <= 0 ? 0 : clamp01(excess / ceilingScore);
+  return Math.round(ceilingScore - headroom * (1 - t));
+}
+
 /** A supporting `malware_association` from a source at least this reliable is a
  *  curated threat-feed attribution (abuse.ch/ThreatFox 0.72, Mandiant, MISP, RF),
  *  not a crowd pulse — credible enough to floor the verdict below. Mirrors the
@@ -132,7 +186,7 @@ export function applyMassScannerCeiling(input: {
   let massScannerCeiling: number | null = null;
   if (input.indicator.isMassScanner && !input.tenantThreat && raw > input.params.massScannerCeiling) {
     massScannerCeiling = raw;
-    raw = input.params.massScannerCeiling;
+    raw = ceilingWithResolution(raw, input.params.massScannerCeiling);
   }
   return { raw, massScannerCeiling };
 }
@@ -171,7 +225,7 @@ export function applyKnownInfraCeiling(input: {
     raw > input.params.knownInfraCeiling
   ) {
     knownInfraCeiling = raw;
-    raw = input.params.knownInfraCeiling;
+    raw = ceilingWithResolution(raw, input.params.knownInfraCeiling);
     completeness = 1;
   }
   return { raw, completeness, knownInfraCeiling };
@@ -218,7 +272,7 @@ export function applyTorExitCeiling(input: {
     raw > input.params.torExitCeiling
   ) {
     torExitCeiling = raw;
-    raw = input.params.torExitCeiling;
+    raw = ceilingWithResolution(raw, input.params.torExitCeiling);
   }
   return { raw, torExitCeiling };
 }
@@ -291,7 +345,7 @@ export function applyDropperUrlFloor(input: {
     raw < MALWARE_DROPPER_URL_FLOOR
   ) {
     dropperUrlFloor = raw;
-    raw = MALWARE_DROPPER_URL_FLOOR;
+    raw = floorWithResolution(raw, MALWARE_DROPPER_URL_FLOOR);
   }
   return { raw, dropperUrlFloor };
 }
@@ -330,7 +384,7 @@ export function applyAuthoritativeFloors(input: {
     const floorLevel = authoritativeVerdictFloorLevel(input.scoringEvidence, input.sources);
     if (floorLevel !== null && raw < floorLevel) {
       authoritativeVerdictFloor = raw;
-      raw = floorLevel;
+      raw = floorWithResolution(raw, floorLevel);
     }
   }
   return { raw, authoritativeVerdictFloor };
@@ -471,7 +525,10 @@ export function applyMaliciousEvidenceFloor(input: {
     return noFloor;
   }
   return {
-    raw: floorScore,
+    // loneStrongAv already spreads within-band via rampLoneStrongAv; the flat
+    // branches (200 marginal/suspicious/contradicted, 800 two-dimension) get the
+    // same within-band resolution so they don't clump on the bare edge constant.
+    raw: loneStrongAv ? floorScore : floorWithResolution(raw, floorScore),
     maliciousEvidenceFloor: raw,
     maliciousFloorCorroborators: corroborators,
     maliciousFloorSourceConfidence: floorSourceConfidence,
@@ -572,7 +629,7 @@ export function applyIpMaliciousReputationFloor(input: {
   const floorScore = SCORE_FLOOR_HIGH;
   if (raw >= floorScore) return noFloor;
   return {
-    raw: floorScore,
+    raw: floorWithResolution(raw, floorScore),
     ipReputationFloor: raw,
     ipReputationFloorDimensions: 3,
   };
@@ -635,7 +692,7 @@ export function applyIpCorroboratedReputationFloor(input: {
 
   const floorScore = SCORE_FLOOR_MEDIUM;
   if (raw >= floorScore) return noFloor;
-  return { raw: floorScore, ipCorroboratedFloor: raw };
+  return { raw: floorWithResolution(raw, floorScore), ipCorroboratedFloor: raw };
 }
 
 // Failed-disposition dampener — the AbuseIPDB report comments identify the
@@ -741,7 +798,11 @@ export function applyFailedDispositionDampener(input: {
     const floor = lowImpactFailed
       ? input.params.dispositionFailedFloor
       : input.params.dispositionFailedMidFloor;
-    const damped = Math.max(floor, raw * multiplier);
+    // When the scaled value clears the floor it is already a spread, non-clumping
+    // number; only the floor-win case needs within-band resolution so dampened IPs
+    // don't all pile onto the bare floor constant.
+    const scaled = raw * multiplier;
+    const damped = scaled >= floor ? scaled : floorWithResolution(scaled, floor);
     if (damped < raw) {
       dispositionDampener = raw;
       raw = damped;

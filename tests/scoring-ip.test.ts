@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { computeVerdict } from "@/lib/scoring";
+import { computeVerdict, SCORE_FLOOR_HIGH } from "@/lib/scoring";
 import {
   DEFAULT_SCORING_PARAMS,
   resetScoringParams,
@@ -806,7 +806,11 @@ describe("Tor-exit ceiling", () => {
 
     expect(withoutCeiling.score).toBeGreaterThanOrEqual(800);
     expect(withCeiling.assembly.torExitCeiling).not.toBeNull();
-    expect(withCeiling.score).toBe(780);
+    // Capped off the maxed critical band into HIGH. The ceiling now resolves
+    // within-band (busier exit → nearer the cap) instead of snapping to the bare
+    // 780 constant, so assert the band + cap edge, not the exact edge value.
+    expect(withCeiling.score).toBeGreaterThanOrEqual(SCORE_FLOOR_HIGH);
+    expect(withCeiling.score).toBeLessThanOrEqual(780);
   });
 
   it("does NOT cap a Tor exit that a curated feed confirms as dedicated C2 infra", () => {
