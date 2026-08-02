@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { parseAgentBriefPayload } from "@/lib/indicator-brief-llm";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { generateIndicatorBriefWithAzure, parseAgentBriefPayload } from "@/lib/indicator-brief-llm";
+import type { IndicatorBriefToolContext } from "@/lib/indicator-brief-types";
+import type { VendorEnrichmentBriefFact } from "@/lib/vendor-enrichment-brief";
+
+const { completeForTask } = vi.hoisted(() => ({ completeForTask: vi.fn() }));
+
+vi.mock("@/lib/ai/model-gateway", () => ({
+  completeForTask: (...args: unknown[]) => completeForTask(...args),
+}));
+vi.mock("@/lib/server/azure-openai", () => ({
+  isAzureOpenAiConfigured: () => true,
+}));
 
 describe("parseAgentBriefPayload", () => {
   const links = [
@@ -32,5 +43,99 @@ describe("parseAgentBriefPayload", () => {
         links
       )
     ).toBeNull();
+  });
+});
+
+// A tool context carrying the VirusTotal truth (30 malicious of 59 engines) the
+// grounding gate recovers from — the same fixture shape the grounding test uses.
+function briefCtx(): IndicatorBriefToolContext {
+  const vendorEnrichmentFacts: VendorEnrichmentBriefFact[] = [
+    {
+      vendor: "VirusTotal",
+      kind: "virustotal",
+      status: "success",
+      summary: "30 malicious · 8 suspicious · 21 harmless (59 engines)",
+      details: [],
+    },
+  ];
+  return {
+    indicator: {
+      id: "ind_1",
+      type: "hash_sha256",
+      value: "a".repeat(64),
+      state: "provisional",
+      activityClass: "unknown",
+      internalObservation: false,
+      tags: [],
+    },
+    platform: {
+      narrativeSummary: "",
+      verdictLine: "",
+      scoreReasoning: [],
+      recommendation: {
+        action: "investigate",
+        actionLabel: "Investigate",
+        confidencePct: 60,
+        reasons: [],
+      },
+      platformLinks: [],
+      suggestedActions: [],
+    },
+    externalToolFacts: [],
+    vendorEnrichmentFacts,
+    sourceLinks: [],
+    agentTools: {} as IndicatorBriefToolContext["agentTools"],
+  };
+}
+
+// Draft that inflates malicious+suspicious into the malicious count — the exact
+// grounding-rejection shape ("38 malicious" while VT reports 30). Used to make the
+// first synthesis attempt fail so the retry path is exercised.
+const UNGROUNDED_DRAFT = JSON.stringify({
+  headline: "Malicious hash",
+  summary: "VirusTotal shows 38 of 59 engines flagging this as malicious — act now.",
+  bullets: ["VirusTotal: 30 malicious, 8 suspicious of 59 engines"],
+});
+const GROUNDED_DRAFT = JSON.stringify({
+  headline: "Malicious hash",
+  summary: "30 of 59 engines flag this hash malicious; recommend blocking.",
+  bullets: ["VirusTotal: 30 of 59 engines flag malicious, 8 suspicious"],
+});
+
+describe("generateIndicatorBriefWithAzure — grounding retry", () => {
+  afterEach(() => {
+    completeForTask.mockReset();
+  });
+
+  it("retries once and returns the grounded brief after a rejected first draft", async () => {
+    completeForTask
+      .mockResolvedValueOnce({ content: UNGROUNDED_DRAFT })
+      .mockResolvedValueOnce({ content: GROUNDED_DRAFT });
+
+    const brief = await generateIndicatorBriefWithAzure(briefCtx());
+
+    expect(completeForTask).toHaveBeenCalledTimes(2);
+    expect(brief).not.toBeNull();
+    expect(brief?.summary).toMatch(/30 of 59/);
+  });
+
+  it("returns null after exhausting retries when every draft fails grounding", async () => {
+    completeForTask
+      .mockResolvedValueOnce({ content: UNGROUNDED_DRAFT })
+      .mockResolvedValueOnce({ content: UNGROUNDED_DRAFT });
+
+    const brief = await generateIndicatorBriefWithAzure(briefCtx());
+
+    expect(completeForTask).toHaveBeenCalledTimes(2);
+    expect(brief).toBeNull();
+  });
+
+  it("does not retry when the first draft is already grounded", async () => {
+    completeForTask.mockResolvedValueOnce({ content: GROUNDED_DRAFT });
+
+    const brief = await generateIndicatorBriefWithAzure(briefCtx());
+
+    expect(completeForTask).toHaveBeenCalledTimes(1);
+    expect(brief).not.toBeNull();
   });
 });

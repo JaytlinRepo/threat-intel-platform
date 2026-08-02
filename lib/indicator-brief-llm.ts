@@ -88,43 +88,60 @@ export async function generateIndicatorBriefWithAzure(
 ): Promise<IndicatorAgentBrief | null> {
   if (!isAzureOpenAiConfigured()) return null;
 
-  try {
-    const { content } = await completeForTask({
-      task: "brief.synthesize",
-      messages: [
-        { role: "system", content: BRIEF_SYNTHESIZE_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Synthesize an indicator brief from this tool context:\n\n${formatToolContext(ctx)}`,
-        },
-      ],
-      signal,
-    });
+  // Grounding rejection is stochastic — the model conflates an engine total with a
+  // malicious count (e.g. "91 malicious" from "14 malicious of 91 engines") on a
+  // minority of runs. Synthesis was single-shot, so one such run dropped the whole
+  // agent brief to the terse deterministic fallback — the "agent assessment not
+  // showing" symptom on a common VT-scored shape. Retry once before falling back:
+  // the synthesize call is cheap (gpt-4.1-mini, ~4.7k tokens) and only the rejected
+  // minority pays for the retry. The grounding contract is unchanged — a rejection
+  // still rejects; we just give one more draw before conceding to deterministic.
+  const MAX_ATTEMPTS = 2;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      const { content } = await completeForTask({
+        task: "brief.synthesize",
+        messages: [
+          { role: "system", content: BRIEF_SYNTHESIZE_SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: `Synthesize an indicator brief from this tool context:\n\n${formatToolContext(ctx)}`,
+          },
+        ],
+        signal,
+      });
 
-    const parsed = JSON.parse(content) as unknown;
-    const brief = parseAgentBriefPayload(parsed, ctx.sourceLinks);
-    if (!brief) return null;
+      const parsed = JSON.parse(content) as unknown;
+      const brief = parseAgentBriefPayload(parsed, ctx.sourceLinks);
+      if (!brief) {
+        if (attempt < MAX_ATTEMPTS) continue;
+        return null;
+      }
 
-    // Inflation is a bug class, not a copy nit: reject a summary that asserts a
-    // detection/corroboration claim the bullets don't carry, or a malicious count
-    // above VirusTotal's real figure. Caller falls back to the deterministic
-    // (never-inflating) brief.
-    const grounding = checkBriefGrounding(brief, ctx);
-    groundingChecksTotal += 1;
-    if (!grounding.grounded) {
-      groundingRejections += 1;
-      const pct = ((groundingRejections / groundingChecksTotal) * 100).toFixed(1);
-      console.warn(
-        `[indicator-brief-llm] rejected ungrounded synthesis ` +
-          `(${groundingRejections}/${groundingChecksTotal}, ${pct}% rejected): ` +
-          grounding.violations.join("; ")
-      );
+      // Inflation is a bug class, not a copy nit: reject a summary that asserts a
+      // detection/corroboration claim the bullets don't carry, or a malicious count
+      // above VirusTotal's real figure. Caller falls back to the deterministic
+      // (never-inflating) brief once the retries are exhausted.
+      const grounding = checkBriefGrounding(brief, ctx);
+      groundingChecksTotal += 1;
+      if (!grounding.grounded) {
+        groundingRejections += 1;
+        const pct = ((groundingRejections / groundingChecksTotal) * 100).toFixed(1);
+        console.warn(
+          `[indicator-brief-llm] rejected ungrounded synthesis ` +
+            `(attempt ${attempt}/${MAX_ATTEMPTS}; ${groundingRejections}/${groundingChecksTotal}, ` +
+            `${pct}% rejected): ` +
+            grounding.violations.join("; ")
+        );
+        if (attempt < MAX_ATTEMPTS) continue;
+        return null;
+      }
+      return brief;
+    } catch (error) {
+      if (isBriefGenerationAborted(error)) throw error;
+      console.error("[indicator-brief-llm] Azure synthesis failed:", error);
       return null;
     }
-    return brief;
-  } catch (error) {
-    if (isBriefGenerationAborted(error)) throw error;
-    console.error("[indicator-brief-llm] Azure synthesis failed:", error);
-    return null;
   }
+  return null;
 }
