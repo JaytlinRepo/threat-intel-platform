@@ -52,6 +52,10 @@ export interface CalibrationCase {
     // Oracle-truth direction (binary), used by the oracle-anchored real-data track:
     | "must_not_low_external" // oracle-confirmed-malicious → must be flagged (medium+)
     | "must_low_external" // oracle-confirmed-benign → must NOT be flagged (< medium)
+    // Observed dual-use-infra ceiling guard (Tor-exit corroboration-depth track):
+    // shared infrastructure that legitimately reaches the HIGH band must NEVER be
+    // pushed into CRITICAL by corroboration depth. Score must stay < CRITICAL.
+    | "must_not_critical_external"
   >;
 }
 

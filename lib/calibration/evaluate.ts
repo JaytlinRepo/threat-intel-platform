@@ -59,6 +59,13 @@ function checkHardConstraints(
         violations.push("must_low_external");
       }
     }
+    // Observed dual-use-infra ceiling guard: HIGH is allowed (engine-intended for
+    // abused shared infra), CRITICAL is not — corroboration depth must not clear it.
+    if (constraint === "must_not_critical_external" && calibrationCase.scope === "external") {
+      if (score >= SCORE_FLOOR_CRITICAL) {
+        violations.push("must_not_critical_external");
+      }
+    }
   }
   return violations;
 }
