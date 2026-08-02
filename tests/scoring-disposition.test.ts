@@ -137,7 +137,12 @@ describe("classifyDisposition (unit)", () => {
     expect(d?.drivers.some((x) => /Cobalt Strike/i.test(x))).toBe(true);
   });
 
-  it("adversary_controlled: a hard IP reputation floor (no family)", () => {
+  it("abstains on a bare IP reputation floor: reputation agreement is not ownership", () => {
+    // The IP reputation floor fires on reputation/noise agreement (AbuseIPDB + VT +
+    // GreyNoise concurring the host is noisy). That raises severity but does NOT
+    // establish dedicated attacker ownership — it cannot tell a scanner or a
+    // compromised box apart from real C2. The classifier abstains so the (high)
+    // severity bucket stands alone rather than overstating adversary control.
     const d = classifyDisposition(
       baseInputs({
         indicatorType: "ip",
@@ -146,7 +151,22 @@ describe("classifyDisposition (unit)", () => {
         score: 640,
       })
     );
+    expect(d).toBeNull();
+  });
+
+  it("adversary_controlled: a dedicated first-party malicious floor", () => {
+    // A dedicated-malice floor (first-party AV consensus / detonation) DOES assert
+    // the indicator itself is malicious infrastructure — that reaches the branch.
+    const d = classifyDisposition(
+      baseInputs({
+        indicatorType: "ip",
+        scoringEvidence: [vtRow("ind", STRONG_VT)],
+        maliciousEvidenceFloor: 500,
+        score: 640,
+      })
+    );
     expect(d?.class).toBe("adversary_controlled");
+    expect(d?.drivers.some((x) => /first-party malicious evidence/i.test(x))).toBe(true);
   });
 
   it("benign_misattributed: a malicious pull overridden by a clean consensus", () => {

@@ -15,7 +15,13 @@
  *   - adversary_controlled          — the indicator IS attacker infrastructure
  *                                     (attacker-operated C2 family, a curated
  *                                     malware/C2 attribution corroborated by a
- *                                     current detection, a hard malicious floor).
+ *                                     current detection, or a DEDICATED-malice
+ *                                     floor — first-party AV/detonation, an
+ *                                     authoritative verdict, or a dropper host).
+ *                                     A bare IP reputation floor does NOT qualify:
+ *                                     reputation/noise agreement is not ownership
+ *                                     evidence, so those cases abstain (null) and
+ *                                     the severity bucket stands alone.
  *   - compromised_legitimate_host   — a legitimate host CURRENTLY serving
  *                                     malicious artifacts through compromise
  *                                     (a victim-infrastructure family named AND a
@@ -200,13 +206,23 @@ export function classifyDisposition(input: DispositionInputs): DispositionAssess
   const fam = readFamilies(scoringEvidence);
   const det = readDetection(scoringEvidence);
 
-  // A hard, first-party/dedicated malicious determination fired — the indicator
-  // is not merely reputationally noisy, something asserted dedicated malice.
-  const hardMaliciousFloor =
-    ipReputationFloor !== null ||
+  // A DEDICATED-malice determination fired — a first-party AV/detonation floor, an
+  // authoritative verdict source, or a dropper-serving host. These assert the
+  // indicator IS attacker infrastructure, which is what licenses an
+  // "adversary-controlled" disposition. The IP reputation floor is deliberately
+  // EXCLUDED: it fires on reputation/noise agreement (AbuseIPDB + VT + GreyNoise
+  // concurring the host is noisy), which does not distinguish dedicated attacker
+  // infrastructure from an opportunistic scanner or a compromised box. Reputation
+  // agreement raises severity; it is not ownership evidence.
+  const dedicatedMaliceFloor =
     maliciousEvidenceFloor !== null ||
     authoritativeVerdictFloor !== null ||
     dropperUrlFloor !== null;
+
+  // A hard floor of any kind establishes "currently malicious" for the
+  // victim-vs-operator branches (a reputationally-bad host is still current), but
+  // does NOT by itself license the adversary_controlled call above.
+  const hardMaliciousFloor = dedicatedMaliceFloor || ipReputationFloor !== null;
 
   const currentlyClean =
     cleanConsensusCertainty || benignConsensusCeiling !== null || det.currentlyClean;
@@ -261,9 +277,11 @@ export function classifyDisposition(input: DispositionInputs): DispositionAssess
 
   // ─── Adversary-controlled: affirmative attacker-ownership evidence ───
   // An operator-model C2 family, or a curated malware/C2 attribution backed by a
-  // current detection, or a hard malicious floor. NOT a merely-noisy reputation
-  // score — we only call "adversary-controlled" on dedicated-malice evidence.
-  if (fam.operator || hardMaliciousFloor || (curatedMalwareAttribution && currentlyMalicious)) {
+  // current detection, or a DEDICATED-malice floor. NOT a merely-noisy reputation
+  // score — a bare IP reputation floor (reputation/noise agreement) does NOT reach
+  // this branch; it falls through to abstain so the severity bucket stands alone
+  // rather than overstating a scanner/compromised box as attacker infrastructure.
+  if (fam.operator || dedicatedMaliceFloor || (curatedMalwareAttribution && currentlyMalicious)) {
     const drivers: string[] = [];
     if (fam.operator) {
       addDriver(
