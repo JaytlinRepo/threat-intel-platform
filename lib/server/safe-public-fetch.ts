@@ -14,10 +14,31 @@ import { isPrivateOrReservedIp } from "@/lib/ip-classification";
 const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 3;
 
+/** True only for IANA-allocated global-unicast IPv6 (2000::/3). */
+function isGlobalUnicastIpv6(ip: string): boolean {
+  const firstGroup = ip.split("%")[0]?.split(":")[0];
+  if (!firstGroup) return false; // leading "::" — loopback, unspecified, or IPv4-mapped
+  const value = Number.parseInt(firstGroup, 16);
+  return Number.isFinite(value) && value >= 0x2000 && value <= 0x3fff;
+}
+
+/**
+ * SSRF address gate. IPv4 uses the shared reserved-range classifier; IPv6 is
+ * allow-listed to global unicast, because `isPrivateOrReservedIp` only inspects
+ * `fc`/`fd`/`fe80` prefixes and returns false for every other IPv6 form. Without
+ * this, loopback (`::1`), unspecified (`::`), and IPv4-mapped literals such as
+ * `::ffff:169.254.169.254` (cloud metadata) pass the guard and are fetched.
+ */
+export function isBlockedFetchIp(ip: string): boolean {
+  const host = ip.trim().replace(/^\[|\]$/g, "").toLowerCase();
+  if (isIP(host) === 6) return !isGlobalUnicastIpv6(host);
+  return isPrivateOrReservedIp(host);
+}
+
 async function assertHostnameResolvesPublic(hostname: string): Promise<void> {
   const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (isIP(host)) {
-    if (isPrivateOrReservedIp(host)) {
+    if (isBlockedFetchIp(host)) {
       throw new Error("That URL is not allowed.");
     }
     return;
@@ -33,7 +54,7 @@ async function assertHostnameResolvesPublic(hostname: string): Promise<void> {
   if (addresses.length === 0) {
     throw new Error("Could not resolve that host.");
   }
-  if (addresses.some((address) => isPrivateOrReservedIp(address))) {
+  if (addresses.some((address) => isBlockedFetchIp(address))) {
     throw new Error("That URL is not allowed.");
   }
 }
