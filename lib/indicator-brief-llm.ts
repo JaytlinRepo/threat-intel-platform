@@ -6,7 +6,7 @@ import type { IndicatorAgentBrief, IndicatorBriefToolContext } from "./indicator
 import { toolContextForLlm } from "./indicator-brief-types";
 import type { ExternalSourceLink } from "./vendor-intel-snapshot";
 import { isBriefGenerationAborted } from "./indicator-brief-abort";
-import { isAzureOpenAiConfigured } from "./server/azure-openai";
+import { isAzureOpenAiConfigured, type ChatMessage } from "./server/azure-openai";
 import { checkBriefGrounding } from "./indicator-brief-grounding";
 
 interface LlmBriefPayload {
@@ -82,6 +82,32 @@ function formatToolContext(ctx: IndicatorBriefToolContext): string {
   return JSON.stringify(toolContextForLlm(ctx));
 }
 
+// Turn the rejected draft + its concrete grounding violations into a corrective
+// turn for the retry. A blind re-draw of the same prompt just re-rolls into a
+// DIFFERENT hallucination (observed on 103.168.66.101: "101 malicious" on the
+// first draft, then "0"/"23" on the second) — the model never learns which claim
+// failed. Naming the exact violation, and echoing the draft it belongs to, turns
+// the retry into a fix rather than another guess.
+function buildGroundingCorrection(draft: string, violations: string[]): ChatMessage[] {
+  return [
+    { role: "assistant", content: draft },
+    {
+      role: "user",
+      content:
+        `That draft was rejected: it asserts detection claims the evidence does not support.\n` +
+        violations.map((v) => `- ${v}`).join("\n") +
+        `\n\nRewrite the brief so every count is faithful to the evidence. Rules that were ` +
+        `violated:\n` +
+        `- Every detection number in the headline and summary must appear verbatim in a bullet — ` +
+        `do not cite a count at the top that no bullet carries.\n` +
+        `- Never report a malicious count above VirusTotal's actual malicious figure. The engine ` +
+        `total is the denominator ("N of M engines"), never the malicious count; malicious+suspicious ` +
+        `is not the malicious count.\n` +
+        `Return ONLY the corrected JSON.`,
+    },
+  ];
+}
+
 export async function generateIndicatorBriefWithAzure(
   ctx: IndicatorBriefToolContext,
   signal?: AbortSignal
@@ -92,11 +118,14 @@ export async function generateIndicatorBriefWithAzure(
   // malicious count (e.g. "91 malicious" from "14 malicious of 91 engines") on a
   // minority of runs. Synthesis was single-shot, so one such run dropped the whole
   // agent brief to the terse deterministic fallback — the "agent assessment not
-  // showing" symptom on a common VT-scored shape. Retry once before falling back:
-  // the synthesize call is cheap (gpt-4.1-mini, ~4.7k tokens) and only the rejected
-  // minority pays for the retry. The grounding contract is unchanged — a rejection
-  // still rejects; we just give one more draw before conceding to deterministic.
+  // showing" symptom on a common VT-scored shape. Retry before falling back, and
+  // make the retry CORRECTIVE: feed the rejected draft + its violations back so the
+  // model fixes the specific inflation instead of re-rolling into a fresh one (a
+  // blind re-draw was observed missing twice on the same IP). The synthesize call
+  // is cheap (gpt-4.1-mini, ~4.7k tokens) and only the rejected minority pays for
+  // the retry. The grounding contract is unchanged — a rejection still rejects.
   const MAX_ATTEMPTS = 2;
+  let correction: ChatMessage[] = [];
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
       const { content } = await completeForTask({
@@ -107,6 +136,7 @@ export async function generateIndicatorBriefWithAzure(
             role: "user",
             content: `Synthesize an indicator brief from this tool context:\n\n${formatToolContext(ctx)}`,
           },
+          ...correction,
         ],
         signal,
       });
@@ -133,7 +163,10 @@ export async function generateIndicatorBriefWithAzure(
             `${pct}% rejected): ` +
             grounding.violations.join("; ")
         );
-        if (attempt < MAX_ATTEMPTS) continue;
+        if (attempt < MAX_ATTEMPTS) {
+          correction = buildGroundingCorrection(content, grounding.violations);
+          continue;
+        }
         return null;
       }
       return brief;

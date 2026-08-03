@@ -138,4 +138,25 @@ describe("generateIndicatorBriefWithAzure — grounding retry", () => {
     expect(completeForTask).toHaveBeenCalledTimes(1);
     expect(brief).not.toBeNull();
   });
+
+  it("feeds the rejected draft and its violations into the corrective retry", async () => {
+    completeForTask
+      .mockResolvedValueOnce({ content: UNGROUNDED_DRAFT })
+      .mockResolvedValueOnce({ content: GROUNDED_DRAFT });
+
+    await generateIndicatorBriefWithAzure(briefCtx());
+
+    // The retry (second call) must carry the rejected draft echoed back as an
+    // assistant turn plus a corrective user turn naming the violation — a blind
+    // re-draw would just re-send the original two messages.
+    const retryMessages = completeForTask.mock.calls[1][0].messages as Array<{
+      role: string;
+      content: string;
+    }>;
+    const assistantEcho = retryMessages.find((m) => m.role === "assistant");
+    const corrective = retryMessages.filter((m) => m.role === "user").at(-1);
+    expect(assistantEcho?.content).toBe(UNGROUNDED_DRAFT);
+    expect(corrective?.content).toMatch(/rejected/i);
+    expect(corrective?.content).toMatch(/30 malicious/); // VT's real figure from the violation
+  });
 });
