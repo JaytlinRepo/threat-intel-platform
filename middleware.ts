@@ -13,6 +13,7 @@ import {
   legacyIdeRedirectPath,
 } from "@/lib/lookup-product";
 import { LOOKUP_OAUTH_AUTHORIZE_PATH } from "@/lib/lookup/oauth/config";
+import { PLATFORM_OAUTH_AUTHORIZE_PATH } from "@/lib/platform/oauth/config";
 import { enterpriseUiAllowedForUser } from "@/lib/enterprise-app-enabled";
 import { desktopDownloadsEnabled } from "@/lib/desktop/downloads-enabled";
 import { applySecurityHeaders } from "@/lib/security/response-headers";
@@ -87,10 +88,16 @@ function isSensitiveApiPath(pathname: string): boolean {
  * "req" param; the consent page unpacks it. Params are re-validated against the
  * registered client on render + approval, so an unsigned pack can't cause an
  * open redirect or token theft.
+ *
+ * Both the Lookup and Platform MCP consent screens use the same packing scheme;
+ * their respective consent pages both decode `req`.
  */
 function loginCallbackTarget(request: NextRequest): string {
   const { pathname, search } = request.nextUrl;
-  if (pathname === LOOKUP_OAUTH_AUTHORIZE_PATH && search) {
+  const isOAuthConsentPath =
+    pathname === LOOKUP_OAUTH_AUTHORIZE_PATH ||
+    pathname === PLATFORM_OAUTH_AUTHORIZE_PATH;
+  if (isOAuthConsentPath && search) {
     const raw = search.startsWith("?") ? search.slice(1) : search;
     const packed = btoa(raw)
       .replace(/\+/g, "-")

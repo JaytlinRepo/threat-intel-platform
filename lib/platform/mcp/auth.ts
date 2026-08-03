@@ -1,6 +1,7 @@
 import { authenticateApiRequest, requireApiPermission } from "@/lib/api/authenticate";
 import { apiForbidden, apiTooManyRequests } from "@/lib/api/errors";
 import { getIdeTenantContext } from "@/lib/ide/usage";
+import { platformProtectedResourceMetadataUrl } from "@/lib/platform/oauth/config";
 import type { ApiAuthContext } from "@/lib/api/types";
 import { NextResponse } from "next/server";
 
@@ -25,15 +26,24 @@ export type PlatformApiAuth =
 
 const PLATFORM_MCP_AUTH_REALM = 'Bearer realm="Platform MCP", error="invalid_token"';
 
-/** 401 for the Platform MCP endpoint. */
+/**
+ * 401 for the Platform MCP endpoint. When a `resourceMetadataUrl` is supplied,
+ * the WWW-Authenticate challenge advertises it per RFC 9728 / MCP 2025-06-18, so
+ * OAuth-capable clients (Claude Desktop, claude.ai) discover the platform
+ * authorization server and can run the enterprise consent flow.
+ */
 export function platformMcpUnauthorized(
-  message = "Authorization required. Create a personal API token in Profile → Connections → API keys, then send Authorization: Bearer <token>."
+  message = "Authorization required. Create a personal API token in Profile → Connections → API keys, then send Authorization: Bearer <token>.",
+  resourceMetadataUrl?: string
 ): NextResponse {
   const response = NextResponse.json(
     { error: { code: "unauthorized", message } },
     { status: 401 }
   );
-  response.headers.set("WWW-Authenticate", PLATFORM_MCP_AUTH_REALM);
+  const challenge = resourceMetadataUrl
+    ? `${PLATFORM_MCP_AUTH_REALM}, resource_metadata="${resourceMetadataUrl}"`
+    : PLATFORM_MCP_AUTH_REALM;
+  response.headers.set("WWW-Authenticate", challenge);
   return response;
 }
 
@@ -51,9 +61,14 @@ export async function authenticatePlatformApiRequest(
   request: Request,
   readFloor: Parameters<typeof requireApiPermission>[1] = "indicator.read"
 ): Promise<PlatformApiAuth> {
+  const resourceMetadataUrl = platformProtectedResourceMetadataUrl(request);
+
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) {
-    return { kind: "response", response: platformMcpUnauthorized() };
+    return {
+      kind: "response",
+      response: platformMcpUnauthorized(undefined, resourceMetadataUrl),
+    };
   }
 
   const result = await authenticateApiRequest(request);
@@ -64,7 +79,8 @@ export async function authenticatePlatformApiRequest(
     return {
       kind: "response",
       response: platformMcpUnauthorized(
-        "Invalid or revoked token. Authorize a new token from your platform account."
+        "Invalid or revoked token. Authorize a new token from your platform account.",
+        resourceMetadataUrl
       ),
     };
   }
@@ -74,13 +90,17 @@ export async function authenticatePlatformApiRequest(
     return {
       kind: "response",
       response: platformMcpUnauthorized(
-        "Enterprise platform account required. The Platform MCP is separate from the Lookup MCP — use a token minted from your platform workspace."
+        "Enterprise platform account required. The Platform MCP is separate from the Lookup MCP — use a token minted from your platform workspace.",
+        resourceMetadataUrl
       ),
     };
   }
   // Defense in depth: the token's tenant must match the account's tenant.
   if (ctx.tenantId !== result.auth.tenantId) {
-    return { kind: "response", response: platformMcpUnauthorized() };
+    return {
+      kind: "response",
+      response: platformMcpUnauthorized(undefined, resourceMetadataUrl),
+    };
   }
   if (!requireApiPermission(result.auth, readFloor)) {
     return {

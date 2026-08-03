@@ -68,6 +68,22 @@ describe("Platform MCP authorization gate", () => {
     expect(result.response.status).toBe(401);
   });
 
+  it("advertises the platform protected-resource metadata on the 401 so OAuth clients discover the flow", async () => {
+    const { authenticatePlatformApiRequest } = await import(
+      "@/lib/platform/mcp/auth"
+    );
+    const result = await authenticatePlatformApiRequest(
+      new Request("http://localhost/api/platform/mcp", { method: "POST" })
+    );
+    expect(result.kind).toBe("response");
+    if (result.kind !== "response") return;
+    const challenge = result.response.headers.get("WWW-Authenticate") ?? "";
+    expect(challenge).toContain("Bearer");
+    expect(challenge).toContain(
+      'resource_metadata="http://localhost/.well-known/oauth-protected-resource/api/platform/mcp"'
+    );
+  });
+
   it("rejects a Lookup (analyst_ide) token — the two products never cross", async () => {
     const { authenticateApiRequest } = await import("@/lib/api/authenticate");
     const { getIdeTenantContext } = await import("@/lib/ide/usage");
