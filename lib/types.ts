@@ -469,6 +469,15 @@ export interface Disposition {
   outcome: DispositionOutcome;
   bypassCause?: BypassCause;
   analystConfirmed: boolean;
+  /**
+   * Actor kind that recorded this disposition — mirrors AuditEntry.actorKind.
+   * Present because analystConfirmed cannot separate provenance: it is set to
+   * false by connector telemetry, human-provisional entries, AND agent writes
+   * alike, so an agent-recorded label and an unconfirmed human label are
+   * otherwise indistinguishable in this row. Absent on legacy rows (treat as
+   * "user"). Written on the Disposition.payload JSON column — no migration.
+   */
+  recordedByKind?: "user" | "service_principal";
   encounterCount: number;
   blockCount: number;
   lastEncounterAt?: string;
@@ -879,6 +888,15 @@ export interface DispositionReceivedPayload {
   outcome: DispositionOutcome;
   bypassCause?: BypassCause;
   verdictScoreAtTime: number;
+  /**
+   * Actor kind that produced this disposition event — mirrors
+   * AuditEntry.actorKind. The calibration bridge turns these events into
+   * LabeledOutcomes; without this marker, agent-recorded labels silently mix
+   * into human ground truth (analystConfirmed cannot separate them). Absent on
+   * legacy events (treat as "user"). Carried on PlatformEvent.payload JSON — no
+   * migration.
+   */
+  recordedByKind?: "user" | "service_principal";
 }
 
 export interface SourceReliabilityChangedPayload {
