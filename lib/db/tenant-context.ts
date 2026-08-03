@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./client";
+import { assertStrictRlsActive } from "./rls-guard";
 import {
   getActiveDbClient,
   withTransactionClient,
@@ -12,12 +13,17 @@ export async function withTenantContext<T>(
 ): Promise<T> {
   const existing = getActiveDbClient();
   if (existing) {
+    // Refuse to run tenant-scoped queries unless strict RLS is proven active —
+    // the base policy fails OPEN, so isolation depends on the strict migration
+    // having run. Memoized: one pg_class lookup per isolate.
+    await assertStrictRlsActive(existing);
     await existing.$executeRaw(
       Prisma.sql`SELECT set_config('app.tenant_id', ${tenantId}, true)`
     );
     return fn();
   }
   return prisma.$transaction(async (tx) => {
+    await assertStrictRlsActive(tx);
     await tx.$executeRaw(
       Prisma.sql`SELECT set_config('app.tenant_id', ${tenantId}, true)`
     );
