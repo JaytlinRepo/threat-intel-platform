@@ -40,6 +40,29 @@ export interface ConnectorHealthSnapshot {
   };
 }
 
+/**
+ * DELIBERATE CROSS-TENANT READ — operator-only connector health dashboard.
+ *
+ * This is the one read in the codebase that intentionally has no
+ * `where: { tenantId }`. It is NOT a forgotten filter: the ops dashboard shows
+ * every tenant's connector status side by side, and the sole caller
+ * (getConnectorHealthAction) gates on requirePlatformOperator() first.
+ *
+ * COUPLING TO WATCH: this only returns all tenants because the app's DB role
+ * currently has BYPASSRLS. If that role is changed to NOBYPASSRLS to make the
+ * strict tenant_isolation policy actually enforce (see lib/db/rls-guard.ts),
+ * this query will return ZERO rows — no app.tenant_id GUC is set here. At that
+ * point this must iterate tenants (set the GUC per tenant) or run on a
+ * dedicated privileged connection. Named + isolated here so that change has one
+ * obvious place to land.
+ */
+async function readIntegrationsAcrossAllTenants() {
+  return prisma.integration.findMany({
+    include: { tenant: { select: { id: true, name: true } } },
+    orderBy: [{ tenant: { name: "asc" } }, { displayName: "asc" }],
+  });
+}
+
 export function connectorHealthDisabled(): ConnectorHealthSnapshot {
   return {
     backend: "disabled",
@@ -56,10 +79,7 @@ export function connectorHealthDisabled(): ConnectorHealthSnapshot {
 }
 
 export async function getConnectorHealthSnapshot(): Promise<ConnectorHealthSnapshot> {
-  const rows = await prisma.integration.findMany({
-    include: { tenant: { select: { id: true, name: true } } },
-    orderBy: [{ tenant: { name: "asc" } }, { displayName: "asc" }],
-  });
+  const rows = await readIntegrationsAcrossAllTenants();
 
   const healthRows: ConnectorHealthRow[] = [];
 
