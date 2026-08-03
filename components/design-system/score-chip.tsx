@@ -201,8 +201,12 @@ export function ScoreChip({
             {Math.round(score)}
           </span>
           {intervalText && (
-            <span className="font-mono tabular-nums text-[16px] text-foreground/70">
-              ({intervalText})
+            <span
+              className="inline-flex items-baseline gap-1.5 text-foreground/60"
+              title="How far the score would move if a source were added or dropped, or if the evidence disagreed more — not a probability that the true score lies in this range."
+            >
+              <span className="text-[11px] uppercase tracking-[0.14em]">threat spread</span>
+              <span className="font-mono tabular-nums text-[16px]">{intervalText}</span>
             </span>
           )}
         </div>

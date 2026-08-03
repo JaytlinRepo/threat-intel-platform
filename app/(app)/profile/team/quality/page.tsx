@@ -26,6 +26,13 @@ function labeledFromDispositionEvents(input: {
   const out: LabeledOutcome[] = [];
   for (const event of input.events) {
     if (event.kind !== "disposition.received") continue;
+    // Exclude agent-recorded dispositions. This is human-ground-truth
+    // calibration — the number a CTI lead shows their CISO. Mixing in
+    // agent labels reports a Brier score about a different population than the
+    // one the header claims. (recordedByKind, not analystConfirmed, is the
+    // provenance marker: analystConfirmed:false is also set by connector
+    // telemetry and human-provisional entries.)
+    if (event.payload.recordedByKind === "service_principal") continue;
     const outcome = event.payload.outcome;
     const indicatorId = event.payload.indicatorId;
     const score = event.payload.verdictScoreAtTime;
