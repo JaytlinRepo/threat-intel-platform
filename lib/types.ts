@@ -1207,6 +1207,8 @@ export interface PersonalApiKey {
   name: string;
   /** Display prefix — full secret shown once at creation. */
   prefix: string;
+  /** Access surface this token unlocks: REST API or MCP. Never both. */
+  kind: "api" | "mcp";
   status: "active" | "revoked";
   createdAt: string;
   expiresAt?: string;

@@ -63,6 +63,10 @@ export async function ideAuthorizeLookupApiTokenAction(input: {
       name,
       prefix: material.prefix,
       secretHash: material.secretHash,
+      // Lookup tokens predate the enterprise api/mcp split and are not gated by
+      // it (the Lookup MCP accepts any resolved key); keep the "api" default so
+      // their existing behavior is unchanged.
+      kind: "api",
     });
 
     await appendAuditEntry(

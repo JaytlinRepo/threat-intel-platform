@@ -33,7 +33,7 @@ const PLATFORM_MCP_AUTH_REALM = 'Bearer realm="Platform MCP", error="invalid_tok
  * authorization server and can run the enterprise consent flow.
  */
 export function platformMcpUnauthorized(
-  message = "Authorization required. Create a personal API token in Profile → Connections → API keys, then send Authorization: Bearer <token>.",
+  message = "Authorization required. Create an MCP token in Profile → Integrations → MCP, then send Authorization: Bearer <token>.",
   resourceMetadataUrl?: string
 ): NextResponse {
   const response = NextResponse.json(
@@ -80,6 +80,19 @@ export async function authenticatePlatformApiRequest(
       kind: "response",
       response: platformMcpUnauthorized(
         "Invalid or revoked token. Authorize a new token from your platform account.",
+        resourceMetadataUrl
+      ),
+    };
+  }
+
+  // Surface split: the MCP endpoint accepts only MCP-scoped credentials. A
+  // REST API token (keyKind "api") is rejected here so the two token kinds
+  // never cross. OAuth access tokens resolve as "mcp" and pass.
+  if (result.auth.keyKind === "api") {
+    return {
+      kind: "response",
+      response: platformMcpUnauthorized(
+        "This is a REST API token. Create an MCP token (Integrations → MCP) to connect an agent to the Platform MCP.",
         resourceMetadataUrl
       ),
     };

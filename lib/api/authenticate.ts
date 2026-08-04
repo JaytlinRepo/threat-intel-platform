@@ -88,6 +88,8 @@ async function authenticateWithOAuthToken(
         canEdit: user.canEdit !== false,
         canSubmitIndicators: user.canSubmitIndicators === true,
         qualityScore: user.qualityScore,
+        // OAuth access tokens are minted by the MCP consent flow — MCP surface.
+        keyKind: "mcp" as const,
       },
     };
   });
@@ -132,6 +134,7 @@ async function authenticateWithHash(
           canEdit: user.canEdit !== false,
           canSubmitIndicators: user.canSubmitIndicators === true,
           qualityScore: user.qualityScore,
+          keyKind: row.kind === "mcp" ? ("mcp" as const) : ("api" as const),
         },
       };
     });

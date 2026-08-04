@@ -1310,6 +1310,7 @@ export const seedPersonalApiKeys: PersonalApiKey[] = [
     userId: "u_priya",
     name: "local triage script",
     prefix: "pk_live_…7f3a",
+    kind: "api",
     status: "active",
     createdAt: daysAgo(14),
     lastUsedAt: hoursAgo(2),

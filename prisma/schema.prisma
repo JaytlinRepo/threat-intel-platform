@@ -764,6 +764,9 @@ model PersonalApiKey {
   name       String
   prefix     String
   secretHash String
+  /// Access surface this token unlocks: "api" (REST /api/v1/*) or "mcp"
+  /// (/api/enterprise/mcp). Enforced at both entry points so the two never cross.
+  kind       String    @default("api")
   status     String    @default("active")
   createdAt  DateTime  @default(now())
   expiresAt  DateTime?

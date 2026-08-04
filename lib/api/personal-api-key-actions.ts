@@ -25,6 +25,7 @@ export async function createPersonalApiKeyPersistenceAction(input: {
   actorId: string;
   role: Role;
   name: string;
+  kind?: PersonalApiKey["kind"];
 }): Promise<{ key: PersonalApiKey; secret: string } | null> {
   if (!isPersistenceEnabled()) return null;
   assertSelfService(input.role);
@@ -32,6 +33,8 @@ export async function createPersonalApiKeyPersistenceAction(input: {
   if (!checkTenantRateLimit(ctx.tenantId, "write")) {
     throw new Error("Tenant rate limit exceeded");
   }
+
+  const kind: PersonalApiKey["kind"] = input.kind === "mcp" ? "mcp" : "api";
 
   return withTenantContext(ctx.tenantId, async () => {
     await ensureTenant(tenantMetaForId(ctx.tenantId));
@@ -44,6 +47,7 @@ export async function createPersonalApiKeyPersistenceAction(input: {
       name: input.name.trim(),
       prefix: material.prefix,
       secretHash: material.secretHash,
+      kind,
     });
 
     await appendAuditEntry(ctx, {
@@ -54,7 +58,7 @@ export async function createPersonalApiKeyPersistenceAction(input: {
       action: "user.profile_update",
       resourceKind: "personal_api_key",
       resourceId: key.id,
-      justification: `Created API key ${key.name}`,
+      justification: `Created ${kind === "mcp" ? "MCP" : "API"} token ${key.name}`,
     });
 
     return { key, secret: material.secret };

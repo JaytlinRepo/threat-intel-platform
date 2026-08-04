@@ -29,7 +29,7 @@ export async function GET() {
       type: "bearer",
       required: true,
       description:
-        "Send Authorization: Bearer <token> using a personal API token minted from your platform workspace (Profile → Connections → API keys). An enterprise platform account is required. This endpoint is separate from the Lookup MCP — a Lookup token will be rejected.",
+        "Send Authorization: Bearer <token> using an MCP token minted from your platform workspace (Profile → Integrations → MCP). An enterprise platform account is required. MCP and REST API tokens are separate — a REST API token (or a Lookup token) will be rejected here.",
     },
   });
 }

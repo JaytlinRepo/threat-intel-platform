@@ -410,6 +410,7 @@ interface StoreState {
   revokeServicePrincipal: (id: string) => void;
   addPersonalApiKey: (input: {
     name: string;
+    kind?: PersonalApiKey["kind"];
     key?: PersonalApiKey;
   }) => { key: PersonalApiKey; secret: string };
   revokePersonalApiKey: (id: string) => void;
@@ -1008,6 +1009,7 @@ export const useStore = create<StoreState>((set, get) => ({
       userId: get().currentUserId,
       name: input.name.trim(),
       prefix: `pk_live_…${suffix}`,
+      kind: input.kind === "mcp" ? "mcp" : "api",
       status: "active",
       createdAt: new Date().toISOString(),
     };

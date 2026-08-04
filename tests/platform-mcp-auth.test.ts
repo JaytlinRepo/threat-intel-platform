@@ -39,6 +39,7 @@ function apiOk(over: Record<string, unknown> = {}) {
       canRead: true,
       canEdit: true,
       canSubmitIndicators: false,
+      keyKind: "mcp",
       ...over,
     },
   };
@@ -129,6 +130,30 @@ describe("Platform MCP authorization gate", () => {
     if (result.kind !== "ok") return;
     expect(result.actor.tenantId).toBe("t_ent");
     expect(result.actor.userId).toBe("u_1");
+  });
+
+  it("rejects a REST API token (keyKind api) — MCP and API tokens never cross", async () => {
+    const { authenticateApiRequest } = await import("@/lib/api/authenticate");
+    const { getIdeTenantContext } = await import("@/lib/ide/usage");
+    vi.mocked(authenticateApiRequest).mockResolvedValue(
+      apiOk({ keyKind: "api" }) as never
+    );
+    vi.mocked(getIdeTenantContext).mockResolvedValue(ideCtx() as never);
+
+    const { authenticatePlatformApiRequest } = await import(
+      "@/lib/platform/mcp/auth"
+    );
+    const result = await authenticatePlatformApiRequest(
+      new Request("http://localhost/api/enterprise/mcp", {
+        method: "POST",
+        headers: { Authorization: "Bearer pk_live_test" },
+      })
+    );
+    expect(result.kind).toBe("response");
+    if (result.kind !== "response") return;
+    expect(result.response.status).toBe(401);
+    const body = (await result.response.json()) as { error: { message: string } };
+    expect(body.error.message.toLowerCase()).toContain("rest api token");
   });
 
   it("rejects when the token tenant does not match the account tenant", async () => {

@@ -24,6 +24,7 @@ export async function createPersonalApiKeyRow(input: {
   name: string;
   prefix: string;
   secretHash: string;
+  kind: PersonalApiKey["kind"];
 }): Promise<PersonalApiKey> {
   const row = await getDb().personalApiKey.create({
     data: {
@@ -33,6 +34,7 @@ export async function createPersonalApiKeyRow(input: {
       name: input.name,
       prefix: input.prefix,
       secretHash: input.secretHash,
+      kind: input.kind,
       status: "active",
     },
   });
@@ -71,6 +73,7 @@ function toPersonalApiKey(row: {
   userId: string;
   name: string;
   prefix: string;
+  kind: string;
   status: string;
   createdAt: Date;
   expiresAt: Date | null;
@@ -82,6 +85,7 @@ function toPersonalApiKey(row: {
     userId: row.userId,
     name: row.name,
     prefix: row.prefix,
+    kind: row.kind === "mcp" ? "mcp" : "api",
     status: row.status as PersonalApiKey["status"],
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString(),

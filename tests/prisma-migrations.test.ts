@@ -54,6 +54,7 @@ describe("prisma migrations", () => {
       "20260728120000_tenant_asset_composite_pk",
       "20260802120000_calibration_sample_label_source",
       "20260804120000_pending_indicator_enrichment_rls",
+      "20260804140000_personal_api_key_kind",
     ]);
   });
 
@@ -107,6 +108,16 @@ describe("prisma migrations", () => {
     expect(sql).toContain('PendingIndicatorEnrichment');
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
     expect(sql).toContain("tenant_isolation");
+  });
+
+  it("PersonalApiKey kind splits REST API vs MCP surfaces", () => {
+    const sql = readFileSync(
+      join(dir, "20260804140000_personal_api_key_kind/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('"PersonalApiKey"');
+    expect(sql).toContain('"kind"');
+    expect(sql).toContain("DEFAULT 'api'");
   });
 
   it("verdict ledger is tenant-scoped with RLS and anonymized calibration samples", () => {
