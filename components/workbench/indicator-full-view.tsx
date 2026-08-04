@@ -7,7 +7,7 @@
 // deep links) — either resolves. On mount we normalize the address bar to the
 // canonical value(+tab) form.
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { IndicatorDetailPanel } from "@/components/workbench/indicator-detail-panel";
@@ -15,11 +15,39 @@ import { canonicalIndicatorHref } from "@/lib/entity-overlay-url";
 import type { IndicatorTab } from "@/lib/indicator-detail-tabs";
 import { ArrowLeft } from "lucide-react";
 
+function decodeRouteParam(param: string): string {
+  try {
+    return decodeURIComponent(param);
+  } catch {
+    return param;
+  }
+}
+
+function resolveIndicator(
+  indicators: { id: string; value: string }[],
+  rawParam: string
+) {
+  const decoded = decodeRouteParam(rawParam).trim();
+  const lower = decoded.toLowerCase();
+  return (
+    indicators.find((i) => i.id === decoded || i.id === rawParam) ??
+    indicators.find((i) => i.value === decoded || i.value.toLowerCase() === lower) ??
+    null
+  );
+}
+
 export function IndicatorFullView({ param, tab }: { param: string; tab?: IndicatorTab }) {
   const indicators = useStore((s) => s.indicators);
-  const indicator = indicators.find((i) => i.value === param || i.id === param);
+  const persistenceHydration = useStore((s) => s.persistenceHydration);
+  const indicator = useMemo(
+    () => resolveIndicator(indicators, param),
+    [indicators, param]
+  );
   const resolvedId = indicator?.id ?? param;
   const value = indicator?.value;
+  const stillLoading =
+    !indicator &&
+    (persistenceHydration === "idle" || persistenceHydration === "loading");
 
   // Normalize the URL to the clean value(+tab) form — upgrades an id link
   // (/workbench/indicators/ind_007) or an encoded value to the canonical path.
@@ -45,7 +73,11 @@ export function IndicatorFullView({ param, tab }: { param: string; tab?: Indicat
         Back to inventory
       </Link>
       <div className="rounded-xl border border-foreground/[0.08] bg-card">
-        <IndicatorDetailPanel id={resolvedId} initialTab={tab} onTabChange={onTabChange} />
+        {stillLoading ? (
+          <div className="p-6 text-[15px] text-foreground/70">Loading indicator…</div>
+        ) : (
+          <IndicatorDetailPanel id={resolvedId} initialTab={tab} onTabChange={onTabChange} />
+        )}
       </div>
     </div>
   );

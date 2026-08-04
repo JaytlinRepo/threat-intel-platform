@@ -129,6 +129,26 @@ export function evaluateIndicatorThreatFocus(input: {
     };
   }
 
+  // Medium+ score wins over internet-noise / mass-scanner labels. Dual-use
+  // infra (Tor exits, commodity scanners with real malice weight) must stay
+  // visible in the default Workbench — otherwise the filter hides the top of
+  // the ranked queue and leaves only low-signal rows.
+  if (verdict.score >= SCORE_FLOOR_MEDIUM) {
+    summary = "Score at or above medium floor — keep visible";
+    return {
+      verdict,
+      tenantThreat,
+      vendorBenign,
+      tenantVendorConflict,
+      massScannerNoise,
+      suppressInThreatFocusView: false,
+      suppressReason: "elevated_score",
+      summary,
+      recommendationAction: recommendation.action,
+      enforcementPosture: presentation.enforcementPosture,
+    };
+  }
+
   if (
     massScannerNoise ||
     indicator.tags.includes(INTERNET_NOISE_TAG)

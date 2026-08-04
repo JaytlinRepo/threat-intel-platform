@@ -150,6 +150,79 @@ describe("evaluateIndicatorThreatFocus alignment", () => {
     expect(decision.recommendationAction).toBe("block");
     expect(decision.suppressInThreatFocusView).toBe(false);
   });
+
+  it("keeps medium+ scores visible even with an internet-noise tag", () => {
+    const abuse = makeSource({
+      id: "src_abuseipdb",
+      name: "AbuseIPDB",
+      category: "vendor",
+      independentDimension: "community_reports",
+      reliability: 0.85,
+    });
+    const otx = makeSource({
+      id: "src_alienvault_otx",
+      name: "OTX",
+      category: "open_source",
+      independentDimension: "open_community",
+      reliability: 0.7,
+    });
+    const sourcesWithAbuse = { ...sources, [abuse.id]: abuse, [otx.id]: otx };
+    const indicator = makeIndicator({
+      id: "ind_tor",
+      value: "185.220.101.42",
+      activityClass: "scanning",
+      isMassScanner: false,
+      internalObservation: false,
+      tags: ["internet-noise", "tor-exit"],
+    });
+    const evidence = [
+      makeEvidence({
+        id: "ev_gn",
+        subjectId: indicator.id,
+        claimType: "greynoise_classification",
+        claimValue: "GreyNoise: malicious · internet noise · last seen 2026-06-01",
+        signal: "supporting",
+        sourceId: greynoise.id,
+        sourceConfidence: 0.9,
+      }),
+      makeEvidence({
+        id: "ev_abuse",
+        subjectId: indicator.id,
+        claimType: "reputation_assertion",
+        claimValue: "AbuseIPDB confidence 100",
+        signal: "supporting",
+        sourceId: abuse.id,
+        sourceConfidence: 1,
+      }),
+      makeEvidence({
+        id: "ev_otx",
+        subjectId: indicator.id,
+        claimType: "reputation_assertion",
+        claimValue: "OTX pulses: malicious",
+        signal: "supporting",
+        sourceId: otx.id,
+        sourceConfidence: 0.8,
+      }),
+      makeEvidence({
+        id: "ev_tor",
+        subjectId: indicator.id,
+        claimType: "reputation_assertion",
+        claimValue: "present in Tor Project exit list",
+        signal: "supporting",
+        sourceId: greynoise.id,
+        sourceConfidence: 0.95,
+      }),
+    ];
+    const decision = evaluateIndicatorThreatFocus({
+      indicator,
+      evidence,
+      sources: sourcesWithAbuse,
+    });
+
+    expect(decision.verdict.score).toBeGreaterThanOrEqual(200);
+    expect(decision.suppressInThreatFocusView).toBe(false);
+    expect(decision.suppressReason).toBe("elevated_score");
+  });
 });
 
 describe("exact value lookup bypass", () => {
