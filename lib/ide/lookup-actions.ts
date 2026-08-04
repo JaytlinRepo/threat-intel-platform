@@ -238,7 +238,8 @@ export async function ideLookupAction(input: {
 }
 
 /** Search by CVE — returns a reference dossier (NVD / KEV / EPSS + linked IOCs)
- *  instead of an IOC verdict. Tenant-scoped so linked-indicator lookup is RLS-safe. */
+ *  instead of an IOC verdict. Linked-indicator lookup is tenant-scoped by an
+ *  explicit tenantId filter (IndicatorCveLink carries no RLS policy). */
 /**
  * Build a CVE dossier for an action. The vendor-key read + linked-indicator DB
  * read each run in their own short tenant-context transaction; the NVD/KEV/EPSS/
@@ -251,7 +252,7 @@ async function loadCveDossierForAction(cveId: string, tenantId: string): Promise
   );
   return buildCveDossier(cveId, {
     otxApiKey,
-    loadLinks: (id) => withTenantContext(tenantId, () => loadLinkedIndicatorsFromDb(id)),
+    loadLinks: (id) => withTenantContext(tenantId, () => loadLinkedIndicatorsFromDb(id, tenantId)),
   });
 }
 
