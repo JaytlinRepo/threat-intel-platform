@@ -206,9 +206,10 @@ describe("pending ingest enrichment queue (memory)", () => {
     expect(claimed).toHaveLength(2);
     expect(claimed.map((r) => r.indicatorId).sort()).toEqual(["ind_a", "ind_b"]);
 
-    await completePendingIndicatorEnrichment(claimed[0]!.id);
+    await completePendingIndicatorEnrichment(claimed[0]!.id, claimed[0]!.tenantId);
     await deferPendingIndicatorEnrichment({
       id: claimed[1]!.id,
+      tenantId: claimed[1]!.tenantId,
       attempts: 1,
       error: "rate limit",
       retryAfterMs: 60_000,

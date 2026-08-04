@@ -1,4 +1,4 @@
-import { getDb, runInTransaction } from "@/lib/db/transaction-context";
+import { getDb } from "@/lib/db/transaction-context";
 import type { WebhookSubscription } from "@/lib/types";
 import { toWebhookSubscription, webhookCreateData } from "../mappers";
 import type { TenantContext } from "../types";
@@ -33,17 +33,24 @@ export async function recordWebhookDelivery(
   id: string,
   ok: boolean
 ): Promise<void> {
-  const row = await getDb().webhookSubscription.findFirst({
-    where: { id, tenantId },
-  });
-  if (!row) return;
-  await getDb().webhookSubscription.update({
-    where: { id },
-    data: {
-      lastDeliveredAt: new Date(),
-      deliveriesLast24h: row.deliveriesLast24h + 1,
-      failuresLast24h: ok ? row.failuresLast24h : row.failuresLast24h + 1,
-      status: ok ? row.status : row.failuresLast24h + 1 >= 5 ? "failing" : row.status,
-    },
-  });
+  // Atomic increment — avoids lost updates when concurrent deliveries race the
+  // read-modify-write of deliveriesLast24h / failuresLast24h / status.
+  // Right-hand expressions in Postgres UPDATE see the pre-update row, so
+  // failuresLast24h + 1 is the post-increment value for the status flip.
+  await getDb().$executeRaw`
+    UPDATE "WebhookSubscription"
+    SET
+      "lastDeliveredAt" = NOW(),
+      "deliveriesLast24h" = "deliveriesLast24h" + 1,
+      "failuresLast24h" = CASE
+        WHEN ${ok} THEN "failuresLast24h"
+        ELSE "failuresLast24h" + 1
+      END,
+      "status" = CASE
+        WHEN ${ok} THEN "status"
+        WHEN "failuresLast24h" + 1 >= 5 THEN 'failing'
+        ELSE "status"
+      END
+    WHERE "id" = ${id} AND "tenantId" = ${tenantId}
+  `;
 }

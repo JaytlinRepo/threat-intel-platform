@@ -1,5 +1,13 @@
+/**
+ * Post-ingest enrichment outbox. Under FORCE'd RLS on PendingIndicatorEnrichment,
+ * every DB read/write must run inside withTenantContext (or a BYPASSRLS role).
+ * Claim walks the Tenant registry and scopes each findMany — no cross-tenant
+ * bare-prisma scan.
+ */
 import { prisma } from "@/lib/db/client";
 import { isDatabaseConfigured } from "@/lib/db/config";
+import { withTenantContext } from "@/lib/db/tenant-context";
+import { getDb } from "@/lib/db/transaction-context";
 import {
   ingestEnrichMaxAttempts,
   ingestEnrichRetryMinutes,
@@ -59,31 +67,34 @@ export async function enqueuePendingIndicatorEnrichments(input: {
   }
 
   let enqueued = 0;
-  for (const indicatorId of ids) {
-    try {
-      await prisma.pendingIndicatorEnrichment.upsert({
-        where: {
-          tenantId_indicatorId: {
+  await withTenantContext(input.tenantId, async () => {
+    const db = getDb();
+    for (const indicatorId of ids) {
+      try {
+        await db.pendingIndicatorEnrichment.upsert({
+          where: {
+            tenantId_indicatorId: {
+              tenantId: input.tenantId,
+              indicatorId,
+            },
+          },
+          create: {
             tenantId: input.tenantId,
             indicatorId,
+            reason,
           },
-        },
-        create: {
-          tenantId: input.tenantId,
-          indicatorId,
-          reason,
-        },
-        update: {
-          // Keep existing attempts; refresh nextAttemptAt if previously deferred far out.
-          nextAttemptAt: new Date(),
-          lastError: null,
-        },
-      });
-      enqueued += 1;
-    } catch {
-      // Indicator may have been deleted; skip.
+          update: {
+            // Keep existing attempts; refresh nextAttemptAt if previously deferred far out.
+            nextAttemptAt: new Date(),
+            lastError: null,
+          },
+        });
+        enqueued += 1;
+      } catch {
+        // Indicator may have been deleted; skip.
+      }
     }
-  }
+  });
   return enqueued;
 }
 
@@ -122,36 +133,59 @@ export async function claimPendingIndicatorEnrichments(
     }));
   }
 
-  const rows = await prisma.pendingIndicatorEnrichment.findMany({
-    where: {
-      nextAttemptAt: { lte: now },
-      attempts: { lt: maxAttempts },
-      ...(reasons ? { reason: { in: reasons } } : {}),
-    },
-    orderBy: { nextAttemptAt: "asc" },
-    take: limit,
+  // Tenant registry SELECT is allowed without app.tenant_id (tenant_registry_select).
+  const tenants = await prisma.tenant.findMany({
+    select: { id: true },
+    orderBy: { id: "asc" },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    tenantId: row.tenantId,
-    indicatorId: row.indicatorId,
-    reason: row.reason,
-    attempts: row.attempts,
-  }));
+
+  const claimed: ClaimedPendingEnrichment[] = [];
+  for (const tenant of tenants) {
+    if (claimed.length >= limit) break;
+    const remaining = limit - claimed.length;
+    const rows = await withTenantContext(tenant.id, () =>
+      getDb().pendingIndicatorEnrichment.findMany({
+        where: {
+          tenantId: tenant.id,
+          nextAttemptAt: { lte: now },
+          attempts: { lt: maxAttempts },
+          ...(reasons ? { reason: { in: reasons } } : {}),
+        },
+        orderBy: { nextAttemptAt: "asc" },
+        take: remaining,
+      })
+    );
+    for (const row of rows) {
+      claimed.push({
+        id: row.id,
+        tenantId: row.tenantId,
+        indicatorId: row.indicatorId,
+        reason: row.reason,
+        attempts: row.attempts,
+      });
+    }
+  }
+  return claimed;
 }
 
 export async function completePendingIndicatorEnrichment(
-  id: string
+  id: string,
+  tenantId: string
 ): Promise<void> {
   if (!isDatabaseConfigured()) {
     memoryQueue.delete(id);
     return;
   }
-  await prisma.pendingIndicatorEnrichment.delete({ where: { id } }).catch(() => undefined);
+  await withTenantContext(tenantId, () =>
+    getDb()
+      .pendingIndicatorEnrichment.deleteMany({ where: { id, tenantId } })
+      .catch(() => undefined)
+  );
 }
 
 export async function deferPendingIndicatorEnrichment(input: {
   id: string;
+  tenantId: string;
   attempts: number;
   error: string;
   retryAfterMs?: number;
@@ -169,16 +203,18 @@ export async function deferPendingIndicatorEnrichment(input: {
     return;
   }
 
-  await prisma.pendingIndicatorEnrichment
-    .update({
-      where: { id: input.id },
-      data: {
-        attempts: input.attempts,
-        nextAttemptAt,
-        lastError: input.error.slice(0, 500),
-      },
-    })
-    .catch(() => undefined);
+  await withTenantContext(input.tenantId, () =>
+    getDb()
+      .pendingIndicatorEnrichment.updateMany({
+        where: { id: input.id, tenantId: input.tenantId },
+        data: {
+          attempts: input.attempts,
+          nextAttemptAt,
+          lastError: input.error.slice(0, 500),
+        },
+      })
+      .catch(() => undefined)
+  );
 }
 
 /** Test helper. */

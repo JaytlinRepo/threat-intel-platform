@@ -763,7 +763,7 @@ snapshot). Ground truth is a **senior-analyst rubric** (`lib/calibration/analyst
 - Soft per-vendor daily live-call threshold (`INGEST_ENRICH_VENDOR_DAILY_BUDGET`, default 200). Cache hits do not count. **Crossing the threshold does not pause enrichment** — it sends a one-shot ops alert (`PLATFORM_OPERATOR_EMAILS`) per vendor per UTC day, then continues.
 - Kill switch: `INGEST_AUTO_ENRICH=0`.
 
-**Discipline tests:** Evidence remains append-only / typed; no AI summaries; no bare indicators (feeds still carry claim context).
+**Discipline tests:** Evidence remains append-only / typed; no AI summaries; no bare indicators (feeds still carry claim context). The outbox table is FORCE'd under `tenant_isolation` (`20260804120000_pending_indicator_enrichment_rls`); claim walks the Tenant registry and scopes each `findMany` via `withTenantContext` so the drain stays correct under a NOBYPASSRLS role.
 
 **What would flip this:** Hard budget caps, per-tenant budgets, priority queues (bypass-first), or enriching updated (not only created) indicators — each needs a separate plan.
 

@@ -52,6 +52,8 @@ describe("prisma migrations", () => {
       "20260726180000_oem_durable_stores",
       "20260726190000_oem_verdict_outcomes",
       "20260728120000_tenant_asset_composite_pk",
+      "20260802120000_calibration_sample_label_source",
+      "20260804120000_pending_indicator_enrichment_rls",
     ]);
   });
 
@@ -94,6 +96,17 @@ describe("prisma migrations", () => {
     expect(sql).toContain('CREATE TABLE "WorkspaceObservation"');
     expect(sql).toContain('CREATE TABLE "Vulnerability"');
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).toContain("IndicatorCveLink");
+  });
+
+  it("PendingIndicatorEnrichment receives FORCE'd tenant_isolation", () => {
+    const sql = readFileSync(
+      join(dir, "20260804120000_pending_indicator_enrichment_rls/migration.sql"),
+      "utf8"
+    );
+    expect(sql).toContain('PendingIndicatorEnrichment');
+    expect(sql).toContain("FORCE ROW LEVEL SECURITY");
+    expect(sql).toContain("tenant_isolation");
   });
 
   it("verdict ledger is tenant-scoped with RLS and anonymized calibration samples", () => {

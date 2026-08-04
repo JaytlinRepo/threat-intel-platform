@@ -80,7 +80,7 @@ export async function runPendingIndicatorEnrichmentJob(): Promise<PendingIndicat
         skipped += 1;
         if (outcome.reason === "recently_enriched") skippedRecentlyEnriched += 1;
         else if (outcome.reason === "low_severity") skippedLowSeverity += 1;
-        await completePendingIndicatorEnrichment(row.id);
+        await completePendingIndicatorEnrichment(row.id, row.tenantId);
       } else if (outcome.status === "deferred") {
         deferred += 1;
       }
@@ -89,6 +89,7 @@ export async function runPendingIndicatorEnrichmentJob(): Promise<PendingIndicat
       errors.push(`${row.tenantId}/${row.indicatorId}: ${message}`);
       await deferPendingIndicatorEnrichment({
         id: row.id,
+        tenantId: row.tenantId,
         attempts: row.attempts + 1,
         error: message,
         retryAfterMs:
@@ -146,14 +147,14 @@ async function loadPendingRowForEnrichment(row: {
       where: { id: row.indicatorId, tenantId: row.tenantId },
     });
     if (!indicatorRow) {
-      await completePendingIndicatorEnrichment(row.id);
+      await completePendingIndicatorEnrichment(row.id, row.tenantId);
       return { status: "skipped", reason: "other" };
     }
 
     const indicator = toIndicator(indicatorRow);
     const kinds = applicableEnrichmentKinds(indicator.type);
     if (kinds.length === 0) {
-      await completePendingIndicatorEnrichment(row.id);
+      await completePendingIndicatorEnrichment(row.id, row.tenantId);
       return { status: "skipped", reason: "other" };
     }
 
@@ -175,7 +176,7 @@ async function loadPendingRowForEnrichment(row: {
       reason: row.reason,
     });
     if (gate.skip) {
-      await completePendingIndicatorEnrichment(row.id);
+      await completePendingIndicatorEnrichment(row.id, row.tenantId);
       return { status: "skipped", reason: gate.reason };
     }
 
@@ -218,7 +219,7 @@ async function applyPendingRowEnrichment(
       { indicatorId, enrichment: result }
     );
 
-    await completePendingIndicatorEnrichment(row.id);
+    await completePendingIndicatorEnrichment(row.id, row.tenantId);
     return budgetAlerts;
   });
 }
@@ -231,7 +232,7 @@ async function enrichOnePendingRow(row: {
   reason: string;
 }): Promise<EnrichOneOutcome> {
   if (!isDatabaseConfigured()) {
-    await completePendingIndicatorEnrichment(row.id);
+    await completePendingIndicatorEnrichment(row.id, row.tenantId);
     return { status: "skipped", reason: "other" };
   }
 
