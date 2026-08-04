@@ -1155,3 +1155,5 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 **What this does not fix by itself:** logging into a different enterprise tenant than the MCP API key (e.g. Threatgrid internal vs `enterprise-dev`). That remains a session/tenant check — but after this change both surfaces will at least agree for whichever tenant the session actually is.
 
 **Discipline test:** A persistence hydrate after preview seed must leave IRs/sources/threat groups empty when the snapshot says empty, and must not show the sample-intelligence banner.
+
+**Follow-up (2026-08-04):** `/api/persistence/tenant` returning HTTP 200 `{ enabled: false, payload: null }` is indistinguishable from an empty tenant at every layer above it. Disabled persistence now returns **503** with a `reason`, the Workbench empty state distinguishes "Inventory unavailable" from "Inventory is empty", `/api/health` exposes `checks.persistence`, and deploys set `USE_PERSISTENCE=1` explicitly.

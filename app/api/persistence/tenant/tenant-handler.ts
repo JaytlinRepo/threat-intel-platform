@@ -1,13 +1,24 @@
 import { NextResponse } from "next/server";
 import { getSessionAuth, lookupTenantIdForUser } from "@/lib/auth/resolve-tenant";
 import { getTenantCoreSnapshotAction } from "@/lib/persistence/actions";
-import { isPersistenceEnabled } from "@/lib/persistence/config";
+import {
+  isPersistenceEnabled,
+  persistenceDisabledReason,
+} from "@/lib/persistence/config";
 import { assertTenantAllowed } from "@/lib/tenants/isolation";
 import { allowHeaderActorAuth } from "@/lib/security/production-hardening";
 
 export async function handleTenantPersistenceGet(request: Request) {
   if (!isPersistenceEnabled()) {
-    return NextResponse.json({ enabled: false, payload: null });
+    // 503 — not 200. Callers must not treat "disabled" as an empty tenant.
+    return NextResponse.json(
+      {
+        enabled: false,
+        payload: null,
+        reason: persistenceDisabledReason() ?? "disabled",
+      },
+      { status: 503 }
+    );
   }
 
   const session = await getSessionAuth();

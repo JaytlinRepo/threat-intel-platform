@@ -77,6 +77,11 @@ export function WorkbenchIndicatorResultsPanel({
   const workspaceObservations = useStore((s) => s.workspaceObservations);
   const currentUser = useStore((s) => s.currentUser());
   const tenantFeatures = useStore((s) => s.tenantFeatures);
+  const persistenceHydration = useStore((s) => s.persistenceHydration);
+  const persistenceUnavailable =
+    persistenceHydration === "disabled" ||
+    persistenceHydration === "error" ||
+    persistenceHydration === "unauthorized";
   const hubView = Boolean(currentUser && canViewPartnerRollup(currentUser, tenantFeatures));
 
   const environmentSeenById = useMemo(() => {
@@ -219,6 +224,12 @@ export function WorkbenchIndicatorResultsPanel({
             above, or use facets on the left.
           </p>
         </div>
+      ) : persistenceUnavailable ? (
+        <EmptyState
+          icon={Inbox}
+          title="Inventory unavailable"
+          description="The workbench could not load tenant indicators from the database. This is not an empty inventory — persistence is off or failed. Retry after refresh, or contact your platform operator."
+        />
       ) : totalCount === 0 ? (
         <EmptyState
           icon={Inbox}

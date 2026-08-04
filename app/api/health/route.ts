@@ -7,10 +7,11 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const checks: Record<string, "ok" | "skip" | "fail"> = {
+  const checks: Record<string, "ok" | "skip" | "fail" | "off"> = {
     app: "ok",
     database: "skip",
     stripe: "skip",
+    persistence: "skip",
   };
 
   try {
@@ -21,6 +22,13 @@ export async function GET() {
     }
   } catch {
     checks.database = "fail";
+  }
+
+  try {
+    const { isPersistenceEnabled } = await import("@/lib/persistence/config");
+    checks.persistence = isPersistenceEnabled() ? "ok" : "off";
+  } catch {
+    checks.persistence = "fail";
   }
 
   const stripeKey =

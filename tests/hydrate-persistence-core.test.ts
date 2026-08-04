@@ -73,7 +73,7 @@ describe("hydratePersistenceCore", () => {
         type: "ip",
         state: "published",
         activityClass: "scanning",
-        sensitivity: "amber",
+        sensitivity: "TLP:AMBER",
         createdAt: "2026-01-01T00:00:00.000Z",
         submittedBy: "u_test",
         threatGroupIds: [],

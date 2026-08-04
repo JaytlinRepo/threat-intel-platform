@@ -27,6 +27,18 @@ describe("persistence config", () => {
     expect(isPersistenceEnabled()).toBe(false);
   });
 
+  it("reports why persistence is disabled", async () => {
+    const { persistenceDisabledReason } = await import("@/lib/persistence/config");
+    delete process.env.USE_PERSISTENCE;
+    delete process.env.DATABASE_URL;
+    delete process.env.PERSISTENCE_API_URL;
+    expect(persistenceDisabledReason()).toBe("database_unconfigured");
+
+    process.env.USE_PERSISTENCE = "0";
+    process.env.DATABASE_URL = "postgresql://localhost/test";
+    expect(persistenceDisabledReason()).toBe("explicitly_disabled");
+  });
+
   it("enables client sync unless explicitly disabled", () => {
     delete process.env.NEXT_PUBLIC_USE_PERSISTENCE;
     expect(isPersistenceEnabledClient()).toBe(true);

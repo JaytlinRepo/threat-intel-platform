@@ -1,11 +1,20 @@
 import { isDatabaseConfigured } from "@/lib/db/config";
 import { TENANT_ACME, tenantMetaById, type TenantBootstrapMeta } from "@/lib/tenants/registry";
 
+/** Why server persistence is off — null when enabled. */
+export function persistenceDisabledReason():
+  | "explicitly_disabled"
+  | "database_unconfigured"
+  | null {
+  if (process.env.USE_PERSISTENCE === "0") return "explicitly_disabled";
+  if (process.env.PERSISTENCE_API_URL?.trim()) return null;
+  if (!isDatabaseConfigured()) return "database_unconfigured";
+  return null;
+}
+
 /** Server-side: persistence reads/writes Postgres when DATABASE_URL is set (unless disabled). */
 export function isPersistenceEnabled(): boolean {
-  if (process.env.USE_PERSISTENCE === "0") return false;
-  if (process.env.PERSISTENCE_API_URL?.trim()) return true;
-  return isDatabaseConfigured();
+  return persistenceDisabledReason() === null;
 }
 
 /** Client-side: UI hydrates and syncs mutations unless explicitly disabled. */

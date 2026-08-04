@@ -250,6 +250,26 @@ interface StoreState {
   intelligencePreviewActive: boolean;
   /** True when /workbench auto-loaded sample investigation data on an empty tenant. */
   workbenchPreviewActive: boolean;
+  /**
+   * Client hydrate of /api/persistence/tenant.
+   * Distinguishes empty inventory from persistence unavailable.
+   */
+  persistenceHydration:
+    | "idle"
+    | "loading"
+    | "ready"
+    | "disabled"
+    | "unauthorized"
+    | "error";
+  setPersistenceHydration: (
+    status:
+      | "idle"
+      | "loading"
+      | "ready"
+      | "disabled"
+      | "unauthorized"
+      | "error"
+  ) => void;
   auditDestination: AuditDestination;
   idpConfig: IdpConfig;
 
@@ -491,6 +511,8 @@ export const useStore = create<StoreState>((set, get) => ({
   sourceDocuments: loadSourceDocuments(TENANT_ACME.id),
   intelligencePreviewActive: false,
   workbenchPreviewActive: false,
+  persistenceHydration: "idle",
+  setPersistenceHydration: (status) => set({ persistenceHydration: status }),
   auditDestination: initialTenant.auditDestination,
   idpConfig: initialTenant.idpConfig,
   platformFeedSync: null,
@@ -1884,6 +1906,7 @@ export const useStore = create<StoreState>((set, get) => ({
         sourceDocuments: loadSourceDocuments(payload.tenantId),
         intelligencePreviewActive: false,
         workbenchPreviewActive: false,
+        persistenceHydration: "ready",
       };
     }),
 
