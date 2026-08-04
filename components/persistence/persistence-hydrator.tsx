@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store";
 /** On mount, hydrate persisted tenant state from Postgres for the signed-in user/tenant. */
 export function PersistenceHydrator() {
   const hydratedFor = useRef<string | null>(null);
+  const inFlightFor = useRef<string | null>(null);
   const hydratePersistenceCore = useStore((s) => s.hydratePersistenceCore);
   const loadDemoDataset = useStore((s) => s.loadDemoDataset);
   const currentUserId = useStore((s) => s.currentUserId);
@@ -26,8 +27,8 @@ export function PersistenceHydrator() {
     // Re-run when productKind arrives so Lookup tenants are not stuck on a
     // demo dataset loaded before the JWT was classified.
     const key = `${tenantKey}:${actorId}:${productKind}`;
-    if (hydratedFor.current === key) return;
-    hydratedFor.current = key;
+    if (hydratedFor.current === key || inFlightFor.current === key) return;
+    inFlightFor.current = key;
 
     void fetch("/api/persistence/tenant", {
       credentials: "same-origin",
@@ -41,7 +42,11 @@ export function PersistenceHydrator() {
             payload?: Parameters<typeof hydratePersistenceCore>[0];
           } | null
         ) => {
+          if (inFlightFor.current !== key) return;
+          inFlightFor.current = null;
           if (!body?.enabled || !body.payload) return;
+
+          hydratedFor.current = key;
 
           const isLookupTenant =
             session?.productKind === "analyst_ide" ||
@@ -68,6 +73,7 @@ export function PersistenceHydrator() {
         }
       )
       .catch((err) => {
+        if (inFlightFor.current === key) inFlightFor.current = null;
         console.error("Persistence hydration failed", err);
       });
   }, [

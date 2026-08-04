@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useStore } from "@/lib/store";
+import { isPersistenceEnabledClient } from "@/lib/persistence/config";
 
 /** Loads sample workbench data when key slices are still empty. */
 export function WorkbenchPreviewHydrator() {
@@ -15,6 +16,8 @@ export function WorkbenchPreviewHydrator() {
   const seedWorkbenchPreview = useStore((s) => s.seedWorkbenchPreview);
 
   useEffect(() => {
+    // Persistence mode: empty slices stay empty (same tenant as MCP).
+    if (isPersistenceEnabledClient()) return;
     seedWorkbenchPreview();
   }, [
     threatGroups,

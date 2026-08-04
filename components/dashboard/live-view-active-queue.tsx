@@ -139,8 +139,9 @@ export function LiveViewActiveQueue({
         <div className="min-w-0">
           <div className="text-[11px] uppercase tracking-[0.14em] text-foreground/50">Active queue</div>
           <h2 className="mt-0.5 text-[15px] font-medium tracking-tight text-foreground">
-            {aboveFloor.length} {aboveFloor.length === 1 ? "indicator" : "indicators"} above your
-            relevance floor
+            {totalIndicatorCount === 0
+              ? "No indicators in inventory"
+              : `${aboveFloor.length} ${aboveFloor.length === 1 ? "indicator" : "indicators"} above your relevance floor`}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/70">
             <LiveDashboardDeltaBadge value={queueDelta} suffix="from yesterday" />

@@ -1844,6 +1844,8 @@ export const useStore = create<StoreState>((set, get) => ({
   hydratePersistenceCore: (payload) =>
     set((s) => {
       const snapshot = payload.snapshot;
+      // Snapshot is authoritative — including empty arrays. Do not keep
+      // client preview leftovers for any core entity (decisions §48).
       const users =
         snapshot.users.length > 0
           ? snapshot.users.map((u) => {
@@ -1864,45 +1866,24 @@ export const useStore = create<StoreState>((set, get) => ({
         integrationSyncEvents: snapshot.integrationSyncEvents,
         events: snapshot.events,
         audit: snapshot.audit,
-        servicePrincipals:
-          snapshot.servicePrincipals.length > 0
-            ? snapshot.servicePrincipals
-            : s.servicePrincipals,
-        webhooks:
-          snapshot.webhooks.length > 0 ? snapshot.webhooks : s.webhooks,
-        savedSearches:
-          snapshot.savedSearches.length > 0
-            ? snapshot.savedSearches
-            : s.savedSearches,
-        watchlists:
-          snapshot.watchlists.length > 0 ? snapshot.watchlists : s.watchlists,
-        threatGroups:
-          snapshot.threatGroups.length > 0 ? snapshot.threatGroups : s.threatGroups,
-        sources: snapshot.sources.length > 0 ? snapshot.sources : s.sources,
-        intelligenceRequirements:
-          snapshot.intelligenceRequirements.length > 0
-            ? snapshot.intelligenceRequirements
-            : s.intelligenceRequirements,
-        dispositions:
-          snapshot.dispositions.length > 0 ? snapshot.dispositions : s.dispositions,
-        tenantAssets:
-          snapshot.tenantAssets.length > 0 ? snapshot.tenantAssets : s.tenantAssets,
-        workspaces:
-          snapshot.workspaces.length > 0 ? snapshot.workspaces : s.workspaces,
-        workspaceObservations:
-          snapshot.workspaceObservations.length > 0
-            ? snapshot.workspaceObservations
-            : s.workspaceObservations,
-        campaigns:
-          snapshot.campaigns.length > 0 ? snapshot.campaigns : s.campaigns,
-        vulnerabilities:
-          snapshot.vulnerabilities.length > 0 ? snapshot.vulnerabilities : s.vulnerabilities,
-        indicatorCveLinks:
-          snapshot.indicatorCveLinks.length > 0
-            ? snapshot.indicatorCveLinks
-            : s.indicatorCveLinks,
+        servicePrincipals: snapshot.servicePrincipals,
+        webhooks: snapshot.webhooks,
+        savedSearches: snapshot.savedSearches,
+        watchlists: snapshot.watchlists,
+        threatGroups: snapshot.threatGroups,
+        sources: snapshot.sources,
+        intelligenceRequirements: snapshot.intelligenceRequirements,
+        dispositions: snapshot.dispositions,
+        tenantAssets: snapshot.tenantAssets,
+        workspaces: snapshot.workspaces,
+        workspaceObservations: snapshot.workspaceObservations,
+        campaigns: snapshot.campaigns,
+        vulnerabilities: snapshot.vulnerabilities,
+        indicatorCveLinks: snapshot.indicatorCveLinks,
         indicatorReports: loadIndicatorReports(payload.tenantId),
         sourceDocuments: loadSourceDocuments(payload.tenantId),
+        intelligencePreviewActive: false,
+        workbenchPreviewActive: false,
       };
     }),
 

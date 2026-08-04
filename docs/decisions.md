@@ -1134,3 +1134,24 @@ Seats no longer multiply price or included lookups. Ops enrollment still stores 
 **Why not embed tenant in the id string:** Would churn every store reference and break idempotent merge against already-persisted ids. The composite PK is the smaller, correct fix for shared co-tenancy; dedicated-DB-per-tenant deployments were already safe but are not the only target the RLS path serves.
 
 **Surfaced by:** routine review PR #28 (`docs/reviews/2026-07-28-persistence-db.md`).
+
+---
+
+## 48 · Persistence hydrate is authoritative — preview must not survive into a DB session (2026-08-04)
+
+**Bug (production review):** Platform Workbench showed 0 indicators while MCP returned 8 published IOCs for the same intended tenant; Intelligence showed 4 sample PIRs and a "Sample intelligence loaded" banner while MCP returned 0 PIRs. Calibration / dashboard probe numbers taken from that UI were preview data — same class of error as reconstructing a Lookup score from the wrong constant.
+
+**Mechanism:** Two cooperating mistakes.
+
+1. `IntelligencePreviewHydrator` auto-seeded client preview whenever threat groups + indicators were empty — including under persistence, before or beside the Postgres hydrate.
+2. `hydratePersistenceCore` treated empty DB slices as "keep what the client already has" for IRs, sources, threat groups, campaigns, dispositions, etc., while always replacing `indicators` from the snapshot. Result: DB inventory (or empty inventory for a different tenant) wiped the operational list, but preview reference data stayed, with `intelligencePreviewActive` still true.
+
+**Decision:**
+
+- When `NEXT_PUBLIC_USE_PERSISTENCE ≠ 0`, never auto-seed intelligence / workbench preview. Empty tenants render empty; sample data is opt-in (`loadDemoDataset`) or local-only when persistence is off.
+- `hydratePersistenceCore` takes the Postgres snapshot as authoritative for every core entity array, including empty arrays, and clears preview flags. Client-only caches (indicator reports, source documents) stay tenant-localStorage keyed.
+- UI and MCP for a signed-in tenant must describe the same product. If they disagree, fix hydration / tenant binding before reviewing Platform surfaces.
+
+**What this does not fix by itself:** logging into a different enterprise tenant than the MCP API key (e.g. Threatgrid internal vs `enterprise-dev`). That remains a session/tenant check — but after this change both surfaces will at least agree for whichever tenant the session actually is.
+
+**Discipline test:** A persistence hydrate after preview seed must leave IRs/sources/threat groups empty when the snapshot says empty, and must not show the sample-intelligence banner.
