@@ -72,6 +72,10 @@ async function attachProfileToToken(token: Record<string, unknown>) {
     token.idePlan = profile.idePlan;
     token.emailVerified = profile.emailVerified;
     token.canAccessDemoLogin = profile.canAccessDemoLogin;
+    // Keep role/tenant aligned with Postgres so admin promotes and tenant
+    // moves show up without forcing a full re-login.
+    token.role = profile.role;
+    token.tenantId = profile.tenantId;
   }
   return token;
 }

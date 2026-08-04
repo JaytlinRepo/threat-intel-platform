@@ -166,8 +166,13 @@ export function AccountMenuItems() {
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px] font-semibold text-foreground">{user.fullName}</div>
           <div className="truncate text-[12px] text-foreground/60">
-            {user.positionTitle ?? ROLE_LABEL[user.role]}
+            {user.email?.trim() || user.positionTitle || ROLE_LABEL[user.role]}
           </div>
+          {(session?.tenantId || user.tenantId) && (
+            <div className="mt-0.5 truncate font-mono text-[10px] text-foreground/45" title={session?.tenantId || user.tenantId}>
+              {session?.tenantId || user.tenantId}
+            </div>
+          )}
         </div>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-foreground/55 transition-transform ${

@@ -223,8 +223,8 @@ export function WorkbenchIndicatorResultsPanel({
         <EmptyState
           icon={Inbox}
           title="Inventory is empty"
-          description="Indicators appear when analysts submit IOCs. Environment feeds are connected by your tenant admin."
-          action={{ label: "Upload a report", href: "/profile/submit-indicator?mode=bulk" }}
+          description="Indicators appear when analysts submit IOCs or upload a report. Environment feeds are connected by your tenant admin."
+          action={{ label: "Submit an indicator", href: "/profile/submit-indicator" }}
         />
       ) : rows.length === 0 ? (
         <EmptyState
