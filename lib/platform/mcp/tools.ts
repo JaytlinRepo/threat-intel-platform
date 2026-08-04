@@ -35,6 +35,7 @@ import { bucketFromScore } from "@/lib/scoring";
 import { snapshotScoringParams } from "@/lib/scoring-params";
 import { calibrationCurve, summarizeLedger } from "@/lib/outcome-ledger/metrics";
 import type { LabeledOutcome } from "@/lib/outcome-ledger/ledger";
+import { computeScoreDispositionDisagreements } from "@/lib/score-disposition-calibration";
 import type {
   AuditEntry,
   BypassCause,
@@ -88,7 +89,7 @@ export const PLATFORM_MCP_TOOLS: McpToolDef[] = [
   {
     name: "indicator_get",
     description:
-      "Fetch one indicator from your tenant inventory by id or exact value: the computed threat score and severity, curation (tags, attribution, activity class), the in-environment flags (internal observation, mass scanner), and its disposition history — how your own controls have handled it. This is the 'does this matter to us?' view, not raw enrichment.",
+      "Fetch one indicator from your tenant inventory by id or exact value: the computed threat score and severity, enforcement posture, curation, in-environment flags, disposition history (what controls did), open cases that already cover this indicator, and a score-trust note from tenant calibration when enough human dispositions exist. This is the 'does this matter to us?' view, not raw enrichment.",
     inputSchema: {
       type: "object",
       properties: {
@@ -155,7 +156,7 @@ export const PLATFORM_MCP_TOOLS: McpToolDef[] = [
   {
     name: "calibration_get",
     description:
-      "Read your tenant's score-calibration surface built from recorded dispositions: reliability bins (predicted score vs. observed outcome), Brier score, lead time, and label counts. Use it to judge how much to trust the scores before acting on them. Agent-recorded dispositions are excluded so the calibration reflects human ground truth.",
+      "Read your tenant's score-calibration surface from human-confirmed dispositions: reliability bins, Brier score, lead time, label counts, and systematic score-vs-outcome disagreements. Agent-recorded dispositions are excluded. At low labeled-n the numbers are directional — caveats are included when the sample is thin.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -164,7 +165,7 @@ export const PLATFORM_MCP_TOOLS: McpToolDef[] = [
   {
     name: "disposition_record",
     description:
-      "Record how one of your controls handled an indicator (blocked / bypassed / no encounter / false positive). This is the single write and the core calibration input — it feeds the outcome ledger. Recorded as an AGENT action (service_principal, unconfirmed) so it is distinguishable from an analyst-confirmed disposition. Requires disposition.update permission.",
+      "Record how one of your controls handled an indicator (blocked / bypassed / no encounter / false positive). Writes a disposition row and a disposition.received event used by calibration_get (human labels only — agent writes are stamped service_principal and excluded from calibration ground truth). Does not change the indicator's computed score. Requires disposition.update permission.",
     inputSchema: {
       type: "object",
       properties: {
@@ -283,6 +284,92 @@ function findIndicator(
   return null;
 }
 
+/** Score-trust note from tenant human calibration for this indicator's band. */
+function scoreTrustForIndicator(
+  snapshot: TenantCoreSnapshot,
+  tenantId: string,
+  indicator: Indicator,
+  score: number
+): Record<string, unknown> {
+  const labeled = labeledFromSnapshot(snapshot, tenantId);
+  const bins = calibrationCurve(labeled);
+  const band = bins.find((b) => score >= b.scoreLow && score < b.scoreHigh) ?? null;
+  const history = snapshot.dispositions.filter((d) => d.indicatorId === indicator.id);
+  const outcomes = [...new Set(history.map((d) => d.outcome))];
+  const caveats: string[] = [];
+  if (labeled.length < 30) {
+    caveats.push(
+      `low_n: only ${labeled.length} human labeled outcome(s) tenant-wide — bins are directional, not stable`
+    );
+  }
+  if (band && band.revealed < 5) {
+    caveats.push(
+      `thin_band: score ${Math.round(score)} sits in ${band.label} with ${band.revealed} revealed label(s)`
+    );
+  }
+  return {
+    tenantLabeledOutcomes: labeled.length,
+    scoreBand: band
+      ? {
+          label: band.label,
+          revealed: band.revealed,
+          confirmedMalicious: band.confirmedMalicious,
+          observedMaliciousRate: band.observedMaliciousRate,
+        }
+      : null,
+    priorOutcomesOnIndicator: outcomes,
+    dispositionCount: history.length,
+    caveats,
+  };
+}
+
+function relatedCasesForIndicator(
+  snapshot: TenantCoreSnapshot,
+  indicatorId: string
+): Array<Record<string, unknown>> {
+  return snapshot.cases
+    .filter((c) => c.indicatorIds.includes(indicatorId) && c.status !== "cold")
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      status: c.status,
+      severity: c.severity,
+      assignedTo: c.assignedTo,
+      createdAt: c.createdAt,
+      summary: c.summary,
+    }));
+}
+
+function dispositionHistoryForIndicator(
+  snapshot: TenantCoreSnapshot,
+  indicatorId: string
+): Array<Record<string, unknown>> {
+  const scoreByEvent = new Map<string, number>();
+  for (const event of snapshot.events) {
+    if (event.kind !== "disposition.received") continue;
+    if (event.payload.indicatorId !== indicatorId) continue;
+    // Latest score-at-time wins per rough key; history rows below carry notes.
+    scoreByEvent.set(
+      `${event.payload.outcome}:${event.payload.bypassCause ?? ""}`,
+      event.payload.verdictScoreAtTime
+    );
+  }
+  return snapshot.dispositions
+    .filter((d) => d.indicatorId === indicatorId)
+    .map((d) => ({
+      id: d.id,
+      controlKind: d.controlKind,
+      outcome: d.outcome,
+      bypassCause: d.bypassCause,
+      analystConfirmed: d.analystConfirmed,
+      recordedByKind: d.recordedByKind ?? "user",
+      lastEncounterAt: d.lastEncounterAt,
+      notes: d.notes,
+      verdictScoreAtTime:
+        scoreByEvent.get(`${d.outcome}:${d.bypassCause ?? ""}`) ?? undefined,
+    }));
+}
+
 /** Mirror of the Team › Calibration page: dispositions → labeled outcomes. */
 function labeledFromSnapshot(
   snapshot: TenantCoreSnapshot,
@@ -349,23 +436,27 @@ export async function callPlatformMcpTool(
         if (!indicator) return textResult({ error: "Indicator not found" }, true);
 
         const base = narrowIndicator(snapshot, indicator);
-        const result: Record<string, unknown> = { indicator: base };
+        const result: Record<string, unknown> = {
+          indicator: base,
+          scoreTrust: scoreTrustForIndicator(
+            snapshot,
+            actor.tenantId,
+            indicator,
+            base.score as number
+          ),
+        };
+
+        if (requireApiPermission(actor.auth, "case.read")) {
+          result.relatedCases = relatedCasesForIndicator(snapshot, indicator.id);
+        } else {
+          result.relatedCases = "hidden: token lacks case.read";
+        }
 
         if (requireApiPermission(actor.auth, "disposition.read")) {
-          const history = snapshot.dispositions
-            .filter((d) => d.indicatorId === indicator.id)
-            .map((d) => ({
-              controlKind: d.controlKind,
-              outcome: d.outcome,
-              bypassCause: d.bypassCause,
-              analystConfirmed: d.analystConfirmed,
-              // Provenance at read time: "user" (analyst/connector) vs
-              // "service_principal" (agent). Legacy rows have no marker → "user".
-              recordedByKind: d.recordedByKind ?? "user",
-              lastEncounterAt: d.lastEncounterAt,
-              notes: d.notes,
-            }));
-          result.dispositionHistory = history;
+          result.dispositionHistory = dispositionHistoryForIndicator(
+            snapshot,
+            indicator.id
+          );
         } else {
           result.dispositionHistory = "hidden: token lacks disposition.read";
         }
@@ -489,15 +580,38 @@ export async function callPlatformMcpTool(
         if (labeled.length === 0) {
           return textResult({
             labeledOutcomes: 0,
-            note: "No human-confirmed dispositions with a recorded score yet — calibration needs recorded outcomes to compute.",
+            note: "No human-confirmed dispositions with a recorded score yet — calibration needs recorded outcomes to compute. no_encounter / pending do not label; use blocked, bypassed, or false_positive.",
           });
         }
         const summary = summarizeLedger(labeled);
         const bins = calibrationCurve(labeled);
+        const disagreements = computeScoreDispositionDisagreements(
+          payload.snapshot.events,
+          payload.snapshot.indicators
+        );
+        const caveats: string[] = [];
+        if (labeled.length < 30) {
+          caveats.push(
+            `low_n: ${labeled.length} labeled outcomes — Brier and bins are directional until ~30+ human labels`
+          );
+        }
+        if (summary.leadTime.n > 0 && summary.leadTime.medianDays === 0) {
+          caveats.push(
+            "lead_time: disposition labels use the same instant for score and reveal — median lead time will be ~0 until oracle-lag labels exist"
+          );
+        }
+        const nonemptyBins = bins.filter((b) => b.revealed > 0);
+        if (nonemptyBins.length < 2) {
+          caveats.push(
+            "sparse_curve: fewer than two score bands have revealed labels — monotonicity is not informative yet"
+          );
+        }
         return textResult({
           labeledOutcomes: labeled.length,
           summary,
           reliabilityBins: bins,
+          disagreements,
+          caveats,
         });
       }
 

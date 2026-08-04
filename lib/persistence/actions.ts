@@ -164,14 +164,19 @@ export async function getTenantCoreSnapshotAction(input?: {
   if (!isPersistenceEnabled()) return null;
 
   let tenantId: string | null = null;
-  const session = await getSessionAuth();
-  if (session) {
-    tenantId = session.tenantId;
-  } else if (input?.tenantId) {
+  try {
+    const session = await getSessionAuth();
+    if (session) {
+      tenantId = session.tenantId;
+    }
+  } catch {
+    // No request scope (scripts / background) — fall through to explicit tenantId.
+  }
+  if (!tenantId && input?.tenantId) {
     tenantId = input.tenantId;
-  } else if (input?.actorId) {
+  } else if (!tenantId && input?.actorId) {
     tenantId = await lookupTenantIdForUser(input.actorId);
-  } else {
+  } else if (!tenantId) {
     try {
       tenantId = await resolveTenantIdForRead(input?.tenantId);
     } catch {

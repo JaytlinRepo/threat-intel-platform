@@ -31,6 +31,7 @@ import { lookupCorpusMember } from "../lib/platform-corpus/repository";
 import { tryResolveCorpusEnrichment } from "../lib/platform-corpus/resolve";
 import type { PlatformCorpusId } from "../lib/platform-corpus/types";
 import { seedSources } from "../lib/seed";
+import { knownInfrastructure } from "../lib/special-use-classification";
 import type { Indicator, IndicatorType, IntegrationKind, Source } from "../lib/types";
 
 const EMAIL = "enterprise-dev@intellescope.io";
@@ -138,18 +139,37 @@ async function resolveCorpusClaimsAllowingStale(input: {
 }
 
 function activityClassForPromotion(
+  type: IndicatorType,
+  value: string,
   enrichment: EnrichmentResult,
-  inferred: Indicator["activityClass"]
+  inferred: Indicator["activityClass"],
+  tags: string[]
 ): Indicator["activityClass"] {
-  // Platform-only: Tor exits pick up phishing/spam AbuseIPDB categories as
-  // collateral. Prefer scanning / credential language for inventory PIR matching
-  // without changing Lookup's mitre-infer heuristics.
-  const haystack = enrichment.claims.map((c) => c.claimSummary).join(" ").toLowerCase();
-  if (!/\btor[\s-]?exit\b|present in tor project exit list/i.test(haystack)) {
-    return inferred;
+  // Platform-only heuristics — do not change Lookup's mitre-infer.
+  const haystack = [
+    ...enrichment.claims.map((c) => c.claimSummary),
+    ...tags,
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  // Known critical infra (public resolvers, NTP, …) and vendor-whitelisted /
+  // CDN-shared hosts accumulate abuse reports as collateral. Score ceilings
+  // already suppress severity; abstain on activity class so PIRs on
+  // activity_class_in:scanning don't pull Google DNS into the queue.
+  if (knownInfrastructure(type, value) != null) return "unknown";
+  if (/\bwhitelisted\b|content-delivery-network|\bcdn\b/i.test(haystack)) {
+    return "unknown";
   }
-  if (/brute|credential/i.test(haystack)) return "credential_harvesting";
-  return "scanning";
+
+  // Tor exits: shared dual-use infra. AbuseIPDB brute/phish categories describe
+  // traffic through the exit, not adversary-controlled harvesting. Prefer
+  // scanning over credential_harvesting / phishing_infrastructure.
+  if (/\btor[\s-]?exit\b|present in tor project exit list/i.test(haystack)) {
+    return "scanning";
+  }
+
+  return inferred;
 }
 
 async function main() {
@@ -252,12 +272,20 @@ async function main() {
     }
     const enrichment = enrichmentFromClaims(type, value, claimsByKind);
     const mitre = inferMitreTechniquesFromEnrichment(enrichment);
+    const allClaims = enrichment.claims.filter((c) => kindFromClaimExternalId(c.externalId));
+    const hintTags = allClaims.flatMap((c) => c.hints?.tags ?? []);
     prepared.push({
       type,
       value,
       enrichment,
-      allClaims: enrichment.claims.filter((c) => kindFromClaimExternalId(c.externalId)),
-      activityClass: activityClassForPromotion(enrichment, mitre.activityClass),
+      allClaims,
+      activityClass: activityClassForPromotion(
+        type,
+        value,
+        enrichment,
+        mitre.activityClass,
+        hintTags
+      ),
       techniqueIds: mitre.techniqueIds,
     });
   }
