@@ -137,6 +137,21 @@ async function resolveCorpusClaimsAllowingStale(input: {
   ]);
 }
 
+function activityClassForPromotion(
+  enrichment: EnrichmentResult,
+  inferred: Indicator["activityClass"]
+): Indicator["activityClass"] {
+  // Platform-only: Tor exits pick up phishing/spam AbuseIPDB categories as
+  // collateral. Prefer scanning / credential language for inventory PIR matching
+  // without changing Lookup's mitre-infer heuristics.
+  const haystack = enrichment.claims.map((c) => c.claimSummary).join(" ").toLowerCase();
+  if (!/\btor[\s-]?exit\b|present in tor project exit list/i.test(haystack)) {
+    return inferred;
+  }
+  if (/brute|credential/i.test(haystack)) return "credential_harvesting";
+  return "scanning";
+}
+
 async function main() {
   if (!process.env.DATABASE_URL?.trim()) {
     throw new Error("DATABASE_URL is required");
@@ -242,7 +257,7 @@ async function main() {
       value,
       enrichment,
       allClaims: enrichment.claims.filter((c) => kindFromClaimExternalId(c.externalId)),
-      activityClass: mitre.activityClass,
+      activityClass: activityClassForPromotion(enrichment, mitre.activityClass),
       techniqueIds: mitre.techniqueIds,
     });
   }
